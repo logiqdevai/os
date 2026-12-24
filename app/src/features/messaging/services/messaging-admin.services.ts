@@ -58,9 +58,9 @@ export const revokeInvitation = async (id: string) => (await axiosInstance.post(
 export const getMessagingSettings = async (): Promise<MessagingSettings> => (await axiosInstance.get(A().settings)).data;
 export const updateMessagingSettings = async (dto: Partial<MessagingSettings>): Promise<MessagingSettings> => (await axiosInstance.patch(A().settings, dto)).data;
 export const getIntegrations = async (): Promise<{ data: MessagingIntegration[] }> => (await axiosInstance.get(A().integrations)).data;
-export const createIntegration = async (dto: IntegrationInput): Promise<MessagingIntegration & { token: string; webhook_path: string }> => (await axiosInstance.post(A().integrations, dto)).data;
+export const createIntegration = async (dto: IntegrationInput): Promise<MessagingIntegration & { token: string; signing_secret: string; webhook_path: string }> => (await axiosInstance.post(A().integrations, dto)).data;
 export const updateIntegration = async ({ id, ...dto }: Partial<IntegrationInput> & { id: string; status?: "ACTIVE" | "DISABLED" }): Promise<MessagingIntegration> =>
     (await axiosInstance.patch(A().integration(id), dto)).data;
-export const rotateIntegrationToken = async (id: string): Promise<{ token: string; webhook_path: string }> => (await axiosInstance.post(A().integration_rotate(id))).data;
+export const rotateIntegrationToken = async (id: string): Promise<{ token: string; signing_secret: string; webhook_path: string }> => (await axiosInstance.post(A().integration_rotate(id))).data;
 export const testIntegration = async (id: string) => (await axiosInstance.post(A().integration_test(id))).data;
 export const disconnectIntegration = async (id: string) => (await axiosInstance.delete(A().integration(id))).data;

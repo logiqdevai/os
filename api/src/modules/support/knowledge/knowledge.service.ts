@@ -8,6 +8,7 @@ import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/paginatio
 import { slugify } from '@/modules/auth/services/organization-setup.service';
 import { MEMBER_SELECT, SUPPORT_PERMS } from '../common/support.constants';
 import { ArticleFeedbackDto, ArticleQuery, CreateArticleDto, CreateKnowledgeCategoryDto, PublicArticleQuery, UpdateArticleDto, UpdateKnowledgeCategoryDto } from './dto/knowledge.dto';
+import { organizationLogoUrl } from '@/shared/media/media-urls';
 
 const PUBLIC_ARTICLE_SELECT = {
     id: true, title: true, slug: true, summary: true, is_faq: true, locale: true, published_at: true, updated_at: true, keywords: true,
@@ -260,7 +261,7 @@ export class KnowledgeService {
     // --- Public help center (no login) ---------------------------------------------------------
 
     private async orgBySlug(slug: string) {
-        const org = await this.prisma.organization.findFirst({ where: { slug, deleted_at: null }, select: { id: true, display_name: true, slug: true, logo_url: true, branding: true } });
+        const org = await this.prisma.organization.findFirst({ where: { slug, deleted_at: null }, select: { id: true, display_name: true, slug: true, logo_key: true, branding: true } });
         if (!org) throw new NotFoundException({ message: 'Help center not found', code: 'help_center_not_found' });
         return org;
     }
@@ -275,7 +276,7 @@ export class KnowledgeService {
         return this.helpCenterFor(org, customers);
     }
 
-    async helpCenterFor(org: { id: string; display_name: string; slug: string; logo_url: string | null; branding?: unknown }, customers: boolean) {
+    async helpCenterFor(org: { id: string; display_name: string; slug: string; logo_key: string | null; branding?: unknown }, customers: boolean) {
         const visible = this.readable(customers);
         const [categories, faqs, popular] = await Promise.all([
             this.prisma.knowledgeCategory.findMany({
@@ -286,7 +287,7 @@ export class KnowledgeService {
             this.prisma.knowledgeArticle.findMany({ where: { organization_id: org.id, status: 'PUBLISHED', archived_at: null, visibility: { in: visible }, is_faq: true }, select: PUBLIC_ARTICLE_SELECT, orderBy: { sort_order: 'asc' }, take: 10 }),
             this.prisma.knowledgeArticle.findMany({ where: { organization_id: org.id, status: 'PUBLISHED', archived_at: null, visibility: { in: visible } }, select: PUBLIC_ARTICLE_SELECT, orderBy: { view_count: 'desc' }, take: 8 }),
         ]);
-        return { organization: { display_name: org.display_name, slug: org.slug, logo_url: org.logo_url }, categories: categories.filter((c) => c._count.articles > 0), faqs, popular };
+        return { organization: { display_name: org.display_name, slug: org.slug, logo_url: organizationLogoUrl(org.logo_key) }, categories: categories.filter((c) => c._count.articles > 0), faqs, popular };
     }
 
     async publicArticles(orgSlug: string, q: PublicArticleQuery, customers = false, orgId?: string) {

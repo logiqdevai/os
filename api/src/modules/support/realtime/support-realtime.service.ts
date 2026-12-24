@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import type { Namespace } from 'socket.io';
 import { EventsService, PublishedEvent } from '@/shared/events/events.service';
+import { withMediaUrls } from '@/shared/media/media-urls';
 
 export const supportOrgRoom = (organizationId: string) => `support:org:${organizationId}`;
 export const supportConversationRoom = (conversationId: string) => `support:conv:${conversationId}`;
@@ -46,7 +47,7 @@ export class SupportRealtimeService implements OnModuleInit, OnModuleDestroy {
     /** Typing indicator to the visitor of a conversation (`typing` {from: 'team' | 'ai', name, active}). Never throws. */
     toVisitor(conversationId: string, event: string, payload: unknown) {
         try {
-            this.server?.to(supportVisitorRoom(conversationId)).emit(event, payload);
+            this.server?.to(supportVisitorRoom(conversationId)).emit(event, withMediaUrls(payload));
         } catch (error) {
             this.logger.warn(`support realtime push failed: ${(error as Error).message}`);
         }
@@ -55,7 +56,7 @@ export class SupportRealtimeService implements OnModuleInit, OnModuleDestroy {
     /** To agents watching a conversation (scope-checked room). Never throws. */
     toWatchers(conversationId: string, event: string, payload: unknown) {
         try {
-            this.server?.to(supportConversationRoom(conversationId)).emit(event, payload);
+            this.server?.to(supportConversationRoom(conversationId)).emit(event, withMediaUrls(payload));
         } catch (error) {
             this.logger.warn(`support realtime push failed: ${(error as Error).message}`);
         }

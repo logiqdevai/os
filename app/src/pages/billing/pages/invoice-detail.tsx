@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { actorWithChannel } from "@/components/ui/channel-badge";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Bell, CheckCircle2, Copy, CreditCard, Download, ExternalLink, FileMinus, Link2, MoreHorizontal, Pencil, Printer, Send, Trash2, XCircle } from "lucide-react";
 import { Page, PageHeader, KeyValueList, Section } from "@/components/ui/page";
@@ -225,7 +226,7 @@ export default function InvoiceDetailPage() {
                                     <li key={t.id} className="text-[13px]">
                                         <span className="absolute -left-[5px] mt-1.5 size-2 rounded-full bg-border-strong" />
                                         <div className="text-foreground">{getDropdownOptionLabel(BillingEventLabelOptions, t.event_type)}</div>
-                                        <div className="text-xs text-muted-foreground">{formatDateTime(t.created_at)} · {t.actor_user ? personName(t.actor_user) : "System"}</div>
+                                        <div className="text-xs text-muted-foreground">{formatDateTime(t.created_at)} · {actorWithChannel(t.actor_user ? personName(t.actor_user) : null, t)}</div>
                                     </li>
                                 ))}
                             </ol>

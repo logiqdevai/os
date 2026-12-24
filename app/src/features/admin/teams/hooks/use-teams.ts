@@ -4,7 +4,11 @@ import type { MemberDetail } from "@/features/admin/members/interfaces/members.i
 import type { TeamDetail } from "../interfaces/teams.interfaces";
 import * as service from "../services/teams.services";
 
-const KEY = ["admin", "teams"] as const;
+export const TEAMS_KEY = ["admin", "teams"] as const;
+const KEY = TEAMS_KEY;
+
+/** Key for a module's team picker (calendar teams…): under TEAMS_KEY, so every team write marks it stale too. */
+export const teamOptionsKey = (feature: string, ...parts: unknown[]) => [...TEAMS_KEY, "options", feature, ...parts];
 
 export const useTeams = (params: Record<string, unknown>) =>
     useQuery({ queryKey: [...KEY, "list", params], queryFn: () => service.getTeams(params), placeholderData: keepPreviousData });

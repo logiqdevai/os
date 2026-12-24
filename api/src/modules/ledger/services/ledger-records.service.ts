@@ -16,6 +16,7 @@ import { LedgerConfigService } from './ledger-config.service';
 import {
     CreateAttachmentDto, CreateLedgerRecordDto, CreateSettlementDto, LedgerRecordQuery, UpdateLedgerRecordDto,
 } from '../dto/ledger.schemas';
+import { withServiceAccountNames } from '@/shared/audit/audit-actors.util';
 
 export type RecordAction = 'read' | 'create' | 'update' | 'delete' | 'export';
 
@@ -150,8 +151,8 @@ export class LedgerRecordsService {
                 where: { organization_id: ctx.organization_id, resource_type: 'ledger_record', resource_id: record.id },
                 orderBy: { created_at: 'desc' },
                 take: 100,
-                select: { id: true, event_type: true, created_at: true, metadata: true, actor_type: true, actor_user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true } } },
-            }),
+                select: { id: true, channel: true, mcp_client_name: true, actor_service_account_id: true, event_type: true, created_at: true, metadata: true, actor_type: true, actor_user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true } } },
+            }).then((rows) => withServiceAccountNames(this.prisma, ctx.organization_id, rows)),
             this.approvals.history(ctx.organization_id, FinanceApprovalEntityType.LEDGER_RECORD, record.id),
         ]);
         return { ...record, history, approvals, can_edit_amounts: !SYNCED_SOURCES.includes(record.source) };

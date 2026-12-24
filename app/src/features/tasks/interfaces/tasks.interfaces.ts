@@ -1,3 +1,4 @@
+import type { ChannelInfo } from "@/interfaces/access-channel/access-channel.interface";
 import type { MemberRef, Paginated } from "@/features/projects/interfaces/projects.interfaces";
 
 export type { MemberRef, Paginated };
@@ -131,7 +132,7 @@ export interface TaskComment {
 
 export interface TaskActivity {
     status_history: { id: string; changed_at: string; from_status: { name: string } | null; to_status: { name: string; category: TaskStatusCategory } | null; changed_by: MemberRef | null }[];
-    events: { id: string; event_type: string; created_at: string; actor: { display_name: string | null; first_name: string | null; last_name: string | null; email: string } | null; changes: Record<string, unknown> | null }[];
+    events: (ChannelInfo & { id: string; event_type: string; created_at: string; actor: { display_name: string | null; first_name: string | null; last_name: string | null; email: string } | null; changes: Record<string, unknown> | null })[];
 }
 
 export interface BoardData {

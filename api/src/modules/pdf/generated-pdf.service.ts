@@ -1,6 +1,5 @@
 import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { DocumentSource, DocumentVersionStatus, ModuleKey, RecordEntityType } from 'generated/prisma';
-import { isIP } from 'net';
 import { Readable } from 'stream';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
@@ -64,7 +63,7 @@ export class GeneratedPdfService {
     async branding(organizationId: string): Promise<PdfBranding> {
         const org = await this.prisma.organization.findUniqueOrThrow({
             where: { id: organizationId },
-            select: { display_name: true, legal_name: true, logo_url: true, branding: true, contact_email: true, website: true, address: true },
+            select: { display_name: true, legal_name: true, logo_key: true, branding: true, contact_email: true, website: true, address: true },
         });
         const b = (org.branding ?? {}) as Record<string, unknown>;
         const addr = (org.address ?? {}) as Record<string, unknown>;
@@ -73,38 +72,34 @@ export class GeneratedPdfService {
         return {
             organization_name: org.display_name || org.legal_name,
             primary_color: typeof b.primary_color === 'string' ? b.primary_color : null,
-            logo: await this.logo(org.logo_url ?? (typeof b.logo_url === 'string' ? b.logo_url : null)),
+            logo: await this.logo(org.logo_key),
             footer,
         };
     }
 
-    /** Fetch the logo once (https only, public hosts, 1 MB, PNG/JPEG); failures just drop the logo. */
-    private async logo(url: string | null): Promise<PdfBranding['logo']> {
-        if (!url) return null;
-        const cached = this.logos.get(url);
+    /** Read the light logo from storage by key (keys are versioned, so cache by key); 1 MB, PNG/JPEG only; failures just drop the logo. */
+    private async logo(key: string | null): Promise<PdfBranding['logo']> {
+        if (!key) return null;
+        const cached = this.logos.get(key);
         if (cached && Date.now() - cached.at < LOGO_TTL_MS) return cached.logo;
         let logo: PdfBranding['logo'] = null;
         try {
-            const u = new URL(url);
-            const host = u.hostname.toLowerCase();
-            const privateHost = host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal') || (isIP(host) !== 0);
-            if (u.protocol === 'https:' && !privateHost) {
-                const controller = new AbortController();
-                const timer = setTimeout(() => controller.abort(), 3000);
-                const res = await fetch(url, { signal: controller.signal, redirect: 'error' }).finally(() => clearTimeout(timer));
-                const len = Number(res.headers.get('content-length') ?? 0);
-                if (res.ok && len <= LOGO_MAX_BYTES) {
-                    const bytes = new Uint8Array(await res.arrayBuffer());
-                    if (bytes.length <= LOGO_MAX_BYTES) {
-                        if (bytes[0] === 0x89 && bytes[1] === 0x50) logo = { bytes, type: 'png' };
-                        else if (bytes[0] === 0xff && bytes[1] === 0xd8) logo = { bytes, type: 'jpg' };
-                    }
-                }
+            const chunks: Buffer[] = [];
+            let size = 0;
+            for await (const chunk of await this.storage.getStream(key)) {
+                size += (chunk as Buffer).length;
+                if (size > LOGO_MAX_BYTES) break;
+                chunks.push(chunk as Buffer);
+            }
+            if (size <= LOGO_MAX_BYTES) {
+                const bytes = new Uint8Array(Buffer.concat(chunks));
+                if (bytes[0] === 0x89 && bytes[1] === 0x50) logo = { bytes, type: 'png' };
+                else if (bytes[0] === 0xff && bytes[1] === 0xd8) logo = { bytes, type: 'jpg' };
             }
         } catch (error) {
             this.logger.debug(`logo not loaded: ${(error as Error).message}`);
         }
-        this.logos.set(url, { at: Date.now(), logo });
+        this.logos.set(key, { at: Date.now(), logo });
         return logo;
     }
 

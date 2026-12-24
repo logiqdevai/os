@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { LanguageSelect } from "@/components/ui/language-select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
@@ -10,7 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
-import { LanguageOptions, ProposalSectionTypeFormOptions } from "@/config/constants/dropdowns/proposals/proposal-content.options";
+import { ProposalSectionTypeFormOptions } from "@/config/constants/dropdowns/proposals/proposal-content.options";
 import { useCreateProposalTemplate, useUpdateProposalTemplate } from "@/features/proposals/hooks/use-proposals";
 import { templateFormSchema, type TemplateFormValues } from "@/features/proposals/validation-schemas/proposals.schema";
 import type { ProposalSectionType, ProposalTemplate, TemplateSection } from "@/features/proposals/interfaces/proposals.interfaces";
@@ -94,8 +95,7 @@ export function TemplateDialog({ open, onOpenChange, template }: { open: boolean
                             <FormField control={form.control} name="work_type" render={({ field }) => (<FormItem><FormLabel>Work type</FormLabel><FormControl><Input {...field} placeholder="website, mobile app, retainer…" /></FormControl></FormItem>)} />
                             <FormField control={form.control} name="language" render={({ field }) => (
                                 <FormItem><FormLabel>Language</FormLabel>
-                                    <Select value={field.value} onValueChange={field.onChange}><FormControl><SelectTrigger aria-label="Language"><SelectValue /></SelectTrigger></FormControl>
-                                        <SelectContent>{LanguageOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent></Select>
+                                    <FormControl><LanguageSelect value={field.value} onChange={field.onChange} /></FormControl>
                                 </FormItem>
                             )} />
                             <FormField control={form.control} name="default_validity_days" render={({ field }) => (<FormItem><FormLabel>Valid for (days)</FormLabel><FormControl><Input inputMode="numeric" {...field} value={Number.isNaN(field.value) ? "" : field.value} onChange={(e) => field.onChange(e.target.value === "" ? Number.NaN : Number(e.target.value))} /></FormControl><FormMessage /></FormItem>)} />

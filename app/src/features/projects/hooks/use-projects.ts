@@ -1,19 +1,37 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { insertEntity, patchEntity, removeEntity, useEntityUpdate, useOptimisticMutation } from "@/lib/query/optimistic";
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
+import { insertEntity, patchEntity, removeEntity, useOptimisticMutation } from "@/lib/query/optimistic";
+import { STALE } from "@/lib/query/stale";
+import { taskKeys } from "@/features/tasks/hooks/query-keys";
+import { BILLING_KEY } from "@/features/billing/hooks/query-keys";
+import { CONTRACTS_KEY } from "@/features/contracts/hooks/query-keys";
+import { TIME_KEY } from "@/features/time/settings/hooks/use-time-settings";
+import { crmKeys } from "@/features/crm/common/hooks/use-crm-invalidate";
+import { memberOptionsKey } from "@/features/admin/members/hooks/use-members";
+import { PROJECTS_KEY, projectKeys } from "./query-keys";
 import * as service from "../services/projects.services";
 import type { ProjectChildKind, ProjectDetail } from "../interfaces/projects.interfaces";
 
-export const PROJECTS_KEY = ["projects"] as const;
-const TASKS_ROOT = ["tasks"] as const;
+export { PROJECTS_KEY, projectKeys };
+
+/** Project records + the task records that roll up into them: what a project write refreshes. */
+const RECORDS: QueryKey[] = [...projectKeys.records, ...taskKeys.records];
+/**
+ * A change to the project itself (name, client, status, archive…) also shows in time entries, invoices and contracts
+ * that name the project, and on the client's CRM page. A function: the Time module imports this file, so TIME_KEY is
+ * read at call time (no import-cycle initialisation order issue).
+ */
+const linked = (): QueryKey[] => [...RECORDS, TIME_KEY, [...BILLING_KEY, "project-lookup"], [...BILLING_KEY, "invoices"], [...BILLING_KEY, "invoice"], CONTRACTS_KEY, crmKeys.companies];
+/** Setup writes (types, statuses, templates) refresh the whole area: records show their names. */
+const ALL: QueryKey[] = [PROJECTS_KEY, ...taskKeys.records];
 type Params = Record<string, unknown>;
 
 export const useProjects = (params: Params) =>
     useQuery({ queryKey: [...PROJECTS_KEY, "list", params], queryFn: () => service.getProjects(params), placeholderData: keepPreviousData });
 export const useProject = (id: string | undefined) => useQuery({ queryKey: [...PROJECTS_KEY, "detail", id], queryFn: () => service.getProject(id as string), enabled: !!id });
 export const useProjectLookup = (params: Params, enabled = true) =>
-    useQuery({ queryKey: [...PROJECTS_KEY, "lookup", params], queryFn: () => service.lookupProjects(params), enabled, staleTime: 30_000 });
+    useQuery({ queryKey: [...PROJECTS_KEY, "lookup", params], queryFn: () => service.lookupProjects(params), enabled, staleTime: STALE.options });
 export const useProjectPeople = (search: string, enabled = true) =>
-    useQuery({ queryKey: [...PROJECTS_KEY, "people", search], queryFn: () => service.getProjectPeople({ search: search || undefined }), enabled, staleTime: 60_000 });
+    useQuery({ queryKey: memberOptionsKey("projects", search), queryFn: () => service.getProjectPeople({ search: search || undefined }), enabled, staleTime: STALE.options });
 export const useFavoriteProjects = () => useQuery({ queryKey: [...PROJECTS_KEY, "favorites"], queryFn: service.getFavoriteProjects });
 export const usePortfolio = () => useQuery({ queryKey: [...PROJECTS_KEY, "portfolio"], queryFn: service.getPortfolio });
 export const useMilestonesAcross = (params: Params) =>
@@ -29,54 +47,62 @@ export const useGovernance = <T,>(id: string | undefined, path: "gates" | "revie
     useQuery({ queryKey: [...PROJECTS_KEY, "governance", id, path], queryFn: () => service.getGovernance<T>(id as string, path), enabled: !!id });
 export const useProjectChildren = <T,>(id: string | undefined, kind: ProjectChildKind) =>
     useQuery({ queryKey: [...PROJECTS_KEY, "children", id, kind], queryFn: () => service.getProjectChildren<T>(id as string, kind), enabled: !!id });
-export const useProjectTypes = () => useQuery({ queryKey: [...PROJECTS_KEY, "types"], queryFn: () => service.getProjectTypes(), staleTime: 60_000 });
-export const useProjectStatuses = () => useQuery({ queryKey: [...PROJECTS_KEY, "statuses"], queryFn: () => service.getProjectStatuses(), staleTime: 60_000 });
-export const useProjectTemplates = () => useQuery({ queryKey: [...PROJECTS_KEY, "templates"], queryFn: () => service.getProjectTemplates(), staleTime: 60_000 });
+export const useProjectTypes = () => useQuery({ queryKey: [...PROJECTS_KEY, "types"], queryFn: () => service.getProjectTypes(), staleTime: STALE.config });
+export const useProjectStatuses = () => useQuery({ queryKey: [...PROJECTS_KEY, "statuses"], queryFn: () => service.getProjectStatuses(), staleTime: STALE.config });
+export const useProjectTemplates = () => useQuery({ queryKey: [...PROJECTS_KEY, "templates"], queryFn: () => service.getProjectTemplates(), staleTime: STALE.config });
 
 /**
- * Non-optimistic project mutation (creations, server-computed transitions): refreshes projects and tasks when it
- * settles. No success toast (the UI shows the result); a failure is toasted once globally with `errorTitle`.
+ * Non-optimistic project mutation (creations, server-computed transitions): refreshes `keys` (project + task records by
+ * default) when it settles. No success toast (the UI shows the result); a failure is toasted once globally with `errorTitle`.
  */
-function useProjectMutation<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>, errorTitle: string, errorToast = true) {
+function useProjectMutation<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>, errorTitle: string, errorToast = true, keys: QueryKey[] = RECORDS) {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: fn,
         meta: { errorTitle, errorToast },
         onSettled: () => {
-            qc.invalidateQueries({ queryKey: PROJECTS_KEY });
-            qc.invalidateQueries({ queryKey: TASKS_ROOT });
+            for (const queryKey of keys) qc.invalidateQueries({ queryKey });
         },
     });
 }
 
-/** Optimistic project mutation over the whole projects cache (ids are unique, so patches find every copy). */
-function useProjectOptimistic<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>, errorTitle: string, apply: (qc: QueryClient, vars: TVars) => void, errorToast = true) {
-    return useOptimisticMutation<TResult, TVars>({ roots: [PROJECTS_KEY], alsoInvalidate: [TASKS_ROOT], meta: { errorTitle, errorToast }, mutationFn: fn, apply });
+/**
+ * Optimistic project mutation: `apply` patches the projects cache (ids are unique, so patches find every copy); `keys`
+ * are snapshotted for rollback and refreshed when it settles.
+ */
+function useProjectOptimistic<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>, errorTitle: string, apply: (qc: QueryClient, vars: TVars) => void, errorToast = true, keys: QueryKey[] = RECORDS) {
+    return useOptimisticMutation<TResult, TVars>({ roots: keys, meta: { errorTitle, errorToast }, mutationFn: fn, apply });
 }
 
 const patchDetail = (qc: QueryClient, id: string, fn: (p: ProjectDetail) => ProjectDetail) =>
     patchEntity<ProjectDetail>(qc, PROJECTS_KEY, id, (p) => ("members" in p ? fn(p) : p));
 
 /** Creation: the new page opens on success. */
-export const useCreateProject = () => useProjectMutation(service.createProject, "Could not create project");
+export const useCreateProject = () => useProjectMutation(service.createProject, "Could not create project", true, linked());
 /**
  * Optimistic: header, lists and pickers change at once; pass display objects (status, owner…) in `optimistic`.
  * `inline: true` for autosaving forms that show the error in <SaveStatus /> instead of a toast.
  */
 export const useUpdateProject = ({ inline = false }: { inline?: boolean } = {}) =>
-    useEntityUpdate({ root: PROJECTS_KEY, mutationFn: service.updateProject, alsoInvalidate: [TASKS_ROOT], meta: { errorTitle: "Could not update project", errorToast: !inline } });
-export const useDeleteProject = () => useProjectOptimistic(service.deleteProject, "Could not delete project", (qc, id) => removeEntity(qc, PROJECTS_KEY, id));
+    useProjectOptimistic(
+        ({ optimistic: _o, ...body }: Parameters<typeof service.updateProject>[0] & { optimistic?: Params }) => service.updateProject(body as Parameters<typeof service.updateProject>[0]),
+        "Could not update project",
+        (qc, { id, optimistic, ...body }) => patchEntity(qc, PROJECTS_KEY, id, { ...body, ...(optimistic ?? {}) }),
+        !inline,
+        linked(),
+    );
+export const useDeleteProject = () => useProjectOptimistic(service.deleteProject, "Could not delete project", (qc, id) => removeEntity(qc, PROJECTS_KEY, id), true, linked());
 /** Archive: gone from lists at once; the open detail page shows "Archived". */
 export const useArchiveProject = () =>
     useProjectOptimistic(service.archiveProject, "Could not archive project", (qc, id) => {
         removeEntity(qc, PROJECTS_KEY, id);
         patchEntity(qc, PROJECTS_KEY, id, { archived_at: new Date().toISOString() });
-    });
-export const useRestoreProject = () => useProjectOptimistic(service.restoreProject, "Could not restore project", (qc, id) => patchEntity(qc, PROJECTS_KEY, id, { archived_at: null }));
+    }, true, linked());
+export const useRestoreProject = () => useProjectOptimistic(service.restoreProject, "Could not restore project", (qc, id) => patchEntity(qc, PROJECTS_KEY, id, { archived_at: null }), true, linked());
 /** Completing is checked by the server (gates, checklists): not optimistic, the confirmation shows the outcome. */
-export const useCompleteProject = () => useProjectMutation(service.completeProject, "Could not complete project");
+export const useCompleteProject = () => useProjectMutation(service.completeProject, "Could not complete project", true, linked());
 export const useReopenProject = () =>
-    useProjectOptimistic(service.reopenProject, "Could not reopen project", (qc, { id }) => patchEntity(qc, PROJECTS_KEY, id, { completed_at: null }));
+    useProjectOptimistic(service.reopenProject, "Could not reopen project", (qc, { id }) => patchEntity(qc, PROJECTS_KEY, id, { completed_at: null }), true, linked());
 export const useSetProjectFavorite = () =>
     useProjectOptimistic(service.setProjectFavorite, "Could not update favorites", (qc, { id, favorite }) => {
         patchEntity(qc, PROJECTS_KEY, id, { is_favorite: favorite });
@@ -109,24 +135,24 @@ export const useProjectChildAction = (errorTitle = "Could not complete the actio
         if (optimistic) patchEntity(qc, PROJECTS_KEY, itemId, optimistic);
     });
 
-export const useCreateProjectType = () => useProjectMutation(service.createProjectType, "Could not create type");
+export const useCreateProjectType = () => useProjectMutation(service.createProjectType, "Could not create type", true, ALL);
 export const useUpdateProjectType = ({ inline = false }: { inline?: boolean } = {}) =>
-    useProjectOptimistic(service.updateProjectType, "Could not update type", (qc, { id, ...dto }) => patchEntity(qc, PROJECTS_KEY, id, dto), !inline);
+    useProjectOptimistic(service.updateProjectType, "Could not update type", (qc, { id, ...dto }) => patchEntity(qc, PROJECTS_KEY, id, dto), !inline, ALL);
 /** Archive / restore toggle: the row flips at once. */
 export const useArchiveProjectType = () =>
     useProjectOptimistic(service.archiveProjectType, "Could not archive type", (qc, id) =>
-        patchEntity<{ archived_at: string | null }>(qc, PROJECTS_KEY, id, (e) => ({ ...e, archived_at: e.archived_at ? null : new Date().toISOString() })),
+        patchEntity<{ archived_at: string | null }>(qc, PROJECTS_KEY, id, (e) => ({ ...e, archived_at: e.archived_at ? null : new Date().toISOString() })), true, ALL,
     );
-export const useCreateProjectStatus = () => useProjectMutation(service.createProjectStatus, "Could not create status");
+export const useCreateProjectStatus = () => useProjectMutation(service.createProjectStatus, "Could not create status", true, ALL);
 export const useUpdateProjectStatus = ({ inline = false }: { inline?: boolean } = {}) =>
-    useProjectOptimistic(service.updateProjectStatus, "Could not update status", (qc, { id, ...dto }) => patchEntity(qc, PROJECTS_KEY, id, dto), !inline);
+    useProjectOptimistic(service.updateProjectStatus, "Could not update status", (qc, { id, ...dto }) => patchEntity(qc, PROJECTS_KEY, id, dto), !inline, ALL);
 export const useArchiveProjectStatus = () =>
-    useProjectOptimistic(service.archiveProjectStatus, "Could not archive status", (qc, id) => removeEntity(qc, PROJECTS_KEY, id));
-export const useCreateProjectTemplate = () => useProjectMutation(service.createProjectTemplate, "Could not create template");
+    useProjectOptimistic(service.archiveProjectStatus, "Could not archive status", (qc, id) => removeEntity(qc, PROJECTS_KEY, id), true, ALL);
+export const useCreateProjectTemplate = () => useProjectMutation(service.createProjectTemplate, "Could not create template", true, ALL);
 /** Deactivating (`is_active: false`) removes the template from the list at once. */
 export const useUpdateProjectTemplate = () =>
     useProjectOptimistic(service.updateProjectTemplate, "Could not update template", (qc, { id, ...dto }) =>
-        dto.is_active === false ? removeEntity(qc, PROJECTS_KEY, id) : patchEntity(qc, PROJECTS_KEY, id, dto),
+        dto.is_active === false ? removeEntity(qc, PROJECTS_KEY, id) : patchEntity(qc, PROJECTS_KEY, id, dto), true, ALL,
     );
 
 /**
@@ -148,19 +174,19 @@ function applyGovernance(qc: QueryClient, h: GovernanceHints) {
 type GovVars<T> = T & GovernanceHints;
 export const useGovernancePost = (errorTitle = "Could not save", errorToast = true) =>
     useOptimisticMutation<unknown, GovVars<Parameters<typeof service.postGovernance>[0]>>({
-        roots: [PROJECTS_KEY], alsoInvalidate: [TASKS_ROOT], meta: { errorTitle, errorToast }, mutationFn: (v) => service.postGovernance(v), apply: applyGovernance,
+        roots: RECORDS, meta: { errorTitle, errorToast }, mutationFn: (v) => service.postGovernance(v), apply: applyGovernance,
     });
 export const useGovernancePatch = (errorTitle = "Could not save", errorToast = true) =>
     useOptimisticMutation<unknown, GovVars<Parameters<typeof service.patchGovernance>[0]>>({
-        roots: [PROJECTS_KEY], alsoInvalidate: [TASKS_ROOT], meta: { errorTitle, errorToast }, mutationFn: (v) => service.patchGovernance(v), apply: applyGovernance,
+        roots: RECORDS, meta: { errorTitle, errorToast }, mutationFn: (v) => service.patchGovernance(v), apply: applyGovernance,
     });
 export const useGovernancePut = (errorTitle = "Could not save", errorToast = true) =>
     useOptimisticMutation<unknown, GovVars<Parameters<typeof service.putGovernance>[0]>>({
-        roots: [PROJECTS_KEY], alsoInvalidate: [TASKS_ROOT], meta: { errorTitle, errorToast }, mutationFn: (v) => service.putGovernance(v), apply: applyGovernance,
+        roots: RECORDS, meta: { errorTitle, errorToast }, mutationFn: (v) => service.putGovernance(v), apply: applyGovernance,
     });
 export const useGovernanceDelete = (errorTitle = "Could not delete") =>
     useOptimisticMutation<unknown, GovVars<Parameters<typeof service.deleteGovernance>[0]>>({
-        roots: [PROJECTS_KEY], alsoInvalidate: [TASKS_ROOT], meta: { errorTitle }, mutationFn: (v) => service.deleteGovernance(v), apply: applyGovernance,
+        roots: RECORDS, meta: { errorTitle }, mutationFn: (v) => service.deleteGovernance(v), apply: applyGovernance,
     });
 /** AI status-update draft: the caller opens the draft or shows why AI is unavailable. */
 export const useDraftStatusUpdate = () => useProjectMutation(service.draftStatusUpdate, "Could not draft the update");

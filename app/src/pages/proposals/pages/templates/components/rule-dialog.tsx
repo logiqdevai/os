@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CurrencySelect } from "@/components/ui/currency-select";
 import { Plus, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -82,6 +83,8 @@ export function RuleDialog({ open, onOpenChange, rule }: { open: boolean; onOpen
                                         <SelectTrigger className="h-8" aria-label="Value"><SelectValue /></SelectTrigger>
                                         <SelectContent><SelectItem value="true">Yes</SelectItem><SelectItem value="false">No</SelectItem></SelectContent>
                                     </Select>
+                                ) : c.field === "currency" ? (
+                                    <CurrencySelect aria-label="Value" className="h-8" value={c.value} onChange={(val) => setConds((all) => all.map((x, j) => (j === i ? { ...x, value: val } : x)))} />
                                 ) : (
                                     <Input aria-label="Value" className="h-8" value={c.value} onChange={(e) => setConds((all) => all.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))} />
                                 )}

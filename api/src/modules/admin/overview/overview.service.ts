@@ -79,8 +79,8 @@ export class OverviewService {
                 this.prisma.branch.count({ where: { organization_id: org, archived_at: null } }),
                 this.prisma.team.count({ where: { organization_id: org, archived_at: null } }),
                 this.prisma.integrationConnection.count({ where: { organization_id: org, status: { in: ['ACTIVE', 'PENDING'] } } }),
-                this.prisma.organization.findUnique({ where: { id: org }, select: { branding: true, logo_url: true } }),
-            ]).then(([m, b, t, i, o]) => ({ invited_someone: m > 1, has_branches: b > 1, has_teams: t > 0, has_integration: i > 0, has_branding: !!(o?.logo_url || (o?.branding as Record<string, unknown> | null)?.primary_color) })),
+                this.prisma.organization.findUnique({ where: { id: org }, select: { logo_key: true, logo_dark_key: true, branding: true } }),
+            ]).then(([m, b, t, i, o]) => ({ invited_someone: m > 1, has_branches: b > 1, has_teams: t > 0, has_integration: i > 0, has_branding: !!(o?.logo_key || o?.logo_dark_key || (o?.branding as Record<string, unknown> | null)?.primary_color) })),
         ]);
         return { members, invitations, structure, roles, security, developers, recent_sensitive_events: recent, onboarding };
     }

@@ -21,7 +21,7 @@ export const CLOSED_STATUSES: ProposalStatus[] = [ProposalStatus.ACCEPTED, Propo
 export const MEMBER_SELECT = {
     id: true,
     job_title: true,
-    user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_url: true } },
+    user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } },
 } satisfies Prisma.MembershipSelect;
 
 const LIST_INCLUDE = {

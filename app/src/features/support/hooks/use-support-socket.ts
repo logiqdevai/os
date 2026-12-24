@@ -4,7 +4,7 @@ import { io, type Socket } from "socket.io-client";
 import { environments } from "@/config/environments";
 import { ApiRoutes } from "@/config/api/routes";
 import { getAuthStoreState, useAuthStore } from "@/stores/auth";
-import { SUPPORT_KEY } from "./use-support";
+import { supportKeys } from "./use-support";
 import type { SupportTypingEvent } from "../interfaces/support.interfaces";
 
 const TYPING_TTL_MS = 7000;
@@ -40,20 +40,27 @@ export function useSupportSocket(openConversationId: string | undefined) {
         const refreshLists = () => {
             clearTimeout(timer);
             timer = setTimeout(() => {
-                qc.invalidateQueries({ queryKey: [...SUPPORT_KEY, "conversations"] });
-                qc.invalidateQueries({ queryKey: [...SUPPORT_KEY, "conversation-counts"] });
+                qc.invalidateQueries({ queryKey: supportKeys.conversations });
+                qc.invalidateQueries({ queryKey: supportKeys.conversationCounts });
             }, 300);
         };
+        let firstConnect = true;
         socket.on("connect", () => {
             setConnected(true);
+            // Events are not replayed: after a reconnect, catch up on what changed while offline (polling covered the gap).
+            if (!firstConnect) {
+                refreshLists();
+                if (watchedRef.current) qc.invalidateQueries({ queryKey: supportKeys.conversation(watchedRef.current) });
+            }
+            firstConnect = false;
             if (watchedRef.current) socket.emit("conversation.watch", { conversation_id: watchedRef.current });
         });
         socket.on("disconnect", () => setConnected(false));
         socket.on("inbox.updated", refreshLists);
         socket.on("conversation.updated", ({ conversation_id, event_key }: { conversation_id?: string; event_key?: string }) => {
             if (!conversation_id) return;
-            qc.invalidateQueries({ queryKey: [...SUPPORT_KEY, "conversation", conversation_id] });
-            if (event_key?.startsWith("support.ai.") || event_key === "support.conversation.replied") qc.invalidateQueries({ queryKey: [...SUPPORT_KEY, "ai-sessions", conversation_id] });
+            qc.invalidateQueries({ queryKey: supportKeys.conversation(conversation_id) });
+            if (event_key?.startsWith("support.ai.") || event_key === "support.conversation.replied") qc.invalidateQueries({ queryKey: supportKeys.aiSessions(conversation_id) });
             // A new message ends the sender's typing state.
             if (event_key === "support.conversation.replied" || event_key === "support.conversation.customer_replied") setTyping((prev) => prev.filter((t) => t.conversation_id !== conversation_id || t.from === "agent"));
         });

@@ -9,7 +9,7 @@ export const CRM_PRIVATE_NOTES = 'crm.notes.private.read';
 export const MEMBER_SELECT = {
     id: true,
     job_title: true,
-    user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_url: true } },
+    user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } },
 } satisfies Prisma.MembershipSelect;
 
 export const COMPANY_REF_SELECT = { id: true, name: true, website: true, type: true } satisfies Prisma.CrmCompanySelect;

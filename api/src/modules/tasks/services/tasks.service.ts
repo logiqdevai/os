@@ -12,6 +12,7 @@ import { BoardQuery, TaskLookupQuery, TaskQuery, TaskWorkloadQuery } from '../dt
 import { defaultStatus, ensureTaskStatuses, ensureTaskTypes } from '../utils/task-defaults.utils';
 import { DEFAULT_TASK_KEY, nextTaskNumber, parseTaskIdentifier, rankBetween, taskIdentifier } from '../utils/task-number.utils';
 import { serializeRef, serializeTask, TASK_LIST_INCLUDE, TASK_READ, TASK_REF_SELECT } from '../utils/task-serialize.utils';
+import { withServiceAccountNames } from '@/shared/audit/audit-actors.util';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CLOSED: TaskStatusCategory[] = [TaskStatusCategory.DONE, TaskStatusCategory.CANCELLED];
@@ -244,22 +245,33 @@ export class TasksService {
                 where: { organization_id: ctx.organization_id, resource_type: 'task', resource_id: id },
                 orderBy: { created_at: 'desc' },
                 take: 100,
-                select: { id: true, event_type: true, created_at: true, actor_user_id: true, metadata: true, actor_type: true },
+                select: { id: true, channel: true, mcp_client_name: true, actor_service_account_id: true, event_type: true, created_at: true, actor_user_id: true, metadata: true, actor_type: true },
             }),
         ]);
         const memberIds = history.map((h) => h.changed_by_membership_id).filter(Boolean) as string[];
         const userIds = audits.map((a) => a.actor_user_id).filter(Boolean) as string[];
         const [members, users] = await Promise.all([
             this.prisma.membership.findMany({ where: { id: { in: memberIds } }, select: MEMBER_SELECT }),
-            this.prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_url: true } }),
+            this.prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } }),
         ]);
         const memberBy = new Map(members.map((m) => [m.id, m]));
         const userBy = new Map(users.map((u) => [u.id, u]));
         return {
             status_history: history.map((h) => ({ ...h, changed_by: memberBy.get(h.changed_by_membership_id ?? '') ?? null })),
-            events: audits.map((a) => {
+            events: (await withServiceAccountNames(this.prisma, ctx.organization_id, audits)).map((a) => {
                 const meta = (a.metadata ?? {}) as Record<string, unknown>;
-                return { id: a.id, event_type: a.event_type, created_at: a.created_at, actor_type: a.actor_type, actor: userBy.get(a.actor_user_id ?? '') ?? null, changes: meta.after ?? null, before: meta.before ?? null, channel: meta.channel ?? null };
+                return {
+                    id: a.id,
+                    event_type: a.event_type,
+                    created_at: a.created_at,
+                    actor_type: a.actor_type,
+                    actor: userBy.get(a.actor_user_id ?? '') ?? null,
+                    service_account: a.service_account,
+                    changes: meta.after ?? null,
+                    before: meta.before ?? null,
+                    channel: a.channel,
+                    mcp_client_name: a.mcp_client_name,
+                };
             }),
         };
     }

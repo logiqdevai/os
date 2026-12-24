@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { actorWithChannel } from "@/components/ui/channel-badge";
 import { Link, useParams } from "react-router-dom";
 import { Pause, Play, Receipt, XCircle } from "lucide-react";
 import { Page, PageHeader, KeyValueList, Section } from "@/components/ui/page";
@@ -73,7 +74,7 @@ export default function SubscriptionDetailPage() {
                     ) : <EmptyState compact title="No invoices yet" />}
                 </Section>
                 <Section title="History">
-                    <ul className="space-y-1 text-[13px]">{s.history.map((h) => <li key={h.id}>{getDropdownOptionLabel(BillingEventLabelOptions, h.event_type)} <span className="text-muted-foreground">· {formatDateTime(h.created_at)} · {h.actor_user ? personName(h.actor_user) : "System"}</span></li>)}</ul>
+                    <ul className="space-y-1 text-[13px]">{s.history.map((h) => <li key={h.id}>{getDropdownOptionLabel(BillingEventLabelOptions, h.event_type)} <span className="text-muted-foreground">· {formatDateTime(h.created_at)} · {actorWithChannel(h.actor_user ? personName(h.actor_user) : null, h)}</span></li>)}</ul>
                 </Section>
             </div>
             <ReasonDialog

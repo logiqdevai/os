@@ -89,7 +89,7 @@ export default function BrandingPage() {
                         <Section title="Logo">
                             <div className="grid gap-4 rounded-lg border border-border bg-card p-4 sm:grid-cols-2">
                                 <LogoUpload variant="light" label="Logo" hint="For light backgrounds." url={org.data?.logo_url} />
-                                <LogoUpload variant="dark" label="Logo (dark)" hint="Optional, for dark backgrounds." url={org.data?.branding?.logo_dark_url} dark />
+                                <LogoUpload variant="dark" label="Logo (dark)" hint="Optional, for dark backgrounds." url={org.data?.logo_dark_url} dark />
                             </div>
                         </Section>
                         <Section title="Colors">

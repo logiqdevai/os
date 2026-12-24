@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { actorWithChannel } from "@/components/ui/channel-badge";
 import { Link, useNavigate } from "react-router-dom";
 import { Archive, Bell, BellOff, Link2, MoreHorizontal, Plus, Tag, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -48,6 +49,7 @@ import { AssigneesPicker, LabelsPicker, PriorityPicker, ProjectPicker, StatusPic
 import { LabelChip, StatusIcon } from "./task-badges";
 import { TaskTimeSection } from "./task-time-section";
 import { TaskAttachments, useTaskFileDrop } from "./task-attachments";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 /**
  * Task detail (full page and side sheet): description, uploaded files, sub-tasks, checklist, links, comments, activity, properties.
@@ -321,7 +323,7 @@ function LinksSection({ task: t, canEdit }: { task: TaskDetail; canEdit: boolean
     const [adding, setAdding] = useState(false);
     const [type, setType] = useState<TaskDependencyType>("BLOCKS");
     const [search, setSearch] = useState("");
-    const lookup = useTaskLookup({ search: search || undefined, limit: 15 }, adding);
+    const lookup = useTaskLookup({ search: useDebouncedValue(search) || undefined, limit: 15 }, adding);
     const links = [
         ...t.dependencies_from.map((d) => ({ id: d.id, label: getDropdownOptionLabel(TaskDependencyTypeFormOptions, d.type), task: d.target })),
         ...t.dependencies_to.map((d) => ({ id: d.id, label: d.type === "BLOCKS" ? "Blocked by" : d.type === "DUPLICATE_OF" ? "Duplicated by" : "Related to", task: d.source })),
@@ -450,7 +452,7 @@ function ActivitySection({ taskId }: { taskId: string }) {
     if (activity.isPending || activity.error) return null;
     const items = [
         ...activity.data.status_history.map((h) => ({ id: h.id, at: h.changed_at, text: `${h.changed_by ? personName(h.changed_by.user) : "Someone"} moved ${h.from_status ? `from ${h.from_status.name} ` : ""}to ${h.to_status?.name ?? "no status"}` })),
-        ...activity.data.events.filter((e) => !["task.status_changed", "task.updated"].includes(e.event_type) && EVENT_LABELS[e.event_type]).map((e) => ({ id: e.id, at: e.created_at, text: `${e.actor ? personName(e.actor) : "System"} ${EVENT_LABELS[e.event_type]}` })),
+        ...activity.data.events.filter((e) => !["task.status_changed", "task.updated"].includes(e.event_type) && EVENT_LABELS[e.event_type]).map((e) => ({ id: e.id, at: e.created_at, text: `${actorWithChannel(e.actor ? personName(e.actor) : null, e)} ${EVENT_LABELS[e.event_type]}` })),
     ].sort((a, b) => b.at.localeCompare(a.at));
     const shown = open ? items : items.slice(0, 5);
     return (

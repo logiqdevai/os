@@ -10,6 +10,7 @@ import { ProposalPdfService } from './proposal-pdf.service';
 import { PublicCommentDto, PublicDecisionDto, PublicEngagementDto } from './dto/proposal.dto';
 import { computeTotals, dateOnly, hashToken, maskEmail, newCode, num, renderVariables } from './utils/proposal.utils';
 import { externalContext, RateLimiter } from './utils/system-context.utils';
+import { organizationLogoUrl } from '@/shared/media/media-urls';
 
 export interface PublicRequestMeta {
     ip?: string | null;
@@ -52,7 +53,7 @@ export class ProposalPublicService {
             include: {
                 proposal: {
                     include: {
-                        organization: { select: { id: true, display_name: true, logo_url: true } },
+                        organization: { select: { id: true, display_name: true, logo_key: true } },
                         company: { select: { name: true } },
                         contact: { select: { id: true, first_name: true, last_name: true, email: true } },
                     },
@@ -92,7 +93,7 @@ export class ProposalPublicService {
         const p = await this.load(token);
         const state = this.stateOf(p.status);
         const header = {
-            organization: { name: p.organization.display_name, logo_url: p.organization.logo_url },
+            organization: { name: p.organization.display_name, logo_url: organizationLogoUrl(p.organization.logo_key) },
             proposal: { number: p.number, title: p.title, currency: p.currency, language: p.language, valid_until: p.valid_until, status: p.status, requires_contract: p.requires_contract },
         };
         if (state === 'CANCELLED') return { state, ...header };

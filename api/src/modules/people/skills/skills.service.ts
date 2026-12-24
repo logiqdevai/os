@@ -11,6 +11,7 @@ import { BaseListQuerySchema, boolish, csv, paginate, skipTake } from '@/shared/
 import { slugify } from '@/modules/auth/services/organization-setup.service';
 import { PeopleAccessService } from '../common/people-access.service';
 import { P, dates, defined, personName, userSelect } from '../common/people.utils';
+import { profilePhotoUrl } from '@/shared/media/media-urls';
 
 // ------------------------------------------------------------ DTOs
 
@@ -132,7 +133,7 @@ export class SkillsService {
             this.prisma.employee.count({ where }),
         ]);
         return paginate(items.map((e) => ({
-            id: e.id, name: personName(e), photo_url: e.membership.user.profile_photo_url, job_title: e.job_title, department: e.department,
+            id: e.id, name: personName(e), photo_url: profilePhotoUrl(e.membership.user.profile_photo_key), job_title: e.job_title, department: e.department,
             availability_status: e.availability_status, skills: e.skills, certifications: e.certifications,
             matched: e.skills.filter((s) => ids.includes(s.skill_id)).map((s) => ({ skill_id: s.skill_id, proficiency: s.proficiency })),
         })), total, query);

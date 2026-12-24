@@ -17,13 +17,15 @@ import { useCreatePortalRequest, useDiscardPortalOutgoing, usePortalOutbox, useP
 import { usePortal } from "../components/portal-context";
 import { PortalCard, PortalHeader, PortalThread, RequestStatusBadge } from "../components/portal-ui";
 import { PORTAL_PATHS } from "../portal-paths";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 /** Customer requests — /portal/requests (mockup 07-portal `cp-requests`). @perm portal.requests.read (list) · portal.requests.create (new request, replies) */
 export function PortalRequestsPage() {
     const [state, setState] = useState("open");
     const [search, setSearch] = useState("");
+    const debouncedSearch = useDebouncedValue(search);
     const [page, setPage] = useState(1);
-    const requests = usePortalRequests({ status: state === "everything" ? undefined : state, search: search || undefined, page, limit: 20 });
+    const requests = usePortalRequests({ status: state === "everything" ? undefined : state, search: debouncedSearch || undefined, page, limit: 20 });
     const canCreate = usePortal().can("portal.requests.create");
     return (
         <>

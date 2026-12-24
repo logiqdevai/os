@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ModuleKey, RecordEntityType } from 'generated/prisma';
+import { AccessChannel, ModuleKey, RecordEntityType } from 'generated/prisma';
 import { BaseListQuerySchema } from '@/shared/utils/pagination/pagination.utils';
 
 /** GET /activity — organization feed (scope-limited), or one project / customer. */
@@ -11,6 +11,8 @@ export const ActivityQuerySchema = BaseListQuerySchema.extend({
     actor_membership_id: z.string().uuid().optional(),
     entity_type: z.nativeEnum(RecordEntityType).optional(),
     entity_id: z.string().uuid().optional(),
+    /** Changes made through the app, the REST API, MCP or automations. */
+    channel: z.nativeEnum(AccessChannel).optional(),
     from: z.string().datetime({ offset: true }).optional(),
     to: z.string().datetime({ offset: true }).optional(),
 });

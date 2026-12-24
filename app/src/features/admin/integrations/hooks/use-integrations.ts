@@ -1,10 +1,11 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { patchEntity, useOptimisticMutation } from "@/lib/query/optimistic";
+import { STALE } from "@/lib/query/stale";
 import * as service from "../services/integrations.services";
 
 const KEY = ["admin", "integrations"] as const;
 
-export const useIntegrationProviders = () => useQuery({ queryKey: [...KEY, "providers"], queryFn: service.getProviders, staleTime: Infinity });
+export const useIntegrationProviders = () => useQuery({ queryKey: [...KEY, "providers"], queryFn: service.getProviders, staleTime: STALE.static });
 
 export const useIntegrations = (params: Record<string, unknown>) =>
     useQuery({ queryKey: [...KEY, "list", params], queryFn: () => service.getIntegrations(params), placeholderData: keepPreviousData });

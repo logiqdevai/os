@@ -1,4 +1,5 @@
 import { IntegrationProvider } from 'generated/prisma';
+import { safeFetch, UnsafeUrlError } from '@/shared/utils/safe-url/safe-url';
 
 export interface VerifyResult {
     ok: boolean;
@@ -10,11 +11,12 @@ export interface VerifyResult {
 
 const TIMEOUT_MS = 8000;
 
-async function call(url: string, init: RequestInit): Promise<{ status: number; body: any }> {
+/** Provider URLs can come from the organization's config (OpenAI base URL), so every call goes through safeFetch (SSRF). */
+async function call(url: string, init: { headers?: Record<string, string> }): Promise<{ status: number; body: any }> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
-        const res = await fetch(url, { ...init, signal: controller.signal });
+        const res = await safeFetch(url, { ...init, signal: controller.signal });
         let body: any = null;
         try {
             body = await res.json();
@@ -73,6 +75,7 @@ export async function verifyIntegration(provider: IntegrationProvider, secrets: 
                 return { ok: true, verified: null };
         }
     } catch (error) {
+        if (error instanceof UnsafeUrlError) return { ok: false, verified: false, error: error.message };
         const aborted = (error as Error).name === 'AbortError';
         return { ok: false, verified: false, error: aborted ? 'The provider did not answer in time' : `Could not reach the provider: ${(error as Error).message}`.slice(0, 300) };
     }

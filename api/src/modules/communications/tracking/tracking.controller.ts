@@ -168,6 +168,8 @@ export class TrackingController {
     async resendWebhook(@Param('token') token: string, @Req() req: Request & { rawBody?: Buffer }, @Headers() headers: Record<string, string>, @Body() body: Record<string, unknown>) {
         const { conn, secrets } = await this.connectionForToken(token, IntegrationProvider.RESEND);
         const id = headers['svix-id'];
+        // The path token alone is not enough outside local development: a signing secret is required (svix, 5-minute tolerance).
+        if (!secrets.webhook_secret && process.env.NODE_ENV !== 'local') throw new UnauthorizedException({ message: 'Add the webhook signing secret to the Resend connection', code: 'webhook_secret_missing' });
         if (secrets.webhook_secret) {
             try {
                 this.providers.verifyResendWebhook(secrets.webhook_secret, req.rawBody?.toString('utf8') ?? JSON.stringify(body), { id, timestamp: headers['svix-timestamp'], signature: headers['svix-signature'] });
@@ -205,10 +207,9 @@ export class TrackingController {
     @HttpCode(200)
     async twilioWebhook(@Param('token') token: string, @Headers('x-twilio-signature') signature: string | undefined, @Req() req: Request, @Body() body: Record<string, string>) {
         const { conn, secrets } = await this.connectionForToken(token, IntegrationProvider.TWILIO);
-        if (secrets.auth_token) {
-            const url = `${this.dispatch.apiBase}${req.originalUrl}`;
-            if (!signature || !validateRequest(secrets.auth_token, signature, url, body)) throw new UnauthorizedException({ message: 'Invalid webhook signature', code: 'webhook_signature_invalid' });
-        }
+        if (!secrets.auth_token) throw new UnauthorizedException({ message: 'The Twilio connection has no auth token', code: 'webhook_secret_missing' });
+        const url = `${this.dispatch.apiBase}${req.originalUrl}`;
+        if (!signature || !validateRequest(secrets.auth_token, signature, url, body)) throw new UnauthorizedException({ message: 'Invalid webhook signature', code: 'webhook_signature_invalid' });
         const type = TWILIO_EVENTS[String(body.MessageStatus ?? '').toLowerCase()];
         if (!type || !body.MessageSid) return { received: true, ignored: true };
         const message = await this.prisma.commMessage.findFirst({ where: { organization_id: conn.organization_id, provider: CommProviderKind.TWILIO, provider_message_id: body.MessageSid }, select: { id: true } });

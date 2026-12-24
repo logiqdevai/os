@@ -7,7 +7,9 @@ startUserActivityTracking();
 
 const axiosInstance = axios.create({
     baseURL: environments.API_URL,
-    headers: { "Content-Type": "application/json" },
+    // X-Lq-Client marks requests from this app: the API records them as channel "ui". The same token used from
+    // curl or a script is recorded as "api".
+    headers: { "Content-Type": "application/json", "X-Lq-Client": "web-app" },
 });
 
 axiosInstance.interceptors.request.use((config) => {

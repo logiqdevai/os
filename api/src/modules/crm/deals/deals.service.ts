@@ -463,7 +463,7 @@ export class CrmDealsService {
         const deal = await this.getForWrite(ctx, id, 'crm.deals.archive');
         const updated = await this.prisma.crmDeal.update({ where: { id }, data: { archived_at: archived ? new Date() : null } });
         await this.audit.record(ctx, archived ? 'crm.deal.archived' : 'crm.deal.restored', { resource_type: 'crm_deal', resource_id: id, branch_id: deal.branch_id });
-        if (archived) this.events.publish(ctx, { event_key: 'crm.deal.archived', module: ModuleKey.CRM, entity_type: RecordEntityType.CRM_DEAL, entity_id: id, payload: { name: deal.name } });
+        this.events.publish(ctx, { event_key: archived ? 'crm.deal.archived' : 'crm.deal.restored', module: ModuleKey.CRM, entity_type: RecordEntityType.CRM_DEAL, entity_id: id, payload: { name: deal.name } });
         return redactDeal(ctx, updated);
     }
 

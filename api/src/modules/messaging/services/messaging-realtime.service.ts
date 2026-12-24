@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { Namespace } from 'socket.io';
+import { withMediaUrls } from '@/shared/media/media-urls';
 
 export const channelRoom = (channelId: string) => `c:${channelId}`;
 export const memberRoom = (membershipId: string) => `m:${membershipId}`;
@@ -22,16 +23,16 @@ export class MessagingRealtimeService {
     }
 
     toChannel(channelId: string, event: string, payload: unknown) {
-        this.safe(() => this.server?.to(channelRoom(channelId)).emit(event, payload));
+        this.safe(() => this.server?.to(channelRoom(channelId)).emit(event, withMediaUrls(payload)));
     }
 
     toMembers(membershipIds: string[], event: string, payload: unknown) {
         if (!membershipIds.length) return;
-        this.safe(() => this.server?.to(membershipIds.map(memberRoom)).emit(event, payload));
+        this.safe(() => this.server?.to(membershipIds.map(memberRoom)).emit(event, withMediaUrls(payload)));
     }
 
     toOrganization(organizationId: string, event: string, payload: unknown) {
-        this.safe(() => this.server?.to(orgRoom(organizationId)).emit(event, payload));
+        this.safe(() => this.server?.to(orgRoom(organizationId)).emit(event, withMediaUrls(payload)));
     }
 
     /** Subscribe every open socket of these members to the channel room (after join / add / channel create). */

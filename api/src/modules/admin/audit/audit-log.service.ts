@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { AuditActorType, AuditOutcome, Prisma } from 'generated/prisma';
+import { AccessChannel, AuditActorType, AuditOutcome, Prisma } from 'generated/prisma';
 import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
@@ -17,6 +17,12 @@ export const AuditQuerySchema = BaseListQuerySchema.extend({
     resource_id: z.string().max(80).optional(),
     outcome: z.nativeEnum(AuditOutcome).optional(),
     branch_id: z.string().uuid().optional(),
+    channel: csv(z.nativeEnum(AccessChannel)),
+    api_key_id: z.string().uuid().optional(),
+    actor_service_account_id: z.string().uuid().optional(),
+    mcp_tool_name: z.string().max(120).optional(),
+    mcp_client_name: z.string().max(200).optional(),
+    mcp_tool_call_id: z.string().uuid().optional(),
     from: z.coerce.date().optional(),
     to: z.coerce.date().optional(),
     limit: z.coerce.number().int().min(1).max(200).optional().default(50),
@@ -46,7 +52,21 @@ export class AuditLogService {
             ...(query.resource_id && { resource_id: query.resource_id }),
             ...(query.outcome && { outcome: query.outcome }),
             ...(query.branch_id && { branch_id: query.branch_id }),
-            ...(query.search && { OR: [{ event_type: { contains: query.search, mode: 'insensitive' } }, { resource_id: { contains: query.search } }, { ip_address: { contains: query.search } }] }),
+            ...(query.channel?.length && { channel: { in: query.channel } }),
+            ...(query.api_key_id && { api_key_id: query.api_key_id }),
+            ...(query.actor_service_account_id && { actor_service_account_id: query.actor_service_account_id }),
+            ...(query.mcp_tool_name && { mcp_tool_name: query.mcp_tool_name }),
+            ...(query.mcp_client_name && { mcp_client_name: { contains: query.mcp_client_name, mode: 'insensitive' } }),
+            ...(query.mcp_tool_call_id && { mcp_tool_call_id: query.mcp_tool_call_id }),
+            ...(query.search && {
+                OR: [
+                    { event_type: { contains: query.search, mode: 'insensitive' } },
+                    { resource_id: { contains: query.search } },
+                    { ip_address: { contains: query.search } },
+                    { mcp_tool_name: { contains: query.search, mode: 'insensitive' } },
+                    { mcp_client_name: { contains: query.search, mode: 'insensitive' } },
+                ],
+            }),
             ...((query.from || query.to) && { created_at: { ...(query.from && { gte: query.from }), ...(query.to && { lte: query.to }) } }),
         };
         const [items, total] = await Promise.all([
@@ -58,9 +78,26 @@ export class AuditLogService {
             }),
             this.prisma.auditEvent.count({ where }),
         ]);
-        const saIds = [...new Set(items.map((i) => i.actor_service_account_id).filter(Boolean) as string[])];
-        const accounts = saIds.length ? await this.prisma.serviceAccount.findMany({ where: { id: { in: saIds } }, select: { id: true, name: true } }) : [];
-        return paginate(items.map((i) => ({ ...i, actor_service_account: accounts.find((a) => a.id === i.actor_service_account_id) ?? null })), total, query);
+        return paginate(await this.withCredentials(ctx, items), total, query);
+    }
+
+    /** Rows keep plain ids (they outlive keys, accounts and members): resolve service account, API key and confirmer names. */
+    private async withCredentials<T extends { actor_service_account_id: string | null; api_key_id: string | null; confirmed_by_membership_id: string | null }>(ctx: OrgContext, items: T[]) {
+        const ids = (pick: (i: T) => string | null) => [...new Set(items.map(pick).filter(Boolean) as string[])];
+        const saIds = ids((i) => i.actor_service_account_id);
+        const keyIds = ids((i) => i.api_key_id);
+        const confirmerIds = ids((i) => i.confirmed_by_membership_id);
+        const [accounts, keys, confirmers] = await Promise.all([
+            saIds.length ? this.prisma.serviceAccount.findMany({ where: { id: { in: saIds }, organization_id: ctx.organization_id }, select: { id: true, name: true } }) : [],
+            keyIds.length ? this.prisma.apiKey.findMany({ where: { id: { in: keyIds }, organization_id: ctx.organization_id }, select: { id: true, name: true, key_prefix: true } }) : [],
+            confirmerIds.length ? this.prisma.membership.findMany({ where: { id: { in: confirmerIds }, organization_id: ctx.organization_id }, select: { id: true, user: { select: USER_SELECT } } }) : [],
+        ]);
+        return items.map((i) => ({
+            ...i,
+            actor_service_account: accounts.find((a) => a.id === i.actor_service_account_id) ?? null,
+            api_key: keys.find((k) => k.id === i.api_key_id) ?? null,
+            confirmed_by: confirmers.find((m) => m.id === i.confirmed_by_membership_id)?.user ?? null,
+        }));
     }
 
     async findOne(ctx: OrgContext, id: string) {
@@ -74,7 +111,8 @@ export class AuditLogService {
                 select: { id: true, event_type: true, created_at: true, outcome: true, actor_user: { select: USER_SELECT } },
             })
             : [];
-        return { ...event, related };
+        const [withNames] = await this.withCredentials(ctx, [event]);
+        return { ...withNames, related };
     }
 
     types() {

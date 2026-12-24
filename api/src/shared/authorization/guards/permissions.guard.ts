@@ -1,8 +1,8 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthorizationService } from '../authorization.service';
-import { PERMISSIONS_METADATA, PermissionRequirement } from '../decorators/require-permission.decorator';
-import { AccessChannel, RequestPrincipal } from '../interfaces/org-context.interface';
+import { PERMISSIONS_METADATA, PUBLIC_METADATA, PermissionRequirement } from '../decorators/require-permission.decorator';
+import { AccessChannel, RequestPrincipal, WEB_APP_CLIENT_HEADER, WEB_APP_CLIENT_VALUE } from '../interfaces/org-context.interface';
 import { AuditService } from '@/shared/audit/audit.service';
 import { MfaRequirementService } from '../mfa-requirement.service';
 
@@ -26,13 +26,17 @@ export class PermissionsGuard implements CanActivate {
         const requirement = this.reflector.getAllAndOverride<PermissionRequirement>(PERMISSIONS_METADATA, [context.getHandler(), context.getClass()]);
 
         if (!requirement) {
+            // @Public() routes declare no permission on purpose (logos, signing links, inbound hooks): JwtGuard already let them through.
+            if (this.reflector.getAllAndOverride<boolean>(PUBLIC_METADATA, [context.getHandler(), context.getClass()])) return true;
             this.logger.error(`No permission declared on ${context.getClass().name}.${context.getHandler().name}`);
             throw new ForbiddenException({ message: 'Endpoint has no permission declared', code: 'permission_not_declared' });
         }
 
         const principal: RequestPrincipal = request.user;
         const header = request.headers['x-organization-id'];
-        const channel: AccessChannel = request.lqChannel ?? (principal?.kind === 'api_key' ? 'api' : 'ui');
+        // A user token counts as `ui` only when the Logiqdev app sent it; the same token used from curl or a script is `api`.
+        const fromWebApp = principal?.kind === 'user' && request.headers[WEB_APP_CLIENT_HEADER] === WEB_APP_CLIENT_VALUE;
+        const channel: AccessChannel = request.lqChannel ?? (fromWebApp ? 'ui' : 'api');
 
         const ctx = request.org ?? (await this.authorization.buildContext(principal, typeof header === 'string' && header ? header : null, channel, {
             ip_address: request.ip ?? null,

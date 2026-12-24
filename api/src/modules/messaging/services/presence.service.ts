@@ -7,6 +7,7 @@ import { UpdatePresenceDto } from '../dto/message.dto';
 import { DirectoryQuery, PresenceQuery } from '../dto/messaging-query.schema';
 import { MessagingAccessService, USER_PUBLIC_SELECT, personName } from './messaging-access.service';
 import { MessagingRealtimeService } from './messaging-realtime.service';
+import { profilePhotoUrl } from '@/shared/media/media-urls';
 
 export interface PresenceView {
     membership_id: string;
@@ -70,7 +71,7 @@ export class PresenceService {
                 name: personName(r.user),
                 email: r.user.email,
                 job_title: r.job_title,
-                profile_photo_url: r.user.profile_photo_url,
+                profile_photo_url: profilePhotoUrl(r.user.profile_photo_key),
                 is_me: r.id === ctx.membership_id,
                 presence: presenceView(byId.get(r.id), r.id),
             })),

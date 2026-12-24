@@ -8,6 +8,7 @@ import { displayName, memberUserSelect } from '@/modules/notifications/utils/sys
 import { CalendarAccessService } from './calendar-access.service';
 import { CreateAvailabilityScheduleDto, FreeBusyQuery, SuggestQuery, UpdateAvailabilityScheduleDto } from './dto/availability.dto';
 import { Interval, ScheduleLike, defaultSchedule, isValidZone, mergeIntervals, slotsIn, subtractIntervals, workingIntervals } from './utils/availability.utils';
+import { profilePhotoUrl } from '@/shared/media/media-urls';
 
 const MAX_RANGE_DAYS = 62;
 const scheduleInclude = { rules: { orderBy: [{ weekday: 'asc' }, { start_time: 'asc' }] }, overrides: { orderBy: { date: 'asc' } } } satisfies Prisma.CalendarAvailabilityScheduleInclude;
@@ -127,7 +128,7 @@ export class AvailabilityService {
             return {
                 membership_id: m.id,
                 name: displayName(m.user),
-                photo_url: m.user.profile_photo_url,
+                photo_url: profilePhotoUrl(m.user.profile_photo_key),
                 timezone: schedule.timezone,
                 working,
                 busy: busy.get(m.id).map((b) => {

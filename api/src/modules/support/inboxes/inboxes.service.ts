@@ -9,7 +9,7 @@ import { slugify } from '@/modules/auth/services/organization-setup.service';
 import { SupportSetupService } from '../common/support-setup.service';
 import { MEMBER_SELECT, SUPPORT_PERMS } from '../common/support.constants';
 import { CreateChannelDto, CreateInboxDto, UpdateAgentProfileDto, UpdateChannelDto, UpdateInboxDto } from './dto/inbox.dto';
-import { ChannelAiConfig, mergeOwnedConfigKeys, OfficeHoursConfig, officeHoursStatus, readAiConfig, readOfficeHours, withConfigKey } from '../common/channel-config.utils';
+import { ChannelAiConfig, mergeOwnedConfigKeys, OfficeHoursConfig, officeHoursStatus, presentChannel, readAiConfig, readOfficeHours, withConfigKey } from '../common/channel-config.utils';
 
 const widgetKey = () => `wk_${randomBytes(18).toString('base64url')}`;
 
@@ -80,11 +80,17 @@ export class InboxesService {
 
     async channels(ctx: OrgContext) {
         await this.setup.ensureDefaults(ctx.organization_id);
-        return this.prisma.supportChannel.findMany({
+        const rows = await this.prisma.supportChannel.findMany({
             where: { organization_id: ctx.organization_id },
             include: { inbox: { select: { id: true, name: true } }, _count: { select: { conversations: true } } },
             orderBy: [{ type: 'asc' }, { name: 'asc' }],
         });
+        return rows.map(presentChannel);
+    }
+
+    /** Channel for API responses (no encrypted secrets). */
+    async channelView(ctx: OrgContext, id: string) {
+        return presentChannel(await this.channel(ctx, id));
     }
 
     async channel(ctx: OrgContext, id: string) {
@@ -121,7 +127,7 @@ export class InboxesService {
             });
             await this.audit.record(ctx, 'support_channel.created', { resource_type: 'support_channel', resource_id: ch.id, metadata: { type: ch.type, inbox_id: ch.inbox_id, email_address: ch.email_address } });
             this.events.publish(ctx, { event_key: 'support.channel.created', module: ModuleKey.SUPPORT, entity_kind: 'support_channel', entity_id: ch.id, payload: { type: ch.type, name: ch.name } });
-            return ch;
+            return presentChannel(ch);
         } catch (e) {
             if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictException({ message: 'This email address is already connected', code: 'channel_email_taken' });
             throw e;
@@ -140,7 +146,7 @@ export class InboxesService {
             });
             await this.audit.record(ctx, 'support_channel.updated', { resource_type: 'support_channel', resource_id: id, metadata: { after: dto } });
             this.events.publish(ctx, { event_key: 'support.channel.updated', module: ModuleKey.SUPPORT, entity_kind: 'support_channel', entity_id: id, changes: dto as Record<string, unknown> });
-            return ch;
+            return presentChannel(ch);
         } catch (e) {
             if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictException({ message: 'This email address is already connected', code: 'channel_email_taken' });
             throw e;
@@ -184,7 +190,7 @@ export class InboxesService {
         if (ch.type !== 'WIDGET' && ch.type !== 'LIVE_CHAT') throw new BadRequestException({ message: 'Only widget and live chat channels have an embed key', code: 'channel_no_widget' });
         const row = await this.prisma.supportChannel.update({ where: { id }, data: { widget_key: widgetKey() } });
         await this.audit.record(ctx, 'support_channel.widget_key_rotated', { resource_type: 'support_channel', resource_id: id });
-        return row;
+        return presentChannel(row);
     }
 
     /** Mark an email channel verified once forwarding was confirmed by an inbound message, or by an admin. */
@@ -193,7 +199,7 @@ export class InboxesService {
         const inbound = ch.type === 'EMAIL' ? await this.prisma.supportConversation.count({ where: { channel_id: id } }) : 1;
         const row = await this.prisma.supportChannel.update({ where: { id }, data: { verified_at: new Date() } });
         await this.audit.record(ctx, 'support_channel.verified', { resource_type: 'support_channel', resource_id: id, metadata: { inbound_seen: inbound > 0, manual: inbound === 0 } });
-        return row;
+        return presentChannel(row);
     }
 
     // --- Agents (routing profiles) ---------------------------------------------------------------

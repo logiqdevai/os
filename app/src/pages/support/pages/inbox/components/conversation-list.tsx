@@ -17,6 +17,8 @@ import { PriorityBadge, SlaChip } from "../../../components/support-badges";
 
 interface ConversationListProps {
     selectedId?: string;
+    /** The support socket is connected: it pushes list changes, so no polling. */
+    live?: boolean;
     view: string;
     status: string;
     search: string;
@@ -31,9 +33,9 @@ interface ConversationListProps {
 const customerLabel = (c: ConversationListItem) => c.customer_name || (c.contact ? `${c.contact.first_name} ${c.contact.last_name ?? ""}`.trim() : null) || (c.customer ? personName(c.customer) : null) || c.customer_email || "Unknown customer";
 
 /** Left pane of the inbox: view (with counts), status, search and the conversation rows. */
-export function ConversationList({ selectedId, view, status, search, page, onView, onStatus, onSearch, onPage, hrefFor }: ConversationListProps) {
-    const counts = useConversationCounts();
-    const list = useConversations({ view, status: status === "all" ? undefined : status, search: search || undefined, page, limit: 30 });
+export function ConversationList({ selectedId, live = false, view, status, search, page, onView, onStatus, onSearch, onPage, hrefFor }: ConversationListProps) {
+    const counts = useConversationCounts(live);
+    const list = useConversations({ view, status: status === "all" ? undefined : status, search: search || undefined, page, limit: 30 }, live);
     const count = (id: string) => counts.data?.[id as keyof ConversationCounts];
 
     return (

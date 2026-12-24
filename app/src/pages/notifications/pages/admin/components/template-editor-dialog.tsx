@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { LanguageSelect } from "@/components/ui/language-select";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, History } from "lucide-react";
@@ -109,7 +110,7 @@ export function TemplateEditorDialog({ target, onClose }: { target: TemplateEdit
                                         <FormField control={form.control} name="locale" render={({ field }) => (
                                             <FormItem>
                                                 <FormLabel>Language</FormLabel>
-                                                <FormControl><Input placeholder="Every language" disabled={!!source} {...field} /></FormControl>
+                                                <FormControl><LanguageSelect value={field.value} onChange={field.onChange} emptyLabel="Every language" disabled={!!source} /></FormControl>
                                                 <FormMessage />
                                             </FormItem>
                                         )} />

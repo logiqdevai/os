@@ -1,3 +1,4 @@
+import type { ChannelInfo } from "@/interfaces/access-channel/access-channel.interface";
 import type { PaginationMeta } from "@/components/ui/data-table";
 
 export interface Paginated<T> {
@@ -259,7 +260,7 @@ export interface ContractComment {
     version?: { id: string; label: string };
 }
 
-export interface HistoryItem {
+export interface HistoryItem extends ChannelInfo {
     id: string;
     kind: "audit" | "signature";
     type: string;

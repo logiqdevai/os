@@ -1,11 +1,14 @@
 import { ForbiddenException, HttpException, Injectable, NotFoundException } from '@nestjs/common';
+import { randomUUID } from 'crypto';
+import { z } from 'zod';
 import { McpToolCallStatus, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { RedisService } from '@/core/databases/redis/redis.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
-import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { McpCallContext, OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { AuditService } from '@/shared/audit/audit.service';
 import { McpRegistry } from './mcp.registry';
+import { withMediaUrls } from '@/shared/media/media-urls';
 
 interface JsonRpcRequest {
     jsonrpc: '2.0';
@@ -16,11 +19,15 @@ interface JsonRpcRequest {
 
 const PROTOCOL_VERSION = '2025-06-18';
 
-/** Summarise arguments for the call log: ids, counts and field names only — never bodies or secrets. */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isUuid = (v: unknown) => typeof v === 'string' && UUID_RE.test(v);
+
+/** Input summary for McpToolCall: record ids (UUIDs only, for tracing) and the type of everything else — never values. */
 function summarize(args: Record<string, unknown>) {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(args ?? {})) {
-        if (/(^id$|_id$|_ids$)/.test(k)) out[k] = v;
+        if (/(^id$|_id$)/.test(k) && isUuid(v)) out[k] = v;
+        else if (/_ids$/.test(k) && Array.isArray(v) && v.length <= 50 && v.every(isUuid)) out[k] = v;
         else if (Array.isArray(v)) out[k] = `[${v.length} items]`;
         else out[k] = typeof v;
     }
@@ -49,15 +56,19 @@ export class McpService {
     /** Write the call log row; a confirmed re-run updates the waiting row instead of adding a new one. */
     private async logCall(confirmedCallId: string | undefined, data: Prisma.McpToolCallUncheckedCreateInput) {
         if (confirmedCallId) {
-            const { organization_id: _o, ...rest } = data;
+            const { organization_id: _o, id: _id, ...rest } = data;
             await this.prisma.mcpToolCall.update({ where: { id: confirmedCallId }, data: { ...rest, actor_type: undefined, actor_membership_id: undefined } });
             return;
         }
         await this.prisma.mcpToolCall.create({ data });
     }
 
+    /** Returns null when nothing needs an answer (only notifications): the controller then replies 202 with no body. */
     async handle(ctx: OrgContext, body: JsonRpcRequest | JsonRpcRequest[], clientName?: string) {
-        if (Array.isArray(body)) return Promise.all(body.map((b) => this.handleOne(ctx, b, clientName)));
+        if (Array.isArray(body)) {
+            const answers = (await Promise.all(body.map((b) => this.handleOne(ctx, b, clientName)))).filter((a) => a !== null);
+            return answers.length ? answers : null;
+        }
         return this.handleOne(ctx, body, clientName);
     }
 
@@ -101,11 +112,33 @@ export class McpService {
         }
     }
 
-    async callTool(ctx: OrgContext, name: string, args: Record<string, unknown>, clientName?: string, confirmedCallId?: string) {
+    /**
+     * Run one tool. `confirmation` is set when a human confirmed a parked sensitive call: the tool runs as the original
+     * caller (`ctx`) and the audit / activity rows also name the confirming member.
+     */
+    async callTool(
+        requestCtx: OrgContext,
+        name: string,
+        args: Record<string, unknown>,
+        clientName?: string,
+        confirmation?: { call_id: string; confirmed_by_membership_id: string | null },
+    ) {
         const tool = this.registry.get(name);
         if (!tool) throw new NotFoundException(`Unknown tool ${name}`);
+        const confirmedCallId = confirmation?.call_id;
         const started = Date.now();
+        // One context per call (batch requests share the request context): audit and activity rows written by the tool
+        // carry the tool, client and call id, and report their ids back for McpToolCall.audit_event_id.
+        const mcp: McpCallContext = {
+            call_id: confirmedCallId ?? randomUUID(),
+            tool_name: tool.name,
+            client_name: clientName ?? null,
+            confirmed_by_membership_id: confirmation?.confirmed_by_membership_id ?? null,
+            audit_event_ids: [],
+        };
+        const ctx: OrgContext = { ...requestCtx, mcp };
         const base = {
+            id: mcp.call_id,
             organization_id: ctx.organization_id,
             tool_name: tool.name,
             permission_key: tool.permission,
@@ -121,14 +154,16 @@ export class McpService {
         };
 
         if (!ctx.can(tool.permission) || !ctx.effective.modules.includes(tool.module)) {
-            await this.prisma.mcpToolCall.create({ data: { ...base, status: McpToolCallStatus.DENIED, error_code: 'permission_denied' } });
             this.audit.recordDenied(ctx, [tool.permission], `mcp:${tool.name}`);
+            await this.logCall(confirmedCallId, { ...base, status: McpToolCallStatus.DENIED, error_code: 'permission_denied', audit_event_id: mcp.audit_event_ids[0] ?? null });
             throw new ForbiddenException(`Missing permission ${tool.permission}`);
         }
 
         const parsed = tool.input.safeParse(args);
         if (!parsed.success) {
-            return { isError: true, content: [{ type: 'text', text: `Invalid arguments: ${parsed.error.message}` }] };
+            // Every call leaves one McpToolCall row, including calls refused for bad input (rule §5).
+            await this.logCall(confirmedCallId, { ...base, status: McpToolCallStatus.FAILED, error_code: 'invalid_arguments', duration_ms: Date.now() - started });
+            return { isError: true, content: [{ type: 'text', text: `Invalid arguments:\n${z.prettifyError(parsed.error)}` }] };
         }
 
         // Non-human callers need a human to confirm sensitive tools (rule §5).
@@ -142,8 +177,9 @@ export class McpService {
         }
 
         try {
-            const result = await tool.handler(ctx, parsed.data);
-            await this.logCall(confirmedCallId, { ...base, status: McpToolCallStatus.SUCCEEDED, duration_ms: Date.now() - started });
+            // Same image key → URL swap as HTTP JSON (shared/media/media-urls.ts).
+            const result = withMediaUrls(await tool.handler(ctx, parsed.data));
+            await this.logCall(confirmedCallId, { ...base, status: McpToolCallStatus.SUCCEEDED, duration_ms: Date.now() - started, audit_event_id: mcp.audit_event_ids[0] ?? null });
             return {
                 content: [{ type: 'text', text: JSON.stringify(result ?? { ok: true }, null, 2).slice(0, 100_000) }],
                 structuredContent: (result && typeof result === 'object' && !Array.isArray(result) ? result : { result }) as Record<string, unknown>,

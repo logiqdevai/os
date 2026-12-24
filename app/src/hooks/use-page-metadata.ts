@@ -8,7 +8,7 @@ interface UsePageMetadataOptions {
 export const usePageMetadata = ({ title, iconUrl }: UsePageMetadataOptions) => {
     useEffect(() => {
         if (title) {
-            document.title = `${title} · Logiqdev OS`;
+            document.title = `${title} Â· Logiqdev OS`;
         }
         return () => {
             if (title) {

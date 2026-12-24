@@ -11,7 +11,7 @@ export const OWNER_PERMISSION = 'users.members.transfer_ownership';
 /** Roles granting any of these keys count as administrator roles (audit `membership.admin_promoted`). */
 const ADMIN_KEYS = [OWNER_PERMISSION, 'users.roles.manage', 'users.roles.assign', 'organizations.settings.manage'];
 
-export const USER_SELECT = { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_url: true } as const;
+export const USER_SELECT = { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } as const;
 
 const activeWindow = () => {
     const now = new Date();

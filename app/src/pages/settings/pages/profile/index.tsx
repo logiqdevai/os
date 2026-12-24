@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { LanguageSelect } from "@/components/ui/language-select";
 import { TimezoneSelect } from "@/components/ui/timezone-select";
 import { Camera, Trash2 } from "lucide-react";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
@@ -66,7 +67,7 @@ export default function ProfileSettingsPage() {
                             </FormItem>
                         )} />
                         <FormField control={form.control} name="phone" render={({ field }) => (<FormItem><FormLabel>Mobile phone</FormLabel><FormControl><Input type="tel" inputMode="tel" autoComplete="tel" placeholder="+306912345678" {...field} /></FormControl><FormDescription>For SMS notifications you turn on in Notifications → Preferences.</FormDescription><FormMessage /></FormItem>)} />
-                        <FormField control={form.control} name="locale" render={({ field }) => (<FormItem><FormLabel>Locale</FormLabel><FormControl><Input placeholder="en-GB" {...field} /></FormControl><FormDescription>Number and date formatting.</FormDescription><FormMessage /></FormItem>)} />
+                        <FormField control={form.control} name="locale" render={({ field }) => (<FormItem><FormLabel>Locale</FormLabel><FormControl><LanguageSelect regional value={field.value} onChange={field.onChange} emptyLabel="Browser default" /></FormControl><FormDescription>Number and date formatting.</FormDescription><FormMessage /></FormItem>)} />
                     </div>
                 </form>
             </Form>

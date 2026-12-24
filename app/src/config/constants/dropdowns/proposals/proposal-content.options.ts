@@ -102,12 +102,3 @@ export const ApprovalConditionOperatorOptions: DropdownOption<ApprovalCondition[
     { id: "=", label: "is" },
     { id: "!=", label: "is not" },
 ];
-
-export const LanguageOptions: DropdownOption[] = [
-    { id: "en", label: "English" },
-    { id: "el", label: "Greek" },
-    { id: "de", label: "German" },
-    { id: "fr", label: "French" },
-    { id: "es", label: "Spanish" },
-    { id: "it", label: "Italian" },
-];

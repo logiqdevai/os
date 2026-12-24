@@ -1,10 +1,10 @@
 import { keepPreviousData, useMutation, useQuery, type QueryClient } from "@tanstack/react-query";
-import { CRM_KEY, useCrmArchive, useCrmMutation, useCrmRemove, useCrmUpdate, type CrmMutationMeta } from "../../common/hooks/use-crm-invalidate";
+import { CRM_RECORD_KEYS, crmKeys, crmScopeKeys, useCrmArchive, useCrmMutation, useCrmRemove, useCrmUpdate, type CrmMutationMeta } from "../../common/hooks/use-crm-invalidate";
 import { patchEntity, useOptimisticMutation } from "@/lib/query/optimistic";
 import * as service from "../services/deals.services";
 import type { ChangeStageDto, DealBoard, DealStageRef } from "../interfaces/deals.interfaces";
 
-const KEY = [...CRM_KEY, "deals"] as const;
+const KEY = crmKeys.deals;
 const BOARD_KEY = [...KEY, "board"] as const;
 
 export const useDeals = (params: Record<string, unknown>, enabled = true) =>
@@ -13,7 +13,7 @@ export const useDealBoard = (params: Record<string, unknown>, enabled = true) =>
     useQuery({ queryKey: [...BOARD_KEY, params], queryFn: () => service.getDealBoard(params), placeholderData: keepPreviousData, enabled });
 export const useDeal = (id: string | undefined) => useQuery({ queryKey: [...KEY, "detail", id], queryFn: () => service.getDeal(id as string), enabled: !!id });
 
-export const useCreateDeal = (meta: CrmMutationMeta = { errorTitle: "Could not create deal" }) => useCrmMutation(service.createDeal, meta);
+export const useCreateDeal = (meta: CrmMutationMeta = { errorTitle: "Could not create deal" }) => useCrmMutation(service.createDeal, meta, "linked");
 /** Optimistic; pass display objects through `optimistic` (e.g. `{ owner }`). */
 export const useUpdateDeal = () => useCrmUpdate(KEY, service.updateDeal, { errorTitle: "Could not update deal" });
 export const useAssignDeal = () => useCrmUpdate(KEY, service.assignDeal, { errorTitle: "Could not assign deal" });
@@ -24,7 +24,7 @@ export const useAddDealContact = () => useCrmMutation(service.addDealContact, { 
 export const useRemoveDealContact = () =>
     useOptimisticMutation({
         roots: [KEY],
-        alsoInvalidate: [CRM_KEY],
+        alsoInvalidate: CRM_RECORD_KEYS,
         meta: { errorTitle: "Could not remove contact" },
         mutationFn: service.removeDealContact,
         apply: (qc, { id, contact_id }) =>
@@ -62,7 +62,8 @@ type StageVars = ChangeStageDto & { id: string; /** Display object of the target
 export const useChangeDealStage = () =>
     useOptimisticMutation<unknown, StageVars>({
         roots: [KEY],
-        alsoInvalidate: [CRM_KEY],
+        // Won / lost can start work elsewhere (projects, invoices) through automations.
+        alsoInvalidate: crmScopeKeys("linked"),
         meta: { errorTitle: "Could not change the stage" },
         mutationFn: ({ stage: _s, ...dto }) => service.changeDealStage(dto),
         apply: (qc, { id, stage_id, probability, stage }) => {
@@ -78,7 +79,7 @@ export const useChangeDealStage = () =>
 export const useReopenDeal = () =>
     useOptimisticMutation<unknown, { id: string; stage_id?: string; stage?: DealStageRef }>({
         roots: [KEY],
-        alsoInvalidate: [CRM_KEY],
+        alsoInvalidate: crmScopeKeys("linked"),
         meta: { errorTitle: "Could not reopen the deal" },
         mutationFn: ({ stage: _s, ...dto }) => service.reopenDeal(dto),
         apply: (qc, { id, stage_id, stage }) => patchEntity(qc, KEY, id, { status: "OPEN", ...(stage_id && stage ? { stage_id, stage } : {}) }),

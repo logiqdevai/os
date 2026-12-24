@@ -7,7 +7,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 export const OPEN_CHANNEL_KINDS: ChannelKind[] = [ChannelKind.PUBLIC, ChannelKind.ANNOUNCEMENT, ChannelKind.PROJECT];
 export const DM_KINDS: ChannelKind[] = [ChannelKind.DIRECT, ChannelKind.GROUP_DIRECT];
 
-export const USER_PUBLIC_SELECT = { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_url: true } as const;
+export const USER_PUBLIC_SELECT = { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } as const;
 export const MEMBERSHIP_PERSON_SELECT = { id: true, job_title: true, user: { select: USER_PUBLIC_SELECT } } as const;
 
 /** An active participant row: not left, not removed. */

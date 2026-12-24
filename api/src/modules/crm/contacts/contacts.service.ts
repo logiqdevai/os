@@ -203,7 +203,7 @@ export class CrmContactsService {
         await this.getForWrite(ctx, id, 'crm.contacts.archive');
         const contact = await this.prisma.crmContact.update({ where: { id }, data: { archived_at: archived ? new Date() : null } });
         await this.audit.record(ctx, archived ? 'crm.contact.archived' : 'crm.contact.restored', { resource_type: 'crm_contact', resource_id: id });
-        if (archived) this.events.publish(ctx, { event_key: 'crm.contact.archived', module: ModuleKey.CRM, entity_type: RecordEntityType.CRM_CONTACT, entity_id: id, payload: { name: contact.first_name } });
+        this.events.publish(ctx, { event_key: archived ? 'crm.contact.archived' : 'crm.contact.restored', module: ModuleKey.CRM, entity_type: RecordEntityType.CRM_CONTACT, entity_id: id, payload: { name: [contact.first_name, contact.last_name].filter(Boolean).join(' ') } });
         return contact;
     }
 

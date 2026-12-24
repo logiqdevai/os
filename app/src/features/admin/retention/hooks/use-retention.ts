@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { STALE } from "@/lib/query/stale";
 import * as service from "../services/retention.services";
 
 const KEY = ["admin", "retention"] as const;
 
-export const useRetentionPolicies = () => useQuery({ queryKey: KEY, queryFn: service.getRetentionPolicies });
+export const useRetentionPolicies = () => useQuery({ queryKey: KEY, queryFn: service.getRetentionPolicies, staleTime: STALE.config });
 
 function useInvalidate() {
     const qc = useQueryClient();

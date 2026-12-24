@@ -29,6 +29,7 @@ import { incidentUpdateFormSchema, type IncidentUpdateFormValues } from "@/featu
 import type { IncidentDetail, IncidentStatus } from "@/features/support/interfaces/support.interfaces";
 import { PriorityBadge, TicketStatusBadge } from "../../components/support-badges";
 import { SUPPORT_PATHS } from "../../support-paths";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 /**
  * Incident — /support/incidents/:id (13 §3, §5; mockup 13-support `incident`).
@@ -184,7 +185,8 @@ function UpdateComposer({ incidentId }: { incidentId: string }) {
 
 function AttachTicketsDialog({ incident, open, onOpenChange }: { incident: IncidentDetail; open: boolean; onOpenChange: (o: boolean) => void }) {
     const [q, setQ] = useState("");
-    const tickets = useTickets({ search: q || undefined, limit: 10, state: "everything" });
+    const debouncedQ = useDebouncedValue(q);
+    const tickets = useTickets({ search: debouncedQ || undefined, limit: 10, state: "everything" }, open);
     const attach = useAttachIncidentTickets();
     const linked = new Set(incident.tickets.map((t) => t.id));
     return (

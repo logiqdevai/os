@@ -25,6 +25,7 @@ import {
     UpdateFormDto,
 } from '../dto/form.dto';
 import { MEMBER_SELECT, publicContext } from '../utils/docs.utils';
+import { toCsv } from '@/shared/utils/csv/csv.utils';
 
 const MAX_ANSWERS_BYTES = 64 * 1024;
 
@@ -323,19 +324,15 @@ export class DocsFormsService {
         this.assertAnonymousAccess(ctx, form);
         const fields = this.parseFields(form.fields_schema as unknown[]).filter((f) => f.type !== 'SECTION');
         const subs = await this.prisma.formSubmission.findMany({ where: { form_id: id, status: { not: FormSubmissionStatus.DRAFT } }, include: { respondent: { select: MEMBER_SELECT } }, orderBy: { submitted_at: 'asc' } });
-        const esc = (v: unknown) => {
-            const s = v === null || v === undefined ? '' : Array.isArray(v) ? v.join('; ') : String(v);
-            return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-        };
         const header = ['submitted_at', 'status', ...(form.is_anonymous ? [] : ['respondent']), ...fields.map((f) => f.label)];
         const lines = subs.map((s) => [
             s.submitted_at?.toISOString() ?? '',
             s.status,
             ...(form.is_anonymous ? [] : [s.respondent?.user.email ?? '']),
             ...fields.map((f) => (s.answers as Record<string, unknown>)?.[f.key]),
-        ].map(esc).join(','));
+        ]);
         await this.audit.record(ctx, 'custom_form.exported', { resource_type: 'custom_form', resource_id: id, metadata: { rows: subs.length, format: 'csv' } });
-        return { filename: `${form.slug}-responses.csv`, content: [header.map(esc).join(','), ...lines].join('\n') };
+        return { filename: `${form.slug}-responses.csv`, content: toCsv(header, lines) };
     }
 
     // --- Helpers -------------------------------------------------------------------------

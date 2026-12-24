@@ -8,6 +8,7 @@ import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { PeopleAccessService } from '../common/people-access.service';
 import { P, addDays, isoDay, personName, toDay, today, userSelect, weekStart } from '../common/people.utils';
 import { AttendanceBoardQuery, AttendanceQuery, BreakDto, ClockInDto, ClockOutDto, EditRecordDto, EditSessionDto, ManualAttendanceDto } from './attendance.dto';
+import { profilePhotoUrl } from '@/shared/media/media-urls';
 
 const MIN = 60_000;
 const sessionsInclude = { sessions: { orderBy: { clock_in_at: 'asc' as const }, include: { breaks: { orderBy: { started_at: 'asc' as const } } } } };
@@ -154,7 +155,7 @@ export class AttendanceService {
             const open = record?.sessions.find((s) => !s.clock_out_at);
             const state = open ? (open.breaks.some((b) => !b.ended_at) ? 'ON_BREAK' : 'CLOCKED_IN') : record ? 'CLOCKED_OUT' : e.leave_requests.length ? 'ON_LEAVE' : 'NOT_IN';
             return {
-                employee: { id: e.id, name: personName(e), photo_url: e.membership.user.profile_photo_url, department: e.department, job_title: e.job_title },
+                employee: { id: e.id, name: personName(e), photo_url: profilePhotoUrl(e.membership.user.profile_photo_key), department: e.department, job_title: e.job_title },
                 state, record, leave: e.leave_requests[0]?.leave_type.name ?? null,
             };
         });

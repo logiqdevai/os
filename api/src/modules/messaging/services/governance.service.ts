@@ -11,6 +11,7 @@ import { AuthorizationService } from '@/shared/authorization/authorization.servi
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { DocumentsService } from '@/modules/files/services/documents.service';
 import { personName } from './messaging-access.service';
+import { toCsv } from '@/shared/utils/csv/csv.utils';
 
 // ---------------------------------------------------------------------------------------------- schemas
 
@@ -81,10 +82,6 @@ export function effectivePolicy(channel: ChannelRef, policies: MessagingRetentio
     return matches.sort((a, b) => SPECIFICITY[b.scope] - SPECIFICITY[a.scope] || Number(b.is_default) - Number(a.is_default))[0] ?? null;
 }
 
-const csvCell = (v: unknown) => {
-    const s = v === null || v === undefined ? '' : String(v);
-    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /**
@@ -416,7 +413,7 @@ export class MessagingGovernanceService {
         let ext: string;
         if (job.format === MessagingExportFormat.CSV) {
             const cols = Object.keys(flat[0] ?? { id: '', channel: '', author: '', created_at: '', text: '' });
-            content = [cols.join(','), ...flat.map((r) => cols.map((c) => csvCell((r as Record<string, unknown>)[c])).join(','))].join('\n');
+            content = toCsv(cols, flat.map((r) => cols.map((c) => (r as Record<string, unknown>)[c])));
             mimetype = 'text/csv';
             ext = 'csv';
         } else if (job.format === MessagingExportFormat.HTML) {

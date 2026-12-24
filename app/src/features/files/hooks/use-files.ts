@@ -1,9 +1,13 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { patchEntity, removeEntity, useEntityRemove, useEntityUpdate, useOptimisticMutation } from "@/lib/query/optimistic";
+import { STALE } from "@/lib/query/stale";
+import { memberOptionsKey } from "@/features/admin/members/hooks/use-members";
 import * as service from "../services/files.services";
 import type { DocumentRow, VaultGrant, VaultEntryDetail } from "../interfaces/files.interfaces";
 
 const KEY = ["files"] as const;
+/** Files configuration (document categories): not refetched by every file write under KEY. */
+const CONFIG = ["files-config"] as const;
 type Params = Record<string, unknown>;
 
 /**
@@ -64,7 +68,7 @@ export const useRestoreDocumentVersion = mutation(service.restoreVersion, "Could
 /** Upload errors are shown on the file's row in the upload dialog, not as a toast. */
 export const useUploadFile = mutation(service.uploadFile, "Could not upload", false);
 
-export const useFolderTree = () => useQuery({ queryKey: [...KEY, "folders", "tree"], queryFn: service.getFolderTree });
+export const useFolderTree = (enabled = true) => useQuery({ queryKey: [...KEY, "folders", "tree"], queryFn: service.getFolderTree, enabled });
 export const useFolder = (id: string | null | undefined) => useQuery({ queryKey: [...KEY, "folder", id], queryFn: () => service.getFolder(id as string), enabled: !!id });
 export const useCreateFolder = mutation(service.createFolder, "Could not create the folder");
 /** Optimistic rename in the tree, breadcrumbs and subfolder tiles. */
@@ -72,7 +76,7 @@ export const useRenameFolder = () => useEntityUpdate({ root: KEY, mutationFn: se
 /** The folder leaves the tree at once (comes back if it is not empty or under a hold). */
 export const useDeleteFolder = () => useEntityRemove({ root: KEY, mutationFn: service.deleteFolder, meta: { errorTitle: "Could not delete the folder" } });
 
-export const useShareDirectory = (enabled = true) => useQuery({ queryKey: [...KEY, "directory"], queryFn: service.getShareDirectory, enabled, staleTime: 60_000 });
+export const useShareDirectory = (enabled = true) => useQuery({ queryKey: memberOptionsKey("files-share"), queryFn: service.getShareDirectory, enabled, staleTime: STALE.options });
 export const useShares = (params: Params, enabled = true) => useQuery({ queryKey: [...KEY, "shares", params], queryFn: () => service.getShares(params), placeholderData: keepPreviousData, enabled });
 export const useCreateShare = mutation(service.createShare, "Could not share");
 /** Optimistic: the share shows Revoked at once. */
@@ -140,7 +144,7 @@ export const useRevokeVaultGrant = () =>
     });
 export const useVaultPortalUsers = (id: string | null, enabled = true) => useQuery({ queryKey: [...KEY, "vault-entry", id, "portal-users"], queryFn: () => service.getVaultPortalUsers(id as string), enabled: !!id && enabled });
 
-export const useFileCategories = (enabled = true) => useQuery({ queryKey: [...KEY, "categories"], queryFn: service.getCategories, enabled, staleTime: 60_000 });
+export const useFileCategories = (enabled = true) => useQuery({ queryKey: [...CONFIG, "categories"], queryFn: service.getCategories, enabled, staleTime: STALE.config });
 export const useRetentionPolicies = (enabled = true) => useQuery({ queryKey: [...KEY, "retention"], queryFn: service.getRetentionPolicies, enabled });
 export const useCreateRetentionPolicy = mutation(service.createRetentionPolicy, "Could not create the policy");
 /** Autosaved edit form: failures show in its <SaveStatus />. */

@@ -1,4 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { SESSION_QUERY_KEY } from "@/features/session/hooks/use-session";
+import { STALE } from "@/lib/query/stale";
 import * as service from "../services/roles.services";
 
 const KEY = ["admin", "roles"] as const;
@@ -12,7 +14,7 @@ export const useAssignableRoles = (enabled = true) =>
         queryKey: [...KEY, "assignable"],
         queryFn: async () => (await service.getRoles({ status: "PUBLISHED", limit: 200, order_by: "name", order_direction: "asc" })).data.filter((r) => r.type !== "CUSTOMER_PORTAL"),
         enabled,
-        staleTime: 60_000,
+        staleTime: STALE.options,
     });
 
 export const useRole = (id: string | undefined) => useQuery({ queryKey: [...KEY, "detail", id], queryFn: () => service.getRole(id as string), enabled: !!id });
@@ -21,7 +23,9 @@ function useInvalidate() {
     const qc = useQueryClient();
     return () => {
         qc.invalidateQueries({ queryKey: KEY });
-        qc.invalidateQueries({ queryKey: ["session"] });
+        // A role's permissions are the effective permissions of everyone holding it (member pages) and maybe of the caller.
+        qc.invalidateQueries({ queryKey: ["admin", "members"] });
+        qc.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
     };
 }
 

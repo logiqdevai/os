@@ -5,6 +5,7 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { PeopleAccessService } from '../common/people-access.service';
 import { DAY_MS, P, addDays, isoDay, num, personName, round2, toDay, today, userSelect, weekStart } from '../common/people.utils';
+import { profilePhotoUrl } from '@/shared/media/media-urls';
 
 export const CapacityQuerySchema = z.object({
     from: z.string().date().optional(),
@@ -98,7 +99,7 @@ export class CapacityService {
                 snapshots.push(() => this.materialize(ctx.organization_id, e.id, ws, we, period));
             }
             if (query.status && !periods.some((p) => p.status === query.status)) continue;
-            rows.push({ employee: { id: e.id, name: personName(e), photo_url: e.membership.user.profile_photo_url, job_title: e.job_title, department: e.department, availability_status: e.availability_status }, periods });
+            rows.push({ employee: { id: e.id, name: personName(e), photo_url: profilePhotoUrl(e.membership.user.profile_photo_key), job_title: e.job_title, department: e.department, availability_status: e.availability_status }, periods });
         }
         // Materialize after responding (other modules read EmployeeCapacityPeriod); failures never surface.
         setImmediate(async () => {

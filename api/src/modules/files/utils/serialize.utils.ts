@@ -26,5 +26,5 @@ export class BigIntInterceptor implements NestInterceptor {
 export const MEMBER_SELECT = {
     id: true,
     job_title: true,
-    user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_url: true } },
+    user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } },
 } as const;

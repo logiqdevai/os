@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 import { CurrencySelect } from "@/components/ui/currency-select";
+import { CountrySelect } from "@/components/ui/country-select";
+import { LanguageSelect } from "@/components/ui/language-select";
 import { TimezoneSelect } from "@/components/ui/timezone-select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -12,7 +14,6 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useOrganization, useUpdateOrganization } from "@/features/admin/organization/hooks/use-organization";
 import { organizationProfileSchema, type OrganizationProfileFormValues } from "@/features/admin/organization/validation-schemas/organization.schema";
-import { CountryOptions } from "@/config/constants/dropdowns/country.options";
 import { WeekStartOptions } from "@/config/constants/dropdowns/admin/access-form.options";
 
 const NONE = "__none";
@@ -69,8 +70,7 @@ export default function OrganizationProfilePage() {
                             {text("contact_phone", "Contact phone", { type: "tel" })}
                             <FormField control={form.control} name="country" render={({ field }) => (
                                 <FormItem><FormLabel>Country</FormLabel>
-                                    <Select value={field.value} onValueChange={field.onChange}><FormControl><SelectTrigger aria-label="Country"><SelectValue /></SelectTrigger></FormControl>
-                                        <SelectContent><SelectItem value={NONE}>Not set</SelectItem>{CountryOptions.map((c) => <SelectItem key={c.value} value={c.value}>{c.icon} {c.label}</SelectItem>)}</SelectContent></Select>
+                                    <FormControl><CountrySelect value={field.value} onChange={field.onChange} emptyLabel="Not set" emptyValue={NONE} /></FormControl>
                                 </FormItem>
                             )} />
                         </div>
@@ -83,7 +83,9 @@ export default function OrganizationProfilePage() {
                                     <FormControl><TimezoneSelect value={field.value} onChange={field.onChange} /></FormControl>
                                 </FormItem>
                             )} />
-                            {text("default_language", "Language", { placeholder: "en" })}
+                            <FormField control={form.control} name="default_language" render={({ field }) => (
+                                <FormItem><FormLabel>Language</FormLabel><FormControl><LanguageSelect value={field.value} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>
+                            )} />
                             {text("date_format", "Date format", { placeholder: "dd/MM/yyyy" })}
                             <FormField control={form.control} name="week_start" render={({ field }) => (
                                 <FormItem><FormLabel>Week starts on</FormLabel>

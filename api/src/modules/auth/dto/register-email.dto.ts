@@ -4,6 +4,7 @@ import { ApiProperty } from '@nestjs/swagger';
 export class RegisterEmailDto {
     @ApiProperty({ description: 'User email address', example: 'user@example.com', format: 'email' })
     @IsEmail()
+    @MaxLength(254)
     email: string;
 
     @ApiProperty({ description: 'Password (minimum 8 characters)', example: 'correct-horse-battery', minLength: 8 })
@@ -34,5 +35,6 @@ export class RegisterEmailDto {
     @ApiProperty({ description: 'Invitation token to accept while registering', required: false })
     @IsOptional()
     @IsString()
+    @MaxLength(256)
     invitation_token?: string;
 }

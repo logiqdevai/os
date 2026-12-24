@@ -15,12 +15,14 @@ import { McpModule } from './core/mcp/mcp.module';
 import { QueuesModule } from './core/queues/queues.module';
 import { BullBoardModule } from './core/queues/bull-board.module';
 import { FEATURE_MODULES } from './modules/feature-modules';
+import { RateLimitModule } from './core/rate-limit/rate-limit.module';
 
 @Module({
   imports: [
     ConfigModule,
     ScheduleModule.forRoot(),
     RedisModule,
+    RateLimitModule,
     QueuesModule,
     BullBoardModule,
     PlatformModule,

@@ -10,13 +10,15 @@ import { useAuditEvents, useAuditEventTypes } from "@/features/admin/audit/hooks
 import type { AuditEvent } from "@/features/admin/audit/interfaces/audit.interfaces";
 import { AuditActorTypeFilterOptions, AuditActorTypeFormOptions, AuditOutcomeFilterOptions, AuditRangeFilterOptions } from "@/config/constants/dropdowns/admin/developer-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
+import { AccessChannelFilterOptions, AccessChannelFormOptions } from "@/config/constants/dropdowns/shared/access-channel.options";
+import { channelText } from "@/components/ui/channel-badge";
 import { formatDateTime, formatRelative, personName } from "@/lib/format";
 import { AuditOutcomeBadge } from "../../components/status-badges";
 import { MemberPicker } from "../../components/member-picker";
 import { AuditEventSheet } from "./components/audit-event-sheet";
 
 /**
- * Audit log — /admin/audit?event_type=&actor_user_id=&actor_type=&resource_type=&outcome=&range=&q=
+ * Audit log — /admin/audit?event_type=&actor_user_id=&actor_type=&channel=&resource_type=&outcome=&range=&q=
  * @perm organizations.audit.read (branch-scoped readers only see their branches' events)
  * @api GET /audit-events · GET /audit-events/:id · GET /audit-event-types
  */
@@ -52,6 +54,16 @@ export default function AuditPage() {
             },
         },
         { key: "actor", header: "Actor", hideBelow: "md", cell: (e) => <span className="truncate">{e.actor_user ? personName(e.actor_user) : e.actor_service_account?.name ?? getDropdownOptionLabel(AuditActorTypeFormOptions, e.actor_type)}</span> },
+        {
+            key: "channel",
+            header: "Channel",
+            hideBelow: "md",
+            cell: (e) => (
+                <span className="block truncate text-muted-foreground" title={e.mcp_tool_name ? `${e.mcp_tool_name}${e.confirmed_by ? ` · confirmed by ${personName(e.confirmed_by)}` : ""}` : undefined}>
+                    {channelText(e) ?? getDropdownOptionLabel(AccessChannelFormOptions, e.channel)}
+                </span>
+            ),
+        },
         { key: "resource", header: "Resource", hideBelow: "lg", cell: (e) => <span className="text-muted-foreground">{e.resource_type ?? "—"}{e.resource_id && <code className="ml-1 text-xs">{e.resource_id.slice(0, 8)}</code>}</span> },
         { key: "when", header: "When", hideBelow: "sm", cell: (e) => <span className="whitespace-nowrap text-muted-foreground" title={formatDateTime(e.created_at)}>{formatRelative(e.created_at)}</span> },
         { key: "outcome", header: "Outcome", cell: (e) => <AuditOutcomeBadge outcome={e.outcome} /> },
@@ -60,7 +72,7 @@ export default function AuditPage() {
     return (
         <Page>
             <PageHeader title="Audit log" description="Every change to access, settings and data, from every channel (app, API, agents, automation). Entries cannot be edited." />
-            <TableToolbar search={search} onSearch={setSearch} placeholder="Search event, resource id or IP…" className="flex-wrap">
+            <TableToolbar search={search} onSearch={setSearch} placeholder="Search event, resource id, IP or MCP tool…" className="flex-wrap">
                 <Select value={filters.event_type ?? "all"} onValueChange={(v) => setFilter("event_type", v)}>
                     <SelectTrigger className="h-8 w-full sm:w-56" aria-label="Filter by event type"><SelectValue placeholder="All events" /></SelectTrigger>
                     <SelectContent>
@@ -83,6 +95,10 @@ export default function AuditPage() {
                 <Select value={filters.actor_type ?? "all"} onValueChange={(v) => setFilter("actor_type", v)}>
                     <SelectTrigger className="h-8 w-full sm:w-40" aria-label="Filter by actor type"><SelectValue /></SelectTrigger>
                     <SelectContent>{AuditActorTypeFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                </Select>
+                <Select value={filters.channel ?? "all"} onValueChange={(v) => setFilter("channel", v)}>
+                    <SelectTrigger className="h-8 w-full sm:w-36" aria-label="Filter by channel"><SelectValue /></SelectTrigger>
+                    <SelectContent>{AccessChannelFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
                 <Select value={filters.outcome ?? "all"} onValueChange={(v) => setFilter("outcome", v)}>
                     <SelectTrigger className="h-8 w-full sm:w-36" aria-label="Filter by outcome"><SelectValue /></SelectTrigger>

@@ -15,6 +15,8 @@ import { initials, personName } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ModuleFilterOptions, ModuleLabelOptions } from "@/config/constants/dropdowns/notifications/notification.options";
 import { entityLink } from "@/lib/entity-link";
+import { ChannelBadge, nonPersonActor } from "@/components/ui/channel-badge";
+import { AccessChannelFilterOptions } from "@/config/constants/dropdowns/shared/access-channel.options";
 
 const dayLabel = (iso: string) => {
     const d = parseISO(iso);
@@ -24,7 +26,7 @@ const dayLabel = (iso: string) => {
 /**
  * /notifications/activity — organization activity feed (14 §7), scope-limited by the API.
  * @perm notifications.activity.read
- * @api GET /activity?module=&search=&project_id=&company_id=
+ * @api GET /activity?module=&channel=&search=&project_id=&company_id=
  */
 export default function ActivityPage() {
     const { params, setPage, search, setSearch, filters, setFilter } = useListParams({ limit: 50 });
@@ -51,6 +53,10 @@ export default function ActivityPage() {
                     <SelectTrigger className="h-8 w-full sm:w-44" aria-label="Filter by module"><SelectValue /></SelectTrigger>
                     <SelectContent>{ModuleFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
+                <Select value={filters.channel ?? "all"} onValueChange={(v) => setFilter("channel", v)}>
+                    <SelectTrigger className="h-8 w-full sm:w-36" aria-label="Filter by channel"><SelectValue /></SelectTrigger>
+                    <SelectContent>{AccessChannelFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                </Select>
             </TableToolbar>
             <div className="overflow-hidden rounded-lg border border-border bg-card">
                 {feed.isLoading ? (
@@ -65,7 +71,7 @@ export default function ActivityPage() {
                             <div className="sticky top-0 border-b border-border bg-secondary/60 px-4 py-1.5 text-xs font-medium text-muted-foreground backdrop-blur">{g.day}</div>
                             {g.rows.map((r) => {
                                 const href = entityLink(r.entity_type, r.entity_id);
-                                const name = r.actor ? personName(r.actor.user) : "System";
+                                const name = r.actor ? personName(r.actor.user) : nonPersonActor(r) ?? "System";
                                 return (
                                     <div key={r.id} className="flex gap-3 border-b border-border-soft px-4 py-3 last:border-b-0">
                                         <Avatar className="size-7 shrink-0">
@@ -80,6 +86,8 @@ export default function ActivityPage() {
                                             <div className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-muted-foreground">
                                                 <span className="tabular">{format(parseISO(r.occurred_at), "HH:mm")}</span>
                                                 <span>· {getDropdownOptionLabel(ModuleLabelOptions, r.module)}</span>
+                                                <ChannelBadge info={r} className="before:content-['·'] before:mr-0.5" />
+                                                {r.confirmed_by && <span>· confirmed by {personName(r.confirmed_by.user)}</span>}
                                                 {r.entity_label && (href ? <Link to={href} className="truncate underline-offset-2 hover:text-foreground hover:underline">· {r.entity_label}</Link> : <span className="truncate">· {r.entity_label}</span>)}
                                             </div>
                                         </div>

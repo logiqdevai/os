@@ -91,9 +91,9 @@ export class EmailAuthController {
     @UseGuards(JwtGuard)
     @ApiBearerAuth()
     @HttpCode(200)
-    @ApiOperation({ summary: 'Change own password' })
-    changePassword(@CurrentUser('id') userId: string, @Body() dto: ChangePasswordDto) {
-        return this.authService.changePassword(userId, dto.current_password, dto.new_password);
+    @ApiOperation({ summary: 'Change own password (signs out every other session)' })
+    changePassword(@CurrentUser('id') userId: string, @CurrentUser('session_id') sessionId: string | null, @Body() dto: ChangePasswordDto) {
+        return this.authService.changePassword(userId, dto.current_password, dto.new_password, sessionId ?? null);
     }
 
     @Post('switch-organization/:organizationId')

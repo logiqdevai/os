@@ -14,7 +14,7 @@ export const newCode = () => String(randomInt(0, 1_000_000)).padStart(6, '0');
 export const MEMBER_SELECT = {
     id: true,
     job_title: true,
-    user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_url: true } },
+    user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } },
 } as const;
 
 export const memberName = (m: { user?: { display_name?: string | null; first_name?: string | null; last_name?: string | null; email?: string | null } | null } | null | undefined) =>

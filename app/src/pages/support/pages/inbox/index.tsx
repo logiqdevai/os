@@ -60,6 +60,7 @@ export default function InboxPage() {
             <aside className={cn("w-full shrink-0 border-r border-border md:w-80 lg:w-96", conversationId ? "hidden md:block" : "block")}>
                 <ConversationList
                     selectedId={conversationId}
+                    live={live.connected}
                     view={view}
                     status={status}
                     search={search}
@@ -73,7 +74,7 @@ export default function InboxPage() {
             </aside>
             <section className={cn("min-w-0 flex-1", conversationId ? "block" : "hidden md:block")}>
                 {conversationId ? (
-                    <ConversationPane key={conversationId} id={conversationId} showDetailsInline={wide} typing={live.typing} onTyping={(internal) => live.sendTyping(conversationId, internal)} />
+                    <ConversationPane key={conversationId} id={conversationId} live={live.connected} showDetailsInline={wide} typing={live.typing} onTyping={(internal) => live.sendTyping(conversationId, internal)} />
                 ) : (
                     <EmptyState icon={MessagesSquare} title="Pick a conversation" description="Select a conversation on the left to read and reply." className="h-full" />
                 )}

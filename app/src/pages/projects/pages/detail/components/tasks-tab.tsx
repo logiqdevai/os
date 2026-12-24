@@ -20,15 +20,17 @@ import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { toneVariant } from "../../../components/project-badges";
 import { TaskCreateForm } from "../../../../tasks/components/task-create-form";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 /** Tasks of the project (06 owns tasks; this tab reads them with tasks.tasks.read). */
 export function ProjectTasksTab({ project }: { project: ProjectDetail }) {
     const canRead = usePermission("tasks.tasks.read");
     const [page, setPage] = useState(1);
     const [search, setSearch] = useState("");
+    const debouncedSearch = useDebouncedValue(search);
     const [creating, setCreating] = useState(false);
     const [category, setCategory] = useState("open");
-    const params: Record<string, unknown> = { project_id: project.id, page, limit: 25, order_by: "priority", search: search || undefined };
+    const params: Record<string, unknown> = { project_id: project.id, page, limit: 25, order_by: "priority", search: debouncedSearch || undefined };
     if (category === "open") params.open = true;
     else if (category !== "all") params.status_category = category;
     const tasks = useTasks(params, canRead);

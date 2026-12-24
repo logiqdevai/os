@@ -1,25 +1,40 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { patchEntity, useEntityRemove, useEntityUpdate, useOptimisticMutation } from "@/lib/query/optimistic";
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
+import { patchEntity, removeEntity, useEntityUpdate, useOptimisticMutation } from "@/lib/query/optimistic";
+import { STALE } from "@/lib/query/stale";
+import { crmKeys } from "@/features/crm/common/hooks/use-crm-invalidate";
+import { projectKeys } from "@/features/projects/hooks/query-keys";
+import { TIME_KEY } from "@/features/time/settings/hooks/use-time-settings";
 import * as s from "../services/billing.services";
 import type { ApprovalInbox } from "../interfaces/billing.interfaces";
+import { BILLING_KEY } from "./query-keys";
 
 /**
- * 08 Billing query + mutation hooks. Every mutation refreshes the whole billing cache (and the ledger, which mirrors it)
- * when it settles. No success toasts (the UI shows the result); failures are toasted once by the global MutationCache
- * with the given title.
+ * 08 Billing query + mutation hooks. No success toasts (the UI shows the result); failures are toasted once by the
+ * global MutationCache with the given title.
+ *
+ * Record writes (invoices, payments, refunds, subscriptions, profiles, links) refresh the billing records, the ledger
+ * (which mirrors them) and the other modules that show billed amounts (CRM company / deal, project budgets). Setup
+ * writes (products, tax rates, coupons, providers, dunning) refresh the whole billing area.
  */
-const KEY = ["billing"] as const;
+const KEY = BILLING_KEY;
 const LEDGER = ["expenses"] as const;
 type P = Record<string, unknown>;
 
-function useBillingMutation<TVars, TData = unknown>(fn: (v: TVars) => Promise<TData>, errorTitle = "Something went wrong", errorToast = true) {
+const RECORDS: QueryKey[] = [
+    "dashboard", "report", "invoices", "invoice", "credit-notes", "payments", "payment", "refunds", "subscriptions", "subscription",
+    "profiles", "profile", "links", "approvals",
+].map((p) => [...KEY, p]);
+/** Invoicing billable time marks those entries billed, so Time refreshes too. */
+const LINKED: QueryKey[] = [...RECORDS, LEDGER, TIME_KEY, crmKeys.companies, crmKeys.deals, crmKeys.dashboard, ...projectKeys.records];
+const ALL: QueryKey[] = [KEY, LEDGER];
+
+function useBillingMutation<TVars, TData = unknown>(fn: (v: TVars) => Promise<TData>, errorTitle = "Something went wrong", errorToast = true, keys: QueryKey[] = LINKED) {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: fn,
         meta: { errorTitle, errorToast },
         onSettled: () => {
-            qc.invalidateQueries({ queryKey: KEY });
-            qc.invalidateQueries({ queryKey: LEDGER });
+            for (const queryKey of keys) qc.invalidateQueries({ queryKey });
         },
     });
 }
@@ -43,8 +58,8 @@ export const useRefunds = (params: P, enabled = true) => useQuery({ queryKey: [.
 export const useSubscriptions = (params: P) => useQuery({ queryKey: [...KEY, "subscriptions", params], queryFn: () => s.getSubscriptions(params), placeholderData: keepPreviousData });
 export const useSubscription = (id: string | undefined) => useQuery({ queryKey: [...KEY, "subscription", id], queryFn: () => s.getSubscription(id as string), enabled: !!id });
 export const useProducts = (params: P, enabled = true) => useQuery({ queryKey: [...KEY, "products", params], queryFn: () => s.getProducts(params), placeholderData: keepPreviousData, enabled });
-export const useTaxRates = (params?: P, enabled = true) => useQuery({ queryKey: [...KEY, "tax-rates", params], queryFn: () => s.getTaxRates(params), enabled });
-export const useCoupons = (params?: P, enabled = true) => useQuery({ queryKey: [...KEY, "coupons", params], queryFn: () => s.getCoupons(params), enabled });
+export const useTaxRates = (params?: P, enabled = true) => useQuery({ queryKey: [...KEY, "tax-rates", params], queryFn: () => s.getTaxRates(params), enabled, staleTime: STALE.config });
+export const useCoupons = (params?: P, enabled = true) => useQuery({ queryKey: [...KEY, "coupons", params], queryFn: () => s.getCoupons(params), enabled, staleTime: STALE.config });
 export const useBillingProfiles = (params: P, enabled = true) => useQuery({ queryKey: [...KEY, "profiles", params], queryFn: () => s.getBillingProfiles(params), placeholderData: keepPreviousData, enabled });
 export const useBillingProfile = (id: string | undefined) => useQuery({ queryKey: [...KEY, "profile", id], queryFn: () => s.getBillingProfile(id as string), enabled: !!id });
 export const useProviders = (enabled = true) => useQuery({ queryKey: [...KEY, "providers"], queryFn: s.getProviders, enabled });
@@ -52,21 +67,22 @@ export const useProvider = (id: string | undefined) => useQuery({ queryKey: [...
 export const usePaymentLinks = (params: P) => useQuery({ queryKey: [...KEY, "links", params], queryFn: () => s.getPaymentLinks(params), placeholderData: keepPreviousData });
 export const useBillingApprovals = (enabled = true) => useQuery({ queryKey: [...KEY, "approvals"], queryFn: s.getApprovals, enabled });
 export const useDunningPolicies = (enabled = true) => useQuery({ queryKey: [...KEY, "dunning"], queryFn: s.getDunningPolicies, enabled });
-export const useCompanyLookup = (search: string, enabled = true) => useQuery({ queryKey: ["crm", "lookup", search], queryFn: () => s.lookupCompanies(search), enabled, placeholderData: keepPreviousData });
-export const useProjectLookup = (search: string, enabled = true) => useQuery({ queryKey: ["projects", "lookup", search], queryFn: () => s.lookupProjects(search), enabled, placeholderData: keepPreviousData, retry: false });
+export const useCompanyLookup = (search: string, enabled = true) => useQuery({ queryKey: [...KEY, "company-lookup", search], queryFn: () => s.lookupCompanies(search), enabled, placeholderData: keepPreviousData, staleTime: STALE.options });
+export const useProjectLookup = (search: string, enabled = true) => useQuery({ queryKey: [...KEY, "project-lookup", search], queryFn: () => s.lookupProjects(search), enabled, placeholderData: keepPreviousData, retry: false, staleTime: STALE.options });
 
 // --- Mutations ------------------------------------------------------------------------------------
 export const useCreateInvoice = () => useBillingMutation(s.createInvoice, "Could not create the invoice");
 /** Used by the autosaving draft editor: failures show in its <SaveStatus />, not as a toast. */
 export const useUpdateInvoice = () => useBillingMutation(s.updateInvoice, "Could not save the invoice", false);
-export const useDeleteInvoice = () => useEntityRemove({ root: KEY, mutationFn: s.deleteInvoice, alsoInvalidate: [LEDGER], meta: { errorTitle: "Could not delete the draft" } });
+export const useDeleteInvoice = () =>
+    useOptimisticMutation({ roots: LINKED, meta: { errorTitle: "Could not delete the draft" }, mutationFn: s.deleteInvoice, apply: (qc, id: string) => removeEntity(qc, KEY, id) });
 /** The browser download is the feedback. */
 export const useDownloadInvoicePdf = () => useMutation({ mutationFn: s.downloadInvoicePdf, meta: { errorTitle: "Could not create the PDF" } });
 /** Lifecycle actions. Approving removes the invoice from the approvals inbox at once. */
 export const useInvoiceAction = () =>
     useOptimisticMutation({
         roots: [[...KEY, "approvals"]],
-        alsoInvalidate: [KEY, LEDGER],
+        alsoInvalidate: LINKED,
         meta: { errorTitle: "Could not update the invoice" },
         mutationFn: s.invoiceAction,
         apply: (qc, v) => { if (v.action === "approve") dropFromApprovals(qc, (i) => i.invoice?.id === v.id || i.entity_id === v.id, v.id); },
@@ -80,21 +96,21 @@ export const useRefundPayment = () => useBillingMutation(s.refundPayment, "Could
 export const useRefundDecision = () =>
     useOptimisticMutation({
         roots: [[...KEY, "approvals"]],
-        alsoInvalidate: [KEY, LEDGER],
+        alsoInvalidate: LINKED,
         meta: { errorTitle: "Could not update the refund" },
         mutationFn: s.refundDecision,
         apply: (qc, v) => dropFromApprovals(qc, (i) => i.entity_id === v.id || i.refund?.id === v.id),
     });
 export const useCreateSubscription = () => useBillingMutation(s.createSubscription, "Could not create the subscription");
 export const useSubscriptionAction = () => useBillingMutation(s.subscriptionAction, "Could not update the subscription");
-export const useCreateProduct = () => useBillingMutation(s.createProduct, "Could not create the product");
+export const useCreateProduct = () => useBillingMutation(s.createProduct, "Could not create the product", true, ALL);
 export const useUpdateProduct = () => useEntityUpdate({ root: KEY, mutationFn: s.updateProduct, alsoInvalidate: [LEDGER], meta: { errorTitle: "Could not save the product" } });
-export const useArchiveProduct = () => useEntityRemove({ root: [...KEY, "products"], mutationFn: s.archiveProduct, alsoInvalidate: [KEY], meta: { errorTitle: "Could not archive" } });
-export const useAddPrice = () => useBillingMutation(s.addPrice, "Could not add the price");
-export const useCreateTaxRate = () => useBillingMutation(s.createTaxRate, "Could not create the tax rate");
+export const useArchiveProduct = () => useOptimisticMutation({ roots: [[...KEY, "products"]], alsoInvalidate: ALL, meta: { errorTitle: "Could not archive" }, mutationFn: s.archiveProduct, apply: (qc, id: string) => removeEntity(qc, [...KEY, "products"], id) });
+export const useAddPrice = () => useBillingMutation(s.addPrice, "Could not add the price", true, ALL);
+export const useCreateTaxRate = () => useBillingMutation(s.createTaxRate, "Could not create the tax rate", true, ALL);
 /** Optimistic: the rate row (and the active switch) change at once. */
 export const useUpdateTaxRate = () => useEntityUpdate({ root: KEY, mutationFn: s.updateTaxRate, alsoInvalidate: [LEDGER], meta: { errorTitle: "Could not save the tax rate" } });
-export const useCreateCoupon = () => useBillingMutation(s.createCoupon, "Could not create the coupon");
+export const useCreateCoupon = () => useBillingMutation(s.createCoupon, "Could not create the coupon", true, ALL);
 /** Optimistic activate / deactivate. */
 export const useCouponAction = () =>
     useOptimisticMutation({
@@ -105,8 +121,12 @@ export const useCouponAction = () =>
     });
 export const useCreateBillingProfile = () => useBillingMutation(s.createBillingProfile, "Could not create the profile");
 /** Autosaved edit form: failures show in its <SaveStatus />. */
-export const useUpdateBillingProfile = () => useEntityUpdate({ root: KEY, mutationFn: s.updateBillingProfile, meta: { errorTitle: "Could not save the profile", errorToast: false } });
-export const useConnectProvider = () => useBillingMutation(s.connectProvider, "Could not connect the provider", false);
+export const useUpdateBillingProfile = () => useOptimisticMutation<unknown, Parameters<typeof s.updateBillingProfile>[0] & { optimistic?: P }>({
+        roots: RECORDS, meta: { errorTitle: "Could not save the profile", errorToast: false },
+        mutationFn: ({ optimistic: _o, ...body }) => s.updateBillingProfile(body as Parameters<typeof s.updateBillingProfile>[0]),
+        apply: (qc, { id, optimistic, ...body }) => patchEntity(qc, KEY, id, { ...body, ...(optimistic ?? {}) }),
+    });
+export const useConnectProvider = () => useBillingMutation(s.connectProvider, "Could not connect the provider", false, ALL);
 export const useUpdateProvider = () => useEntityUpdate({ root: KEY, mutationFn: s.updateProvider, meta: { errorTitle: "Could not save the connection" } });
 /** Verify / disconnect: the card shows the new status and last error (no toast). Disconnect is optimistic. */
 export const useProviderAction = () =>
@@ -125,4 +145,4 @@ export const useDisablePaymentLink = () =>
         mutationFn: s.disablePaymentLink,
         apply: (qc, id) => patchEntity(qc, [...KEY, "links"], id, { status: "DISABLED" }),
     });
-export const useSaveDunningPolicy = () => useBillingMutation(s.saveDunningPolicy, "Could not save the policy");
+export const useSaveDunningPolicy = () => useBillingMutation(s.saveDunningPolicy, "Could not save the policy", true, [[...KEY, "dunning"]]);

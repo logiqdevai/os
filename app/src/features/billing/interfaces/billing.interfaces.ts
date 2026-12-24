@@ -1,3 +1,4 @@
+import type { ChannelInfo } from "@/interfaces/access-channel/access-channel.interface";
 import type { PaginationMeta } from "@/components/ui/data-table";
 
 /** 08 Billing — API shapes. Money fields are decimal strings (Prisma Decimal) unless noted. */
@@ -86,7 +87,7 @@ export interface Invoice {
 }
 
 export interface ApprovalRow { id: string; step: number; decision: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED"; comment: string | null; rejection_reason: string | null; requested_at: string; decided_at: string | null }
-export interface TimelineRow { id: string; event_type: string; created_at: string; metadata: Record<string, unknown> | null; actor_user?: UserRef | null }
+export interface TimelineRow extends ChannelInfo { id: string; event_type: string; created_at: string; metadata: Record<string, unknown> | null; actor_user?: UserRef | null }
 
 export interface InvoiceDetail extends Invoice {
     billing_profile: { id: string; legal_name: string; billing_email: string | null; billing_address: Address | null; vat_number: string | null; tax_id: string | null; payment_terms_days: number; reverse_charge: boolean; currency: string };

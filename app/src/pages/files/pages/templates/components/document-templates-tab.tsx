@@ -1,3 +1,4 @@
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Archive, FilePlus2, FileText, MoreHorizontal, Plus, Wand2 } from "lucide-react";
@@ -104,9 +105,10 @@ export function DocumentTemplatesTab() {
 
 function CreateTemplateDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
     const create = useCreateDocumentTemplate();
-    const folders = useFolderTree();
+    const folders = useFolderTree(open);
     const [search, setSearch] = useState("");
-    const docs = useDocuments({ search: search || undefined, limit: 30 }, open);
+    const debouncedSearch = useDebouncedValue(search);
+    const docs = useDocuments({ search: debouncedSearch || undefined, limit: 30 }, open);
     const [documentId, setDocumentId] = useState<string | null>(null);
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");

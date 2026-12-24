@@ -14,6 +14,7 @@ import { useContractLookup } from "@/features/contracts/hooks/use-contracts";
 import type {
     ContractObligationStatus, ContractStatus, ContractVersionStatus, LookupItem, MemberRef, SignatureRequestStatus, SignerStatus,
 } from "@/features/contracts/interfaces/contracts.interfaces";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 const STATUS_TONE: Record<ContractStatus, BadgeVariant> = {
     DRAFT: "neutral", INTERNAL_REVIEW: "warning", CUSTOMER_REVIEW: "warning", APPROVAL_REQUIRED: "warning", READY_FOR_SIGNATURE: "info", PARTIALLY_SIGNED: "violet",
@@ -67,7 +68,7 @@ interface PickerProps {
 export function ContractLookupPicker({ kind, value, valueLabel, onChange, placeholder = "Select…", companyId, ariaLabel, clearable = true, disabled }: PickerProps) {
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
-    const q = useContractLookup(kind, search, open || (!!value && !valueLabel), companyId ?? undefined);
+    const q = useContractLookup(kind, useDebouncedValue(search), open || (!!value && !valueLabel), companyId ?? undefined);
     const items = q.data?.data ?? [];
     const label = items.find((i) => i.id === value)?.label ?? valueLabel;
     return (

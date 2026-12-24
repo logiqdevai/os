@@ -59,10 +59,24 @@ export function readOfficeHours(config: unknown): OfficeHoursConfig {
 /** Keep the keys owned by the dedicated endpoints when the generic channel update replaces `config`. */
 export function mergeOwnedConfigKeys(next: Record<string, unknown>, before: unknown): Record<string, unknown> {
     const prev = asObject(before);
-    const { ai: _ai, office_hours: _oh, ...rest } = next;
+    // `inbound_secret` / `inbound_secret_set_at` belong to POST /support/email/channels/:id/inbound-secret (encrypted); never from the body.
+    const { ai: _ai, office_hours: _oh, inbound_secret: _is, inbound_secret_set_at: _isa, ...rest } = next;
     void _ai;
     void _oh;
-    return { ...rest, ...(prev.ai !== undefined && { ai: prev.ai }), ...(prev.office_hours !== undefined && { office_hours: prev.office_hours }) };
+    void _is;
+    void _isa;
+    return {
+        ...rest,
+        ...(prev.ai !== undefined && { ai: prev.ai }),
+        ...(prev.office_hours !== undefined && { office_hours: prev.office_hours }),
+        ...(prev.inbound_secret !== undefined && { inbound_secret: prev.inbound_secret, inbound_secret_set_at: prev.inbound_secret_set_at }),
+    };
+}
+
+/** A channel as returned by the API: the encrypted inbound email secret never leaves the server (only `has_inbound_secret`). */
+export function presentChannel<T extends { config: unknown }>(channel: T): T & { has_inbound_secret: boolean } {
+    const { inbound_secret, ...config } = asObject(channel.config);
+    return { ...channel, config: channel.config == null ? channel.config : config, has_inbound_secret: typeof inbound_secret === 'string' };
 }
 
 export function withConfigKey(config: unknown, key: 'ai' | 'office_hours', value: unknown): Record<string, unknown> {

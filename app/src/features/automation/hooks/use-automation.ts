@@ -1,9 +1,15 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { patchEntity, removeEntity, useEntityRemove, useOptimisticMutation } from "@/lib/query/optimistic";
+import { STALE } from "@/lib/query/stale";
 import * as service from "../services/automation.services";
-import type { ApprovalDecision, InboundWebhookStatus, JobStatus, OutboundWebhookStatus, RunDetail, RunStatus } from "../interfaces/automation.interfaces";
+import type { ApprovalDecision, InboundWebhookStatus, JobStatus, OutboundWebhookStatus, Rule, RunDetail, RunStatus } from "../interfaces/automation.interfaces";
 
 const KEY = ["automation"] as const;
+/**
+ * Automation configuration (trigger / action / job-handler catalogs, templates, settings, scope options): a separate
+ * root, so rule / run / webhook writes under KEY (including the builder's autosave) do not refetch it.
+ */
+const CONFIG = ["automation-config"] as const;
 type Params = Record<string, unknown>;
 
 /** Runs in these states change on their own (worker), so detail views poll them. */
@@ -23,17 +29,35 @@ const RULES_KEY = [...KEY, "rules"] as const;
 
 export const useAutomationOverview = () => useQuery({ queryKey: [...KEY, "overview"], queryFn: service.getOverview });
 export const useAutomationUsage = (days: number, enabled = true) => useQuery({ queryKey: [...KEY, "usage", days], queryFn: () => service.getUsage(days), enabled });
-export const useTriggerCatalog = () => useQuery({ queryKey: [...KEY, "triggers"], queryFn: service.getTriggers, staleTime: 60_000 });
-export const useActionCatalog = () => useQuery({ queryKey: [...KEY, "actions"], queryFn: service.getActions, staleTime: 60_000 });
-export const useRuleTemplates = (params: Params = {}) => useQuery({ queryKey: [...KEY, "templates", params], queryFn: () => service.getTemplates(params) });
-export const useAutomationSettings = () => useQuery({ queryKey: [...KEY, "settings"], queryFn: service.getSettings });
-export const useUpdateAutomationSettings = mutation(service.updateSettings, null);
+export const useTriggerCatalog = () => useQuery({ queryKey: [...CONFIG, "triggers"], queryFn: service.getTriggers, staleTime: STALE.config });
+export const useActionCatalog = () => useQuery({ queryKey: [...CONFIG, "actions"], queryFn: service.getActions, staleTime: STALE.config });
+export const useRuleTemplates = (params: Params = {}) => useQuery({ queryKey: [...CONFIG, "templates", params], queryFn: () => service.getTemplates(params), staleTime: STALE.config });
+export const useAutomationSettings = () => useQuery({ queryKey: [...CONFIG, "settings"], queryFn: service.getSettings, staleTime: STALE.config });
+/** Autosaved settings form (failures inline): the response is the new settings; usage / overview refresh. */
+export const useUpdateAutomationSettings = () => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: service.updateSettings,
+        meta: { errorToast: false },
+        onSuccess: (settings) => qc.setQueryData([...CONFIG, "settings"], settings),
+        onSettled: () => qc.invalidateQueries({ queryKey: KEY }),
+    });
+};
 
 export const useRules = (params: Params) => useQuery({ queryKey: [...KEY, "rules", params], queryFn: () => service.getRules(params), placeholderData: keepPreviousData });
 export const useRule = (id: string | undefined) => useQuery({ queryKey: [...KEY, "rule", id], queryFn: () => service.getRule(id as string), enabled: !!id });
 export const useRuleVersions = (id: string | undefined, enabled = true) => useQuery({ queryKey: [...KEY, "rule", id, "versions"], queryFn: () => service.getRuleVersions(id as string), enabled: !!id && enabled });
 export const useCreateRule = mutation(service.createRule, "Could not create the workflow");
-export const useUpdateRule = mutation(service.updateRule, null);
+/** Builder autosave (failures inline): the saved rule is written into its cache instead of refetching it; lists refresh. */
+export const useUpdateRule = () => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: service.updateRule,
+        meta: { errorToast: false },
+        onSuccess: (saved: Rule, { id }) => qc.setQueryData([...KEY, "rule", id], saved),
+        onSettled: (_d, error, { id }) => qc.invalidateQueries({ queryKey: KEY, predicate: (q) => !!error || !(q.queryKey[1] === "rule" && q.queryKey[2] === id && q.queryKey.length === 3) }),
+    });
+};
 export const useDiscardDraft = mutation(service.discardDraft, "Could not discard the draft");
 export const usePublishRule = mutation(service.publishRule, "Could not publish");
 /** The switch flips at once everywhere the workflow is shown; rolled back if the API refuses (e.g. not published yet). */
@@ -132,7 +156,7 @@ export const useInboundAction = () =>
 export const useJobs = (params: Params) => useQuery({ queryKey: [...KEY, "jobs", params], queryFn: () => service.getJobs(params), placeholderData: keepPreviousData });
 export const useJob = (id: string | undefined) => useQuery({ queryKey: [...KEY, "job", id], queryFn: () => service.getJob(id as string), enabled: !!id });
 export const useJobRuns = (id: string | undefined, params: Params) => useQuery({ queryKey: [...KEY, "job", id, "runs", params], queryFn: () => service.getJobRuns(id as string, params), enabled: !!id, placeholderData: keepPreviousData });
-export const useJobHandlers = () => useQuery({ queryKey: [...KEY, "job-handlers"], queryFn: service.getJobHandlers, staleTime: 300_000 });
+export const useJobHandlers = () => useQuery({ queryKey: [...CONFIG, "job-handlers"], queryFn: service.getJobHandlers, staleTime: STALE.config });
 export const useCreateJob = mutation(service.createJob, "Could not create the job");
 export const useUpdateJob = mutation(service.updateJob, "Could not update the job");
 export const useDeleteJob = () => useEntityRemove({ root: [...KEY, "jobs"], mutationFn: service.deleteJob, alsoInvalidate: [KEY], meta: { errorTitle: "Could not delete" } });
@@ -165,5 +189,5 @@ export const useSetApprovalPolicyArchived = () =>
         },
         meta: { errorTitle: "Could not update the policy" },
     });
-export const useScopeOptions = (search = "", enabled = true) => useQuery({ queryKey: [...KEY, "scope-options", search], queryFn: () => service.getScopeOptions(search), staleTime: 60_000, placeholderData: keepPreviousData, enabled });
+export const useScopeOptions = (search = "", enabled = true) => useQuery({ queryKey: [...CONFIG, "scope-options", search], queryFn: () => service.getScopeOptions(search), staleTime: STALE.options, placeholderData: keepPreviousData, enabled });
 export const useAgentsOverview = (days: number) => useQuery({ queryKey: [...KEY, "agents", days], queryFn: () => service.getAgentsOverview(days), placeholderData: keepPreviousData });

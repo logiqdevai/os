@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEntityRemove, useEntityUpdate } from "@/lib/query/optimistic";
 import * as service from "../services/notification-admin.services";
+import { EVENT_PREFS_KEY } from "./use-notifications";
 
 export const NOTIFICATION_ADMIN_KEY = ["notification-admin"] as const;
 type Params = Record<string, unknown>;
@@ -35,7 +36,7 @@ function useAdminMutation<TArgs, TResult>(fn: (args: TArgs) => Promise<TResult>,
         meta: inline ? { errorToast: false } : { errorTitle: failure },
         onSettled: () => {
             qc.invalidateQueries({ queryKey: NOTIFICATION_ADMIN_KEY });
-            qc.invalidateQueries({ queryKey: ["notifications", "event-preferences"] });
+            qc.invalidateQueries({ queryKey: EVENT_PREFS_KEY });
         },
     });
 }
@@ -54,7 +55,7 @@ export const usePreviewTemplate = () => useMutation({ mutationFn: service.previe
 export const useSetDefault = (inline = false) => useAdminMutation(service.setDefault, "Could not save the default", inline);
 /** The override leaves the table at once (module rows fall back to "Platform default" after the refresh). */
 export const useRemoveDefault = () =>
-    useEntityRemove({ root: K("defaults"), mutationFn: service.removeDefault, alsoInvalidate: [NOTIFICATION_ADMIN_KEY, ["notifications", "event-preferences"]], meta: { errorTitle: "Could not remove the default" } });
+    useEntityRemove({ root: K("defaults"), mutationFn: service.removeDefault, alsoInvalidate: [NOTIFICATION_ADMIN_KEY, EVENT_PREFS_KEY], meta: { errorTitle: "Could not remove the default" } });
 export const useCreateRule = () => useAdminMutation(service.createRule, "Could not create the rule");
 /** Optimistic (the Active switch flips at once). `inline` for the autosaving rule editor (errors in its <SaveStatus />). */
 export const useUpdateRule = (inline = false) =>

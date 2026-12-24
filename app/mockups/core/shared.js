@@ -13,7 +13,7 @@
  *       plug=Plug  sort=ArrowUpDown  snooze=AlarmClock  bold=Bold  list=List  key=KeyRound  minus=Minus  building=Building2
  *   - Theme: production uses the app's theme provider (next-themes / shadcn). The mock default is DARK (DESIGN.MD is
  *     dark-first); persist the user's choice in `UserPreference.theme` (string) so it follows them across devices.
- *   - Avatar: shadcn `Avatar` with `AvatarImage` (User.profile_photo_url) and an initials `AvatarFallback`.
+ *   - Avatar: shadcn `Avatar` with `AvatarImage` (profile_photo_url, built by the API from User.profile_photo_key) and an initials `AvatarFallback`.
  */
 (function () {
   const P = {

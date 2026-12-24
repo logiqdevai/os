@@ -1,6 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useOptimisticMutation } from "@/lib/query/optimistic";
-import { TIME_KEY } from "@/features/time/settings/hooks/use-time-settings";
+import { markTimeDependentsStale, TIME_KEY } from "@/features/time/settings/hooks/use-time-settings";
 import type { RunningTimer, StartTimerDto } from "../interfaces/timers.interfaces";
 import * as service from "../services/timers.services";
 
@@ -40,8 +40,14 @@ export const useUpdateTimer = () =>
         apply: (qc, { id: _id, ...dto }: Parameters<typeof service.updateTimer>[0]) => qc.setQueryData<TimerData>(KEY, (d) => (d?.timer ? { timer: { ...d.timer, ...dto } } : d)),
     });
 const clear = () => ({ timer: null });
-export const useStopTimer = () =>
-    useOptimisticMutation({ roots: [KEY], alsoInvalidate: [TIME_KEY], meta: { errorTitle: "Could not stop the timer" }, mutationFn: service.stopTimer, apply: (qc) => qc.setQueryData<TimerData>(KEY, clear) });
+/** Stopping turns the timer into an entry: Time records refresh, Projects / Tasks hour totals are marked stale. */
+export const useStopTimer = () => {
+    const qc = useQueryClient();
+    return useOptimisticMutation({
+        roots: [KEY], alsoInvalidate: [TIME_KEY], meta: { errorTitle: "Could not stop the timer" }, mutationFn: service.stopTimer,
+        apply: (c) => c.setQueryData<TimerData>(KEY, clear), onDone: () => markTimeDependentsStale(qc),
+    });
+};
 /** Pause freezes the clock at `elapsed_seconds` (what the widget shows now). */
 export const usePauseTimer = () =>
     useOptimisticMutation({

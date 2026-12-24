@@ -112,9 +112,9 @@ export class CampaignRunnerService {
         const event = await this.prisma.auditEvent.findFirst({
             where: { organization_id: campaign.organization_id, resource_type: 'campaign', resource_id: campaign.id, event_type: 'communications.campaign.scheduled' },
             orderBy: { created_at: 'desc' },
-            select: { actor_service_account_id: true, metadata: true },
+            select: { actor_service_account_id: true, actor_membership_id: true },
         });
-        const membershipId = ((event?.metadata ?? {}) as Record<string, unknown>).actor_membership_id as string | undefined;
+        const membershipId = event?.actor_membership_id ?? undefined;
         if (!event?.actor_service_account_id && !membershipId && !campaign.owner_membership_id) return null;
         try {
             return await this.authorization.contextFor({

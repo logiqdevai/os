@@ -1,9 +1,9 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { CRM_KEY, useCrmMutation, useCrmRemove, useCrmUpdate, type CrmMutationMeta } from "../../common/hooks/use-crm-invalidate";
+import { CRM_RECORD_KEYS, crmKeys, useCrmMutation, useCrmRemove, useCrmUpdate, type CrmMutationMeta } from "../../common/hooks/use-crm-invalidate";
 import { useOptimisticMutation, patchEntity } from "@/lib/query/optimistic";
 import * as service from "../services/activities.services";
 
-const KEY = [...CRM_KEY, "activities"] as const;
+const KEY = crmKeys.activities;
 
 export const useActivities = (params: Record<string, unknown>, enabled = true) =>
     useQuery({ queryKey: [...KEY, "list", params], queryFn: () => service.getActivities(params), placeholderData: keepPreviousData, enabled });
@@ -15,7 +15,7 @@ export const useUpdateActivity = () => useCrmUpdate(KEY, service.updateActivity,
 export const useCompleteActivity = () =>
     useOptimisticMutation({
         roots: [KEY],
-        alsoInvalidate: [CRM_KEY],
+        alsoInvalidate: CRM_RECORD_KEYS,
         meta: { errorTitle: "Could not complete activity" },
         mutationFn: service.completeActivity,
         apply: (qc, { id, outcome }) => patchEntity(qc, KEY, id, { status: "COMPLETED", completed_at: new Date().toISOString(), ...(outcome ? { outcome } : {}) }),

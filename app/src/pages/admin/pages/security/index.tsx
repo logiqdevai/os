@@ -24,6 +24,7 @@ import { formatDateTime, formatMinutes } from "@/lib/format";
 import { useAutosave } from "@/hooks/use-autosave";
 import { SaveStatus } from "@/components/ui/save-status";
 import { TagListInput } from "../../components/tag-list-input";
+import { CountryListInput } from "../../components/country-list-input";
 
 type Draft = Omit<SecurityPolicy, "organization_id" | "updated_at" | "is_default" | "context">;
 const FIELDS: (keyof Draft)[] = [
@@ -204,9 +205,9 @@ export default function SecurityPolicyPage() {
                         <div className="space-y-2 px-4 py-3">
                             <div>
                                 <div className="text-[13px] font-medium text-foreground">Allowed sign-in countries</div>
-                                <div className="text-xs text-muted-foreground">Two-letter codes, e.g. GR, CY. Empty = anywhere. Saved now; enforced once location lookup is enabled.</div>
+                                <div className="text-xs text-muted-foreground">Empty = anywhere. Saved now; enforced once location lookup is enabled.</div>
                             </div>
-                            <TagListInput aria-label="Allowed countries" value={draft.allowed_countries} placeholder="GR" normalize={(s) => s.trim().toUpperCase()} validate={(v) => (/^[A-Z]{2}$/.test(v) ? null : "Use a two-letter country code")} onChange={(v) => set("allowed_countries", v)} />
+                            <CountryListInput aria-label="Allowed countries" value={draft.allowed_countries} onChange={(v) => set("allowed_countries", v)} />
                         </div>
                         <SettingRow title="Require SSO" hint={ssoReady ? "Members must sign in with your identity provider." : <>Needs an enabled identity provider and a verified domain (<Link className="underline" to="/admin/sso">SSO</Link>).</>}>
                             <Switch aria-label="Require SSO" disabled={!ssoReady && !draft.sso_required} checked={draft.sso_required} onCheckedChange={(v) => set("sso_required", v)} />

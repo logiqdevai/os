@@ -19,9 +19,9 @@ import { MessagesPaths } from "../messages-paths";
  */
 export function StartHuddleButton({ channelId, disabled }: { channelId: string; disabled?: boolean }) {
     const canStart = usePermission("messaging.calls.start");
-    const calls = useCalls({ status: "active", channel_id: channelId }, canStart);
+    const { call: media, connected } = useMessaging();
+    const calls = useCalls({ status: "active", channel_id: channelId }, canStart, connected);
     const start = useStartCall();
-    const { call: media } = useMessaging();
     if (!canStart || calls.data?.data.some((c) => c.live)) return null;
     const off = calls.data && !calls.data.calls_enabled;
     return (
@@ -79,9 +79,9 @@ export function useCallControls(call: ChannelCall | undefined) {
  * member stays listed in the call and the reason is shown (permission denied, no microphone, call full, offline …).
  */
 export function ActiveCallBar({ channelId, myMembershipId }: { channelId: string; myMembershipId: string | null }) {
-    const calls = useCalls({ status: "active", channel_id: channelId });
+    const { call: media, connected } = useMessaging();
+    const calls = useCalls({ status: "active", channel_id: channelId }, true, connected);
     const canStart = usePermission("messaging.calls.start");
-    const { call: media } = useMessaging();
     const call: ChannelCall | undefined = calls.data?.data.find((c) => c.live);
     const controls = useCallControls(call);
     if (!call) return null;
@@ -198,9 +198,9 @@ function VideoGrid() {
  * so you can mute or leave after navigating elsewhere.
  */
 export function OngoingCallStrip() {
-    const { call: media } = useMessaging();
+    const { call: media, connected } = useMessaging();
     const currentChannelId = useMatch(`${MessagesPaths.root}/c/:channelId`)?.params.channelId ?? null;
-    const calls = useCalls({ status: "active" }, !!media.callId);
+    const calls = useCalls({ status: "active" }, !!media.callId, connected);
     const call = calls.data?.data.find((c) => c.id === media.callId);
     const controls = useCallControls(call);
     if (!media.callId || !call || call.channel_id === currentChannelId) return null;

@@ -3,7 +3,9 @@ import { OutboundWebhookStatus, Prisma, WebhookDeliveryStatus } from 'generated/
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { EventsService, PublishedEvent } from '@/shared/events/events.service';
 import { decryptSecret } from '@/shared/utils/crypto/secret-box.utils';
-import { assertResolvesPublic, assertSafeUrl, backoffSeconds, matchesEventKey, signPayload } from '../engine/engine.utils';
+import { backoffSeconds, matchesEventKey, signPayload } from '../engine/engine.utils';
+import { checkOutboundUrl, safeFetch, UnsafeUrlError } from '@/shared/utils/safe-url/safe-url';
+import { mediaJsonReplacer } from '@/shared/media/media-urls';
 
 const MAX_BODY_LOG = 4000;
 
@@ -94,7 +96,8 @@ export class WebhookDeliveryService implements OnModuleInit, OnModuleDestroy {
         if (delivery.status === WebhookDeliveryStatus.SUCCEEDED || delivery.status === WebhookDeliveryStatus.DEAD_LETTERED) return delivery;
 
         const attempt = delivery.attempt + 1;
-        const body = JSON.stringify(delivery.payload);
+        // Same image key → URL swap as HTTP JSON (shared/media/media-urls.ts).
+        const body = JSON.stringify(delivery.payload, mediaJsonReplacer);
         const started = Date.now();
         let status: number | null = null;
         let responseBody: string | null = null;
@@ -109,7 +112,7 @@ export class WebhookDeliveryService implements OnModuleInit, OnModuleDestroy {
             ...((hook.headers as Record<string, string> | null) ?? {}),
         };
 
-        const unsafe = assertSafeUrl(hook.url) ?? (await assertResolvesPublic(hook.url));
+        const unsafe = checkOutboundUrl(hook.url);
         if (unsafe) error = unsafe;
         else if (hook.status !== OutboundWebhookStatus.ACTIVE && !delivery.run_step_id && delivery.event_key !== 'webhook.test') error = `Endpoint is ${hook.status.toLowerCase()}`;
         else {
@@ -118,7 +121,8 @@ export class WebhookDeliveryService implements OnModuleInit, OnModuleDestroy {
                 const controller = new AbortController();
                 const timer = setTimeout(() => controller.abort(), Math.max(1, hook.timeout_seconds) * 1000);
                 try {
-                    const res = await fetch(hook.url, { method: 'POST', headers: requestHeaders, body, signal: controller.signal, redirect: 'manual' });
+                    // safeFetch re-checks the resolved address inside the connection (DNS rebinding) and does not follow redirects.
+                    const res = await safeFetch(hook.url, { method: 'POST', headers: requestHeaders, body, signal: controller.signal });
                     status = res.status;
                     responseHeaders = Object.fromEntries(res.headers.entries());
                     responseBody = (await res.text()).slice(0, MAX_BODY_LOG);
@@ -127,7 +131,7 @@ export class WebhookDeliveryService implements OnModuleInit, OnModuleDestroy {
                     clearTimeout(timer);
                 }
             } catch (e) {
-                error = (e as Error).name === 'AbortError' ? `Timed out after ${hook.timeout_seconds}s` : (e as Error).message;
+                error = e instanceof UnsafeUrlError ? e.message : (e as Error).name === 'AbortError' ? `Timed out after ${hook.timeout_seconds}s` : (e as Error).message;
             }
         }
 

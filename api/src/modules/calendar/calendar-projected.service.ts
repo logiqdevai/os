@@ -56,7 +56,7 @@ export class CalendarProjectedService {
         if (!(to > from)) throw new BadRequestException({ message: '`to` must be after `from`', code: 'invalid_range' });
         if (to.getTime() - from.getTime() > MAX_RANGE_DAYS * 86_400_000) throw new BadRequestException({ message: `The range may span at most ${MAX_RANGE_DAYS} days`, code: 'range_too_large' });
         const allowed = this.available(ctx);
-        const wanted = (query.modules?.length ? query.modules : allowed).filter((m) => allowed.includes(m));
+        const wanted = (query.modules ?? allowed).filter((m) => allowed.includes(m));
         // @db.Date columns: compare on whole UTC days.
         const fromDay = new Date(`${day(from)}T00:00:00.000Z`);
         const toDay = new Date(`${day(to)}T00:00:00.000Z`);

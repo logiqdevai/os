@@ -338,6 +338,17 @@ enum AuditActorType {
   PLATFORM_ADMIN
 }
 
+/// 01 §136, roles-and-permissions rule §5 — the channel a change came from. UI = the Logiqdev web app; API = REST
+/// with an API key, a service account key or a user token used outside the app; MCP = an MCP client;
+/// AUTOMATION = an automation rule or background job; SYSTEM = the platform itself (no caller).
+enum AccessChannel {
+  UI
+  API
+  MCP
+  AUTOMATION
+  SYSTEM
+}
+
 /// Coarse file kind on Document (17 §2, §4); kept for branding uploads (01 §15). Configurable
 /// categories live in document_categories.
 enum DocumentType {
@@ -373,9 +384,8 @@ model User {
   first_name              String?
   last_name               String?
   display_name            String?
-  /// Public, versioned URL of the uploaded profile photo (GET /auth/photos/:user_id/:photo_id). Set only by the upload endpoint.
-  profile_photo_url       String?
-  /// Storage key of the uploaded profile photo (never exposed). Null when the user has no photo.
+  /// Storage key of the uploaded profile photo (`users/{user_id}/photo/{photo_id}.{ext}`). Null when the user has no photo.
+  /// Responses send `profile_photo_url` instead, built from this key and API_URL (shared/media/media-urls.ts). The URL is never stored.
   profile_photo_key       String?
   locale                  String?
   timezone                String?
@@ -570,7 +580,11 @@ model Organization {
   display_name    String
   short_name      String?
   slug            String             @unique
-  logo_url        String?
+  /// Storage key of the light logo (`organizations/{org_id}/branding/light/{logo_id}.{ext}`). Responses send `logo_url`
+  /// instead, built from this key and API_URL (shared/media/media-urls.ts). The URL is never stored.
+  logo_key        String?
+  /// Storage key of the dark logo (`…/branding/dark/{logo_id}.{ext}`). Responses send `logo_dark_url`.
+  logo_dark_key   String?
   website         String?
   country         String?
   contact_email   String?
@@ -2331,6 +2345,18 @@ model AuditEvent {
   metadata                 Json?
   ip_address               String?
   user_agent               String?
+  /// Channel the action came from (filter "channel" in the audit log).
+  channel                  AccessChannel  @default(SYSTEM)
+  /// Membership that acted (member, API key owner); plain id so rows survive member removal.
+  actor_membership_id      String?
+  /// API key or service account key used; plain id so rows survive key deletion.
+  api_key_id               String?
+  /// MCP tool, client name and McpToolCall row when channel = MCP.
+  mcp_tool_name            String?
+  mcp_client_name          String?
+  mcp_tool_call_id         String?
+  /// Member who confirmed a sensitive MCP call; the action itself ran as the original caller.
+  confirmed_by_membership_id String?
   created_at               DateTime       @default(now())
 
   organization Organization? @relation(fields: [organization_id], references: [id], onDelete: SetNull)
@@ -2344,6 +2370,9 @@ model AuditEvent {
   @@index([event_type])
   @@index([resource_type, resource_id])
   @@index([organization_id, outcome, created_at])
+  @@index([organization_id, channel, created_at])
+  @@index([api_key_id])
+  @@index([mcp_tool_call_id])
   @@map("audit_events")
 }
 
@@ -10122,7 +10151,7 @@ model Employee {
   personal_email             String?
   personal_phone             String?
   address                    Json?
-  /// 17 Document — profile photo override; falls back to User.profile_photo_url.
+  /// 17 Document — profile photo override; falls back to the user's profile photo (User.profile_photo_key).
   photo_document_id          String?
   /// 17 Document — resume / CV.
   resume_document_id         String?
@@ -14179,6 +14208,10 @@ model MessagingIntegration {
   allowed_channel_ids   String[]                   @default([])
   /// Inbound webhook token hash (never plain text); provider credentials are stored in config encrypted.
   inbound_token_hash    String?
+  /// HMAC signing secret for inbound posts (encrypted with the platform secret box; shown once at create / rotate).
+  signing_secret        String?
+  /// When true, inbound posts must carry `X-Lq-Signature: t=<unix>,v1=<hex hmac-sha256 of "t.body">` (5-minute window).
+  require_signature     Boolean                    @default(false)
   /// Provider configuration: repositories, projects, event filters, mapping rules.
   config                Json?
   /// 12 §92 — subscribed event keys (github.pull_request.opened, finance.invoice.paid …).
@@ -16656,6 +16689,14 @@ model ActivityEvent {
   data                Json?
   /// audit_events row written for the same action, when any.
   audit_event_id      String?
+  /// Channel and credential behind the change, so the feed can say "via API" / "via MCP (client)".
+  channel                    AccessChannel  @default(SYSTEM)
+  api_key_id                 String?
+  actor_service_account_id   String?
+  mcp_client_name            String?
+  mcp_tool_name              String?
+  /// Member who confirmed a sensitive MCP call made by a service account.
+  confirmed_by_membership_id String?
   occurred_at         DateTime          @default(now())
 
   organization Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
@@ -18737,8 +18778,11 @@ model DocumentShare {
   /// External collaborator.
   external_email          String?
   external_name           String?
-  /// 17 §9 — public / external link token (random, unique; the share URL carries it).
-  link_token              String?                  @unique
+  /// 17 §9 — sha256 of the public / external link token. The token itself is shown once at creation (the share URL
+  /// carries it) and never stored, so a database read cannot open shared documents.
+  link_token_hash         String?                  @unique
+  /// Last 4 characters of the link token, to tell links apart in the UI.
+  link_token_last4        String?                  @db.VarChar(4)
   link_password_hash      String?
   permission              DocumentSharePermission  @default(VIEW)
   status                  DocumentShareStatus      @default(ACTIVE)
@@ -21066,6 +21110,7 @@ enum AutomationAiStepKind {
 enum PlatformEventSource {
   MODULE
   API
+  MCP
   INBOUND_WEBHOOK
   SCHEDULED_JOB
   AUTOMATION

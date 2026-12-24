@@ -11,6 +11,7 @@ import {
     CalendarListQuery, CreateCalendarDto, CreateEventTypeDto, PeopleQuery, ShareCalendarDto, UpdateCalendarDto, UpdateCalendarPreferenceDto, UpdateEventTypeDto,
 } from './dto/calendar.dto';
 import { isValidZone } from './utils/availability.utils';
+import { profilePhotoUrl } from '@/shared/media/media-urls';
 
 /** 19 §2, §4, §5, §7, §10 — calendars and sharing, event types, the member's calendar preferences and a member directory for pickers. */
 @Injectable()
@@ -276,7 +277,7 @@ export class CalendarsService {
             orderBy: { user: { first_name: 'asc' } },
             select: { id: true, job_title: true, user: { select: memberUserSelect } },
         });
-        return rows.map((m) => ({ id: m.id, name: displayName(m.user), email: m.user.email, job_title: m.job_title, photo_url: m.user.profile_photo_url, is_me: m.id === ctx.membership_id }));
+        return rows.map((m) => ({ id: m.id, name: displayName(m.user), email: m.user.email, job_title: m.job_title, photo_url: profilePhotoUrl(m.user.profile_photo_key), is_me: m.id === ctx.membership_id }));
     }
 
     async teams(ctx: OrgContext) {

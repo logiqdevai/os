@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
-import { randomBytes } from 'crypto';
+import { createHash, randomBytes } from 'crypto';
+import { RedisService } from '@/core/databases/redis/redis.service';
 import { InboundWebhookAuthScheme, InboundWebhookStatus, ModuleKey, OutboundWebhookStatus, PlatformEventSource, Prisma, WebhookDeliveryStatus } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
@@ -16,7 +17,7 @@ const MAX_INBOUND_BYTES = 256 * 1024;
 /** 20 §12 — outbound endpoints (subscriptions, signing secrets, deliveries) and inbound endpoints (signed triggers). */
 @Injectable()
 export class WebhooksService {
-    /** Sliding one-minute counters for inbound rate limits (per endpoint, per instance). */
+    /** Per-instance fallback for inbound rate limits when Redis is unavailable (Redis keeps the limit across instances). */
     private readonly inboundHits = new Map<string, { window: number; count: number }>();
 
     constructor(
@@ -24,6 +25,7 @@ export class WebhooksService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly deliveries: WebhookDeliveryService,
+        private readonly redis: RedisService,
     ) { }
 
     // ---------------------------------------------------------------------------------------------
@@ -252,9 +254,13 @@ export class WebhooksService {
 
         const limit = hook.rate_limit_per_minute ?? 120;
         const window = Math.floor(Date.now() / 60_000);
-        const hit = this.inboundHits.get(hook.id);
-        const count = hit && hit.window === window ? hit.count + 1 : 1;
-        this.inboundHits.set(hook.id, { window, count });
+        let count = await this.redis.hit(`ratelimit:inbound-hook:${hook.id}:${window}`, 60);
+        if (count === null) {
+            const hit = this.inboundHits.get(hook.id);
+            count = hit && hit.window === window ? hit.count + 1 : 1;
+            this.inboundHits.set(hook.id, { window, count });
+            if (this.inboundHits.size > 10_000) this.inboundHits.clear();
+        }
         if (count > limit) await reject(HttpStatus.TOO_MANY_REQUESTS, 'Rate limit exceeded', 'rate_limited');
 
         const header = (name: string | null) => {
@@ -293,6 +299,15 @@ export class WebhooksService {
         }
 
         const payload = (input.body && typeof input.body === 'object' ? input.body : { raw: input.rawBody.slice(0, 10_000) }) as Record<string, unknown>;
+        // Replay protection: an `Idempotency-Key` dedupes deliveries; without one, a signed delivery is deduped by its
+        // signature (an attacker replaying a captured request gets `duplicate: true` and no new event).
+        const idempotencyKey = header('idempotency-key');
+        const signature = hook.auth_scheme === InboundWebhookAuthScheme.HMAC_SHA256 ? header(hook.signature_header ?? 'x-signature') : undefined;
+        const dedupeKey = idempotencyKey
+            ? `inbound:${hook.id}:${idempotencyKey}`
+            : signature
+                ? `inbound:${hook.id}:sig:${createHash('sha256').update(signature.trim()).digest('hex')}`
+                : null;
         const event = await this.prisma.platformEvent.create({
             data: {
                 organization_id: hook.organization_id,
@@ -304,7 +319,7 @@ export class WebhooksService {
                 payload: { body: payload } as Prisma.InputJsonValue,
                 actor_type: 'SYSTEM',
                 inbound_webhook_id: hook.id,
-                dedupe_key: header('idempotency-key') ? `inbound:${hook.id}:${header('idempotency-key')}` : null,
+                dedupe_key: dedupeKey,
             },
         }).catch((error) => {
             if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return null; // duplicate delivery

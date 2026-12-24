@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { CurrencySelect } from "@/components/ui/currency-select";
+import { CountrySelect } from "@/components/ui/country-select";
 import { TimezoneSelect } from "@/components/ui/timezone-select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -11,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BranchKindFormOptions, BranchStatusFormOptions } from "@/config/constants/dropdowns/admin/access-form.options";
-import { CountryOptions } from "@/config/constants/dropdowns/country.options";
 import { useCreateBranch, useUpdateBranch } from "@/features/admin/branches/hooks/use-branches";
 import type { Branch } from "@/features/admin/branches/interfaces/branches.interfaces";
 import { branchFormSchema, type BranchFormValues } from "@/features/admin/branches/validation-schemas/branches.schema";
@@ -120,11 +120,7 @@ export function BranchFormDialog({ open, onOpenChange, branch, branches, default
                             )} />
                             <FormField control={form.control} name="country" render={({ field }) => (
                                 <FormItem><FormLabel>Country</FormLabel>
-                                    <Select value={field.value} onValueChange={field.onChange}><FormControl><SelectTrigger aria-label="Country"><SelectValue /></SelectTrigger></FormControl>
-                                        <SelectContent>
-                                            <SelectItem value={NONE}>Not set</SelectItem>
-                                            {CountryOptions.map((c) => <SelectItem key={c.value} value={c.value}>{c.icon} {c.label}</SelectItem>)}
-                                        </SelectContent></Select>
+                                    <FormControl><CountrySelect value={field.value} onChange={field.onChange} emptyLabel="Not set" emptyValue={NONE} /></FormControl>
                                 </FormItem>
                             )} />
                             <FormField control={form.control} name="city" render={({ field }) => (

@@ -293,6 +293,10 @@ export interface MessagingIntegration {
     last_error_at: string | null;
     created_at: string;
     has_token: boolean;
+    /** Signing secret exists (shown once at create / rotate). */
+    has_signing_secret: boolean;
+    /** Inbound posts must carry a valid `X-Lq-Signature`. */
+    require_signature: boolean;
     default_channel?: { id: string; name: string | null; kind: ChannelKind } | null;
     _count?: { messages: number };
 }
@@ -305,4 +309,5 @@ export interface IntegrationInput {
     default_channel_id: string;
     allowed_channel_ids: string[];
     rate_limit_per_minute?: number | null;
+    require_signature?: boolean;
 }

@@ -1,9 +1,18 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { patchEntity, useOptimisticMutation } from "@/lib/query/optimistic";
+import { SESSION_QUERY_KEY } from "@/features/session/hooks/use-session";
+import { PEOPLE_KEY } from "@/features/people/employees/hooks/use-employees";
 import * as service from "../services/members.services";
 import type { MemberDetail, MembershipStatus } from "../interfaces/members.interfaces";
 
-const KEY = ["admin", "members"] as const;
+export const MEMBERS_KEY = ["admin", "members"] as const;
+const KEY = MEMBERS_KEY;
+
+/**
+ * Key for a module's member picker / directory (time members, calendar people, docs and files directories…). It lives
+ * under MEMBERS_KEY so every member write (status, job title, roles, teams) marks those pickers stale as well.
+ */
+export const memberOptionsKey = (feature: string, ...parts: unknown[]) => [...MEMBERS_KEY, "options", feature, ...parts];
 
 export const useMembers = (params: Record<string, unknown>, options: { enabled?: boolean } = {}) =>
     useQuery({ queryKey: [...KEY, "list", params], queryFn: () => service.getMembers(params), placeholderData: keepPreviousData, enabled: options.enabled ?? true });
@@ -13,8 +22,11 @@ export const useMember = (id: string | undefined) => useQuery({ queryKey: [...KE
 export const useEffectivePermissions = (id: string | undefined, enabled = true) =>
     useQuery({ queryKey: [...KEY, "effective", id], queryFn: () => service.getEffectivePermissions(id as string), enabled: !!id && enabled });
 
-/** Member changes affect teams, branches and the overview counts too. */
-const ALSO: readonly (readonly string[])[] = [["admin", "teams"], ["admin", "branches"], ["admin", "overview"], ["admin", "grants"]];
+/**
+ * Member changes affect teams, branches, the overview counts, the People directory (status, job title) and — when the
+ * member is the caller — the session (roles, module access, branches feed permissions and the shell).
+ */
+const ALSO: readonly (readonly string[])[] = [["admin", "teams"], ["admin", "branches"], ["admin", "overview"], ["admin", "grants"], PEOPLE_KEY, SESSION_QUERY_KEY];
 
 function useInvalidate() {
     const qc = useQueryClient();

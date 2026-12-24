@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SsoConfiguration } from "../interfaces/sso.interfaces";
 import { useEntityRemove, useEntityUpdate, useOptimisticMutation } from "@/lib/query/optimistic";
+import { STALE } from "@/lib/query/stale";
 import * as service from "../services/sso.services";
 
 const KEY = ["admin", "sso"] as const;
 
-export const useSsoConfigurations = () => useQuery({ queryKey: KEY, queryFn: service.getSsoConfigurations });
+export const useSsoConfigurations = () => useQuery({ queryKey: KEY, queryFn: service.getSsoConfigurations, staleTime: STALE.config });
 
 function useInvalidate() {
     const qc = useQueryClient();

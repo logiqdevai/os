@@ -1,5 +1,6 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { restore, snapshot } from "@/lib/query/optimistic";
+import { STALE } from "@/lib/query/stale";
 import * as service from "../services/messaging.services";
 import type { Message, MessagePage, MyChannel, ReactionGroup, ThreadResponse } from "../interfaces/messaging.interfaces";
 
@@ -43,8 +44,9 @@ export const useMentions = () => useQuery({ queryKey: messagingKeys.mentions, qu
 export const useSavedMessages = () => useQuery({ queryKey: messagingKeys.saved, queryFn: service.getSaved });
 export const useMessageSearch = (params: { q: string; channel_id?: string }) =>
     useQuery({ queryKey: messagingKeys.search(params), queryFn: () => service.searchMessages(params), enabled: params.q.trim().length >= 2, placeholderData: keepPreviousData });
-export const useDirectory = () => useQuery({ queryKey: messagingKeys.directory, queryFn: () => service.getDirectory(), staleTime: 5 * 60_000 });
-export const useOnlinePresence = () => useQuery({ queryKey: messagingKeys.presence, queryFn: service.getOnlinePresence, staleTime: 15_000, refetchInterval: 30_000 });
+export const useDirectory = () => useQuery({ queryKey: messagingKeys.directory, queryFn: () => service.getDirectory(), staleTime: STALE.config });
+/** Snapshot of who is online. The socket pushes every change and refetches this on (re)connect, so it is polled only while disconnected. */
+export const useOnlinePresence = (live = false) => useQuery({ queryKey: messagingKeys.presence, queryFn: service.getOnlinePresence, staleTime: 15_000, refetchInterval: live ? false : 30_000 });
 
 /** Channel messages, newest page first; `before` cursor loads older pages. */
 export const useChannelMessages = (channelId: string | undefined) =>

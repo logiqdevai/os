@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { CRM_KEY, useCrmMutation } from "../../common/hooks/use-crm-invalidate";
+import { crmKeys, useCrmMutation } from "../../common/hooks/use-crm-invalidate";
 import { useOptimisticMutation } from "@/lib/query/optimistic";
 import type { DuplicateEntity, DuplicatesResult, MergeEntity } from "../interfaces/merge.interfaces";
 import * as service from "../services/merge.services";
 
-const KEY = [...CRM_KEY, "merge"] as const;
+const KEY = crmKeys.merge;
 
 export const useDuplicates = (params: { entity_type: DuplicateEntity; match?: string; min_score?: number }, enabled = true) =>
     useQuery({ queryKey: [...KEY, "duplicates", params], queryFn: () => service.getDuplicates({ ...params, limit: 100 }), enabled });
@@ -16,7 +16,6 @@ export const useMergePreview = (entity_type: MergeEntity | undefined, ids: strin
 export const useDismissDuplicate = () =>
     useOptimisticMutation({
         roots: [[...KEY, "duplicates"]],
-        alsoInvalidate: [CRM_KEY],
         meta: { errorTitle: "Could not dismiss" },
         mutationFn: service.dismissDuplicate,
         apply: (qc, v) =>
@@ -27,5 +26,5 @@ export const useDismissDuplicate = () =>
                 return { ...d, data, total: Math.max(0, d.total - (d.data.length - data.length)) };
             }),
     });
-export const useSaveDuplicateRule = () => useCrmMutation(service.saveDuplicateRule, { errorTitle: "Could not save the rule" });
-export const useMergeRecords = () => useCrmMutation(service.mergeRecords, { errorTitle: "Could not merge" });
+export const useSaveDuplicateRule = () => useCrmMutation(service.saveDuplicateRule, { errorTitle: "Could not save the rule" }, [[...KEY, "rules"], [...KEY, "duplicates"]]);
+export const useMergeRecords = () => useCrmMutation(service.mergeRecords, { errorTitle: "Could not merge" }, "linked");

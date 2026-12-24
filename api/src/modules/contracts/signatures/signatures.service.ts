@@ -18,6 +18,7 @@ import { ContractMailerService } from '../shared/contract-mailer.service';
 import { ContractPdfService } from '../shared/contract-pdf.service';
 import { addDays, assertNoUnresolvedVariables, maskEmail, maskPhone, newCode, newToken, publicContext, sectionsHash, sha256, today } from '../shared/contracts.utils';
 import { CancelSignatureRequestDto, CreateSignatureRequestDto, DeclineDto, SignDto, SignatureRequestQuery, VerifyCodeDto } from './dto/signature.dto';
+import { organizationLogoUrl } from '@/shared/media/media-urls';
 
 const ACTIVE_REQUEST: SignatureRequestStatus[] = [SignatureRequestStatus.NOT_SENT, SignatureRequestStatus.SENT, SignatureRequestStatus.DELIVERED, SignatureRequestStatus.VIEWED, SignatureRequestStatus.PARTIALLY_SIGNED];
 const CODE_TTL_MS = 10 * 60_000;
@@ -302,7 +303,7 @@ export class SignaturesService {
         const signer = await this.resolve(token);
         const r = signer.request;
         const [org, parties, all, consent] = await Promise.all([
-            this.prisma.organization.findUniqueOrThrow({ where: { id: r.organization_id }, select: { display_name: true, legal_name: true, logo_url: true } }),
+            this.prisma.organization.findUniqueOrThrow({ where: { id: r.organization_id }, select: { display_name: true, legal_name: true, logo_key: true } }),
             this.prisma.contractParty.findMany({ where: { contract_id: r.contract!.id }, orderBy: { sort_order: 'asc' }, select: { party_type: true, legal_name: true } }),
             this.prisma.signer.findMany({ where: { request_id: r.id }, orderBy: { order: 'asc' }, select: { id: true, name: true, status: true, order: true, signed_at: true } }),
             this.consentText(r.organization_id),
@@ -325,7 +326,7 @@ export class SignaturesService {
         }
         return {
             state,
-            organization: { name: org.display_name || org.legal_name, logo_url: org.logo_url },
+            organization: { name: org.display_name || org.legal_name, logo_url: organizationLogoUrl(org.logo_key) },
             contract: { number: r.contract!.number, title: r.contract!.title },
             version: { label: r.contract_version!.label, content_hash: r.contract_version!.content_hash },
             parties,

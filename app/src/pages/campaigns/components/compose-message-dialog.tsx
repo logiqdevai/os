@@ -28,8 +28,8 @@ export function ComposeMessageDialog({ open, onOpenChange }: { open: boolean; on
     const form = useForm<ComposeFormValues>({ resolver: zodResolver(composeFormSchema), defaultValues: { channel: "EMAIL", to_address: "", to_name: "", template_id: "", subject: "", body: "", kind: "CUSTOMER", sender_identity_id: "" } });
     const channel = form.watch("channel");
     const templateId = form.watch("template_id");
-    const templates = useTemplates({ channel, status: "ACTIVE", limit: 100 });
-    const senders = useSenderIdentities(channel);
+    const templates = useTemplates({ channel, status: "ACTIVE", limit: 100 }, open);
+    const senders = useSenderIdentities(channel, open);
     useEffect(() => { if (open) form.reset(); }, [open, form]);
 
     const submit = form.handleSubmit((v) => {

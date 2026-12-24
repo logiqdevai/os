@@ -2,6 +2,7 @@
 export const NotificationsApiRoutes = {
     list: "/notifications",
     counts: "/notifications/unread-count",
+    socket_namespace: "/notifications",
     readAll: "/notifications/read-all",
     seen: "/notifications/seen",
     bulk: "/notifications/bulk",

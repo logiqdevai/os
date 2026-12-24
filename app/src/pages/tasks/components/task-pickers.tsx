@@ -13,6 +13,7 @@ import { TaskPriorityFormOptions } from "@/config/constants/dropdowns/tasks/task
 import { personName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { LabelDot, PriorityGlyph, StatusIcon } from "./task-badges";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 interface Common {
     disabled?: boolean;
@@ -24,7 +25,7 @@ interface Common {
 export function AssigneesPicker({ value, onChange, selected = [], disabled, trigger, className }: { value: string[]; onChange: (ids: string[], members: MemberRef[]) => void; selected?: MemberRef[]; disabled?: boolean; trigger?: ReactNode; className?: string }) {
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
-    const people = useTaskPeople(search);
+    const people = useTaskPeople(useDebouncedValue(search));
     const rows = [...(people.data ?? [])];
     for (const m of selected) if (!rows.some((p) => p.id === m.id)) rows.unshift(m);
     const chosen = rows.filter((p) => value.includes(p.id));
@@ -96,7 +97,7 @@ export function PriorityPicker({ value, onChange, ...rest }: Common & { value: T
 export function ProjectPicker({ value, onChange, currentName, ...rest }: Common & { value: string | null | undefined; onChange: (id: string | null) => void; currentName?: string | null }) {
     const canRead = usePermission("projects.projects.read");
     const [search, setSearch] = useState("");
-    const projects = useProjectLookup({ search: search || undefined, limit: 20 }, canRead);
+    const projects = useProjectLookup({ search: useDebouncedValue(search) || undefined, limit: 20 }, canRead);
     const rows = (projects.data ?? []).map((p) => ({ id: p.id, label: p.name, hint: p.company?.name, keywords: p.code ?? "" }));
     if (value && currentName && !rows.some((r) => r.id === value)) rows.unshift({ id: value, label: currentName, hint: undefined, keywords: "" });
     return (

@@ -8,6 +8,7 @@ import { BookingSlotsService } from './booking-slots.service';
 import { CalendarEventsService } from './calendar-events.service';
 import { PublicBookingDto, PublicSlotsQuery } from './dto/booking.dto';
 import { isValidZone } from './utils/availability.utils';
+import { profilePhotoUrl, organizationLogoUrl } from '@/shared/media/media-urls';
 
 type Bucket = { count: number; reset: number };
 
@@ -44,7 +45,7 @@ export class PublicBookingService {
             where: { ...where, audience: BookingLinkAudience.PUBLIC },
             include: {
                 hosts: { orderBy: { priority: 'asc' }, include: { membership: { select: { id: true, status: true, user: { select: memberUserSelect } } } } },
-                organization: { select: { id: true, display_name: true, logo_url: true, slug: true, default_timezone: true } },
+                organization: { select: { id: true, display_name: true, logo_key: true, slug: true, default_timezone: true } },
             },
         });
         if (!link) throw new NotFoundException({ message: 'This booking page does not exist', code: 'booking_link_not_found' });
@@ -67,8 +68,8 @@ export class PublicBookingService {
             questions: link.questions ?? [],
             requires_confirmation: link.requires_confirmation,
             max_days_ahead: link.max_days_ahead,
-            organization: { name: link.organization.display_name, logo_url: link.organization.logo_url },
-            hosts: (link.host_assignment === BookingHostAssignment.SINGLE ? link.hosts.slice(0, 1) : link.hosts).map((h) => ({ name: displayName(h.membership.user), photo_url: h.membership.user.profile_photo_url })),
+            organization: { name: link.organization.display_name, logo_url: organizationLogoUrl(link.organization.logo_key) },
+            hosts: (link.host_assignment === BookingHostAssignment.SINGLE ? link.hosts.slice(0, 1) : link.hosts).map((h) => ({ name: displayName(h.membership.user), photo_url: profilePhotoUrl(h.membership.user.profile_photo_key) })),
         };
     }
 

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { CurrencySelect } from "@/components/ui/currency-select";
+import { CountrySelect } from "@/components/ui/country-select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -23,16 +24,18 @@ export function BillingProfileForm({ profile, onDone, onCancel }: { profile?: Bi
     const session = useSessionData();
     const create = useCreateBillingProfile();
     const update = useUpdateBillingProfile();
-    const form = useForm<BillingProfileFormValues>({ resolver: zodResolver(billingProfileFormSchema) });
+    const defaults = (): BillingProfileFormValues => ({
+        company_id: profile?.company_id ?? "", legal_name: profile?.legal_name ?? "", billing_email: profile?.billing_email ?? "", vat_number: profile?.vat_number ?? "", tax_id: profile?.tax_id ?? "",
+        currency: profile?.currency ?? session?.active_organization?.default_currency ?? "EUR", payment_terms_days: String(profile?.payment_terms_days ?? 14), tax_exempt: profile?.tax_exempt ?? false,
+        reverse_charge: profile?.reverse_charge ?? false, line1: profile?.billing_address?.line1 ?? "", city: profile?.billing_address?.city ?? "", postal_code: profile?.billing_address?.postal_code ?? "",
+        country: profile?.billing_address?.country ?? "", notes: profile?.notes ?? "",
+    });
+    // Defaults on the first render too, so every input is controlled from the start.
+    const form = useForm<BillingProfileFormValues>({ resolver: zodResolver(billingProfileFormSchema), defaultValues: defaults() });
     // Reset only when a different profile is opened, so refetches after an autosave never overwrite what is being typed.
     const profileKey = profile?.id ?? null;
     useEffect(() => {
-        form.reset({
-            company_id: profile?.company_id ?? "", legal_name: profile?.legal_name ?? "", billing_email: profile?.billing_email ?? "", vat_number: profile?.vat_number ?? "", tax_id: profile?.tax_id ?? "",
-            currency: profile?.currency ?? session?.active_organization?.default_currency ?? "EUR", payment_terms_days: String(profile?.payment_terms_days ?? 14), tax_exempt: profile?.tax_exempt ?? false,
-            reverse_charge: profile?.reverse_charge ?? false, line1: profile?.billing_address?.line1 ?? "", city: profile?.billing_address?.city ?? "", postal_code: profile?.billing_address?.postal_code ?? "",
-            country: profile?.billing_address?.country ?? "", notes: profile?.notes ?? "",
-        });
+        form.reset(defaults());
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [profileKey, form, session?.active_organization?.default_currency]);
     const pending = create.isPending;
@@ -63,7 +66,7 @@ export function BillingProfileForm({ profile, onDone, onCancel }: { profile?: Bi
                     <FormField control={form.control} name="line1" render={({ field }) => (<FormItem className="sm:col-span-2"><FormLabel>Address</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
                     <FormField control={form.control} name="postal_code" render={({ field }) => (<FormItem><FormLabel>Postal code</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
                     <FormField control={form.control} name="city" render={({ field }) => (<FormItem><FormLabel>City</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
-                    <FormField control={form.control} name="country" render={({ field }) => (<FormItem><FormLabel>Country (ISO)</FormLabel><FormControl><Input maxLength={2} placeholder="GR" {...field} /></FormControl></FormItem>)} />
+                    <FormField control={form.control} name="country" render={({ field }) => (<FormItem><FormLabel>Country</FormLabel><FormControl><CountrySelect value={field.value} onChange={field.onChange} emptyLabel="Not set" /></FormControl></FormItem>)} />
                     <FormField control={form.control} name="tax_id" render={({ field }) => (<FormItem><FormLabel>Tax ID</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">

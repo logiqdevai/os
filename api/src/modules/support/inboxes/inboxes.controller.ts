@@ -62,7 +62,7 @@ export class InboxesController {
     @RequireAnyPermission('support.inboxes.read', 'support.inboxes.manage')
     @ApiOperation({ summary: 'Get a channel' })
     channel(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
-        return this.inboxes.channel(ctx, id);
+        return this.inboxes.channelView(ctx, id);
     }
 
     @Post('channels')

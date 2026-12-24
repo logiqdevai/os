@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { CrmDealStatus, ModuleKey, Prisma, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
@@ -162,9 +162,31 @@ export class CrmCompaniesService {
         }));
     }
 
+    /**
+     * A member whose `crm.companies.create` is limited to branches (or teams) may only create companies inside them:
+     * the only branch / team they cover is filled in, otherwise one of theirs must be chosen. Organization-wide
+     * scope places the company freely. Returns the branch to link.
+     */
+    private scopedPlacement(ctx: OrgContext, dto: CreateCompanyDto, data: { team_id?: string | null }): string | undefined {
+        const scope = ctx.scopeOf('crm.companies.create');
+        if (!scope || scope.organization) return dto.branch_id ?? undefined;
+        const pick = (given: string | null | undefined, allowed: string[], what: 'branch' | 'team') => {
+            if (given) {
+                if (!allowed.includes(given)) throw new ForbiddenException({ message: `You can only create companies in a ${what} you work in`, code: 'out_of_scope' });
+                return given;
+            }
+            if (allowed.length === 1) return allowed[0];
+            throw new BadRequestException({ message: `Choose a ${what} you work in`, code: `${what}_required` });
+        };
+        if (scope.branch_ids.length) return pick(dto.branch_id, scope.branch_ids, 'branch');
+        if (scope.team_ids.length) data.team_id = pick(data.team_id, scope.team_ids, 'team');
+        return dto.branch_id ?? undefined;
+    }
+
     async create(ctx: OrgContext, dto: CreateCompanyDto) {
         await this.defaults.ensure(ctx.organization_id);
-        const { allow_duplicate, branch_id, custom_fields, ...data } = dto;
+        const { allow_duplicate, custom_fields, branch_id: _requestedBranch, ...data } = dto;
+        const branch_id = this.scopedPlacement(ctx, dto, data);
         await this.refs.assert(ctx, {
             membership: [data.owner_membership_id, data.account_manager_membership_id],
             team: data.team_id, branch: branch_id, company: data.parent_company_id,
@@ -277,7 +299,10 @@ export class CrmCompaniesService {
         await this.getForWrite(ctx, id, 'crm.companies.archive');
         const company = await this.prisma.crmCompany.update({ where: { id }, data: { archived_at: new Date() } });
         await this.audit.record(ctx, 'crm.company.archived', { resource_type: 'crm_company', resource_id: id });
-        this.events.publish(ctx, { event_key: 'crm.company.archived', module: ModuleKey.CRM, entity_type: RecordEntityType.CRM_COMPANY, entity_id: id, payload: { name: company.name } });
+        this.events.publish(ctx, {
+            event_key: 'crm.company.archived', module: ModuleKey.CRM, entity_type: RecordEntityType.CRM_COMPANY, entity_id: id, payload: { name: company.name },
+            activity: { summary: `archived company ${company.name}`, entity_label: company.name, company_id: company.id },
+        });
         return company;
     }
 
@@ -285,6 +310,10 @@ export class CrmCompaniesService {
         await this.getForWrite(ctx, id, 'crm.companies.archive');
         const company = await this.prisma.crmCompany.update({ where: { id }, data: { archived_at: null } });
         await this.audit.record(ctx, 'crm.company.restored', { resource_type: 'crm_company', resource_id: id });
+        this.events.publish(ctx, {
+            event_key: 'crm.company.restored', module: ModuleKey.CRM, entity_type: RecordEntityType.CRM_COMPANY, entity_id: id, payload: { name: company.name },
+            activity: { summary: `restored company ${company.name}`, entity_label: company.name, company_id: company.id },
+        });
         return company;
     }
 
@@ -298,7 +327,10 @@ export class CrmCompaniesService {
             await tx.crmCompany.delete({ where: { id } });
             await this.audit.record(ctx, 'crm.company.deleted', { resource_type: 'crm_company', resource_id: id, metadata: { before: { name: before.name } } }, tx);
         });
-        this.events.publish(ctx, { event_key: 'crm.company.deleted', module: ModuleKey.CRM, entity_type: RecordEntityType.CRM_COMPANY, entity_id: id, payload: { name: before.name } });
+        this.events.publish(ctx, {
+            event_key: 'crm.company.deleted', module: ModuleKey.CRM, entity_type: RecordEntityType.CRM_COMPANY, entity_id: id, payload: { name: before.name },
+            activity: { summary: `deleted company ${before.name}`, entity_label: before.name },
+        });
         return { success: true };
     }
 

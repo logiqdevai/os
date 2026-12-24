@@ -33,7 +33,7 @@
 <!--
   @impl APP SHELL (production: one layout component wrapping every authenticated route; see core/shell.css header for the grid/responsive rules).
   @route  / (redirects to the user's default app) and /<app>[/<sub>] for everything else. Mock hash "#tasks" = "/tasks", "#admin/members" = "/admin/members".
-  @data   Session context: UserSession.active_organization_id, active_branch_id, active_branch_ids. User.display_name/profile_photo_url for the avatar.
+  @data   Session context: UserSession.active_organization_id, active_branch_id, active_branch_ids. User.display_name + profile_photo_url (API builds it from User.profile_photo_key) for the avatar.
           Membership.type/status + RoleAssignment for the role label in the org switcher. UserPreference.theme / dashboard_layout for UI state.
   @note   Everything outside this shell is rendered per route; the shell never fetches module data except counts for badges.
 -->
@@ -47,7 +47,7 @@
     <div class="ctx-body" id="ctxBody"></div>
     <div class="ctx-foot">
       <!-- @impl ORGANIZATION SWITCHER (01 §26) — shadcn DropdownMenu (trigger = this button, content = list of the user's organizations).
-           @data  Organization.display_name/logo_url + the caller's role label (highest RoleAssignment) + active branch label.
+           @data  Organization.display_name + logo_url (API builds it from Organization.logo_key) + the caller's role label (highest RoleAssignment) + active branch label.
            @api   GET /me/organizations (all Memberships of the user, status ACTIVE) · POST /session/organization { organization_id } switches
                   UserSession.active_organization_id. After a switch RESET all client caches (react-query cache, open tabs' state): switching must never
                   merge navigation or data context between organizations.

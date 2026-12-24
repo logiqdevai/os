@@ -11,6 +11,7 @@ import { slugifyChannel } from '../utils/message-format.utils';
 import { ACTIVE_MEMBER, DM_KINDS, MEMBERSHIP_PERSON_SELECT, MessagingAccessService, OPEN_CHANNEL_KINDS, USER_PUBLIC_SELECT, personName } from './messaging-access.service';
 import { MessagesService } from './messages.service';
 import { MessagingRealtimeService } from './messaging-realtime.service';
+import { profilePhotoUrl } from '@/shared/media/media-urls';
 
 const CHANNEL_LIST_SELECT = {
     id: true, kind: true, visibility: true, status: true, slug: true, name: true, display_name: true, description: true, topic: true, purpose: true, icon: true,
@@ -92,7 +93,7 @@ export class ChannelsService {
         const data = rows.map((r) => {
             const { members, ...channel } = r.channel;
             const dm = DM_KINDS.includes(channel.kind);
-            const participants = dm ? members.filter((m) => m.membership).map((m) => ({ membership_id: m.membership_id, name: personName(m.membership!.user), profile_photo_url: m.membership!.user.profile_photo_url })) : [];
+            const participants = dm ? members.filter((m) => m.membership).map((m) => ({ membership_id: m.membership_id, name: personName(m.membership!.user), profile_photo_url: profilePhotoUrl(m.membership!.user.profile_photo_key) })) : [];
             const read = readBy.get(channel.id);
             return {
                 ...channel,
@@ -142,7 +143,7 @@ export class ChannelsService {
                 ? this.prisma.channelMember.findMany({ where: { channel_id: id, ...ACTIVE_MEMBER, membership_id: { not: ctx.membership_id ?? undefined } }, select: { membership_id: true, membership: { select: MEMBERSHIP_PERSON_SELECT } } })
                 : [],
         ]);
-        const people = participants.filter((p) => p.membership).map((p) => ({ membership_id: p.membership_id, name: personName(p.membership!.user), profile_photo_url: p.membership!.user.profile_photo_url, job_title: p.membership!.job_title }));
+        const people = participants.filter((p) => p.membership).map((p) => ({ membership_id: p.membership_id, name: personName(p.membership!.user), profile_photo_url: profilePhotoUrl(p.membership!.user.profile_photo_key), job_title: p.membership!.job_title }));
         const { me, settings: _settings, membership_rules: _rules, dm_key: _dm, ...rest } = channel;
         const [team, project] = await Promise.all([
             channel.team_id ? this.prisma.team.findUnique({ where: { id: channel.team_id }, select: { id: true, name: true } }) : null,
@@ -362,7 +363,7 @@ export class ChannelsService {
                 return {
                     id: r.id, role: r.role, source: r.source, joined_at: r.joined_at, membership_id: r.membership_id, external_user_id: r.external_user_id,
                     external: !!r.external_user_id, external_label: r.external_label,
-                    name: personName(user), email: user?.email ?? null, profile_photo_url: user?.profile_photo_url ?? null, job_title: r.membership?.job_title ?? null,
+                    name: personName(user), email: user?.email ?? null, profile_photo_url: profilePhotoUrl(user?.profile_photo_key) ?? null, job_title: r.membership?.job_title ?? null,
                 };
             }),
         };

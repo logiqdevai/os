@@ -25,8 +25,8 @@ import { ActivitySelect, NONE } from "../../components/pickers";
  * @perm time.settings.manage · @api GET /time/project-settings · PATCH /time/project-settings/:projectId
  */
 export default function ProjectTimeSettingsPage() {
-    const { search, setSearch } = useListParams();
-    const q = useProjectTimeSettings(search || undefined);
+    const { params, search, setSearch } = useListParams();
+    const q = useProjectTimeSettings((params.search as string | undefined) || undefined); // debounced (URL) search, not the raw input
     const [editing, setEditing] = useState<ProjectTimeSettingsRow | null>(null);
     const orgBillable = q.data?.organization_default_billable;
     const columns: DataTableColumn<ProjectTimeSettingsRow>[] = [

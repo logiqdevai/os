@@ -7,6 +7,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { MEMBER_SELECT, TIME_RATES_READ, TimeAccessService } from '../common/time-access.service';
 import { addDays, isoDate, round2, toDateOnly, todayUtc, workingDays } from '../common/time-dates';
 import { TimeReportQuery, UnbilledQuery } from './dto/time-report.dto';
+import { toCsv } from '@/shared/utils/csv/csv.utils';
 
 type Member = Prisma.MembershipGetPayload<{ select: typeof MEMBER_SELECT }>;
 const memberName = (m: Member | null | undefined) => (m ? m.user.display_name || [m.user.first_name, m.user.last_name].filter(Boolean).join(' ') || m.user.email : 'Unknown');
@@ -160,17 +161,13 @@ export class TimeReportsService {
         const { rows, from, to, scope } = await this.entries(ctx, q);
         const money = ctx.can(TIME_RATES_READ);
         const header = ['Date', 'Member', 'Email', 'Customer', 'Project', 'Task', 'Activity', 'Description', 'Start', 'End', 'Hours', 'Billable', 'Billable hours', 'Non-billable category', 'Status', ...(money ? ['Rate', 'Amount', 'Currency', 'Cost'] : [])];
-        const esc = (v: unknown) => {
-            const s = v === null || v === undefined ? '' : String(v);
-            return /[",\n\r]/.test(s) || /^[=+\-@]/.test(s) ? `"${(/^[=+\-@]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"` : s;
-        };
         const lines = rows.map((e) => [
             isoDate(e.date), memberName(e.membership), e.membership.user.email, e.project?.company?.name ?? '', e.project?.name ?? '',
             e.task ? `${e.task.team?.task_key ? `${e.task.team.task_key}-` : '#'}${e.task.number} ${e.task.title}` : '', e.activity_type?.name ?? '', e.description ?? '',
             e.start_at?.toISOString() ?? '', e.end_at?.toISOString() ?? '', round2(e.duration_minutes / 60), e.is_billable ? 'yes' : 'no', round2(e.billable_minutes / 60), e.non_billable_category ?? '', e.status,
             ...(money ? [e.billing_rate_amount?.toString() ?? '', e.billable_amount?.toString() ?? '', e.billing_currency ?? '', e.cost_amount?.toString() ?? ''] : []),
-        ].map(esc).join(','));
-        const csv = [header.map(esc).join(','), ...lines].join('\r\n');
+        ]);
+        const csv = toCsv(header, lines);
         const filters = { ...q, from: isoDate(from), to: isoDate(to), scope };
         const exp = await this.prisma.timeExport.create({
             data: { organization_id: ctx.organization_id, report_key: 'entries', format: TimeReportFormat.CSV, status: TimeExportStatus.COMPLETED, filters: filters as Prisma.InputJsonValue, row_count: rows.length, started_at: new Date(), completed_at: new Date(), created_by_membership_id: ctx.membership_id },

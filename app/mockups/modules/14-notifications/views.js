@@ -90,7 +90,7 @@
      @route  /notifications/inbox?tab=unread|all|read|archived|snoozed&module=&category=&project=&q= · deep link /notifications/:notificationId opens the detail
      @perm   own inbox: any member (recipient_membership_id = caller; no extra key) · preferences link notifications.preferences.manage_own · reading the own inbox needs no key (implicit for every recipient)
      @api    GET /notifications?state=&module=&category=&entity_type=&entity_id=&priority=&q=&cursor= · PATCH /notifications/:id {read|unread|archived|snoozed_until} · POST /notifications/bulk {ids|filter, action} · POST /notifications/read-all {filter?}
-             · GET /notifications/unread-count · realtime channel (SSE/WebSocket) pushes new rows to the bell and this list
+             · GET /notifications/unread-count · Socket.IO /notifications emits `notifications.changed` {reason: created|updated} to the member's own room; the app refetches counts + this list (5 min poll only as fallback)
      @mcp    notifications_notifications_list · notifications_notifications_mark_read · notifications_notifications_snooze (own inbox only; an AI agent acts as the caller)
      @data   Notification (module, category, priority, title, body, icon, action_url, entity_type, entity_id, entity_label, actor_membership_id, is_mandatory, requires_action, actions, action_taken, group_key, coalesced_count,
              last_event_at, seen_at, read_at, archived_at, snoozed_until, expires_at) · SavedView (entity_type NOTIFICATION, 02)
@@ -173,7 +173,7 @@
      @screen Bell popover (component)
      @route  none: opens from the bell in the top bar anywhere; keyboard shortcut g then n; "Open inbox" goes to /notifications/inbox
      @perm   own notifications; "Preferences" link needs notifications.preferences.manage_own
-     @api    GET /notifications/unread-count (badge) · GET /notifications?state=unread&limit=8 · POST /notifications/:id/seen on open (sets seen_at, clears the badge) · realtime subscription (SSE/WebSocket) delivers new rows
+     @api    GET /notifications/unread-count (badge) · GET /notifications?state=unread&limit=8 · POST /notifications/:id/seen on open (sets seen_at, clears the badge) · Socket.IO /notifications `notifications.changed` → refetch badge + list
      @mcp    none (UI component over the inbox tools)
      @data   Notification (title, body, category, priority, entity_label, actor, read_at, seen_at, requires_action, actions) · NotificationRecipientSettings (sound_enabled, dnd_enabled, show_previews)
      @ui     shadcn Popover with ScrollArea, Tabs (All, Mentions, Approvals), Button, Badge, Avatar; Toast for newly arrived rows while the popover is closed
@@ -213,14 +213,15 @@
      @route  /notifications/activity?scope=organization|project|customer&project=&company=&module=&actor=&from=&to=
      @perm   notifications.activity.read (organization-wide feed, scope-limited) and shows only records the caller can read; project/customer scopes use the owning module read keys · full audit trail
              remains notifications.audit.read* / 01 audit keys
-     @api    GET /activity?scope=&project_id=&company_id=&module=&actor_id=&event_type=&from=&to=&q=&cursor= (read model over audit_events, filtered per record permission)
+     @api    GET /activity?scope=&project_id=&company_id=&module=&actor_membership_id=&channel=&entity_type=&entity_id=&from=&to=&search=&page= (ActivityEvent read model, filtered per record permission)
      @mcp    notifications_activity_read (notifications.activity.read)
-     @data   AuditEvent (actor_type, actor_user_id, actor_service_account_id, event_type, resource_type, resource_id, branch_id, metadata, created_at) · read-only join to the owning record for the label
+     @data   ActivityEvent (event_key, module, summary, entity_*, actor_membership_id, actor_service_account_id, channel (AccessChannel), api_key_id, mcp_client_name, mcp_tool_name, confirmed_by_membership_id, project_id, company_id, customer_visible, occurred_at)
+             · rows made through the REST API show "via API (key name)", MCP rows "via MCP (client)", service-account changes the account name, confirmed MCP calls "confirmed by <member>"
      @ui     shadcn ToggleGroup (scope), filter bar with Popover+Command, grouped timeline (date headers), Avatar, Badge, Skeleton, "Load more" with cursor
      @states loading · empty ("No activity for these filters") · error · no-access (scope hidden when the caller lacks the key) · partial results note when records are hidden by permission
      @audit  the feed itself is a read model, no audit; export of the feed is audited
      @note   The feed does NOT create activity: owning modules write it (and audit_events stores it). Scope PROJECT shows events whose record belongs to a project (05); scope CUSTOMER shows events of one company (02) and can
-             be switched to "customer-visible only" to preview what the portal shows (07). Rows come from ActivityEvent (summary, project_id, company_id, customer_visible, event_key, entity_*), written by the owning modules;
+             be switched to "customer-visible only" to preview what the portal shows (07). Rows come from ActivityEvent (summary, project_id, company_id, customer_visible, event_key, entity_*), written by the owning modules (archive / restore of any record with an entity_type is written centrally by EventsService: "archived <kind> <label>");
              audit_events stays the security and compliance trail. Customer scope reads only customer_visible rows.
      ===================================================================================================================== */
   function activity(scope) {

@@ -16,6 +16,7 @@ import { useGuests, useRemoveGuest, useRevokeInvitation, useUpdateGuest } from "
 import type { GuestPerson } from "@/features/messaging/interfaces/messaging-admin.interfaces";
 import { MessagesPaths } from "../../messages-paths";
 import { AdminNav } from "./admin-nav";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 type Membership = GuestPerson["memberships"][number];
 
@@ -26,8 +27,9 @@ type Membership = GuestPerson["memberships"][number];
  */
 export default function GuestsPage() {
     const [search, setSearch] = useState("");
+    const debouncedSearch = useDebouncedValue(search);
     const [expiring, setExpiring] = useState<string>("all");
-    const guests = useGuests({ search: search || undefined, expiring_days: expiring === "all" ? undefined : Number(expiring) });
+    const guests = useGuests({ search: debouncedSearch || undefined, expiring_days: expiring === "all" ? undefined : Number(expiring) });
     const update = useUpdateGuest();
     const remove = useRemoveGuest();
     const revoke = useRevokeInvitation();

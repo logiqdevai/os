@@ -19,7 +19,7 @@ import { formatDate, formatRelative } from "@/lib/format";
 import { patchEntity } from "@/lib/query/optimistic";
 import { cn } from "@/lib/utils";
 import * as service from "@/features/docs/services/docs.services";
-import { useCreatePage, useDocTemplates, useDuplicatePage, usePage, usePageAction, useRenamePage, useSetFavorite, useUpdatePage, useUploadPageImage } from "@/features/docs/hooks/use-docs";
+import { DOCS_KEY, useCreatePage, useDocTemplates, useDuplicatePage, usePage, usePageAction, useRenamePage, useSetFavorite, useUpdatePage, useUploadPageImage } from "@/features/docs/hooks/use-docs";
 import type { WikiPageConflict, WikiPageDetail } from "@/features/docs/interfaces/docs.interfaces";
 import { BlockEditor } from "../../components/editor/block-editor";
 import type { EditorEnv, MentionCandidate } from "../../components/editor/editor-env";
@@ -87,7 +87,7 @@ function PageScreen({ pg }: { pg: WikiPageDetail }) {
     // The sidebar, breadcrumbs and lists show the new title while typing (saved with the content).
     const setTitle = (title: string) => {
         setDraft((d) => ({ ...d, title }));
-        patchEntity(qc, ["docs"], pg.id, { title });
+        patchEntity(qc, DOCS_KEY, pg.id, { title });
     };
 
     // Reader analytics: one view per open (the API de-duplicates).

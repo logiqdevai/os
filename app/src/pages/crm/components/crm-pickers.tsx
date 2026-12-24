@@ -5,6 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useCrmMembers } from "@/features/crm/settings/hooks/use-crm-settings";
 import { useCompanyLookup } from "@/features/crm/companies/hooks/use-companies";
 import { useContactLookup } from "@/features/crm/contacts/hooks/use-contacts";
@@ -42,8 +43,7 @@ interface ComboProps {
     className?: string;
 }
 
-function Combo({ value, valueLabel, onChange, placeholder, disabled, className, items, loading, search, setSearch, label }: ComboProps & { items: { id: string; label: string; hint?: string | null }[]; loading: boolean; search: string; setSearch: (s: string) => void; label: string }) {
-    const [open, setOpen] = useState(false);
+function Combo({ value, valueLabel, onChange, placeholder, disabled, className, items, loading, search, setSearch, label, open, setOpen }: ComboProps & { items: { id: string; label: string; hint?: string | null }[]; loading: boolean; search: string; setSearch: (s: string) => void; label: string; open: boolean; setOpen: (o: boolean) => void }) {
     const current = items.find((i) => i.id === value)?.label ?? valueLabel;
     return (
         <div className={cn("flex items-center gap-1", className)}>
@@ -85,16 +85,19 @@ function Combo({ value, valueLabel, onChange, placeholder, disabled, className, 
 
 /** Searchable company picker (GET /crm/companies/lookup). */
 export function CompanyPicker(props: ComboProps) {
+    const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
-    const q = useCompanyLookup(search);
+    // Fetch only while the list is open (or to resolve the label of a value), and once typing pauses.
+    const q = useCompanyLookup(useDebouncedValue(search), open || (!!props.value && !props.valueLabel));
     const items = (q.data ?? []).map((c) => ({ id: c.id, label: c.name, hint: c.website }));
-    return <Combo {...props} label="Company" placeholder={props.placeholder ?? "Choose a company"} items={items} loading={q.isFetching} search={search} setSearch={setSearch} />;
+    return <Combo {...props} label="Company" placeholder={props.placeholder ?? "Choose a company"} items={items} loading={q.isFetching} search={search} setSearch={setSearch} open={open} setOpen={setOpen} />;
 }
 
 /** Searchable contact picker (GET /crm/contacts/lookup), optionally limited to one company. */
 export function ContactPicker({ companyId, ...props }: ComboProps & { companyId?: string | null }) {
+    const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
-    const q = useContactLookup(search, companyId ?? undefined);
+    const q = useContactLookup(useDebouncedValue(search), companyId ?? undefined, open || (!!props.value && !props.valueLabel));
     const items = (q.data ?? []).map((c) => ({ id: c.id, label: contactName(c), hint: [c.email, c.company?.name].filter(Boolean).join(" · ") }));
-    return <Combo {...props} label="Contact" placeholder={props.placeholder ?? "Choose a contact"} items={items} loading={q.isFetching} search={search} setSearch={setSearch} />;
+    return <Combo {...props} label="Contact" placeholder={props.placeholder ?? "Choose a contact"} items={items} loading={q.isFetching} search={search} setSearch={setSearch} open={open} setOpen={setOpen} />;
 }

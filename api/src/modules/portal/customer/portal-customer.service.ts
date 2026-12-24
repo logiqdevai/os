@@ -11,6 +11,7 @@ import { CsatService } from '@/modules/support/csat/csat.service';
 import { SupportSetupService } from '@/modules/support/common/support-setup.service';
 import { PortalContext, PortalFeature } from '../common/portal-context';
 import { PortalInvitationsService } from '../common/portal-invitations.service';
+import { organizationLogoUrl } from '@/shared/media/media-urls';
 import { applyChangeSet, buildChangeSet, COMPANY_EDITABLE, CONTACT_EDITABLE } from '../common/profile-changes.utils';
 import {
     CreatePortalRequestDto,
@@ -33,8 +34,8 @@ const HIDDEN_CONTRACT_STATUSES = ['DRAFT', 'INTERNAL_REVIEW', 'APPROVAL_REQUIRED
 const HIDDEN_INVOICE_STATUSES = ['DRAFT', 'SCHEDULED'] as const;
 
 /** Agency people are shown with name and photo only (07 §3). */
-const AGENT_PUBLIC = { select: { id: true, user: { select: { display_name: true, first_name: true, last_name: true, profile_photo_url: true } } } } as const;
-const USER_PUBLIC = { select: { id: true, display_name: true, first_name: true, last_name: true, profile_photo_url: true } } as const;
+const AGENT_PUBLIC = { select: { id: true, user: { select: { display_name: true, first_name: true, last_name: true, profile_photo_key: true } } } } as const;
+const USER_PUBLIC = { select: { id: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } } as const;
 
 const TICKET_PUBLIC_SELECT = {
     id: true, reference: true, subject: true, type: true, priority: true, created_at: true, updated_at: true, resolved_at: true, closed_at: true,
@@ -83,7 +84,7 @@ export class PortalCustomerService {
     async memberships(userId: string) {
         const rows = await this.prisma.customerPortalMembership.findMany({
             where: { user_id: userId, status: 'ACTIVE', organization: { deleted_at: null } },
-            include: { organization: { select: { id: true, display_name: true, logo_url: true, slug: true } }, role: { select: { name: true } } },
+            include: { organization: { select: { id: true, display_name: true, logo_key: true, slug: true } }, role: { select: { name: true } } },
             orderBy: { last_active_at: { sort: 'desc', nulls: 'last' } },
         });
         const companies = await this.prisma.crmCompany.findMany({ where: { id: { in: rows.map((r) => r.customer_id) } }, select: { id: true, name: true } });
@@ -92,8 +93,8 @@ export class PortalCustomerService {
 
     async me(p: PortalContext) {
         const [user, org, company, settings, client] = await Promise.all([
-            this.prisma.user.findUnique({ where: { id: p.user_id }, select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_url: true, timezone: true, locale: true } }),
-            this.prisma.organization.findUnique({ where: { id: p.organization_id }, select: { id: true, display_name: true, slug: true, logo_url: true, branding: true, default_currency: true } }),
+            this.prisma.user.findUnique({ where: { id: p.user_id }, select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true, timezone: true, locale: true } }),
+            this.prisma.organization.findUnique({ where: { id: p.organization_id }, select: { id: true, display_name: true, slug: true, logo_key: true, branding: true, default_currency: true } }),
             this.prisma.crmCompany.findUnique({ where: { id: p.customer_id }, select: { id: true, name: true, website: true } }),
             this.prisma.customerPortalSettings.findUnique({ where: { organization_id: p.organization_id }, select: { branding: true, welcome_message: true, support_email: true, profile_changes_require_approval: true } }),
             this.prisma.customerPortalClientSettings.findUnique({ where: { organization_id_company_id: { organization_id: p.organization_id, company_id: p.customer_id } }, select: { branding: true, welcome_message: true } }),
@@ -106,7 +107,7 @@ export class PortalCustomerService {
         return {
             user,
             membership_id: p.portal_membership_id,
-            organization: org ? { id: org.id, display_name: org.display_name, slug: org.slug, logo_url: (branding.logo_url as string) ?? org.logo_url, default_currency: org.default_currency } : null,
+            organization: org ? { id: org.id, display_name: org.display_name, slug: org.slug, logo_url: (branding.logo_url as string) ?? organizationLogoUrl(org.logo_key), default_currency: org.default_currency } : null,
             branding,
             company,
             role: p.role,
@@ -549,7 +550,7 @@ export class PortalCustomerService {
 
     async knowledgeHome(p: PortalContext) {
         this.feature(p, 'knowledge');
-        const org = await this.prisma.organization.findUniqueOrThrow({ where: { id: p.organization_id }, select: { id: true, display_name: true, slug: true, logo_url: true } });
+        const org = await this.prisma.organization.findUniqueOrThrow({ where: { id: p.organization_id }, select: { id: true, display_name: true, slug: true, logo_key: true } });
         return this.knowledge.helpCenterFor(org, true);
     }
 
@@ -612,7 +613,7 @@ export class PortalCustomerService {
         const [members, invitations, roles] = await Promise.all([
             this.prisma.customerPortalMembership.findMany({
                 where: { organization_id: p.organization_id, customer_id: p.customer_id, status: { in: ['ACTIVE', 'SUSPENDED', 'DEACTIVATED'] } },
-                select: { id: true, status: true, joined_at: true, last_active_at: true, user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_url: true } }, role: { select: { id: true, name: true, slug: true } } },
+                select: { id: true, status: true, joined_at: true, last_active_at: true, user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } }, role: { select: { id: true, name: true, slug: true } } },
                 orderBy: { joined_at: 'asc' },
             }),
             p.can('portal.users.manage') ? this.invitations.list(p.organization_id, { company_id: p.customer_id, status: 'PENDING', take: 50 }) : Promise.resolve(null),

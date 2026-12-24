@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClie
 import { usePortalStore } from "@/stores/portal";
 import { patchEntity, removeEntity, useOptimisticMutation } from "@/lib/query/optimistic";
 import * as s from "../services/portal.services";
+import { STALE } from "@/lib/query/stale";
 import type { PortalDeliverable, PortalMessage, PortalNotificationPreferences, PortalNotificationPreferencesDto } from "../interfaces/portal.interfaces";
 
 const ROOT = ["portal"] as const;
@@ -53,6 +54,9 @@ export function useDiscardPortalOutgoing() {
 }
 
 type SendVars = { id: string; body: string; local_id?: string };
+const THREAD_PARTS = new Set(["request", "requests", "conversation", "conversations", "dashboard"]);
+/** Live threads poll for the team's replies (no portal socket); polling stops once the thread is resolved. */
+const THREAD_POLL_MS = 30_000;
 function usePortalSend(send: (v: { id: string; body: string }) => Promise<unknown>, errorTitle: string) {
     const qc = useQueryClient();
     return useMutation({
@@ -64,9 +68,10 @@ function usePortalSend(send: (v: { id: string; body: string }) => Promise<unknow
             setOutbox(qc, v.id, (l) => (l.some((m) => m.id === local_id) ? l.map((m) => (m.id === local_id ? msg : m)) : [...l, msg]));
             return { local_id };
         },
-        // Show the server's copy first, then drop the local one, so the message never flickers out.
+        // Show the server's copy first, then drop the local one, so the message never flickers out. Only the threads,
+        // their lists and the dashboard change; the portal session, company, team and help center do not.
         onSuccess: async (_r, v, ctx) => {
-            await qc.refetchQueries({ queryKey: ROOT, type: "active" });
+            await qc.refetchQueries({ queryKey: ROOT, type: "active", predicate: (q) => THREAD_PARTS.has(q.queryKey[2] as string) });
             setOutbox(qc, v.id, (l) => l.filter((m) => m.id !== ctx.local_id));
         },
         onError: (_e, v, ctx) => setOutbox(qc, v.id, (l) => l.map((m) => (m.id === ctx?.local_id ? { ...m, local_state: "failed" } : m))),
@@ -76,10 +81,10 @@ function usePortalSend(send: (v: { id: string; body: string }) => Promise<unknow
 export const usePortalMemberships = (enabled = true) => useQuery({ queryKey: ["portal-memberships"], queryFn: s.getPortalMemberships, enabled, retry: false });
 export const usePortalSession = (enabled = true) => {
     const k = useKey();
-    return useQuery({ queryKey: k("me"), queryFn: s.getPortalSession, enabled, retry: false, staleTime: 60_000 });
+    return useQuery({ queryKey: k("me"), queryFn: s.getPortalSession, enabled, retry: false, staleTime: STALE.session });
 };
 export const usePortalDashboard = () => { const k = useKey(); return useQuery({ queryKey: k("dashboard"), queryFn: s.getPortalDashboard }); };
-export const usePortalProjects = (params: Record<string, unknown>) => { const k = useKey(); return useQuery({ queryKey: k("projects", params), queryFn: () => s.getPortalProjects(params), placeholderData: keepPreviousData }); };
+export const usePortalProjects = (params: Record<string, unknown>, enabled = true) => { const k = useKey(); return useQuery({ queryKey: k("projects", params), queryFn: () => s.getPortalProjects(params), placeholderData: keepPreviousData, enabled }); };
 export const usePortalProject = (id: string | undefined) => { const k = useKey(); return useQuery({ queryKey: k("project", id), queryFn: () => s.getPortalProject(id as string), enabled: !!id }); };
 export const usePortalApprovals = (params: Record<string, unknown>) => { const k = useKey(); return useQuery({ queryKey: k("approvals", params), queryFn: () => s.getPortalApprovals(params), placeholderData: keepPreviousData }); };
 /** The decision shows at once (the Review button disappears and the status / review history update). */
@@ -97,7 +102,7 @@ export const useReviewDeliverable = () =>
             })),
     });
 export const usePortalRequests = (params: Record<string, unknown>) => { const k = useKey(); return useQuery({ queryKey: k("requests", params), queryFn: () => s.getPortalRequests(params), placeholderData: keepPreviousData }); };
-export const usePortalRequest = (ref: string | undefined) => { const k = useKey(); return useQuery({ queryKey: k("request", ref), queryFn: () => s.getPortalRequest(ref as string), enabled: !!ref, refetchInterval: 30_000 }); };
+export const usePortalRequest = (ref: string | undefined) => { const k = useKey(); return useQuery({ queryKey: k("request", ref), queryFn: () => s.getPortalRequest(ref as string), enabled: !!ref, refetchInterval: (q) => (q.state.data?.resolved_at ? false : THREAD_POLL_MS) }); };
 export const useCreatePortalRequest = () => usePortalMutation(s.createPortalRequest, { errorTitle: "Could not send your request" });
 export const useUpdatePortalRequest = () => usePortalPatch(s.updatePortalRequest, (v) => v.id, ({ id: _id, ...v }) => v, { errorTitle: "Could not update your request" });
 /** `id` is the request id; the reply shows in the thread at once. */
@@ -106,7 +111,7 @@ export const useReplyToPortalRequest = () => usePortalSend(s.replyToPortalReques
 export const useRatePortalRequest = () =>
     usePortalPatch(s.ratePortalRequest, (v) => v.id, (v) => ({ rating: { submitted: true, rating: v.rating, comment: v.comment ?? null, can_rate: false } }), { errorTitle: "Could not send your rating" });
 export const usePortalConversations = (params: Record<string, unknown>) => { const k = useKey(); return useQuery({ queryKey: k("conversations", params), queryFn: () => s.getPortalConversations(params), placeholderData: keepPreviousData, refetchInterval: 30_000 }); };
-export const usePortalConversation = (id: string | undefined) => { const k = useKey(); return useQuery({ queryKey: k("conversation", id), queryFn: () => s.getPortalConversation(id as string), enabled: !!id, refetchInterval: 20_000 }); };
+export const usePortalConversation = (id: string | undefined) => { const k = useKey(); return useQuery({ queryKey: k("conversation", id), queryFn: () => s.getPortalConversation(id as string), enabled: !!id, refetchInterval: (q) => (q.state.data?.status === "RESOLVED" ? false : THREAD_POLL_MS) }); };
 export const useStartPortalConversation = () => usePortalMutation(s.startPortalConversation, { errorTitle: "Could not send your message" });
 /** `id` is the conversation id; the message shows in the thread at once. */
 export const usePostPortalMessage = () => usePortalSend(s.postPortalMessage, "Could not send your message");

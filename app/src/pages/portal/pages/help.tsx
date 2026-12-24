@@ -7,14 +7,16 @@ import { formatDate } from "@/lib/format";
 import { useHelpArticle, useHelpArticles, useHelpHome } from "@/features/portal/hooks/use-portal";
 import { PortalCard, PortalHeader } from "../components/portal-ui";
 import { PORTAL_PATHS } from "../portal-paths";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 /** Help center inside the portal — /portal/help (13 §6): public and client-only articles. */
 export function PortalHelpPage() {
     const [search, setSearch] = useState("");
+    const debouncedSearch = useDebouncedValue(search);
     const [category, setCategory] = useState<string | null>(null);
     const home = useHelpHome();
-    const searching = !!search.trim() || !!category;
-    const results = useHelpArticles({ search: search.trim() || undefined, category: category ?? undefined, limit: 30 }, searching);
+    const searching = !!debouncedSearch.trim() || !!category;
+    const results = useHelpArticles({ search: debouncedSearch.trim() || undefined, category: category ?? undefined, limit: 30 }, searching);
     return (
         <>
             <PortalHeader title="Help center" description="Answers to common questions." />

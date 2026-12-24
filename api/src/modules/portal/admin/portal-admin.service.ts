@@ -23,7 +23,7 @@ import {
 } from './dto/portal-admin.dto';
 
 const M = ModuleKey.CUSTOMER_PORTAL;
-const USER_SELECT = { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_url: true, last_login_at: true } as const;
+const USER_SELECT = { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true, last_login_at: true } as const;
 const AWAITING: DeliverableStatus[] = ['READY_FOR_REVIEW', 'SUBMITTED'];
 
 const cleanFeatures = (raw?: Record<string, boolean>) =>
@@ -79,7 +79,7 @@ export class PortalAdminService {
 
     async settings(ctx: OrgContext) {
         const row = await this.prisma.customerPortalSettings.upsert({ where: { organization_id: ctx.organization_id }, update: {}, create: { organization_id: ctx.organization_id } });
-        const org = await this.prisma.organization.findUnique({ where: { id: ctx.organization_id }, select: { display_name: true, slug: true, logo_url: true, branding: true } });
+        const org = await this.prisma.organization.findUnique({ where: { id: ctx.organization_id }, select: { display_name: true, slug: true, logo_key: true, branding: true } });
         return { ...row, features: { ...Object.fromEntries(PORTAL_FEATURES.map((f) => [f, true])), ...((row.features as Record<string, boolean>) ?? {}) }, organization: org };
     }
 

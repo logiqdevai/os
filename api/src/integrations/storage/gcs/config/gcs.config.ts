@@ -49,9 +49,12 @@ export class GcsConfig {
                 credentials,
             };
 
-            const storageOptions: { projectId: string; credentials?: object } = {
+            const storageOptions: { projectId: string; credentials?: object; apiEndpoint?: string } = {
                 projectId: this.config.project_id,
             };
+            // Optional: a GCS-compatible endpoint (local emulator in development and tests). Unset = Google Cloud.
+            const apiEndpoint = this.configService.get<string>('GCS_API_ENDPOINT');
+            if (apiEndpoint) storageOptions.apiEndpoint = apiEndpoint;
 
             if (this.config.credentials) {
                 storageOptions.credentials = this.config.credentials;

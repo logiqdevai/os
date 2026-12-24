@@ -8,7 +8,7 @@ export type ProjectedModule = (typeof PROJECTED_MODULES)[number];
 export const ProjectedQuerySchema = z.object({
     from: z.string().datetime({ offset: true }),
     to: z.string().datetime({ offset: true }),
-    /** Subset of projects,tasks,leave (default: every module the caller may read). */
+    /** Subset of projects,tasks,leave. Omitted: every module the caller may read; empty (`modules=`): none. */
     modules: z.preprocess((v) => (typeof v === 'string' ? v.split(',').filter(Boolean) : v), z.array(z.enum(PROJECTED_MODULES))).optional(),
     /** Task due dates: only tasks assigned to me (default) or every task I can read. */
     tasks: z.enum(['mine', 'all']).optional(),

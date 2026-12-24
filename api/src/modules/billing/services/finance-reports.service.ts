@@ -6,6 +6,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { monthlyEquivalent, num, round2, sum, todayUtc, toDateOnly } from '@/modules/finance-shared/money.utils';
 import { InvoicesService, OPEN_STATUSES } from './invoices.service';
 import { FinanceRange } from '../dto/billing.schemas';
+import { toCsv } from '@/shared/utils/csv/csv.utils';
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const monthKey = (d: Date) => d.toISOString().slice(0, 7);
@@ -160,10 +161,6 @@ export class FinanceReportsService {
     async exportCsv(ctx: OrgContext, key: string, q: FinanceRange) {
         const r = await this.report(ctx, key, q);
         await this.audit.record(ctx, 'finance.report.exported', { resource_type: 'finance_report', metadata: { report: key, from: r.from, to: r.to, rows: r.rows.length, sensitive: true } });
-        const esc = (v: unknown) => {
-            const s = v === null || v === undefined ? '' : String(v);
-            return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-        };
-        return [r.columns.map((c) => esc(c.label)).join(','), ...r.rows.map((row) => r.columns.map((c) => esc(row[c.key])).join(','))].join('\n');
+        return toCsv(r.columns.map((c) => c.label), r.rows.map((row) => r.columns.map((c) => row[c.key])));
     }
 }

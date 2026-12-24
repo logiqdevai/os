@@ -24,7 +24,7 @@ const DEFAULT_ACTIVITY_TYPES: { name: string; slug: string; color: string; defau
 export const MEMBER_SELECT = {
     id: true,
     job_title: true,
-    user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_url: true } },
+    user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } },
 } satisfies Prisma.MembershipSelect;
 
 /** Amount fields that need time.rates.read (field-level, 18 §12). */

@@ -16,6 +16,8 @@ import {
     ChangePositionDto, CreateEmployeeDto, DecideChangeRequestDto, SetAvailabilityDto, StartOffboardingDto, UpdateEmployeeDto, UpdateOwnProfileDto,
 } from './dto/employee.dto';
 import { ChangeRequestQuery, DirectoryQuery, EmployeeQuery } from './dto/employee-query.schema';
+import { toCsv } from '@/shared/utils/csv/csv.utils';
+import { profilePhotoUrl } from '@/shared/media/media-urls';
 
 const DATE_FIELDS = ['date_of_birth', 'hire_date', 'probation_end_date', 'contract_end_date', 'termination_date'];
 const PROFICIENCY_ORDER = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'EXPERT'] as const;
@@ -113,7 +115,7 @@ export class EmployeesService {
             const card: Record<string, unknown> = {
                 id: e.id,
                 name: personName(e),
-                photo_url: e.membership.user.profile_photo_url,
+                photo_url: profilePhotoUrl(e.membership.user.profile_photo_key),
                 department: e.department,
                 primary_branch: e.primary_branch,
                 manager_employee_id: e.manager_employee_id,
@@ -141,7 +143,7 @@ export class EmployeesService {
         });
         return rows.map((r) => ({
             id: r.id, name: personName(r), job_title: r.job_title, manager_employee_id: r.manager_employee_id, availability_status: r.availability_status,
-            employment_status: r.employment_status, employee_number: r.employee_number, membership_id: r.membership.id, department: r.department, primary_branch: r.primary_branch, photo_url: r.membership.user.profile_photo_url, is_me: this.access.isOwn(ctx, { membership_id: r.membership.id }),
+            employment_status: r.employment_status, employee_number: r.employee_number, membership_id: r.membership.id, department: r.department, primary_branch: r.primary_branch, photo_url: profilePhotoUrl(r.membership.user.profile_photo_key), is_me: this.access.isOwn(ctx, { membership_id: r.membership.id }),
         }));
     }
 
@@ -190,7 +192,7 @@ export class EmployeesService {
         });
         const result = this.access.present(ctx, {
             ...this.withName(employee),
-            direct_reports: employee.direct_reports.map((r) => ({ id: r.id, name: personName(r), job_title: r.job_title, photo_url: r.membership.user.profile_photo_url })),
+            direct_reports: employee.direct_reports.map((r) => ({ id: r.id, name: personName(r), job_title: r.job_title, photo_url: profilePhotoUrl(r.membership.user.profile_photo_key) })),
         });
         if (canPersonal && ctx.can(P.personalRead) && !own) {
             this.audit.recordAsync(ctx, 'employee.sensitive_field_read', { resource_type: 'employee', resource_id: id, metadata: { fields: ['personal_data'] } });
@@ -524,7 +526,7 @@ export class EmployeesService {
             ]);
         }
         await this.audit.record(ctx, 'employee.exported', { resource_type: 'employee', metadata: { format: 'csv', rows: rows.length - 1, filter: query } });
-        return rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+        return toCsv(rows[0], rows.slice(1));
     }
 
     // ------------------------------------------------------------------ helpers
@@ -540,7 +542,7 @@ export class EmployeesService {
     }
 
     private withName<T extends Record<string, any>>(e: T) {
-        return { ...e, name: personName(e as any), photo_url: e.membership?.user?.profile_photo_url ?? null, manager: e.manager ? { ...e.manager, name: personName(e.manager) } : e.manager };
+        return { ...e, name: personName(e as any), photo_url: profilePhotoUrl(e.membership?.user?.profile_photo_key) ?? null, manager: e.manager ? { ...e.manager, name: personName(e.manager) } : e.manager };
     }
 
     /** Personal fields need employees.personal_data.manage. */

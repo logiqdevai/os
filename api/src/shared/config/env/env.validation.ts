@@ -29,6 +29,7 @@ const EnvSchema = z.object({
     GOOGLE_MAPS_API_KEY: z.string().optional(),
     GCS_PROJECT_ID: z.string().optional(),
     GCS_BUCKET_NAME: z.string().optional(),
+    GCS_API_ENDPOINT: z.union([z.string().url(), z.literal('')]).optional(),
     GCS_CREDENTIALS_JSON_BASE64: z.string().optional(),
     GCS_CREDENTIALS: z.string().optional(),
     STRIPE_PUBLISHABLE_KEY: z.string().optional(),
@@ -37,6 +38,15 @@ const EnvSchema = z.object({
     OPENAI_API_KEY: z.string().optional(),
     BULL_BOARD_USER: z.string().optional(),
     BULL_BOARD_PASSWORD: z.string().optional(),
+    /** Production only: `true` exposes Swagger at /api (it is always on in other environments). */
+    SWAGGER_ENABLED: z.enum(['true', 'false']).optional(),
+    /** Number of proxies in front of the API that append to X-Forwarded-For (default 1 in production, 0 elsewhere). */
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).optional(),
+}).superRefine((env, ctx) => {
+    // A guessable signing secret lets anyone mint sessions: production needs a long random one.
+    if (env.NODE_ENV === 'production' && (env.JWT_SECRET.length < 32 || /^(supersecret|secret|changeme)$/i.test(env.JWT_SECRET))) {
+        ctx.addIssue({ code: 'custom', path: ['JWT_SECRET'], message: 'JWT_SECRET must be a random string of at least 32 characters in production' });
+    }
 });
 
 export function validateEnv(config: Record<string, unknown>) {

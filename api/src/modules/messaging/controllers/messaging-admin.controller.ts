@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
+import type { Request } from 'express';
 import { ApiBearerAuth, ApiExcludeEndpoint, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
@@ -241,7 +242,8 @@ export class MessagingHooksController {
     @Public()
     @HttpCode(200)
     @ApiExcludeEndpoint()
-    inbound(@Param('token') token: string, @Body(ZBody(InboundHookSchema)) dto: InboundHookInput) {
-        return this.admin.inbound(token, dto);
+    inbound(@Param('token') token: string, @Body(ZBody(InboundHookSchema)) dto: InboundHookInput, @Req() req: Request & { rawBody?: Buffer }) {
+        const header = req.headers['x-lq-signature'];
+        return this.admin.inbound(token, dto, { header: Array.isArray(header) ? header[0] : header, rawBody: req.rawBody ? req.rawBody.toString('utf8') : JSON.stringify(req.body ?? {}) });
     }
 }

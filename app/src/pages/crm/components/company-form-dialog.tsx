@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CountrySelect } from "@/components/ui/country-select";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -165,7 +166,7 @@ export function CompanyFormDialog({ open, onOpenChange, company, defaultType = "
                             )} />
                             <div className="grid grid-cols-2 gap-4">
                                 <FormField control={form.control} name="country" render={({ field }) => (
-                                    <FormItem><FormLabel>Country</FormLabel><FormControl><Input placeholder="GR" maxLength={2} {...field} onChange={(e) => field.onChange(e.target.value.toUpperCase())} /></FormControl><FormMessage /></FormItem>
+                                    <FormItem><FormLabel>Country</FormLabel><FormControl><CountrySelect value={field.value} onChange={field.onChange} emptyLabel="Not set" /></FormControl><FormMessage /></FormItem>
                                 )} />
                                 <FormField control={form.control} name="vat_number" render={({ field }) => (
                                     <FormItem><FormLabel>VAT number</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>

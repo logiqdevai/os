@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { LanguageSelect } from "@/components/ui/language-select";
+import { languageName } from "@/lib/locale-codes.utils";
 import { Link } from "react-router-dom";
 import { Check, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -49,7 +50,7 @@ export function AiAssistant({ channel, subject, body, campaignId, onApply }: { c
         setNotice(null);
         setResult(null);
         generate.mutate(
-            { task, channel, prompt: prompt || undefined, subject: subject || undefined, body: body || undefined, tone, language: language || undefined, campaign_id: campaignId },
+            { task, channel, prompt: prompt || undefined, subject: subject || undefined, body: body || undefined, tone, language: language ? languageName(language) : undefined, campaign_id: campaignId },
             {
                 onSuccess: (r) => (r.available ? setResult({ id: r.generation_id, output: r.output }) : setNotice(r.message)),
             },
@@ -88,7 +89,7 @@ export function AiAssistant({ channel, subject, body, campaignId, onApply }: { c
                         {task === "TRANSLATE" ? (
                             <div className="space-y-1.5">
                                 <Label htmlFor="ai-language">Into</Label>
-                                <Input id="ai-language" placeholder="German" value={language} onChange={(e) => setLanguage(e.target.value)} maxLength={40} />
+                                <LanguageSelect id="ai-language" value={language} onChange={setLanguage} />
                             </div>
                         ) : (
                             <div className="space-y-1.5">

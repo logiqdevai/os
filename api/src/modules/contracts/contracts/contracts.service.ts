@@ -13,6 +13,7 @@ import { CONTRACT_READ, MEMBER_SELECT, addDays, addMonths, resolveVariables, sec
 import {
     AmendContractDto, ContractQuery, CreateContractDto, LinkProjectDto, PartyDto, RenewContractDto, RenewalDecisionDto, RenewalsQuery, SetPartiesDto, TerminateContractDto, UpdateContractDto,
 } from './dto/contract.dto';
+import { withServiceAccountNames } from '@/shared/audit/audit-actors.util';
 
 export interface SectionSeed {
     key: string;
@@ -352,8 +353,8 @@ export class ContractsService {
             this.prisma.auditEvent.findMany({
                 where: { organization_id: ctx.organization_id, resource_type: 'contract', resource_id: id },
                 orderBy: { created_at: 'desc' }, take: 200,
-                select: { id: true, event_type: true, created_at: true, actor_type: true, actor_user_id: true, metadata: true },
-            }),
+                select: { id: true, channel: true, mcp_client_name: true, actor_service_account_id: true, event_type: true, created_at: true, actor_type: true, actor_user_id: true, metadata: true },
+            }).then((rows) => withServiceAccountNames(this.prisma, ctx.organization_id, rows)),
             this.prisma.signatureEvent.findMany({
                 where: { request: { contract_id: id, organization_id: ctx.organization_id } },
                 orderBy: { occurred_at: 'desc' }, take: 200,
@@ -365,7 +366,7 @@ export class ContractsService {
         const items = [
             ...audit.map((a) => {
                 const u = users.find((x) => x.id === a.actor_user_id);
-                return { id: a.id, kind: 'audit' as const, type: a.event_type, at: a.created_at, actor: u ? u.display_name || [u.first_name, u.last_name].filter(Boolean).join(' ') || u.email : a.actor_type === 'SYSTEM' ? 'System' : null, metadata: a.metadata };
+                return { id: a.id, kind: 'audit' as const, type: a.event_type, at: a.created_at, actor: u ? u.display_name || [u.first_name, u.last_name].filter(Boolean).join(' ') || u.email : a.service_account ? null : a.actor_type === 'SYSTEM' ? 'System' : null, service_account: a.service_account, channel: a.channel, mcp_client_name: a.mcp_client_name, metadata: a.metadata };
             }),
             ...signature.map((s) => ({ id: s.id, kind: 'signature' as const, type: `signature.${s.type.toLowerCase()}`, at: s.occurred_at, actor: s.signer ? `${s.signer.name}` : 'System', metadata: { request_id: s.request_id } })),
         ].sort((a, b) => b.at.getTime() - a.at.getTime());

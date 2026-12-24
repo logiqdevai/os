@@ -4,6 +4,7 @@ import { ErrorState, ListSkeleton } from "@/components/ui/states";
 import { useAuditEvent } from "@/features/admin/audit/hooks/use-audit";
 import { AuditActorTypeFormOptions } from "@/config/constants/dropdowns/admin/developer-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
+import { AccessChannelFormOptions } from "@/config/constants/dropdowns/shared/access-channel.options";
 import { formatDateTime, personName } from "@/lib/format";
 import { AuditOutcomeBadge } from "../../../components/status-badges";
 
@@ -27,7 +28,11 @@ export function AuditEventSheet({ id, onClose, onOpen }: { id: string | null; on
                                 { label: "Outcome", value: <AuditOutcomeBadge outcome={e.outcome} /> },
                                 { label: "Actor type", value: getDropdownOptionLabel(AuditActorTypeFormOptions, e.actor_type) },
                                 { label: "Actor", value: e.actor_user ? personName(e.actor_user) : e.actor_service_account?.name ?? null },
-                                { label: "Channel", value: String((e.metadata as Record<string, unknown> | null)?.channel ?? "—") },
+                                { label: "Channel", value: getDropdownOptionLabel(AccessChannelFormOptions, e.channel) },
+                                { label: "API key", value: e.api_key ? <span>{e.api_key.name} <code className="text-xs">{e.api_key.key_prefix}…</code></span> : null },
+                                { label: "MCP tool", value: e.mcp_tool_name ? <code className="text-xs">{e.mcp_tool_name}</code> : null },
+                                { label: "MCP client", value: e.mcp_client_name },
+                                { label: "Confirmed by", value: e.confirmed_by ? personName(e.confirmed_by) : null },
                                 { label: "Resource", value: e.resource_type },
                                 { label: "Resource id", value: e.resource_id ? <code className="text-xs">{e.resource_id}</code> : null },
                                 { label: "IP address", value: e.ip_address },

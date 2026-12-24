@@ -38,6 +38,6 @@ export class PasswordController {
     })
     async resetPassword(@Body() dto: ResetPasswordDto, @Req() req: { ip?: string }) {
         await this.rateLimit.consume(`reset-password:${req.ip ?? 'unknown'}`, 20, 900);
-        return this.passwordService.resetPassword(dto);
+        return this.passwordService.resetPassword(dto, { ip_address: req.ip ?? null });
     }
 }

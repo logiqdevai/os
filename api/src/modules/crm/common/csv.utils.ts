@@ -1,13 +1,5 @@
-/** Minimal RFC 4180 CSV writer (exports, 02 §22). Neutralises spreadsheet formula injection. */
-export function toCsv(headers: string[], rows: (string | number | boolean | null | undefined | Date)[][]): string {
-    const cell = (v: unknown) => {
-        if (v === null || v === undefined) return '';
-        let s = v instanceof Date ? v.toISOString() : String(v);
-        if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-        return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-    };
-    return [headers.map(cell).join(','), ...rows.map((r) => r.map(cell).join(','))].join('\r\n');
-}
+/** CSV writer for exports (02 §22): the shared one, which neutralises spreadsheet formula injection. */
+export { toCsv } from '@/shared/utils/csv/csv.utils';
 
 export interface CsvExport {
     filename: string;

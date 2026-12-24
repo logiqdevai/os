@@ -48,7 +48,7 @@ export default function CalendarViewPage({ startCreate }: { startCreate?: boolea
     const savePrefs = useUpdateCalendarPreferences();
     const shownModules = prefs.data?.projected_modules ?? [];
     // `available` comes from the API (modules whose read key the caller holds); probe it once with an empty module list.
-    const projected = useProjectedDates({ from: from.toISOString(), to: to.toISOString(), modules: shownModules.join(",") || "none" }, !!prefs.data);
+    const projected = useProjectedDates({ from: from.toISOString(), to: to.toISOString(), modules: shownModules.join(",") }, !!prefs.data);
     const available = projected.data?.available ?? [];
     const toggleProjected = (m: ProjectedModule) =>
         savePrefs.mutate({ projected_modules: shownModules.includes(m) ? shownModules.filter((x) => x !== m) : [...shownModules, m] });

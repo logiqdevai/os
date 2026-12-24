@@ -1,4 +1,5 @@
 import type { UserSummary } from "@/features/admin/members/interfaces/members.interfaces";
+import type { AccessChannel } from "@/interfaces/access-channel/access-channel.interface";
 
 export type AuditOutcome = "SUCCESS" | "FAILURE" | "DENIED";
 export type AuditActorType = "USER" | "SERVICE_ACCOUNT" | "SYSTEM" | "PLATFORM_ADMIN";
@@ -16,9 +17,20 @@ export interface AuditEvent {
     metadata: Record<string, unknown> | null;
     ip_address: string | null;
     user_agent: string | null;
+    /** Channel the action came from, and the credential and MCP client behind it. */
+    channel: AccessChannel;
+    actor_membership_id: string | null;
+    api_key_id: string | null;
+    mcp_tool_name: string | null;
+    mcp_client_name: string | null;
+    mcp_tool_call_id: string | null;
+    confirmed_by_membership_id: string | null;
     created_at: string;
     actor_user: UserSummary | null;
     actor_service_account?: { id: string; name: string } | null;
+    api_key?: { id: string; name: string; key_prefix: string } | null;
+    /** Member who confirmed the sensitive MCP call that caused this event. */
+    confirmed_by?: UserSummary | null;
 }
 
 export interface AuditEventDetail extends AuditEvent {

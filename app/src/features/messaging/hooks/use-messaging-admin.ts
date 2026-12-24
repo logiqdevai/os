@@ -38,9 +38,9 @@ export const useAttachmentUrl = (id: string | undefined, disposition: "inline" |
     useQuery({ queryKey: ["messaging", "attachment-url", id, disposition], queryFn: () => s.getAttachmentUrl({ id: id as string, disposition }), enabled: !!id && enabled, staleTime: 4 * 60_000 });
 export const useOpenAttachment = () => useMutation({ mutationFn: s.getAttachmentUrl, meta: { errorTitle: "Could not open the file" } });
 
-// calls (polls; live updates also arrive on the socket as call.updated)
-export const useCalls = (params: { status?: "active" | "recent"; channel_id?: string }, enabled = true) =>
-    useQuery({ queryKey: [...K.calls, params], queryFn: () => s.getCalls(params), enabled, refetchInterval: params.status === "recent" ? false : 15_000 });
+// calls: the /messaging socket pushes call.updated (→ refetch); active calls are polled only while it is disconnected.
+export const useCalls = (params: { status?: "active" | "recent"; channel_id?: string }, enabled = true, live = false) =>
+    useQuery({ queryKey: [...K.calls, params], queryFn: () => s.getCalls(params), enabled, refetchInterval: params.status === "recent" || live ? false : 15_000 });
 export const useStartCall = () => useAdminMutation(s.startCall, [K.calls], { errorTitle: "Could not start the call" });
 export const useCallAction = () => useAdminMutation(s.callAction, [K.calls], { errorTitle: "Could not update the call" });
 

@@ -9,6 +9,7 @@ import { PeopleAccessService } from '../common/people-access.service';
 import { DAY_MS, P, addDays, isoDay, num, personName, round2, toDay, today, userSelect } from '../common/people.utils';
 import { LeaveConfigService } from './leave-config.service';
 import { AdjustBalanceDto, CancelLeaveDto, DecideLeaveDto, LeaveBalanceQuery, LeaveCalendarQuery, LeaveRequestDto, LeaveRequestQuery } from './dto/leave.dto';
+import { profilePhotoUrl } from '@/shared/media/media-urls';
 
 const OPEN = ['PENDING', 'APPROVED'] as const;
 
@@ -314,7 +315,7 @@ export class LeaveService {
                 const b = await this.balanceFor(e, t, on);
                 rows.push({ ...this.balanceShape(b.row), leave_type: { id: t.id, name: t.name, code: t.code, color: t.color, category: t.category }, policy: b.policy ? { id: b.policy.id, name: b.policy.name } : null });
             }
-            data.push({ employee: { id: e.id, employee_number: e.employee_number, name: personName(e), photo_url: e.membership.user.profile_photo_url, department: e.department, is_me: this.access.isOwn(ctx, e) }, balances: rows });
+            data.push({ employee: { id: e.id, employee_number: e.employee_number, name: personName(e), photo_url: profilePhotoUrl(e.membership.user.profile_photo_key), department: e.department, is_me: this.access.isOwn(ctx, e) }, balances: rows });
         }
         return paginate(data, total, query);
     }
@@ -366,7 +367,7 @@ export class LeaveService {
         ]);
         return {
             from: query.from, to: query.to,
-            employees: employees.map((e) => ({ id: e.id, name: personName(e), photo_url: e.membership.user.profile_photo_url, department: e.department, is_me: this.access.isOwn(ctx, e) })),
+            employees: employees.map((e) => ({ id: e.id, name: personName(e), photo_url: profilePhotoUrl(e.membership.user.profile_photo_key), department: e.department, is_me: this.access.isOwn(ctx, e) })),
             days: days.map((d) => ({ employee_id: d.leave_request.employee_id, date: isoDay(d.date), day_part: d.day_part, status: d.leave_request.status, request_id: d.leave_request.id, leave_type: d.leave_request.leave_type })),
             holidays: [...holidays.entries()].map(([date, h]) => ({ date, name: h.name, is_half_day: h.half })),
             availability,
@@ -378,7 +379,7 @@ export class LeaveService {
     private shape(ctx: OrgContext, r: any) {
         return {
             ...r,
-            employee: r.employee && { ...r.employee, name: personName(r.employee), photo_url: r.employee.membership?.user?.profile_photo_url ?? null, is_me: this.access.isOwn(ctx, r.employee) },
+            employee: r.employee && { ...r.employee, name: personName(r.employee), photo_url: profilePhotoUrl(r.employee.membership?.user?.profile_photo_key) ?? null, is_me: this.access.isOwn(ctx, r.employee) },
             covering_employee: r.covering_employee && { id: r.covering_employee.id, name: personName(r.covering_employee) },
             can_decide: r.status === 'PENDING' && ctx.can(P.leaveApprove) && !this.access.isOwn(ctx, r.employee),
         };

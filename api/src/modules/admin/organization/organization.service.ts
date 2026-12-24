@@ -25,7 +25,7 @@ export class OrganizationService {
         return this.prisma.organization.findUniqueOrThrow({
             where: { id: ctx.organization_id },
             select: {
-                id: true, legal_name: true, display_name: true, short_name: true, slug: true, logo_url: true, website: true, country: true,
+                id: true, legal_name: true, display_name: true, short_name: true, slug: true, logo_key: true, logo_dark_key: true, website: true, country: true,
                 contact_email: true, contact_phone: true, address: true, status: true, default_currency: true, default_timezone: true,
                 default_language: true, default_locale: true, date_format: true, number_format: true, week_start: true, branding: true, created_at: true,
             },

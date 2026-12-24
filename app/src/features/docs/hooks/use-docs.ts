@@ -1,10 +1,13 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { patchEntity, removeEntity, useEntityRemove, useEntityUpdate, useOptimisticMutation } from "@/lib/query/optimistic";
+import { STALE } from "@/lib/query/stale";
+import { memberOptionsKey } from "@/features/admin/members/hooks/use-members";
 import * as service from "../services/docs.services";
 import { useNavigate } from "react-router-dom";
 import type { MemberRef, WikiChecklistRunDetail, WikiPageComment, WikiPageDetail, WikiTreeNode } from "../interfaces/docs.interfaces";
 
-const KEY = ["docs"] as const;
+export const DOCS_KEY = ["docs"] as const;
+const KEY = DOCS_KEY;
 type Params = Record<string, unknown>;
 
 /**
@@ -24,7 +27,7 @@ const commentsKey = (pageId: string) => [...KEY, "page", pageId, "comments"];
 export const useDocsHome = () => useQuery({ queryKey: [...KEY, "home"], queryFn: service.getHome });
 export const useDocsSearch = (params: Params, enabled: boolean) => useQuery({ queryKey: [...KEY, "search", params], queryFn: () => service.searchPages(params), enabled, placeholderData: keepPreviousData });
 export const useDocsTrash = (params: Params) => useQuery({ queryKey: [...KEY, "trash", params], queryFn: () => service.getTrash(params), placeholderData: keepPreviousData });
-export const useDocsDirectory = (enabled = true) => useQuery({ queryKey: [...KEY, "directory"], queryFn: () => service.getDirectory(), enabled, staleTime: 60_000 });
+export const useDocsDirectory = (enabled = true) => useQuery({ queryKey: memberOptionsKey("docs"), queryFn: () => service.getDirectory(), enabled, staleTime: STALE.options });
 
 export const useSpaces = (params: Params) => useQuery({ queryKey: [...KEY, "spaces", params], queryFn: () => service.getSpaces(params), placeholderData: keepPreviousData });
 export const useSpace = (id: string | undefined) => useQuery({ queryKey: [...KEY, "space", id], queryFn: () => service.getSpace(id as string), enabled: !!id });
@@ -39,9 +42,28 @@ export const usePage = (id: string | undefined) => useQuery({ queryKey: [...KEY,
 export const useCreatePage = mutation(service.createPage, "Could not create the page");
 /**
  * Page editor autosave (sends base_version_number): a 409 "page changed" opens the merge prompt and other failures show
- * in the editor's <SaveStatus />, so no toast.
+ * in the editor's <SaveStatus />, so no toast. The saved page is written into its cache (no refetch of the open page on
+ * every autosave). Lists, search and trees are marked stale; the open space tree refetches only when the title changed.
  */
-export const useUpdatePage = mutation(service.updatePage, "Could not save the page", false);
+export const useUpdatePage = () => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: service.updatePage,
+        meta: { errorTitle: "Could not save the page", errorToast: false },
+        onSuccess: (saved, { id, title }) => {
+            const before = qc.getQueryData<WikiPageDetail>([...KEY, "page", id]);
+            qc.setQueryData<WikiPageDetail>([...KEY, "page", id], (pg) => (pg ? { ...pg, ...saved } : saved));
+            qc.invalidateQueries({ queryKey: [...KEY, "page", id, "versions"] });
+            const renamed = title !== undefined && title !== before?.title;
+            qc.invalidateQueries({
+                queryKey: KEY,
+                refetchType: renamed ? "active" : "none",
+                predicate: (q) => !(q.queryKey[1] === "page" && q.queryKey[2] === id),
+            });
+        },
+        onError: () => qc.invalidateQueries({ queryKey: [...KEY, "page"] }),
+    });
+};
 /** Rename from the page view / tree: optimistic everywhere (tree, lists, breadcrumbs). */
 export const useRenamePage = () => useEntityUpdate({ root: KEY, mutationFn: service.updatePage, meta: { errorTitle: "Could not rename the page" } });
 /** Move / reorder in the tree: the node takes its new parent and position at once. */
@@ -118,7 +140,6 @@ export const usePageComments = (id: string | undefined) => useQuery({ queryKey: 
 export const useAddComment = () =>
     useOptimisticMutation<WikiPageComment, Parameters<typeof service.addComment>[0] & { author?: MemberRef | null }>({
         roots: [[...KEY, "page"]],
-        alsoInvalidate: [KEY],
         meta: { errorTitle: "Could not post the comment" },
         mutationFn: ({ author: _a, ...v }) => service.addComment(v),
         apply: (qc, v) => {
@@ -139,7 +160,6 @@ export const useCommentAction = () =>
 export const useDeleteComment = () =>
     useOptimisticMutation({
         roots: [[...KEY, "page"]],
-        alsoInvalidate: [KEY],
         meta: { errorTitle: "Could not delete the comment" },
         mutationFn: service.deleteComment,
         apply: (qc, v) => removeEntity(qc, commentsKey(v.id), v.commentId),
@@ -219,7 +239,7 @@ export const usePublicForm = (id: string | undefined) => useQuery({ queryKey: ["
 export const useSubmitPublicForm = () => useMutation({ mutationFn: service.submitPublicForm, meta: { errorTitle: "Could not submit" } });
 
 export const useAskDocs = () => useMutation({ mutationFn: service.askDocs, meta: { errorTitle: "Could not answer" } });
-export const useDocsAiStatus = (enabled = true) => useQuery({ queryKey: [...KEY, "ai-status"], queryFn: service.getDocsAiStatus, enabled });
+export const useDocsAiStatus = (enabled = true) => useQuery({ queryKey: [...KEY, "ai-status"], queryFn: service.getDocsAiStatus, enabled, staleTime: STALE.options });
 export const useReindexDocsAi = mutation(service.reindexDocsAi, "Could not rebuild the index");
 export const useDocsAnalytics = (params: Params) => useQuery({ queryKey: [...KEY, "analytics", params], queryFn: () => service.getDocsAnalytics(params), placeholderData: keepPreviousData });
 /** The browser download is the feedback. */

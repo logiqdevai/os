@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as s from "../services/communications.services";
 import { patchEntity, removeEntity, useEntityRemove, useEntityUpdate, useOptimisticMutation } from "@/lib/query/optimistic";
+import { STALE } from "@/lib/query/stale";
 import type { CampaignStatus, CommChannel, SegmentDefinition, SegmentEntityType } from "../interfaces/communications.interfaces";
 
 /** Query keys share the ["communications", resource] prefix; mutations refresh the whole resource (and the overview). */
@@ -30,14 +31,37 @@ function useCommMutation<TVars, TData>(fn: (v: TVars) => Promise<TData>, keys: (
     return useMutation({ mutationFn: fn, meta, onSettled: () => Promise.all([...keys, K.overview].map((queryKey) => qc.invalidateQueries({ queryKey }))) });
 }
 
+/**
+ * Autosave of one record whose response is the full detail: the response is written into the detail cache (no refetch
+ * of the record being edited), and only the lists (+ overview) that show it are refreshed.
+ */
+function useCommSave<TVars extends { id: string }, TData>(fn: (v: TVars) => Promise<TData>, root: readonly string[], meta: Meta) {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: fn,
+        meta,
+        onSuccess: (data, v) => qc.setQueryData([...root, "detail", v.id], data),
+        onSettled: () => Promise.all([[...root, "list"], K.overview].map((queryKey) => qc.invalidateQueries({ queryKey }))),
+    });
+}
+
 // overview / analytics / settings
 export const useCommOverview = () => useQuery({ queryKey: K.overview, queryFn: s.getOverview });
-export const useProviderStatus = () => useQuery({ queryKey: [...K.senders, "provider-status"], queryFn: s.getProviderStatus });
+export const useProviderStatus = () => useQuery({ queryKey: [...K.senders, "provider-status"], queryFn: s.getProviderStatus, staleTime: STALE.config });
 export const useAnalyticsSummary = (params: Record<string, unknown>, enabled = true) =>
     useQuery({ queryKey: [...K.analytics, params], queryFn: () => s.getAnalyticsSummary(params), enabled, placeholderData: keepPreviousData });
-export const useCommSettings = () => useQuery({ queryKey: K.settings, queryFn: s.getCommSettings });
+export const useCommSettings = () => useQuery({ queryKey: K.settings, queryFn: s.getCommSettings, staleTime: STALE.config });
 /** Autosaved settings: failures show in the <SaveStatus />. */
-export const useUpdateCommSettings = () => useCommMutation(s.updateCommSettings, [K.settings, K.campaigns], INLINE);
+export const useUpdateCommSettings = () => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: s.updateCommSettings,
+        meta: INLINE,
+        // The response is the saved settings; campaigns read defaults (sender, quiet hours) from them.
+        onSuccess: (settings) => qc.setQueryData(K.settings, settings),
+        onSettled: () => qc.invalidateQueries({ queryKey: K.campaigns }),
+    });
+};
 
 // campaigns
 export const useCampaigns = (params: Record<string, unknown>) => useQuery({ queryKey: [...K.campaigns, "list", params], queryFn: () => s.getCampaigns(params), placeholderData: keepPreviousData });
@@ -58,7 +82,7 @@ export const useCreateCampaign = () => useCommMutation(s.createCampaign, [K.camp
  * Autosaved campaign draft (wizard, A/B settings): the form is the source of truth while editing, so the cache is not
  * patched (the API body and the detail differ, e.g. audiences); failures show in the <SaveStatus />.
  */
-export const useUpdateCampaign = () => useCommMutation(s.updateCampaign, [K.campaigns], INLINE);
+export const useUpdateCampaign = () => useCommSave(s.updateCampaign, K.campaigns, INLINE);
 export const useResolveAudience = () => useMutation({ mutationFn: s.resolveCampaignAudience, meta: { errorTitle: "Could not resolve the audience" } });
 /** The review step shows the checks (or their failure) inline. */
 export const usePreflight = () => useMutation({ mutationFn: s.preflightCampaign, meta: { errorTitle: "Could not run the pre-send checks" } });
@@ -82,11 +106,11 @@ export const useCampaignAction = () =>
 export const useDeleteCampaign = () => useEntityRemove({ root: K.campaigns, mutationFn: s.deleteCampaign, alsoInvalidate: [K.overview], meta: { errorTitle: "Could not delete the campaign" } });
 
 // templates
-export const useTemplates = (params: Record<string, unknown>) => useQuery({ queryKey: [...K.templates, "list", params], queryFn: () => s.getTemplates(params), placeholderData: keepPreviousData });
+export const useTemplates = (params: Record<string, unknown>, enabled = true) => useQuery({ queryKey: [...K.templates, "list", params], queryFn: () => s.getTemplates(params), placeholderData: keepPreviousData, enabled });
 export const useTemplate = (id: string | undefined) => useQuery({ queryKey: [...K.templates, "detail", id], queryFn: () => s.getTemplate(id as string), enabled: !!id });
 export const useCreateTemplate = () => useCommMutation(s.createTemplate, [K.templates], { errorTitle: "Could not create the template" });
 /** Autosaved template editor: failures show in its <SaveStatus />. */
-export const useUpdateTemplate = () => useCommMutation(s.updateTemplate, [K.templates], INLINE);
+export const useUpdateTemplate = () => useCommSave(s.updateTemplate, K.templates, INLINE);
 export const useSaveTemplateDraft = () => useCommMutation(s.saveTemplateDraft, [K.templates], INLINE);
 export const usePublishTemplate = () => useCommMutation(s.publishTemplateVersion, [K.templates], { errorTitle: "Could not publish the template" });
 export const usePreviewTemplate = () => useMutation({ mutationFn: s.previewTemplate, meta: { errorToast: false } });
@@ -175,8 +199,8 @@ export const useMessageAction = () =>
     });
 
 // senders
-export const useSenderDomains = (enabled = true) => useQuery({ queryKey: [...K.senders, "domains"], queryFn: s.getSenderDomains, enabled });
-export const useSenderIdentities = (channel?: CommChannel) => useQuery({ queryKey: [...K.senders, "identities", channel ?? "all"], queryFn: () => s.getSenderIdentities(channel) });
+export const useSenderDomains = (enabled = true) => useQuery({ queryKey: [...K.senders, "domains"], queryFn: s.getSenderDomains, enabled, staleTime: STALE.config });
+export const useSenderIdentities = (channel?: CommChannel, enabled = true) => useQuery({ queryKey: [...K.senders, "identities", channel ?? "all"], queryFn: () => s.getSenderIdentities(channel), staleTime: STALE.config, enabled });
 export const useCreateSenderDomain = () => useCommMutation(s.createSenderDomain, [K.senders], { errorTitle: "Could not add the domain" });
 /** Verification runs on the server; the row shows the new status when it returns. */
 export const useVerifySenderDomain = () => useCommMutation(s.verifySenderDomain, [K.senders], { errorTitle: "Could not verify the domain" });

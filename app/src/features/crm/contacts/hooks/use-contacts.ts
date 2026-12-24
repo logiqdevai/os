@@ -1,8 +1,8 @@
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
-import { CRM_KEY, useCrmArchive, useCrmMutation, useCrmRemove, useCrmUpdate, type CrmMutationMeta } from "../../common/hooks/use-crm-invalidate";
+import { crmKeys, useCrmArchive, useCrmMutation, useCrmRemove, useCrmUpdate, type CrmMutationMeta } from "../../common/hooks/use-crm-invalidate";
 import * as service from "../services/contacts.services";
 
-const KEY = [...CRM_KEY, "contacts"] as const;
+const KEY = crmKeys.contacts;
 
 export const useContacts = (params: Record<string, unknown>, enabled = true) =>
     useQuery({ queryKey: [...KEY, "list", params], queryFn: () => service.getContacts(params), placeholderData: keepPreviousData, enabled });
@@ -10,7 +10,7 @@ export const useContact = (id: string | undefined) => useQuery({ queryKey: [...K
 export const useContactLookup = (search: string, company_id?: string, enabled = true) =>
     useQuery({ queryKey: [...KEY, "lookup", search, company_id], queryFn: () => service.lookupContacts({ search: search || undefined, company_id, limit: 20 }), enabled, placeholderData: keepPreviousData });
 
-export const useCreateContact = (meta: CrmMutationMeta = { errorTitle: "Could not create contact" }) => useCrmMutation(service.createContact, meta);
+export const useCreateContact = (meta: CrmMutationMeta = { errorTitle: "Could not create contact" }) => useCrmMutation(service.createContact, meta, "linked");
 /** Optimistic; pass display objects through `optimistic`. */
 export const useUpdateContact = (meta: CrmMutationMeta = { errorTitle: "Could not update contact" }) => useCrmUpdate(KEY, service.updateContact, meta);
 export const useArchiveContact = () => useCrmArchive(KEY, service.archiveContact, { errorTitle: "Could not archive contact" });

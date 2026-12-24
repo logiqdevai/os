@@ -32,7 +32,7 @@ const EVENT_KEY = /^[a-z0-9_]+(\.[a-z0-9_-]+)+$/;
 /** Columns that make up the "definition" of a rule: edits to a live rule go to `draft_definition` (20 §5). */
 const DRAFTABLE = ['name', 'description', 'module', 'trigger_kind', 'trigger_key', 'trigger_config', 'entity_type', 'conditions', 'actions', 'scope_type', 'branch_id', 'team_id', 'project_type_id', 'project_id', 'serialize_per_record', 'max_retries', 'retry_backoff_seconds', 'rate_limit_per_hour', 'max_trigger_depth', 'allow_destructive_actions', 'require_approval_for_destructive', 'timeout_seconds'] as const;
 
-const PERSON = { select: { id: true, user: { select: { id: true, display_name: true, first_name: true, last_name: true, email: true, profile_photo_url: true } } } } as const;
+const PERSON = { select: { id: true, user: { select: { id: true, display_name: true, first_name: true, last_name: true, email: true, profile_photo_key: true } } } } as const;
 
 /** 20 §5 — workflows (rules): CRUD, drafts of live rules, publish with versions, enable/disable, test/dry run, import/export. */
 @Injectable()

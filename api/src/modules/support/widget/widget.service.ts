@@ -9,6 +9,7 @@ import { ConversationsService } from '../conversations/conversations.service';
 import { StartWidgetConversationDto, WidgetMessagesQuery } from './dto/widget.dto';
 import { officeHoursStatus, readAiConfig, readOfficeHours } from '../common/channel-config.utils';
 import { AI_REPLY_LABEL } from '../common/support.constants';
+import { profilePhotoUrl, organizationLogoUrl } from '@/shared/media/media-urls';
 
 export interface WidgetRequestMeta {
     ip?: string | null;
@@ -71,7 +72,7 @@ export class SupportWidgetService {
         if (!key || key.length > 80) throw new NotFoundException({ message: 'Chat is not available', code: 'widget_not_found' });
         const channel = await this.prisma.supportChannel.findUnique({
             where: { widget_key: key },
-            include: { inbox: { select: { id: true, archived_at: true } }, organization: { select: { id: true, display_name: true, logo_url: true, deleted_at: true, business_hours: true, working_days: true, default_timezone: true } } },
+            include: { inbox: { select: { id: true, archived_at: true } }, organization: { select: { id: true, display_name: true, logo_key: true, deleted_at: true, business_hours: true, working_days: true, default_timezone: true } } },
         });
         if (!channel || !channel.is_active || !WIDGET_TYPES.includes(channel.type as (typeof WIDGET_TYPES)[number]) || channel.inbox.archived_at || channel.organization.deleted_at) {
             throw new NotFoundException({ message: 'Chat is not available', code: 'widget_not_found' });
@@ -121,7 +122,7 @@ export class SupportWidgetService {
             color: look.color ?? '#2563eb',
             position: look.position,
             require_email: look.require_email,
-            organization: { name: channel.organization.display_name, logo_url: channel.organization.logo_url },
+            organization: { name: channel.organization.display_name, logo_url: organizationLogoUrl(channel.organization.logo_key) },
         };
     }
 
@@ -199,7 +200,7 @@ export class SupportWidgetService {
                     where: { kind: { in: PUBLIC_KINDS }, deleted_at: null, ...(after && { created_at: { gt: after } }) },
                     orderBy: { created_at: 'asc' },
                     take: 200,
-                    select: { id: true, kind: true, body: true, created_at: true, author_name: true, author: { select: { user: { select: { display_name: true, first_name: true, profile_photo_url: true } } } } },
+                    select: { id: true, kind: true, body: true, created_at: true, author_name: true, author: { select: { user: { select: { display_name: true, first_name: true, profile_photo_key: true } } } } },
                 },
             },
         });
@@ -211,7 +212,7 @@ export class SupportWidgetService {
                 /** Written by the AI assistant — the widget labels these messages (13 §3). */
                 is_ai: m.kind === 'AI_AGENT',
                 author_name: m.kind === 'CUSTOMER' ? m.author_name : m.kind === 'AI_AGENT' ? 'AI assistant' : (m.author?.user.first_name || m.author?.user.display_name || 'Support'),
-                author_photo_url: m.kind === 'AGENT' ? m.author?.user.profile_photo_url ?? null : null,
+                author_photo_url: m.kind === 'AGENT' ? profilePhotoUrl(m.author?.user.profile_photo_key) ?? null : null,
                 body: m.body,
                 created_at: m.created_at,
             })),

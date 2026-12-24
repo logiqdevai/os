@@ -1,5 +1,7 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
-import { randomBytes } from 'crypto';
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { RedisService } from '@/core/databases/redis/redis.service';
+import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
+import { decryptSecret, encryptSecret } from '@/shared/utils/crypto/secret-box.utils';
 import {
     ChannelInvitationStatus, ChannelKind, ChannelNotificationLevel, MessageKind, MessageReportStatus, MessagingIntegrationKind, MessagingIntegrationStatus, ModuleKey, Prisma,
 } from 'generated/prisma';
@@ -61,6 +63,8 @@ export const IntegrationSchema = z.object({
     default_channel_id: z.string().uuid(),
     allowed_channel_ids: z.array(z.string().uuid()).max(50).default([]),
     rate_limit_per_minute: z.number().int().min(1).max(600).nullable().optional(),
+    /** Require `X-Lq-Signature` (HMAC-SHA256 with the integration's signing secret) on every inbound post. */
+    require_signature: z.boolean().optional(),
 });
 export type IntegrationInput = z.infer<typeof IntegrationSchema>;
 export const UpdateIntegrationSchema = IntegrationSchema.partial().extend({ status: z.enum([MessagingIntegrationStatus.ACTIVE, MessagingIntegrationStatus.DISABLED]).optional() });
@@ -75,6 +79,24 @@ export const InboundHookSchema = z.object({
 });
 export type InboundHookInput = z.infer<typeof InboundHookSchema>;
 
+
+/** Signing secret of an inbound messaging hook (shown once; stored encrypted). */
+const newSigningSecret = () => `lqms_${randomBytes(32).toString('base64url')}`;
+/** Signed posts may be at most this old (replay window); `event_id` dedupes replays inside it. */
+const SIGNATURE_TOLERANCE_S = 300;
+
+/** Verifies `X-Lq-Signature: t=<unix seconds>,v1=<hex hmac-sha256(secret, "<t>.<raw body>")>` in constant time. */
+export function verifyHookSignature(encryptedSecret: string | null, header: string | undefined, rawBody: string, nowS = Math.floor(Date.now() / 1000)): boolean {
+    if (!encryptedSecret || !header) return false;
+    const parts = Object.fromEntries(header.split(',').map((p) => p.trim().split('=', 2) as [string, string]));
+    const t = Number(parts.t);
+    if (!Number.isInteger(t) || Math.abs(nowS - t) > SIGNATURE_TOLERANCE_S || !/^[0-9a-f]{64}$/i.test(parts.v1 ?? '')) return false;
+    let secret: string;
+    try { secret = decryptSecret(encryptedSecret); } catch { return false; }
+    const expected = createHmac('sha256', secret).update(`${t}.${rawBody}`).digest();
+    return timingSafeEqual(expected, Buffer.from(parts.v1, 'hex'));
+}
+
 const day = 86_400_000;
 const GUEST_ROLES = ['GUEST', 'EXTERNAL'] as const;
 
@@ -84,7 +106,8 @@ const GUEST_ROLES = ['GUEST', 'EXTERNAL'] as const;
  */
 @Injectable()
 export class MessagingAdminService {
-    private readonly hookHits = new Map<string, number[]>();
+    /** Per-instance fallback for the inbound hook rate limit when Redis is unavailable (Redis keeps it across instances). */
+    private readonly hookHits = new Map<string, { window: number; count: number }>();
 
     constructor(
         private readonly prisma: PrismaService,
@@ -92,6 +115,7 @@ export class MessagingAdminService {
         private readonly realtime: MessagingRealtimeService,
         private readonly audit: AuditService,
         private readonly events: EventsService,
+        private readonly redis: RedisService,
     ) { }
 
     // ------------------------------------------------------------------ overview
@@ -246,9 +270,9 @@ export class MessagingAdminService {
 
     // ------------------------------------------------------------------ integrations
 
-    private publicIntegration<T extends { inbound_token_hash: string | null; config: Prisma.JsonValue }>(row: T) {
-        const { inbound_token_hash, config: _c, ...rest } = row;
-        return { ...rest, has_token: !!inbound_token_hash };
+    private publicIntegration<T extends { inbound_token_hash: string | null; signing_secret: string | null; config: Prisma.JsonValue }>(row: T) {
+        const { inbound_token_hash, signing_secret, config: _c, ...rest } = row;
+        return { ...rest, has_token: !!inbound_token_hash, has_signing_secret: !!signing_secret };
     }
 
     async integrations(ctx: OrgContext) {
@@ -269,17 +293,18 @@ export class MessagingAdminService {
     async createIntegration(ctx: OrgContext, dto: IntegrationInput) {
         await this.assertChannels(ctx, [dto.default_channel_id, ...dto.allowed_channel_ids]);
         const token = `lqm_${randomBytes(24).toString('base64url')}`;
+        const signingSecret = newSigningSecret();
         try {
             const row = await this.prisma.messagingIntegration.create({
                 data: {
                     organization_id: ctx.organization_id, kind: dto.kind, name: dto.name, description: dto.description ?? null, bot_display_name: dto.bot_display_name ?? dto.name,
                     default_channel_id: dto.default_channel_id, allowed_channel_ids: dto.allowed_channel_ids, rate_limit_per_minute: dto.rate_limit_per_minute ?? null,
-                    inbound_token_hash: sha256(token), created_by_user_id: ctx.user_id,
+                    inbound_token_hash: sha256(token), signing_secret: encryptSecret(signingSecret), require_signature: dto.require_signature ?? false, created_by_user_id: ctx.user_id,
                 },
             });
             await this.audit.record(ctx, 'messaging.integration.created', { resource_type: 'messaging_integration', resource_id: row.id, metadata: { name: dto.name, kind: dto.kind, default_channel_id: dto.default_channel_id, sensitive: true } });
             this.events.publish(ctx, { event_key: 'messaging.integration.created', module: ModuleKey.MESSAGING, entity_kind: 'messaging_integration', entity_id: row.id, payload: { name: dto.name, kind: dto.kind } });
-            return { ...this.publicIntegration(row), token, webhook_path: `/messaging/hooks/${token}` };
+            return { ...this.publicIntegration(row), token, signing_secret: signingSecret, webhook_path: `/messaging/hooks/${token}` };
         } catch (error) {
             if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ConflictException({ message: 'An integration with this name exists', code: 'integration_name_taken' });
             throw error;
@@ -304,14 +329,15 @@ export class MessagingAdminService {
     async rotateToken(ctx: OrgContext, id: string) {
         await this.integration(ctx, id);
         const token = `lqm_${randomBytes(24).toString('base64url')}`;
-        await this.prisma.messagingIntegration.update({ where: { id }, data: { inbound_token_hash: sha256(token) } });
+        const signingSecret = newSigningSecret();
+        await this.prisma.messagingIntegration.update({ where: { id }, data: { inbound_token_hash: sha256(token), signing_secret: encryptSecret(signingSecret) } });
         await this.audit.record(ctx, 'messaging.integration.token_rotated', { resource_type: 'messaging_integration', resource_id: id, metadata: { sensitive: true } });
-        return { token, webhook_path: `/messaging/hooks/${token}` };
+        return { token, signing_secret: signingSecret, webhook_path: `/messaging/hooks/${token}` };
     }
 
     async disconnectIntegration(ctx: OrgContext, id: string) {
         const row = await this.integration(ctx, id);
-        await this.prisma.messagingIntegration.update({ where: { id }, data: { disconnected_at: new Date(), status: MessagingIntegrationStatus.DISABLED, inbound_token_hash: null } });
+        await this.prisma.messagingIntegration.update({ where: { id }, data: { disconnected_at: new Date(), status: MessagingIntegrationStatus.DISABLED, inbound_token_hash: null, signing_secret: null } });
         await this.audit.record(ctx, 'messaging.integration.disconnected', { resource_type: 'messaging_integration', resource_id: id, metadata: { name: row.name, sensitive: true } });
         this.events.publish(ctx, { event_key: 'messaging.integration.disconnected', module: ModuleKey.MESSAGING, entity_kind: 'messaging_integration', entity_id: id, payload: { name: row.name } });
         return { success: true };
@@ -326,19 +352,27 @@ export class MessagingAdminService {
     }
 
     /** Public inbound webhook: `POST /messaging/hooks/:token { text, channel_id?, event_id? }` (token = credential, rate limited). */
-    async inbound(token: string, dto: InboundHookInput) {
+    async inbound(token: string, dto: InboundHookInput, signed?: { header?: string; rawBody: string }) {
         if (!/^lqm_[A-Za-z0-9_-]{20,}$/.test(token)) throw new UnauthorizedException({ message: 'Invalid token', code: 'hook_token_invalid' });
         const row = await this.prisma.messagingIntegration.findFirst({ where: { inbound_token_hash: sha256(token), disconnected_at: null } });
         if (!row) throw new UnauthorizedException({ message: 'Invalid token', code: 'hook_token_invalid' });
         if (row.status !== MessagingIntegrationStatus.ACTIVE) throw new ForbiddenException({ message: 'This integration is disabled', code: 'integration_disabled' });
-        const limit = row.rate_limit_per_minute ?? 30;
-        const now = Date.now();
-        const hits = (this.hookHits.get(row.id) ?? []).filter((t) => t > now - 60_000);
-        if (hits.length >= limit) {
-            await this.prisma.messagingIntegration.update({ where: { id: row.id }, data: { last_error: 'Rate limit reached', last_error_at: new Date() } });
-            throw new ForbiddenException({ message: `Rate limit of ${limit} messages per minute reached`, code: 'integration_rate_limited' });
+        if (row.require_signature && !verifyHookSignature(row.signing_secret, signed?.header, signed?.rawBody ?? '')) {
+            throw new UnauthorizedException({ message: 'Missing or invalid X-Lq-Signature', code: 'hook_signature_invalid' });
         }
-        this.hookHits.set(row.id, [...hits, now]);
+        const limit = row.rate_limit_per_minute ?? 30;
+        const window = Math.floor(Date.now() / 60_000);
+        let count = await this.redis.hit(`ratelimit:messaging-hook:${row.id}:${window}`, 60);
+        if (count === null) {
+            const hit = this.hookHits.get(row.id);
+            count = hit && hit.window === window ? hit.count + 1 : 1;
+            this.hookHits.set(row.id, { window, count });
+            if (this.hookHits.size > 10_000) this.hookHits.clear();
+        }
+        if (count > limit) {
+            if (count === limit + 1) await this.prisma.messagingIntegration.update({ where: { id: row.id }, data: { last_error: 'Rate limit reached', last_error_at: new Date() } });
+            throw new HttpException({ message: `Rate limit of ${limit} messages per minute reached`, code: 'integration_rate_limited' }, HttpStatus.TOO_MANY_REQUESTS);
+        }
         return this.postAsIntegration(row, dto);
     }
 

@@ -1,7 +1,18 @@
 import { ScopeType } from 'generated/prisma';
 
-/** Where a request came from. Written to every audit event's metadata (roles-and-permissions rule §5). */
+/**
+ * Where a request came from (roles-and-permissions rule §5). Stored in the `channel` column of audit and activity rows.
+ * `ui` only when the Logiqdev app sent the request (header `X-Lq-Client: web-app`); a user token used elsewhere is `api`.
+ */
 export type AccessChannel = 'ui' | 'api' | 'mcp' | 'automation';
+
+/** Header the Logiqdev web app sends on every API request. */
+export const WEB_APP_CLIENT_HEADER = 'x-lq-client';
+export const WEB_APP_CLIENT_VALUE = 'web-app';
+
+/** DB value of a context channel. */
+export const channelColumn = (channel: AccessChannel | null | undefined) =>
+    (channel ? channel.toUpperCase() : 'SYSTEM') as 'UI' | 'API' | 'MCP' | 'AUTOMATION' | 'SYSTEM';
 
 /** Credential that authenticated the request (set by JwtGuard on `request.user`). */
 export interface RequestPrincipal {
@@ -44,6 +55,19 @@ export interface EffectivePermissions {
     modules: string[];
 }
 
+/**
+ * Set on the context of one MCP tool call (McpService). Audit and activity rows written while the tool runs carry the
+ * tool, client, call id and — for a confirmed sensitive call — the member who confirmed it. AuditService appends the ids
+ * of the audit events it writes so the McpToolCall row can link the event it caused.
+ */
+export interface McpCallContext {
+    call_id: string;
+    tool_name: string;
+    client_name: string | null;
+    confirmed_by_membership_id: string | null;
+    audit_event_ids: string[];
+}
+
 /** Resolved tenant + identity context for one request, built by PermissionsGuard. Pass it to services. */
 export interface OrgContext {
     organization_id: string;
@@ -53,6 +77,8 @@ export interface OrgContext {
     api_key_id: string | null;
     actor_type: 'USER' | 'SERVICE_ACCOUNT' | 'SYSTEM';
     channel: AccessChannel;
+    /** Present while an MCP tool runs. */
+    mcp?: McpCallContext | null;
     ip_address?: string | null;
     user_agent?: string | null;
     effective: EffectivePermissions;

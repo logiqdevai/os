@@ -22,7 +22,7 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
     const socket = useMessagingSocket(myMembershipId);
     const call = useCallMedia(socket.socket);
     const directory = useDirectory();
-    const online = useOnlinePresence();
+    const online = useOnlinePresence(socket.connected);
 
     const value = useMemo<MessagingContextValue>(() => {
         const base = new Map<string, PresenceState>();

@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { patchEntity, removeEntity, useEntityRemove, useEntityUpdate, useOptimisticMutation } from "@/lib/query/optimistic";
+import { STALE } from "@/lib/query/stale";
 import * as s from "../services/expenses.services";
 import type { FinancialPeriodStatus, LedgerApprovals, LedgerCategory, LedgerSettings, RecurringExpenseStatus } from "../interfaces/expenses.interfaces";
 
@@ -8,6 +9,11 @@ import type { FinancialPeriodStatus, LedgerApprovals, LedgerCategory, LedgerSett
  * the result); failures are toasted once by the global MutationCache with the given title.
  */
 const KEY = ["expenses"] as const;
+/**
+ * Ledger configuration (settings, categories, payment methods): a separate root, so record / claim writes under KEY do
+ * not refetch it; configuration writes refresh both roots (records show category and method names).
+ */
+const CONFIG = ["expenses-config"] as const;
 type P = Record<string, unknown>;
 
 function useLedgerMutation<TVars, TData = unknown>(fn: (v: TVars) => Promise<TData>, errorTitle = "Something went wrong", errorToast = true) {
@@ -18,14 +24,25 @@ function useLedgerMutation<TVars, TData = unknown>(fn: (v: TVars) => Promise<TDa
         onSettled: () => qc.invalidateQueries({ queryKey: KEY }),
     });
 }
+function useLedgerConfigMutation<TVars, TData = unknown>(fn: (v: TVars) => Promise<TData>, errorTitle: string) {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: fn,
+        meta: { errorTitle },
+        onSettled: () => {
+            qc.invalidateQueries({ queryKey: CONFIG });
+            qc.invalidateQueries({ queryKey: KEY });
+        },
+    });
+}
 
 export const useLedgerDashboard = (params: P) => useQuery({ queryKey: [...KEY, "dashboard", params], queryFn: () => s.getLedgerDashboard(params), placeholderData: keepPreviousData });
 export const useRecords = (params: P) => useQuery({ queryKey: [...KEY, "records", params], queryFn: () => s.getRecords(params), placeholderData: keepPreviousData });
 export const useRecord = (id: string | undefined) => useQuery({ queryKey: [...KEY, "record", id], queryFn: () => s.getRecord(id as string), enabled: !!id });
 export const useLedgerApprovals = (enabled = true) => useQuery({ queryKey: [...KEY, "approvals"], queryFn: s.getLedgerApprovals, enabled });
-export const useLedgerSettings = (enabled = true) => useQuery({ queryKey: [...KEY, "settings"], queryFn: s.getLedgerSettings, enabled });
-export const useCategories = (params?: P, enabled = true) => useQuery({ queryKey: [...KEY, "categories", params], queryFn: () => s.getCategories(params), enabled, staleTime: 60_000 });
-export const usePaymentMethods = (enabled = true) => useQuery({ queryKey: [...KEY, "payment-methods"], queryFn: s.getPaymentMethods, enabled, staleTime: 60_000 });
+export const useLedgerSettings = (enabled = true) => useQuery({ queryKey: [...CONFIG, "settings"], queryFn: s.getLedgerSettings, enabled, staleTime: STALE.config });
+export const useCategories = (params?: P, enabled = true) => useQuery({ queryKey: [...CONFIG, "categories", params], queryFn: () => s.getCategories(params), enabled, staleTime: STALE.config });
+export const usePaymentMethods = (enabled = true) => useQuery({ queryKey: [...CONFIG, "payment-methods"], queryFn: s.getPaymentMethods, enabled, staleTime: STALE.config });
 export const useSuppliers = (params: P) => useQuery({ queryKey: [...KEY, "suppliers", params], queryFn: () => s.getSuppliers(params), placeholderData: keepPreviousData });
 export const useSupplier = (id: string | undefined) => useQuery({ queryKey: [...KEY, "supplier", id], queryFn: () => s.getSupplier(id as string), enabled: !!id });
 export const useRecurring = (params: P) => useQuery({ queryKey: [...KEY, "recurring", params], queryFn: () => s.getRecurring(params), placeholderData: keepPreviousData });
@@ -44,8 +61,20 @@ export const useInsights = (params: P, enabled = true) => useQuery({ queryKey: [
 export const useCreateRecord = () => useLedgerMutation(s.createRecord, "Could not save the record");
 /** Explicit save of a posted record (an audited amendment). */
 export const useUpdateRecord = () => useLedgerMutation(s.updateRecord, "Could not update the record");
-/** Autosave of a draft record: failures show in the editor's <SaveStatus />, not as a toast. */
-export const useAutosaveRecord = () => useLedgerMutation(s.updateRecord, "Could not save the draft", false);
+/**
+ * Autosave of a draft record: failures show in the editor's <SaveStatus />, not as a toast. The saved record is written
+ * into the open record's cache (no refetch of the record being edited on every autosave); other ledger views refresh.
+ */
+export const useAutosaveRecord = () => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: s.updateRecord,
+        meta: { errorTitle: "Could not save the draft", errorToast: false },
+        onSuccess: (saved, { id }) => patchEntity(qc, [...KEY, "record", id], id, saved as object),
+        onSettled: (_d, error, { id }) =>
+            qc.invalidateQueries({ queryKey: KEY, predicate: (q) => !!error || !(q.queryKey[1] === "record" && q.queryKey[2] === id) }),
+    });
+};
 export const useDeleteRecord = () => useEntityRemove({ root: KEY, mutationFn: s.deleteRecord, meta: { errorTitle: "Could not delete" } });
 /** Post / approve / reject / void. Approving or rejecting removes the record from the approvals inbox at once. */
 export const useRecordAction = () =>
@@ -63,28 +92,28 @@ export const useAddSettlement = () => useLedgerMutation(s.addSettlement, "Could 
 /** Optimistic: switches and selects show the new value at once. */
 export const useUpdateLedgerSettings = () =>
     useOptimisticMutation({
-        roots: [[...KEY, "settings"]],
+        roots: [[...CONFIG, "settings"]],
         alsoInvalidate: [KEY],
         meta: { errorTitle: "Could not save settings" },
         mutationFn: s.updateLedgerSettings,
-        apply: (qc, dto) => qc.setQueriesData<LedgerSettings>({ queryKey: [...KEY, "settings"] }, (d) => (d ? ({ ...d, ...dto } as LedgerSettings) : d)),
+        apply: (qc, dto) => qc.setQueriesData<LedgerSettings>({ queryKey: [...CONFIG, "settings"] }, (d) => (d ? ({ ...d, ...dto } as LedgerSettings) : d)),
     });
-export const useCreateCategory = () => useLedgerMutation(s.createCategory, "Could not create the category");
-export const useUpdateCategory = () => useEntityUpdate({ root: KEY, mutationFn: s.updateCategory, meta: { errorTitle: "Could not save the category" } });
+export const useCreateCategory = () => useLedgerConfigMutation(s.createCategory, "Could not create the category");
+export const useUpdateCategory = () => useEntityUpdate({ root: CONFIG, alsoInvalidate: [KEY], mutationFn: s.updateCategory, meta: { errorTitle: "Could not save the category" } });
 /** Archive removes the category (and its subcategories) from the tree at once; restore refreshes. */
 export const useCategoryAction = () =>
     useOptimisticMutation({
-        roots: [[...KEY, "categories"]],
+        roots: [[...CONFIG, "categories"]],
         alsoInvalidate: [KEY],
         meta: { errorTitle: "Could not update the category" },
         mutationFn: s.categoryAction,
         apply: (qc, v) => {
             if (v.action !== "archive") return;
-            qc.setQueriesData<LedgerCategory[]>({ queryKey: [...KEY, "categories"] }, (d) => d?.filter((c) => c.id !== v.id && c.parent_category_id !== v.id));
+            qc.setQueriesData<LedgerCategory[]>({ queryKey: [...CONFIG, "categories"] }, (d) => d?.filter((c) => c.id !== v.id && c.parent_category_id !== v.id));
         },
     });
-export const useCreatePaymentMethod = () => useLedgerMutation(s.createPaymentMethod, "Could not create the payment method");
-export const useArchivePaymentMethod = () => useEntityRemove({ root: [...KEY, "payment-methods"], mutationFn: s.archivePaymentMethod, alsoInvalidate: [KEY], meta: { errorTitle: "Could not archive" } });
+export const useCreatePaymentMethod = () => useLedgerConfigMutation(s.createPaymentMethod, "Could not create the payment method");
+export const useArchivePaymentMethod = () => useEntityRemove({ root: [...CONFIG, "payment-methods"], mutationFn: s.archivePaymentMethod, alsoInvalidate: [KEY], meta: { errorTitle: "Could not archive" } });
 /** Supplier ledger defaults autosave: failures show in the section's <SaveStatus />. */
 export const useSaveSupplierProfile = () => useLedgerMutation(s.saveSupplierProfile, "Could not save", false);
 export const useCreateRecurring = () => useLedgerMutation(s.createRecurring, "Could not create");

@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { STALE } from "@/lib/query/stale";
 import * as service from "../services/security.services";
 
 const KEY = ["admin", "security-policy"] as const;
 
-export const useSecurityPolicy = () => useQuery({ queryKey: KEY, queryFn: service.getSecurityPolicy });
+export const useSecurityPolicy = () => useQuery({ queryKey: KEY, queryFn: service.getSecurityPolicy, staleTime: STALE.config });
 
 export const useUpdateSecurityPolicy = () => {
     const qc = useQueryClient();

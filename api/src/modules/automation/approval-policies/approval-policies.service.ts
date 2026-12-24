@@ -7,7 +7,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { ApprovalPolicyQuery, CreateApprovalPolicyInput, UpdateApprovalPolicyInput } from './dto/approval-policy.dto';
 
-const PERSON = { select: { id: true, user: { select: { id: true, display_name: true, first_name: true, last_name: true, email: true, profile_photo_url: true } } } } as const;
+const PERSON = { select: { id: true, user: { select: { id: true, display_name: true, first_name: true, last_name: true, email: true, profile_photo_key: true } } } } as const;
 
 /**
  * 20 §4, §6 — reusable approval policies ("any finance lead, escalate to the CFO after 24 h, skip people on leave").

@@ -25,7 +25,7 @@ import { StorageService } from '../storage/storage.service';
 import { FileSettingsService } from './file-settings.service';
 import { BulkDocumentsDto, DocumentQuery, UpdateDocumentDto, UploadFields } from '../dto/documents.dto';
 import { DownloadTokenPayload, signDownloadToken, verifyDownloadToken } from '../utils/download-token.utils';
-import { ALWAYS_BLOCKED_EXTENSIONS, extensionOf, looksExecutable, mimeMatches, previewKindFor, safeFilename, TYPE_GROUP_MIME, typeGroupOf } from '../utils/file-policy.utils';
+import { ALWAYS_BLOCKED_EXTENSIONS, contentMismatch, extensionOf, looksExecutable, mimeMatches, previewKindFor, safeFilename, TYPE_GROUP_MIME, typeGroupOf } from '../utils/file-policy.utils';
 import { MEMBER_SELECT } from '../utils/serialize.utils';
 
 export const DOC_READ = 'documents.documents.read';
@@ -259,6 +259,9 @@ export class DocumentsService {
         const blocked = new Set([...ALWAYS_BLOCKED_EXTENSIONS, ...settings.blocked_extensions.map((e) => e.toLowerCase())]);
         if (ext && blocked.has(ext)) throw new BadRequestException({ message: `.${ext} files are not allowed`, code: 'file_type_blocked' });
         if (looksExecutable(file.buffer)) throw new BadRequestException({ message: 'Executable files are not allowed', code: 'file_type_blocked' });
+        if (contentMismatch(file.originalname, file.mimetype, file.buffer)) {
+            throw new BadRequestException({ message: `The file content does not match its type (${file.mimetype})`, code: 'file_content_mismatch' });
+        }
         if (settings.allowed_mime_types.length && !settings.allowed_mime_types.some((p) => mimeMatches(file.mimetype, p))) {
             throw new BadRequestException({ message: `${file.mimetype} files are not allowed in this organization`, code: 'file_type_not_allowed' });
         }

@@ -3,6 +3,7 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { PeopleAccessService } from '../common/people-access.service';
 import { P, addDays, isoDay, num, personName, round2, today, userSelect, weekStart } from '../common/people.utils';
+import { profilePhotoUrl } from '@/shared/media/media-urls';
 
 /**
  * People dashboard (10 "Dashboards & Reporting"). Every block is computed from the source tables and returned only when
@@ -60,7 +61,7 @@ export class PeopleReportsService {
             this.prisma.leaveRequest.count({ where: { organization_id: ctx.organization_id, status: 'APPROVED', start_date: { gt: now, lte: addDays(now, 14) }, employee: scope } }),
         ]);
         return {
-            out_today: outToday.map((r) => ({ request_id: r.id, employee_id: r.employee.id, name: personName(r.employee), photo_url: r.employee.membership.user.profile_photo_url, leave_type: r.leave_type, until: isoDay(r.end_date) })),
+            out_today: outToday.map((r) => ({ request_id: r.id, employee_id: r.employee.id, name: personName(r.employee), photo_url: profilePhotoUrl(r.employee.membership.user.profile_photo_key), leave_type: r.leave_type, until: isoDay(r.end_date) })),
             pending_requests: pending,
             upcoming_14d: upcoming,
         };
@@ -118,12 +119,12 @@ export class PeopleReportsService {
             if (e.hire_date) {
                 const n = next(e.hire_date);
                 const years = n.getUTCFullYear() - e.hire_date.getUTCFullYear();
-                if (n <= horizon && years > 0) out.push({ employee_id: e.id, name: personName(e), photo_url: e.membership.user.profile_photo_url, kind: 'ANNIVERSARY', date: isoDay(n), years });
+                if (n <= horizon && years > 0) out.push({ employee_id: e.id, name: personName(e), photo_url: profilePhotoUrl(e.membership.user.profile_photo_key), kind: 'ANNIVERSARY', date: isoDay(n), years });
             }
             const dob = (e as any).date_of_birth as Date | undefined;
             if (dob) {
                 const n = next(dob);
-                if (n <= horizon) out.push({ employee_id: e.id, name: personName(e), photo_url: e.membership.user.profile_photo_url, kind: 'BIRTHDAY', date: isoDay(n) });
+                if (n <= horizon) out.push({ employee_id: e.id, name: personName(e), photo_url: profilePhotoUrl(e.membership.user.profile_photo_key), kind: 'BIRTHDAY', date: isoDay(n) });
             }
         }
         return out.sort((a, b) => a.date.localeCompare(b.date)).slice(0, 12);

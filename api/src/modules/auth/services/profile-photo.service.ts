@@ -1,11 +1,11 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
 import { Readable } from 'stream';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { StorageService } from '@/modules/files/storage/storage.service';
 import type { IncomingFile } from '@/modules/files/services/documents.service';
+import { PROFILE_PHOTO_KEY_RE, profilePhotoUrl } from '@/shared/media/media-urls';
 
 export const PROFILE_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 
@@ -17,12 +17,11 @@ const SIGNATURES: { mime: string; ext: string; test: (b: Buffer) => boolean }[] 
     { mime: 'image/webp', ext: 'webp', test: (b) => b.length > 12 && b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP' },
 ];
 
-const KEY_RE = /^users\/([0-9a-f-]{36})\/photo\/([0-9a-f-]{36})\.(png|jpg|gif|webp)$/;
-
 /**
  * 01 §127 — the user's own profile photo. Stored through the platform StorageService (GCS or local disk) under
  * `users/{user_id}/photo/{photo_id}.{ext}`. User is a global identity (not tenant data), so it is not a 17 Document.
- * `profile_photo_url` is a public, versioned URL so every `<img>` in the app, the portal and emails can show it without a token.
+ * Only the key is stored; responses carry `profile_photo_url`, a public versioned URL built from the key and API_URL
+ * (shared/media/media-urls.ts), so every `<img>` in the app, the portal and emails can show it without a token.
  */
 @Injectable()
 export class ProfilePhotoService {
@@ -32,7 +31,6 @@ export class ProfilePhotoService {
         private readonly prisma: PrismaService,
         private readonly storage: StorageService,
         private readonly audit: AuditService,
-        private readonly config: ConfigService,
     ) { }
 
     async upload(userId: string, file: IncomingFile | undefined) {
@@ -45,20 +43,16 @@ export class ProfilePhotoService {
         const photoId = randomUUID();
         const key = `users/${userId}/photo/${photoId}.${type.ext}`;
         await this.storage.put(key, file.buffer, type.mime);
-        const user = await this.prisma.user.update({
-            where: { id: userId },
-            data: { profile_photo_key: key, profile_photo_url: `${this.apiBase()}/auth/photos/${userId}/${photoId}` },
-            select: { profile_photo_url: true },
-        });
+        await this.prisma.user.update({ where: { id: userId }, data: { profile_photo_key: key } });
         await this.removeObject(before?.profile_photo_key);
         await this.audit.record(null, before?.profile_photo_key ? 'user.photo_changed' : 'user.photo_added', { resource_type: 'user', resource_id: userId });
-        return { profile_photo_url: user.profile_photo_url };
+        return { profile_photo_url: profilePhotoUrl(key) };
     }
 
     async remove(userId: string) {
         const before = await this.prisma.user.findUnique({ where: { id: userId }, select: { profile_photo_key: true } });
         if (!before?.profile_photo_key) return { profile_photo_url: null };
-        await this.prisma.user.update({ where: { id: userId }, data: { profile_photo_key: null, profile_photo_url: null } });
+        await this.prisma.user.update({ where: { id: userId }, data: { profile_photo_key: null } });
         await this.removeObject(before.profile_photo_key);
         await this.audit.record(null, 'user.photo_removed', { resource_type: 'user', resource_id: userId });
         return { profile_photo_url: null };
@@ -67,14 +61,10 @@ export class ProfilePhotoService {
     /** Public read of the current photo. An old photo id (replaced or removed) is a 404, so stale URLs stop working. */
     async stream(userId: string, photoId: string): Promise<{ stream: Readable; mime: string }> {
         const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { profile_photo_key: true } });
-        const match = user?.profile_photo_key?.match(KEY_RE);
+        const match = user?.profile_photo_key?.match(PROFILE_PHOTO_KEY_RE);
         if (!match || match[1] !== userId || match[2] !== photoId) throw new NotFoundException({ message: 'Photo not found', code: 'photo_not_found' });
         const mime = SIGNATURES.find((s) => s.ext === match[3])!.mime;
         return { stream: await this.storage.getStream(user!.profile_photo_key!), mime };
-    }
-
-    private apiBase() {
-        return (this.config.get<string>('API_URL') ?? 'http://localhost:3000').replace(/\/+$/, '');
     }
 
     private async removeObject(key?: string | null) {

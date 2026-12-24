@@ -1,3 +1,4 @@
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useState, type ReactNode } from "react";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { EntityPicker } from "@/components/ui/entity-picker";
@@ -36,13 +37,13 @@ export function CategoryPicker({ kind, value, onChange, noneLabel = "Uncategoriz
 
 export function CompanyPicker({ value, onChange, placeholder = "No customer / supplier" }: { value: string | null | undefined; onChange: (v: string | null) => void; placeholder?: string }) {
     const [search, setSearch] = useState("");
-    const q = useCompanyLookup(search);
+    const q = useCompanyLookup(useDebouncedValue(search));
     return <EntityPicker items={(q.data ?? []).map((c) => ({ id: c.id, label: c.name, hint: c.type?.toLowerCase() }))} value={value} onChange={onChange} onSearch={setSearch} loading={q.isFetching} placeholder={placeholder} noneLabel={placeholder} ariaLabel="Customer or supplier" emptyText={q.isError ? "You cannot read CRM companies" : "No companies found"} />;
 }
 
 export function ProjectPicker({ value, onChange }: { value: string | null | undefined; onChange: (v: string | null) => void }) {
     const [search, setSearch] = useState("");
-    const q = useProjectLookup(search);
+    const q = useProjectLookup(useDebouncedValue(search));
     return <EntityPicker items={(q.data ?? []).map((p) => ({ id: p.id, label: p.name }))} value={value} onChange={onChange} onSearch={setSearch} loading={q.isFetching} placeholder="No project" noneLabel="No project" ariaLabel="Project" emptyText={q.isError ? "Projects are not available to you" : "No projects found"} />;
 }
 

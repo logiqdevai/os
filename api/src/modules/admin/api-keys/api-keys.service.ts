@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { ModuleKey, Prisma, ScopeType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
@@ -77,6 +77,13 @@ export class ApiKeysService {
         } else {
             if (!ctx.membership_id) throw new BadRequestException({ message: 'Pick a service account as the owner', code: 'owner_required' });
             membership_id = ctx.membership_id;
+            // A key can never claim more than its owner holds: every exact scope must be held, every `prefix.*` glob must
+            // match at least one held permission (scopes only narrow, but a key listing access it cannot have is misleading).
+            const held = Object.keys(ctx.effective.permissions);
+            const missing = scopes.filter((s) => (s.endsWith('.*') ? !held.some((k) => k.startsWith(s.slice(0, -1))) : !ctx.can(s)));
+            if (missing.length) {
+                throw new ForbiddenException({ message: `You cannot give a key access you do not have (${missing.join(', ')})`, code: 'scope_not_held', permissions: missing });
+            }
         }
         const scope_type = dto.scope_type ?? ScopeType.ORGANIZATION;
         const scope_id = await this.access.assertScope(ctx, scope_type, dto.scope_id);

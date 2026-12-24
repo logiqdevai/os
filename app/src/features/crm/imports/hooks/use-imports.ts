@@ -1,9 +1,9 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CRM_KEY, useCrmMutation, useCrmRemove, type CrmMutationMeta } from "../../common/hooks/use-crm-invalidate";
+import { crmKeys, crmScopeKeys, useCrmMutation, useCrmRemove, type CrmMutationMeta } from "../../common/hooks/use-crm-invalidate";
 import type { ImportEntity } from "../interfaces/imports.interfaces";
 import * as service from "../services/imports.services";
 
-const KEY = [...CRM_KEY, "imports"] as const;
+const KEY = crmKeys.imports;
 
 export const useImports = (params: Record<string, unknown>) => useQuery({ queryKey: [...KEY, "list", params], queryFn: () => service.getImports(params), placeholderData: keepPreviousData });
 /** Polls every 2 s while the job is validating or importing. */
@@ -25,7 +25,7 @@ function useImportMutation<TData, TVars>(mutationFn: (vars: TVars) => Promise<TD
 export const useUploadImport = () => useImportMutation(service.uploadImport);
 export const useSetImportMapping = (meta?: CrmMutationMeta) => useImportMutation(service.setImportMapping, meta);
 export const usePreviewImport = () => useImportMutation(service.previewImport);
-export const useStartImport = () => useCrmMutation(service.startImport, { errorTitle: "Could not start the import" });
-export const useRollbackImport = () => useCrmMutation(service.rollbackImport, { errorTitle: "Could not roll back the import" });
+export const useStartImport = () => useCrmMutation(service.startImport, { errorTitle: "Could not start the import" }, [KEY, ...crmScopeKeys("linked")]);
+export const useRollbackImport = () => useCrmMutation(service.rollbackImport, { errorTitle: "Could not roll back the import" }, [KEY, ...crmScopeKeys("linked")]);
 export const useDownloadImportErrors = () => useMutation({ mutationFn: service.downloadImportErrors, meta: { errorTitle: "Could not download the error file" } });
-export const useDeleteSavedMapping = () => useCrmRemove(KEY, service.deleteSavedMapping, { errorTitle: "Could not delete mapping" });
+export const useDeleteSavedMapping = () => useCrmRemove(KEY, service.deleteSavedMapping, { errorTitle: "Could not delete mapping" }, [KEY]);

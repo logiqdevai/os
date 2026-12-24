@@ -1,10 +1,10 @@
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
-import { CRM_KEY, useCrmArchive, useCrmMutation, useCrmRemove, useCrmUpdate, type CrmMutationMeta } from "../../common/hooks/use-crm-invalidate";
+import { CRM_RECORD_KEYS, crmKeys, useCrmArchive, useCrmMutation, useCrmRemove, useCrmUpdate, type CrmMutationMeta } from "../../common/hooks/use-crm-invalidate";
 import { patchEntity, useOptimisticMutation } from "@/lib/query/optimistic";
 import type { LeadStatusRef } from "../interfaces/leads.interfaces";
 import * as service from "../services/leads.services";
 
-const KEY = [...CRM_KEY, "leads"] as const;
+const KEY = crmKeys.leads;
 
 export const useLeads = (params: Record<string, unknown>) =>
     useQuery({ queryKey: [...KEY, "list", params], queryFn: () => service.getLeads(params), placeholderData: keepPreviousData });
@@ -20,12 +20,12 @@ type StatusVars = Parameters<typeof service.setLeadStatus>[0] & { /** Display ob
 export const useSetLeadStatus = () =>
     useOptimisticMutation<unknown, StatusVars>({
         roots: [KEY],
-        alsoInvalidate: [CRM_KEY],
+        alsoInvalidate: CRM_RECORD_KEYS,
         meta: { errorTitle: "Could not change the status" },
         mutationFn: ({ status: _s, ...dto }) => service.setLeadStatus(dto),
         apply: (qc, { id, status_id, status }) => patchEntity(qc, KEY, id, { status_id, ...(status ? { status } : {}) }),
     });
-export const useConvertLead = () => useCrmMutation(service.convertLead, { errorTitle: "Could not convert the lead" });
+export const useConvertLead = () => useCrmMutation(service.convertLead, { errorTitle: "Could not convert the lead" }, "linked");
 export const useArchiveLead = () => useCrmArchive(KEY, service.archiveLead, { errorTitle: "Could not archive lead" });
 export const useDeleteLead = () => useCrmRemove(KEY, service.deleteLead, { errorTitle: "Could not delete lead" });
 export const useExportLeads = () => useMutation({ mutationFn: service.exportLeads, meta: { errorTitle: "Could not export" } });

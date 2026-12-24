@@ -225,7 +225,37 @@ Attack the application the way a real attacker would, through the UI, the REST A
 
 Fix what you can properly. For each issue you cannot fix, write down how serious it is, how to reproduce it and the recommended fix in the final summary.
 
-### 10. Data safety
+### 10. TanStack Query: remove unneeded API calls, keep data correct
+
+Cut every API call the app does not need, without ever showing stale data. Query setup is in `app/src/components/providers/query-provider.tsx` (default `staleTime` is 0, `refetchOnWindowFocus` is off) and in each feature's `hooks/use-*.ts`.
+
+**Measure first.** Open each main screen with the browser MCP network panel (`list_network_requests`) or the TanStack Query Devtools, and count the requests for: first load, navigating to a record and back, opening and closing a drawer or modal, switching tabs, typing in search, and changing filters or pages. Write down the screens with the most calls.
+
+**Remove calls that are not needed:**
+
+* The same endpoint called twice on one screen (duplicate `queryKey`s with different shapes, or a list and a detail that ask for the same data). Use one key and `select` to derive the rest.
+* Refetches on every mount for data that rarely changes (current user, organization, permissions, modules, catalogs, pipelines, custom fields, settings, dropdown options). Give them a sensible `staleTime` and a shared hook.
+* A detail screen that refetches a record already in the list cache. Seed it with `initialData` / `placeholderData` from the list.
+* A mutation that is followed by a refetch of data it already returned. Write the response into the cache with `setQueryData` instead.
+* Broad invalidation: `invalidateQueries()` with no key, or a key prefix that refetches unrelated lists. Narrow it to the queries the change really affects.
+* Search and filter inputs without debounce, and pagination without `keepPreviousData`.
+* Hidden tabs, closed drawers and collapsed panels that fetch anyway. Use `enabled`.
+* Polling (`refetchInterval`) that keeps running after the record reaches a final state, in a background tab, or when a socket already pushes the change (messaging, support, notifications).
+* Request waterfalls that can run in parallel, or N+1 calls per row in a list that one endpoint could return.
+
+**Then prove the data is still correct.** For every mutation in every module, check that each screen showing that data updates at once, without a page reload:
+
+* Create, update, delete, restore, archive, status and stage changes, reordering, bulk actions and imports update the list, the detail, counters and badges, dashboards and widgets, dropdowns and pickers that list the record, and related records in other modules (for example a company rename shows in its deals, contacts, proposals, invoices and tasks).
+* Optimistic updates (`onMutate`) roll back correctly when the API returns an error. Force errors with invalid data or a revoked permission to check.
+* Changes that the server makes on its own (automation runs, webhooks, totals, numbering, status changes from a signed contract or paid invoice) appear on the screens that show them.
+* Changes made in another tab, by another user, or through the REST API or MCP appear when the user opens or returns to the screen, or at once where a socket pushes them.
+* Switching organization, logging out and logging in as another user clears the whole cache. No data of the previous organization or user is ever shown, even for a moment.
+* Losing a permission or a module hides its cached data at once.
+* Use `queryKey` factories per feature so every invalidation targets the right keys, and keep keys consistent between the query and its invalidation.
+
+Compare the request counts before and after, and list the main reductions in the final summary.
+
+### 11. Data safety
 
 **Do not remove or intentionally destroy any existing application data.**
 
@@ -233,7 +263,7 @@ When testing destructive functionality, use appropriate burner/test data where n
 
 When you finish testing, leave the existing data intact. Do not clean up or delete existing production/development data just because it was encountered during testing.
 
-### 11. Repository rules
+### 12. Repository rules
 
 **Do NOT commit anything.**
 
@@ -241,7 +271,7 @@ When you finish testing, leave the existing data intact. Do not clean up or dele
 
 Make the necessary changes directly in the working environment so they can be reviewed afterward.
 
-### 12. Final verification
+### 13. Final verification
 
 Before finishing:
 
@@ -251,6 +281,7 @@ Before finishing:
 * Verify mobile responsiveness again.
 * Re-run the REST API and MCP CLI checks for every role, and confirm the audit log and activity feed show the right channel and person for UI, API and MCP changes.
 * Re-run the security checks for every issue you fixed.
+* Re-count the API calls on the main screens, and check that every mutation still updates all related screens without a reload.
 * Verify that no existing data was removed.
 
 Do not stop after finding the first few issues. Continue until you have thoroughly tested the application and addressed the issues you can resolve yourself.

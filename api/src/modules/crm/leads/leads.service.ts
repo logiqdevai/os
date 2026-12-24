@@ -373,7 +373,7 @@ export class CrmLeadsService {
         const lead = await this.getForWrite(ctx, id, 'crm.leads.archive');
         const updated = await this.prisma.crmLead.update({ where: { id }, data: { archived_at: archived ? new Date() : null } });
         await this.audit.record(ctx, archived ? 'crm.lead.archived' : 'crm.lead.restored', { resource_type: 'crm_lead', resource_id: id, branch_id: lead.branch_id });
-        if (archived) this.events.publish(ctx, { event_key: 'crm.lead.archived', module: ModuleKey.CRM, entity_type: RecordEntityType.CRM_LEAD, entity_id: id, payload: { name: lead.name } });
+        this.events.publish(ctx, { event_key: archived ? 'crm.lead.archived' : 'crm.lead.restored', module: ModuleKey.CRM, entity_type: RecordEntityType.CRM_LEAD, entity_id: id, payload: { name: lead.name } });
         return redactLead(ctx, updated);
     }
 

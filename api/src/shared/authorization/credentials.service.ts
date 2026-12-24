@@ -46,14 +46,13 @@ export class CredentialsService {
         } catch {
             throw new UnauthorizedException({ message: 'Invalid or expired token', code: 'invalid_token' });
         }
-        if (!payload?.id) throw new UnauthorizedException({ message: 'Invalid token', code: 'invalid_token' });
+        // Every user token is issued with its session id (email.service): a token without one cannot be revoked, so it is refused.
+        if (!payload?.id || !payload.sid) throw new UnauthorizedException({ message: 'Invalid token', code: 'invalid_token' });
 
-        if (payload.sid) {
-            const state = await this.sessionState(payload.sid, activity);
-            if (state === 'idle') throw new UnauthorizedException({ message: 'You were signed out after a period of inactivity', code: 'session_idle_timeout' });
-            if (state !== 'ok') throw new UnauthorizedException({ message: 'Session has ended', code: 'session_revoked' });
-        }
-        return { kind: 'user', id: payload.id, role: payload.role, session_id: payload.sid ?? null };
+        const state = await this.sessionState(payload.sid, activity);
+        if (state === 'idle') throw new UnauthorizedException({ message: 'You were signed out after a period of inactivity', code: 'session_idle_timeout' });
+        if (state !== 'ok') throw new UnauthorizedException({ message: 'Session has ended', code: 'session_revoked' });
+        return { kind: 'user', id: payload.id, role: payload.role, session_id: payload.sid };
     }
 
     /**

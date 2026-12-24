@@ -14,6 +14,7 @@ import { CommandPalette } from "./command-palette";
 import { useActiveApp, useVisibleApps } from "./use-visible-apps";
 import { NoOrganization } from "./no-organization";
 import { useNotificationCounts } from "@/features/notifications/hooks/use-notifications";
+import { useNotificationsSocket } from "@/features/notifications/hooks/use-notifications-socket";
 
 const PANEL_KEY = "lq.panel-collapsed";
 
@@ -26,6 +27,7 @@ export default function AppShell() {
     const location = useLocation();
     const session = useSession();
     const unread = useNotificationCounts(!!session.data?.active_organization).data?.unseen;
+    useNotificationsSocket(!!session.data?.active_organization);
     const app = useActiveApp();
     const { canOpen, loaded } = useVisibleApps();
     const [collapsed, setCollapsed] = useState(() => {

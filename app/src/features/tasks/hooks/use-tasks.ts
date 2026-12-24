@@ -1,9 +1,13 @@
-import { keepPreviousData, useMutation, useMutationState, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useMutationState, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import * as service from "../services/tasks.services";
-import { patchEntity, removeEntity, useEntityRemove, useEntityUpdate, useOptimisticMutation } from "@/lib/query/optimistic";
+import { patchEntity, removeEntity, useOptimisticMutation } from "@/lib/query/optimistic";
+import { STALE } from "@/lib/query/stale";
+import { projectKeys } from "@/features/projects/hooks/query-keys";
+import { memberOptionsKey } from "@/features/admin/members/hooks/use-members";
+import { TASKS_KEY, taskKeys } from "./query-keys";
 import type { BoardData, MemberRef, TaskComment, TaskDetail, TaskRef, TaskStatus } from "../interfaces/tasks.interfaces";
 
-export const TASKS_KEY = ["tasks"] as const;
+export { TASKS_KEY, taskKeys };
 type Params = Record<string, unknown>;
 
 export const useTasks = (params: Params, enabled = true) =>
@@ -12,43 +16,51 @@ export const useBoard = (params: Params) => useQuery({ queryKey: [...TASKS_KEY, 
 export const useTask = (id: string | undefined) => useQuery({ queryKey: [...TASKS_KEY, "detail", id], queryFn: () => service.getTask(id as string), enabled: !!id });
 export const useTaskLookup = (params: Params, enabled = true) => useQuery({ queryKey: [...TASKS_KEY, "lookup", params], queryFn: () => service.lookupTasks(params), enabled });
 export const useTaskPeople = (search: string, enabled = true) =>
-    useQuery({ queryKey: [...TASKS_KEY, "people", search], queryFn: () => service.getTaskPeople({ search: search || undefined }), enabled, staleTime: 60_000 });
+    useQuery({ queryKey: memberOptionsKey("tasks", search), queryFn: () => service.getTaskPeople({ search: search || undefined }), enabled, staleTime: STALE.options });
 export const useTaskActivity = (id: string | undefined) => useQuery({ queryKey: [...TASKS_KEY, "activity", id], queryFn: () => service.getTaskActivity(id as string), enabled: !!id });
 export const useTaskComments = (id: string | undefined) => useQuery({ queryKey: [...TASKS_KEY, "comments", id], queryFn: () => service.getTaskComments(id as string), enabled: !!id });
 export const useTaskWorkload = (params: Params) => useQuery({ queryKey: [...TASKS_KEY, "workload", params], queryFn: () => service.getTaskWorkload(params) });
 export const useTaskReport = (params: Params) =>
     useQuery({ queryKey: [...TASKS_KEY, "report", params], queryFn: () => service.getTaskReport(params), placeholderData: keepPreviousData });
 export const useTaskStatuses = (teamId: string | null | undefined, enabled = true) =>
-    useQuery({ queryKey: [...TASKS_KEY, "statuses", teamId ?? "none"], queryFn: () => service.getTaskStatuses({ team_id: teamId ?? "none" }), enabled, staleTime: 60_000 });
-export const useWorkflows = (enabled = true) => useQuery({ queryKey: [...TASKS_KEY, "workflows"], queryFn: service.getWorkflows, staleTime: 60_000, enabled });
-export const useTaskTypes = () => useQuery({ queryKey: [...TASKS_KEY, "types"], queryFn: service.getTaskTypes, staleTime: 60_000 });
-export const useTaskLabels = () => useQuery({ queryKey: [...TASKS_KEY, "labels"], queryFn: service.getTaskLabels, staleTime: 60_000 });
+    useQuery({ queryKey: [...TASKS_KEY, "statuses", teamId ?? "none"], queryFn: () => service.getTaskStatuses({ team_id: teamId ?? "none" }), enabled, staleTime: STALE.config });
+export const useWorkflows = (enabled = true) => useQuery({ queryKey: [...TASKS_KEY, "workflows"], queryFn: service.getWorkflows, staleTime: STALE.config, enabled });
+export const useTaskTypes = () => useQuery({ queryKey: [...TASKS_KEY, "types"], queryFn: service.getTaskTypes, staleTime: STALE.config });
+export const useTaskLabels = () => useQuery({ queryKey: [...TASKS_KEY, "labels"], queryFn: service.getTaskLabels, staleTime: STALE.config });
 export const useCycles = (params: Params) => useQuery({ queryKey: [...TASKS_KEY, "cycles", params], queryFn: () => service.getCycles(params), placeholderData: keepPreviousData });
 export const useCycle = (id: string | undefined) => useQuery({ queryKey: [...TASKS_KEY, "cycle", id], queryFn: () => service.getCycle(id as string), enabled: !!id });
 export const useReleases = (params: Params) => useQuery({ queryKey: [...TASKS_KEY, "releases", params], queryFn: () => service.getReleases(params), placeholderData: keepPreviousData });
 export const useRelease = (id: string | undefined) => useQuery({ queryKey: [...TASKS_KEY, "release", id], queryFn: () => service.getRelease(id as string), enabled: !!id });
 
-const PROJECTS_ROOT = ["projects"] as const;
+/** Task records + the project records that roll tasks up (progress, timelines): what a task write refreshes. */
+const RECORDS: QueryKey[] = [...taskKeys.records, ...projectKeys.records];
+/** Setup writes (statuses, types, labels) refresh the whole area: records show their names and colours. */
+const ALL: QueryKey[] = [TASKS_KEY, ...projectKeys.records];
+/** A comment changes only its thread, the activity feed and the comment count on the detail. */
+const THREAD: QueryKey[] = [taskKeys.part("comments"), taskKeys.part("activity"), taskKeys.part("detail")];
 
 /**
- * Non-optimistic task mutation (creations and server-computed results): refreshes tasks (and project rollups) when it
- * settles. No success toast (the UI shows the result); a failure is toasted once by the global MutationCache.
+ * Non-optimistic task mutation (creations and server-computed results): refreshes task records (and project rollups)
+ * when it settles — setup data (statuses, labels, people…) is left alone. No success toast (the UI shows the result);
+ * a failure is toasted once by the global MutationCache.
  */
-function useTaskMutation<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>, errorTitle: string, errorToast = true) {
+function useTaskMutation<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>, errorTitle: string, errorToast = true, keys: QueryKey[] = RECORDS) {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: fn,
         meta: { errorTitle, errorToast },
         onSettled: () => {
-            qc.invalidateQueries({ queryKey: TASKS_KEY });
-            qc.invalidateQueries({ queryKey: PROJECTS_ROOT });
+            for (const queryKey of keys) qc.invalidateQueries({ queryKey });
         },
     });
 }
 
-/** Optimistic task mutation over every tasks cache: `apply` patches the cache before the request; rollback on failure. */
-function useTaskOptimistic<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>, errorTitle: string, apply: (qc: QueryClient, vars: TVars) => void, errorToast = true) {
-    return useOptimisticMutation<TResult, TVars>({ roots: [TASKS_KEY], alsoInvalidate: [PROJECTS_ROOT], meta: { errorTitle, errorToast }, mutationFn: fn, apply });
+/**
+ * Optimistic task mutation: `apply` patches the tasks cache before the request; `keys` are snapshotted for rollback on
+ * failure and refreshed when it settles (task + project records by default).
+ */
+function useTaskOptimistic<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>, errorTitle: string, apply: (qc: QueryClient, vars: TVars) => void, errorToast = true, keys: QueryKey[] = RECORDS) {
+    return useOptimisticMutation<TResult, TVars>({ roots: keys, meta: { errorTitle, errorToast }, mutationFn: fn, apply });
 }
 
 /** Patch the open task detail (the only cache that holds checklist, links, attachments, sub-tasks). */
@@ -74,7 +86,11 @@ export const useCreateSubtask = () =>
     );
 /** Optimistic: every cached list, board and detail shows the change at once; `optimistic` carries display objects (status, assignee…). */
 export const useUpdateTask = () =>
-    useEntityUpdate({ root: TASKS_KEY, mutationFn: service.updateTask, alsoInvalidate: [["projects"]], meta: { errorTitle: "Could not update task" } });
+    useTaskOptimistic(
+        ({ optimistic: _o, ...body }: Parameters<typeof service.updateTask>[0] & { optimistic?: Record<string, unknown> }) => service.updateTask(body as Parameters<typeof service.updateTask>[0]),
+        "Could not update task",
+        (qc, { id, optimistic, ...body }) => patchEntity(qc, TASKS_KEY, id, { ...body, ...(optimistic ?? {}) }),
+    );
 type MoveVars = Parameters<typeof service.moveTask>[0];
 
 /** Place the task in its new status and position on every cached board, so a drop shows at once. */
@@ -111,13 +127,12 @@ export const useMoveTask = () => {
             for (const [key, data] of context?.previous ?? []) qc.setQueryData(key, data);
         },
         onSettled: () => {
-            qc.invalidateQueries({ queryKey: TASKS_KEY });
-            qc.invalidateQueries({ queryKey: ["projects"] });
+            for (const queryKey of RECORDS) qc.invalidateQueries({ queryKey });
         },
     });
 };
-export const useDeleteTask = () => useEntityRemove({ root: TASKS_KEY, mutationFn: service.deleteTask, alsoInvalidate: [["projects"]], meta: { errorTitle: "Could not delete task" } });
-export const useArchiveTask = () => useEntityRemove({ root: TASKS_KEY, mutationFn: service.archiveTask, alsoInvalidate: [["projects"]], meta: { errorTitle: "Could not archive task" } });
+export const useDeleteTask = () => useTaskOptimistic(service.deleteTask, "Could not delete task", (qc, id: string) => removeEntity(qc, TASKS_KEY, id));
+export const useArchiveTask = () => useTaskOptimistic(service.archiveTask, "Could not archive task", (qc, id: string) => removeEntity(qc, TASKS_KEY, id));
 /**
  * Bulk changes: optimistic (fields patched / archived rows removed at once). The server reports per-task failures;
  * the refresh on settle puts refused tasks back and the caller toasts the partial failure.
@@ -148,9 +163,11 @@ export const useCreateComment = () =>
                 author: v.optimistic?.author ?? null, author_membership_id: v.optimistic?.author_membership_id ?? null, edited_at: null, created_at: new Date().toISOString(),
             },
         ]),
+        true,
+        THREAD,
     );
 export const useDeleteComment = () =>
-    useTaskOptimistic(service.deleteComment, "Could not delete comment", (qc, { commentId }) => removeEntity(qc, TASKS_KEY, commentId));
+    useTaskOptimistic(service.deleteComment, "Could not delete comment", (qc, { commentId }) => removeEntity(qc, TASKS_KEY, commentId), true, THREAD);
 
 /** Checklist: add / tick / remove change the panel at once. */
 export const useAddChecklistItem = () =>
@@ -181,7 +198,9 @@ export const useAddAttachment = () => {
         mutationKey: ["task-upload"],
         mutationFn: service.addAttachment,
         meta: { errorTitle: "Could not upload file", errorToast: true },
-        onSettled: () => qc.invalidateQueries({ queryKey: TASKS_KEY }),
+        onSettled: (_r, _e, v) => {
+            for (const queryKey of [taskKeys.part("detail", v.id), taskKeys.part("activity", v.id)]) qc.invalidateQueries({ queryKey });
+        },
     });
 };
 /** Files of this task still uploading (from the button, a drop or a paste). */
@@ -192,12 +211,12 @@ export const useRemoveAttachment = () =>
     );
 
 // Setup: statuses, types, labels.
-export const useCreateTaskStatus = () => useTaskMutation(service.createTaskStatus, "Could not add status");
+export const useCreateTaskStatus = () => useTaskMutation(service.createTaskStatus, "Could not add status", true, ALL);
 export const useUpdateTaskStatus = ({ inline = false }: { inline?: boolean } = {}) =>
-    useTaskOptimistic(service.updateTaskStatus, "Could not update status", (qc, { id, ...dto }) => patchEntity(qc, TASKS_KEY, id, dto), !inline);
+    useTaskOptimistic(service.updateTaskStatus, "Could not update status", (qc, { id, ...dto }) => patchEntity(qc, TASKS_KEY, id, dto), !inline, ALL);
 /** Archiving moves tasks to the replacement status on the server; the status disappears at once. */
 export const useArchiveTaskStatus = () =>
-    useTaskOptimistic(service.archiveTaskStatus, "Could not archive status", (qc, { id }) => removeEntity(qc, TASKS_KEY, id));
+    useTaskOptimistic(service.archiveTaskStatus, "Could not archive status", (qc, { id }) => removeEntity(qc, TASKS_KEY, id), true, ALL);
 /** Reorder: the new order shows at once in every cached status list. */
 export const useReorderTaskStatuses = () =>
     useTaskOptimistic(service.reorderTaskStatuses, "Could not reorder statuses", (qc, ids) => {
@@ -205,16 +224,16 @@ export const useReorderTaskStatuses = () =>
         qc.setQueriesData<TaskStatus[]>({ queryKey: [...TASKS_KEY, "statuses"] }, (list) =>
             Array.isArray(list) ? [...list].sort((a, b) => (order.get(a.id) ?? 1e9) - (order.get(b.id) ?? 1e9)) : list,
         );
-    });
-export const useCreateTaskType = () => useTaskMutation(service.createTaskType, "Could not add type");
+    }, true, ALL);
+export const useCreateTaskType = () => useTaskMutation(service.createTaskType, "Could not add type", true, ALL);
 /** Archive / restore toggle: the row flips at once. */
 export const useArchiveTaskType = () =>
     useTaskOptimistic(service.archiveTaskType, "Could not archive type", (qc, id) =>
-        patchEntity<{ archived_at: string | null }>(qc, TASKS_KEY, id, (e) => ({ ...e, archived_at: e.archived_at ? null : new Date().toISOString() })),
+        patchEntity<{ archived_at: string | null }>(qc, TASKS_KEY, id, (e) => ({ ...e, archived_at: e.archived_at ? null : new Date().toISOString() })), true, ALL,
     );
-export const useCreateTaskLabel = () => useTaskMutation(service.createTaskLabel, "Could not add label");
-export const useUpdateTaskLabel = () => useTaskOptimistic(service.updateTaskLabel, "Could not update label", (qc, { id, ...dto }) => patchEntity(qc, TASKS_KEY, id, dto));
-export const useArchiveTaskLabel = () => useTaskOptimistic(service.archiveTaskLabel, "Could not archive label", (qc, id) => removeEntity(qc, TASKS_KEY, id));
+export const useCreateTaskLabel = () => useTaskMutation(service.createTaskLabel, "Could not add label", true, ALL);
+export const useUpdateTaskLabel = () => useTaskOptimistic(service.updateTaskLabel, "Could not update label", (qc, { id, ...dto }) => patchEntity(qc, TASKS_KEY, id, dto), true, ALL);
+export const useArchiveTaskLabel = () => useTaskOptimistic(service.archiveTaskLabel, "Could not archive label", (qc, id) => removeEntity(qc, TASKS_KEY, id), true, ALL);
 
 // Cycles and releases.
 export const useCreateCycle = () => useTaskMutation(service.createCycle, "Could not create cycle");

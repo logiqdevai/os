@@ -5,7 +5,9 @@ import * as service from "../services/mcp-calls.services";
 const KEY = ["admin", "mcp-calls"] as const;
 
 export const useMcpCalls = (params: Record<string, unknown>) =>
-    useQuery({ queryKey: [...KEY, "list", params], queryFn: () => service.getMcpCalls(params), placeholderData: keepPreviousData, refetchInterval: 30_000 });
+    useQuery({ queryKey: [...KEY, "list", params], queryFn: () => service.getMcpCalls(params), placeholderData: keepPreviousData,
+        // New calls (incl. ones awaiting confirmation) arrive on page 1; older pages do not change. Paused in background tabs (TanStack default).
+        refetchInterval: Number(params.page ?? 1) > 1 ? false : 30_000 });
 
 function useInvalidate() {
     const qc = useQueryClient();

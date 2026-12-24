@@ -1,6 +1,6 @@
 import type { IncomingFile } from '../services/documents.service';
 import {
-    Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, StreamableFile, UploadedFile, UseGuards, UseInterceptors,
+    Body, Controller, Delete, Get, Header, Param, ParseUUIDPipe, Patch, Post, Query, StreamableFile, UploadedFile, UseGuards, UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -147,6 +147,8 @@ export class DocumentsController {
 
     @Get('documents/:id/download')
     @RequirePermission('documents.documents.read')
+    @Header('X-Content-Type-Options', 'nosniff')
+    @Header('Cache-Control', 'private, no-store')
     @ApiOperation({ summary: 'Stream the file (API clients with a bearer token or API key)' })
     async download(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Query(new ZodValidationPipe(VersionQuerySchema)) query: VersionQuery): Promise<StreamableFile> {
         return streamable(await this.documents.streamForCaller(ctx, id, query.version_id));

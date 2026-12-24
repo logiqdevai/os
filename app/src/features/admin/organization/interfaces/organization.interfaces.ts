@@ -2,12 +2,9 @@ import type { ModuleKey } from "@/config/apps/app.types";
 
 export type LogoVariant = "light" | "dark";
 
-/** Logos are uploaded files (POST /organization/branding/logo/:variant); the URLs are read-only. */
 export interface OrganizationBranding {
     primary_color?: string;
     accent_color?: string;
-    logo_url?: string;
-    logo_dark_url?: string;
     email_footer?: string;
     apply_to_portal?: boolean;
 }
@@ -18,7 +15,9 @@ export interface OrganizationProfile {
     display_name: string;
     short_name: string | null;
     slug: string;
+    /** Logos are uploaded files (POST /organization/branding/logo/:variant); the API builds these URLs from the stored keys. */
     logo_url: string | null;
+    logo_dark_url: string | null;
     website: string | null;
     country: string | null;
     contact_email: string | null;

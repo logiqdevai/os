@@ -1,8 +1,9 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
-import { randomBytes } from 'crypto';
-import { DocumentShare, DocumentShareStatus, DocumentShareSubjectType, ModuleKey, Prisma, RecordEntityType } from 'generated/prisma';
+import { createHash, randomBytes } from 'crypto';
+import { AuditOutcome, DocumentShare, DocumentShareStatus, DocumentShareSubjectType, ModuleKey, Prisma, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
+import { RedisService } from '@/core/databases/redis/redis.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
@@ -28,6 +29,10 @@ const SHARE_INCLUDE = {
 type ShareRow = Prisma.DocumentShareGetPayload<{ include: typeof SHARE_INCLUDE }>;
 
 /** Shares of documents and folders (17 §9). Link tokens are shown once; password hashes are never returned. */
+
+/** Share links store only the sha256 of their token (the URL carries the token itself). */
+const hashLinkToken = (token: string) => createHash('sha256').update(token).digest('hex');
+
 @Injectable()
 export class SharesService {
     constructor(
@@ -36,7 +41,25 @@ export class SharesService {
         private readonly events: EventsService,
         private readonly documents: DocumentsService,
         private readonly settings: FileSettingsService,
+        private readonly redis: RedisService,
     ) { }
+
+    /** Wrong share-link passwords: 10 per link and 50 per IP per 15 minutes (Redis, so it holds across instances). */
+    private async assertPasswordAttemptsLeft(shareId: string, ip: string | null | undefined) {
+        const window = Math.floor(Date.now() / 900_000);
+        const [perShare, perIp] = await Promise.all([
+            this.redis.get<number>(`ratelimit:share-pw:${shareId}:${window}`),
+            this.redis.get<number>(`ratelimit:share-pw-ip:${ip ?? 'unknown'}:${window}`),
+        ]);
+        if ((perShare ?? 0) >= 10 || (perIp ?? 0) >= 50) {
+            throw new HttpException({ message: 'Too many attempts. Wait a few minutes and try again.', code: 'rate_limited', retry_after_seconds: 900 }, HttpStatus.TOO_MANY_REQUESTS);
+        }
+    }
+
+    private async countPasswordFailure(shareId: string, ip: string | null | undefined) {
+        const window = Math.floor(Date.now() / 900_000);
+        await Promise.all([this.redis.hit(`ratelimit:share-pw:${shareId}:${window}`, 900), this.redis.hit(`ratelimit:share-pw-ip:${ip ?? 'unknown'}:${window}`, 900)]);
+    }
 
     private appUrl() {
         return (process.env.APP_URL ?? 'http://localhost:5173').replace(/\/$/, '');
@@ -44,11 +67,10 @@ export class SharesService {
 
     /** Public row: no password hash, token reduced to its last 4 characters. */
     private present(share: ShareRow | (DocumentShare & Partial<ShareRow>)) {
-        const { link_password_hash, link_token, ...rest } = share;
+        const { link_password_hash, link_token_hash: _hash, ...rest } = share;
         return {
             ...rest,
             has_password: !!link_password_hash,
-            link_token_last4: link_token ? link_token.slice(-4) : null,
             document: share.document ? { ...share.document, title: share.document.title ?? share.document.filename } : share.document,
         };
     }
@@ -166,7 +188,8 @@ export class SharesService {
                 folder_id: folder?.id ?? null,
                 subject_type: dto.subject_type,
                 ...subject,
-                link_token: token,
+                link_token_hash: token ? hashLinkToken(token) : null,
+                link_token_last4: token ? token.slice(-4) : null,
                 link_password_hash: dto.password ? await bcrypt.hash(dto.password, 10) : null,
                 permission: dto.permission ?? 'VIEW',
                 allow_download: dto.allow_download ?? true,
@@ -244,11 +267,11 @@ export class SharesService {
 
     private async activeLink(token: string) {
         const share = await this.prisma.documentShare.findUnique({
-            where: { link_token: token },
+            where: { link_token_hash: hashLinkToken(token) },
             include: {
                 document: { select: { id: true, title: true, filename: true, mimetype: true, size: true, current_version_id: true, deleted_at: true, updated_at: true } },
                 folder: { select: { id: true, name: true, deleted_at: true } },
-                organization: { select: { display_name: true, logo_url: true } },
+                organization: { select: { display_name: true, logo_key: true } },
             },
         });
         if (!share || share.status === DocumentShareStatus.REVOKED) throw new NotFoundException({ message: 'This link does not exist or was revoked', code: 'share_not_found' });
@@ -279,7 +302,10 @@ export class SharesService {
     /** Open the link (password checked): counts the open and returns signed preview / download paths. */
     async accessPublic(token: string, password: string | undefined, meta: { ip?: string | null }) {
         const share = await this.activeLink(token);
+        if (share.link_password_hash) await this.assertPasswordAttemptsLeft(share.id, meta.ip);
         if (share.link_password_hash && !(password && (await bcrypt.compare(password, share.link_password_hash)))) {
+            await this.countPasswordFailure(share.id, meta.ip);
+            await this.audit.record(null, 'document.share_password_failed', { resource_type: 'document_share', resource_id: share.id, outcome: AuditOutcome.FAILURE, metadata: { organization_id: share.organization_id, ip: meta.ip } });
             throw new UnauthorizedException({ message: 'The password is not correct', code: 'share_password_invalid' });
         }
         await this.prisma.documentShare.update({ where: { id: share.id }, data: { access_count: { increment: 1 }, last_accessed_at: new Date() } });

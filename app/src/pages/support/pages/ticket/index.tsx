@@ -57,7 +57,7 @@ export default function TicketPage() {
 
 function TicketView({ t }: { t: TicketDetail }) {
     const session = useSessionData();
-    const messages = useTicketMessages(t.id);
+    const messages = useTicketMessages(t.id, !["RESOLVED", "CLOSED"].includes(t.status?.category ?? ""));
     const statuses = useTicketStatuses();
     const categories = useTicketCategories();
     const agents = useAgents();

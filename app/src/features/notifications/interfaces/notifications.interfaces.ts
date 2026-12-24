@@ -1,4 +1,5 @@
 import type { PaginationMeta } from "@/components/ui/data-table";
+import type { AccessChannel } from "@/interfaces/access-channel/access-channel.interface";
 
 export interface Paginated<T> {
     data: T[];
@@ -158,6 +159,13 @@ export interface ActivityItem {
     company_id: string | null;
     occurred_at: string;
     actor: { id: string; user: MemberUser } | null;
+    /** Channel and credential behind the change ("via API", "via MCP (client)"). */
+    channel: AccessChannel;
+    mcp_client_name: string | null;
+    mcp_tool_name: string | null;
+    service_account: { id: string; name: string } | null;
+    api_key: { id: string; name: string; key_prefix: string } | null;
+    confirmed_by: { id: string; user: MemberUser } | null;
 }
 
 export interface AnnouncementAudience {

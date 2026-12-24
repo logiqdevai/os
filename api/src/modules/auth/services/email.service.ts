@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
+import { randomBytes } from 'crypto';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { Prisma } from 'generated/prisma';
 import { CreateJwtService } from '@/shared/utils/jwt/jwt.service';
@@ -19,6 +20,9 @@ export interface ClientMeta {
     ip_address?: string | null;
     user_agent?: string | null;
 }
+
+/** bcrypt hash of a random value: compared against when the email has no account, so timing does not leak it. */
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync(randomBytes(16).toString('hex'), 10);
 
 /** Strips secrets and storage internals before a User leaves the API. */
 const publicUser = <T extends { password?: string; profile_photo_key?: string | null }>(user: T) => {
@@ -97,9 +101,16 @@ export class EmailAuthService {
         await this.rateLimit.consume(`login-ip:${meta.ip_address ?? 'unknown'}`, 30, 300);
         await this.rateLimit.consume(`login-email:${email}`, 10, 300);
         const user = await this.prisma.user.findUnique({ where: { email } });
-        const ok = !!user && !!user.password && (await bcrypt.compare(dto.password, user.password));
+        // Always run bcrypt so the response time does not reveal whether the email has an account.
+        const passwordOk = await bcrypt.compare(dto.password, user?.password || DUMMY_PASSWORD_HASH);
+        const ok = !!user && !!user.password && passwordOk;
         if (!ok) {
-            if (user) await this.audit.record(null, 'user.login_failed', { resource_type: 'user', resource_id: user.id, outcome: 'FAILURE', metadata: { ip: meta.ip_address } });
+            await this.audit.record(null, 'user.login_failed', {
+                resource_type: 'user',
+                resource_id: user?.id ?? null,
+                outcome: 'FAILURE',
+                metadata: { ip: meta.ip_address, user_agent: meta.user_agent, ...(user ? {} : { unknown_email_hash: sha256(email).slice(0, 16) }) },
+            });
             throw new UnauthorizedException({ message: 'Invalid email or password', code: 'invalid_credentials' });
         }
         if (user.status !== 'ACTIVE') throw new ForbiddenException({ message: 'This account is not active', code: 'user_inactive' });
@@ -176,7 +187,7 @@ export class EmailAuthService {
             where: { user_id: userId, organization: { deleted_at: null } },
             select: {
                 id: true, status: true, job_title: true, organization_id: true, default_branch_id: true,
-                organization: { select: { id: true, display_name: true, slug: true, logo_url: true, branding: true, default_currency: true, default_timezone: true } },
+                organization: { select: { id: true, display_name: true, slug: true, logo_key: true, branding: true, default_currency: true, default_timezone: true } },
             },
             orderBy: { joined_at: 'asc' },
         });
@@ -244,7 +255,7 @@ export class EmailAuthService {
     async invitationPreview(token: string) {
         const invitation = await this.prisma.invitation.findUnique({
             where: { token_hash: sha256(token) },
-            select: { email: true, status: true, expires_at: true, audience: true, organization: { select: { display_name: true, logo_url: true } }, role: { select: { name: true } } },
+            select: { email: true, status: true, expires_at: true, audience: true, organization: { select: { display_name: true, logo_key: true } }, role: { select: { name: true } } },
         });
         if (!invitation) throw new NotFoundException({ message: 'Invitation not found', code: 'invitation_not_found' });
         const expired = invitation.expires_at < new Date();
@@ -268,6 +279,7 @@ export class EmailAuthService {
 
         if (invitation.audience === 'CUSTOMER_PORTAL') {
             const pm = await this.prisma.$transaction(async (tx) => {
+                await this.claimInvitation(tx, invitation.id);
                 const portalMembership = await tx.customerPortalMembership.upsert({
                     where: { organization_id_customer_id_user_id: { organization_id: invitation.organization_id, customer_id: invitation.customer_id, user_id: userId } },
                     update: { status: 'ACTIVE', role_id: invitation.role_id ?? undefined },
@@ -280,6 +292,7 @@ export class EmailAuthService {
         }
 
         const membership = await this.prisma.$transaction(async (tx) => {
+            await this.claimInvitation(tx, invitation.id);
             const existing = await tx.membership.findUnique({ where: { user_id_organization_id: { user_id: userId, organization_id: invitation.organization_id } } });
             const membership = existing
                 ? await tx.membership.update({ where: { id: existing.id }, data: { status: 'ACTIVE', deactivated_at: null } })
@@ -332,6 +345,12 @@ export class EmailAuthService {
         return { organization_id: invitation.organization_id, membership_id: membership.id };
     }
 
+    /** Single use: only one request can move a PENDING invitation forward (concurrent accepts lose with 409). */
+    private async claimInvitation(tx: Prisma.TransactionClient, invitationId: string) {
+        const claimed = await tx.invitation.updateMany({ where: { id: invitationId, status: 'PENDING', expires_at: { gt: new Date() } }, data: { status: 'ACCEPTED', accepted_at: new Date() } });
+        if (!claimed.count) throw new ConflictException({ message: 'This invitation was already used', code: 'invitation_not_pending' });
+    }
+
     async sessions(userId: string, currentSessionId: string | null) {
         const sessions = await this.prisma.userSession.findMany({
             where: { user_id: userId, revoked_at: null, expires_at: { gt: new Date() } },
@@ -362,13 +381,32 @@ export class EmailAuthService {
         return publicUser(user);
     }
 
-    async changePassword(userId: string, current: string, next: string) {
+    /** Change own password. Every other session of the user is signed out (the current one stays). */
+    async changePassword(userId: string, current: string, next: string, currentSessionId: string | null) {
+        await this.rateLimit.consume(`change-password:${userId}`, 5, 900);
         const user = await this.prisma.user.findUnique({ where: { id: userId } });
-        if (!(await bcrypt.compare(current, user.password))) throw new BadRequestException({ message: 'Current password is incorrect', code: 'invalid_password' });
+        if (!user?.password || !(await bcrypt.compare(current, user.password))) {
+            await this.audit.record(null, 'user.password_change_failed', { resource_type: 'user', resource_id: userId, outcome: 'FAILURE', metadata: { reason: 'invalid_current_password' } });
+            throw new BadRequestException({ message: 'Current password is incorrect', code: 'invalid_password' });
+        }
         this.securityPolicy.assertPassword(next, await this.securityPolicy.passwordRulesForUser(userId));
         await this.prisma.user.update({ where: { id: userId }, data: { password: await bcrypt.hash(next, 10), password_changed_at: new Date() } });
-        await this.audit.record(null, 'user.password_changed', { resource_type: 'user', resource_id: userId });
-        return { success: true };
+        const revoked = await this.revokeUserSessions(userId, currentSessionId, 'password_changed');
+        await this.audit.record(null, 'user.password_changed', { resource_type: 'user', resource_id: userId, metadata: { other_sessions_revoked: revoked } });
+        return { success: true, other_sessions_revoked: revoked };
+    }
+
+    /** Revoke every active session of a user except `keepSessionId`; returns how many were revoked. */
+    async revokeUserSessions(userId: string, keepSessionId: string | null, reason: string): Promise<number> {
+        const sessions = await this.prisma.userSession.findMany({
+            where: { user_id: userId, revoked_at: null, ...(keepSessionId ? { id: { not: keepSessionId } } : {}) },
+            select: { id: true },
+        });
+        if (!sessions.length) return 0;
+        const ids = sessions.map((x) => x.id);
+        await this.prisma.userSession.updateMany({ where: { id: { in: ids }, revoked_at: null }, data: { revoked_at: new Date(), revoked_reason: reason } });
+        for (const id of ids) await this.credentials.markSessionRevoked(id);
+        return ids.length;
     }
 }
 

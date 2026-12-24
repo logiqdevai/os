@@ -1,3 +1,4 @@
+import type { ChannelInfo } from "@/interfaces/access-channel/access-channel.interface";
 import type { PaginationMeta } from "@/components/ui/data-table";
 
 /** 09 Income & expense (ledger) API shapes. Money = decimal string from Prisma or number in reports. */
@@ -61,7 +62,7 @@ export interface LedgerRecordDetail extends LedgerRecord {
     settlements: LedgerSettlement[];
     attachments: { id: string; document_id: string; kind: string; title: string | null; created_at: string }[];
     line_items: { description: string; quantity?: string; unit_price?: string; net?: string; vat?: string; gross?: string }[] | null;
-    history: { id: string; event_type: string; created_at: string; metadata: Record<string, unknown> | null; actor_user?: UserRef | null }[];
+    history: (ChannelInfo & { id: string; event_type: string; created_at: string; metadata: Record<string, unknown> | null; actor_user?: UserRef | null })[];
     approvals: { id: string; step: number; decision: string; comment: string | null; rejection_reason: string | null; requested_at: string; decided_at: string | null }[];
     can_edit_amounts: boolean;
 }

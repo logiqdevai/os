@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { actorWithChannel } from "@/components/ui/channel-badge";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -116,7 +117,7 @@ export default function RecordDetailPage() {
                 <Section title="History">
                     {r.history.length ? (
                         <ol className="space-y-2 border-l border-border pl-4">
-                            {r.history.map((h) => <li key={h.id} className="text-[13px]"><div className="text-foreground">{getDropdownOptionLabel(LedgerEventLabelOptions, h.event_type)}</div><div className="text-xs text-muted-foreground">{formatDateTime(h.created_at)} · {h.actor_user ? personName(h.actor_user) : "System"}</div></li>)}
+                            {r.history.map((h) => <li key={h.id} className="text-[13px]"><div className="text-foreground">{getDropdownOptionLabel(LedgerEventLabelOptions, h.event_type)}</div><div className="text-xs text-muted-foreground">{formatDateTime(h.created_at)} · {actorWithChannel(h.actor_user ? personName(h.actor_user) : null, h)}</div></li>)}
                         </ol>
                     ) : <EmptyState compact title="No changes yet" />}
                 </Section>

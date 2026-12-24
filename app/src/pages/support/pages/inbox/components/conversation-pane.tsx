@@ -47,8 +47,8 @@ function snoozeUntil(option: string): string {
 }
 
 /** Middle pane: header actions (assign, snooze, resolve), the thread and the reply / note composer. */
-export function ConversationPane({ id, showDetailsInline, typing = [], onTyping }: { id: string; showDetailsInline: boolean; typing?: SupportTypingEvent[]; onTyping?: (internal: boolean) => void }) {
-    const conv = useConversation(id);
+export function ConversationPane({ id, live = false, showDetailsInline, typing = [], onTyping }: { id: string; live?: boolean; showDetailsInline: boolean; typing?: SupportTypingEvent[]; onTyping?: (internal: boolean) => void }) {
+    const conv = useConversation(id, live);
     const agents = useAgents();
     const post = usePostConversationMessage();
     const assign = useAssignConversation();

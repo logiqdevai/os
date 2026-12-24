@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { CRM_KEY, useCrmMutation, useCrmRemove, useCrmUpdate } from "../../common/hooks/use-crm-invalidate";
+import { crmKeys, useCrmMutation, useCrmRemove, useCrmUpdate } from "../../common/hooks/use-crm-invalidate";
 import * as service from "../services/notes.services";
 import type { NoteEntityType } from "../interfaces/notes.interfaces";
 
-const KEY = [...CRM_KEY, "notes"] as const;
+const KEY = crmKeys.notes;
 
 export const useNotes = (entity_type: NoteEntityType, entity_id: string | undefined) =>
     useQuery({ queryKey: [...KEY, entity_type, entity_id], queryFn: () => service.getNotes(entity_type, entity_id as string), enabled: !!entity_id });

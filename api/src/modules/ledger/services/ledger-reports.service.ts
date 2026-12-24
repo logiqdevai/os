@@ -6,6 +6,7 @@ import { dec, num, todayUtc, toDateOnly } from '@/modules/finance-shared/money.u
 import { LedgerConfigService } from './ledger-config.service';
 import { LedgerRecordsService, recordKey } from './ledger-records.service';
 import { ProfitabilityQuery, ReportRange } from '../dto/ledger.schemas';
+import { toCsv } from '@/shared/utils/csv/csv.utils';
 
 export interface ReportRow {
     type: LedgerRecordType;
@@ -369,11 +370,7 @@ export class LedgerReportsService {
 
     /** Ledger report as CSV (export needs the export key of each record type). */
     toCsv(headers: string[], rows: (string | number | null | undefined)[][]) {
-        const esc = (v: string | number | null | undefined) => {
-            const s = v === null || v === undefined ? '' : String(v);
-            return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-        };
-        return [headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\n');
+        return toCsv(headers, rows);
     }
 
     private assertBoth(ctx: OrgContext) {

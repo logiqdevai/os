@@ -80,6 +80,18 @@ export class SecurityPolicyService {
                 });
             }
         }
+        // Lock-out guard: a policy that requires MFA of the person saving it needs their own MFA first. API keys and
+        // service accounts are exempt from MFA, so only people are checked.
+        if (dto.mfa_policy && dto.mfa_policy !== before.mfa_policy && ctx.user_id && !ctx.service_account_id && !ctx.api_key_id) {
+            const me = await this.prisma.user.findUnique({ where: { id: ctx.user_id }, select: { mfa_enabled: true } });
+            const required = await this.mfa.memberRequirement(ctx.organization_id, Object.keys(ctx.effective.permissions), dto.mfa_policy);
+            if (!me?.mfa_enabled && required.required) {
+                throw new BadRequestException({
+                    message: 'This policy would require two-step verification from you, and you have not set it up. Set it up in your account first so you do not lock yourself out.',
+                    code: 'mfa_self_enrollment_required',
+                });
+            }
+        }
         if (dto.sso_required && !before.sso_required) {
             const [ssoEnabled, verified] = await Promise.all([
                 this.prisma.ssoConfiguration.count({ where: { organization_id: ctx.organization_id, enabled: true } }),

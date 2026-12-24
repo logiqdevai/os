@@ -85,7 +85,7 @@ Build every capability for every access channel at once (`docs/Product_Specifica
 - **API keys narrow, never widen.** `ApiKey.scopes` can only restrict the owner's permissions. Keys have an owner, expiry, rotation and audit history (01 §75).
 - **Service accounts** are the identity for unattended automation, integrations and AI agents: explicit permission keys and scope, an owner, a purpose, an expiry (01 §76). They are not employees and do not appear in HR data. Automation rules run as a service account or membership and never skip checks.
 - **Test with non-human identities.** Every feature has tests proving a service account or API key with the key can act, one without it gets `403`, and one scoped to another branch, team or project cannot reach the record.
-- **Audit the channel.** Write `channel` (`ui`, `api`, `mcp`, `automation`) and the credential id into the audit event `metadata`, with actor type `SERVICE_ACCOUNT` for service accounts.
+- **Audit the channel.** `AuditService.record` and `EventsService.publish` store the channel (`UI`, `API`, `MCP`, `AUTOMATION`, `SYSTEM`), acting membership, API key, service account and — for MCP calls — tool, client, call id and confirming member in their own columns on `audit_events` and `activity_events`, taken from the `OrgContext`. Always pass the request's `ctx`; never put the channel or credential in `metadata`. A user token is channel `ui` only when the app sent it (`X-Lq-Client: web-app`); otherwise it is `api`.
 - **Limits.** Apply rate limits and quotas per API key and service account.
 
 ## 6. Quick checklist before finishing

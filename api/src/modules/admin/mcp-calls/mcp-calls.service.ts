@@ -98,7 +98,7 @@ export class McpCallsService {
             actor.effective = this.authorization.narrowByScopes(actor.effective, key.scopes);
         }
         await this.prisma.mcpToolCall.update({ where: { id }, data: { confirmed_by_membership_id: ctx.membership_id, confirmed_at: new Date() } });
-        const result = await this.mcp.callTool(actor, call.tool_name, args, call.client_name ?? undefined, id);
+        const result = await this.mcp.callTool(actor, call.tool_name, args, call.client_name ?? undefined, { call_id: id, confirmed_by_membership_id: ctx.membership_id });
         await this.redis.del(McpService.pendingArgsKey(id));
         await this.audit.record(ctx, 'mcp_call.confirmed', { resource_type: 'mcp_tool_call', resource_id: id, metadata: { tool_name: call.tool_name, service_account_id: call.service_account_id, api_key_id: call.api_key_id } });
         this.events.publish(ctx, { event_key: 'organizations.mcp_call.confirmed', module: MODULE, entity_kind: 'mcp_tool_call', entity_id: id, payload: { tool_name: call.tool_name } });

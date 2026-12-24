@@ -1,8 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter } from 'events';
-import { ModuleKey, Prisma, RecordEntityType } from 'generated/prisma';
+import { ModuleKey, PlatformEventSource, Prisma, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
-import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { channelColumn, OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 
 export interface PublishEventInput {
     /** Stable key from the trigger catalog, e.g. `crm.deal.stage_changed`. */
@@ -25,11 +25,37 @@ export interface PublishEventInput {
     dedupe_key?: string | null;
 }
 
+const LIFECYCLE = /\.(archived|unarchived|restored)$/;
+const LABEL_FIELDS = ['name', 'title', 'subject', 'number', 'identifier', 'reference'] as const;
+
+/**
+ * Archiving or restoring a business record (an event with `entity_type`) always shows in the activity feed, so people
+ * see who put a record away and who brought it back — from any channel. Publishers that already pass `activity` keep
+ * their own wording; configuration items (pipelines, rates, templates: `entity_kind` only) stay audit-only.
+ */
+export function withLifecycleActivity(input: PublishEventInput): PublishEventInput {
+    const verb = input.event_key.match(LIFECYCLE)?.[1];
+    if (input.activity || !verb || !input.entity_type || !input.entity_id) return input;
+    const payload = input.payload ?? {};
+    const label = LABEL_FIELDS.map((k) => payload[k]).find((v): v is string => typeof v === 'string' && v.trim().length > 0)?.trim().slice(0, 200) ?? null;
+    const kind = String(input.entity_type).replace(/^CRM_/, '').toLowerCase().replace(/_/g, ' ');
+    const action = verb === 'archived' ? 'archived' : 'restored';
+    return { ...input, activity: { summary: `${action} ${kind}${label ? ` ${label}` : ''}`, entity_label: label } };
+}
+
 export interface PublishedEvent extends PublishEventInput {
     id: string;
     organization_id: string;
     actor_membership_id: string | null;
 }
+
+/** 20 §2 — event source per request channel: the web app is the module itself; REST and MCP stay apart. */
+const SOURCE_BY_CHANNEL: Record<string, PlatformEventSource> = {
+    ui: PlatformEventSource.MODULE,
+    api: PlatformEventSource.API,
+    mcp: PlatformEventSource.MCP,
+    automation: PlatformEventSource.AUTOMATION,
+};
 
 /**
  * Event bus publisher (20 §2). Writes PlatformEvent (consumed by automation rules, notifications and
@@ -46,7 +72,8 @@ export class EventsService {
         this.bus.setMaxListeners(50);
     }
 
-    publish(ctx: OrgContext, input: PublishEventInput) {
+    publish(ctx: OrgContext, rawInput: PublishEventInput) {
+        const input = withLifecycleActivity(rawInput);
         setImmediate(async () => {
             try {
                 const event = await this.prisma.platformEvent.create({
@@ -54,7 +81,7 @@ export class EventsService {
                         organization_id: ctx.organization_id,
                         event_key: input.event_key,
                         module: input.module,
-                        source: ctx.channel === 'automation' ? 'AUTOMATION' : ctx.channel === 'ui' ? 'MODULE' : 'API',
+                        source: SOURCE_BY_CHANNEL[ctx.channel] ?? PlatformEventSource.SYSTEM,
                         entity_type: input.entity_type ?? null,
                         entity_kind: input.entity_kind ?? null,
                         entity_id: input.entity_id ?? null,
@@ -79,6 +106,13 @@ export class EventsService {
                             entity_label: input.activity.entity_label ?? null,
                             actor_membership_id: ctx.membership_id,
                             actor_user_id: ctx.user_id,
+                            actor_service_account_id: ctx.service_account_id,
+                            api_key_id: ctx.api_key_id,
+                            channel: channelColumn(ctx.channel),
+                            mcp_tool_name: ctx.mcp?.tool_name ?? null,
+                            mcp_client_name: ctx.mcp?.client_name ?? null,
+                            confirmed_by_membership_id: ctx.mcp?.confirmed_by_membership_id ?? null,
+                            audit_event_id: ctx.mcp?.audit_event_ids[0] ?? null,
                             project_id: input.activity.project_id ?? null,
                             company_id: input.activity.company_id ?? null,
                             branch_id: input.activity.branch_id ?? null,

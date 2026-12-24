@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { LabelChip, PriorityGlyph, PriorityIcon, StatusIcon } from "./task-badges";
 import { TaskSheet } from "./task-sheet";
 import { useQuickCreate } from "./quick-create";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 export type TaskGroupBy = "status" | "priority" | "project" | "assignee" | "none";
 
@@ -172,7 +173,7 @@ export function TaskList({ query, groupBy = "status", onPageChange, empty, hideP
 function BulkBar({ ids, onDone }: { ids: string[]; onDone: () => void }) {
     const bulk = useBulkTasks();
     const [search, setSearch] = useState("");
-    const people = useTaskPeople(search);
+    const people = useTaskPeople(useDebouncedValue(search));
     const [archiving, setArchiving] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const canDelete = usePermissions().can("tasks.tasks.delete");

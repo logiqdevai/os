@@ -888,7 +888,7 @@
      @api    GET|POST|PATCH|DELETE /messaging/integrations · POST /messaging/integrations/:id/rotate-token · POST /messaging/integrations/:id/test · inbound: POST /hooks/messaging/:token {channel, text, blocks}
      @mcp    messaging_integrations_manage (sensitive)
      @data   MessagingIntegration (kind INBOUND_WEBHOOK | BOT | GITHUB | GITLAB | JIRA | LINEAR | GOOGLE_DRIVE | NOTION | MICROSOFT_365 | GOOGLE_WORKSPACE | SLACK | DISCORD | CUSTOM, status ACTIVE | DISABLED | ERROR, name, bot_display_name,
-             bot_avatar_url, default_channel_id, allowed_channel_ids, inbound_token_hash, config, subscribed_events, rate_limit_per_minute, automation_rule_id, last_event_at, last_error) · OutboundWebhook (20)
+             bot_avatar_url, default_channel_id, allowed_channel_ids, inbound_token_hash, signing_secret (encrypted, shown once), require_signature (X-Lq-Signature HMAC-SHA256, 5-min window), config, subscribed_events, rate_limit_per_minute, automation_rule_id, last_event_at, last_error) · OutboundWebhook (20)
      @ui     DataTable, Sheet for the editor, Badge for status, Select/Command for allowed channels, one-time token reveal Dialog (token is shown once, only the hash is stored)
      @states loading · empty · error with last_error · disabled
      @audit  integration created/changed/disabled, token rotated, events rejected by rate limit
@@ -902,7 +902,7 @@
         ["<b>Linear sync</b>", E("LINEAR"), ES("DISABLED"), "# product", "issue.created", "30", "—", more]]) +
       '<div class="g2" style="margin-top:12px;align-items:start">' + cd("<b>Edit: GitHub</b><span class='r muted'>MessagingIntegration</span>", f("Name", box("GitHub")) + f("Bot display name", box("GitHub")) + f("Default channel", sel("# dev", "hash")) + f("Allowed channels", '<div class="rowx" style="gap:6px;padding:0">' + tok("# dev") + tok("# releases") + btn("Add", "plus", "sm") + "</div>") + f("Subscribed events", '<div class="rowx" style="gap:6px;padding:0;flex-wrap:wrap">' + tok("pull_request") + tok("push") + tok("release") + "</div>") + f("Rate limit per minute", box("60"))) +
       cd("<b>Health</b>", callout("shield", "<b>Last error (Nov 10, 14:02):</b> 401 Bad credentials. Reconnect the app to resume posting. Events during the outage are not replayed.", "warn") + kv("Inbound token", "••••••8f2a " + btn("Rotate", "", "sm")) + kv("Automation rule", "Notify #dev on PR (20)") + kv("Created by", "Anna Meyer") + kv("Disconnected", "Nov 10")) + "</div>" +
-      dm(["MessagingIntegration · kind, status, name, bot_display_name, bot_avatar_url, default_channel_id, allowed_channel_ids, inbound_token_hash, config, subscribed_events, rate_limit_per_minute, automation_rule_id, last_event_at, last_error, last_error_at, disconnected_at", "OutboundWebhook (20)"], []));
+      dm(["MessagingIntegration · kind, status, name, bot_display_name, bot_avatar_url, default_channel_id, allowed_channel_ids, inbound_token_hash, signing_secret (encrypted, shown once), require_signature (X-Lq-Signature HMAC-SHA256, 5-min window), config, subscribed_events, rate_limit_per_minute, automation_rule_id, last_event_at, last_error, last_error_at, disconnected_at", "OutboundWebhook (20)"], []));
   }
 
   const MAP = { home, threads, mentions, drafts, saved, search: searchView, calls, "c-acme": acme, "c-dev": dev, "c-announce": announce, "c-client": client, dm: dmView, gdm, thread, actions, directory, create, chset, prefs, templates, admin, moderation, guests, retention, settings, integrations };

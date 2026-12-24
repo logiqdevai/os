@@ -32,7 +32,7 @@ export interface PreflightIssue {
     message: string;
 }
 
-const PERSON = { select: { id: true, user: { select: { display_name: true, first_name: true, last_name: true, email: true, profile_photo_url: true } } } } as const;
+const PERSON = { select: { id: true, user: { select: { display_name: true, first_name: true, last_name: true, email: true, profile_photo_key: true } } } } as const;
 
 /**
  * Campaigns (11 "Marketing Campaigns", "Scheduling", "Internal Collaboration"): draft → (approval) → schedule / send now →

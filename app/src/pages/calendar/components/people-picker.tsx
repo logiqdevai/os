@@ -1,3 +1,4 @@
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useState } from "react";
 import { Check, Plus, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -22,7 +23,8 @@ interface PeoplePickerProps {
 export function PeoplePicker({ value, onChange, known = {}, placeholder = "Add people", excludeMe, label = "Add people" }: PeoplePickerProps) {
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
-    const people = useCalendarPeople(search, open);
+    const debouncedSearch = useDebouncedValue(search);
+    const people = useCalendarPeople(debouncedSearch, open);
     const [names, setNames] = useState<Record<string, string>>({});
     const nameOf = (id: string) => names[id] ?? known[id] ?? people.data?.find((p) => p.id === id)?.name ?? "Member";
 

@@ -1,4 +1,4 @@
-import { IsEmail } from 'class-validator';
+import { IsEmail, MaxLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class ForgotPasswordDto {
@@ -8,5 +8,6 @@ export class ForgotPasswordDto {
         format: 'email',
     })
     @IsEmail()
+    @MaxLength(254)
     email: string;
 }

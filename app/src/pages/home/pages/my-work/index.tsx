@@ -31,7 +31,7 @@ export default function MyWorkPage() {
     const tab = filters.tab === "waiting" || !showTasks ? "waiting" : "tasks";
     const { tab: _tab, ...taskParams } = params;
     const tasks = useMyWorkTasks(taskParams, showTasks && tab === "tasks");
-    const waiting = useNotifications({ state: "action", page: params.page, limit: 25, ...(search ? { search } : {}) }, tab === "waiting");
+    const waiting = useNotifications({ state: "action", page: params.page, limit: 25, ...(params.search ? { search: params.search } : {}) }, tab === "waiting"); // debounced (URL) search, not the raw input
     const open = useOpenNotification();
     const act = useNotificationAction();
 

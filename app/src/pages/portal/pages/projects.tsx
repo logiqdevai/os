@@ -16,12 +16,14 @@ import { DeliverableStatusBadge, PortalCard, PortalHeader, ProgressBar } from ".
 import { ReviewDialog } from "../components/review-dialog";
 import { PORTAL_PATHS } from "../portal-paths";
 import type { PortalDeliverable } from "@/features/portal/interfaces/portal.interfaces";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 /** Customer projects — /portal/projects (mockup 07-portal `cp-projects`). @perm portal.projects.read */
 export function PortalProjectsPage() {
     const [search, setSearch] = useState("");
+    const debouncedSearch = useDebouncedValue(search);
     const [page, setPage] = useState(1);
-    const projects = usePortalProjects({ search: search || undefined, page, limit: 12 });
+    const projects = usePortalProjects({ search: debouncedSearch || undefined, page, limit: 12 });
     return (
         <>
             <PortalHeader title="Projects" description="Progress, milestones and deliverables of your projects." />

@@ -1,21 +1,32 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { patchEntity, removeEntity, useEntityRemove, useEntityUpdate, useOptimisticMutation } from "@/lib/query/optimistic";
 import * as service from "../services/proposals.services";
 import type { ProposalComment } from "../interfaces/proposals.interfaces";
+import { STALE } from "@/lib/query/stale";
+import { CONTRACTS_KEY } from "@/features/contracts/hooks/query-keys";
+import { crmKeys } from "@/features/crm/common/hooks/use-crm-invalidate";
+import { PROPOSALS_KEY, PROPOSAL_APPROVAL_RULES_KEY, PROPOSAL_TEMPLATES_KEY, PUBLIC_PROPOSAL_KEY } from "./query-keys";
 
-const KEY = ["proposals"] as const;
-const TEMPLATES = ["proposal-templates"] as const;
-const RULES = ["proposal-approval-rules"] as const;
+const KEY = PROPOSALS_KEY;
+const TEMPLATES = PROPOSAL_TEMPLATES_KEY;
+const RULES = PROPOSAL_APPROVAL_RULES_KEY;
+/**
+ * Outcomes that change records of other modules: a sent / accepted / lost / cancelled proposal moves its deal (and the
+ * CRM dashboards), converting creates a contract.
+ */
+/** An autosave changes the version and its totals only (not activity, comments, approvals or pickers). */
+const CONTENT: QueryKey[] = [[...KEY, "detail"], [...KEY, "list"], [...KEY, "summary"], [...KEY, "compare"]];
+const OUTCOME: QueryKey[] = [KEY, crmKeys.deals, crmKeys.companies, crmKeys.dashboard, crmKeys.forecast, crmKeys.reports, CONTRACTS_KEY];
 
 type Meta = { errorTitle?: string; errorToast?: boolean };
 
 /**
- * Plain write that refreshes `key` when it settles. No success toast — the UI shows the result; a failure is toasted
+ * Plain write that refreshes `keys` when it settles. No success toast — the UI shows the result; a failure is toasted
  * once by the global MutationCache with `meta.errorTitle` (or shown inline when `meta.errorToast` is false).
  */
-function useWrite<TData, TVars>(mutationFn: (v: TVars) => Promise<TData>, meta: Meta, key: readonly string[] = KEY) {
+function useWrite<TData, TVars>(mutationFn: (v: TVars) => Promise<TData>, meta: Meta, keys: readonly QueryKey[] = [KEY]) {
     const qc = useQueryClient();
-    return useMutation<TData, Error, TVars>({ mutationFn, meta, onSettled: () => qc.invalidateQueries({ queryKey: key }) });
+    return useMutation<TData, Error, TVars>({ mutationFn, meta, onSettled: () => { for (const queryKey of keys) qc.invalidateQueries({ queryKey }); } });
 }
 
 // --- Queries -----------------------------------------------------------------------------------
@@ -50,10 +61,10 @@ export const useProposalLookups = (kind: string, search: string, opts: { company
 // --- Mutations ----------------------------------------------------------------------------------
 // Linear-style: no success toasts (the UI shows the result); failures are toasted once by the global MutationCache.
 
-export const useCreateProposal = () => useWrite(service.createProposal, { errorTitle: "Could not create the proposal" });
+export const useCreateProposal = () => useWrite(service.createProposal, { errorTitle: "Could not create the proposal" }, [KEY, crmKeys.deals]);
 /** Optimistic: title, owner, dates… change everywhere at once; pass display objects through `optimistic`. */
 export const useUpdateProposal = () => useEntityUpdate({ root: KEY, mutationFn: service.updateProposal, meta: { errorTitle: "Could not save the proposal" } });
-export const useDeleteProposal = () => useEntityRemove({ root: KEY, mutationFn: service.deleteProposal, meta: { errorTitle: "Could not delete the proposal" } });
+export const useDeleteProposal = () => useEntityRemove({ root: KEY, alsoInvalidate: [crmKeys.deals], mutationFn: service.deleteProposal, meta: { errorTitle: "Could not delete the proposal" } });
 export const useDuplicateProposal = () => useWrite(service.duplicateProposal, { errorTitle: "Could not duplicate" });
 /** Optimistic: archiving removes it from lists (and marks an open detail page archived); restoring clears the flag. */
 export const useArchiveProposal = () =>
@@ -68,14 +79,14 @@ export const useArchiveProposal = () =>
     });
 /** Optimistic: the status shows Cancelled at once. */
 export const useCancelProposal = () =>
-    useOptimisticMutation({ roots: [KEY], meta: { errorTitle: "Could not cancel the proposal" }, mutationFn: service.cancelProposal, apply: (qc, id) => patchEntity(qc, KEY, id, { status: "CANCELLED" }) });
-export const useMarkProposalLost = () => useWrite(service.markProposalLost, { errorTitle: "Could not mark the proposal lost" });
+    useOptimisticMutation({ roots: [KEY], alsoInvalidate: OUTCOME, meta: { errorTitle: "Could not cancel the proposal" }, mutationFn: service.cancelProposal, apply: (qc, id) => patchEntity(qc, KEY, id, { status: "CANCELLED" }) });
+export const useMarkProposalLost = () => useWrite(service.markProposalLost, { errorTitle: "Could not mark the proposal lost" }, OUTCOME);
 export const useCreateProposalVersion = () => useWrite(service.createProposalVersion, { errorTitle: "Could not create a revision" });
 /** Autosave of a version's content (sections, pricing, schedule): the editor shows failures in <SaveStatus />. */
-export const useAutosaveProposalContent = () => useWrite(service.saveProposalContent, { errorToast: false });
+export const useAutosaveProposalContent = () => useWrite(service.saveProposalContent, { errorToast: false }, CONTENT);
 export const useSubmitForReview = () => useWrite(service.submitForReview, { errorTitle: "Could not submit for approval" });
-export const useDecideApproval = () => useWrite(service.decideApproval, { errorTitle: "Could not record the decision" });
-export const useSendProposal = () => useWrite(service.sendProposal, { errorTitle: "Could not send" });
+export const useDecideApproval = () => useWrite(service.decideApproval, { errorTitle: "Could not record the decision" }, OUTCOME);
+export const useSendProposal = () => useWrite(service.sendProposal, { errorTitle: "Could not send" }, OUTCOME);
 export const useRotateShareLink = () => useWrite(service.rotateShareLink, { errorTitle: "Could not create a link" });
 export const useAddProposalComment = () => useWrite(service.addProposalComment, { errorTitle: "Could not add the comment" });
 /** Optimistic: the comment shows resolved / reopened at once. */
@@ -88,20 +99,20 @@ export const useResolveProposalComment = () =>
         apply: (qc, { commentId, resolved }) =>
             patchEntity<ProposalComment>(qc, [...KEY, "comments"], commentId, { resolved_at: resolved ? new Date().toISOString() : null }),
     });
-export const useDownloadProposalPdf = () => useWrite(service.downloadProposalPdf, { errorTitle: "Could not create the PDF" });
-export const useProposalAiStatus = (enabled = true) => useQuery({ queryKey: [...KEY, "ai-status"], queryFn: service.getProposalAiStatus, enabled, staleTime: 60_000 });
+export const useDownloadProposalPdf = () => useWrite(service.downloadProposalPdf, { errorTitle: "Could not create the PDF" }, [[...KEY, "detail"]]);
+export const useProposalAiStatus = (enabled = true) => useQuery({ queryKey: [...KEY, "ai-status"], queryFn: service.getProposalAiStatus, enabled, staleTime: STALE.options });
 export const useGenerateProposalDraft = () => useMutation({ mutationFn: service.generateProposalDraft, meta: { errorTitle: "Could not generate a draft" } });
 export const useApplyProposalDraft = () => useWrite(service.applyProposalDraft, { errorTitle: "Could not add the draft" });
-export const useConvertProposal = () => useWrite(service.convertProposal, { errorTitle: "Could not create the contract" });
+export const useConvertProposal = () => useWrite(service.convertProposal, { errorTitle: "Could not create the contract" }, OUTCOME);
 
 // --- Templates & approval rules ------------------------------------------------------------------
 
 export const useProposalTemplates = (params: Record<string, unknown>, enabled = true) =>
     useQuery({ queryKey: [...TEMPLATES, "list", params], queryFn: () => service.getProposalTemplates(params), placeholderData: keepPreviousData, enabled });
 export const useProposalTemplate = (id: string | undefined) => useQuery({ queryKey: [...TEMPLATES, "detail", id], queryFn: () => service.getProposalTemplate(id as string), enabled: !!id });
-export const useCreateProposalTemplate = () => useWrite(service.createProposalTemplate, { errorTitle: "Could not create the template" }, TEMPLATES);
-export const useUpdateProposalTemplate = () => useWrite(service.updateProposalTemplate, { errorTitle: "Could not save the template" }, TEMPLATES);
-export const useDuplicateProposalTemplate = () => useWrite(service.duplicateProposalTemplate, { errorTitle: "Could not duplicate the template" }, TEMPLATES);
+export const useCreateProposalTemplate = () => useWrite(service.createProposalTemplate, { errorTitle: "Could not create the template" }, [TEMPLATES]);
+export const useUpdateProposalTemplate = () => useWrite(service.updateProposalTemplate, { errorTitle: "Could not save the template" }, [TEMPLATES]);
+export const useDuplicateProposalTemplate = () => useWrite(service.duplicateProposalTemplate, { errorTitle: "Could not duplicate the template" }, [TEMPLATES]);
 /** Optimistic: the template shows archived / restored at once. */
 export const useArchiveProposalTemplate = () =>
     useOptimisticMutation({
@@ -112,19 +123,19 @@ export const useArchiveProposalTemplate = () =>
     });
 
 export const useApprovalRules = (enabled = true) => useQuery({ queryKey: [...RULES], queryFn: service.getApprovalRules, enabled });
-export const useCreateApprovalRule = () => useWrite(service.createApprovalRule, { errorTitle: "Could not create the rule" }, RULES);
+export const useCreateApprovalRule = () => useWrite(service.createApprovalRule, { errorTitle: "Could not create the rule" }, [RULES]);
 /** Optimistic (enable switch, edits). */
 export const useUpdateApprovalRule = () => useEntityUpdate({ root: RULES, mutationFn: service.updateApprovalRule, meta: { errorTitle: "Could not save the rule" } });
 export const useDeleteApprovalRule = () => useEntityRemove({ root: RULES, mutationFn: service.deleteApprovalRule, meta: { errorTitle: "Could not delete the rule" } });
 
 // --- Public customer link ------------------------------------------------------------------------
 
-const PUBLIC = ["public-proposal"] as const;
+const PUBLIC = PUBLIC_PROPOSAL_KEY;
 export const usePublicProposal = (token: string | undefined, access: string | null) =>
     useQuery({ queryKey: [...PUBLIC, token, access], queryFn: () => service.getPublicProposal(token as string, access), enabled: !!token, retry: false, refetchOnWindowFocus: false });
 export const useQuotePublicSelection = () => useMutation({ mutationFn: service.quotePublicSelection, meta: { errorTitle: "Could not update the total" } });
-export const useDecidePublicProposal = () => useWrite(service.decidePublicProposal, { errorTitle: "Could not record your decision" }, PUBLIC);
-export const useCommentPublicProposal = () => useWrite(service.commentPublicProposal, { errorTitle: "Could not send the comment" }, PUBLIC);
+export const useDecidePublicProposal = () => useWrite(service.decidePublicProposal, { errorTitle: "Could not record your decision" }, [PUBLIC]);
+export const useCommentPublicProposal = () => useWrite(service.commentPublicProposal, { errorTitle: "Could not send the comment" }, [PUBLIC]);
 export const useSendPublicCode = () => useMutation({ mutationFn: service.sendPublicCode, meta: { errorTitle: "Could not send the code" } });
-export const useDownloadPublicProposalPdf = () => useWrite(service.downloadPublicProposalPdf, { errorTitle: "Could not download the PDF" }, PUBLIC);
+export const useDownloadPublicProposalPdf = () => useWrite(service.downloadPublicProposalPdf, { errorTitle: "Could not download the PDF" }, [PUBLIC]);
 export const useVerifyPublicCode = () => useMutation({ mutationFn: service.verifyPublicCode, meta: { errorTitle: "Code not accepted" } });

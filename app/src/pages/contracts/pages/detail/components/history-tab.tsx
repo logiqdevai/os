@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { actorWithChannel } from "@/components/ui/channel-badge";
 import { Link } from "react-router-dom";
 import { GitCompare } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -63,7 +64,7 @@ export function HistoryTab({ contract, onOpenVersion }: { contract: ContractDeta
                             <li key={h.id} className="relative">
                                 <span className={cn("absolute -left-[21px] top-1.5 size-2 rounded-full", h.kind === "signature" ? "bg-violet" : "bg-border-strong")} />
                                 <div className="text-[13px] text-foreground">{getDropdownOptionLabel(ContractHistoryEventOptions, h.type)}</div>
-                                <div className="text-xs text-muted-foreground">{[h.actor, formatDateTime(h.at)].filter(Boolean).join(" · ")}</div>
+                                <div className="text-xs text-muted-foreground">{[h.kind === "audit" ? actorWithChannel(h.actor, h) : h.actor, formatDateTime(h.at)].filter(Boolean).join(" · ")}</div>
                             </li>
                         ))}
                     </ol>

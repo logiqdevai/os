@@ -3,8 +3,13 @@ import * as service from "../services/employees.services";
 import { patchEntity, removeEntity, useEntityRemove, useEntityUpdate, useOptimisticMutation } from "@/lib/query/optimistic";
 import type { EmployeeChecklistRun } from "../interfaces/employees.interfaces";
 
-/** Root key of the People area: writes refresh everything under it (profiles, lists, dashboard). */
+/** Root key of the People area's records: writes refresh everything under it (profiles, lists, dashboard). */
 export const PEOPLE_KEY = ["people"] as const;
+/**
+ * People configuration (HR settings, leave types, policies, holidays): a separate root, so the many record writes under
+ * PEOPLE_KEY do not refetch it; config writes refresh both roots (records show type / policy names).
+ */
+export const PEOPLE_CONFIG_KEY = ["people-config"] as const;
 const KEY = [...PEOPLE_KEY, "employees"] as const;
 
 export const useEmployees = (params: Record<string, unknown>, enabled = true) =>
@@ -33,6 +38,18 @@ export const useAvailableChecklists = (kind: "ONBOARDING" | "OFFBOARDING", enabl
 export function usePeopleMutation<A, R>(fn: (a: A) => Promise<R>, errorTitle: string, errorToast = true) {
     const qc = useQueryClient();
     return useMutation({ mutationFn: fn, meta: { errorTitle, errorToast }, onSettled: () => qc.invalidateQueries({ queryKey: PEOPLE_KEY }) });
+}
+/** People configuration write: refreshes the configuration and the records that display it. */
+export function usePeopleConfigMutation<A, R>(fn: (a: A) => Promise<R>, errorTitle: string, errorToast = true) {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: fn,
+        meta: { errorTitle, errorToast },
+        onSettled: () => {
+            qc.invalidateQueries({ queryKey: PEOPLE_CONFIG_KEY });
+            qc.invalidateQueries({ queryKey: PEOPLE_KEY });
+        },
+    });
 }
 const useMutate = usePeopleMutation;
 const meta = (errorTitle: string) => ({ errorTitle });

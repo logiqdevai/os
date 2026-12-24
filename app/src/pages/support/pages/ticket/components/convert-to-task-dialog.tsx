@@ -11,6 +11,7 @@ import { personName } from "@/lib/format";
 import { useAgents, useConvertTicketToTask } from "@/features/support/hooks/use-support";
 import { useProjectLookup } from "@/features/projects/hooks/use-projects";
 import type { TicketDetail } from "@/features/support/interfaces/support.interfaces";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 interface Props {
     open: boolean;
@@ -24,7 +25,8 @@ export function ConvertToTaskDialog({ open, onOpenChange, ticket }: Props) {
     const canCreateTask = usePermission("tasks.tasks.create");
     const agents = useAgents(open);
     const [projectSearch, setProjectSearch] = useState("");
-    const projects = useProjectLookup({ search: projectSearch || undefined, limit: 20, ...(ticket.company ? { company_id: ticket.company.id } : {}) }, open);
+    const debouncedProjectSearch = useDebouncedValue(projectSearch);
+    const projects = useProjectLookup({ search: debouncedProjectSearch || undefined, limit: 20, ...(ticket.company ? { company_id: ticket.company.id } : {}) }, open);
     const [title, setTitle] = useState(ticket.subject);
     const [projectId, setProjectId] = useState<string | null>(ticket.project?.id ?? null);
     const [assignee, setAssignee] = useState<string | null>(null);

@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { useCustomerRoles, useInvitePortalUsers, usePortalClients } from "@/features/client-portal/hooks/use-client-portal";
 import type { InviteResult } from "@/features/client-portal/interfaces/client-portal.interfaces";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 const DEFAULT = "__default";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -28,7 +29,8 @@ interface InviteDialogProps {
 export function InviteDialog({ open, onOpenChange, company }: InviteDialogProps) {
     const roles = useCustomerRoles(open);
     const [search, setSearch] = useState("");
-    const clients = usePortalClients({ search: search || undefined, limit: 20 });
+    const debouncedSearch = useDebouncedValue(search);
+    const clients = usePortalClients({ search: debouncedSearch || undefined, limit: 20 }, open && !company);
     const invite = useInvitePortalUsers();
     const [companyId, setCompanyId] = useState<string | null>(company?.id ?? null);
     const [emails, setEmails] = useState("");

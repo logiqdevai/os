@@ -65,7 +65,7 @@ export class CsatService {
     async byToken(token: string) {
         const row = await this.prisma.supportCsatRating.findUnique({
             where: { token },
-            include: { organization: { select: { display_name: true, logo_url: true } }, ticket: { select: { reference: true, subject: true } } },
+            include: { organization: { select: { display_name: true, logo_key: true } }, ticket: { select: { reference: true, subject: true } } },
         });
         if (!row) throw new NotFoundException({ message: 'Rating link not found', code: 'csat_not_found' });
         const settings = await this.prisma.supportSettings.findUnique({ where: { organization_id: row.organization_id }, select: { csat_scale: true, csat_question: true, csat_thank_you: true } });

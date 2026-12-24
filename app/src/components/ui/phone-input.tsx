@@ -1,9 +1,10 @@
 import * as React from "react";
 import { CheckIcon, ChevronsUpDown } from "lucide-react";
 import * as RPNInput from "react-phone-number-input";
-import flags from "react-phone-number-input/flags";
 
 import { Button } from "@/components/ui/button";
+import { Flag } from "@/components/ui/flag";
+import { countryFlag } from "@/lib/locale-codes.utils";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -124,10 +125,7 @@ const CountrySelectOption = ({ country, countryName, selectedCountry, onChange, 
   );
 };
 
-const FlagComponent = ({ country, countryName }: RPNInput.FlagProps) => {
-  const Flag = flags[country];
-
-  return <span className="flex h-4 w-6 overflow-hidden rounded-sm bg-foreground/20 [&_svg:not([class*='size-'])]:size-full">{Flag && <Flag title={countryName} />}</span>;
-};
+/** Same flags as CountrySelect (components/ui/flag.tsx). */
+const FlagComponent = ({ country, countryName }: RPNInput.FlagProps) => <Flag code={countryFlag(country)} title={countryName} />;
 
 export { PhoneInput };

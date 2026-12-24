@@ -20,6 +20,7 @@ import { NotifyContext, NotifyInput, NotifyRecipient } from './interfaces/notify
 import { humanizeEventKey, memberUserSelect } from './utils/system-context';
 import { NotificationRulesService } from './delivery/notification-rules.service';
 import { NotificationDeliveryService } from './delivery/notification-delivery.service';
+import { NotificationsGateway } from './realtime/notifications.gateway';
 import { NotificationWebhookEvents } from './delivery/notification-webhook-events.service';
 
 type EventTypeRow = { id: string; key: string; mandatory_by_default: boolean; category: NotificationCategory; priority: NotificationPriority };
@@ -48,6 +49,7 @@ export class NotificationsService {
         private readonly rules: NotificationRulesService,
         private readonly delivery: NotificationDeliveryService,
         private readonly webhooks: NotificationWebhookEvents,
+        private readonly realtime: NotificationsGateway,
     ) { }
 
     // ---------------------------------------------------------------- inbox (own rows only)
@@ -148,6 +150,7 @@ export class NotificationsService {
                 if (on) this.events.publish(ctx, { event_key: 'notification.read', module: ModuleKey.NOTIFICATIONS, entity_type: 'NOTIFICATION', entity_id: id, payload: { notification_id: id, event_key: before.event_key } });
             }).catch(() => undefined);
         }
+        this.realtime.changed([ctx.membership_id], 'updated');
         return row;
     }
 
@@ -166,11 +169,13 @@ export class NotificationsService {
             include: listInclude,
         });
         await this.audit.record(ctx, 'notification.action_taken', { resource_type: 'notification', resource_id: id, metadata: { action, event_key: before.event_key, entity_type: before.entity_type, entity_id: before.entity_id } });
+        this.realtime.changed([ctx.membership_id], 'updated');
         return row;
     }
 
     async markSeen(ctx: OrgContext) {
         const res = await this.prisma.notification.updateMany({ where: { ...this.mine(ctx), seen_at: null }, data: { seen_at: new Date() } });
+        if (res.count) this.realtime.changed([ctx.membership_id], 'updated');
         return { updated: res.count };
     }
 
@@ -181,6 +186,7 @@ export class NotificationsService {
             data: { read_at: now, seen_at: now },
         });
         this.audit.recordAsync(ctx, 'notification.read_all', { resource_type: 'notification', metadata: { count: res.count, module: dto.module ?? null } });
+        if (res.count) this.realtime.changed([ctx.membership_id], 'updated');
         return { updated: res.count };
     }
 
@@ -193,6 +199,7 @@ export class NotificationsService {
                         : { archived_at: null };
         const res = await this.prisma.notification.updateMany({ where: { ...this.mine(ctx), id: { in: dto.ids } }, data });
         this.audit.recordAsync(ctx, `notification.bulk_${dto.action}`, { resource_type: 'notification', metadata: { count: res.count, ids: dto.ids } });
+        if (res.count) this.realtime.changed([ctx.membership_id], 'updated');
         return { updated: res.count };
     }
 
@@ -333,6 +340,7 @@ export class NotificationsService {
         });
         // Other channels (email, SMS, push): preferences, quiet hours, digests and the org's own provider decide per recipient.
         if (res.count) {
+            this.realtime.changed(list.map((r) => r.membership_id), 'created');
             this.delivery.planAsync(orgId, event.id);
             // 14 §14 — notification.created for outbound webhooks / automation (only when the organization turned it on).
             this.webhooks.created(orgId, event.id).catch((e) => this.logger.warn(`notification.created not published: ${(e as Error).message}`));

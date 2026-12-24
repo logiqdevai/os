@@ -28,7 +28,9 @@ export class GcsAdapter {
             const bucket = storage.bucket(bucketName);
 
             const folder = request.folder || DEFAULT_GCS_FOLDER;
-            const filename = `${folder}/${Date.now()}-${request.filename}`;
+            // Stored at exactly folder/filename: callers (the platform StorageService) keep that key and read it back later,
+            // so the object name must not be altered. Keys are already unique (they carry a UUID).
+            const filename = `${folder}/${request.filename}`;
 
             const file = bucket.file(filename);
 

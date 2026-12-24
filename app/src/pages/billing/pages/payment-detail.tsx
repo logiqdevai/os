@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { actorWithChannel } from "@/components/ui/channel-badge";
 import { Link, useParams } from "react-router-dom";
 import { Undo2 } from "lucide-react";
 import { Page, PageHeader, KeyValueList, Section } from "@/components/ui/page";
@@ -81,7 +82,7 @@ export default function PaymentDetailPage() {
                 </Section>
                 <Section title="Activity">
                     <ul className="space-y-1 text-[13px]">
-                        {p.timeline.map((t) => <li key={t.id}>{getDropdownOptionLabel(BillingEventLabelOptions, t.event_type)} <span className="text-muted-foreground">· {formatDateTime(t.created_at)} · {t.actor_user ? personName(t.actor_user) : "System"}</span></li>)}
+                        {p.timeline.map((t) => <li key={t.id}>{getDropdownOptionLabel(BillingEventLabelOptions, t.event_type)} <span className="text-muted-foreground">· {formatDateTime(t.created_at)} · {actorWithChannel(t.actor_user ? personName(t.actor_user) : null, t)}</span></li>)}
                     </ul>
                 </Section>
             </div>

@@ -57,9 +57,11 @@ export class MfaRequirementService {
         return this.portalRequirement(userId);
     }
 
-    /** Member policy given the member's effective permission keys. */
-    async memberRequirement(organizationId: string, permissionKeys: string[]): Promise<MfaRequirement> {
-        const policy = await this.prisma.organizationSecurityPolicy.findUnique({ where: { organization_id: organizationId }, select: { mfa_policy: true } });
+    /** Member policy given the member's effective permission keys. `policyOverride` evaluates a policy before it is saved. */
+    async memberRequirement(organizationId: string, permissionKeys: string[], policyOverride?: MfaPolicy): Promise<MfaRequirement> {
+        const policy = policyOverride
+            ? { mfa_policy: policyOverride }
+            : await this.prisma.organizationSecurityPolicy.findUnique({ where: { organization_id: organizationId }, select: { mfa_policy: true } });
         switch (policy?.mfa_policy ?? MfaPolicy.OPTIONAL) {
             case MfaPolicy.REQUIRED_FOR_ALL:
                 return { required: true, reason: 'ALL' };

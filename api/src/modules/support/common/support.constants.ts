@@ -62,10 +62,10 @@ export const OPEN_CATEGORIES: TicketStatusCategory[] = ['NEW', 'OPEN', 'PENDING_
 export const MEMBER_SELECT = {
     id: true,
     job_title: true,
-    user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_url: true } },
+    user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } },
 } as const;
 
-export const USER_PUBLIC_SELECT = { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_url: true } as const;
+export const USER_PUBLIC_SELECT = { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } as const;
 
 /** Customer-facing label on every automatic AI answer (13 §3: AI replies are clearly marked). */
 export const AI_REPLY_LABEL = 'Answered by our AI assistant. Reply "human" to talk to a person.';

@@ -10,6 +10,7 @@ import { parseBody, preview } from '../utils/message-format.utils';
 import { ACTIVE_MEMBER, ChannelWithMe, MEMBERSHIP_PERSON_SELECT, MessagingAccessService, USER_PUBLIC_SELECT, personName } from './messaging-access.service';
 import { MessagingRealtimeService } from './messaging-realtime.service';
 import { attachmentKind } from './attachments.service';
+import { profilePhotoUrl } from '@/shared/media/media-urls';
 
 export const MESSAGE_INCLUDE = {
     author: { select: MEMBERSHIP_PERSON_SELECT },
@@ -58,7 +59,7 @@ export function serializeMessage(m: MessageRow, extra: { is_saved?: boolean } = 
                 membership_id: m.author_membership_id,
                 user_id: authorUser.id,
                 name: personName(authorUser),
-                profile_photo_url: authorUser.profile_photo_url,
+                profile_photo_url: profilePhotoUrl(authorUser.profile_photo_key),
                 job_title: m.author?.job_title ?? null,
                 external: !m.author_membership_id,
             }

@@ -9,16 +9,19 @@ const LIST_KEY = [...NOTIFICATIONS_KEY, "list"] as const;
 const DETAIL_KEY = [...NOTIFICATIONS_KEY, "detail"] as const;
 const COUNTS_KEY = [...NOTIFICATIONS_KEY, "counts"] as const;
 const SETTINGS_KEY = [...NOTIFICATIONS_KEY, "settings"] as const;
-const EVENT_PREFS_KEY = [...NOTIFICATIONS_KEY, "event-preferences"] as const;
+export const EVENT_PREFS_KEY = [...NOTIFICATIONS_KEY, "event-preferences"] as const;
 type Params = Record<string, unknown>;
 
 /** Inbox list (own rows only). */
 export const useNotifications = (params: Params, enabled = true) =>
     useQuery({ queryKey: [...LIST_KEY, params], queryFn: () => service.getNotifications(params), placeholderData: keepPreviousData, enabled });
 
-/** Badge counts — polled every 30s (simple and robust; no socket needed) and refreshed on window focus. */
+/**
+ * Badge counts. The `/notifications` socket (useNotificationsSocket, mounted in the app shell) invalidates them the
+ * moment the inbox changes; the slow interval only covers a dropped socket, and window focus refreshes them too.
+ */
 export const useNotificationCounts = (enabled = true) =>
-    useQuery({ queryKey: COUNTS_KEY, queryFn: service.getNotificationCounts, refetchInterval: 30_000, refetchOnWindowFocus: true, staleTime: 10_000, enabled, retry: false });
+    useQuery({ queryKey: COUNTS_KEY, queryFn: service.getNotificationCounts, refetchInterval: 5 * 60_000, refetchOnWindowFocus: true, staleTime: 10_000, enabled, retry: false });
 
 export const useNotification = (id: string | undefined) =>
     useQuery({ queryKey: [...DETAIL_KEY, id], queryFn: () => service.getNotification(id as string), enabled: !!id, retry: false });

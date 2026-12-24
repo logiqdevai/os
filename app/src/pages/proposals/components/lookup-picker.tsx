@@ -7,6 +7,7 @@ import { useProposalLookups } from "@/features/proposals/hooks/use-proposals";
 import type { LookupOption } from "@/features/proposals/interfaces/proposals.interfaces";
 import { personName } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 export type LookupKind = "companies" | "contacts" | "deals" | "projects" | "members";
 
@@ -34,7 +35,7 @@ interface LookupPickerProps {
 export function LookupPicker({ kind, value, valueLabel, onChange, placeholder = "Select…", companyId, disabled, clearable = true, ariaLabel }: LookupPickerProps) {
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
-    const q = useProposalLookups(kind, search, { company_id: companyId ?? undefined, enabled: open || (!!value && !valueLabel) });
+    const q = useProposalLookups(kind, useDebouncedValue(search), { company_id: companyId ?? undefined, enabled: open || (!!value && !valueLabel) });
     const selected = q.data?.find((o) => o.id === value);
     const label = selected ? lookupLabel(kind, selected) : valueLabel;
 

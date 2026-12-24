@@ -15,6 +15,7 @@ import { ChannelCallKindOptions } from "@/config/constants/dropdowns/messaging/m
 import { PersonAvatar } from "../components/person-avatar";
 import { useCallControls } from "../components/call-bar";
 import { MessagesPaths } from "../messages-paths";
+import { useMessaging } from "../components/messaging-context";
 
 const duration = (s: number | null) => (s === null ? "—" : s < 60 ? `${s}s` : `${Math.round(s / 60)} min`);
 
@@ -66,7 +67,8 @@ function CallRow({ call }: { call: ChannelCall }) {
  */
 export default function CallsPage() {
     const [tab, setTab] = useState<"active" | "recent">("active");
-    const calls = useCalls({ status: tab });
+    const { connected } = useMessaging();
+    const calls = useCalls({ status: tab }, true, connected);
     const canSettings = usePermission("messaging.settings.manage");
     return (
         <Page>

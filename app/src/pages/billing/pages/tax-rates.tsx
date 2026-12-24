@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CountrySelect } from "@/components/ui/country-select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { MoreHorizontal, Pencil, Percent, Plus } from "lucide-react";
@@ -82,7 +83,7 @@ function TaxRateDialog({ open, onOpenChange, rate }: { open: boolean; onOpenChan
                         <div className="grid gap-3 sm:grid-cols-2">
                             <FormField control={form.control} name="name" render={({ field }) => (<FormItem className="sm:col-span-2"><FormLabel>Name</FormLabel><FormControl><Input placeholder="VAT 24%" {...field} /></FormControl><FormMessage /></FormItem>)} />
                             <FormField control={form.control} name="percentage" render={({ field }) => (<FormItem><FormLabel>Percentage</FormLabel><FormControl><Input inputMode="decimal" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                            <FormField control={form.control} name="country" render={({ field }) => (<FormItem><FormLabel>Country</FormLabel><FormControl><Input maxLength={2} placeholder="GR" {...field} /></FormControl></FormItem>)} />
+                            <FormField control={form.control} name="country" render={({ field }) => (<FormItem><FormLabel>Country</FormLabel><FormControl><CountrySelect value={field.value} onChange={field.onChange} emptyLabel="Any country" /></FormControl></FormItem>)} />
                             <FormField control={form.control} name="behavior" render={({ field }) => (<FormItem className="sm:col-span-2"><FormLabel>Pricing</FormLabel><Select value={field.value} onValueChange={field.onChange}><FormControl><SelectTrigger aria-label="Pricing"><SelectValue /></SelectTrigger></FormControl><SelectContent>{TaxBehaviorOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent></Select></FormItem>)} />
                             <FormField control={form.control} name="invoice_note" render={({ field }) => (<FormItem className="sm:col-span-2"><FormLabel>Note printed on invoices</FormLabel><FormControl><Input placeholder="Reverse charge — Art. 196 VAT Directive" {...field} /></FormControl></FormItem>)} />
                             <FormField control={form.control} name="is_default" render={({ field }) => (<FormItem className="flex items-center justify-between rounded-md border border-border p-3"><FormLabel>Default</FormLabel><FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl></FormItem>)} />

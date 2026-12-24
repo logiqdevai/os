@@ -16,6 +16,7 @@ import { toMinor } from '@/integrations/payments/payment-provider.adapter';
 import { InvoicesService, OPEN_STATUSES } from './invoices.service';
 import { ProviderGatewayService } from './provider-gateway.service';
 import { CreateCreditNoteDto, CreditNoteQuery, InvoicePaymentDto, PaymentQuery, RecordPaymentDto, RefundDto } from '../dto/billing.schemas';
+import { withServiceAccountNames } from '@/shared/audit/audit-actors.util';
 
 const M = ModuleKey.FINANCE;
 const READ = 'finance.payments.read';
@@ -87,7 +88,7 @@ export class PaymentsService {
         });
         if (!p) throw new NotFoundException({ message: 'Payment not found', code: 'payment_not_found' });
         const allocated = round2(sum(p.allocations.map((a) => a.amount)));
-        const timeline = await this.prisma.auditEvent.findMany({ where: { organization_id: ctx.organization_id, resource_type: 'payment', resource_id: id }, orderBy: { created_at: 'desc' }, take: 50, select: { id: true, event_type: true, created_at: true, metadata: true, actor_user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } });
+        const timeline = await this.prisma.auditEvent.findMany({ where: { organization_id: ctx.organization_id, resource_type: 'payment', resource_id: id }, orderBy: { created_at: 'desc' }, take: 50, select: { id: true, channel: true, mcp_client_name: true, actor_service_account_id: true, event_type: true, created_at: true, metadata: true, actor_user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } }).then((rows) => withServiceAccountNames(this.prisma, ctx.organization_id, rows));
         return { ...p, allocated_amount: allocated, unallocated_amount: round2(max0(dec(p.amount).minus(allocated))), refundable_amount: round2(max0(dec(p.amount).minus(p.refunded_amount))), timeline };
     }
 
@@ -372,7 +373,7 @@ export class PaymentsService {
     /** Receipt data (printable in the app; the 17 PDF is generated from the same data). */
     async receipt(ctx: OrgContext, id: string) {
         const p = await this.findOne(ctx, id);
-        const org = await this.prisma.organization.findUnique({ where: { id: ctx.organization_id }, select: { legal_name: true, display_name: true, logo_url: true, country: true } });
+        const org = await this.prisma.organization.findUnique({ where: { id: ctx.organization_id }, select: { legal_name: true, display_name: true, logo_key: true, country: true } });
         return { payment: p, seller: org, issued_at: todayUtc() };
     }
 }

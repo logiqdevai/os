@@ -20,6 +20,7 @@ import { useOpenPortalProposal, usePortalContracts, usePortalDocuments, usePorta
 import { usePortal } from "../components/portal-context";
 import { PortalCard, PortalHeader } from "../components/portal-ui";
 import { PortalUploadDialog } from "../components/upload-dialog";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 /** Same key the public proposal page reads for EMAIL_VERIFIED links (pages/proposals/public). */
 const PROPOSAL_ACCESS_KEY = (tokenPrefix: string) => `lq-proposal-access:${tokenPrefix}`;
@@ -43,8 +44,9 @@ export function PortalDocumentsPage() {
     const canUpload = can("portal.documents.upload");
     const [uploadOpen, setUploadOpen] = useState(false);
     const [search, setSearch] = useState("");
+    const debouncedSearch = useDebouncedValue(search);
     const [page, setPage] = useState(1);
-    const docs = usePortalDocuments({ search: search || undefined, page, limit: 25 });
+    const docs = usePortalDocuments({ search: debouncedSearch || undefined, page, limit: 25 });
     return (
         <>
             <PortalHeader title="Documents" description="Files the team shared with you, and files you shared with the team." actions={canUpload ? <Button onClick={() => setUploadOpen(true)}><Upload /> Upload</Button> : undefined} />

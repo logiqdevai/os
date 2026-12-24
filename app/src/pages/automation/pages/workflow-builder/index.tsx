@@ -1,3 +1,4 @@
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useEffect, useMemo, useState } from "react";
 import { TimezoneSelect } from "@/components/ui/timezone-select";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -90,7 +91,7 @@ export default function WorkflowBuilderPage() {
     const [errors, setErrors] = useState<string[]>([]);
     const [templateRef, setTemplateRef] = useState<string | null>(null);
     const [projectSearch, setProjectSearch] = useState("");
-    const scopeOptions = useScopeOptions(projectSearch, draft.scope_type === "TEAM" || draft.scope_type === "PROJECT");
+    const scopeOptions = useScopeOptions(useDebouncedValue(projectSearch), draft.scope_type === "TEAM" || draft.scope_type === "PROJECT");
     const [knownProject, setKnownProject] = useState<{ id: string; label: string } | null>(null);
 
     // Load the rule (its unpublished draft wins) or a template.

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Req, StreamableFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Get, Header, Param, Post, Req, StreamableFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
@@ -25,6 +25,9 @@ export class PublicFilesController {
 
     @Get('download/:token')
     @Public()
+    @Header('X-Content-Type-Options', 'nosniff')
+    @Header('Cache-Control', 'private, no-store')
+    @Header('Referrer-Policy', 'no-referrer')
     @ApiOperation({ summary: 'Download or view a file through a signed, expiring token' })
     async download(@Param('token') token: string): Promise<StreamableFile> {
         return streamable(await this.documents.streamByToken(token));

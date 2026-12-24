@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { isLoggedIn, useAuthStore } from "@/stores/auth";
 import * as service from "../services/session.services";
 import { useEntityRemove } from "@/lib/query/optimistic";
+import { STALE } from "@/lib/query/stale";
 import { isMfaChallenge, type AuthResponse, type Session, type SignInResult } from "../interfaces/session.interfaces";
 
 export const SESSION_QUERY_KEY = ["session"] as const;
@@ -17,10 +18,16 @@ export function useSession() {
         queryKey: [...SESSION_QUERY_KEY, auth.organization_id],
         queryFn: service.getSession,
         enabled: isLoggedIn(auth),
-        staleTime: 60_000,
+        staleTime: STALE.session,
         refetchOnWindowFocus: true,
     });
 }
+
+/*
+ * Cache isolation: the QueryProvider drops the whole query cache whenever the access token or the active organization
+ * changes (see `useClearCacheOnIdentityChange`), so sign in / sign out / switch / create organization only update the
+ * auth store here — no previous person's or organization's data can survive the change.
+ */
 
 /** Read the cached session (null before it loads). */
 export function useSessionData(): Session | null {
@@ -31,9 +38,7 @@ export function useSessionData(): Session | null {
 function useStoreCredentials() {
     const setCredentials = useAuthStore((s) => s.setCredentials);
     const setOrganization = useAuthStore((s) => s.setOrganization);
-    const queryClient = useQueryClient();
     return (res: AuthResponse) => {
-        queryClient.clear();
         setOrganization(res.user.default_organization_id ?? null);
         setCredentials({ access_token: res.access_token, expires_in: res.expires_in });
     };
@@ -66,14 +71,12 @@ export function useResetPassword() {
 
 export function useLogout() {
     const clear = useAuthStore((s) => s.clear);
-    const queryClient = useQueryClient();
     const navigate = useNavigate();
     return useMutation({
         mutationFn: service.logout,
         meta: { errorToast: false }, // signs out locally either way
         onSettled: () => {
-            clear();
-            queryClient.clear();
+            clear(); // empties the query cache (QueryProvider)
             navigate("/auth/sign-in", { replace: true });
         },
     });
@@ -81,13 +84,11 @@ export function useLogout() {
 
 export function useSwitchOrganization() {
     const setOrganization = useAuthStore((s) => s.setOrganization);
-    const queryClient = useQueryClient();
     const navigate = useNavigate();
     return useMutation({
         mutationFn: service.switchOrganization,
         meta: { errorTitle: "Could not switch organization" },
         onSuccess: (session) => {
-            queryClient.clear();
             setOrganization(session.active_organization?.id ?? null);
             navigate("/", { replace: true });
         },
@@ -96,12 +97,10 @@ export function useSwitchOrganization() {
 
 export function useCreateOrganization() {
     const setOrganization = useAuthStore((s) => s.setOrganization);
-    const queryClient = useQueryClient();
     return useMutation({
         mutationFn: service.createOrganization,
         meta: { errorTitle: "Could not create the organization" },
         onSuccess: (session) => {
-            queryClient.clear();
             setOrganization(session.active_organization?.id ?? null);
         },
     });

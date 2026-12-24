@@ -67,7 +67,7 @@ export class TeamsService {
                 parent: { select: { id: true, name: true } },
                 members: {
                     where: { ended_at: null },
-                    include: { membership: { select: { id: true, job_title: true, user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_url: true } } } } },
+                    include: { membership: { select: { id: true, job_title: true, user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } } } } },
                     orderBy: { created_at: 'asc' },
                 },
             },

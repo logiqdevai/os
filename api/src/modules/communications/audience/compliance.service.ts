@@ -7,6 +7,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { normalizeAddress, notFound } from '../common/comm.utils';
 import { ConsentQuery, CreateSuppressionDto, SetConsentDto, SuppressionQuery } from './dto/audience.dto';
+import { withServiceAccountNames } from '@/shared/audit/audit-actors.util';
 
 /** Consent per contact and channel, and the suppression list (11 "Recipients"). */
 @Injectable()
@@ -48,8 +49,8 @@ export class ComplianceService {
                 where: { organization_id: ctx.organization_id, resource_type: 'comm_consent', resource_id: contactId },
                 orderBy: { created_at: 'desc' },
                 take: 50,
-                select: { id: true, event_type: true, metadata: true, created_at: true, actor_type: true, actor_user_id: true },
-            }),
+                select: { id: true, channel: true, mcp_client_name: true, actor_service_account_id: true, event_type: true, metadata: true, created_at: true, actor_type: true, actor_user_id: true },
+            }).then((rows) => withServiceAccountNames(this.prisma, ctx.organization_id, rows)),
         ]);
         return { contact, consents, history };
     }

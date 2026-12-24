@@ -61,7 +61,7 @@ export const SELF_SERVICE_FIELDS = [
 /** Directory card fields (EmployeeHrSettings.directory_visible_fields narrows these). */
 export const DIRECTORY_FIELDS = ['job_title', 'work_email', 'work_phone', 'timezone', 'bio', 'availability_status', 'availability_note', 'work_location'] as const;
 
-export const userSelect = { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_url: true } as const;
+export const userSelect = { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } as const;
 
 export const DAY_MS = 86_400_000;
 
