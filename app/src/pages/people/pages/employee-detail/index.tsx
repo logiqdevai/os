@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Archive, BadgeCheck, CalendarPlus, CheckCircle2, LogOut, MoreHorizontal, Plus, Trash2, UserCheck } from "lucide-react";
+import { Archive, BadgeCheck, CalendarPlus, CheckCircle2, LogOut, MoreHorizontal, Pencil, Plus, Trash2, UserCheck } from "lucide-react";
 import { Page, PageHeader, KeyValueList } from "@/components/ui/page";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -29,10 +29,11 @@ import { formatDate, formatDateTime, formatMinutes, formatMoney, formatNumber, p
 import { AvailabilityBadge, EmploymentStatusBadge, Panel, PersonCell, RestrictedCard } from "../../components/person";
 import { PeoplePaths } from "../../paths";
 import { AvailabilityDialog, CompensationDialog, DocumentDialog, EmergencyContactDialog, EquipmentDialog, HrNoteDialog, OffboardingDialog } from "./components/profile-dialogs";
+import { EditProfileDialog } from "./components/edit-profile-dialog";
 import { RequestLeaveDialog } from "../leave/components/request-leave-dialog";
 import { ChecklistsTab } from "./components/checklists-tab";
 
-type DialogKey = "availability" | "offboarding" | "compensation" | "equipment" | "document" | "note" | "contact" | "leave" | null;
+type DialogKey = "availability" | "offboarding" | "compensation" | "equipment" | "document" | "note" | "contact" | "leave" | "edit" | null;
 
 /**
  * /people/employees/:id (and /people/me) — employee profile. Tabs the caller may not open are hidden; restricted fields
@@ -81,6 +82,8 @@ function Profile({ employee: e }: { employee: EmployeeDetail }) {
     const tab = tabs.some((t) => t.id === sp.get("tab")) ? (sp.get("tab") as string) : "overview";
     const navigate = useNavigate();
     const done = { onSuccess: () => setConfirm(null) };
+    // HR edit wins over self-service, so an owner/HR viewing their own record gets the full form.
+    const editMode: "hr" | "self" | null = p.can("employees.employees.update") ? "hr" : own && p.can("employees.profile.update_own") ? "self" : null;
     const canAvailability = own ? p.canAny("employees.profile.update_own", "employees.availability.manage") : p.can("employees.availability.manage");
 
     return (
@@ -94,6 +97,7 @@ function Profile({ employee: e }: { employee: EmployeeDetail }) {
                     <>
                         {canAvailability && <Button variant="outline" onClick={() => setDialog("availability")}>Set availability</Button>}
                         {own && p.can("employees.leave.request_own") && <Button onClick={() => setDialog("leave")}><CalendarPlus /> Request leave</Button>}
+                        {editMode && <Button variant={own ? "outline" : "default"} onClick={() => setDialog("edit")}><Pencil /> Edit</Button>}
                         {!own && (p.canAny("employees.employees.update", "employees.employees.archive", "employees.employees.offboard")) && (
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild><Button variant="outline" size="icon" aria-label="More actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
@@ -125,6 +129,7 @@ function Profile({ employee: e }: { employee: EmployeeDetail }) {
                 {tab === "onboarding" && <TabsContent value="onboarding" className="mt-4"><ChecklistsTab e={e} /></TabsContent>}
             </Tabs>
 
+            {editMode && <EditProfileDialog open={dialog === "edit"} onOpenChange={(o) => setDialog(o ? "edit" : null)} employee={e} mode={editMode} canEditPersonal={p.can("employees.personal_data.manage")} />}
             <AvailabilityDialog open={dialog === "availability"} onOpenChange={(o) => setDialog(o ? "availability" : null)} employee={e} />
             <OffboardingDialog open={dialog === "offboarding"} onOpenChange={(o) => setDialog(o ? "offboarding" : null)} employee={e} />
             <CompensationDialog open={dialog === "compensation"} onOpenChange={(o) => setDialog(o ? "compensation" : null)} employee={e} />

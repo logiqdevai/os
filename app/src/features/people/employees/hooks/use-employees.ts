@@ -57,6 +57,8 @@ const meta = (errorTitle: string) => ({ errorTitle });
 export const useCreateEmployee = () => useMutate(service.createEmployee, "Could not create the employee");
 /** Optimistic: profile fields change at once in every list and detail; `optimistic` carries display objects for id fields. */
 export const useUpdateEmployee = () => useEntityUpdate({ root: PEOPLE_KEY, mutationFn: service.updateEmployee, meta: meta("Could not update the employee") });
+/** Self-service profile edit: applied at once, or sent to HR as a change request (the result says which). */
+export const useUpdateMyProfile = () => useMutate(service.updateMyProfile, "Could not update your profile");
 /** Optimistic: the employee leaves every list at once and comes back if the API refuses. */
 export const useArchiveEmployee = () => useEntityRemove({ root: PEOPLE_KEY, mutationFn: service.archiveEmployee, meta: meta("Could not archive the employee") });
 export const useCompleteOnboarding = () => useMutate(service.completeOnboarding, "Could not complete onboarding");

@@ -2,7 +2,7 @@ import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
 import type {
     AvailableChecklist, ChangeRequest, ChecklistKind, EmployeeChecklistRun, Compensation, CompensationDto, CreateEmployeeDto, DirectoryCard, DocumentDto, EmergencyContactDto, Employee, EmployeeDetail, EmployeeDocument,
-    Equipment, EquipmentDto, HrNote, HrNoteDto, MemberCandidate, OffboardingDto, OrgChartNode, Paginated, UpdateEmployeeDto, WorkScheduleDto,
+    Equipment, EquipmentDto, HrNote, HrNoteDto, MemberCandidate, OffboardingDto, OrgChartNode, Paginated, UpdateEmployeeDto, UpdateOwnProfileDto, UpdateOwnProfileResult, WorkScheduleDto,
 } from "../interfaces/employees.interfaces";
 
 const R = ApiRoutes.people.employees;
@@ -15,6 +15,7 @@ export const getOrgChart = async (): Promise<OrgChartNode[]> => (await axiosInst
 export const getCandidates = async (search?: string): Promise<MemberCandidate[]> => (await axiosInstance.get(R.candidates, { params: search ? { search } : undefined })).data;
 export const createEmployee = async (dto: CreateEmployeeDto): Promise<EmployeeDetail> => (await axiosInstance.post(R.list, dto)).data;
 export const updateEmployee = async ({ id, ...dto }: UpdateEmployeeDto & { id: string }): Promise<EmployeeDetail> => (await axiosInstance.patch(R.detail(id), dto)).data;
+export const updateMyProfile = async (dto: UpdateOwnProfileDto): Promise<UpdateOwnProfileResult> => (await axiosInstance.patch(ApiRoutes.people.me, dto)).data;
 export const archiveEmployee = async (id: string) => (await axiosInstance.post(R.archive(id))).data;
 export const completeOnboarding = async (id: string) => (await axiosInstance.post(R.onboardingComplete(id))).data;
 export const startOffboarding = async ({ id, ...dto }: OffboardingDto & { id: string }) => (await axiosInstance.post(R.offboarding(id), dto)).data;

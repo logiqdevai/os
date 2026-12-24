@@ -275,8 +275,35 @@ export interface CreateEmployeeDto {
     work_phone?: string;
     weekly_capacity_hours?: number;
     bio?: string;
+    legal_first_name?: string;
+    legal_last_name?: string;
+    date_of_birth?: string;
+    gender?: string;
+    nationality?: string;
+    personal_email?: string;
+    personal_phone?: string;
+    timezone?: string;
+    contract_end_date?: string;
+    notice_period_days?: number;
+    directory_visible?: boolean;
 }
-export type UpdateEmployeeDto = Omit<CreateEmployeeDto, "membership_id" | "new_hire">;
+/** HR edit (PATCH /people/employees/:id): only changed fields are sent; null clears a value. */
+export type UpdateEmployeeDto = { [K in keyof Omit<CreateEmployeeDto, "membership_id" | "new_hire">]?: CreateEmployeeDto[K] | null };
+
+/** Self-service edit (PATCH /people/me): limited to EmployeeHrSettings.self_service_editable_fields. */
+export interface UpdateOwnProfileDto {
+    preferred_name?: string | null;
+    work_phone?: string | null;
+    personal_email?: string | null;
+    personal_phone?: string | null;
+    bio?: string | null;
+    timezone?: string | null;
+    nationality?: string | null;
+    gender?: string | null;
+    /** Note to HR when the change needs approval. */
+    employee_note?: string;
+}
+export type UpdateOwnProfileResult = { applied: true; employee: EmployeeDetail } | { applied: false; change_request: { id: string } };
 
 export interface OffboardingDto {
     termination_date: string;
