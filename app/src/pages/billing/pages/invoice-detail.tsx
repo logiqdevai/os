@@ -15,10 +15,12 @@ import { useCreditNoteAction, useDeleteInvoice, useDownloadInvoicePdf, useInvoic
 import type { InvoiceDetail } from "@/features/billing/interfaces/billing.interfaces";
 import { BillingEventLabelOptions, PaymentMethodTypeOptions } from "@/config/constants/dropdowns/billing/billing.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
+import { eventLabel } from "@/lib/event-label";
 import { formatDate, formatDateTime, formatMoney, personName } from "@/lib/format";
 import { CreditNoteStatusBadge, InvoiceStatusBadge, PaymentStatusBadge } from "../components/billing-badges";
 import { CopyButton } from "@/components/ui/copy-button";
 import { CreditNoteDialog, ReasonDialog, RecordPaymentDialog, SendInvoiceDialog } from "../components/billing-dialogs";
+import { humanizeKey } from "@/lib/humanize";
 
 const OPEN = ["OPEN", "PENDING", "PARTIALLY_PAID", "OVERDUE"];
 
@@ -223,7 +225,7 @@ export default function InvoiceDetailPage() {
                     {inv.approval.history.length > 0 && (
                         <Section title="Approvals">
                             <ul className="space-y-1 text-[13px]">
-                                {inv.approval.history.map((h) => <li key={h.id} className="flex items-center gap-2"><Badge variant={h.decision === "APPROVED" ? "success" : h.decision === "REJECTED" ? "danger" : h.decision === "PENDING" ? "warning" : "neutral"}>{h.decision.toLowerCase()}</Badge> Step {h.step} · {formatDateTime(h.decided_at ?? h.requested_at)}{h.rejection_reason ? ` — ${h.rejection_reason}` : ""}</li>)}
+                                {inv.approval.history.map((h) => <li key={h.id} className="flex items-center gap-2"><Badge variant={h.decision === "APPROVED" ? "success" : h.decision === "REJECTED" ? "danger" : h.decision === "PENDING" ? "warning" : "neutral"}>{humanizeKey(h.decision)}</Badge> Step {h.step} · {formatDateTime(h.decided_at ?? h.requested_at)}{h.rejection_reason ? ` — ${h.rejection_reason}` : ""}</li>)}
                             </ul>
                         </Section>
                     )}
@@ -233,7 +235,7 @@ export default function InvoiceDetailPage() {
                                 {inv.timeline.map((t) => (
                                     <li key={t.id} className="text-[13px]">
                                         <span className="absolute -left-[5px] mt-1.5 size-2 rounded-full bg-border-strong" />
-                                        <div className="text-foreground">{getDropdownOptionLabel(BillingEventLabelOptions, t.event_type)}</div>
+                                        <div className="text-foreground">{eventLabel(t.event_type, BillingEventLabelOptions)}</div>
                                         <div className="text-xs text-muted-foreground">{formatDateTime(t.created_at)} · {actorWithChannel(t.actor_user ? personName(t.actor_user) : null, t)}</div>
                                     </li>
                                 ))}

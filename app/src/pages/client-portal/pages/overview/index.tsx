@@ -8,6 +8,7 @@ import { MemberAvatar } from "@/components/ui/member-avatar";
 import { ErrorState, PageSkeleton } from "@/components/ui/states";
 import { Can } from "@/components/access/can";
 import { formatRelative } from "@/lib/format";
+import { eventLabel } from "@/lib/event-label";
 import { usePortalOverview } from "@/features/client-portal/hooks/use-client-portal";
 import { CLIENT_PORTAL_PATHS } from "../../client-portal-paths";
 
@@ -49,7 +50,7 @@ export default function PortalOverviewPage() {
                                 {o.recent_activity.map((a) => (
                                     <li key={a.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5 text-[13px]">
                                         <MemberAvatar person={a.actor} size="xs" showName />
-                                        <span className="text-muted-foreground">{a.event_type.replace(/[._]/g, " ")}</span>
+                                        <span className="text-muted-foreground">{eventLabel(a.event_type)}</span>
                                         {a.company && <Badge variant="neutral">{a.company.name}</Badge>}
                                         <span className="ml-auto text-xs text-muted-foreground">{formatRelative(a.created_at)}</span>
                                     </li>

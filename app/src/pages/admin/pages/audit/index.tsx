@@ -10,12 +10,14 @@ import { useAuditEvents, useAuditEventTypes } from "@/features/admin/audit/hooks
 import type { AuditEvent } from "@/features/admin/audit/interfaces/audit.interfaces";
 import { AuditActorTypeFilterOptions, AuditActorTypeFormOptions, AuditOutcomeFilterOptions, AuditRangeFilterOptions } from "@/config/constants/dropdowns/admin/developer-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
+import { eventLabel } from "@/lib/event-label";
 import { AccessChannelFilterOptions, AccessChannelFormOptions } from "@/config/constants/dropdowns/shared/access-channel.options";
 import { channelText } from "@/components/ui/channel-badge";
 import { formatDateTime, formatRelative, personName } from "@/lib/format";
 import { AuditOutcomeBadge } from "../../components/status-badges";
 import { MemberPicker } from "../../components/member-picker";
 import { AuditEventSheet } from "./components/audit-event-sheet";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 
 /**
  * Audit log — /admin/audit?event_type=&actor_user_id=&actor_type=&channel=&resource_type=&outcome=&range=&q=
@@ -45,15 +47,15 @@ export default function AuditPage() {
                 return (
                     <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                            <code className="truncate text-[12.5px] text-foreground">{e.event_type}</code>
+                            <span className="truncate text-[13px] text-foreground">{meta?.description ?? eventLabel(e.event_type)}</span>
                             {meta?.sensitive && <Lock className="size-3 flex-none text-warning" aria-label="Sensitive" />}
                         </div>
-                        <div className="truncate text-xs text-muted-foreground">{meta?.description ?? e.resource_type ?? ""}</div>
+                        <code className="block truncate text-xs text-muted-foreground">{e.event_type}</code>
                     </div>
                 );
             },
         },
-        { key: "actor", header: "Actor", hideBelow: "md", cell: (e) => <span className="truncate">{e.actor_user ? personName(e.actor_user) : e.actor_service_account?.name ?? getDropdownOptionLabel(AuditActorTypeFormOptions, e.actor_type)}</span> },
+        { key: "actor", header: "Actor", hideBelow: "md", cell: (e) => (e.actor_user ? <MemberAvatar person={e.actor_user} size="xs" showName /> : <span className="truncate">{e.actor_service_account?.name ?? getDropdownOptionLabel(AuditActorTypeFormOptions, e.actor_type)}</span>) },
         {
             key: "channel",
             header: "Channel",
@@ -80,7 +82,7 @@ export default function AuditPage() {
                         {resourceTypes.map((res) => (
                             <SelectGroup key={res}>
                                 <SelectLabel>{res}</SelectLabel>
-                                {types.data?.filter((t) => t.resource === res).map((t) => <SelectItem key={t.event_type} value={t.event_type}>{t.event_type}</SelectItem>)}
+                                {types.data?.filter((t) => t.resource === res).map((t) => <SelectItem key={t.event_type} value={t.event_type}>{t.description || eventLabel(t.event_type)}</SelectItem>)}
                             </SelectGroup>
                         ))}
                     </SelectContent>

@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { TimerWidget } from "../../components/timer-widget";
 import { EntryFormDialog } from "../../components/entry-form-dialog";
 import { ActivitySelect, ProjectSelect, TaskSelect, parseDuration, toClock } from "../../components/pickers";
+import { humanizeKey } from "@/lib/humanize";
 
 interface GridRow {
     key: string;
@@ -112,7 +113,7 @@ export default function MyWeekPage() {
             return next;
         });
         const problems = res.errors.length + res.skipped.length;
-        if (problems) toast({ variant: "destructive", title: "Some hours were not saved", description: [...res.errors.map((e) => `${e.date}: ${e.message}`), ...res.skipped.map((s) => `${s.date}: ${s.reason.replace(/_/g, " ")}`)].join(" · ") });
+        if (problems) toast({ variant: "destructive", title: "Some hours were not saved", description: [...res.errors.map((e) => `${e.date}: ${e.message}`), ...res.skipped.map((s) => `${s.date}: ${humanizeKey(s.reason)}`)].join(" · ") });
     };
     const autosave = useAutosave({ value: edits, enabled: canEdit && dirty && !invalid, save: saveGrid, delay: 900 });
 

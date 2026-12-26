@@ -12,9 +12,11 @@ import { usePermission } from "@/hooks/use-permission";
 import { usePayment, useRefundPayment } from "@/features/billing/hooks/use-billing";
 import { BillingEventLabelOptions, PaymentMethodTypeOptions } from "@/config/constants/dropdowns/billing/billing.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
+import { eventLabel } from "@/lib/event-label";
 import { formatDate, formatDateTime, formatMoney, personName } from "@/lib/format";
 import { InvoiceStatusBadge, PaymentStatusBadge } from "../components/billing-badges";
 import { ReasonDialog } from "../components/billing-dialogs";
+import { humanizeKey } from "@/lib/humanize";
 
 /**
  * /billing/payments/:id — payment with allocations and refunds.
@@ -74,7 +76,7 @@ export default function PaymentDetailPage() {
                             {p.refunds.map((r) => (
                                 <li key={r.id} className="flex items-center justify-between gap-2 px-4 py-3 text-[13px]">
                                     <span>{r.reason ?? "Refund"} · {formatDate(r.processed_at ?? r.created_at)}</span>
-                                    <span className="flex items-center gap-2"><span className="tabular">{formatMoney(r.amount, p.currency)}</span><Badge variant={r.status === "SUCCEEDED" ? "success" : r.status === "PENDING" ? "warning" : "danger"}>{r.status.toLowerCase()}</Badge></span>
+                                    <span className="flex items-center gap-2"><span className="tabular">{formatMoney(r.amount, p.currency)}</span><Badge variant={r.status === "SUCCEEDED" ? "success" : r.status === "PENDING" ? "warning" : "danger"}>{humanizeKey(r.status)}</Badge></span>
                                 </li>
                             ))}
                         </ul>
@@ -82,7 +84,7 @@ export default function PaymentDetailPage() {
                 </Section>
                 <Section title="Activity">
                     <ul className="space-y-1 text-[13px]">
-                        {p.timeline.map((t) => <li key={t.id}>{getDropdownOptionLabel(BillingEventLabelOptions, t.event_type)} <span className="text-muted-foreground">· {formatDateTime(t.created_at)} · {actorWithChannel(t.actor_user ? personName(t.actor_user) : null, t)}</span></li>)}
+                        {p.timeline.map((t) => <li key={t.id}>{eventLabel(t.event_type, BillingEventLabelOptions)} <span className="text-muted-foreground">· {formatDateTime(t.created_at)} · {actorWithChannel(t.actor_user ? personName(t.actor_user) : null, t)}</span></li>)}
                     </ul>
                 </Section>
             </div>

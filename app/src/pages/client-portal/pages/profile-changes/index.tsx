@@ -15,6 +15,7 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ProfileChangeStatusFilterOptions, ProfileChangeStatusOptions, ProfileChangeStatusTone } from "@/config/constants/dropdowns/portal/portal.options";
 import { useApproveProfileChange, useProfileChanges, useRejectProfileChange } from "@/features/client-portal/hooks/use-client-portal";
 import type { ProfileChangeRow } from "@/features/client-portal/interfaces/client-portal.interfaces";
+import { humanizeKey } from "@/lib/humanize";
 
 const show = (v: unknown) => (v === null || v === undefined || v === "" ? "—" : typeof v === "object" ? JSON.stringify(v) : String(v));
 
@@ -58,7 +59,7 @@ export default function ProfileChangesPage() {
                                     <tbody>
                                         {Object.entries(r.changes).map(([field, v]) => (
                                             <tr key={field} className="border-t border-border-soft">
-                                                <td className="py-1.5 pr-3 text-muted-foreground">{field.replace(/_/g, " ")}</td>
+                                                <td className="py-1.5 pr-3 text-muted-foreground">{humanizeKey(field)}</td>
                                                 <td className="py-1.5 pr-3 text-muted-foreground line-through">{show(v.from)}</td>
                                                 <td className="py-1.5 text-foreground">{show(v.to)}</td>
                                             </tr>

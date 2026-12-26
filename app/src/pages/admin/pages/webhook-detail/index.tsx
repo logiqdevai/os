@@ -21,6 +21,7 @@ import type { WebhookDelivery } from "@/features/automation/interfaces/automatio
 import { JsonBlock, StatusBadge, formatDuration } from "../../../automation/components/automation-ui";
 import { WebhookFormDialog } from "../webhooks/components/webhook-form-dialog";
 import { WebhookSecretDialog, type WebhookSecret } from "../webhooks/components/webhook-secret-dialog";
+import { eventLabel } from "@/lib/event-label";
 
 type Confirm = "delete" | "rotate" | null;
 
@@ -176,7 +177,7 @@ function DeliveriesLog({ webhookId }: { webhookId: string }) {
     const [openId, setOpenId] = useState<string | null>(null);
 
     const columns: DataTableColumn<WebhookDelivery>[] = [
-        { key: "event", header: "Event", cell: (d) => <span className="truncate font-mono text-xs text-foreground">{d.event_key}</span> },
+        { key: "event", header: "Event", cell: (d) => <div className="min-w-0"><div className="truncate text-[13px] text-foreground">{eventLabel(d.event_key)}</div><div className="truncate font-mono text-xs text-muted-foreground">{d.event_key}</div></div> },
         { key: "status", header: "Status", cell: (d) => <StatusBadge status={d.status} /> },
         { key: "code", header: "Response", hideBelow: "sm", cell: (d) => (d.response_status_code ? <Badge variant={d.response_status_code < 300 ? "success" : "danger"}>{d.response_status_code}</Badge> : <span className="text-xs text-muted-foreground">{d.error_message ? "error" : "—"}</span>) },
         { key: "attempt", header: "Attempts", hideBelow: "md", cell: (d) => `${d.attempt}/${d.max_attempts}` },
@@ -220,8 +221,8 @@ function DeliveryDetail({ id }: { id: string | null }) {
     return (
         <div className="space-y-5">
             <SheetHeader>
-                <SheetTitle className="font-mono text-sm">{x.event_key}</SheetTitle>
-                <SheetDescription>{formatDateTime(x.created_at)} · key <span className="font-mono">{x.id.slice(0, 8)}</span></SheetDescription>
+                <SheetTitle>{eventLabel(x.event_key)}</SheetTitle>
+                <SheetDescription><code className="text-xs">{x.event_key}</code> · {formatDateTime(x.created_at)} · key <span className="font-mono">{x.id.slice(0, 8)}</span></SheetDescription>
             </SheetHeader>
             <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge status={x.status} />

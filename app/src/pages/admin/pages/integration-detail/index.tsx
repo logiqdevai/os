@@ -17,6 +17,7 @@ import { toast } from "@/hooks/use-toast";
 import { IntegrationStatusBadge } from "../../components/status-badges";
 import { CopyField } from "../../components/copy-field";
 import { IntegrationSettings } from "./components/integration-settings";
+import { humanizeKey } from "@/lib/humanize";
 
 /**
  * Integration detail — /admin/integrations/:id
@@ -85,7 +86,7 @@ export default function IntegrationDetailPage() {
                                 { label: "Last used", value: c.last_used_at ? formatDateTime(c.last_used_at) : "Never" },
                                 { label: "Key replaced", value: c.rotated_at ? formatDate(c.rotated_at) : null },
                                 { label: "Connected by", value: c.created_by?.user.display_name ?? c.created_by?.user.email ?? null },
-                                ...capabilities.slice(0, 4).map(([k, v]) => ({ label: k.replace(/_/g, " "), value: Array.isArray(v) ? `${v.length} item${v.length === 1 ? "" : "s"}` : String(v) })),
+                                ...capabilities.slice(0, 4).map(([k, v]) => ({ label: humanizeKey(k), value: Array.isArray(v) ? `${v.length} item${v.length === 1 ? "" : "s"}` : String(v) })),
                             ]} />
                             {c.webhook_url && (
                                 <div className="space-y-1.5">

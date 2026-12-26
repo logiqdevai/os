@@ -32,6 +32,7 @@ import { AvailabilityDialog, CompensationDialog, DocumentDialog, EmergencyContac
 import { EditProfileDialog } from "./components/edit-profile-dialog";
 import { RequestLeaveDialog } from "../leave/components/request-leave-dialog";
 import { ChecklistsTab } from "./components/checklists-tab";
+import { humanizeKey } from "@/lib/humanize";
 
 type DialogKey = "availability" | "offboarding" | "compensation" | "equipment" | "document" | "note" | "contact" | "leave" | "edit" | null;
 
@@ -276,7 +277,7 @@ function JobTab({ e }: { e: EmployeeDetail }) {
                         {e.positions.map((pos) => (
                             <li key={pos.id} className="flex flex-col gap-0.5 border-l-2 border-border pl-3 sm:flex-row sm:items-baseline sm:justify-between">
                                 <div className="text-[13px] text-foreground">{pos.job_title}{pos.department ? ` · ${pos.department.name}` : ""}</div>
-                                <div className="text-xs text-muted-foreground tabular">{formatDate(pos.effective_from)} – {pos.effective_to ? formatDate(pos.effective_to) : "now"} · {pos.reason.toLowerCase().replace(/_/g, " ")}</div>
+                                <div className="text-xs text-muted-foreground tabular">{formatDate(pos.effective_from)} – {pos.effective_to ? formatDate(pos.effective_to) : "now"} · {humanizeKey(pos.reason).toLowerCase()}</div>
                             </li>
                         ))}
                     </ol>

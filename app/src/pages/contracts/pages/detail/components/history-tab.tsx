@@ -10,6 +10,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatDateTime } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
+import { eventLabel } from "@/lib/event-label";
 import { cn } from "@/lib/utils";
 import { ContractHistoryEventOptions } from "@/config/constants/dropdowns/contracts/contract-history.options";
 import { ContractRelationKindOptions } from "@/config/constants/dropdowns/contracts/contract-terms.options";
@@ -63,7 +64,7 @@ export function HistoryTab({ contract, onOpenVersion }: { contract: ContractDeta
                         {history.data.data.map((h) => (
                             <li key={h.id} className="relative">
                                 <span className={cn("absolute -left-[21px] top-1.5 size-2 rounded-full", h.kind === "signature" ? "bg-violet" : "bg-border-strong")} />
-                                <div className="text-[13px] text-foreground">{getDropdownOptionLabel(ContractHistoryEventOptions, h.type)}</div>
+                                <div className="text-[13px] text-foreground">{eventLabel(h.type, ContractHistoryEventOptions)}</div>
                                 <div className="text-xs text-muted-foreground">{[h.kind === "audit" ? actorWithChannel(h.actor, h) : h.actor, formatDateTime(h.at)].filter(Boolean).join(" · ")}</div>
                             </li>
                         ))}

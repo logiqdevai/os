@@ -19,6 +19,8 @@ import { useDecideReport, useLiftRestriction, useReport, useReports, useRestrict
 import type { MessageReport, MessageReportStatus, ModerationAction, Restriction } from "@/features/messaging/interfaces/messaging-admin.interfaces";
 import { ModerationActionOptions, ReportReasonOptions, ReportStatusOptions, RestrictionDurationOptions } from "@/config/constants/dropdowns/messaging/messaging-admin.options";
 import { AdminNav } from "./admin-nav";
+import { humanizeKey } from "@/lib/humanize";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 
 const statusVariant = (s: MessageReportStatus) => (s === "OPEN" ? "warning" : s === "UNDER_REVIEW" ? "info" : s === "ACTIONED" ? "success" : "neutral");
 
@@ -72,7 +74,7 @@ function ReviewSheet({ reportId, onClose }: { reportId: string | null; onClose: 
                             <div className="rounded-md border border-warning/40 bg-warning-soft p-2">
                                 <p className="text-xs font-medium text-foreground">{personName(r.message.author?.user)} · {formatDateTime(r.message.created_at)}</p>
                                 <p className="whitespace-pre-wrap break-words text-foreground">{r.message.hidden && !r.message.body_plain ? <em>Content deleted</em> : r.message.body_plain ?? r.message.body}</p>
-                                {r.message.hidden && <p className="mt-1 text-xs text-muted-foreground">Removed from the channel ({r.message.delete_reason?.replace(/_/g, " ")}).</p>}
+                                {r.message.hidden && <p className="mt-1 text-xs text-muted-foreground">Removed from the channel ({humanizeKey(r.message.delete_reason).toLowerCase()}).</p>}
                             </div>
                             {r.context.after.map((m) => <p key={m.id} className="text-muted-foreground"><span className="font-medium">{personName(m.author?.user)}:</span> {m.deleted_at ? <em>removed</em> : m.body_plain}</p>)}
                         </div>
@@ -80,7 +82,7 @@ function ReviewSheet({ reportId, onClose }: { reportId: string | null; onClose: 
                             <p className="text-xs text-muted-foreground">Earlier restrictions of the author: {r.author_restrictions.map((x) => `${x.kind.toLowerCase()} ${formatRelative(x.created_at)}`).join(", ")}</p>
                         )}
                         {closed ? (
-                            <p className="text-[13px] text-muted-foreground">Decided {formatDateTime(r.reviewed_at)} · {r.action_taken?.replace(/_/g, " ")}{r.resolution_note ? ` · ${r.resolution_note}` : ""}</p>
+                            <p className="text-[13px] text-muted-foreground">Decided {formatDateTime(r.reviewed_at)} · {humanizeKey(r.action_taken)}{r.resolution_note ? ` · ${r.resolution_note}` : ""}</p>
                         ) : (
                             <div className="space-y-3 border-t border-border pt-4">
                                 <div className="space-y-1.5">
@@ -173,7 +175,7 @@ function RestrictionsTab() {
     const lift = useLiftRestriction();
     const [lifting, setLifting] = useState<Restriction | null>(null);
     const columns: DataTableColumn<Restriction>[] = [
-        { key: "who", header: "Member", cell: (r) => <span className="font-medium text-foreground">{personName(r.membership?.user)}</span> },
+        { key: "who", header: "Member", cell: (r) => <MemberAvatar person={r.membership?.user} size="sm" showName emptyLabel="—" /> },
         { key: "kind", header: "Restriction", cell: (r) => <Badge variant={r.kind === "BANNED" ? "danger" : "warning"}>{r.kind === "BANNED" ? "Banned" : "Muted"}</Badge> },
         { key: "where", header: "Where", cell: (r) => <span className="text-muted-foreground">{r.channel ? `#${r.channel.name}` : "Everywhere"}</span>, hideBelow: "sm" },
         { key: "until", header: "Until", cell: (r) => <span className="text-muted-foreground">{r.lifted_at ? `Lifted ${formatDateTime(r.lifted_at)}` : r.expires_at ? formatDateTime(r.expires_at) : "Until lifted"}</span>, hideBelow: "md" },

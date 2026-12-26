@@ -35,6 +35,7 @@ import {
 import type { InboundWebhook, OutboundWebhook, WebhookDelivery } from "@/features/automation/interfaces/automation.interfaces";
 import { JsonBlock, SecretReveal, StatusBadge, formatDuration } from "../../components/automation-ui";
 import { InboundWebhookDialog } from "./components/inbound-webhook-dialog";
+import { eventLabel } from "@/lib/event-label";
 
 /**
  * /automation/webhooks?tab=outbound|inbound|deliveries (20 §12)
@@ -311,7 +312,7 @@ function DeliveriesTab() {
     const [openId, setOpenId] = useState<string | null>(null);
 
     const columns: DataTableColumn<WebhookDelivery>[] = [
-        { key: "event", header: "Event", cell: (d) => <div className="min-w-0"><div className="truncate font-mono text-xs text-foreground">{d.event_key}</div><div className="truncate text-xs text-muted-foreground">{d.webhook.name}</div></div> },
+        { key: "event", header: "Event", cell: (d) => <div className="min-w-0"><div className="truncate text-[13px] text-foreground">{eventLabel(d.event_key)}</div><div className="truncate text-xs text-muted-foreground">{d.webhook.name} · <span className="font-mono">{d.event_key}</span></div></div> },
         { key: "status", header: "Status", cell: (d) => <StatusBadge status={d.status} /> },
         { key: "code", header: "Response", cell: (d) => (d.response_status_code ? <Badge variant={d.response_status_code < 300 ? "success" : "danger"}>{d.response_status_code}</Badge> : <span className="text-xs text-muted-foreground">{d.error_message ? "error" : "—"}</span>), hideBelow: "sm" },
         { key: "attempt", header: "Attempts", cell: (d) => `${d.attempt}/${d.max_attempts}`, hideBelow: "md" },
@@ -355,8 +356,8 @@ function DeliveryDetail({ id }: { id: string | null }) {
     return (
         <div className="space-y-5">
             <SheetHeader>
-                <SheetTitle className="font-mono text-sm">{x.event_key}</SheetTitle>
-                <SheetDescription className="break-all">{x.webhook.name} · {x.webhook.url}</SheetDescription>
+                <SheetTitle>{eventLabel(x.event_key)}</SheetTitle>
+                <SheetDescription className="break-all"><code className="text-xs">{x.event_key}</code> · {x.webhook.name} · {x.webhook.url}</SheetDescription>
             </SheetHeader>
             <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge status={x.status} />

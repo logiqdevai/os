@@ -5,6 +5,9 @@ import { Badge } from "@/components/ui/badge";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 import { useListParams } from "@/hooks/use-list-params";
 import { formatDateTime } from "@/lib/format";
+import { eventLabel } from "@/lib/event-label";
+import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
+import { AuditOutcomeFormOptions } from "@/config/constants/dropdowns/admin/developer-form.options";
 import { usePortalActivity } from "@/features/client-portal/hooks/use-client-portal";
 import type { PortalActivityRow } from "@/features/client-portal/interfaces/client-portal.interfaces";
 
@@ -17,9 +20,9 @@ export default function PortalActivityPage() {
     const activity = usePortalActivity(params);
     const columns: DataTableColumn<PortalActivityRow>[] = [
         { key: "actor", header: "Who", cell: (a) => <MemberAvatar person={a.actor} showName size="xs" emptyLabel="System" /> },
-        { key: "event", header: "What", cell: (a) => <span className="text-foreground">{a.event_type.replace(/[._]/g, " ")}</span> },
+        { key: "event", header: "What", cell: (a) => <span className="text-foreground">{eventLabel(a.event_type)}</span> },
         { key: "company", header: "Client", cell: (a) => (a.company ? <Badge variant="neutral">{a.company.name}</Badge> : <span className="text-ash">Agency</span>), hideBelow: "sm" },
-        { key: "outcome", header: "Result", cell: (a) => <Badge variant={a.outcome === "SUCCESS" ? "success" : a.outcome === "DENIED" ? "danger" : "warning"}>{a.outcome.toLowerCase()}</Badge>, hideBelow: "md" },
+        { key: "outcome", header: "Result", cell: (a) => <Badge variant={a.outcome === "SUCCESS" ? "success" : a.outcome === "DENIED" ? "danger" : "warning"}>{getDropdownOptionLabel(AuditOutcomeFormOptions, a.outcome)}</Badge>, hideBelow: "md" },
         { key: "when", header: "When", cell: (a) => <span className="text-xs text-muted-foreground">{formatDateTime(a.created_at)}</span> },
     ];
     return (

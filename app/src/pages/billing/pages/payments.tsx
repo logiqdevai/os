@@ -18,6 +18,7 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatMoney } from "@/lib/format";
 import { PaymentStatusBadge } from "../components/billing-badges";
 import { RecordPaymentDialog } from "../components/billing-dialogs";
+import { humanizeKey } from "@/lib/humanize";
 
 /**
  * /billing/payments — payments and refunds.
@@ -76,7 +77,7 @@ export default function PaymentsPage() {
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <span className="tabular text-[13px]">{formatMoney(r.amount, r.payment.currency)}</span>
-                                        <Badge variant={r.status === "SUCCEEDED" ? "success" : r.status === "PENDING" ? "warning" : "neutral"}>{r.status.toLowerCase()}</Badge>
+                                        <Badge variant={r.status === "SUCCEEDED" ? "success" : r.status === "PENDING" ? "warning" : "neutral"}>{humanizeKey(r.status)}</Badge>
                                         {r.status === "PENDING" && canApprove && (
                                             <>
                                                 <Button size="sm" loading={decide.isPending} onClick={() => decide.mutate({ id: r.id, action: "approve" })}>Approve</Button>

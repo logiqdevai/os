@@ -14,6 +14,9 @@ import { useDeliveries, useDigests, useEventLog } from "@/features/notifications
 import type { DeliveryRow, DigestRow, EventLogRow } from "@/features/notifications/interfaces/notification-admin.interfaces";
 import { DeliveryStatusBadge, DigestStatusBadge, EventStatusBadge } from "../components/admin-ui";
 import { DeliverySheet } from "./delivery-sheet";
+import { eventLabel } from "@/lib/event-label";
+import { humanizeKey } from "@/lib/humanize";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 
 type Tab = "deliveries" | "events" | "digests";
 
@@ -58,19 +61,19 @@ export default function DeliveryLogPage() {
             header: "Event",
             cell: (e) => (
                 <div className="min-w-0">
-                    <code className="block truncate text-xs text-foreground">{e.event_key}</code>
-                    <div className="truncate text-xs text-muted-foreground">{e.entity_label ?? e.entity_type ?? "—"}</div>
+                    <div className="truncate text-[13px] text-foreground">{eventLabel(e.event_key)}</div>
+                    <div className="truncate text-xs text-muted-foreground">{e.entity_label ?? (e.entity_type ? humanizeKey(e.entity_type) : null) ?? e.event_key}</div>
                 </div>
             ),
         },
-        { key: "actor", header: "Actor", cell: (e) => (e.actor ? personName(e.actor.user) : "System"), hideBelow: "md" },
+        { key: "actor", header: "Actor", cell: (e) => <MemberAvatar person={e.actor?.user} size="xs" showName emptyLabel="System" />, hideBelow: "md" },
         { key: "status", header: "Status", cell: (e) => <EventStatusBadge status={e.status} /> },
         { key: "count", header: "Notifications", cell: (e) => <span className="tabular">{e.notification_count}</span>, className: "text-right", headerClassName: "text-right", hideBelow: "sm" },
         { key: "received", header: "Received", cell: (e) => formatDateTime(e.received_at), hideBelow: "lg" },
         { key: "error", header: "Error", cell: (e) => <span className="text-danger">{e.error ?? ""}</span>, hideBelow: "xl" },
     ];
     const digestColumns: DataTableColumn<DigestRow>[] = [
-        { key: "recipient", header: "Recipient", cell: (g) => (g.membership ? personName(g.membership.user) : "—") },
+        { key: "recipient", header: "Recipient", cell: (g) => <MemberAvatar person={g.membership?.user} size="xs" showName emptyLabel="—" /> },
         { key: "frequency", header: "Cadence", cell: (g) => getDropdownOptionLabel(DigestFrequencyFormOptions, g.frequency), hideBelow: "sm" },
         { key: "items", header: "Items", cell: (g) => <span className="tabular">{g.item_count}</span>, className: "text-right", headerClassName: "text-right" },
         { key: "scheduled", header: "Scheduled", cell: (g) => formatDateTime(g.scheduled_for), hideBelow: "md" },

@@ -9,12 +9,15 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { ErrorState, ListSkeleton } from "@/components/ui/states";
 import { Can } from "@/components/access/can";
 import { useListParams } from "@/hooks/use-list-params";
-import { formatDateTime, formatRelative, personName } from "@/lib/format";
+import { formatDateTime, formatRelative } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { EventSourceFilterOptions, EventSourceOptions, EventStateFilterOptions, ModuleKeyFilterOptions, ModuleKeyOptions } from "@/config/constants/dropdowns/automation/automation.options";
 import { useAutomationEvent, useAutomationEvents, useReprocessEvent } from "@/features/automation/hooks/use-automation";
 import type { PlatformEventRow } from "@/features/automation/interfaces/automation.interfaces";
 import { JsonBlock, StatusBadge } from "../../components/automation-ui";
+import { eventLabel } from "@/lib/event-label";
+import { humanizeKey } from "@/lib/humanize";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 
 /**
  * /automation/events — event bus log (20 §2)
@@ -36,14 +39,14 @@ export default function EventLogPage() {
             header: "Event",
             cell: (e) => (
                 <div className="min-w-0">
-                    <div className="truncate font-mono text-xs font-medium text-foreground">{e.event_key}</div>
-                    <div className="truncate text-xs text-muted-foreground">{e.entity_type ?? e.entity_kind ?? ""} {e.entity_id ? e.entity_id.slice(0, 8) : ""}</div>
+                    <div className="truncate text-[13px] font-medium text-foreground">{eventLabel(e.event_key)}</div>
+                    <div className="truncate font-mono text-xs text-muted-foreground">{e.event_key}</div>
                 </div>
             ),
         },
         { key: "module", header: "Module", cell: (e) => getDropdownOptionLabel(ModuleKeyOptions, e.module), hideBelow: "md" },
         { key: "source", header: "Source", cell: (e) => <Badge variant="outline">{getDropdownOptionLabel(EventSourceOptions, e.source)}</Badge>, hideBelow: "lg" },
-        { key: "actor", header: "Actor", cell: (e) => (e.actor_membership ? personName(e.actor_membership.user) : <span className="text-muted-foreground">{e.actor_type.toLowerCase()}</span>), hideBelow: "xl" },
+        { key: "actor", header: "Actor", cell: (e) => (e.actor_membership ? <MemberAvatar person={e.actor_membership.user} size="xs" showName /> : <span className="text-muted-foreground">{humanizeKey(e.actor_type)}</span>), hideBelow: "xl" },
         {
             key: "result",
             header: "Workflows",
@@ -103,13 +106,13 @@ function EventDetail({ id }: { id: string | null }) {
     return (
         <div className="space-y-5">
             <SheetHeader>
-                <SheetTitle className="break-all font-mono text-sm">{e.event_key}</SheetTitle>
-                <SheetDescription>{formatDateTime(e.occurred_at)} · {getDropdownOptionLabel(EventSourceOptions, e.source)}</SheetDescription>
+                <SheetTitle>{eventLabel(e.event_key)}</SheetTitle>
+                <SheetDescription><code className="break-all text-xs">{e.event_key}</code> · {formatDateTime(e.occurred_at)} · {getDropdownOptionLabel(EventSourceOptions, e.source)}</SheetDescription>
             </SheetHeader>
             <KeyValueList
                 items={[
                     { label: "Record", value: e.entity_id ? `${e.entity_type ?? e.entity_kind ?? ""} ${e.entity_id}` : null },
-                    { label: "Actor", value: e.actor_membership ? personName(e.actor_membership.user) : e.actor_service_account?.name ?? e.actor_type },
+                    { label: "Actor", value: e.actor_membership ? <MemberAvatar person={e.actor_membership.user} size="xs" showName /> : e.actor_service_account?.name ?? humanizeKey(e.actor_type) },
                     { label: "Chain depth", value: String(e.trigger_depth) },
                     { label: "Caused by run", value: e.causation_run ? <Link className="text-info hover:underline" to={`/automation/runs/${e.causation_run.id}`}>{e.causation_run.rule.name}</Link> : null },
                     { label: "Processing", value: e.processing_error ?? (e.rules_processed_at ? `Matched ${e.rules_matched_count}` : "Pending") },

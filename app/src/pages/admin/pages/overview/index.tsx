@@ -8,6 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { useAdminOverview } from "@/features/admin/overview/hooks/use-overview";
 import { useSessionData } from "@/features/session/hooks/use-session";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
+import { eventLabel } from "@/lib/event-label";
 import { ModuleKeyOptions } from "@/config/constants/dropdowns/admin/module-key.options";
 import { AuditActorTypeFormOptions } from "@/config/constants/dropdowns/admin/developer-form.options";
 import { formatRelative, personName } from "@/lib/format";
@@ -100,7 +101,7 @@ export default function AdminOverviewPage() {
                             {o.recent_sensitive_events.map((e) => (
                                 <div key={e.id} className="flex flex-col gap-1 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
                                     <div className="min-w-0">
-                                        <code className="text-[12.5px] text-foreground">{e.event_type}</code>
+                                        <div className="truncate text-[13px] text-foreground">{eventLabel(e.event_type)}</div>
                                         <div className="truncate text-xs text-muted-foreground">{e.actor_user ? personName(e.actor_user) : getDropdownOptionLabel(AuditActorTypeFormOptions, e.actor_type)} · {formatRelative(e.created_at)}</div>
                                     </div>
                                     <AuditOutcomeBadge outcome={e.outcome} />

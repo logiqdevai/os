@@ -20,9 +20,11 @@ import { useAddSettlement, useDeleteRecord, usePaymentMethods, useRecord, useRec
 import { settlementSchema, type SettlementFormValues } from "@/features/expenses/validation-schemas/expenses.schema";
 import { LedgerEventLabelOptions, RecordSourceOptions, SettlementKindOptions, VatTreatmentOptions } from "@/config/constants/dropdowns/expenses/expenses.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
+import { eventLabel } from "@/lib/event-label";
 import { formatDate, formatDateTime, formatMoney, personName } from "@/lib/format";
 import { LedgerPaymentBadge, RecordStatusBadge, TypeBadge } from "../components/ledger-ui";
 import { todayIso } from "../utils/ranges";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 
 const NONE = "__none";
 
@@ -92,7 +94,7 @@ export default function RecordDetailPage() {
                         { label: "VAT treatment", value: `${getDropdownOptionLabel(VatTreatmentOptions, r.vat_treatment)}${r.amounts_overridden ? " (overridden)" : ""}` },
                         { label: "Payment method", value: r.payment_method?.name },
                         { label: "Period", value: r.period ? `${r.period.name} (${r.period.status.toLowerCase()})` : null },
-                        { label: "Created by", value: r.created_by ? personName(r.created_by.user) : "System" },
+                        { label: "Created by", value: <MemberAvatar person={r.created_by?.user} size="xs" showName emptyLabel="System" /> },
                         { label: "Approved by", value: r.approved_by ? `${personName(r.approved_by.user)} · ${formatDate(r.approved_at)}` : null },
                     ]} />
                     {r.notes && <p className="mt-4 whitespace-pre-wrap text-[13px] text-body">{r.notes}</p>}
@@ -117,7 +119,7 @@ export default function RecordDetailPage() {
                 <Section title="History">
                     {r.history.length ? (
                         <ol className="space-y-2 border-l border-border pl-4">
-                            {r.history.map((h) => <li key={h.id} className="text-[13px]"><div className="text-foreground">{getDropdownOptionLabel(LedgerEventLabelOptions, h.event_type)}</div><div className="text-xs text-muted-foreground">{formatDateTime(h.created_at)} · {actorWithChannel(h.actor_user ? personName(h.actor_user) : null, h)}</div></li>)}
+                            {r.history.map((h) => <li key={h.id} className="text-[13px]"><div className="text-foreground">{eventLabel(h.event_type, LedgerEventLabelOptions)}</div><div className="text-xs text-muted-foreground">{formatDateTime(h.created_at)} · {actorWithChannel(h.actor_user ? personName(h.actor_user) : null, h)}</div></li>)}
                         </ol>
                     ) : <EmptyState compact title="No changes yet" />}
                 </Section>

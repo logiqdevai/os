@@ -28,6 +28,8 @@ import { ContentPreview } from "../../components/content-preview";
 import { CampaignPaths } from "../../campaign-paths";
 import { AbResults } from "./components/ab-results";
 import { describeRepeat } from "./components/describe-repeat";
+import { humanizeKey } from "@/lib/humanize";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 
 function RecipientsTab({ campaign }: { campaign: CampaignDetail }) {
     const { params, setPage, search, setSearch, filters, setFilter } = useListParams();
@@ -250,7 +252,7 @@ export default function CampaignDetailPage() {
                                 {c.approvals.map((a) => (
                                     <li key={a.id} className="flex flex-wrap items-start gap-3 px-3 py-2.5">
                                         <div className="min-w-0 flex-1">
-                                            <div className="text-[13px] font-medium text-foreground">{personName(a.approver.user)}</div>
+                                            <MemberAvatar person={a.approver.user} size="xs" showName />
                                             {a.comment && <p className="text-xs text-muted-foreground">{a.comment}</p>}
                                         </div>
                                         <Badge variant={a.decision === "APPROVED" ? "success" : a.decision === "REJECTED" ? "danger" : "warning"}>{a.decision === "APPROVED" ? "Approved" : a.decision === "REJECTED" ? "Rejected" : "Pending"}</Badge>
@@ -268,7 +270,7 @@ export default function CampaignDetailPage() {
                                 {c.runs.map((r) => (
                                     <li key={r.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5 text-[13px]">
                                         <span className="font-medium text-foreground">Run {r.run_number}</span>
-                                        <Badge variant={r.status === "COMPLETED" ? "success" : r.status === "FAILED" ? "danger" : r.status === "RUNNING" ? "info" : "neutral"}>{r.status.charAt(0) + r.status.slice(1).toLowerCase()}</Badge>
+                                        <Badge variant={r.status === "COMPLETED" ? "success" : r.status === "FAILED" ? "danger" : r.status === "RUNNING" ? "info" : "neutral"}>{humanizeKey(r.status)}</Badge>
                                         <span className="flex-1 text-xs text-muted-foreground">{formatDateTime(r.started_at ?? r.scheduled_for)}</span>
                                         <span className="text-xs text-muted-foreground tabular">{formatNumber(r.sent_count)} sent · {formatNumber(r.failed_count)} failed</span>
                                     </li>
@@ -279,7 +281,7 @@ export default function CampaignDetailPage() {
                     <Section title="Details">
                         <div className="rounded-lg border border-border bg-card p-4">
                             <KeyValueList items={[
-                                { label: "Owner", value: c.owner ? personName(c.owner.user) : null },
+                                { label: "Owner", value: c.owner ? <MemberAvatar person={c.owner.user} size="xs" showName /> : null },
                                 { label: "Created", value: formatDateTime(c.created_at) },
                                 { label: "Approved by", value: c.approved_by ? `${personName(c.approved_by.user)} · ${formatDateTime(c.approved_at)}` : null },
                                 { label: "Started", value: c.started_at ? formatDateTime(c.started_at) : null },

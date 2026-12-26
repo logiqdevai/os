@@ -11,6 +11,7 @@ import { usePermissions } from "@/hooks/use-permission";
 import { useSubscription, useSubscriptionAction } from "@/features/billing/hooks/use-billing";
 import { BillingEventLabelOptions, BillingIntervalOptions, CancelAtOptions } from "@/config/constants/dropdowns/billing/billing.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
+import { eventLabel } from "@/lib/event-label";
 import { formatDate, formatDateTime, formatMoney, personName } from "@/lib/format";
 import { InvoiceStatusBadge, SubscriptionStatusBadge } from "../components/billing-badges";
 import { ReasonDialog } from "../components/billing-dialogs";
@@ -74,7 +75,7 @@ export default function SubscriptionDetailPage() {
                     ) : <EmptyState compact title="No invoices yet" />}
                 </Section>
                 <Section title="History">
-                    <ul className="space-y-1 text-[13px]">{s.history.map((h) => <li key={h.id}>{getDropdownOptionLabel(BillingEventLabelOptions, h.event_type)} <span className="text-muted-foreground">· {formatDateTime(h.created_at)} · {actorWithChannel(h.actor_user ? personName(h.actor_user) : null, h)}</span></li>)}</ul>
+                    <ul className="space-y-1 text-[13px]">{s.history.map((h) => <li key={h.id}>{eventLabel(h.event_type, BillingEventLabelOptions)} <span className="text-muted-foreground">· {formatDateTime(h.created_at)} · {actorWithChannel(h.actor_user ? personName(h.actor_user) : null, h)}</span></li>)}</ul>
                 </Section>
             </div>
             <ReasonDialog
