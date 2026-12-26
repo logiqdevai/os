@@ -5,13 +5,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { usePermission } from "@/hooks/use-permission";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { RuleOperatorOptions } from "@/config/constants/dropdowns/crm/crm-rules.options";
+import { IndustryOptions } from "@/config/constants/dropdowns/shared/industry.options";
 import { useBranchOptions, useRuleFields } from "@/features/crm/rules/hooks/use-rules";
 import { useCrmSettings } from "@/features/crm/settings/hooks/use-crm-settings";
 import type { RuleCondition, RuleField } from "@/features/crm/rules/interfaces/rules.interfaces";
 
 const VALUELESS = new Set(["is_empty", "is_not_empty"]);
 
-/** Options for id fields (source, status, branch) so conditions never need raw ids. */
+/** Options for id fields (source, status, branch) and the shared industry list, so conditions never need raw codes. */
 function useIdOptions() {
     const settings = useCrmSettings();
     const canBranches = usePermission("organizations.branches.read");
@@ -20,6 +21,7 @@ function useIdOptions() {
         lead_source_id: settings.data?.lead_sources.map((s) => ({ value: s.id, label: s.name })) ?? [],
         status_id: settings.data?.lead_statuses.map((s) => ({ value: s.id, label: s.name })) ?? [],
         branch_id: branches.data?.map((b) => ({ value: b.id, label: b.name })) ?? [],
+        industry: IndustryOptions.map((o) => ({ value: o.id, label: o.label })),
     } as Record<string, { value: string; label: string }[]>;
 }
 

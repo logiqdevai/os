@@ -316,7 +316,9 @@ export class CrmImportsService {
                 return null;
             }
             case 'enum': {
-                const v = f.enum?.find((e) => e.toLowerCase() === raw.toLowerCase());
+                // Case, spaces and punctuation are ignored: "Food & beverage" matches FOOD_BEVERAGE.
+                const key = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+                const v = f.enum?.find((e) => key(e) === key(raw));
                 if (!v) return `"${raw}" must be one of ${f.enum?.join(', ')}`;
                 data[f.key] = v;
                 return null;

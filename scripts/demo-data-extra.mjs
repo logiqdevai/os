@@ -323,7 +323,7 @@ async function crm(ctx) {
     for (const [i, r] of scoringRules.entries()) await step(`scoring rule ${r.name}`, () => ensureIn('crm scoring rules', '/crm/scoring-rules', 'name', r.name, () => post('/crm/scoring-rules', { ...r, sort_order: i * 10 })));
 
     // ---- duplicate pair (left unmerged on purpose so the Duplicates screen has something to review)
-    const dupBase = { type: 'PROSPECT', industry: 'Robotics', city: 'Patras', country: 'GR', allow_duplicate: true, owner_membership_id: m.laura?.id };
+    const dupBase = { type: 'PROSPECT', industry: 'MANUFACTURING', city: 'Patras', country: 'GR', allow_duplicate: true, owner_membership_id: m.laura?.id };
     const z1 = await step('dup company 1', () => ensure('crm companies (duplicate pair)', () => findBy('/crm/companies', 'name', 'Zenith Robotics'), () => post('/crm/companies', { ...dupBase, name: 'Zenith Robotics', legal_name: 'Zenith Robotics Ltd', website: 'https://zenith-robotics.example', email: 'info@zenith-robotics.example', vat_number: 'EL998877665' })));
     const z2 = await step('dup company 2', () => ensure('crm companies (duplicate pair)', () => findBy('/crm/companies', 'name', 'Zenith Robotics Ltd.'), () => post('/crm/companies', { ...dupBase, name: 'Zenith Robotics Ltd.', website: 'https://www.zenith-robotics.example', email: 'sales@zenith-robotics.example', vat_number: 'EL998877665', description: 'Entered from a trade-fair list - probably the same company as Zenith Robotics.' })));
     await step('duplicate rule', () => put('/crm/duplicate-rules', { entity_type: 'CRM_COMPANY', match_keys: ['domain', 'vat', 'name'], min_score: 60, auto_check: true, enabled: true }).then(() => bump('crm duplicate rules', 'created')));
@@ -336,9 +336,9 @@ async function crm(ctx) {
     // ---- CSV import (small: 3 prospect companies; rows already present are skipped by name)
     const csv = [
         'Company,Website,Industry,Country,Employees,Source',
-        'Meridian Marine Services,meridian-marine.example,Shipping,GR,85,Referral',
+        'Meridian Marine Services,meridian-marine.example,Shipping & maritime,GR,85,Referral',
         'Kappa Foods SA,kappafoods.example,Food & beverage,GR,240,Referral',
-        'Alpine Analytics GmbH,alpine-analytics.example,Data & analytics,DE,60,Website',
+        'Alpine Analytics GmbH,alpine-analytics.example,Software & IT,DE,60,Website',
     ].join('\n');
     await step('csv import', async () => {
         const jobs = rows(await get('/crm/imports?limit=50'));

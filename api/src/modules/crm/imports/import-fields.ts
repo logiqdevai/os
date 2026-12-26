@@ -1,4 +1,5 @@
 import { CrmCompanyType, RecordEntityType } from 'generated/prisma';
+import { INDUSTRIES } from '@/shared/constants/industries';
 
 /**
  * Import targets per record type (02 §22). `kind` drives parsing:
@@ -30,7 +31,7 @@ export const IMPORT_FIELDS: Record<ImportEntity, ImportField[]> = {
         { key: 'name', label: 'Name', kind: 'text', required: true, aliases: ['company', 'companyname', 'organization', 'account', 'accountname'], max: 200 },
         { key: 'legal_name', label: 'Legal name', kind: 'text', max: 200 },
         { key: 'type', label: 'Type', kind: 'enum', enum: Object.values(CrmCompanyType), aliases: ['companytype'] },
-        { key: 'industry', label: 'Industry', kind: 'text', max: 120 },
+        { key: 'industry', label: 'Industry', kind: 'enum', enum: [...INDUSTRIES] },
         { key: 'website', label: 'Website', kind: 'url', aliases: ['domain', 'url', 'web'] },
         { key: 'email', label: 'Email', kind: 'email' },
         { key: 'phone', label: 'Phone', kind: 'text', max: 40, aliases: ['telephone', 'tel'] },
@@ -71,7 +72,7 @@ export const IMPORT_FIELDS: Record<ImportEntity, ImportField[]> = {
         { key: 'email', label: 'Email', kind: 'email', aliases: ['emailaddress'] },
         { key: 'phone', label: 'Phone', kind: 'text', max: 40, aliases: ['telephone', 'tel'] },
         { key: 'website', label: 'Website', kind: 'url', aliases: ['domain'] },
-        { key: 'industry', label: 'Industry', kind: 'text', max: 120 },
+        { key: 'industry', label: 'Industry', kind: 'enum', enum: [...INDUSTRIES] },
         { key: 'estimated_value', label: 'Estimated value', kind: 'number', money: true, aliases: ['value', 'amount', 'budget'] },
         { key: 'currency', label: 'Currency', kind: 'text', max: 3 },
         { key: 'description', label: 'Description', kind: 'text', max: 5000, aliases: ['notes'] },

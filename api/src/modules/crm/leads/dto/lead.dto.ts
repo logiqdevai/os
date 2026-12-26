@@ -1,7 +1,8 @@
 import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsDateString, IsEmail, IsInt, IsNumber, IsObject, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
+import { IsBoolean, IsDateString, IsEmail, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { z } from 'zod';
+import { INDUSTRIES, type Industry } from '@/shared/constants/industries';
 import { CustomFieldValuesSchema } from '../../custom-fields/dto/custom-field.dto';
 import { BaseListQuerySchema, boolish } from '@/shared/utils/pagination/pagination.utils';
 import { CreateCompanyDto, CreateCompanySchema } from '../../companies/dto/company.dto';
@@ -16,7 +17,7 @@ export class CreateLeadDto {
     @ApiProperty({ required: false }) @IsOptional() @IsEmail() email?: string;
     @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(40) phone?: string;
     @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(300) website?: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(120) industry?: string;
+    @ApiProperty({ required: false, enum: INDUSTRIES, description: 'Code from the shared industry list' }) @IsOptional() @IsIn(INDUSTRIES) industry?: Industry;
     @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(40) estimated_company_size?: string;
     @ApiProperty({ required: false }) @IsOptional() @IsNumber() @Min(0) estimated_value?: number;
     @ApiProperty({ required: false }) @IsOptional() @IsString() @Length(3, 3) currency?: string;
@@ -65,6 +66,7 @@ export class ConvertLeadDto {
     @ApiProperty({ required: false, type: ConvertCompanyDto }) @IsOptional() @ValidateNested() @Type(() => ConvertCompanyDto) company?: ConvertCompanyDto;
     @ApiProperty({ required: false, type: ConvertContactDto }) @IsOptional() @ValidateNested() @Type(() => ConvertContactDto) contact?: ConvertContactDto;
     @ApiProperty({ required: false, type: ConvertDealDto }) @IsOptional() @ValidateNested() @Type(() => ConvertDealDto) deal?: ConvertDealDto;
+    @ApiProperty({ required: false, description: 'Also create the billing profile (08) of the company from its CRM values; needs finance.billing_profiles.manage' }) @IsOptional() @IsBoolean() create_billing_profile?: boolean;
 }
 
 // ---- Zod twins + queries ---------------------------------------------------------
@@ -78,7 +80,7 @@ export const CreateLeadSchema = z.object({
     email: z.string().email().optional(),
     phone: z.string().max(40).optional(),
     website: z.string().max(300).optional(),
-    industry: z.string().max(120).optional(),
+    industry: z.enum(INDUSTRIES).optional(),
     estimated_company_size: z.string().max(40).optional(),
     estimated_value: z.number().min(0).optional(),
     currency: z.string().length(3).optional(),
@@ -109,6 +111,7 @@ export const ConvertLeadSchema = z.object({
         expected_close_date: z.string().optional(),
         owner_membership_id: z.string().uuid().optional(),
     }).optional(),
+    create_billing_profile: z.boolean().optional().describe('Also create the company billing profile (08) from its CRM values; needs finance.billing_profiles.manage'),
 });
 
 export const LeadQuerySchema = BaseListQuerySchema.extend({

@@ -21,6 +21,7 @@ import { ExportButton } from "../../components/crm-actions";
 import { CompanyFormDialog } from "../../components/company-form-dialog";
 import { SavedViewsMenu, useHiddenColumns } from "../../components/saved-views-menu";
 import { BulkActionBar, selectionColumn, useCanBulk, useRowSelection } from "../../components/bulk-actions";
+import { IndustryOptions } from "@/config/constants/dropdowns/shared/industry.options";
 
 /**
  * Companies (mockup `companies`).
@@ -46,7 +47,7 @@ export default function CompaniesPage() {
             cell: (c) => (
                 <div className="min-w-0">
                     <div className="truncate font-medium text-foreground">{c.name}</div>
-                    <div className="truncate text-xs text-muted-foreground">{[c.website, c.industry].filter(Boolean).join(" · ") || "—"}</div>
+                    <div className="truncate text-xs text-muted-foreground">{[c.website, c.industry && getDropdownOptionLabel(IndustryOptions, c.industry)].filter(Boolean).join(" · ") || "—"}</div>
                 </div>
             ),
         },

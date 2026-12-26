@@ -18,6 +18,7 @@ import { CrmPaths } from "../crm-paths";
 import { CustomFieldInputs, useCustomFieldValues } from "./custom-fields";
 import { MemberSelect } from "./crm-pickers";
 import { DuplicateNotice, getDuplicates, type DuplicateMatch } from "./crm-actions";
+import { IndustrySelect } from "@/components/ui/industry-select";
 
 const NONE = "__none";
 const toLocalInput = (iso: string | null | undefined) => (iso ? iso.slice(0, 10) : "");
@@ -125,7 +126,7 @@ export function LeadFormDialog({ open, onOpenChange, lead }: { open: boolean; on
                                 <FormItem><FormLabel>Website</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
                             <FormField control={form.control} name="industry" render={({ field }) => (
-                                <FormItem><FormLabel>Industry</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                <FormItem><FormLabel>Industry</FormLabel><FormControl><IndustrySelect value={field.value} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>
                             )} />
                             {!editingClosedStatus && (
                                 <FormField control={form.control} name="status_id" render={({ field }) => (

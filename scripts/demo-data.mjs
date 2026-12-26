@@ -292,12 +292,12 @@ async function crm(ctx) {
     section('CRM: companies, contacts, leads, deals');
     const m = ctx.m;
     const companyDefs = [
-        { name: 'Northwind Retail', type: 'CUSTOMER', domain: 'northwind-retail.example', industry: 'Retail', company_size: '201-500', number_of_employees: 320, city: 'Athens', owner: 'laura' },
-        { name: 'Acme Logistics', type: 'CUSTOMER', domain: 'acme-logistics.example', industry: 'Logistics', company_size: '51-200', number_of_employees: 140, city: 'Thessaloniki', owner: 'kim' },
-        { name: 'Bluewave Health', type: 'CUSTOMER', domain: 'bluewave-health.example', industry: 'Healthcare', company_size: '501-1000', number_of_employees: 780, city: 'Berlin', country: 'DE', owner: 'laura' },
-        { name: 'Helios Energy', type: 'CUSTOMER', domain: 'helios-energy.example', industry: 'Energy', company_size: '1000+', number_of_employees: 2100, city: 'Patras', owner: 'kim' },
-        { name: 'Orbit Studios', type: 'PROSPECT', domain: 'orbit-studios.example', industry: 'Media', company_size: '11-50', number_of_employees: 35, city: 'Heraklion', owner: 'laura' },
-        { name: 'CloudNest Hosting', type: 'VENDOR', domain: 'cloudnest.example', industry: 'Cloud infrastructure', company_size: '51-200', number_of_employees: 90, city: 'Dublin', country: 'IE', owner: 'owner' },
+        { name: 'Northwind Retail', type: 'CUSTOMER', domain: 'northwind-retail.example', industry: 'RETAIL', company_size: '201-500', number_of_employees: 320, city: 'Athens', owner: 'laura' },
+        { name: 'Acme Logistics', type: 'CUSTOMER', domain: 'acme-logistics.example', industry: 'LOGISTICS_TRANSPORTATION', company_size: '51-200', number_of_employees: 140, city: 'Thessaloniki', owner: 'kim' },
+        { name: 'Bluewave Health', type: 'CUSTOMER', domain: 'bluewave-health.example', industry: 'HEALTHCARE', company_size: '501-1000', number_of_employees: 780, city: 'Berlin', country: 'DE', owner: 'laura' },
+        { name: 'Helios Energy', type: 'CUSTOMER', domain: 'helios-energy.example', industry: 'ENERGY_UTILITIES', company_size: '1000+', number_of_employees: 2100, city: 'Patras', owner: 'kim' },
+        { name: 'Orbit Studios', type: 'PROSPECT', domain: 'orbit-studios.example', industry: 'MEDIA_ENTERTAINMENT', company_size: '11-50', number_of_employees: 35, city: 'Heraklion', owner: 'laura' },
+        { name: 'CloudNest Hosting', type: 'VENDOR', domain: 'cloudnest.example', industry: 'SOFTWARE_IT', company_size: '51-200', number_of_employees: 90, city: 'Dublin', country: 'IE', owner: 'owner' },
     ];
     ctx.companies = {};
     for (const c of companyDefs) {
@@ -316,7 +316,7 @@ async function crm(ctx) {
                     phone: '+30 210 555 0100',
                     country: c.country ?? 'GR',
                     address: { line1: '12 Market Street', city: c.city, country: c.country ?? 'GR' },
-                    description: `${c.industry} company — demo data`,
+                    description: `${c.industry.charAt(0)}${c.industry.slice(1).toLowerCase().replace(/_/g, ' ')} company — demo data`,
                     owner_membership_id: m[c.owner]?.id,
                     team_id: ctx.teams.SAL?.id,
                 }),

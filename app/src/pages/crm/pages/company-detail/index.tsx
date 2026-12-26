@@ -32,8 +32,10 @@ import { DealFormDialog } from "../../components/deal-form-dialog";
 import { MemberSelect } from "../../components/crm-pickers";
 import { RecordActivities } from "../../components/activity-items";
 import { NotesPanel } from "../../components/notes-panel";
+import { CompanyBillingPanel } from "../../components/company-billing-panel";
 import { TagEditor } from "../../components/tag-editor";
 import { CustomFieldsPanel } from "../../components/custom-fields";
+import { IndustryOptions } from "@/config/constants/dropdowns/shared/industry.options";
 
 /**
  * Company page — Customer 360 (mockup `company`).
@@ -85,7 +87,7 @@ export default function CompanyDetailPage() {
                 title={<InlineText value={c.name} aria-label="Company name" disabled={!canEdit} onSave={(name) => update.mutate({ id: c.id, name })} />}
                 documentTitle={c.name}
                 meta={<><Badge variant={c.type === "CUSTOMER" ? "success" : c.type === "PROSPECT" ? "info" : "neutral"}>{getDropdownOptionLabel(CompanyTypeFormOptions, c.type)}</Badge>{c.lifecycle_stage && <Badge>{c.lifecycle_stage.name}</Badge>}{c.archived_at && <Badge variant="warning">Archived</Badge>}</>}
-                description={[c.website, c.industry, c.country].filter(Boolean).join(" · ") || undefined}
+                description={[c.website, c.industry && getDropdownOptionLabel(IndustryOptions, c.industry), c.country].filter(Boolean).join(" · ") || undefined}
                 actions={
                     <>
                         <Can permission="crm.deals.create"><Button variant="outline" onClick={() => setNewDeal(true)}><Plus /> Deal</Button></Can>
@@ -176,6 +178,7 @@ export default function CompanyDetailPage() {
                             ]}
                         />
                     </Panel>
+                    <CompanyBillingPanel company={{ id: c.id, name: c.name }} />
                     <CustomFieldsPanel entityType="CRM_COMPANY" values={c.custom_fields} />
                     <Panel title="Tags"><TagEditor entityType="CRM_COMPANY" entityId={c.id} tags={c.tags} canEdit={p.can("crm.companies.update")} /></Panel>
                 </div>

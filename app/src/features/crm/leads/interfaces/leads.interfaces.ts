@@ -65,6 +65,9 @@ export interface CreateLeadDto {
     /** Custom field values keyed by field key (detail responses; send on create/update). */
     custom_fields?: CustomFieldValues;
     name: string;
+    /** Linked CRM company / contact (set when a company or contact is created from the lead). */
+    company_id?: string;
+    contact_id?: string;
     company_name?: string;
     contact_name?: string;
     email?: string;
@@ -100,6 +103,8 @@ export interface ConvertLeadDto {
     company?: { existing_id?: string; new?: CreateCompanyDto };
     contact?: { existing_id?: string; new?: CreateContactDto };
     deal?: { name: string; pipeline_id?: string; stage_id?: string; value?: number; currency?: string; expected_close_date?: string; owner_membership_id?: string };
+    /** Also create the company's billing profile (08) from its CRM values; needs finance.billing_profiles.manage. */
+    create_billing_profile?: boolean;
 }
 
 export interface ConvertResult {
@@ -107,4 +112,6 @@ export interface ConvertResult {
     company_id: string | null;
     contact_id: string | null;
     deal_id: string | null;
+    /** Set when create_billing_profile was asked (the new or existing profile). */
+    billing_profile_id: string | null;
 }

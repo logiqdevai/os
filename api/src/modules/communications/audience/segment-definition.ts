@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { INDUSTRIES } from '@/shared/constants/industries';
 
 /**
  * Segment definition (Segment.definition) — a filter tree over CRM contacts (02), evaluated at send time:
@@ -61,7 +62,7 @@ export const CONTACT_FIELDS: SegmentField[] = [
     { key: 'tag', label: 'Tag', type: 'tag', group: 'Contact', ops: ['has', 'not_has'] },
     { key: 'company.name', label: 'Company name', type: 'string', group: 'Company', ops: STRING_OPS },
     { key: 'company.type', label: 'Company type', type: 'enum', group: 'Company', options: ['PROSPECT', 'CUSTOMER', 'PARTNER', 'VENDOR', 'OTHER'], ops: ENUM_OPS },
-    { key: 'company.industry', label: 'Industry', type: 'string', group: 'Company', ops: STRING_OPS },
+    { key: 'company.industry', label: 'Industry', type: 'enum', group: 'Company', options: [...INDUSTRIES], ops: ENUM_OPS },
     { key: 'company.country', label: 'Country', type: 'string', group: 'Company', ops: STRING_OPS },
     { key: 'company.company_size', label: 'Company size', type: 'string', group: 'Company', ops: STRING_OPS },
     { key: 'company_id', label: 'Company', type: 'id', group: 'Company', ops: ID_OPS },

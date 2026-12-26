@@ -1,7 +1,8 @@
 import { ApiProperty, PartialType } from '@nestjs/swagger';
-import { IsBoolean, IsEmail, IsEnum, IsInt, IsNumber, IsObject, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsBoolean, IsEmail, IsEnum, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { CrmCompanyType } from 'generated/prisma';
 import { z } from 'zod';
+import { INDUSTRIES, type Industry } from '@/shared/constants/industries';
 import { CustomFieldValuesSchema } from '../../custom-fields/dto/custom-field.dto';
 
 export class CreateCompanyDto {
@@ -15,7 +16,7 @@ export class CreateCompanyDto {
     @ApiProperty({ enum: CrmCompanyType, required: false }) @IsOptional() @IsEnum(CrmCompanyType) type?: CrmCompanyType;
     @ApiProperty({ required: false }) @IsOptional() @IsUUID() parent_company_id?: string;
     @ApiProperty({ required: false }) @IsOptional() @IsUUID() lifecycle_stage_id?: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(120) industry?: string;
+    @ApiProperty({ required: false, enum: INDUSTRIES, description: 'Code from the shared industry list' }) @IsOptional() @IsIn(INDUSTRIES) industry?: Industry;
     @ApiProperty({ required: false, example: '11-50' }) @IsOptional() @IsString() @MaxLength(40) company_size?: string;
     @ApiProperty({ required: false }) @IsOptional() @IsInt() @Min(0) number_of_employees?: number;
     @ApiProperty({ required: false, description: 'Needs crm.financials.read to be shown' }) @IsOptional() @IsNumber() @Min(0) annual_revenue?: number;
@@ -54,7 +55,7 @@ export const CreateCompanySchema = z.object({
     type: z.nativeEnum(CrmCompanyType).optional(),
     parent_company_id: z.string().uuid().optional(),
     lifecycle_stage_id: z.string().uuid().optional(),
-    industry: z.string().max(120).optional(),
+    industry: z.enum(INDUSTRIES).optional(),
     company_size: z.string().max(40).optional(),
     number_of_employees: z.number().int().min(0).optional(),
     annual_revenue: z.number().min(0).optional(),

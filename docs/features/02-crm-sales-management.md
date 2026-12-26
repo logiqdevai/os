@@ -75,7 +75,7 @@ Each company should support:
 
 * Company name
 * Legal name
-* Industry
+* Industry (code from the shared industry list: api `shared/constants/industries.ts`, app `IndustryOptions` + `<IndustrySelect>`; also used by lead rules, segments and imports)
 * Company size
 * Website
 * Country
@@ -196,7 +196,7 @@ Lead records should support:
 * Lead source
 * Lead owner
 * Lead status
-* Industry
+* Industry (shared industry list, same as companies)
 * Estimated company size
 * Estimated deal value
 * Qualification status

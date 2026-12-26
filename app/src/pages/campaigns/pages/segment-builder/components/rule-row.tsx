@@ -2,11 +2,14 @@ import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
+import { getDropdownOptionLabel, type DropdownOption } from "@/lib/dropdown-option-label.utils";
+import { IndustryOptions } from "@/config/constants/dropdowns/shared/industry.options";
 import { SegmentOperatorOptions } from "@/config/constants/dropdowns/communications/comm-compliance.options";
 import type { SegmentField, SegmentRule } from "@/features/communications/interfaces/communications.interfaces";
 
 const NO_VALUE = ["is_set", "is_not_set"];
+/** Labels for option codes that have a shared list (others are humanized from the code). */
+const OPTION_LABELS: Record<string, DropdownOption[]> = { "company.industry": IndustryOptions };
 
 /** One `{ field, op, value }` condition of the segment builder. */
 export function RuleRow({ rule, fields, onChange, onRemove, disabled }: { rule: SegmentRule; fields: SegmentField[]; onChange: (r: SegmentRule) => void; onRemove: () => void; disabled?: boolean }) {
@@ -38,7 +41,7 @@ export function RuleRow({ rule, fields, onChange, onRemove, disabled }: { rule: 
                 field?.options?.length && !multi ? (
                     <Select value={value || field.options[0]} disabled={disabled} onValueChange={setValue}>
                         <SelectTrigger className="h-8 flex-1" aria-label="Value"><SelectValue /></SelectTrigger>
-                        <SelectContent>{field.options.map((o) => <SelectItem key={o} value={o}>{o.charAt(0) + o.slice(1).toLowerCase().replace(/_/g, " ")}</SelectItem>)}</SelectContent>
+                        <SelectContent>{field.options.map((o) => <SelectItem key={o} value={o}>{OPTION_LABELS[field.key] ? getDropdownOptionLabel(OPTION_LABELS[field.key], o) : o.charAt(0) + o.slice(1).toLowerCase().replace(/_/g, " ")}</SelectItem>)}</SelectContent>
                     </Select>
                 ) : (
                     <Input

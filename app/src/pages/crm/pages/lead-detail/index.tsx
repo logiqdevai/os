@@ -31,6 +31,8 @@ import { NotesPanel } from "../../components/notes-panel";
 import { TagEditor } from "../../components/tag-editor";
 import { LeadConvertDialog } from "./components/lead-convert-dialog";
 import { CustomFieldsPanel } from "../../components/custom-fields";
+import { IndustryOptions } from "@/config/constants/dropdowns/shared/industry.options";
+import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 
 /**
  * Lead page (mockup `lead`).
@@ -133,7 +135,7 @@ export default function LeadDetailPage() {
                                 { label: "Email", value: l.email && <a href={`mailto:${l.email}`} className="underline-offset-2 hover:underline">{l.email}</a> },
                                 { label: "Phone", value: l.phone },
                                 { label: "Website", value: l.website },
-                                { label: "Industry", value: l.industry },
+                                { label: "Industry", value: l.industry ? getDropdownOptionLabel(IndustryOptions, l.industry) : null },
                                 { label: "Estimated value", value: l.estimated_value === null && !l.financials_hidden ? null : <Money value={l.estimated_value} currency={l.currency} /> },
                                 { label: "Score", value: l.manual_score ?? l.lead_score },
                                 { label: "Source", value: l.lead_source?.name },
