@@ -68,7 +68,13 @@ export default function SignUpPage() {
                 </div>
                 <div className="space-y-1.5">
                     <Label htmlFor="email">Work email</Label>
-                    <Input id="email" type="email" autoComplete="email" readOnly={!!invitation.data} {...form.register("email")} />
+                    {invitationToken ? (
+                        // The invitation fixes the address: shown, not editable (the form value comes from the invitation).
+                        <Input id="email" type="email" value={invitation.data?.email ?? ""} disabled aria-describedby="email-hint" />
+                    ) : (
+                        <Input id="email" type="email" autoComplete="email" {...form.register("email")} />
+                    )}
+                    {invitationToken && <p id="email-hint" className="text-xs text-muted-foreground">The invitation was sent to this address.</p>}
                     <FieldError message={form.formState.errors.email?.message} />
                 </div>
                 <div className="space-y-1.5">
