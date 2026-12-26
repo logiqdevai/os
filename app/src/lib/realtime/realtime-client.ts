@@ -16,6 +16,17 @@ export interface RealtimeReady {
 }
 
 type Handler = (data: unknown) => void;
+type AnyListener = (event: string, data: unknown, id: string | null) => void;
+
+/** What modules and the provider use: one tab's view of the realtime stream (direct or shared between tabs). */
+export interface RealtimeSource {
+    status: RealtimeStatus;
+    ready: RealtimeReady | null;
+    start(): void;
+    stop(): void;
+    on(event: string, handler: Handler): () => void;
+    onStatus(listener: (status: RealtimeStatus, ready: RealtimeReady | null) => void): () => void;
+}
 
 export interface RealtimeClientOptions {
     url: string;
@@ -23,13 +34,21 @@ export interface RealtimeClientOptions {
     headers: () => Record<string, string> | null;
 }
 
+/** Stream ids are `<ms>-<seq>` (Redis stream ids). */
+export function compareEventIds(a: string, b: string): number {
+    const [am, as = "0"] = a.split("-");
+    const [bm, bs = "0"] = b.split("-");
+    return Number(am) - Number(bm) || Number(as) - Number(bs);
+}
+
 const MIN_BACKOFF_MS = 1_000;
 const MAX_BACKOFF_MS = 30_000;
 /** The server pings every 20 s; nothing for this long means the stream is dead even if the socket looks open. */
 const STALL_MS = 50_000;
 
-export class RealtimeClient {
+export class RealtimeClient implements RealtimeSource {
     private readonly handlers = new Map<string, Set<Handler>>();
+    private readonly anyListeners = new Set<AnyListener>();
     private readonly statusListeners = new Set<(status: RealtimeStatus, ready: RealtimeReady | null) => void>();
     private abort: AbortController | null = null;
     private retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -68,6 +87,17 @@ export class RealtimeClient {
         if (!set) { set = new Set(); this.handlers.set(event, set); }
         set.add(handler);
         return () => { set?.delete(handler); };
+    }
+
+    /** Every event with its id (used to relay the stream to other tabs). */
+    onAny(listener: AnyListener): () => void {
+        this.anyListeners.add(listener);
+        return () => { this.anyListeners.delete(listener); };
+    }
+
+    /** Resume point for the next connect (a tab taking over the shared stream continues where the last one stopped). */
+    resumeFrom(id: string | null) {
+        if (id && (!this.lastEventId || compareEventIds(id, this.lastEventId) > 0)) this.lastEventId = id;
     }
 
     onStatus(listener: (status: RealtimeStatus, ready: RealtimeReady | null) => void): () => void {
@@ -157,6 +187,7 @@ export class RealtimeClient {
             this.setStatus("open", payload as RealtimeReady);
             return;
         }
+        for (const l of [...this.anyListeners]) l(event, payload, id);
         for (const handler of [...(this.handlers.get(event) ?? [])]) {
             try {
                 handler(payload);
