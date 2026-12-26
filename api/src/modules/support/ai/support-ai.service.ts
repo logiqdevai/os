@@ -10,6 +10,7 @@ import { OrgAiService } from '@/integrations/ai/services/org-ai.service';
 import { ConversationsService } from '../conversations/conversations.service';
 import { conversationScopeWhere, ticketScopeWhere } from '../common/support-scope.utils';
 import { MEMBER_SELECT, SUPPORT_PERMS } from '../common/support.constants';
+import { replyLanguageInstruction } from '../common/reply-language.utils';
 
 const STOP = new Set(['the', 'and', 'for', 'with', 'that', 'this', 'have', 'from', 'your', 'you', 'are', 'was', 'not', 'but', 'can', 'our', 'how', 'what', 'when', 'please', 'thanks', 'hello', 'hi']);
 
@@ -79,10 +80,14 @@ export class SupportAiService {
         const articles = await this.relatedArticles(ctx, `${conv.subject ?? ''} ${lastCustomer?.body ?? ''}`);
         const transcript = thread.map((m) => `${m.kind === 'CUSTOMER' ? 'Customer' : m.kind === 'INTERNAL_NOTE' ? 'Internal note' : 'Agent'}: ${m.body}`).join('\n\n');
         const kb = articles.map((a) => `- ${a.title}: ${a.summary ?? ''}`).join('\n');
+        const [langs, org] = await Promise.all([
+            this.prisma.supportConversation.findUnique({ where: { id: conversationId }, select: { language: true, contact: { select: { language: true } } } }),
+            this.prisma.organization.findUnique({ where: { id: ctx.organization_id }, select: { default_language: true } }),
+        ]);
+        const language = replyLanguageInstruction({ conversationLanguage: langs?.language, contactLanguage: langs?.contact?.language, orgLanguage: org?.default_language, hasCustomerText: !!lastCustomer?.body?.trim() });
         const res = await this.ai.generateText(ctx.organization_id, {
-            system: 'You are a helpful, concise customer support agent for a software agency. Write the next reply to the customer in the same language they used. Never reveal internal notes. Use the knowledge base when relevant. Do not invent facts; ask a clarifying question when needed.',
+            system: `You are a helpful, concise customer support agent for a software agency. Write the next reply to the customer. ${language} Never reveal internal notes. Use the knowledge base when relevant. Do not invent facts; ask a clarifying question when needed.`,
             prompt: `Conversation:\n${transcript}\n\nKnowledge base:\n${kb || '(none)'}\n\nWrite the agent's next reply.`,
-            temperature: 0.3,
             maxTokens: 500,
         });
         if (res.available === false) return { available: false, reason: res.reason, message: res.message, suggestion: null, articles };
@@ -110,7 +115,6 @@ export class SupportAiService {
         const res = await this.ai.generateText(ctx.organization_id, {
             system: 'Summarize this support conversation for a colleague in 3–5 short bullet points: the problem, what was tried, current state and next step.',
             prompt: transcript,
-            temperature: 0.2,
             maxTokens: 300,
         });
         if (res.available === false) return { available: false, reason: res.reason, message: res.message, summary: conv.ai_summary };
