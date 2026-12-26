@@ -41,7 +41,7 @@ export class ProjectsMcp implements OnModuleInit {
             },
             { ...base, name: 'projects_projects_complete', description: 'Complete a project (blocking gates must be passed).', permission: 'projects.projects.complete', sensitive: true, input: id, handler: (ctx, a) => this.projects.complete(ctx, a.id) },
             {
-                ...base, resource_type: 'project_template', name: 'projects_templates_create_from_project', description: 'Make a project a template: copies its milestones, top-level tasks, checklists, deliverables and workstreams (dates become day offsets from the project start) into a new template.', permission: 'projects.settings.manage', input: SaveProjectAsTemplateSchema,
+                ...base, resource_type: 'project_template', name: 'projects_templates_create_from_project', description: 'Make a project a template: copies its milestones, checklists, deliverables and workstreams (dates become day offsets from the project start) into a new template. Its open top-level tasks are copied only with include_tasks: true.', permission: 'projects.settings.manage', input: SaveProjectAsTemplateSchema,
                 handler: (ctx, { id: projectId, ...dto }) => this.projects.saveAsTemplate(ctx, projectId, dto),
             },
             { ...base, name: 'projects_portfolio_read', description: 'Portfolio summary: projects by status and health, at-risk projects, upcoming and overdue milestones, hours vs budget.', permission: 'projects.projects.read', input: z.object({}), handler: (ctx) => this.projects.portfolio(ctx) },

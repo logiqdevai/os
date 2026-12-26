@@ -71,15 +71,16 @@ export const PROJECT_TEMPLATE_SOURCE = {
     workstreams: { orderBy: { sort_order: 'asc' } },
     deliverables: { orderBy: { sort_order: 'asc' } },
     checklists: { orderBy: { sort_order: 'asc' }, include: { items: { orderBy: { sort_order: 'asc' } } } },
-    tasks: { where: { parent_task_id: null, archived_at: null }, orderBy: [{ rank: 'asc' }, { created_at: 'asc' }] },
+    tasks: { where: { parent_task_id: null, archived_at: null, completed_at: null, cancelled_at: null }, orderBy: [{ rank: 'asc' }, { created_at: 'asc' }] },
 } satisfies Prisma.ProjectInclude;
 type ProjectSource = Prisma.ProjectGetPayload<{ include: typeof PROJECT_TEMPLATE_SOURCE }>;
 
 /**
- * Capture a project's plan as a template structure: milestones, workstreams, deliverables, checklists and top-level
- * tasks, with dates turned into day offsets from the project's start (planned start, else actual start, else creation).
+ * Capture a project's plan as a template structure: milestones, workstreams, deliverables, checklists and — only when
+ * `includeTasks` — its open top-level tasks, with dates turned into day offsets from the project's start (planned start,
+ * else actual start, else creation). Tasks are the project's own work, so they are left out by default.
  */
-export function structureFromProject(p: ProjectSource): TemplateStructure {
+export function structureFromProject(p: ProjectSource, { includeTasks = false }: { includeTasks?: boolean } = {}): TemplateStructure {
     const start = p.planned_start ?? p.actual_start ?? p.created_at;
     const keyOf = new Map(p.milestones.map((m, i) => [m.id, `m${i + 1}`]));
     return {
@@ -89,7 +90,7 @@ export function structureFromProject(p: ProjectSource): TemplateStructure {
         })),
         workstreams: p.workstreams.map((w) => ({ name: w.name, description: opt(w.description) })),
         deliverables: p.deliverables.map((d) => ({ name: d.name, description: opt(d.description), milestone_key: d.milestone_id ? keyOf.get(d.milestone_id) : undefined, customer_visible: d.customer_visible })),
-        tasks: p.tasks.map((t) => ({
+        tasks: (includeTasks ? p.tasks : []).map((t) => ({
             title: t.title, description: opt(t.description), milestone_key: t.milestone_id ? keyOf.get(t.milestone_id) : undefined,
             priority: t.priority, estimate_points: t.estimate_points !== null ? Number(t.estimate_points) : undefined, offset_days: dayDiff(start, t.due_date),
         })),

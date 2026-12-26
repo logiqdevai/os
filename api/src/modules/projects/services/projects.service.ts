@@ -346,8 +346,9 @@ export class ProjectsService {
     }
 
     /**
-     * "Make this a template": capture the project's milestones, workstreams, deliverables, checklists and top-level tasks
-     * (dates as day offsets from its start) as a new organization template (05 §37). The project itself is not changed.
+     * "Make this a template": capture the project's milestones, workstreams, deliverables, checklists and — only with
+     * `include_tasks` — its open top-level tasks (dates as day offsets from its start) as a new organization template
+     * (05 §37). The project itself is not changed, and a project started from the template never links to its tasks.
      */
     async saveAsTemplate(ctx: OrgContext, id: string, dto: SaveProjectAsTemplateDto) {
         await this.assertAccess(ctx, id);
@@ -356,9 +357,9 @@ export class ProjectsService {
             name: dto.name?.trim() || `${project.name} template`,
             description: dto.description ?? project.description ?? undefined,
             type_id: dto.type_id ?? project.type_id ?? undefined,
-            structure: structureFromProject(project),
+            structure: structureFromProject(project, { includeTasks: dto.include_tasks === true }),
         });
-        await this.audit.record(ctx, 'project.saved_as_template', { resource_type: 'project', resource_id: id, branch_id: project.branch_id, metadata: { template_id: template.id } });
+        await this.audit.record(ctx, 'project.saved_as_template', { resource_type: 'project', resource_id: id, branch_id: project.branch_id, metadata: { template_id: template.id, include_tasks: dto.include_tasks === true } });
         return this.settings.getTemplate(ctx, template.id);
     }
 

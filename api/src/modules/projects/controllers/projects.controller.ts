@@ -143,7 +143,7 @@ export class ProjectsController {
 
     @Post(':id/save-as-template')
     @RequirePermission('projects.projects.read', 'projects.settings.manage')
-    @ApiOperation({ summary: 'Make this a template: copy milestones, tasks, checklists, deliverables and workstreams (dates as day offsets) into a new template' })
+    @ApiOperation({ summary: 'Make this a template: copy milestones, checklists, deliverables and workstreams (and, with include_tasks, open top-level tasks; dates as day offsets) into a new template' })
     saveAsTemplate(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: SaveProjectAsTemplateDto) {
         return this.projects.saveAsTemplate(ctx, id, dto);
     }

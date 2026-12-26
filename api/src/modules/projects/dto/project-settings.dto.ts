@@ -143,7 +143,10 @@ export class PublishTemplateVersionDto {
     change_summary?: string;
 }
 
-/** "Make this a template" (POST /projects/:id/save-as-template). Defaults: "<project name> template", the project's description and type. */
+/**
+ * "Make this a template" (POST /projects/:id/save-as-template). Defaults: "<project name> template", the project's description and type.
+ * The project's tasks are its own work, so they are copied only when `include_tasks` is true.
+ */
 export class SaveProjectAsTemplateDto {
     @ApiProperty({ required: false, example: 'Website build template' })
     @IsOptional()
@@ -162,6 +165,11 @@ export class SaveProjectAsTemplateDto {
     @IsOptional()
     @IsUUID()
     type_id?: string;
+
+    @ApiProperty({ required: false, default: false, description: "Also copy the project's open top-level tasks as template tasks" })
+    @IsOptional()
+    @IsBoolean()
+    include_tasks?: boolean;
 }
 
 export const SaveProjectAsTemplateSchema = z.object({
@@ -169,4 +177,5 @@ export const SaveProjectAsTemplateSchema = z.object({
     name: z.string().trim().min(1).max(160).optional(),
     description: z.string().max(2000).optional(),
     type_id: z.string().uuid().optional(),
+    include_tasks: z.boolean().optional().describe("Also copy the project's open top-level tasks as template tasks (default false: tasks are the project's own work)"),
 });
