@@ -12,6 +12,17 @@ function nameOf(type: "region" | "currency" | "language", code: string): string 
     try { return displayNames[type]?.of(code) ?? code; } catch { return code; }
 }
 
+/** Country of the browser's locale (el-GR → GR; "el" → GR through likely subtags), or undefined. */
+export function getBrowserCountry(): string | undefined {
+    try {
+        for (const tag of navigator.languages ?? [navigator.language]) {
+            const region = new Intl.Locale(tag).maximize().region;
+            if (region && /^[A-Z]{2}$/.test(region)) return region;
+        }
+    } catch { /* old browser */ }
+    return undefined;
+}
+
 export const countryName = (code: string) => nameOf("region", code.toUpperCase());
 export const currencyName = (code: string) => nameOf("currency", code.toUpperCase());
 export const languageName = (code: string) => nameOf("language", code);

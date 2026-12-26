@@ -601,7 +601,8 @@ model Organization {
 
   // 01 §14, §128 — organization defaults; branches and users may override.
   default_currency String  @default("EUR")
-  default_timezone String  @default("Europe/Athens")
+  /// Set from the creator's browser timezone at sign-up / organization creation; UTC only when none was sent.
+  default_timezone String  @default("UTC")
   default_language String  @default("en")
   default_locale   String?
   date_format      String?

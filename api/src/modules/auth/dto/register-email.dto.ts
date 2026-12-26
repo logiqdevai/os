@@ -1,4 +1,4 @@
-import { IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsEmail, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class RegisterEmailDto {
@@ -31,6 +31,17 @@ export class RegisterEmailDto {
     @MinLength(2)
     @MaxLength(120)
     organization_name?: string;
+
+    @ApiProperty({ description: "Browser IANA timezone; saved on the user and as the new organization's default", required: false, example: 'Europe/Athens' })
+    @IsOptional()
+    @IsString()
+    @MaxLength(64)
+    timezone?: string;
+
+    @ApiProperty({ description: 'Country of the new organization (ISO 3166-1 alpha-2); seeds its tax rates', required: false, example: 'GR' })
+    @IsOptional()
+    @Matches(/^[A-Za-z]{2}$/, { message: 'Use a two-letter country code' })
+    country?: string;
 
     @ApiProperty({ description: 'Invitation token to accept while registering', required: false })
     @IsOptional()

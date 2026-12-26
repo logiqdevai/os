@@ -1,9 +1,11 @@
+import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { isLoggedIn, useAuthStore } from "@/stores/auth";
 import * as service from "../services/session.services";
 import { useEntityRemove } from "@/lib/query/optimistic";
 import { STALE } from "@/lib/query/stale";
+import { getBrowserTimezone } from "@/lib/timezone";
 import { isMfaChallenge, type AuthResponse, type Session, type SignInResult } from "../interfaces/session.interfaces";
 
 export const SESSION_QUERY_KEY = ["session"] as const;
@@ -121,6 +123,21 @@ export function useUpdateProfile() {
     return useMutation({ mutationFn: service.updateProfile, meta: INLINE, onSuccess: () => queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY }) });
 }
 
+/**
+ * Saves the browser timezone on the account the first time it has none (accounts created before sign-up captured it),
+ * so calendars, availability and reminders use the person's real zone instead of a guess.
+ */
+export function useSaveBrowserTimezone(session: Session | undefined) {
+    const update = useUpdateProfile();
+    const userId = session?.user.id;
+    const missing = !!session && !session.user.timezone;
+    useEffect(() => {
+        const zone = getBrowserTimezone();
+        if (missing && zone) update.mutate({ timezone: zone });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [userId, missing]);
+}
+
 export function useChangePassword() {
     return useMutation({ mutationFn: service.changePassword, meta: INLINE });
 }
@@ -134,6 +151,16 @@ export function useUploadProfilePhoto() {
 export function useRemoveProfilePhoto() {
     const queryClient = useQueryClient();
     return useMutation({ mutationFn: service.removeProfilePhoto, meta: { errorTitle: "Could not remove the photo" }, onSuccess: () => queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY }) });
+}
+
+/** Save own appearance for the active organization and write it into the cached session. */
+export function useUpdateAppearance() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: service.updateAppearance,
+        meta: { errorTitle: "Could not save your appearance" },
+        onSuccess: (appearance) => queryClient.setQueriesData<Session>({ queryKey: SESSION_QUERY_KEY }, (s) => (s && s.active_organization?.id === appearance.organization_id ? { ...s, appearance } : s)),
+    });
 }
 
 /**
@@ -153,17 +180,6 @@ export function useUpdatePreferences() {
         },
         onError: (_e, _dto, context) => context?.previous.forEach(([key, data]) => queryClient.setQueryData(key, data)),
         onSuccess: (preferences) => queryClient.setQueriesData<Session>({ queryKey: SESSION_QUERY_KEY }, (s) => (s ? { ...s, preferences } : s)),
-    });
-}
-
-
-/** Save own appearance for the active organization and write it into the cached session. */
-export function useUpdateAppearance() {
-    const queryClient = useQueryClient();
-    return useMutation({
-        mutationFn: service.updateAppearance,
-        meta: { errorTitle: "Could not save your appearance" },
-        onSuccess: (appearance) => queryClient.setQueriesData<Session>({ queryKey: SESSION_QUERY_KEY }, (s) => (s && s.active_organization?.id === appearance.organization_id ? { ...s, appearance } : s)),
     });
 }
 

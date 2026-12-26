@@ -13,9 +13,10 @@ import { useCreateSchedule, useSchedules, useUpdateSchedule } from "@/features/c
 import type { AvailabilityOverride, AvailabilityRule } from "@/features/calendar/interfaces/calendar.interfaces";
 import { WeekdayLongOptions } from "@/config/constants/dropdowns/calendar/calendar.options";
 import { formatDate } from "@/lib/format";
+import { getBrowserTimezone } from "@/lib/timezone";
+import { useSessionData } from "@/features/session/hooks/use-session";
 
 const DEFAULT_RULES: AvailabilityRule[] = [1, 2, 3, 4, 5].map((weekday) => ({ weekday, start_time: "09:00", end_time: "17:00" }));
-const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /**
  * /calendar/availability — my scheduling hours (19 §6): weekly windows + date overrides, used by free/busy, suggestions and booking links.
@@ -30,7 +31,9 @@ export default function AvailabilityPage() {
     const canEdit = usePermission("calendar.availability.manage");
     const current = schedules.data?.find((s) => s.is_default) ?? schedules.data?.[0] ?? null;
 
-    const [timezone, setTimezone] = useState(browserZone());
+    const session = useSessionData();
+    // Until a schedule is saved: my saved timezone, then the organization's, then the browser's.
+    const [timezone, setTimezone] = useState(() => session?.user.timezone || session?.active_organization?.default_timezone || getBrowserTimezone() || "UTC");
     const [rules, setRules] = useState<AvailabilityRule[]>(DEFAULT_RULES);
     const [overrides, setOverrides] = useState<AvailabilityOverride[]>([]);
     const [newDate, setNewDate] = useState("");

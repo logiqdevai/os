@@ -1,10 +1,12 @@
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
+import { CountrySelect } from "@/components/ui/country-select";
+import { getBrowserCountry } from "@/lib/locale-codes.utils";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useInvitation, useSignUp } from "@/features/session/hooks/use-session";
 import { signUpSchema, type SignUpFormValues } from "@/features/session/validation-schemas/session.schema";
@@ -21,8 +23,9 @@ export default function SignUpPage() {
     const signUp = useSignUp();
     const form = useForm<SignUpFormValues>({
         resolver: zodResolver(signUpSchema),
-        values: { first_name: "", last_name: "", email: invitation.data?.email ?? "", password: "", organization_name: "" },
+        values: { first_name: "", last_name: "", email: invitation.data?.email ?? "", password: "", organization_name: "", country: getBrowserCountry() ?? "" },
     });
+    const country = useWatch({ control: form.control, name: "country" });
 
     const submit = form.handleSubmit((values) => {
         if (!invitationToken && !values.organization_name) {
@@ -30,7 +33,7 @@ export default function SignUpPage() {
             return;
         }
         signUp.mutate(
-            { ...values, organization_name: invitationToken ? undefined : values.organization_name, invitation_token: invitationToken ?? undefined },
+            { ...values, organization_name: invitationToken ? undefined : values.organization_name, country: invitationToken ? undefined : values.country || undefined, invitation_token: invitationToken ?? undefined },
             { onSuccess: () => navigate(invitation.data?.audience === "CUSTOMER_PORTAL" ? "/portal" : "/home", { replace: true }) }
         );
     });
@@ -87,6 +90,13 @@ export default function SignUpPage() {
                         <Label htmlFor="organization_name">Agency name</Label>
                         <Input id="organization_name" autoComplete="organization" placeholder="Acme Studio" {...form.register("organization_name")} />
                         <FieldError message={form.formState.errors.organization_name?.message} />
+                    </div>
+                )}
+                {!invitationToken && (
+                    <div className="space-y-1.5">
+                        <Label htmlFor="country">Country</Label>
+                        <CountrySelect id="country" value={country} onChange={(c) => form.setValue("country", c)} emptyLabel="Not set" />
+                        <p className="text-xs text-muted-foreground">Used for your default tax rates.</p>
                     </div>
                 )}
                 <Button type="submit" className="w-full" size="lg" loading={signUp.isPending}>

@@ -13,8 +13,12 @@ class TokenDto {
     @ApiProperty() @IsString() token: string;
 }
 
-class OrganizationNameDto {
+class CreateOrganizationDto {
     @ApiProperty({ example: 'Logiqdev' }) @IsString() @MinLength(2) @MaxLength(120) name: string;
+    /** Browser IANA timezone; becomes the organization's default timezone. */
+    @ApiProperty({ required: false, example: 'Europe/Athens' }) @IsOptional() @IsString() @MaxLength(64) timezone?: string;
+    /** ISO 3166-1 alpha-2; seeds the organization's tax rates. */
+    @ApiProperty({ required: false, example: 'GR' }) @IsOptional() @Matches(/^[A-Za-z]{2}$/, { message: 'Use a two-letter country code' }) country?: string;
 }
 
 class ProfileFieldsDto {
@@ -109,8 +113,8 @@ export class EmailAuthController {
     @UseGuards(JwtGuard)
     @ApiBearerAuth()
     @ApiOperation({ summary: 'Create another organization owned by the signed-in user' })
-    createOrganization(@CurrentUser('id') userId: string, @Body() dto: OrganizationNameDto) {
-        return this.authService.createOrganization(userId, dto.name);
+    createOrganization(@CurrentUser('id') userId: string, @Body() dto: CreateOrganizationDto) {
+        return this.authService.createOrganization(userId, dto);
     }
 
     @Get('sessions')

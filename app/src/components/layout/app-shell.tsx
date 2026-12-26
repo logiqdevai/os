@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useSession } from "@/features/session/hooks/use-session";
+import { useSaveBrowserTimezone, useSession } from "@/features/session/hooks/use-session";
 import { isLoggedIn, useAuthStore } from "@/stores/auth";
 import { ErrorState, NoAccessState, PageSkeleton } from "@/components/ui/states";
 import { getApiErrorStatus } from "@/lib/api-error";
@@ -27,6 +27,7 @@ export default function AppShell() {
     const auth = useAuthStore();
     const location = useLocation();
     const session = useSession();
+    useSaveBrowserTimezone(session.data);
     const unread = useNotificationCounts(!!session.data?.active_organization).data?.unseen;
     const app = useActiveApp();
     const { canOpen, loaded } = useVisibleApps();
@@ -38,7 +39,6 @@ export default function AppShell() {
         }
     });
     const [mobileOpen, setMobileOpen] = useState(false);
-    const [searchOpen, setSearchOpen] = useState(false);
     // Collapsed panel peek: hovering the rail (or the collapsed panel's edge) floats the panel over the page.
     const [peek, setPeek] = useState(false);
     const peekTimer = useRef<number | undefined>(undefined);
@@ -47,6 +47,7 @@ export default function AppShell() {
         peekTimer.current = window.setTimeout(() => setPeek(open), open ? 150 : 250);
     };
     useEffect(() => () => window.clearTimeout(peekTimer.current), []);
+    const [searchOpen, setSearchOpen] = useState(false);
 
     useEffect(() => {
         try {

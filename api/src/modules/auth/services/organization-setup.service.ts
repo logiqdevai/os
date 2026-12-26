@@ -11,6 +11,17 @@ export const slugify = (value: string) =>
         .replace(/^-+|-+$/g, '')
         .slice(0, 48) || 'org';
 
+/** A valid IANA timezone, or null (the browser sends one at sign-up / organization creation). */
+export const validTimezone = (zone: string | null | undefined): string | null => {
+    if (!zone) return null;
+    try {
+        new Intl.DateTimeFormat('en-US', { timeZone: zone });
+        return zone;
+    } catch {
+        return null;
+    }
+};
+
 /**
  * Creates a new tenant: Organization, headquarters Branch, every module enabled, the creator's ACTIVE membership
  * with the system Owner role (01 §8–15, §111). Must run inside a transaction.
@@ -26,10 +37,16 @@ export class OrganizationSetupService {
         return slug;
     }
 
-    async createOrganization(tx: Prisma.TransactionClient, input: { name: string; owner_user_id: string; job_title?: string }) {
+    /** `timezone` / `country` come from the creator's browser and form; the timezone falls back to the schema default (UTC). */
+    async createOrganization(tx: Prisma.TransactionClient, input: { name: string; owner_user_id: string; job_title?: string; timezone?: string | null; country?: string | null }) {
         const slug = await this.uniqueSlug(input.name, tx);
+        const timezone = validTimezone(input.timezone);
         const organization = await tx.organization.create({
-            data: { legal_name: input.name, display_name: input.name, slug, status: 'ACTIVE' },
+            data: {
+                legal_name: input.name, display_name: input.name, slug, status: 'ACTIVE',
+                ...(timezone && { default_timezone: timezone }),
+                ...(input.country && { country: input.country.toUpperCase() }),
+            },
         });
 
         const branch = await tx.branch.create({

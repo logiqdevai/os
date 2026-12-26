@@ -12,6 +12,7 @@ export const signUpSchema = z.object({
     email: z.string().trim().email("Enter a valid email address"),
     password: z.string().min(8, "Use at least 8 characters").max(128),
     organization_name: z.string().trim().max(120).optional(),
+    country: z.string().optional(),
 });
 export type SignUpFormValues = z.infer<typeof signUpSchema>;
 
@@ -26,5 +27,5 @@ export const resetPasswordSchema = z
     .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "Passwords do not match" });
 export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>;
 
-export const createOrganizationSchema = z.object({ name: z.string().trim().min(2, "Enter at least 2 characters").max(120) });
+export const createOrganizationSchema = z.object({ name: z.string().trim().min(2, "Enter at least 2 characters").max(120), country: z.string().optional() });
 export type CreateOrganizationFormValues = z.infer<typeof createOrganizationSchema>;

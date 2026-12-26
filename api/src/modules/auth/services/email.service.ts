@@ -9,7 +9,7 @@ import { AuthorizationService } from '@/shared/authorization/authorization.servi
 import { AuditService } from '@/shared/audit/audit.service';
 import { RegisterEmailDto } from '../dto/register-email.dto';
 import { LoginEmailDto } from '../dto/login-email.dto';
-import { OrganizationSetupService } from './organization-setup.service';
+import { OrganizationSetupService, validTimezone } from './organization-setup.service';
 import { SecurityPolicyService } from '../../admin/security/security-policy.service';
 import { MfaRequirementService } from '@/shared/authorization/mfa-requirement.service';
 import { MFA_CHALLENGE_TTL_SECONDS, MfaFactorInput, MfaService } from '../mfa/mfa.service';
@@ -77,6 +77,7 @@ export class EmailAuthService {
                 first_name: dto.first_name.trim(),
                 last_name: dto.last_name.trim(),
                 display_name: `${dto.first_name.trim()} ${dto.last_name.trim()}`,
+                timezone: validTimezone(dto.timezone),
                 password_changed_at: new Date(),
             };
             const user = existing
@@ -84,7 +85,7 @@ export class EmailAuthService {
                 : await tx.user.create({ data: { email, ...account } });
             let organizationId: string | null = null;
             if (dto.organization_name) {
-                const { organization } = await this.organizations.createOrganization(tx, { name: dto.organization_name.trim(), owner_user_id: user.id });
+                const { organization } = await this.organizations.createOrganization(tx, { name: dto.organization_name.trim(), owner_user_id: user.id, timezone: dto.timezone, country: dto.country });
                 organizationId = organization.id;
             }
             await tx.user.update({ where: { id: user.id }, data: { default_organization_id: organizationId } });
@@ -257,9 +258,9 @@ export class EmailAuthService {
         return this.me(userId, organizationId);
     }
 
-    async createOrganization(userId: string, name: string) {
+    async createOrganization(userId: string, dto: { name: string; timezone?: string; country?: string }) {
         const { organization } = await this.prisma.$transaction(async (tx) => {
-            const result = await this.organizations.createOrganization(tx, { name: name.trim(), owner_user_id: userId });
+            const result = await this.organizations.createOrganization(tx, { name: dto.name.trim(), owner_user_id: userId, timezone: dto.timezone, country: dto.country });
             await tx.user.update({ where: { id: userId }, data: { default_organization_id: result.organization.id } });
             return result;
         });

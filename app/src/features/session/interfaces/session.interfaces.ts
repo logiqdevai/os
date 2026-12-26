@@ -129,7 +129,14 @@ export interface SignUpDto {
     first_name: string;
     last_name: string;
     organization_name?: string;
+    /** ISO 3166-1 alpha-2 of the new organization (seeds its tax rates). */
+    country?: string;
     invitation_token?: string;
+}
+
+export interface CreateOrganizationDto {
+    name: string;
+    country?: string;
 }
 
 export interface InvitationPreview {
