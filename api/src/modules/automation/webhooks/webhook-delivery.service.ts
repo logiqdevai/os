@@ -125,7 +125,10 @@ export class WebhookDeliveryService implements OnModuleInit, OnModuleDestroy {
         if (unsafe) error = unsafe;
         else {
             try {
-                requestHeaders['x-logiqdev-signature'] = signPayload(decryptSecret(hook.secret), body);
+                // During the 24 h after a secret rotation the previous secret signs too (second v1=).
+                const secrets = [decryptSecret(hook.secret)];
+                if (hook.previous_secret && hook.previous_secret_expires_at && hook.previous_secret_expires_at > new Date()) secrets.push(decryptSecret(hook.previous_secret));
+                requestHeaders['x-logiqdev-signature'] = signPayload(secrets, body);
                 const controller = new AbortController();
                 const timer = setTimeout(() => controller.abort(), Math.max(1, hook.timeout_seconds) * 1000);
                 try {

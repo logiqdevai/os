@@ -153,9 +153,14 @@ export function evaluateConditions(group: ConditionGroup | null | undefined, sco
 export const newSecret = (prefix: string) => `${prefix}_${randomBytes(24).toString('base64url')}`;
 
 /** `t=<unix>,v1=<hex hmac-sha256 of "<t>.<body>">` (Stripe-style, replay-resistant). */
-export function signPayload(secret: string, body: string, timestamp = Math.floor(Date.now() / 1000)) {
-    const sig = createHmac('sha256', secret).update(`${timestamp}.${body}`).digest('hex');
-    return `t=${timestamp},v1=${sig}`;
+/**
+ * Outbound signature header `t=<ts>,v1=<hex>`. With several secrets (the current one first, then the previous one
+ * during its rotation grace period) every secret adds its own `v1=`, so a receiver that still verifies with the old
+ * secret keeps accepting deliveries until it is updated.
+ */
+export function signPayload(secret: string | string[], body: string, timestamp = Math.floor(Date.now() / 1000)) {
+    const sigs = (Array.isArray(secret) ? secret : [secret]).map((s) => `v1=${createHmac('sha256', s).update(`${timestamp}.${body}`).digest('hex')}`);
+    return `t=${timestamp},${sigs.join(',')}`;
 }
 
 export function safeEqual(a: string, b: string) {
