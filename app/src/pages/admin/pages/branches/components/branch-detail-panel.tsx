@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Archive, Pencil, Plus, Star } from "lucide-react";
+import { Archive, ArchiveRestore, Pencil, Star } from "lucide-react";
 import { KeyValueList, Section } from "@/components/ui/page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,10 +17,11 @@ interface BranchDetailPanelProps {
     id: string;
     onEdit: () => void;
     onArchive: () => void;
-    onAddChild: () => void;
+    onRestore: () => void;
+    restoring?: boolean;
 }
 
-export function BranchDetailPanel({ id, onEdit, onArchive, onAddChild }: BranchDetailPanelProps) {
+export function BranchDetailPanel({ id, onEdit, onArchive, onRestore, restoring }: BranchDetailPanelProps) {
     const branch = useBranch(id);
     const canReadMembers = usePermission("users.members.read");
     if (branch.isPending) return <div className="rounded-lg border border-border bg-card"><ListSkeleton rows={6} /></div>;
@@ -41,9 +42,10 @@ export function BranchDetailPanel({ id, onEdit, onArchive, onAddChild }: BranchD
                         <p className="text-[13px] text-muted-foreground">{getDropdownOptionLabel(BranchKindFormOptions, b.kind)}{b.parent ? ` · under ${b.parent.name}` : ""}</p>
                     </div>
                     <Can permission="organizations.branches.manage">
-                        {!b.archived_at && (
+                        {b.archived_at ? (
+                            <Button size="sm" variant="outline" loading={restoring} onClick={onRestore}><ArchiveRestore /> Restore</Button>
+                        ) : (
                             <div className="flex flex-wrap gap-2">
-                                <Button size="sm" variant="outline" onClick={onAddChild}><Plus /> Child branch</Button>
                                 <Button size="sm" variant="outline" onClick={onEdit}><Pencil /> Edit</Button>
                                 {!b.is_headquarters && <Button size="sm" variant="destructive" onClick={onArchive}><Archive /> Archive</Button>}
                             </div>

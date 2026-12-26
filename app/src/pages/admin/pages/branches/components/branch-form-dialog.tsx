@@ -26,10 +26,9 @@ interface BranchFormDialogProps {
     branch?: Branch | null;
     /** All branches, to pick a parent (the branch itself and its descendants are excluded). */
     branches: Branch[];
-    defaultParentId?: string;
 }
 
-export function BranchFormDialog({ open, onOpenChange, branch, branches, defaultParentId }: BranchFormDialogProps) {
+export function BranchFormDialog({ open, onOpenChange, branch, branches }: BranchFormDialogProps) {
     const navigate = useNavigate();
     const create = useCreateBranch();
     // Editing autosaves (failures show in the dialog's <SaveStatus />); creating keeps its Create button.
@@ -43,7 +42,7 @@ export function BranchFormDialog({ open, onOpenChange, branch, branches, default
             code: branch?.code ?? "",
             kind: branch?.kind ?? "OFFICE",
             status: branch && branch.status !== "ARCHIVED" ? branch.status : "ACTIVE",
-            parent_branch_id: branch ? branch.parent_branch_id ?? NONE : defaultParentId ?? NONE,
+            parent_branch_id: branch ? branch.parent_branch_id ?? NONE : NONE,
             is_headquarters: branch?.is_headquarters ?? false,
             country: branch?.country ?? NONE,
             city: branch?.city ?? "",
@@ -54,7 +53,7 @@ export function BranchFormDialog({ open, onOpenChange, branch, branches, default
         });
         // Reset when the dialog opens (or another branch is edited), not on every optimistic patch of `branch`.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [open, branch?.id, defaultParentId, form]);
+    }, [open, branch?.id, form]);
 
     const parentOptions = branches.filter((b) => !branch || (b.id !== branch.id && !b.path.split("/").includes(branch.id)));
 
