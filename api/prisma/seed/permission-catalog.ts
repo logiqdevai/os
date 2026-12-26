@@ -636,18 +636,18 @@ const TIME_TEAM_PERMISSIONS = [
 export const ROLE_TEMPLATES: RoleTemplateSeed[] = [
   {
     slug: 'owner', name: 'Owner', type: RoleType.SYSTEM, default_scope: ScopeType.ORGANIZATION,
-    description: 'Highest standard administrative role (01 §12).',
+    description: 'Highest standard administrative role.',
     modules: ALL_MODULES, permissions: ['*'],
   },
   {
     slug: 'admin', name: 'Admin', type: RoleType.ORGANIZATION, default_scope: ScopeType.ORGANIZATION,
-    description: 'Organization administrator (01 §63). Everything except billing and organization deletion.',
+    description: 'Organization administrator. Everything except billing and organization deletion.',
     modules: ALL_MODULES,
     permissions: ['*', '!organizations.billing.manage', '!organizations.organization.delete', '!users.members.transfer_ownership'],
   },
   {
     slug: 'branch-admin', name: 'Branch Admin', type: RoleType.BRANCH, default_scope: ScopeType.BRANCH,
-    description: 'Manages one branch: members, teams, settings, projects (01 §62).',
+    description: 'Manages one branch: members, teams, settings, projects.',
     modules: OPERATIONAL_MODULES,
     permissions: [
       'organizations.branches.read', 'organizations.branches.members.manage', 'organizations.branches.settings.manage',
@@ -657,7 +657,7 @@ export const ROLE_TEMPLATES: RoleTemplateSeed[] = [
   },
   {
     slug: 'manager', name: 'Manager', type: RoleType.ORGANIZATION, default_scope: ScopeType.ORGANIZATION,
-    description: 'Manages operational modules; reads finance (01 §143).',
+    description: 'Manages operational modules; reads finance.',
     modules: OPERATIONAL_MODULES.concat(ModuleKey.FINANCE, ModuleKey.EMPLOYEES),
     permissions: [
       'users.members.read', 'organizations.branches.read', 'organizations.teams.read',
@@ -669,7 +669,7 @@ export const ROLE_TEMPLATES: RoleTemplateSeed[] = [
   },
   {
     slug: 'project-manager', name: 'Project Manager', type: RoleType.ORGANIZATION, default_scope: ScopeType.ORGANIZATION,
-    description: 'Project Manager bundle (01 §112).',
+    description: 'Plans and runs projects: milestones, tasks, team and status reporting.',
     modules: [ModuleKey.PROJECTS, ModuleKey.TASKS, ModuleKey.TIME_TRACKING, ModuleKey.DOCUMENTS, ModuleKey.CALENDAR, ModuleKey.MESSAGING, ModuleKey.SUPPORT, ModuleKey.CRM],
     permissions: [
       'projects.projects.read', 'projects.projects.create', 'projects.projects.update', 'projects.projects.manage_members', 'projects.projects.manage_budgets',
@@ -685,7 +685,7 @@ export const ROLE_TEMPLATES: RoleTemplateSeed[] = [
   },
   {
     slug: 'finance-manager', name: 'Finance Manager', type: RoleType.ORGANIZATION, default_scope: ScopeType.ORGANIZATION,
-    description: 'Owns billing and the ledger (01 §61).',
+    description: 'Owns billing and the ledger.',
     modules: [ModuleKey.FINANCE, ModuleKey.INCOME_EXPENSE, ModuleKey.CRM, ModuleKey.CONTRACTS, ModuleKey.DOCUMENTS, ModuleKey.TIME_TRACKING],
     permissions: ['finance.*', 'crm.companies.read', 'crm.contacts.read', 'crm.financials.read', 'contracts.contracts.read', 'contracts.confidential_terms.read', 'projects.finance.read', 'documents.documents.read', 'time.entries.read_all', 'organizations.billing.manage'],
   },
@@ -697,25 +697,25 @@ export const ROLE_TEMPLATES: RoleTemplateSeed[] = [
   },
   {
     slug: 'developer', name: 'Developer', type: RoleType.ORGANIZATION, default_scope: ScopeType.ORGANIZATION,
-    description: 'Works on projects and tasks (01 §130).',
+    description: 'Works on projects and tasks.',
     modules: [ModuleKey.PROJECTS, ModuleKey.TASKS, ModuleKey.TIME_TRACKING, ModuleKey.DOCUMENTS, ModuleKey.MESSAGING, ModuleKey.CALENDAR, ModuleKey.BUSINESS_DOCS],
     permissions: ['projects.projects.read', 'tasks.tasks.read', 'tasks.tasks.create', 'tasks.tasks.update', 'tasks.comments.internal.read', 'documents.documents.read', 'documents.documents.create', 'calendar.events.read', 'docs.pages.read'],
   },
   {
     slug: 'employee', name: 'Employee', type: RoleType.ORGANIZATION, default_scope: ScopeType.ORGANIZATION,
-    description: 'Default internal member (01 §143: read CRM, edit projects and tasks, read support and contracts).',
+    description: 'Default internal member: reads CRM, edits projects and tasks, reads support and contracts.',
     modules: [ModuleKey.CRM, ModuleKey.PROJECTS, ModuleKey.TASKS, ModuleKey.SUPPORT, ModuleKey.CONTRACTS, ModuleKey.DOCUMENTS, ModuleKey.MESSAGING, ModuleKey.CALENDAR, ModuleKey.TIME_TRACKING, ModuleKey.BUSINESS_DOCS],
     permissions: ['crm.companies.read', 'crm.contacts.read', 'projects.projects.read', 'projects.projects.update', 'tasks.tasks.read', 'tasks.tasks.create', 'tasks.tasks.update', 'tasks.comments.internal.read', 'support.tickets.read', 'contracts.contracts.read', 'documents.documents.read', 'calendar.events.read', 'docs.pages.read'],
   },
   {
     slug: 'viewer', name: 'Viewer', type: RoleType.ORGANIZATION, default_scope: ScopeType.ORGANIZATION,
-    description: 'Read-only across operational modules; no finance (01 §143).',
+    description: 'Read-only across operational modules; no finance.',
     modules: [ModuleKey.CRM, ModuleKey.PROJECTS, ModuleKey.TASKS, ModuleKey.SUPPORT, ModuleKey.CONTRACTS, ModuleKey.DOCUMENTS, ModuleKey.CALENDAR],
     permissions: ['crm.companies.read', 'crm.contacts.read', 'crm.deals.read', 'projects.projects.read', 'tasks.tasks.read', 'tasks.comments.internal.read', 'support.tickets.read', 'contracts.contracts.read', 'documents.documents.read', 'calendar.events.read'],
   },
   {
     slug: 'external-collaborator', name: 'External Collaborator', type: RoleType.ORGANIZATION, default_scope: ScopeType.RESOURCE,
-    description: 'Restricted access to explicitly shared resources only (01 §77).',
+    description: 'Restricted access to explicitly shared resources only.',
     modules: [ModuleKey.PROJECTS, ModuleKey.TASKS, ModuleKey.DOCUMENTS, ModuleKey.MESSAGING],
     permissions: ['projects.projects.read', 'tasks.tasks.read', 'tasks.tasks.update', 'documents.documents.read'],
   },
