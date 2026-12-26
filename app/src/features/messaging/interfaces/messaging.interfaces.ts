@@ -116,6 +116,14 @@ export interface MessageAttachment {
     size_bytes: number | null;
 }
 
+/** A file shared in a channel (GET /messaging/channels/:id/files — the channel Files tab). */
+export interface ChannelFile extends MessageAttachment {
+    message_id: string;
+    parent_message_id: string | null;
+    created_at: string;
+    author: { membership_id: string; name: string } | null;
+}
+
 /** File uploaded for a message (POST /messaging/channels/:id/attachments), posted with the message. */
 export interface UploadedAttachment {
     document_id: string;

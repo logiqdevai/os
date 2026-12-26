@@ -5,6 +5,7 @@ import { McpRegistry } from '@/core/mcp/mcp.registry';
 import { ChannelsService } from './services/channels.service';
 import { MessagesService } from './services/messages.service';
 import { PresenceService } from './services/presence.service';
+import { MessagingAttachmentsService } from './services/attachments.service';
 import { CallQuerySchema, ChannelCallsService, StartCallSchema } from './services/calls.service';
 import { DecideReportSchema, MessagingModerationService, ReportMessageSchema, ReportQuerySchema } from './services/moderation.service';
 import { ExportSchema, LegalHoldSchema, MessagingGovernanceService } from './services/governance.service';
@@ -27,6 +28,7 @@ export class MessagingMcp implements OnModuleInit {
         private readonly moderation: MessagingModerationService,
         private readonly governance: MessagingGovernanceService,
         private readonly admin: MessagingAdminService,
+        private readonly attachments: MessagingAttachmentsService,
     ) { }
 
     onModuleInit() {
@@ -50,6 +52,10 @@ export class MessagingMcp implements OnModuleInit {
             {
                 name: 'messaging_messages_list', description: 'Read messages of a channel, oldest to newest (cursor: before/after message id).', permission: 'messaging.messages.read', module: m, resource_type: 'message',
                 input: MessageListQuerySchema.extend({ channel_id: z.string().uuid() }), handler: (ctx, a) => this.messages.list(ctx, a.channel_id, a),
+            },
+            {
+                name: 'messaging_channel_files_list', description: 'Files shared in a channel, newest first (the channel Files tab).', permission: 'messaging.messages.read', module: m, resource_type: 'message_attachment',
+                input: z.object({ channel_id: z.string().uuid(), limit: z.number().int().min(1).max(200).optional() }), handler: (ctx, a) => this.attachments.channelFiles(ctx, a.channel_id, a.limit ?? 50),
             },
             { name: 'messaging_messages_thread', description: 'Read a thread (root message and replies).', permission: 'messaging.messages.read', module: m, resource_type: 'message', input: id, handler: (ctx, a) => this.messages.thread(ctx, a.id) },
             {

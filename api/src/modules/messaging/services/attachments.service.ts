@@ -4,7 +4,7 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { DocumentsService, IncomingFile } from '@/modules/files/services/documents.service';
-import { MessagingAccessService } from './messaging-access.service';
+import { MessagingAccessService, personName } from './messaging-access.service';
 
 /** Attachment kind from the MIME type (12 §22). */
 export function attachmentKind(mime: string | null | undefined, filename = ''): MessageAttachmentKind {
@@ -87,8 +87,14 @@ export class MessagingAttachmentsService {
             where: { channel_id: channelId, message: { deleted_at: null } },
             orderBy: { created_at: 'desc' },
             take: Math.min(200, limit),
-            select: { id: true, message_id: true, document_id: true, kind: true, file_name: true, mime_type: true, size_bytes: true, created_at: true, message: { select: { author: { select: { id: true, user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } } } } },
+            select: { id: true, message_id: true, document_id: true, kind: true, file_name: true, mime_type: true, size_bytes: true, created_at: true, message: { select: { parent_message_id: true, author: { select: { id: true, user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } } } } },
         });
-        return { data: rows };
+        return {
+            data: rows.map(({ message, ...f }) => ({
+                ...f,
+                parent_message_id: message.parent_message_id,
+                author: message.author ? { membership_id: message.author.id, name: personName(message.author.user) } : null,
+            })),
+        };
     }
 }

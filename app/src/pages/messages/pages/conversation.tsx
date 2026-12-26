@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Archive, ArchiveRestore, ChevronLeft, FolderKanban, Hash, Info, Lock, LogOut, MoreHorizontal, Pin, Star, Trash2, Users, Volume2, VolumeX } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronLeft, FolderKanban, Hash, Info, Lock, LogOut, MoreHorizontal, Star, Trash2, Users, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/states";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
@@ -14,12 +13,12 @@ import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
-    flattenMessages, useChannel, useChannelMessages, useChannelPreferences, useDeleteGroupDm, useJoinChannel, useLeaveChannel, useMarkChannelRead, usePins, useSetChannelArchived,
+    flattenMessages, useChannel, useChannelMessages, useChannelPreferences, useDeleteGroupDm, useJoinChannel, useLeaveChannel, useMarkChannelRead, useSetChannelArchived,
 } from "@/features/messaging/hooks/use-messaging";
 import { typingKey } from "@/features/messaging/hooks/use-messaging-socket";
 import { Composer } from "../components/composer";
 import { MessageList } from "../components/message-list";
-import { MessageBody } from "../components/message-body";
+import { ChannelFilesPanel, ChannelPinsPanel, ChannelTabs, parseChannelTab, type ChannelTab } from "../components/channel-tabs";
 import { ThreadPanel } from "../components/thread-panel";
 import { TypingIndicator } from "../components/typing-indicator";
 import { ChannelDetailsDialog, ChannelMembersDialog } from "../components/messaging-dialogs";
@@ -31,6 +30,7 @@ import { MessagesPaths } from "../messages-paths";
 /**
  * /messages/c/:channelId(?thread=<rootId>) — one conversation: header, messages with day separators, composer, thread panel.
  * @perm messaging.messages.read · post messaging.messages.post · pin messaging.messages.pin · members messaging.channel_members.manage
+ * Tabs (`?tab=`): Messages · Files (GET /:id/files) · Pins (GET /:id/pins).
  * @api GET /messaging/channels/:id · GET /:id/messages?before= · POST /:id/messages · POST /:id/read · socket /messaging
  */
 export default function ConversationPage() {
@@ -53,8 +53,7 @@ export default function ConversationPage() {
     const [membersOpen, setMembersOpen] = useState(false);
     const [detailsOpen, setDetailsOpen] = useState(false);
     const [confirmLeave, setConfirmLeave] = useState(false);
-    const [pinsOpen, setPinsOpen] = useState(false);
-    const pins = usePins(channelId, pinsOpen);
+    const tab = parseChannelTab(sp.get("tab"));
     const c = channel.data;
     usePageMetadata({ title: c ? (c.kind === "PUBLIC" || c.kind === "PRIVATE" ? `#${c.label}` : c.label) : "Messages" });
 
@@ -95,6 +94,7 @@ export default function ConversationPage() {
     const muted = !!c.muted_until && new Date(c.muted_until) > new Date();
     const closeThread = () => setSp((p) => { const n = new URLSearchParams(p); n.delete("thread"); return n; }, { replace: true });
     const openThread = (rootId: string) => setSp((p) => { const n = new URLSearchParams(p); n.set("thread", rootId); return n; });
+    const setTab = (next: ChannelTab) => setSp((p) => { const n = new URLSearchParams(p); if (next === "messages") n.delete("tab"); else n.set("tab", next); return n; }, { replace: true });
     const Icon = c.kind === "PRIVATE" ? Lock : Hash;
     const title = isDm ? c.label : c.name ?? c.label;
 
@@ -141,24 +141,6 @@ export default function ConversationPage() {
                         <Star className={cn(c.is_favorite && "fill-current text-warning")} />
                     </Button>
                 )}
-                <Popover open={pinsOpen} onOpenChange={setPinsOpen}>
-                    <PopoverTrigger asChild>
-                        <Button variant="ghost" size="sm" className="hidden sm:inline-flex" aria-label="Pinned messages"><Pin /> {c.pin_count || ""}</Button>
-                    </PopoverTrigger>
-                    <PopoverContent align="end" className="w-80 p-0">
-                        <div className="border-b border-border px-3 py-2 text-[13px] font-medium text-foreground">Pinned messages</div>
-                        <div className="max-h-80 overflow-y-auto">
-                            {pins.isPending ? <div className="p-3"><Skeleton className="h-10 w-full" /></div> : !pins.data?.data.length ? (
-                                <EmptyState compact icon={Pin} title="Nothing pinned" description="Pin important messages from their menu." />
-                            ) : pins.data.data.map((p) => (
-                                <div key={p.id} className="border-b border-border-soft px-3 py-2 last:border-0">
-                                    <div className="text-xs font-medium text-foreground">{p.author?.name} <span className="font-normal text-muted-foreground">· {formatDate(p.created_at, "d MMM HH:mm")}</span></div>
-                                    <MessageBody body={p.body} className="line-clamp-3 text-[13px]" />
-                                </div>
-                            ))}
-                        </div>
-                    </PopoverContent>
-                </Popover>
                 {c.is_member && <StartHuddleButton channelId={c.id} disabled={archived} />}
                 <Button variant="ghost" size="sm" onClick={() => setMembersOpen(true)} aria-label="Members"><Users /> <span className="tabular">{c.member_count}</span></Button>
                 <DropdownMenu>
@@ -190,9 +172,14 @@ export default function ConversationPage() {
                     </DropdownMenuContent>
                 </DropdownMenu>
             </header>
+            <ChannelTabs value={tab} onChange={setTab} pinCount={c.pin_count} />
             <ActiveCallBar channelId={c.id} myMembershipId={myMembershipId ?? null} />
 
-            {messages.error ? (
+            {tab === "files" ? (
+                <ChannelFilesPanel channelId={c.id} onOpenMessage={(f) => (f.parent_message_id ? setSp(new URLSearchParams({ thread: f.parent_message_id })) : setTab("messages"))} />
+            ) : tab === "pins" ? (
+                <ChannelPinsPanel channelId={c.id} />
+            ) : messages.error ? (
                 <div className="flex-1 p-4"><ErrorState error={messages.error} onRetry={() => messages.refetch()} /></div>
             ) : messages.isPending ? (
                 <div className="flex-1 space-y-4 p-4">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
@@ -209,7 +196,7 @@ export default function ConversationPage() {
                 />
             )}
 
-            <div className="shrink-0 px-2 pb-2 md:px-4 md:pb-4">
+            {tab === "messages" && <div className="shrink-0 px-2 pb-2 md:px-4 md:pb-4">
                 <TypingIndicator people={typing[typingKey(c.id)] ?? []} />
                 {!c.is_member && !isDm && !archived ? (
                     <div className="flex flex-col items-center gap-2 rounded-lg border border-border bg-card p-3 text-center sm:flex-row sm:justify-between sm:text-left">
@@ -226,7 +213,7 @@ export default function ConversationPage() {
                         autoFocus={!isMobile}
                     />
                 )}
-            </div>
+            </div>}
         </div>
     );
 

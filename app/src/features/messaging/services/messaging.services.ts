@@ -1,7 +1,7 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
 import type {
-    BrowseChannel, ChannelDetail, ChannelMemberRow, CreateChannelDto, DirectoryMember, Draft, MentionItem, Message, MessagePage, MessageWithChannel, MyChannel,
+    BrowseChannel, ChannelDetail, ChannelFile, ChannelMemberRow, CreateChannelDto, DirectoryMember, Draft, MentionItem, Message, MessagePage, MessageWithChannel, MyChannel,
     Paginated, PostMessageDto, Presence, ReactionGroup, SavedItem, ThreadInboxItem, ThreadResponse, UpdateChannelDto, ChannelSources,
 } from "../interfaces/messaging.interfaces";
 
@@ -27,6 +27,8 @@ export const deleteGroupDm = async (id: string): Promise<{ success: boolean }> =
 export const updateChannelPreferences = async ({ id, ...dto }: { id: string; is_favorite?: boolean; muted_until?: string | null }) =>
     (await axiosInstance.patch(R().channels.preferences(id), dto)).data;
 export const openDm = async (membership_ids: string[]): Promise<ChannelDetail> => (await axiosInstance.post(R().dms, { membership_ids })).data;
+
+export const getChannelFiles = async (channelId: string): Promise<{ data: ChannelFile[] }> => (await axiosInstance.get(R().channels.files(channelId), { params: { limit: 100 } })).data;
 
 export const getMessages = async (channelId: string, params: { before?: string; after?: string; limit?: number }): Promise<MessagePage> =>
     (await axiosInstance.get(R().channels.messages(channelId), { params })).data;

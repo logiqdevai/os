@@ -13,6 +13,7 @@ export const messagingKeys = {
     messages: (channelId: string) => [...MESSAGING_KEY, "messages", channelId] as const,
     thread: (rootId: string) => [...MESSAGING_KEY, "thread", rootId] as const,
     pins: (channelId: string) => [...MESSAGING_KEY, "pins", channelId] as const,
+    files: (channelId: string) => [...MESSAGING_KEY, "files", channelId] as const,
     draft: (channelId: string, threadRootId?: string) => [...MESSAGING_KEY, "draft", channelId, threadRootId ?? "root"] as const,
     threads: [...MESSAGING_KEY, "inbox", "threads"] as const,
     mentions: [...MESSAGING_KEY, "inbox", "mentions"] as const,
@@ -36,6 +37,9 @@ export const useChannelMembers = (id: string | undefined, enabled = true) =>
     useQuery({ queryKey: messagingKeys.members(id ?? ""), queryFn: () => service.getChannelMembers(id as string), enabled: !!id && enabled });
 export const usePins = (channelId: string | undefined, enabled = true) =>
     useQuery({ queryKey: messagingKeys.pins(channelId ?? ""), queryFn: () => service.getPins(channelId as string), enabled: !!channelId && enabled });
+/** Files shared in a channel (Files tab); refreshed when a message with files arrives. */
+export const useChannelFiles = (channelId: string | undefined, enabled = true) =>
+    useQuery({ queryKey: messagingKeys.files(channelId ?? ""), queryFn: () => service.getChannelFiles(channelId as string), enabled: !!channelId && enabled });
 export const useThread = (rootId: string | undefined) => useQuery({ queryKey: messagingKeys.thread(rootId ?? ""), queryFn: () => service.getThread(rootId as string), enabled: !!rootId });
 export const useDraft = (channelId: string | undefined, threadRootId?: string) =>
     useQuery({ queryKey: messagingKeys.draft(channelId ?? "", threadRootId), queryFn: () => service.getDraft(channelId as string, threadRootId), enabled: !!channelId, staleTime: Infinity, gcTime: 0 });
