@@ -29,8 +29,9 @@ export default function BranchesPage() {
 
     /** Active and archived branches in one tree (archived ones carry a badge), ordered by the ancestor path of names. */
     const rows = useMemo(() => {
-        const list = [...(active.data?.data ?? []), ...(archived.data?.data ?? [])];
-        const byId = new Map(list.map((b) => [b.id, b]));
+        // Keyed by id: while an archive/restore is optimistic or refetching, a branch can sit in both lists for a moment.
+        const byId = new Map([...(active.data?.data ?? []), ...(archived.data?.data ?? [])].map((b) => [b.id, b]));
+        const list = [...byId.values()];
         const key = (b: Branch) => [...b.path.split("/").filter(Boolean).map((pid) => byId.get(pid)?.name ?? pid), b.name].join(" / ");
         return list.sort((a, b) => key(a).localeCompare(key(b)));
     }, [active.data, archived.data]);
