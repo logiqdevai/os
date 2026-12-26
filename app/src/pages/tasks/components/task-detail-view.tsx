@@ -4,7 +4,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { Archive, Bell, BellOff, Link2, MoreHorizontal, Pencil, Plus, Tag, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
+import { Markdown } from "@/components/ui/markdown";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
@@ -427,24 +428,23 @@ function CommentsSection({ task: t, me, meRef }: { task: TaskDetail; me?: string
                             </div>
                             {editing?.id === c.id ? (
                                 <div className="space-y-2">
-                                    <Textarea
-                                        autoFocus
-                                        rows={3}
-                                        value={editing.body}
-                                        aria-label="Edit comment"
-                                        onChange={(e) => setEditing({ id: c.id, body: e.target.value })}
-                                        onKeyDown={(e) => {
-                                            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveEdit(); }
-                                            if (e.key === "Escape") { e.stopPropagation(); setEditing(null); }
-                                        }}
-                                    />
+                                    <div onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setEditing(null); } }}>
+                                        <RichTextEditor
+                                            autoFocus
+                                            rows={3}
+                                            value={editing.body}
+                                            aria-label="Edit comment"
+                                            onChange={(next) => setEditing({ id: c.id, body: next })}
+                                            onSubmit={saveEdit}
+                                        />
+                                    </div>
                                     <div className="flex justify-end gap-2">
                                         <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button>
                                         <Button size="sm" disabled={!editing.body.trim()} onClick={saveEdit}>Save</Button>
                                     </div>
                                 </div>
                             ) : (
-                                <p className="whitespace-pre-wrap text-[13px] text-foreground">{c.body}</p>
+                                <Markdown source={c.body} className="space-y-2 break-words text-[13px]" />
                             )}
                         </li>
                     ))}
@@ -452,13 +452,13 @@ function CommentsSection({ task: t, me, meRef }: { task: TaskDetail; me?: string
             )}
             {canWrite && visibilityOptions.length > 0 && (
                 <div className="mt-3 space-y-2">
-                    <Textarea
+                    <RichTextEditor
                         rows={3}
-                        placeholder="Leave a comment… (Ctrl+Enter to send)"
+                        placeholder={`Leave a comment… (${navigator.platform.includes("Mac") ? "⌘" : "Ctrl"}+Enter to send)`}
                         value={body}
                         aria-label="New comment"
-                        onChange={(e) => setBody(e.target.value)}
-                        onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); post(); } }}
+                        onChange={setBody}
+                        onSubmit={post}
                     />
                     <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
