@@ -16,6 +16,7 @@ import { bookingLinkFormSchema, type BookingLinkFormValues } from "@/features/ca
 import type { BookingLink } from "@/features/calendar/interfaces/calendar.interfaces";
 import { BookingLinkStatusFormOptions, HostAssignmentFormOptions } from "@/config/constants/dropdowns/calendar/calendar.options";
 import { PeoplePicker } from "../../../components/people-picker";
+import { browserTimezoneOrUtc } from "@/lib/timezone";
 
 const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
 
@@ -59,7 +60,7 @@ export function BookingLinkFormDialog({ open, onOpenChange, link }: Props) {
             name: v.name, slug: v.slug, description: v.description || undefined, status: v.status, host_assignment: v.host_assignment,
             hosts: v.host_ids.map((membership_id, i) => ({ membership_id, priority: i })), duration_minutes: Number(v.duration_minutes), slot_interval_minutes: Math.min(Number(v.duration_minutes), 60),
             buffer_after_minutes: Number(v.buffer_after_minutes), min_notice_minutes: Number(v.min_notice_minutes), max_days_ahead: Number(v.max_days_ahead), requires_confirmation: v.requires_confirmation,
-            location: v.location || undefined, confirmation_message: v.confirmation_message || undefined, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            location: v.location || undefined, confirmation_message: v.confirmation_message || undefined, timezone: browserTimezoneOrUtc(),
     });
     // Editing autosaves every valid change (no "Save changes"; "Done" closes). Creating keeps "Create link".
     const linkRef = useRef(link);

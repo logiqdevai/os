@@ -5,7 +5,7 @@ import { isLoggedIn, useAuthStore } from "@/stores/auth";
 import * as service from "../services/session.services";
 import { useEntityRemove } from "@/lib/query/optimistic";
 import { STALE } from "@/lib/query/stale";
-import { getBrowserTimezone } from "@/lib/timezone";
+import { getBrowserTimezone, getReportedTimezone, setOrganizationTimezone } from "@/lib/timezone";
 import { isMfaChallenge, type AuthResponse, type Session, type SignInResult } from "../interfaces/session.interfaces";
 
 export const SESSION_QUERY_KEY = ["session"] as const;
@@ -124,18 +124,25 @@ export function useUpdateProfile() {
 }
 
 /**
- * Saves the browser timezone on the account the first time it has none (accounts created before sign-up captured it),
+ * Saves the browser timezone on the account the first time it has none (accounts created before sign-up captured it)
+ * and corrects one saved from a shared Windows zone (see lib/timezone),
  * so calendars, availability and reminders use the person's real zone instead of a guess.
  */
 export function useSaveBrowserTimezone(session: Session | undefined) {
     const update = useUpdateProfile();
     const userId = session?.user.id;
-    const missing = !!session && !session.user.timezone;
+    const saved = session?.user.timezone ?? null;
+    const orgZone = session?.active_organization?.default_timezone;
     useEffect(() => {
+        setOrganizationTimezone(orgZone);
+        if (!session) return;
         const zone = getBrowserTimezone();
-        if (missing && zone) update.mutate({ timezone: zone });
+        // Save it the first time, and correct a zone saved straight from the browser report when a better city with the
+        // same clock is known (Windows reports Athens as Europe/Bucharest). A zone the person picked themselves is kept.
+        const correctable = saved === getReportedTimezone() && zone !== saved;
+        if (zone && (!saved || correctable)) update.mutate({ timezone: zone });
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [userId, missing]);
+    }, [userId, saved, orgZone]);
 }
 
 export function useChangePassword() {

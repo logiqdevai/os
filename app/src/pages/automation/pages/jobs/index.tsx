@@ -23,6 +23,7 @@ import { JobKindFormOptions, JobStatusFilterOptions, ModuleKeyOptions } from "@/
 import { useCreateJob, useDeleteJob, useJobAction, useJobHandlers, useJobs, usePreviewSchedule } from "@/features/automation/hooks/use-automation";
 import type { JobKind, ScheduledJob } from "@/features/automation/interfaces/automation.interfaces";
 import { StatusBadge, describeSchedule } from "../../components/automation-ui";
+import { browserTimezoneOrUtc } from "@/lib/timezone";
 
 
 /**
@@ -142,10 +143,10 @@ function JobFormDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
     const creatable = (handlers.data ?? []).filter((h) => h.user_creatable);
     const form = useForm<JobValues>({
         resolver: zodResolver(jobSchema),
-        defaultValues: { name: "", key: "", handler: "", kind: "CRON", cron_expression: "0 9 * * 1", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, event_key: "", description: "" },
+        defaultValues: { name: "", key: "", handler: "", kind: "CRON", cron_expression: "0 9 * * 1", timezone: browserTimezoneOrUtc(), event_key: "", description: "" },
     });
     useEffect(() => {
-        if (open) form.reset({ name: "", key: "", handler: creatable[0]?.key ?? "", kind: "CRON", cron_expression: "0 9 * * 1", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, event_key: "", description: "" });
+        if (open) form.reset({ name: "", key: "", handler: creatable[0]?.key ?? "", kind: "CRON", cron_expression: "0 9 * * 1", timezone: browserTimezoneOrUtc(), event_key: "", description: "" });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open, handlers.data]);
     const kind = form.watch("kind") as JobKind;

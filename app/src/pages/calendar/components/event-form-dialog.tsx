@@ -21,6 +21,7 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { PeoplePicker } from "./people-picker";
 import { CalendarTargetPicker, calendarTarget } from "./calendar-target-picker";
 import { EventContactPicker, EventLeadPicker, EventProjectPicker } from "./event-related-pickers";
+import { browserTimezoneOrUtc } from "@/lib/timezone";
 
 interface EventFormDialogProps {
     open: boolean;
@@ -128,7 +129,7 @@ export function EventFormDialog({ open, onOpenChange, eventId, initialStart, occ
             starts_at: starts.toISOString(),
             ends_at: ends.toISOString(),
             all_day: v.all_day,
-            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            timezone: browserTimezoneOrUtc(),
             recurrence: v.repeat === "none" ? null : { freq: v.repeat, interval: 1, count: v.repeat_count ? Number(v.repeat_count) : null, ...(v.repeat === "WEEKLY" ? { byday: [starts.getDay()] } : {}) },
             visibility: v.visibility,
             location: v.location ?? "",

@@ -23,6 +23,7 @@ import { useAutosave } from "@/hooks/use-autosave";
 import { SaveStatus } from "@/components/ui/save-status";
 import { ProjectSelect } from "../../components/pickers";
 import { MemberAvatar } from "@/components/ui/member-avatar";
+import { browserTimezoneOrUtc } from "@/lib/timezone";
 
 /**
  * /time/schedules — e-mailed time reports on a schedule. A schedule runs as its creator with their scope at send time;
@@ -76,8 +77,7 @@ export default function SchedulesPage() {
     );
 }
 
-const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch { return "UTC"; } };
-const EMPTY = (): ReportScheduleDto => ({ name: "", report_key: "hours_by_project", filters: { scope: "team" }, frequency: "WEEKLY", day_of_week: 1, day_of_month: 1, time_of_day: "08:00", timezone: tz(), recipient_membership_ids: [], recipient_emails: [], is_active: true });
+const EMPTY = (): ReportScheduleDto => ({ name: "", report_key: "hours_by_project", filters: { scope: "team" }, frequency: "WEEKLY", day_of_week: 1, day_of_month: 1, time_of_day: "08:00", timezone: browserTimezoneOrUtc(), recipient_membership_ids: [], recipient_emails: [], is_active: true });
 
 /** New schedule (explicit "Create schedule") or edit one (autosaves valid changes; "Done" closes). */
 function ScheduleDialog({ value, reports, onClose }: { value: TimeReportSchedule | "new" | null; reports: { key: string; label: string }[]; onClose: () => void }) {

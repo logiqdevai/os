@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { useCreatePublicBooking, usePublicBookingPage, usePublicSlots } from "@/features/calendar/hooks/use-calendar";
 import type { PublicBookingResult, Slot } from "@/features/calendar/interfaces/calendar.interfaces";
 import { publicBookingFormSchema, type PublicBookingFormValues } from "@/features/calendar/validation-schemas/calendar.schema";
+import { browserTimezoneOrUtc } from "@/lib/timezone";
 
 const WINDOW_DAYS = 7;
 
@@ -30,7 +31,7 @@ export default function PublicBookingPage() {
     const { orgSlug, slug } = useParams();
     const page = usePublicBookingPage(orgSlug, slug);
     usePageMetadata({ title: page.data ? `${page.data.name} · ${page.data.organization.name}` : "Book a time" });
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const tz = browserTimezoneOrUtc();
     const [weekStart, setWeekStart] = useState(() => startOfDay(new Date()));
     const [day, setDay] = useState<Date | null>(null);
     const [slot, setSlot] = useState<Slot | null>(null);

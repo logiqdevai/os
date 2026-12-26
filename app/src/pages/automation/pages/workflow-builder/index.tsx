@@ -33,6 +33,7 @@ import { ConditionsEditor } from "./components/conditions-editor";
 import { StepCard } from "./components/step-card";
 import { DateTriggerEditor } from "./components/date-trigger-editor";
 import { MemberPicker } from "../../components/automation-ui";
+import { browserTimezoneOrUtc } from "@/lib/timezone";
 
 const NONE = "__none";
 const builderSchema = z.object({
@@ -170,7 +171,7 @@ export default function WorkflowBuilderPage() {
 
     const setTriggerKind = (kind: TriggerKind) => {
         const key = kind === "MANUAL" ? "manual" : kind === "SCHEDULE" ? "schedule.cron" : "";
-        const config = kind === "SCHEDULE" ? { cron: "0 9 * * 1-5", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } : kind === "DATE_RELATIVE" ? { offset_days: 3, direction: "before" as const } : null;
+        const config = kind === "SCHEDULE" ? { cron: "0 9 * * 1-5", timezone: browserTimezoneOrUtc() } : kind === "DATE_RELATIVE" ? { offset_days: 3, direction: "before" as const } : null;
         setDraft((d) => ({ ...d, trigger_kind: kind, trigger_key: key, trigger_config: config }));
     };
 

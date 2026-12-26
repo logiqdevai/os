@@ -27,6 +27,7 @@ import { ScheduleOptions } from "./components/schedule-options";
 import { AiAssistant } from "../../components/ai-assistant";
 import { ContentStep } from "./components/content-step";
 import { ReviewStep } from "./components/review-step";
+import { browserTimezoneOrUtc } from "@/lib/timezone";
 
 const STEPS = ["Audience", "Content", "Schedule", "Review"] as const;
 const STEP_FIELDS: (keyof CampaignFormValues)[][] = [
@@ -42,7 +43,6 @@ const toLocalInput = (iso: string | null) => {
     return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
 
-const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
 /** RRULE subset used by campaigns: FREQ=DAILY|WEEKLY|MONTHLY;INTERVAL=n;BYDAY=MO,TU. */
 function parseRule(rule: string | null): Pick<CampaignFormValues, "repeat" | "repeat_interval" | "repeat_days"> {
@@ -81,7 +81,7 @@ function defaults(c?: CampaignDetail | null, channel: "EMAIL" | "SMS" = "EMAIL")
         require_consent: c?.require_consent ?? true,
         send_rate_per_hour: c?.send_rate_per_hour ? String(c.send_rate_per_hour) : "",
         topic_id: c?.topic_id ?? "none",
-        schedule_timezone: c?.schedule_timezone ?? browserZone(),
+        schedule_timezone: c?.schedule_timezone ?? browserTimezoneOrUtc(),
         send_in_recipient_timezone: c?.send_in_recipient_timezone ?? false,
         ...parseRule(c?.recurrence_rule ?? null),
         repeat_until: c?.recurrence_ends_at ? c.recurrence_ends_at.slice(0, 10) : "",

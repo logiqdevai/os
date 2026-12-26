@@ -1,19 +1,19 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
 import type { Appearance } from "@/hooks/use-theme";
-import { getBrowserTimezone } from "@/lib/timezone";
+import { countryTimezone, getBrowserTimezone } from "@/lib/timezone";
 import type { AuthResponse, InvitationPreview, MfaFactorDto, MfaStatus, MfaVerifyDto, Session, SignInDto, UserPreferences, SignInResult, SignUpDto, CreateOrganizationDto, TotpSetup, UpdateProfileDto, UserSessionRow } from "../interfaces/session.interfaces";
 
 export const signIn = async (dto: SignInDto): Promise<SignInResult> => (await axiosInstance.post(ApiRoutes.auth.login, dto)).data;
 export const verifyMfa = async (dto: MfaVerifyDto): Promise<AuthResponse> => (await axiosInstance.post(ApiRoutes.auth.mfa.verify, dto)).data;
 /** The browser timezone is sent along: it becomes the user's and the new organization's timezone. */
-export const signUp = async (dto: SignUpDto): Promise<AuthResponse> => (await axiosInstance.post(ApiRoutes.auth.register, { ...dto, timezone: getBrowserTimezone() })).data;
+export const signUp = async (dto: SignUpDto): Promise<AuthResponse> => (await axiosInstance.post(ApiRoutes.auth.register, { ...dto, timezone: getBrowserTimezone(countryTimezone(dto.country)) })).data;
 export const forgotPassword = async (email: string) => (await axiosInstance.post(ApiRoutes.auth.forgot_password, { email })).data;
 export const resetPassword = async (dto: { token: string; password: string }) => (await axiosInstance.post(ApiRoutes.auth.reset_password, dto)).data;
 export const getSession = async (): Promise<Session> => (await axiosInstance.get(ApiRoutes.auth.me)).data;
 export const logout = async () => (await axiosInstance.post(ApiRoutes.auth.logout)).data;
 export const switchOrganization = async (id: string): Promise<Session> => (await axiosInstance.post(ApiRoutes.auth.switch_organization(id))).data;
-export const createOrganization = async (dto: CreateOrganizationDto): Promise<Session> => (await axiosInstance.post(ApiRoutes.auth.organizations, { ...dto, timezone: getBrowserTimezone() })).data;
+export const createOrganization = async (dto: CreateOrganizationDto): Promise<Session> => (await axiosInstance.post(ApiRoutes.auth.organizations, { ...dto, timezone: getBrowserTimezone(countryTimezone(dto.country)) })).data;
 export const getInvitation = async (token: string): Promise<InvitationPreview> => (await axiosInstance.get(ApiRoutes.auth.invitation(token))).data;
 export const acceptInvitation = async (token: string) => (await axiosInstance.post(ApiRoutes.auth.accept_invitation, { token })).data;
 export const updateProfile = async (dto: UpdateProfileDto) => (await axiosInstance.patch(ApiRoutes.auth.me, dto)).data;
