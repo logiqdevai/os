@@ -146,9 +146,14 @@ export interface InvitationPreview {
     status: string;
     expires_at: string;
     audience: string;
+    /** The invited email already has an account: the invite page sends the person to sign in, otherwise to sign up. */
     has_account: boolean;
     organization: { display_name: string; logo_url: string | null };
     role: { name: string } | null;
+    /** Customer portal invitations: the customer company (country from the matching contact, else the company). */
+    customer: { name: string; country: string | null } | null;
+    /** The CRM contact of that company with the invited email, when there is one: pre-fills the sign-up name. */
+    invitee: { first_name: string; last_name: string | null } | null;
 }
 
 export interface UserSessionRow {

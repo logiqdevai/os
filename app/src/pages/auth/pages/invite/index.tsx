@@ -1,15 +1,21 @@
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ListSkeleton } from "@/components/ui/states";
-import { useAcceptInvitation, useInvitation, useSessionData } from "@/features/session/hooks/use-session";
+import { invitationAuthPath, useAcceptInvitation, useInvitation, useLogout, useSessionData } from "@/features/session/hooks/use-session";
 import { isLoggedIn, useAuthStore } from "@/stores/auth";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { formatDate } from "@/lib/format";
 import { AuthCard } from "../../components/auth-card";
 
-/** /auth/invite/:token — accept an invitation (signed in) or continue to sign up / sign in. */
+/**
+ * /auth/invite/:token — the link in every invitation email (01 §65, 07 §2).
+ * Signed out: goes straight on to sign in (the invited email has an account) or to create one — both keep the token and
+ * lock the email to the invited address, and come back here afterwards. Signed in as the invited email: accept.
+ * Signed in as someone else: "Sign out and continue" signs out and comes back to this page.
+ * @api GET /auth/invitations/:token · POST /auth/invitations/accept
+ */
 export default function InvitePage() {
     usePageMetadata({ title: "Invitation" });
     const { token = "" } = useParams();
@@ -19,6 +25,7 @@ export default function InvitePage() {
     const accept = useAcceptInvitation();
     const navigate = useNavigate();
     const setOrganization = useAuthStore((s) => s.setOrganization);
+    const logout = useLogout(`/auth/invite/${token}`);
 
     if (invitation.isLoading) return <ListSkeleton rows={3} />;
     if (invitation.error || !invitation.data) {
@@ -29,6 +36,11 @@ export default function InvitePage() {
         );
     }
     const inv = invitation.data;
+    const signedIn = isLoggedIn(auth);
+    const isInvitee = !!session && session.user.email.toLowerCase() === inv.email.toLowerCase();
+    // Already accepted by the signed-in invitee (just signed up / in through it, or opened the link again): go in.
+    if (inv.status === "ACCEPTED" && signedIn && isInvitee) return <Navigate to={inv.audience === "CUSTOMER_PORTAL" ? "/portal" : "/home"} replace />;
+    if (inv.status === "ACCEPTED" && signedIn && !session) return <ListSkeleton rows={3} />;
     if (inv.status !== "PENDING") {
         return (
             <AuthCard title="Invitation is no longer valid" footer={<Link to="/home" className="font-medium text-foreground hover:underline">Continue</Link>}>
@@ -37,12 +49,12 @@ export default function InvitePage() {
         );
     }
 
-    const signedIn = isLoggedIn(auth);
-    const wrongAccount = signedIn && session && session.user.email.toLowerCase() !== inv.email.toLowerCase();
+    if (!signedIn) return <Navigate to={invitationAuthPath(token, inv.has_account)} replace />;
+    const wrongAccount = !!session && !isInvitee;
 
     return (
         <AuthCard
-            title={`Join ${inv.organization.display_name}`}
+            title={`Join ${inv.customer ? `${inv.customer.name} on ${inv.organization.display_name}` : inv.organization.display_name}`}
             description={`Invitation for ${inv.email}${inv.role ? ` · ${inv.role.name}` : ""} · expires ${formatDate(inv.expires_at)}`}
         >
             {accept.isError && (
@@ -50,18 +62,18 @@ export default function InvitePage() {
                     <AlertDescription>{getApiErrorMessage(accept.error)}</AlertDescription>
                 </Alert>
             )}
-            {!signedIn ? (
-                <div className="space-y-2">
-                    <Button asChild className="w-full" size="lg">
-                        <Link to={inv.has_account ? `/auth/sign-in?next=${encodeURIComponent(`/auth/invite/${token}`)}` : `/auth/sign-up?invitation=${token}`}>
-                            {inv.has_account ? "Sign in to accept" : "Create account to accept"}
-                        </Link>
+            {!session ? (
+                <ListSkeleton rows={1} />
+            ) : wrongAccount ? (
+                <div className="space-y-4">
+                    <p className="text-[13px] text-body">
+                        You're signed in as <span className="font-medium text-foreground">{session.user.email}</span>. This invitation is for{" "}
+                        <span className="font-medium text-foreground">{inv.email}</span>.
+                    </p>
+                    <Button className="w-full" size="lg" loading={logout.isPending} onClick={() => logout.mutate()}>
+                        Sign out and continue
                     </Button>
                 </div>
-            ) : wrongAccount ? (
-                <p className="text-[13px] text-body">
-                    You're signed in as {session?.user.email}. Sign out and sign in as {inv.email} to accept.
-                </p>
             ) : (
                 <Button
                     className="w-full"

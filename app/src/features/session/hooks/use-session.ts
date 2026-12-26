@@ -71,7 +71,8 @@ export function useResetPassword() {
     return useMutation({ mutationFn: service.resetPassword, meta: INLINE });
 }
 
-export function useLogout() {
+/** Signs out, then opens `redirectTo` (sign in by default; the invite page passes itself to continue with the invitation). */
+export function useLogout(redirectTo = "/auth/sign-in") {
     const clear = useAuthStore((s) => s.clear);
     const navigate = useNavigate();
     return useMutation({
@@ -79,7 +80,7 @@ export function useLogout() {
         meta: { errorToast: false }, // signs out locally either way
         onSettled: () => {
             clear(); // empties the query cache (QueryProvider)
-            navigate("/auth/sign-in", { replace: true });
+            navigate(redirectTo, { replace: true });
         },
     });
 }
@@ -107,6 +108,9 @@ export function useCreateOrganization() {
         },
     });
 }
+
+/** Where a signed-out invitee continues: sign in when the invited email has an account, otherwise create one. */
+export const invitationAuthPath = (token: string, hasAccount: boolean) => `/auth/${hasAccount ? "sign-in" : "sign-up"}?invitation=${encodeURIComponent(token)}`;
 
 export function useInvitation(token: string | null) {
     return useQuery({ queryKey: ["invitation", token], queryFn: () => service.getInvitation(token as string), enabled: !!token, retry: false });

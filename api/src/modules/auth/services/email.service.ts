@@ -17,7 +17,7 @@ import { AuthRateLimitService } from '../mfa/auth-rate-limit.service';
 import { AccountAppearanceService } from './account-appearance.service';
 import { AccountPreferencesService } from './account-preferences.service';
 import { StarterDataService } from '@/shared/starter-data/starter-data.service';
-import { profilePhotoUrl } from '@/shared/media/media-urls';
+import { organizationLogoUrl, profilePhotoUrl } from '@/shared/media/media-urls';
 
 export interface ClientMeta {
     ip_address?: string | null;
@@ -58,11 +58,17 @@ export class EmailAuthService {
     async registerWithEmail(dto: RegisterEmailDto, meta: ClientMeta) {
         await this.rateLimit.consume(`register:${meta.ip_address ?? 'unknown'}`, 10, 3600);
         const email = dto.email.trim().toLowerCase();
+        if (dto.invitation_token) await this.assertInvitationUsableFor(dto.invitation_token, email);
         const existing = await this.prisma.user.findUnique({ where: { email } });
         // A person added by an admin before signing up (no password yet, e.g. a new hire) claims that user through their
-        // invitation; anyone else with an existing user must sign in instead.
-        const claim = existing && existing.password === null && dto.invitation_token ? await this.invitationEmailMatches(dto.invitation_token, email) : false;
-        if (existing && !claim) throw new ConflictException({ message: 'An account with this email already exists', code: 'email_taken' });
+        // invitation; anyone else with an existing user must sign in instead (the invite page sends them to sign in).
+        const claim = !!existing && existing.password === null && !!dto.invitation_token;
+        if (existing && !claim) {
+            throw new ConflictException({
+                message: dto.invitation_token ? 'An account with this email already exists. Sign in to accept the invitation.' : 'An account with this email already exists',
+                code: 'email_taken',
+            });
+        }
         if (!dto.organization_name && !dto.invitation_token) {
             throw new BadRequestException({ message: 'Enter your agency name or use an invitation link', code: 'organization_required' });
         }
@@ -269,22 +275,56 @@ export class EmailAuthService {
         return this.me(userId, organization.id);
     }
 
-    /** Preview an invitation before signing up / in (public, by token). */
+    /**
+     * Preview an invitation before signing up / in (public, by token). `has_account` decides where the invite page sends
+     * the person (sign in vs. create account). A customer portal invitation also returns the customer company and, when
+     * the address belongs to one of its CRM contacts, the contact's name — the sign-up form starts filled with them.
+     */
     async invitationPreview(token: string) {
         const invitation = await this.prisma.invitation.findUnique({
             where: { token_hash: sha256(token) },
-            select: { email: true, status: true, expires_at: true, audience: true, organization: { select: { display_name: true, logo_key: true } }, role: { select: { name: true } } },
+            select: {
+                email: true, status: true, expires_at: true, audience: true, organization_id: true, customer_id: true,
+                organization: { select: { display_name: true, logo_key: true } },
+                role: { select: { name: true } },
+                customer: { select: { name: true, country: true } },
+            },
         });
         if (!invitation) throw new NotFoundException({ message: 'Invitation not found', code: 'invitation_not_found' });
         const expired = invitation.expires_at < new Date();
         // A user without a password was added by an admin and has not signed up yet: they create their account.
-        const existing = await this.prisma.user.findUnique({ where: { email: invitation.email }, select: { password: true } });
-        return { ...invitation, status: expired && invitation.status === 'PENDING' ? 'EXPIRED' : invitation.status, has_account: !!existing?.password };
+        const existing = await this.prisma.user.findUnique({ where: { email: invitation.email.toLowerCase() }, select: { password: true } });
+        const contact = invitation.customer_id
+            ? await this.prisma.crmContact.findFirst({
+                where: { organization_id: invitation.organization_id, company_id: invitation.customer_id, archived_at: null, email: { equals: invitation.email, mode: 'insensitive' } },
+                select: { first_name: true, last_name: true, address: true },
+            })
+            : null;
+        const contactCountry = (contact?.address as { country?: string } | null)?.country ?? null;
+        const { organization_id: _org, customer_id: _customer, organization, customer, ...rest } = invitation;
+        return {
+            ...rest,
+            status: expired && invitation.status === 'PENDING' ? 'EXPIRED' : invitation.status,
+            has_account: !!existing?.password,
+            organization: { display_name: organization.display_name, logo_url: organizationLogoUrl(organization.logo_key) },
+            customer: customer ? { name: customer.name, country: contactCountry ?? customer.country ?? null } : null,
+            invitee: contact ? { first_name: contact.first_name, last_name: contact.last_name ?? null } : null,
+        };
     }
 
-    private async invitationEmailMatches(token: string, email: string) {
-        const invitation = await this.prisma.invitation.findUnique({ where: { token_hash: sha256(token) }, select: { email: true, status: true } });
-        return !!invitation && invitation.status === 'PENDING' && invitation.email.toLowerCase() === email;
+    /**
+     * Sign-up through an invitation (01 §65, 07 §2): only the invited address can use it, and only while it is pending —
+     * checked before anything is created, so a refused sign-up leaves no account behind.
+     */
+    private async assertInvitationUsableFor(token: string, email: string) {
+        const invitation = await this.prisma.invitation.findUnique({ where: { token_hash: sha256(token) }, select: { email: true, status: true, expires_at: true } });
+        if (!invitation) throw new NotFoundException({ message: 'Invitation not found', code: 'invitation_not_found' });
+        if (invitation.status !== 'PENDING' || invitation.expires_at < new Date()) {
+            throw new BadRequestException({ message: 'This invitation is no longer valid. Ask for a new one.', code: 'invitation_not_pending' });
+        }
+        if (invitation.email.toLowerCase() !== email) {
+            throw new ForbiddenException({ message: `This invitation is for ${invitation.email}. Sign up with that address.`, code: 'invitation_email_mismatch' });
+        }
     }
 
     /** Accept a MEMBER invitation for the signed-in user (01 §65–66). */

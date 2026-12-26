@@ -3,13 +3,17 @@ import { isLoggedIn, useAuthStore } from "@/stores/auth";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
-/** Public auth pages. Signed-in users are sent into the app (except the invitation page, which works both ways). */
+/** Public auth pages. Signed-in users are sent into the app, or back to the invitation they signed in / up from (the invitation page itself works both ways). */
 export default function AuthLayout() {
     const auth = useAuthStore();
     const location = useLocation();
-    const next = new URLSearchParams(location.search).get("next");
+    const search = new URLSearchParams(location.search);
+    const next = search.get("next");
+    const invitation = search.get("invitation");
     if (isLoggedIn(auth) && !location.pathname.startsWith("/auth/invite")) {
-        return <Navigate to={next && next.startsWith("/") ? next : "/home"} replace />;
+        // Signing in / up from an invitation returns to it, where the invitation is accepted.
+        const to = invitation ? `/auth/invite/${encodeURIComponent(invitation)}` : next && next.startsWith("/") ? next : "/home";
+        return <Navigate to={to} replace />;
     }
     return (
         <TooltipProvider>

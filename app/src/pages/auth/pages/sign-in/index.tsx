@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Clock } from "lucide-react";
@@ -8,12 +8,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { useSignIn, useVerifyMfa } from "@/features/session/hooks/use-session";
+import { invitationAuthPath, useInvitation, useSignIn, useVerifyMfa } from "@/features/session/hooks/use-session";
 import { isMfaChallenge, type AuthResponse, type MfaChallenge } from "@/features/session/interfaces/session.interfaces";
 import { signInSchema, type SignInFormValues } from "@/features/session/validation-schemas/session.schema";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { toast } from "@/hooks/use-toast";
+import { ListSkeleton } from "@/components/ui/states";
 import { AuthCard, FieldError } from "../../components/auth-card";
 
 const safeNext = (next: string | null) => (next && next.startsWith("/") ? next : "/home");
@@ -21,6 +22,8 @@ const safeNext = (next: string | null) => (next && next.startsWith("/") ? next :
 /**
  * Sign in — /auth/sign-in. Password first; accounts with MFA then enter a code or a recovery code (01 §74).
  * `?reason=idle` explains a sign-out after the organization's idle timeout (01 §73).
+ * `?invitation=<token>` (from /auth/invite/:token when the invited email has an account): the email is the invited one
+ * and cannot be changed; after signing in the person returns to the invitation to accept it.
  * @api POST /auth/email/login → session | { mfa_required, mfa_token } · POST /auth/mfa/verify
  */
 export default function SignInPage() {
@@ -29,8 +32,14 @@ export default function SignInPage() {
     const navigate = useNavigate();
     const signIn = useSignIn();
     const [challenge, setChallenge] = useState<MfaChallenge | null>(null);
+    const invitationToken = params.get("invitation");
+    const invitation = useInvitation(invitationToken);
+    const invitedEmail = invitation.data?.email;
     const form = useForm<SignInFormValues>({ resolver: zodResolver(signInSchema), defaultValues: { email: "", password: "" } });
-    const next = params.get("next");
+    useEffect(() => {
+        if (invitedEmail) form.setValue("email", invitedEmail);
+    }, [invitedEmail, form]);
+    const next = invitationToken ? `/auth/invite/${encodeURIComponent(invitationToken)}` : params.get("next");
     const idle = params.get("reason") === "idle";
     const passwordReset = params.get("reason") === "password-reset";
 
@@ -51,18 +60,25 @@ export default function SignInPage() {
     );
 
     if (challenge) return <MfaStep challenge={challenge} onBack={() => { setChallenge(null); form.setValue("password", ""); }} onSignedIn={enter} />;
+    if (invitationToken && invitation.isLoading) return <ListSkeleton rows={3} />;
+    // The invitation decides the page: an invited email without an account signs up instead (the invite page shows other states).
+    if (invitationToken && (!invitation.data || invitation.data.status !== "PENDING")) return <Navigate to={`/auth/invite/${encodeURIComponent(invitationToken)}`} replace />;
+    if (invitationToken && invitation.data && !invitation.data.has_account) return <Navigate to={invitationAuthPath(invitationToken, false)} replace />;
+    const inv = invitation.data;
 
     return (
         <AuthCard
-            title="Sign in"
-            description="Welcome back. Sign in to your agency workspace."
+            title={inv ? `Sign in to join ${inv.customer?.name ?? inv.organization.display_name}` : "Sign in"}
+            description={inv ? `You were invited${inv.role ? ` as ${inv.role.name}` : ""}${inv.customer ? ` to the ${inv.organization.display_name} client portal` : ""}. Sign in with your account to accept.` : "Welcome back. Sign in to your agency workspace."}
             footer={
-                <>
-                    New to Logiqdev OS?{" "}
-                    <Link to={`/auth/sign-up${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-medium text-foreground hover:underline">
-                        Create an account
-                    </Link>
-                </>
+                inv ? undefined : (
+                    <>
+                        New to Logiqdev OS?{" "}
+                        <Link to={`/auth/sign-up${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-medium text-foreground hover:underline">
+                            Create an account
+                        </Link>
+                    </>
+                )
             }
         >
             <form onSubmit={submit} className="space-y-4" noValidate>
@@ -84,7 +100,15 @@ export default function SignInPage() {
                 )}
                 <div className="space-y-1.5">
                     <Label htmlFor="email">Email</Label>
-                    <Input id="email" type="email" autoComplete="email" autoFocus {...form.register("email")} />
+                    {inv ? (
+                        // The invitation fixes the address: shown, not editable (the form value comes from the invitation).
+                        <>
+                            <Input id="email" type="email" value={inv.email} disabled aria-describedby="email-hint" />
+                            <p id="email-hint" className="text-xs text-muted-foreground">The invitation was sent to this address.</p>
+                        </>
+                    ) : (
+                        <Input id="email" type="email" autoComplete="email" autoFocus {...form.register("email")} />
+                    )}
                     <FieldError message={form.formState.errors.email?.message} />
                 </div>
                 <div className="space-y-1.5">
@@ -94,7 +118,7 @@ export default function SignInPage() {
                             Forgot password?
                         </Link>
                     </div>
-                    <PasswordInput id="password" autoComplete="current-password" {...form.register("password")} />
+                    <PasswordInput id="password" autoComplete="current-password" autoFocus={!!inv} {...form.register("password")} />
                     <FieldError message={form.formState.errors.password?.message} />
                 </div>
                 <Button type="submit" className="w-full" size="lg" loading={signIn.isPending}>
