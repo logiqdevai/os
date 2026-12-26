@@ -79,7 +79,7 @@ export function MultiPicker({ items, value, onChange, placeholder = "Add", searc
     const hidden = value.length - chips.length;
 
     return (
-        <div className="space-y-2">
+        <div className="space-y-2" data-leave-guard-value={value.join(",")}>
             {value.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                     {chips.map((id) => (

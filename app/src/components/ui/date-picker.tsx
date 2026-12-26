@@ -66,6 +66,7 @@ export const DatePickerInput = React.forwardRef<HTMLButtonElement, Props>(({ typ
                     ref={ref}
                     id={id}
                     type="button"
+                    data-leave-guard-value={selected?.toISOString() ?? ""}
                     disabled={disabled}
                     aria-required={required}
                     aria-label={aria["aria-label"]}

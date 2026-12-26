@@ -17,9 +17,9 @@ const DialogClose = DialogPrimitive.Close;
 const DialogOverlay = React.forwardRef<React.ElementRef<typeof DialogPrimitive.Overlay>, React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>>(({ className, ...props }, ref) => <DialogPrimitive.Overlay ref={ref} className={cn("fixed inset-0 z-50 bg-black/80  data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0", className)} {...props} />);
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
-/** `confirmClose={false}` turns off the "Discard changes?" question for a modal with a form (see leave-guard.tsx). */
-const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.Content>, React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { confirmClose?: boolean }>(({ className, children, confirmClose = true, onPointerDownOutside, onEscapeKeyDown, ...props }, ref) => {
-  const guard = useLeaveGuard(confirmClose);
+/** `confirmClose={false}` turns off the "Discard changes?" question for a modal with a form; `dirty` replaces its built-in change detection (see leave-guard.tsx). */
+const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.Content>, React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { confirmClose?: boolean; dirty?: boolean }>(({ className, children, confirmClose = true, dirty, onPointerDownOutside, onEscapeKeyDown, ...props }, ref) => {
+  const guard = useLeaveGuard({ enabled: confirmClose, dirty });
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -30,6 +30,7 @@ const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.C
           <X className="h-4 w-4" />
           <span className="sr-only">Close</span>
         </DialogPrimitive.Close>
+        {guard.lifecycle}
         {guard.confirm}
         </InsideModalContext.Provider>
       </DialogPrimitive.Content>

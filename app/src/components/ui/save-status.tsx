@@ -8,9 +8,11 @@ import { cn } from "@/lib/utils";
  */
 export function SaveStatus({ state, className }: { state: Pick<AutosaveState, "status" | "error" | "retry">; className?: string }) {
     const { status, error, retry } = state;
-    if (status === "idle") return null;
+    // `data-autosave` tells an enclosing Dialog / Sheet that its edits save themselves, so closing it never asks
+    // "Discard changes?" (see leave-guard.tsx); only a failed save keeps the question.
+    if (status === "idle") return <span hidden data-autosave={status} />;
     return (
-        <span role="status" aria-live="polite" className={cn("inline-flex items-center gap-1.5 text-xs", status === "error" ? "text-danger" : "text-muted-foreground", className)}>
+        <span role="status" data-autosave={status} aria-live="polite" className={cn("inline-flex items-center gap-1.5 text-xs", status === "error" ? "text-danger" : "text-muted-foreground", className)}>
             {(status === "saving" || status === "pending") && <><Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" /> Saving…</>}
             {status === "saved" && <><Check className="size-3.5" /> Saved</>}
             {status === "error" && (

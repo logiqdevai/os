@@ -32,13 +32,14 @@ const sheetVariants = cva("fixed z-50 gap-4 bg-background p-6 shadow-lg transiti
   },
 });
 
-/** `confirmClose={false}` turns off the "Discard changes?" question for a modal with a form (see leave-guard.tsx). */
+/** `confirmClose={false}` turns off the "Discard changes?" question for a modal with a form; `dirty` replaces its built-in change detection (see leave-guard.tsx). */
 interface SheetContentProps extends React.ComponentPropsWithoutRef<typeof SheetPrimitive.Content>, VariantProps<typeof sheetVariants> {
   confirmClose?: boolean;
+  dirty?: boolean;
 }
 
-const SheetContent = React.forwardRef<React.ElementRef<typeof SheetPrimitive.Content>, SheetContentProps>(({ side = "right", className, children, confirmClose = true, onPointerDownOutside, onEscapeKeyDown, ...props }, ref) => {
-  const guard = useLeaveGuard(confirmClose);
+const SheetContent = React.forwardRef<React.ElementRef<typeof SheetPrimitive.Content>, SheetContentProps>(({ side = "right", className, children, confirmClose = true, dirty, onPointerDownOutside, onEscapeKeyDown, ...props }, ref) => {
+  const guard = useLeaveGuard({ enabled: confirmClose, dirty });
   return (
     <SheetPortal>
       <SheetOverlay />
@@ -49,6 +50,7 @@ const SheetContent = React.forwardRef<React.ElementRef<typeof SheetPrimitive.Con
           <span className="sr-only">Close</span>
         </SheetPrimitive.Close>
         {children}
+        {guard.lifecycle}
         {guard.confirm}
         </InsideModalContext.Provider>
       </SheetPrimitive.Content>
