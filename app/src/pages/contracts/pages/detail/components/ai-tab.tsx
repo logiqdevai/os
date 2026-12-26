@@ -41,7 +41,7 @@ export function AiTab({ contract, version }: { contract: ContractDetail; version
     const canReview = p.can("contracts.contracts.review");
     const notConfigured = status.data && !status.data.configured;
 
-    if (!version) return <EmptyState title="No version selected" />;
+    if (!version) return <EmptyState card title="No version selected" />;
 
     const runReview = () => {
         setProblem(null);

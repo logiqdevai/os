@@ -6,7 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ErrorState } from "@/components/ui/states";
+import { EmptyState, ErrorState } from "@/components/ui/states";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useSessionData } from "@/features/session/hooks/use-session";
 import { usePermissions } from "@/hooks/use-permission";
@@ -135,7 +135,7 @@ function CommentsPanel({ proposal }: { proposal: ProposalDetail }) {
             ) : comments.error ? (
                 <ErrorState error={comments.error} onRetry={() => comments.refetch()} />
             ) : !comments.data?.length ? (
-                <p className="px-3 py-6 text-center text-[13px] text-muted-foreground">No comments yet.</p>
+                <EmptyState compact title="No comments yet" />
             ) : (
                 <ul className="max-h-[420px] divide-y divide-border overflow-y-auto">
                     {comments.data.map((c) => (

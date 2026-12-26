@@ -57,7 +57,7 @@ export default function ContractAnalyticsPage() {
             ) : q.error ? (
                 <ErrorState error={q.error} onRetry={() => q.refetch()} />
             ) : !a || total === 0 ? (
-                <EmptyState icon={ChartColumn} title="No contracts to analyse yet" description="Analytics fill in once contracts are drafted, approved and signed." />
+                <EmptyState card icon={ChartColumn} title="No contracts to analyse yet" description="Analytics fill in once contracts are drafted, approved and signed." />
             ) : (
                 <div className="space-y-6">
                     {!a.values_visible && (

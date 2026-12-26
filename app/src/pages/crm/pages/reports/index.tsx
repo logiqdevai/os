@@ -122,7 +122,7 @@ export default function CrmReportsPage() {
 function State({ q, empty, children }: { q: { isPending: boolean; error: unknown; refetch: () => unknown }; empty: boolean; children: ReactNode }) {
     if (q.isPending) return <ListSkeleton />;
     if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
-    if (empty) return <EmptyState icon={BarChart3} title="No data for this period" description="Try a longer date range or another owner." />;
+    if (empty) return <EmptyState card icon={BarChart3} title="No data for this period" description="Try a longer date range or another owner." />;
     return <>{children}</>;
 }
 
@@ -204,7 +204,7 @@ function WinLossTab({ params }: { params: ReportParams }) {
                             </Chart>
                         </Panel>
                         <Panel title="Why deals were lost">
-                            {!d.lost_reasons.length ? <p className="text-[13px] text-muted-foreground">No lost deals in this period.</p> : (
+                            {!d.lost_reasons.length ? <EmptyState compact title="No lost deals in this period" /> : (
                                 <Chart height={Math.max(160, d.lost_reasons.length * 34)}>
                                     <BarChart layout="vertical" data={d.lost_reasons.map((r) => ({ reason: r.reason, Deals: r.count }))} margin={{ top: 0, right: 16, left: 0, bottom: 0 }}>
                                         <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" horizontal={false} />
@@ -313,7 +313,7 @@ function ActivityTab({ params }: { params: ReportParams }) {
                             </Chart>
                         </Panel>
                         <Panel title="By type">
-                            {!d.by_type.length ? <p className="text-[13px] text-muted-foreground">No completed activities.</p> : (
+                            {!d.by_type.length ? <EmptyState compact title="No completed activities" /> : (
                                 <Chart height={Math.max(160, d.by_type.length * 34)}>
                                     <BarChart layout="vertical" data={d.by_type.map((t) => ({ type: getDropdownOptionLabel(ActivityTypeFormOptions, t.type), Count: t.count }))} margin={{ top: 0, right: 16, left: 0, bottom: 0 }}>
                                         <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" horizontal={false} />

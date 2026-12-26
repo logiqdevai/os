@@ -61,7 +61,7 @@ export default function MergePage() {
         setChoices(Object.fromEntries(preview.data.fields.filter((f) => f.differs).map((f) => [f.field, f.suggested_record_id])));
     }, [preview.data]);
 
-    if (!entity || ids.length < 2) return <Page><EmptyState icon={GitMerge} title="Pick two records to merge" description="Open the duplicates inbox or select two records in a list." action={<Button size="sm" onClick={() => navigate(CrmPaths.duplicates)}>Duplicates</Button>} /></Page>;
+    if (!entity || ids.length < 2) return <Page><EmptyState card icon={GitMerge} title="Pick two records to merge" description="Open the duplicates inbox or select two records in a list." action={<Button size="sm" onClick={() => navigate(CrmPaths.duplicates)}>Duplicates</Button>} /></Page>;
     if (preview.isPending) return <PageSkeleton />;
     if (preview.error) return <Page><ErrorState error={preview.error} onRetry={() => preview.refetch()} /></Page>;
     const d = preview.data;

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
-import { ErrorState, PageSkeleton } from "@/components/ui/states";
+import { EmptyState, ErrorState, PageSkeleton } from "@/components/ui/states";
 import { Can } from "@/components/access/can";
 import { usePermissions } from "@/hooks/use-permission";
 import { Input } from "@/components/ui/input";
@@ -225,7 +225,7 @@ function StageStepper({ deal, onPick, disabled }: { deal: DealDetail; onPick: (s
 }
 
 function StageHistory({ deal }: { deal: DealDetail }) {
-    if (!deal.stage_history.length) return <p className="text-[13px] text-muted-foreground">No stage changes yet.</p>;
+    if (!deal.stage_history.length) return <EmptyState compact title="No stage changes yet" />;
     return (
         <ol className="space-y-3">
             {deal.stage_history.map((h) => (
@@ -263,7 +263,7 @@ function DealContacts({ deal }: { deal: DealDetail }) {
                     />
                 </div>
             )}
-            {!people.length ? <p className="text-[13px] text-muted-foreground">No contacts on this deal.</p> : (
+            {!people.length ? <EmptyState compact title="No contacts on this deal" /> : (
                 <ul className="space-y-2">
                     {people.map(({ contact, role, primary }) => (
                         <li key={contact.id} className="flex items-center justify-between gap-2 text-[13px]">

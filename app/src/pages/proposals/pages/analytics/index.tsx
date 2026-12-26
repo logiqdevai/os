@@ -53,7 +53,7 @@ export default function ProposalAnalyticsPage() {
             ) : q.error ? (
                 <ErrorState error={q.error} onRetry={() => q.refetch()} />
             ) : !a || (a.created === 0 && a.sent === 0 && a.accepted === 0) ? (
-                <EmptyState icon={ChartColumn} title="No proposal activity in this period" description="Analytics fill in once proposals are created and sent." />
+                <EmptyState card icon={ChartColumn} title="No proposal activity in this period" description="Analytics fill in once proposals are created and sent." />
             ) : (
                 <div className="space-y-6">
                     {a.currencies.length > 1 && <p className="rounded-md bg-warning-soft px-3 py-2 text-[13px] text-warning">Values mix currencies ({a.currencies.join(", ")}) and are summed without conversion.</p>}

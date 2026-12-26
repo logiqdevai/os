@@ -90,7 +90,7 @@ export function TaskList({ query, groupBy = "status", onPageChange, empty, hideP
 
     if (query.isPending) return <div className="px-4 py-2 md:px-6"><ListSkeleton rows={8} /></div>;
     if (query.error) return <div className="px-4 py-2 md:px-6"><ErrorState error={query.error} onRetry={() => query.refetch()} /></div>;
-    if (!tasks.length) return <div className="px-4 py-2 md:px-6"><EmptyState icon={ListTodo} title={empty.title} description={empty.description} action={empty.action} /></div>;
+    if (!tasks.length) return <div className="px-4 py-2 md:px-6"><EmptyState card icon={ListTodo} title={empty.title} description={empty.description} action={empty.action} /></div>;
 
     const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
     const today = new Date().toISOString().slice(0, 10);

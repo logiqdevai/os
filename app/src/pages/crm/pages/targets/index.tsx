@@ -77,7 +77,7 @@ export default function TargetsPage() {
                 </Select>
             </div>
             {targets.isPending ? <ListSkeleton /> : targets.error ? <ErrorState error={targets.error} onRetry={() => targets.refetch()} /> : !groups.length ? (
-                <EmptyState icon={Target} title={`No targets in ${year}`} description="Set monthly, quarterly or yearly goals for won revenue, deals won or pipeline created." action={canManage ? <Button size="sm" onClick={() => setCreating(true)}><Plus /> New target</Button> : undefined} />
+                <EmptyState card icon={Target} title={`No targets in ${year}`} description="Set monthly, quarterly or yearly goals for won revenue, deals won or pipeline created." action={canManage ? <Button size="sm" onClick={() => setCreating(true)}><Plus /> New target</Button> : undefined} />
             ) : (
                 <div className="grid gap-4 lg:grid-cols-2">
                     {groups.map(([key, rows]) => {

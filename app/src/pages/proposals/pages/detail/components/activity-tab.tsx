@@ -1,5 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { ErrorState } from "@/components/ui/states";
+import { EmptyState, ErrorState } from "@/components/ui/states";
 import { Badge } from "@/components/ui/badge";
 import { formatDateTime } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
@@ -34,7 +34,7 @@ export function ActivityTab({ proposalId }: { proposalId: string }) {
             <div className="rounded-lg border border-border bg-card p-3">
                 <div className="mb-2 text-[13px] font-medium text-foreground">Timeline</div>
                 {events.length === 0 ? (
-                    <p className="text-[13px] text-muted-foreground">Nothing yet.</p>
+                    <EmptyState compact title="No activity yet" />
                 ) : (
                     <ol className="relative space-y-3 border-l border-border pl-4">
                         {events.map((e) => (

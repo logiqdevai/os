@@ -32,7 +32,7 @@ export default function ContractsDashboardPage() {
             ) : q.error ? (
                 <ErrorState error={q.error} onRetry={() => q.refetch()} />
             ) : !d || d.total === 0 ? (
-                <EmptyState icon={PenLine} title="No contracts yet" description="Create your first contract or convert an accepted proposal." action={<Can permission="contracts.contracts.create"><Button size="sm" onClick={() => navigate("/contracts/new")}><Plus /> New contract</Button></Can>} />
+                <EmptyState card icon={PenLine} title="No contracts yet" description="Create your first contract or convert an accepted proposal." action={<Can permission="contracts.contracts.create"><Button size="sm" onClick={() => navigate("/contracts/new")}><Plus /> New contract</Button></Can>} />
             ) : (
                 <div className="space-y-6">
                     <StatGrid>

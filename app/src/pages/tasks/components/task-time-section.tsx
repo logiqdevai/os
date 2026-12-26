@@ -3,6 +3,7 @@ import { Pause, Play, Plus, Square, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/states";
 import { usePermissions } from "@/hooks/use-permission";
 import { isTempTimer, useCurrentTimer, useDiscardTimer, usePauseTimer, useResumeTimer, useStartTimer, useStopTimer } from "@/features/time/timers/hooks/use-timer";
 import { useTimeEntries } from "@/features/time/entries/hooks/use-time-entries";
@@ -72,7 +73,7 @@ export function TaskTimeSection({ task: t }: { task: TaskDetail }) {
                 )}
                 <div className="mt-3 border-t border-border-soft pt-2">
                     {entries.isPending ? <Skeleton className="h-8 w-full" /> : !entries.data?.data.length ? (
-                        <p className="text-[13px] text-muted-foreground">No time logged yet</p>
+                        <EmptyState compact title="No time logged yet" />
                     ) : (
                         <>
                             <ul className="divide-y divide-border-soft">

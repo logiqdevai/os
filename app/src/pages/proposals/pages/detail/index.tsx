@@ -198,7 +198,7 @@ export default function ProposalDetailPage() {
             {proposal.status === "CHANGES_REQUESTED" && <Banner tone="warning">The customer asked for changes. See the comments on the Review tab, then create a revision.</Banner>}
 
             {!v ? (
-                <EmptyState title="No version yet" description="This proposal has no content version. Create a revision to start editing." />
+                <EmptyState card title="No version yet" description="This proposal has no content version. Create a revision to start editing." />
             ) : (
                 <Tabs value={tab} onValueChange={(t) => setParam("tab", t === "content" ? null : t)}>
                     <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">

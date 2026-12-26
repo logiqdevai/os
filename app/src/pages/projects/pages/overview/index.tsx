@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
-import { AlertTriangle, CalendarClock, CheckCircle2, Clock, FolderKanban, OctagonAlert } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, Clock, FolderKanban, OctagonAlert, Plus } from "lucide-react";
+import { Can } from "@/components/access/can";
+import { Button } from "@/components/ui/button";
 import { Page, PageHeader, Section } from "@/components/ui/page";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/ui/states";
@@ -28,7 +30,7 @@ export default function ProjectsOverviewPage() {
             <PageHeader title="Portfolio" description="Health, milestones and effort across your active projects." />
             {!t.projects ? (
                 <div className={listCard}>
-                    <EmptyState icon={FolderKanban} title="No projects yet" description="Projects you create or join appear here." action={<Link className="text-[13px] text-primary underline-offset-4 hover:underline" to="/projects/new">Create a project</Link>} />
+                    <EmptyState icon={FolderKanban} title="No projects yet" description="Projects you create or join appear here." action={<Can permission="projects.projects.create"><Button size="sm" asChild><Link to="/projects/new"><Plus /> New project</Link></Button></Can>} />
                 </div>
             ) : (
                 <div className="space-y-6">

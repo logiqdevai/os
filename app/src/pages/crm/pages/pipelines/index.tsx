@@ -45,7 +45,7 @@ export default function PipelinesPage() {
             />
             {pipelines.isPending ? <ListSkeleton rows={4} className="p-0" />
                 : pipelines.error ? <ErrorState error={pipelines.error} onRetry={() => pipelines.refetch()} />
-                    : !pipelines.data.length ? <EmptyState icon={Layers} title="No pipelines" action={<Button size="sm" onClick={() => setCreating(true)}><Plus /> New pipeline</Button>} />
+                    : !pipelines.data.length ? <EmptyState card icon={Layers} title="No pipelines" action={<Button size="sm" onClick={() => setCreating(true)}><Plus /> New pipeline</Button>} />
                         : (
                             <div className="space-y-4">
                                 {pipelines.data.map((p) => (

@@ -28,7 +28,7 @@ const MergePage = lazy(() => import("./pages/merge"));
 const ReportsPage = lazy(() => import("./pages/reports"));
 
 function NotFound() {
-    return <Page><EmptyState icon={SearchX} title="Page not found" description="This CRM page does not exist." /></Page>;
+    return <Page><EmptyState card icon={SearchX} title="Page not found" description="This CRM page does not exist." /></Page>;
 }
 
 /** /crm/* — each route is gated by its VIEW permission (app/mockups/modules/02-crm). */

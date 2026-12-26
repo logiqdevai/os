@@ -1,5 +1,6 @@
-import { AlertTriangle, CalendarClock, CheckCircle2, Clock, ListChecks, OctagonAlert } from "lucide-react";
+import { AlertTriangle, CalendarClock, Clock, ListChecks, OctagonAlert } from "lucide-react";
 import { KeyValueList, Section } from "@/components/ui/page";
+import { EmptyState } from "@/components/ui/states";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 import { Button } from "@/components/ui/button";
@@ -56,7 +57,7 @@ export function OverviewTab({ project: d, onTab }: { project: ProjectDetail; onT
                                     <Markdown source={s.latest_update.summary} className="space-y-1.5 text-[13px]" />
                                 </div>
                             ) : (
-                                <p className="text-[13px] text-muted-foreground">No status update yet. Post one to share health and progress.</p>
+                                <EmptyState compact title="No status update yet" description="Post one to share health and progress." />
                             )}
                         </div>
                     </Section>
@@ -100,7 +101,7 @@ export function OverviewTab({ project: d, onTab }: { project: ProjectDetail; onT
                                     ))}
                                 </ul>
                             ) : (
-                                <p className="flex items-center gap-2 text-[13px] text-muted-foreground"><CheckCircle2 className="size-4" /> No members yet</p>
+                                <EmptyState compact title="No members yet" />
                             )}
                         </div>
                     </Section>
