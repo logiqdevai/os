@@ -26,6 +26,6 @@ import { BillingStarterData } from './billing.starter-data';
     imports: [FinanceSharedModule, LedgerModule, PaymentsIntegrationModule, PdfModule],
     controllers: [CatalogController, InvoicesController, PaymentsController, BillingSetupController, PaymentWebhooksController, InvoicePdfController],
     providers: [CatalogService, BillingProfilesService, InvoicesService, PaymentsService, SubscriptionsService, ProviderGatewayService, PaymentProvidersService, BillingSetupService, FinanceReportsService, BillingMcp, BillingStarterData, InvoicePdfService],
-    exports: [CatalogService, InvoicesService, PaymentsService, SubscriptionsService],
+    exports: [CatalogService, BillingProfilesService, InvoicesService, PaymentsService, SubscriptionsService],
 })
 export class BillingModule { }

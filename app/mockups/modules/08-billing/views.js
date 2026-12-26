@@ -158,7 +158,7 @@
     return '<div class="a-page">' + head("New invoice", "The number is reserved from the sequence when you save the draft.", btn("Cancel") + btn("Preview PDF", "file") + btn("Save draft", "") + btn("Submit for approval", "shield", "primary")) +
       '<div class="g2" style="grid-template-columns:1.8fr 1fr;align-items:start"><div>' +
       cd("<b>Customer & source</b>", two(f("Customer", sel("Acme Corp", "building"), "BillingProfile of the CrmCompany. Customers without a profile get one created inline."), f("Project", sel("Acme Rebrand Website", "folder"))) +
-        two(f("Contract", sel("CTR-2026-0014 · Website redesign", "file")), f("Proposal version", sel("PRO-2026-0031 v2 (accepted)", "file"))) +
+        two(f("Contract", sel("CTR-2026-0014 · Website redesign", "file")), f("From proposal", sel("PRO-2026-0031 · Website redesign · €29,040 · Accepted", "file"), "GET /finance/invoices/proposal-sources?billing_profile_id= (MCP finance_invoice_proposal_sources_read): the customer's accepted / sent proposals; picking one fills the lines from the accepted (else sent / current) version, skips optional items not selected, matches tax % to a TaxRate, and saves proposal_id + proposal_version_id. Warns when the proposal already has invoices.")) +
         f("Subscription", sel("None", "zap"), "Link when this invoice is a renewal or setup fee of a subscription.") +
         f("Billing model", seg(["Fixed price", "Milestone", "Time & materials", "Retainer", "Recurring", "Maintenance"], "Milestone"), "BillingModel: FIXED_PRICE, MILESTONE, TIME_AND_MATERIALS, RETAINER, RECURRING, MAINTENANCE. Defaults from ProjectBillingSettings.") +
         f("Billing contacts", sel("Lena Kovac, accounts@acme.example", "users"), "BillingProfile.billing_contact_ids; the invoice is e-mailed to them.")) +
@@ -198,7 +198,7 @@
      @api    GET /finance/invoices/:number · PATCH /finance/invoices/:id · POST /:id/send {to[], message} · /approve · /void {reason} · /payments {amount, method_type, reference, received_at} · /credit-notes · /remind · /revise · GET /:id/pdf
      @mcp    finance_invoices_read · finance_invoices_send · finance_invoices_void · finance_payments_record · finance_credit_notes_manage (sensitive: human confirmation for AI agents)
      @data   Invoice (all columns) · InvoiceLineItem · PaymentAllocation + Payment · CreditNote · InvoiceReminder (action, offset_days, communication_id, sent_at) · Invoice.revises_invoice_id · pdf_document_id (Document 17) · ledger_record (09, read-only)
-     @ui     Two-column page; Tabs (Overview, Payments, Credit notes, Reminders, Activity); Dialogs for Record payment, Send, Void, Credit note; DropdownMenu for secondary actions; PDF preview in an iframe/Sheet
+     @ui     Two-column page; Tabs (Overview, Payments, Credit notes, Reminders, Activity); Dialogs for Record payment (header button and an "Add payment" button with the amount due on the Payments tab, the same RecordPaymentDialog prefilled with the invoice), Send, Void, Credit note; DropdownMenu for secondary actions; PDF preview in an iframe/Sheet
      @states loading · not found · error · no-access · DRAFT (editable, banner) · awaiting approval (banner, approve/reject) · locked (a sent invoice is immutable: use credit note or revision) · payment processing (PENDING) banner
      @audit  created, edited (field diff), approved (who, comment), sent (recipients), viewed, payment recorded/allocated, reminder sent, credit note, voided (reason), revision, PDF generated
      @note   Once sent, lines and totals are immutable. Corrections are a CREDIT NOTE (CreditNote.invoice_id) or a REVISION (a new invoice with revises_invoice_id, the old one becomes VOID). A payment is allocated through PaymentAllocation
@@ -462,6 +462,10 @@
       ["Initech", "Mark Lumbergh", "EUR", "Net 30", "IE6388047V", "No", ["STRIPE", "EU live"], "Standard", "€15,125", "€48,900", 1],
       ["Hooli", "Gavin Belson", "USD", "Net 30", "US-EIN 12-3456789", "Yes", ["STRIPE", "EU live"], "Standard", "€0", "€11,100", 0],
       ["Umbrella GmbH", "Heike Braun", "EUR", "Net 30", "DE200300400", "No", ["STRIPE", "EU live"], "Standard", "€9,680", "€7,260", 1]];
+    /* New billing profile (Dialog, also opened from the CRM company page "Billing" panel and by the lead-convert Switch):
+       picking the company calls GET /finance/billing-profiles/suggest?company_id= (MCP finance_billing_profiles_suggest) and fills legal name
+       (legal_name || name), billing e-mail (company e-mail, else first contact), VAT, tax id, currency and address; warns + links when the company
+       already has a profile. */
     return '<div class="a-page">' + head("Customer billing", "Billing profile of every CRM company: tax, terms, methods, preferred provider.", btn("Export", "file") + btn("New billing profile", "plus", "primary")) +
       views([["All", 58], ["With outstanding", 9], ["Tax exempt", 4], ["No payment method", 11], ["Missing VAT number", 3]], "All") +
       '<div class="toolbar">' + search("Search company, legal name, VAT number, e-mail") + sel("Sort: Outstanding ↓", "sort") + sel("Columns (9)", "settings") + "</div>" +

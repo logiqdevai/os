@@ -895,7 +895,8 @@
      @screen Lead conversion (3 steps: matches · what to create · confirm)
      @route  /crm/lead-convert?lead=<id>  (also opens as a Dialog from the list row action with the same steps)
      @perm   crm.leads.convert + create keys of whatever is created: crm.companies.create, crm.contacts.create, crm.deals.create (the API refuses the convert if any chosen creation is not allowed) · value crm.financials.read
-     @api    GET /crm/leads/:id/convert-preview (duplicate candidates for company and contact, defaults) · POST /crm/leads/:id/convert {company: {existing_id | new{...}}, contact: {existing_id | new{...}}, deal?: {pipeline_id, stage_id, name, value, currency, expected_close_date, owner_membership_id}, create_follow_up_task?}
+     @api    GET /crm/leads/:id/convert-preview (duplicate candidates for company and contact, defaults) · POST /crm/leads/:id/convert {company: {existing_id | new{...}}, contact: {existing_id | new{...}}, deal?: {pipeline_id, stage_id, name, value, currency, expected_close_date, owner_membership_id}, create_billing_profile?: boolean, create_follow_up_task?}
+             · "Billing profile" Switch (shown with finance.billing_profiles.manage, disabled without a company): creates the company's BillingProfile (08) from its CRM values after the convert, through BillingProfilesService (skipped when it already has one); returns billing_profile_id
      @mcp    crm_leads_convert (sensitive for AI callers: human confirmation)
      @data   CrmLead (converted_at, converted_company_id, converted_contact_id, converted_deal_id, status_id -> CrmLeadStatus.is_converted) · CrmCompany · CrmContact · CrmDeal · CrmActivity / CrmNote (re-pointed to the new records) · Document (entity re-pointed)
      @ui     Stepper, RadioGroup (use existing / create new), Table (match candidates with match reasons), shadcn Form (prefilled create sections), Switch, Select, Alert, result Card with links
