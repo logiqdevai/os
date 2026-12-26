@@ -12,6 +12,7 @@ import { AttendanceSourceFormOptions, LeaveApproverStrategyFormOptions } from "@
 import { ProfileFieldFormOptions, WeekdayOptions } from "@/config/constants/dropdowns/people/employee-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { Panel } from "../../../components/person";
+import { cn } from "@/lib/utils";
 
 export type GeneralSection = "general" | "attendance" | "capacity" | "selfservice";
 
@@ -68,6 +69,8 @@ function toForm(s: HrSettings): Form {
 }
 
 const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+/** Row grid of the default schedule editor: narrow = day · break · hours (times wrap below); panel ≥ 30rem = day · start · end · break · hours. */
+const SCHEDULE_ROW = "grid grid-cols-[minmax(0,1fr)_5.5rem_2.75rem] items-center gap-2 @min-[30rem]:grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)_5.5rem_2.75rem]";
 const dayHours = (d: Form["schedule"][number]) => (d.on && d.start && d.end ? Math.max(0, minutes(d.end) - minutes(d.start) - (Number(d.break_minutes) || 0)) / 60 : 0);
 
 /** One settings section (General / Attendance / Capacity / Self-service) of EmployeeHrSettings. @perm employees.settings.manage */
@@ -119,24 +122,42 @@ export function GeneralTab({ settings, section }: { settings: HrSettings; sectio
                 <div className="grid items-start gap-4 lg:grid-cols-2">
                     <Panel title="Default work schedule">
                         <p className="mb-3 text-xs text-muted-foreground">Used for employees without their own schedule: leave days, capacity and holidays.</p>
-                        <div className="space-y-2">
-                            {f.schedule.map((d, i) => (
-                                <div key={d.weekday} className="grid grid-cols-[auto_1fr] items-center gap-2 sm:grid-cols-[7rem_1fr]">
-                                    <label className="flex items-center gap-2 text-[13px] text-foreground">
-                                        <Switch checked={d.on} onCheckedChange={(on) => set("schedule", f.schedule.map((x, j) => (j === i ? { ...x, on } : x)))} aria-label={`Works on ${getDropdownOptionLabel(WeekdayOptions, String(d.weekday))}`} />
-                                        <span className="w-9">{getDropdownOptionLabel(WeekdayOptions, String(d.weekday)).slice(0, 3)}</span>
-                                    </label>
-                                    {d.on ? (
-                                        <div className="flex flex-wrap items-center gap-1.5">
-                                            <Input type="time" value={d.start} onChange={(e) => set("schedule", f.schedule.map((x, j) => (j === i ? { ...x, start: e.target.value } : x)))} className="h-8 w-[6.5rem]" aria-label="Start" />
-                                            <span className="text-muted-foreground">–</span>
-                                            <Input type="time" value={d.end} onChange={(e) => set("schedule", f.schedule.map((x, j) => (j === i ? { ...x, end: e.target.value } : x)))} className="h-8 w-[6.5rem]" aria-label="End" />
-                                            <Input type="number" min={0} max={480} value={d.break_minutes} onChange={(e) => set("schedule", f.schedule.map((x, j) => (j === i ? { ...x, break_minutes: e.target.value } : x)))} className="h-8 w-16" aria-label="Break minutes" />
-                                            <span className="text-xs text-muted-foreground">min break · <span className="tabular">{dayHours(d).toFixed(1)}</span> h</span>
-                                        </div>
-                                    ) : <span className="text-xs text-muted-foreground">Day off</span>}
-                                </div>
-                            ))}
+                        {/* One row per weekday, under a header row. Panel ≥ 30rem (container query): day · start · end · break · hours
+                            on one line. Narrower (phones, the half-width panel on mid screens): day · break · hours on the first line and
+                            start / end on the second, so the time inputs keep their full width. `order` maps the DOM order to the wide layout. */}
+                        <div className="@container space-y-2">
+                            <div className={cn(SCHEDULE_ROW, "px-0.5 text-xs text-muted-foreground")}>
+                                <span>Day</span>
+                                <span className="hidden @min-[30rem]:order-1 @min-[30rem]:block">Start</span>
+                                <span className="hidden @min-[30rem]:order-1 @min-[30rem]:block">End</span>
+                                <span className="@min-[30rem]:order-2">Break</span>
+                                <span className="text-right @min-[30rem]:order-3">Hours</span>
+                            </div>
+                            {f.schedule.map((d, i) => {
+                                const day = getDropdownOptionLabel(WeekdayOptions, String(d.weekday));
+                                const patch = (next: Partial<Form["schedule"][number]>) => set("schedule", f.schedule.map((x, j) => (j === i ? { ...x, ...next } : x)));
+                                return (
+                                    <div key={d.weekday} className={SCHEDULE_ROW}>
+                                        <label className="flex min-h-8 items-center gap-2 text-[13px] text-foreground">
+                                            <Switch checked={d.on} onCheckedChange={(on) => patch({ on })} aria-label={`Works on ${day}`} />
+                                            <span>{day.slice(0, 3)}</span>
+                                        </label>
+                                        {d.on ? (
+                                            <>
+                                                <div className="relative @min-[30rem]:order-2">
+                                                    <Input type="number" min={0} max={480} value={d.break_minutes} onChange={(e) => patch({ break_minutes: e.target.value })} className="h-8 pr-9" aria-label={`${day} break in minutes`} />
+                                                    <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">min</span>
+                                                </div>
+                                                <span className="text-right text-xs text-muted-foreground tabular @min-[30rem]:order-3">{dayHours(d).toFixed(1)} h</span>
+                                                <div className="col-span-3 grid grid-cols-2 gap-2 @min-[30rem]:contents">
+                                                    <Input type="time" value={d.start} onChange={(e) => patch({ start: e.target.value })} className="h-8 min-w-0 @min-[30rem]:order-1" aria-label={`${day} start`} />
+                                                    <Input type="time" value={d.end} onChange={(e) => patch({ end: e.target.value })} className="h-8 min-w-0 @min-[30rem]:order-1" aria-label={`${day} end`} />
+                                                </div>
+                                            </>
+                                        ) : <span className="col-span-2 text-right text-xs text-muted-foreground @min-[30rem]:order-1 @min-[30rem]:col-span-4 @min-[30rem]:text-left">Day off</span>}
+                                    </div>
+                                );
+                            })}
                         </div>
                         <div className="mt-3 text-xs text-muted-foreground">Weekly total <span className="tabular text-foreground">{weekly.toFixed(1)} h</span></div>
                         {!f.schedule.some((d) => d.on) && (
