@@ -635,5 +635,5 @@ export interface AgentsOverview {
         by_day: { date: string; succeeded: number; failed: number }[];
         recent_issues: { id: string; tool_name: string; status: string; error_code: string | null; client_name: string | null; created_at: string }[];
     } | null;
-    can: { mcp_calls: boolean; service_accounts: boolean };
+    can: { api_activity: boolean; service_accounts: boolean };
 }

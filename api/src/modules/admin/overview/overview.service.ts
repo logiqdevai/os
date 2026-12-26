@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { MembershipStatus, McpToolCallStatus } from 'generated/prisma';
+import { ApiCallStatus, MembershipStatus } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { AUDIT_EVENT_TYPES } from '@/shared/constants/audit-event-types';
@@ -53,11 +53,11 @@ export class OverviewService {
             ctx.can('organizations.modules.manage')
                 ? this.prisma.organizationModule.findMany({ where: { organization_id: org, enabled: false }, select: { module: true } }).then((rows) => ({ disabled_modules: rows.map((r) => r.module) }))
                 : null,
-            ctx.can('organizations.api_keys.manage') || ctx.can('organizations.service_accounts.manage') || ctx.can('organizations.mcp_calls.read') || ctx.can('organizations.integrations.read')
+            ctx.can('organizations.api_keys.manage') || ctx.can('organizations.service_accounts.manage') || ctx.can('organizations.api_activity.read') || ctx.can('organizations.integrations.read')
                 ? Promise.all([
                     ctx.can('organizations.api_keys.manage') ? this.prisma.apiKey.count({ where: { organization_id: org, revoked_at: null, OR: [{ expires_at: null }, { expires_at: { gt: now } }] } }) : Promise.resolve(null),
                     ctx.can('organizations.service_accounts.manage') ? this.prisma.serviceAccount.count({ where: { organization_id: org, status: 'ACTIVE' } }) : Promise.resolve(null),
-                    ctx.can('organizations.mcp_calls.read') ? this.prisma.mcpToolCall.count({ where: { organization_id: org, status: McpToolCallStatus.AWAITING_CONFIRMATION } }) : Promise.resolve(null),
+                    ctx.can('organizations.api_activity.read') ? this.prisma.apiCall.count({ where: { organization_id: org, status: ApiCallStatus.AWAITING_CONFIRMATION } }) : Promise.resolve(null),
                     ctx.can('organizations.integrations.read') ? this.prisma.integrationConnection.groupBy({ by: ['status'], where: { organization_id: org, status: { not: 'DISCONNECTED' } }, _count: { _all: true } }) : Promise.resolve(null),
                 ]).then(([api_keys, service_accounts, mcp_awaiting, integrations]) => ({
                     api_keys,

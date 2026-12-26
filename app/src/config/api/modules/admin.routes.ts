@@ -70,10 +70,15 @@ export const AdminApiRoutes = {
         roles: (id: string) => `/service-accounts/${id}/role-assignments`,
         role: (id: string, assignmentId: string) => `/service-accounts/${id}/role-assignments/${assignmentId}`,
     },
-    mcpCalls: {
-        list: "/mcp-calls",
-        confirm: (id: string) => `/mcp-calls/${id}/confirm`,
-        reject: (id: string) => `/mcp-calls/${id}/reject`,
+    mcpConnections: {
+        list: "/mcp-connections",
+        server: "/mcp-connections/server",
+        revoke: (id: string) => `/mcp-connections/${id}`,
+    },
+    apiActivity: {
+        list: "/api-activity",
+        confirm: (id: string) => `/api-activity/${id}/confirm`,
+        reject: (id: string) => `/api-activity/${id}/reject`,
     },
     audit: {
         list: "/audit-events",

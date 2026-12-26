@@ -150,8 +150,8 @@ export class AutomationInsightsService {
     }
 
     /**
-     * 20 §12 — AI agents & MCP overview: tool-call statistics (only with organizations.mcp_calls.read) and the service
-     * accounts workflows run as. Read-only; management stays in Admin → Service accounts / MCP calls.
+     * 20 §12 — AI agents & MCP overview: tool-call statistics (only with organizations.api_activity.read) and the service
+     * accounts workflows run as. Read-only; management stays in Admin → Service accounts / Agent & API activity.
      */
     async agentsOverview(ctx: OrgContext, days: number) {
         const since = new Date(Date.now() - days * DAY);
@@ -184,17 +184,17 @@ export class AutomationInsightsService {
         });
 
         let mcp: Record<string, unknown> | null = null;
-        if (ctx.can('organizations.mcp_calls.read')) {
-            const where = { organization_id: ctx.organization_id, created_at: { gte: since } };
+        if (ctx.can('organizations.api_activity.read')) {
+            const where = { organization_id: ctx.organization_id, channel: 'MCP' as const, created_at: { gte: since } };
             // One row query aggregated here (cheaper to type-check and run than five groupBy calls on a small table).
             const [rows, awaiting] = await Promise.all([
-                this.prisma.mcpToolCall.findMany({
+                this.prisma.apiCall.findMany({
                     where,
-                    select: { id: true, tool_name: true, status: true, error_code: true, client_name: true, created_at: true, service_account_id: true, api_key_id: true, automation_run_id: true, duration_ms: true },
+                    select: { id: true, operation: true, status: true, error_code: true, client_name: true, created_at: true, service_account_id: true, api_key_id: true, automation_run_id: true, duration_ms: true },
                     orderBy: { created_at: 'desc' },
                     take: 20_000,
                 }),
-                this.prisma.mcpToolCall.count({ where: { organization_id: ctx.organization_id, status: 'AWAITING_CONFIRMATION' } }),
+                this.prisma.apiCall.count({ where: { organization_id: ctx.organization_id, status: 'AWAITING_CONFIRMATION' } }),
             ]);
             const tally = <K extends string>(keyOf: (r: (typeof rows)[number]) => K | null) => {
                 const m = new Map<K, number>();
@@ -205,17 +205,17 @@ export class AutomationInsightsService {
                 return [...m.entries()].sort((a, b) => b[1] - a[1]);
             };
             const byStatus = tally((r) => r.status);
-            const byTool = tally((r) => r.tool_name).slice(0, 10);
+            const byTool = tally((r) => r.operation).slice(0, 10);
             const byAccount = tally((r) => r.service_account_id).slice(0, 10);
             const byKey = tally((r) => r.api_key_id).slice(0, 10);
             const byClient = tally((r) => r.client_name).slice(0, 10);
             const durations = new Map<string, { sum: number; n: number }>();
             for (const r of rows) {
                 if (r.duration_ms === null) continue;
-                const d = durations.get(r.tool_name) ?? { sum: 0, n: 0 };
+                const d = durations.get(r.operation) ?? { sum: 0, n: 0 };
                 d.sum += r.duration_ms;
                 d.n++;
-                durations.set(r.tool_name, d);
+                durations.set(r.operation, d);
             }
             const [saNames, keyNames] = await Promise.all([
                 byAccount.length ? this.prisma.serviceAccount.findMany({ where: { id: { in: byAccount.map(([id]) => id) }, organization_id: ctx.organization_id }, select: { id: true, name: true } }) : [],
@@ -248,7 +248,7 @@ export class AutomationInsightsService {
                 }),
                 by_client: byClient.map(([client_name, count]) => ({ client_name, count })),
                 by_day: [...byDay.values()],
-                recent_issues: rows.filter((r) => r.status === 'FAILED' || r.status === 'DENIED').slice(0, 8).map(({ duration_ms: _d, automation_run_id: _a, ...r }) => r),
+                recent_issues: rows.filter((r) => r.status === 'FAILED' || r.status === 'DENIED').slice(0, 8).map(({ duration_ms: _d, automation_run_id: _a, operation, ...r }) => ({ ...r, tool_name: operation })),
             };
         }
         return {
@@ -256,7 +256,7 @@ export class AutomationInsightsService {
             service_accounts,
             default_service_account_id: settings?.default_service_account_id ?? null,
             mcp,
-            can: { mcp_calls: ctx.can('organizations.mcp_calls.read'), service_accounts: ctx.can('organizations.service_accounts.manage') },
+            can: { api_activity: ctx.can('organizations.api_activity.read'), service_accounts: ctx.can('organizations.service_accounts.manage') },
         };
     }
 

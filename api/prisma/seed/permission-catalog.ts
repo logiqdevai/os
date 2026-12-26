@@ -41,7 +41,9 @@ const CATALOG_ENTRIES: PermissionSeed[] = [
   { key: 'organizations.sso.manage', module: ModuleKey.ADMINISTRATION, resource: 'sso', action: 'manage', is_sensitive: true },
   { key: 'organizations.api_keys.manage', module: ModuleKey.ADMINISTRATION, resource: 'api_keys', action: 'manage', is_sensitive: true },
   { key: 'organizations.service_accounts.manage', module: ModuleKey.ADMINISTRATION, resource: 'service_accounts', action: 'manage', is_sensitive: true },
-  { key: 'organizations.mcp_calls.read', module: ModuleKey.ADMINISTRATION, resource: 'mcp_calls', action: 'read', is_sensitive: true, description: 'MCP tool call log: which agent, API key or service account called which tool, and confirmations.' },
+  { key: 'organizations.api_activity.read', module: ModuleKey.ADMINISTRATION, resource: 'api_activity', action: 'read', is_sensitive: true, description: 'Agent & API activity: MCP tool calls and REST API requests made outside the app (API keys, service accounts, MCP clients), and confirming sensitive agent calls.' },
+  { key: 'organizations.mcp_connections.read', module: ModuleKey.ADMINISTRATION, resource: 'mcp_connections', action: 'read', description: 'See every member\'s MCP connections (OAuth-connected MCP clients). Everyone sees their own.' },
+  { key: 'organizations.mcp_connections.manage', module: ModuleKey.ADMINISTRATION, resource: 'mcp_connections', action: 'manage', is_sensitive: true, description: 'Revoke any member\'s MCP connection. Everyone can revoke their own.' },
   { key: 'organizations.audit.read', module: ModuleKey.ADMINISTRATION, resource: 'audit', action: 'read', is_sensitive: true },
   { key: 'organizations.access_reviews.read', module: ModuleKey.ADMINISTRATION, resource: 'access_reviews', action: 'read', is_sensitive: true },
   { key: 'organizations.access_reviews.manage', module: ModuleKey.ADMINISTRATION, resource: 'access_reviews', action: 'manage', is_sensitive: true },
@@ -599,6 +601,8 @@ export const RENAMED_PERMISSION_KEYS: Record<string, string> = {
   'finance.stripe.manage': 'finance.payment_providers.manage',
   // 15: pages have no draft/publish step any more; the key only ever gated customer visibility.
   'docs.pages.publish': 'docs.pages.share_customers',
+  // 01: the MCP call log became the general Agent & API activity log (MCP + REST).
+  'organizations.mcp_calls.read': 'organizations.api_activity.read',
 };
 
 /**

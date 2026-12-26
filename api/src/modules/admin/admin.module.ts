@@ -8,7 +8,8 @@ import { PermissionsModule } from './permissions/permissions.module';
 import { OrganizationModule } from './organization/organization.module';
 import { ApiKeysModule } from './api-keys/api-keys.module';
 import { ServiceAccountsModule } from './service-accounts/service-accounts.module';
-import { McpCallsModule } from './mcp-calls/mcp-calls.module';
+import { ApiActivityModule } from './api-activity/api-activity.module';
+import { McpConnectionsModule } from './mcp-connections/mcp-connections.module';
 import { AuditLogModule } from './audit/audit-log.module';
 import { IntegrationsModule } from './integrations/integrations.module';
 import { SessionsModule } from './sessions/sessions.module';
@@ -34,7 +35,8 @@ import { RetentionModule } from './retention/retention.module';
         OrganizationModule,
         ApiKeysModule,
         ServiceAccountsModule,
-        McpCallsModule,
+        ApiActivityModule,
+        McpConnectionsModule,
         AuditLogModule,
         IntegrationsModule,
         SessionsModule,

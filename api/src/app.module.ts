@@ -11,6 +11,7 @@ import { HealthModule } from './modules/health/health.module';
 import { ConfigModule } from './shared/config/env/env.module';
 import { PlatformModule } from './shared/platform.module';
 import { McpModule } from './core/mcp/mcp.module';
+import { ApiCallsModule } from './core/api-calls/api-calls.module';
 import { QueuesModule } from './core/queues/queues.module';
 import { BullBoardModule } from './core/queues/bull-board.module';
 import { FEATURE_MODULES } from './modules/feature-modules';
@@ -33,6 +34,7 @@ import { RealtimeModule } from './core/realtime/realtime.module';
     AuthModule,
     HealthModule,
     McpModule,
+    ApiCallsModule,
     ...FEATURE_MODULES,
   ],
   controllers: [AppController],

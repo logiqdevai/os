@@ -40,7 +40,7 @@ export class AutomationSettingsController {
 
     @Get('agents')
     @RequirePermission('automation.rules.read')
-    @ApiOperation({ summary: 'AI agents & MCP overview: tool-call stats (needs organizations.mcp_calls.read) and service accounts used by workflows' })
+    @ApiOperation({ summary: 'AI agents & MCP overview: tool-call stats (needs organizations.api_activity.read) and service accounts used by workflows' })
     agents(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(UsageQuerySchema)) query: z.infer<typeof UsageQuerySchema>) {
         return this.insights.agentsOverview(ctx, query.days);
     }

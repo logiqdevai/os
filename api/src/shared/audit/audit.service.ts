@@ -42,7 +42,7 @@ export class AuditService {
 
     async record(ctx: OrgContext | null, eventType: string, input: AuditRecordInput = {}, tx?: Prisma.TransactionClient, id: string = randomUUID()) {
         const client = tx ?? this.prisma;
-        // The MCP call that caused this event links to it (McpToolCall.audit_event_id).
+        // The MCP call that caused this event links to it (ApiCall.audit_event_id).
         if (ctx?.mcp && !ctx.mcp.audit_event_ids.includes(id)) ctx.mcp.audit_event_ids.push(id);
         try {
             return await client.auditEvent.create({

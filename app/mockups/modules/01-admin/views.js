@@ -667,7 +667,7 @@
      @audit  api_key.created | api_key.updated | api_key.rotated | api_key.revoked | service_account.created | service_account.suspended | service_account.revoked
      @note   NEVER inherits a human's full access (§75): effective permissions = owner's permissions ∩ key.scopes (if set) ∩ key scope (scope_type/scope_id). Only the key_prefix is stored for display;
              the secret is shown ONCE at creation. No status column on ApiKey: derive Active / Expires soon (expires_at or rotation_due_at within 14 days) / Expired / Revoked in the API.
-             Keys work on REST and MCP identically (same authorization service). Service accounts are non-human: audit actor_type SERVICE_ACCOUNT; they do not count as employees or seats.
+             Keys work on the REST API only; the MCP endpoint accepts OAuth tokens only (see the MCP screen). Service accounts are non-human: audit actor_type SERVICE_ACCOUNT; they do not count as employees or seats.
      ===================================================================================================================== */
   function apikeys(s) {
     /* name, key_prefix, owner, scope (scope_type + target), scopes[] (permission keys), expires, rotation due, last_used, rotated_from, derived status, tone */
@@ -686,7 +686,7 @@
       ["Legacy importer", "One-off CRM import", "Petros R.", "Admin (ORGANIZATION)", "REVOKED", "Mar 1, 2026", 0],
     ];
     const on = s === "service" ? "s" : "k";
-    return '<div class="a-page">' + head("API keys & service accounts", "Credentials never inherit a human’s full access (§75). They work on REST and MCP, checked by the same authorization service.", lnk("Create service account", "plus", "", "servicenew") + lnk("Create API key", "plus", "primary", "apikeynew")) +
+    return '<div class="a-page">' + head("API keys & service accounts", "Credentials never inherit a human’s full access (§75). They work on the REST API, checked by the central authorization service. MCP clients connect with OAuth instead.", lnk("Create service account", "plus", "", "servicenew") + lnk("Create API key", "plus", "primary", "apikeynew")) +
       '<div class="tabset">' + tabs([["k", "API keys", 5], ["s", "Service accounts", 4]], on) +
       /* @impl API keys table: Key = key_prefix only · Scope = scope_type + target (ApiKey.scope_type/scope_id) · Permissions = scopes[] (permission keys, "all of owner's" when empty) · Rotation due = rotation_due_at ·
            Status is DERIVED (see @note). Row actions: Rotate, Revoke, Edit scopes (not the owner). */
@@ -1201,15 +1201,15 @@ const lnk = (t, ic, cls, h) => '<a href="#admin/' + h + '" class="btn ' + (cls |
              POST /api-keys/:id/rotate · POST /api-keys/:id/revoke · POST /service-accounts {name, purpose, owner_membership_id, expires_at, role_assignments[{role_id, scope_type, scope_id}]}
      @mcp    organizations_api_keys_manage* · organizations_service_accounts_manage* (human confirmation, never an AI alone)
      @data   ApiKey (name, key_prefix, key_hash, scopes[], scope_type, scope_id, allowed_ip_ranges[] (CIDR), expires_at, rotation_due_at, last_used_at, rotated_from_id, revoked_at, membership_id | service_account_id) · ServiceAccount (name, purpose, owner_membership_id, status, expires_at) · RoleAssignment (service_account_id) · ApiKeyUsageDaily (api_key_id, date, requests, rejected, last_ip, seen_ips[]; detail view + new-IP alert)
-     @ui     Form + zod, RadioGroup (owner kind), Combobox (owner, scope target), Command multi-select grouped by module (scopes), DatePicker/Select (expiry), TagInput (IP allow-list), Dialog "show once" with CopyButton + acknowledgement Checkbox, AlertDialog
+     @ui     Form + zod, RadioGroup (owner kind), Combobox (owner, scope target), Command multi-select grouped by module with "All <module>" and "Select all" rows (scopes), DatePicker/Select (expiry), TagInput (IP allow-list), Dialog "show once" with CopyButton + acknowledgement Checkbox, AlertDialog
      @states idle · validation · creating · SECRET REVEAL (state 2, shown below the form in this mock) · error · no-access
      @audit  api_key.created | api_key.updated | api_key.rotated | api_key.revoked | service_account.created | service_account.suspended | service_account.revoked
-     @note   The secret is displayed exactly once, in a modal that cannot be dismissed until the admin ticks "I have stored it". Only key_prefix + key_hash persist. A key works for REST and MCP identically.
+     @note   The secret is displayed exactly once, in a modal that cannot be dismissed until the admin ticks "I have stored it". Only key_prefix + key_hash persist. A key works for the REST API only (MCP uses OAuth).
              Effective permissions = owner permissions ∩ scopes ∩ scope_type/scope_id. Empty scopes = all of the owner's (warn loudly, and forbid it for keys owned by Owner/Admin roles).
      ===================================================================================================================== */
   function apikeyNew() {
     const pick = [["tasks.tasks", [["read", 1], ["create", 1], ["update", 0], ["delete", 0, 1]]], ["crm.leads", [["read", 1], ["create", 1], ["update", 0]]], ["projects.projects", [["read", 1], ["update", 0]]], ["finance.invoices", [["read", 0], ["approve", 0, 1]]]];
-    return '<div class="a-page">' + back("apikeys", "API keys") + head("Create API key", "A credential for REST and MCP. It never inherits a person’s full access (§75).", btn("Cancel", "") + btn("Create key", "key", "primary")) +
+    return '<div class="a-page">' + back("apikeys", "API keys") + head("Create API key", "A credential for the REST API. It never inherits a person’s full access (§75).", btn("Cancel", "") + btn("Create key", "key", "primary")) +
       stepper(["Configure", "Copy secret"], 0) +
       '<div class="g-main"><div class="stack">' +
       cd("<b>Identity & owner</b>", fl("Name", inp("Website lead form"), "Shown in lists and audit events. Describe the integration, not the person.", 1) + fl("Owner", '<div class="seg"><button>Member</button><button class="on">Service account</button></div>', "The key can never do more than its owner may.") + fl("Service account", sel("Lead intake · Sales Manager (ORGANIZATION)", "bot"), "ServiceAccount, with its RoleAssignments") + fl("Environment label", '<div class="seg"><button class="on">Live</button><button>Test</button></div>', "Becomes part of the prefix: lq_live_ / lq_test_")) +
@@ -1572,10 +1572,65 @@ const lnk = (t, ic, cls, h) => '<a href="#admin/' + h + '" class="btn ' + (cls |
       '<div class="bulk" style="margin-bottom:10px"><span class="ink"><b>2 selected</b></span>' + btn("Change role", "shield", "sm") + btn("Add to team", "people", "sm") + btn("Set branch", "building", "sm") + btn("Suspend", "", "sm") + btn("Export", "file", "sm") + "</div>";
     return base.replace('<div class="toolbar">', bar + '<div class="toolbar">');
   }
+
+  /* =====================================================================================================================
+     MCP (spec 01 §75 "MCP authorization (OAuth 2.1)")
+     @screen MCP
+     @route  /admin/mcp?tab=connections|tools&scope=all|mine&status=active|revoked&q=  (members: /settings/mcp = same view, own connections only)
+     @perm   VIEW organizations.mcp_connections.read (everyone's) · own connections: any member (Settings → MCP clients) · disconnect others organizations.mcp_connections.manage*
+     @api    GET /mcp-connections/server (MCP URL, discovery URLs, tools visible to the caller) · GET /mcp-connections?mine=&status=&search= · DELETE /mcp-connections/:id
+             OAuth (MCP SDK router, API root): /.well-known/oauth-protected-resource/mcp · /.well-known/oauth-authorization-server · POST /register · GET /authorize (→ app /oauth/authorize consent) · POST /token · POST /revoke
+     @mcp    organizations_mcp_connections_list
+     @data   McpOAuthGrant (organization_id, membership_id, user_id, client_id, scopes, created_at, last_used_at, revoked_at, revoked_by_membership_id) · McpOAuthClient (client_name, client_uri, logo_uri, software_id,
+             software_version, redirect_uris, token_endpoint_auth_method) · McpOAuthToken (access/refresh hashes, expiries, revoked_at → "sessions" = live refreshable pairs) · ApiCall (oauth_grant_id → calls in 30 days)
+     @ui     Section with copyable MCP URL + `claude mcp add` command + KeyValueList, Tabs (Connections | Your tools), DataTable, Select filters, ConfirmationDialog (disconnect)
+     @states loading · empty (no client connected) · error · no-access
+     @audit  mcp_connection.created (consent screen) · mcp_connection.revoked
+     @note   API keys never authenticate /mcp (401 + WWW-Authenticate resource_metadata). A connection = member + client + organization; tools run with that member's permissions.
+     ===================================================================================================================== */
+  function mcp() {
+    const rows = [["Claude Desktop", "claude-ai 0.9", "Anna Meyer", "2 days ago", "4m ago", 2, 184], ["Cursor", "cursor 1.4", "Marco Silva", "Nov 30", "1h ago", 1, 52], ["Logiqdev local MCP test client", "lq-mcp-test 1.0.0", "Petros R.", "today", "today", 1, 3]];
+    return '<div class="a-page">' + head("MCP", "Connect AI assistants such as Claude, ChatGPT or Cursor. They sign in with OAuth and act as the member who connects them, with that member’s permissions.", lnk("MCP activity", "zap", "", "apiactivity")) +
+      cd("<b>Connect a client</b><span class='r muted'>OAuth 2.1 + PKCE · dynamic client registration</span>", '<div class="pwd" style="letter-spacing:0;color:var(--ink)"><span class="key">https://api.logiqdev.example/mcp</span><span style="margin-left:auto">' + btn("Copy", "", "sm") + "</span></div>" +
+        '<div class="pwd" style="letter-spacing:0;margin-top:8px"><span class="key">claude mcp add --transport http logiqdev https://api.logiqdev.example/mcp</span><span style="margin-left:auto">' + btn("Copy", "", "sm") + "</span></div>" +
+        kv("Access token", "60 minutes · refresh 30 days") + kv("Scope", "mcp") + kv("Tools you can call", "212") + "<div class='sub-note' style='margin-top:6px'>API keys work for the REST API only; the MCP endpoint accepts OAuth tokens only.</div>") +
+      '<div style="height:12px"></div>' + tabs([["c", "Connections", 3], ["t", "Your tools", 212]], "c") +
+      '<div class="toolbar">' + search("Search client…") + sel("Everyone") + sel("Connected") + "</div>" +
+      '<div class="panel" style="margin-top:0"><div class="tbl-scroll"><table><thead><tr><th>Client</th><th>Acts as</th><th>Connected</th><th>Last used</th><th class="num">Sessions</th><th class="num">Calls (30 d)</th><th></th></tr></thead><tbody>' +
+      rows.map((r) => "<tr><td><b class='ink'>" + r[0] + "</b><div class='muted'>" + r[1] + "</div></td><td>" + r[2] + "</td><td>" + r[3] + "</td><td>" + r[4] + "</td><td class='num'>" + r[5] + "</td><td class='num'>" + r[6] + "</td><td>" + btn("Disconnect", "x", "sm") + "</td></tr>").join("") +
+      "</tbody></table></div></div>" +
+      dm(["McpOAuthGrant · organization_id, membership_id, user_id, client_id, scopes, created_at, last_used_at, revoked_at, revoked_by_membership_id", "McpOAuthClient · client_id, client_name, client_uri, logo_uri, software_id, software_version, redirect_uris, token_endpoint_auth_method, metadata", "McpOAuthToken · grant_id, access_token_hash, refresh_token_hash, access_expires_at, refresh_expires_at, revoked_at", "ApiCall · oauth_grant_id (calls per connection)"], []) + "</div>";
+  }
+
+  /* =====================================================================================================================
+     AGENT & API ACTIVITY (spec 01 §75, §136)
+     @screen Agent & API activity
+     @route  /admin/api-activity?channel=MCP|API&status=&actor=member|api_key|service_account&q=
+     @perm   VIEW organizations.api_activity.read* · Confirm / Reject a parked call also needs the tool's own permission
+     @api    GET /api-activity (→ data, pagination, awaiting_confirmation, last_24h per channel) · POST /api-activity/:id/confirm (runs as the ORIGINAL caller) · POST /api-activity/:id/reject
+     @mcp    organizations_api_activity_list (confirm / reject stay human-only)
+     @data   ApiCall (channel MCP|API, operation = tool name or "METHOD /route", http_method, http_status, permission_key, actor_type, api_key_id, service_account_id, actor_membership_id, oauth_grant_id,
+             client_name, status ApiCallStatus, requires_confirmation, confirmed_by_membership_id, input_summary (redacted), error_code, duration_ms, ip_address, audit_event_id)
+     @ui     Alert (calls awaiting confirmation), Tabs (All | MCP | REST API with 24 h counts), TableToolbar (search, caller Select, status Select), DataTable, ConfirmationDialog
+     @states loading · empty · error · no-access
+     @audit  mcp_call.confirmed | mcp_call.rejected
+     @note   Logged: every MCP tool call and every REST request made outside the web app (API keys, service account keys, user tokens from scripts), incl. permission denials. UI requests are never logged here.
+     ===================================================================================================================== */
+  function apiActivity() {
+    const rows = [["MCP", "crm_deals_update", "Anna Meyer · via Claude Desktop", "2m ago", "180 ms", "SUCCEEDED"], ["API", "POST /crm/leads", "SA · Lead intake · key lq_live_c21d…", "5m ago", "95 ms", "SUCCEEDED"], ["MCP", "finance_invoices_send", "SA · Invoice reminder bot", "12m ago", "—", "AWAITING_CONFIRMATION"], ["API", "DELETE /tasks/:id", "Marco Silva · key lq_live_1a8c…", "1h ago", "12 ms", "DENIED"]];
+    return '<div class="a-page">' + head("Agent & API activity", "Every call made outside the app: MCP tool calls from AI agents and REST requests from API keys, service accounts and scripts. Sensitive agent calls wait here for a person to confirm them.", lnk("MCP connections", "plug", "", "mcp")) +
+      callout("zap", "<b>1 call is waiting for confirmation.</b> " + btn("Review", "", "sm")) +
+      '<div class="seg" style="margin:10px 0"><button class="on">All</button><button>MCP 214</button><button>REST API 1,032</button></div>' +
+      '<div class="toolbar">' + search("Search tool, route or client…") + sel("All callers") + sel("All statuses") + "</div>" +
+      '<div class="panel" style="margin-top:0"><div class="tbl-scroll"><table><thead><tr><th>Call</th><th>Caller</th><th>When</th><th>Duration</th><th>Status</th><th></th></tr></thead><tbody>' +
+      rows.map((r) => "<tr><td><span class='badge " + (r[0] === "MCP" ? "purple" : "blue") + "'>" + (r[0] === "MCP" ? "MCP" : "REST API") + "</span> <span class='key'>" + r[1] + "</span></td><td>" + r[2] + "</td><td>" + r[3] + "</td><td>" + r[4] + "</td><td>" + S(r[5]) + "</td><td>" + (r[5] === "AWAITING_CONFIRMATION" ? btn("Confirm", "check", "sm primary") + btn("", "x", "sm") : "") + "</td></tr>").join("") +
+      "</tbody></table></div></div>" +
+      dm(["ApiCall · channel, operation, http_method, http_status, permission_key, actor_type, api_key_id, service_account_id, actor_membership_id, oauth_grant_id, client_name, status, requires_confirmation, confirmed_by_membership_id, confirmed_at, rejected_at, input_summary, error_code, duration_ms, ip_address, audit_event_id, automation_run_id"], []) + "</div>";
+  }
   /* Router map: sub-page key (hash "#admin/<key>") -> screen. Production: one route per entry under /admin (see @route on each screen). `service` is the API-keys page opened on the service-accounts tab.
      01b additions: invitenew, member (tabs; old single page = member-access), rolenew, team/teamnew, branchnew, apikeynew/apikey/servicenew, webhooks*, audit (filters) + auditevent, branding, domains/domainnew, retention, billing,
      lifecycle, reviewnew/review, integrationnew, notifprefs, portalusers/portalinvite/portaluser, delegationnew. */
-  const MAP = { overview, members: members2, member: memberDetail, "member-access": member, roles, role, rolenew: roleNew, catalog, matrix, simulate, branches, branchnew: branchNew, teams, team, teamnew: teamNew, invitations, invitenew: inviteNew, security, sso, sessions, apikeys, apikey, apikeynew: apikeyNew, servicenew: serviceNew, service: () => apikeys("service"), webhooks, webhooknew: webhookNew, webhook, audit: audit2, "audit-classic": audit, auditevent: auditEvent, modules, delegations, delegationnew: delegationNew, profile, branding, domains, domainnew: domainNew, retention, billing, lifecycle, reviews, reviewnew: reviewNew, review, integrations, integrationnew: integrationNew, integration, notifprefs: notifPrefs, portalusers: portalUsers, portalinvite: portalInvite, portaluser: portalUser };
+  const MAP = { overview, members: members2, member: memberDetail, "member-access": member, roles, role, rolenew: roleNew, catalog, matrix, simulate, branches, branchnew: branchNew, teams, team, teamnew: teamNew, invitations, invitenew: inviteNew, security, sso, sessions, apikeys, apikey, apikeynew: apikeyNew, servicenew: serviceNew, service: () => apikeys("service"), webhooks, webhooknew: webhookNew, webhook, audit: audit2, "audit-classic": audit, auditevent: auditEvent, modules, delegations, delegationnew: delegationNew, profile, branding, domains, domainnew: domainNew, retention, billing, lifecycle, reviews, reviewnew: reviewNew, review, integrations, integrationnew: integrationNew, integration, notifprefs: notifPrefs, portalusers: portalUsers, portalinvite: portalInvite, portaluser: portalUser, mcp, apiactivity: apiActivity };
   const CRUMB = { member: "Anna Meyer", role: "Project Manager", rolenew: "Create role", team: "Mobile squad", teamnew: "Create team", branchnew: "Create branch", invitenew: "Invite members", apikeynew: "Create API key", apikey: "Website lead form", servicenew: "Create service account", service: "Service accounts", webhooknew: "Create webhook", webhook: "Billing sync", auditevent: "Event", domainnew: "Add domain", reviewnew: "New access review", review: "Q4 2026 access review", integration: "Stripe EU live", integrationnew: "Connect", portalinvite: "Invite portal user", portaluser: "Lena Kovac", delegationnew: "New delegation" };
   window.VIEWS.admin = { html: function (s) { return (MAP[s || "overview"] || MAP.overview)(s); }, crumb: function (s) { return CRUMB[s] || ""; } };
 })();

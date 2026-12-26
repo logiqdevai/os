@@ -51,6 +51,8 @@ export class PermissionsGuard implements CanActivate {
         }
 
         if (requirement.mode === 'member') return true;
+        // The first required key is stored on the REST activity log row (ApiCallLogMiddleware).
+        request.lqPermissionKeys = requirement.keys;
 
         const ok = requirement.mode === 'all' ? requirement.keys.every((k) => ctx.can(k)) : requirement.keys.some((k) => ctx.can(k));
         if (ok) return true;

@@ -77,31 +77,31 @@
 
 Columns in other modules that point at this module by plain string id or JSON (no Prisma relation). Keep them consistent when changing this module.
 
-- `McpToolCall.automation_run_id` ([01](./01-users-organizations-permissions.md), [L2185](../../api/prisma/schema.prisma#L2185)) — 20 AutomationRun when an automation step invoked the tool; id only.
-- `CrmActivity.automation_rule_id` ([02](./02-crm-sales-management.md), [L3315](../../api/prisma/schema.prisma#L3315)) — Automation rule id (20) when created by a rule.
-- `Task.automation_rule_id` ([06](./06-task-management.md), [L6854](../../api/prisma/schema.prisma#L6854)) — Recurring task instance: schedule rule lives in the Automation Engine (20); the template task is linked.
-- `InvoiceReminder.automation_run_id` ([08](./08-financial-management-stripe-integration.md), [L7807](../../api/prisma/schema.prisma#L7807)) — 08 "Automation" — 20 AutomationRun / ScheduledJobRun that produced this reminder (null = sent manually); ids only.
-- `FinanceReportSchedule.scheduled_job_id` ([08](./08-financial-management-stripe-integration.md), [L8446](../../api/prisma/schema.prisma#L8446)) — 20 ScheduledJob that runs it; id only.
-- `LedgerRecord.automation_run_id` ([09](./09-income-expense-management.md), [L8829](../../api/prisma/schema.prisma#L8829)) — 20 AutomationRule / ScheduledJob that generated the record; id only.
-- `RecurringExpense.scheduled_job_id` ([09](./09-income-expense-management.md), [L9118](../../api/prisma/schema.prisma#L9118)) — 20 ScheduledJob registered for this template; id only.
-- `PayrollSchedule.scheduled_job_id` ([09](./09-income-expense-management.md), [L9193](../../api/prisma/schema.prisma#L9193)) — 20 ScheduledJob; id only.
-- `LeaveRequest.automation_run_id` ([10](./10-employee-management-system.md), [L10727](../../api/prisma/schema.prisma#L10727)) — 20 AutomationRun driving the approval workflow.
-- `CommMessage.automation_rule_id` ([11](./11-communication-center.md), [L12100](../../api/prisma/schema.prisma#L12100)) — 11 "Automation" — 20 AutomationRule / AutomationRun that triggered this send; ids only.
-- `CommMessage.scheduled_job_id` ([11](./11-communication-center.md), [L12100](../../api/prisma/schema.prisma#L12100)) — 20 ScheduledJob backing the schedule; id only.
-- `Campaign.scheduled_job_id` ([11](./11-communication-center.md), [L12560](../../api/prisma/schema.prisma#L12560)) — 20 ScheduledJob driving the schedule; id only.
-- `MessagingIntegration.automation_rule_id` ([12](./12-messaging-team-communication.md), [L14196](../../api/prisma/schema.prisma#L14196)) — 20 OutboundWebhook / AutomationRule backing this integration when managed by the Automation Engine; id only.
-- `SupportSettings.auto_close_after_days` ([13](./13-customer-support-communication-hub.md), [L14696](../../api/prisma/schema.prisma#L14696)) — 13 §7 — auto-close resolved tickets after N days (null = never); registered as a scheduled job (20).
-- `SupportInbox.routing_strategy` ([13](./13-customer-support-communication-hub.md), [L14749](../../api/prisma/schema.prisma#L14749)) — 13 §2 — routing strategy; LOAD_BALANCED / SKILL_BASED use SupportAgentProfile; automation rules (20) may override.
-- `SlaPolicy.escalation_rule_ids` ([13](./13-customer-support-communication-hub.md), [L15080](../../api/prisma/schema.prisma#L15080)) — 13 §7 — automation rules (20) run on at-risk / breach; ids only.
-- `Ticket.auto_close_at` ([13](./13-customer-support-communication-hub.md), [L15132](../../api/prisma/schema.prisma#L15132)) — 13 §7 — scheduled auto-close (20 ScheduledJob id).
-- `TicketSlaTimer.scheduled_job_id` ([13](./13-customer-support-communication-hub.md), [L15319](../../api/prisma/schema.prisma#L15319)) — 20 ScheduledJob id for the breach check; id only.
-- `NotificationEvent.platform_event_id` ([14](./14-notifications-activity-center.md), [L16022](../../api/prisma/schema.prisma#L16022)) — 20 PlatformEvent id when the event came from the event bus.
-- `NotificationEvent.automation_rule_id` ([14](./14-notifications-activity-center.md), [L16022](../../api/prisma/schema.prisma#L16022)) — 20 AutomationRule id when a rule published the event (14 §16).
-- `NotificationOrgSettings.webhook_events_enabled` ([14](./14-notifications-activity-center.md), [L16264](../../api/prisma/schema.prisma#L16264)) — 14 §14 — emit notification.* webhook events through 20 OutboundWebhook.
-- `NotificationDeliveryRule.automation_rule_id` ([14](./14-notifications-activity-center.md), [L16555](../../api/prisma/schema.prisma#L16555)) — 20 AutomationRule id when managed by the Automation Engine.
-- `WikiChecklistRun.automation_run_id` ([15](./15-notion-business-docs.md), [L17431](../../api/prisma/schema.prisma#L17431)) — Automation run (20) that started it; id only.
-- `FormAssignment.automation_rule_id` ([15](./15-notion-business-docs.md), [L17558](../../api/prisma/schema.prisma#L17558)) — Automation rule (20) that created the assignment; id only.
-- `CalendarEvent.automation_rule_id` ([19](./19-calendar.md), [L20334](../../api/prisma/schema.prisma#L20334)) — 20 AutomationRule when created by a rule.
+- `ApiCall.automation_run_id` ([01](./01-users-organizations-permissions.md), [L2248](../../api/prisma/schema.prisma#L2248)) — 20 AutomationRun when an automation step invoked the tool; id only.
+- `CrmActivity.automation_rule_id` ([02](./02-crm-sales-management.md), [L3463](../../api/prisma/schema.prisma#L3463)) — Automation rule id (20) when created by a rule.
+- `Task.automation_rule_id` ([06](./06-task-management.md), [L7002](../../api/prisma/schema.prisma#L7002)) — Recurring task instance: schedule rule lives in the Automation Engine (20); the template task is linked.
+- `InvoiceReminder.automation_run_id` ([08](./08-financial-management-stripe-integration.md), [L7955](../../api/prisma/schema.prisma#L7955)) — 08 "Automation" — 20 AutomationRun / ScheduledJobRun that produced this reminder (null = sent manually); ids only.
+- `FinanceReportSchedule.scheduled_job_id` ([08](./08-financial-management-stripe-integration.md), [L8594](../../api/prisma/schema.prisma#L8594)) — 20 ScheduledJob that runs it; id only.
+- `LedgerRecord.automation_run_id` ([09](./09-income-expense-management.md), [L8977](../../api/prisma/schema.prisma#L8977)) — 20 AutomationRule / ScheduledJob that generated the record; id only.
+- `RecurringExpense.scheduled_job_id` ([09](./09-income-expense-management.md), [L9266](../../api/prisma/schema.prisma#L9266)) — 20 ScheduledJob registered for this template; id only.
+- `PayrollSchedule.scheduled_job_id` ([09](./09-income-expense-management.md), [L9341](../../api/prisma/schema.prisma#L9341)) — 20 ScheduledJob; id only.
+- `LeaveRequest.automation_run_id` ([10](./10-employee-management-system.md), [L10877](../../api/prisma/schema.prisma#L10877)) — 20 AutomationRun driving the approval workflow.
+- `CommMessage.automation_rule_id` ([11](./11-communication-center.md), [L12253](../../api/prisma/schema.prisma#L12253)) — 11 "Automation" — 20 AutomationRule / AutomationRun that triggered this send; ids only.
+- `CommMessage.scheduled_job_id` ([11](./11-communication-center.md), [L12253](../../api/prisma/schema.prisma#L12253)) — 20 ScheduledJob backing the schedule; id only.
+- `Campaign.scheduled_job_id` ([11](./11-communication-center.md), [L12713](../../api/prisma/schema.prisma#L12713)) — 20 ScheduledJob driving the schedule; id only.
+- `MessagingIntegration.automation_rule_id` ([12](./12-messaging-team-communication.md), [L14351](../../api/prisma/schema.prisma#L14351)) — 20 OutboundWebhook / AutomationRule backing this integration when managed by the Automation Engine; id only.
+- `SupportSettings.auto_close_after_days` ([13](./13-customer-support-communication-hub.md), [L14851](../../api/prisma/schema.prisma#L14851)) — 13 §7 — auto-close resolved tickets after N days (null = never); registered as a scheduled job (20).
+- `SupportInbox.routing_strategy` ([13](./13-customer-support-communication-hub.md), [L14904](../../api/prisma/schema.prisma#L14904)) — 13 §2 — routing strategy; LOAD_BALANCED / SKILL_BASED use SupportAgentProfile; automation rules (20) may override.
+- `SlaPolicy.escalation_rule_ids` ([13](./13-customer-support-communication-hub.md), [L15235](../../api/prisma/schema.prisma#L15235)) — 13 §7 — automation rules (20) run on at-risk / breach; ids only.
+- `Ticket.auto_close_at` ([13](./13-customer-support-communication-hub.md), [L15287](../../api/prisma/schema.prisma#L15287)) — 13 §7 — scheduled auto-close (20 ScheduledJob id).
+- `TicketSlaTimer.scheduled_job_id` ([13](./13-customer-support-communication-hub.md), [L15474](../../api/prisma/schema.prisma#L15474)) — 20 ScheduledJob id for the breach check; id only.
+- `NotificationEvent.platform_event_id` ([14](./14-notifications-activity-center.md), [L16177](../../api/prisma/schema.prisma#L16177)) — 20 PlatformEvent id when the event came from the event bus.
+- `NotificationEvent.automation_rule_id` ([14](./14-notifications-activity-center.md), [L16177](../../api/prisma/schema.prisma#L16177)) — 20 AutomationRule id when a rule published the event (14 §16).
+- `NotificationOrgSettings.webhook_events_enabled` ([14](./14-notifications-activity-center.md), [L16420](../../api/prisma/schema.prisma#L16420)) — 14 §14 — emit notification.* webhook events through 20 OutboundWebhook.
+- `NotificationDeliveryRule.automation_rule_id` ([14](./14-notifications-activity-center.md), [L16711](../../api/prisma/schema.prisma#L16711)) — 20 AutomationRule id when managed by the Automation Engine.
+- `WikiChecklistRun.automation_run_id` ([15](./15-notion-business-docs.md), [L17586](../../api/prisma/schema.prisma#L17586)) — Automation run (20) that started it; id only.
+- `FormAssignment.automation_rule_id` ([15](./15-notion-business-docs.md), [L17713](../../api/prisma/schema.prisma#L17713)) — Automation rule (20) that created the assignment; id only.
+- `CalendarEvent.automation_rule_id` ([19](./19-calendar.md), [L20490](../../api/prisma/schema.prisma#L20490)) — 20 AutomationRule when created by a rule.
 
 <!-- schema-refs:end -->
 
@@ -317,14 +317,14 @@ Audit rule creation, edits, enable/disable, service account changes and every ru
 ## 12. API & Webhooks
 
 <!-- schema-section:start -->
-> **Schema:** `AutomationActionDefinition` ([automation_action_definitions](../../api/prisma/schema.prisma#L21266)) · `AutomationInboundWebhook` ([automation_inbound_webhooks](../../api/prisma/schema.prisma#L22093)) · `AutomationRun` ([automation_runs](../../api/prisma/schema.prisma#L21587)): `actor_membership_id` · `AutomationTriggerDefinition` ([automation_trigger_definitions](../../api/prisma/schema.prisma#L21229)) · `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L21995)): `subscribed_events` · `PlatformEvent` ([platform_events](../../api/prisma/schema.prisma#L21503)): `webhooks_processed_at` · `WebhookDelivery` ([webhook_deliveries](../../api/prisma/schema.prisma#L22049)) · enum `InboundWebhookAuthScheme` ([L21171](../../api/prisma/schema.prisma#L21171)) · enum `InboundWebhookStatus` ([L21164](../../api/prisma/schema.prisma#L21164)) · enum `OutboundWebhookStatus` ([L21148](../../api/prisma/schema.prisma#L21148)) · enum `WebhookDeliveryStatus` ([L21155](../../api/prisma/schema.prisma#L21155)) — other modules: `McpToolCall` ([mcp_tool_calls](../../api/prisma/schema.prisma#L2185)) ([01](./01-users-organizations-permissions.md))
+> **Schema:** `AutomationActionDefinition` ([automation_action_definitions](../../api/prisma/schema.prisma#L21422)) · `AutomationInboundWebhook` ([automation_inbound_webhooks](../../api/prisma/schema.prisma#L22249)) · `AutomationRun` ([automation_runs](../../api/prisma/schema.prisma#L21743)): `actor_membership_id` · `AutomationTriggerDefinition` ([automation_trigger_definitions](../../api/prisma/schema.prisma#L21385)) · `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22151)): `subscribed_events` · `PlatformEvent` ([platform_events](../../api/prisma/schema.prisma#L21659)): `webhooks_processed_at` · `WebhookDelivery` ([webhook_deliveries](../../api/prisma/schema.prisma#L22205)) · enum `InboundWebhookAuthScheme` ([L21327](../../api/prisma/schema.prisma#L21327)) · enum `InboundWebhookStatus` ([L21320](../../api/prisma/schema.prisma#L21320)) · enum `OutboundWebhookStatus` ([L21304](../../api/prisma/schema.prisma#L21304)) · enum `WebhookDeliveryStatus` ([L21311](../../api/prisma/schema.prisma#L21311)) — other modules: `ApiCall` ([api_calls](../../api/prisma/schema.prisma#L2248)) ([01](./01-users-organizations-permissions.md))
 <!-- schema-section:end -->
 
 API: publish event (internal and external), CRUD rules, run rule manually, list runs, register trigger and action schemas (modules).
 
 Inbound webhooks: external systems can trigger rules with a signed payload.
 
-MCP: every tool call by an AI agent, API key or service account is logged in `McpToolCall` (01 §75, §136) with status, permission checked and the human confirmation of sensitive tools; `organizations.mcp_calls.read` opens the agent overview.
+MCP: every tool call (OAuth-connected MCP clients acting for a member, automation service accounts) is logged as an `ApiCall` row with channel `MCP` (01 §75, §136) with status, permission checked and the human confirmation of sensitive tools; REST calls made outside the app land in the same log with channel `API` (Admin → Agent & API activity). `organizations.api_activity.read` opens the call statistics of the agent overview.
 
 Plan quotas (runs per month, AI cost cap) are `OrganizationEntitlement` rows (`automation.runs_per_month`, `automation.ai_cost_cap_cents`, 01 §56). The engine counts usage; a HARD limit pauses new runs with a visible status, a SOFT limit notifies.
 

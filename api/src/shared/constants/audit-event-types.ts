@@ -154,7 +154,10 @@ export const AUDIT_EVENT_TYPES = {
 
     // --- Exports (01 §101) ---
     'data.exported': t('export', 'Sensitive data export', { sensitive: true }),
-    'membership.updated': t('membership', 'Member job title, type or defaults changed'), 'service_account.updated': t('service_account', 'Service account changed or reactivated', { sensitive: true }), 'mcp_call.confirmed': t('mcp_tool_call', 'A human confirmed a sensitive MCP call', { sensitive: true }), 'mcp_call.rejected': t('mcp_tool_call', 'A human rejected a sensitive MCP call', { sensitive: true }),
+    'membership.updated': t('membership', 'Member job title, type or defaults changed'), 'service_account.updated': t('service_account', 'Service account changed or reactivated', { sensitive: true }), 'mcp_call.confirmed': t('api_call', 'A human confirmed a sensitive MCP call', { sensitive: true }), 'mcp_call.rejected': t('api_call', 'A human rejected a sensitive MCP call', { sensitive: true }),
+    // --- MCP connections (01 §75: OAuth consent of an MCP client) ---
+    'mcp_connection.created': t('mcp_oauth_grant', 'A member connected an MCP client (OAuth consent)', { sensitive: true }),
+    'mcp_connection.revoked': t('mcp_oauth_grant', 'An MCP connection was revoked', { sensitive: true }),
 } as const satisfies Record<string, AuditEventTypeMeta>;
 
 export type AuditEventType = keyof typeof AUDIT_EVENT_TYPES;

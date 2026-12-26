@@ -1,6 +1,6 @@
 import type { DropdownOption } from "@/lib/dropdown-option-label.utils";
 import type { ServiceAccountStatus } from "@/features/admin/service-accounts/interfaces/service-accounts.interfaces";
-import type { McpToolCallStatus } from "@/features/admin/mcp-calls/interfaces/mcp-calls.interfaces";
+import type { ApiCallActorKind, ApiCallChannel, ApiCallStatus } from "@/features/admin/api-activity/interfaces/api-activity.interfaces";
 import type { AuditActorType, AuditOutcome } from "@/features/admin/audit/interfaces/audit.interfaces";
 import type { IntegrationCategory, IntegrationMode, IntegrationStatus } from "@/features/admin/integrations/interfaces/integrations.interfaces";
 
@@ -29,8 +29,8 @@ export const ApiKeyExpiryOptions: DropdownOption<"30" | "90" | "180" | "365" | "
     { id: "never", label: "Never" },
 ];
 
-/** McpToolCall.status (01 §75). */
-export const McpCallStatusFormOptions: DropdownOption<McpToolCallStatus>[] = [
+/** ApiCall.status (01 §75). */
+export const ApiCallStatusFormOptions: DropdownOption<ApiCallStatus>[] = [
     { id: "AWAITING_CONFIRMATION", label: "Awaiting confirmation" },
     { id: "SUCCEEDED", label: "Succeeded" },
     { id: "FAILED", label: "Failed" },
@@ -38,7 +38,22 @@ export const McpCallStatusFormOptions: DropdownOption<McpToolCallStatus>[] = [
     { id: "REJECTED", label: "Rejected" },
     { id: "EXPIRED", label: "Expired" },
 ];
-export const McpCallStatusFilterOptions: DropdownOption<McpToolCallStatus | "all">[] = [{ id: "all", label: "All calls" }, ...McpCallStatusFormOptions];
+export const ApiCallStatusFilterOptions: DropdownOption<ApiCallStatus | "all">[] = [{ id: "all", label: "All statuses" }, ...ApiCallStatusFormOptions];
+
+/** ApiCall.channel — only calls made outside the web app are logged. */
+export const ApiCallChannelFormOptions: DropdownOption<ApiCallChannel>[] = [
+    { id: "MCP", label: "MCP" },
+    { id: "API", label: "REST API" },
+];
+export const ApiCallChannelFilterOptions: DropdownOption<ApiCallChannel | "all">[] = [{ id: "all", label: "All channels" }, ...ApiCallChannelFormOptions];
+
+/** Who made the call (filter `actor`). */
+export const ApiCallActorFilterOptions: DropdownOption<ApiCallActorKind | "all">[] = [
+    { id: "all", label: "All callers" },
+    { id: "member", label: "Members (MCP clients, user tokens)" },
+    { id: "api_key", label: "API keys" },
+    { id: "service_account", label: "Service accounts" },
+];
 
 /** AuditEvent.outcome (01 §139). */
 export const AuditOutcomeFormOptions: DropdownOption<AuditOutcome>[] = [
@@ -88,4 +103,16 @@ export const IntegrationCategoryFilterOptions: DropdownOption<IntegrationCategor
 export const IntegrationModeFormOptions: DropdownOption<IntegrationMode>[] = [
     { id: "LIVE", label: "Live" },
     { id: "TEST", label: "Test" },
+];
+
+/** Admin → MCP connections: whose connections (everyone's needs organizations.mcp_connections.read). */
+export const McpConnectionScopeOptions: DropdownOption<"all" | "mine">[] = [
+    { id: "all", label: "Everyone" },
+    { id: "mine", label: "Only mine" },
+];
+
+/** McpOAuthGrant state: active or revoked (disconnected). */
+export const McpConnectionStatusOptions: DropdownOption<"active" | "revoked">[] = [
+    { id: "active", label: "Connected" },
+    { id: "revoked", label: "Disconnected" },
 ];

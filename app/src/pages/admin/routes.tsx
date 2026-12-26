@@ -17,7 +17,8 @@ const ModulesPage = lazy(() => import("./pages/modules"));
 const ApiKeysPage = lazy(() => import("./pages/api-keys"));
 const ServiceAccountsPage = lazy(() => import("./pages/service-accounts"));
 const ServiceAccountDetailPage = lazy(() => import("./pages/service-account-detail"));
-const McpCallsPage = lazy(() => import("./pages/mcp-calls"));
+const ApiActivityPage = lazy(() => import("./pages/api-activity"));
+const McpPage = lazy(() => import("./pages/mcp"));
 const AuditPage = lazy(() => import("./pages/audit"));
 const IntegrationsPage = lazy(() => import("./pages/integrations"));
 const IntegrationDetailPage = lazy(() => import("./pages/integration-detail"));
@@ -61,7 +62,8 @@ export default function AdminRoutes() {
             <Route path="service-accounts/:id" element={gate(["organizations.service_accounts.manage"], <ServiceAccountDetailPage />)} />
             <Route path="webhooks" element={gate(["automation.webhooks.read"], <WebhooksPage />)} />
             <Route path="webhooks/:id" element={gate(["automation.webhooks.read"], <WebhookDetailPage />)} />
-            <Route path="mcp-calls" element={gate(["organizations.mcp_calls.read"], <McpCallsPage />)} />
+            <Route path="api-activity" element={gate(["organizations.api_activity.read"], <ApiActivityPage />)} />
+            <Route path="mcp" element={gate(["organizations.mcp_connections.read"], <McpPage />)} />
             <Route path="audit" element={gate(["organizations.audit.read"], <AuditPage />)} />
             <Route path="integrations" element={gate(["organizations.integrations.read"], <IntegrationsPage />)} />
             <Route path="integrations/:id" element={gate(["organizations.integrations.read"], <IntegrationDetailPage />)} />

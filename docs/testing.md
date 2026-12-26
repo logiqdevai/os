@@ -120,8 +120,8 @@ For each module's tools, check:
 
 * `tools/list` only shows tools whose permission the caller holds and whose module is enabled for the organization.
 * Every tool runs the same service as its REST endpoint and gives the same result and validation. Invalid arguments return `isError: true` with a readable message.
-* Each call writes one `McpToolCall` row (Admin → MCP calls) with the right status (`SUCCEEDED`, `FAILED`, `DENIED`, `AWAITING_CONFIRMATION`), tool, actor, key and client name. The input summary must never contain bodies or secrets.
-* Sensitive tools called by a service account wait for confirmation. Confirm one and reject one from Admin → MCP calls. A confirmed call runs with the **original caller's** permissions, never the confirmer's. A call whose key was revoked in the meantime must fail.
+* Each call writes one `ApiCall` row with channel `MCP` (Admin → Agent & API activity) with the right status (`SUCCEEDED`, `FAILED`, `DENIED`, `AWAITING_CONFIRMATION`), tool, actor, key and client name. The input summary must never contain bodies or secrets.
+* Sensitive tools called by a service account wait for confirmation. Confirm one and reject one from Admin → Agent & API activity. A confirmed call runs with the **original caller's** permissions, never the confirmer's. A call whose key was revoked in the meantime must fail.
 
 ### 6. Track the channel and the person behind every change
 
@@ -130,14 +130,14 @@ Every change must record **which channel it came from** (`ui`, `api`, `mcp`, `au
 * **Audit log** (Admin → Audit log, `GET /audit-events`): channel, actor, API key and MCP tool/client are shown and can be filtered.
 * **Activity feed** (`/notifications/activity`, `GET /activity`) and the record timelines and history tabs in each module: show who did it and "via API" / "via MCP (client name)".
 * **Platform events** (automation runs, webhooks): the event source tells MCP and API apart.
-* **MCP calls** (Admin → MCP calls): linked to the audit event they caused.
+* **Agent & API activity** (Admin → Agent & API activity, `GET /api-activity`): MCP tool calls are linked to the audit event they caused; REST calls made outside the app (API keys, service accounts, scripts) are listed with channel `API`, route, HTTP status and caller.
 
 Known gaps from a code read (check them and fix them properly):
 
 * `AuditEvent` only stores the channel, API key and membership inside `metadata` JSON (`api/src/shared/audit/audit.service.ts`). They are not columns, so the audit log cannot filter by channel. The UI reads `metadata.channel` as raw text.
 * `ActivityEvent` (`api/src/shared/events/events.service.ts`) has no channel, API key, service account or MCP client. The feed cannot show that a change came from the API or MCP. A change made with a service account key shows as "System".
 * `PlatformEventSource` has no `MCP` value, so MCP and API calls both become `API`.
-* `McpToolCall.audit_event_id` is never set.
+* `ApiCall.audit_event_id` is never set.
 * When a sensitive MCP call is confirmed, the audit and activity rows of the action carry only the service account. The confirming person is recorded only on the separate `mcp_call.confirmed` event.
 * A user JWT used outside the app (for example `curl`) is recorded as channel `ui`.
 

@@ -16,7 +16,7 @@ import { StatusBadge, formatDuration } from "../../components/automation-ui";
 
 /**
  * /automation/agents — AI agents & MCP overview (20 §12). Read-only: management lives in Admin.
- * @perm VIEW automation.rules.read · tool-call statistics organizations.mcp_calls.read · admin links organizations.service_accounts.manage
+ * @perm VIEW automation.rules.read · tool-call statistics organizations.api_activity.read · admin links organizations.service_accounts.manage
  * @api GET /automation/agents?days= @mcp automation_agents_overview
  * @states loading · error · no MCP access (stats hidden, notice) · no calls · no service accounts
  */
@@ -53,7 +53,7 @@ export default function AgentsOverviewPage() {
             ) : (
                 <div className="mb-6 flex items-start gap-2 rounded-lg border border-border bg-card p-3 text-[13px] text-muted-foreground">
                     <Sparkles className="mt-0.5 size-4 shrink-0" />
-                    Tool-call statistics need the organizations.mcp_calls.read permission. You can still see the service accounts your workflows run as.
+                    Tool-call statistics need the organizations.api_activity.read permission. You can still see the service accounts your workflows run as.
                 </div>
             )}
 
@@ -61,13 +61,13 @@ export default function AgentsOverviewPage() {
                 <div className="mb-6 flex flex-col gap-2 rounded-lg border border-warning/40 bg-warning-soft p-3 text-[13px] text-foreground sm:flex-row sm:items-center">
                     <ShieldAlert className="size-4 shrink-0 text-warning" />
                     <span className="flex-1">{m.awaiting_confirmation} sensitive tool call(s) are waiting for a person to confirm or reject.</span>
-                    <Button size="sm" variant="outline" asChild><Link to="/admin/mcp-calls">Review in Admin</Link></Button>
+                    <Button size="sm" variant="outline" asChild><Link to="/admin/api-activity?status=AWAITING_CONFIRMATION">Review in Admin</Link></Button>
                 </div>
             )}
 
             {m && (
                 <div className="mb-6 grid gap-6 lg:grid-cols-2">
-                    <Section title="Most used tools" actions={<AdminLink to="/admin/mcp-calls" label="All calls" show={o.can.mcp_calls} />}>
+                    <Section title="Most used tools" actions={<AdminLink to="/admin/api-activity?channel=MCP" label="All calls" show={o.can.api_activity} />}>
                         <RankList empty="No tool calls in this period." rows={m.top_tools.map((t) => ({ key: t.tool_name, label: <span className="font-mono text-xs">{t.tool_name}</span>, count: t.count, hint: t.avg_duration_ms !== null ? `avg ${formatDuration(t.avg_duration_ms)}` : undefined }))} />
                     </Section>
                     <Section title="Callers">

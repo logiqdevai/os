@@ -1,6 +1,9 @@
 import type { PaginationMeta } from "@/components/ui/data-table";
 
-export type McpToolCallStatus = "SUCCEEDED" | "FAILED" | "DENIED" | "AWAITING_CONFIRMATION" | "REJECTED" | "EXPIRED";
+export type ApiCallStatus = "SUCCEEDED" | "FAILED" | "DENIED" | "AWAITING_CONFIRMATION" | "REJECTED" | "EXPIRED";
+/** Calls are logged only from outside the web app. */
+export type ApiCallChannel = "MCP" | "API";
+export type ApiCallActorKind = "service_account" | "api_key" | "member";
 
 interface PersonName {
     display_name: string | null;
@@ -9,22 +12,28 @@ interface PersonName {
     email: string;
 }
 
-export interface McpCall {
+/** One ApiCall row: an MCP tool call or a REST request made outside the app. */
+export interface ApiCall {
     id: string;
-    tool_name: string;
+    channel: ApiCallChannel;
+    /** MCP tool name, or `METHOD /route/pattern` for REST. */
+    operation: string;
+    http_method: string | null;
+    http_status: number | null;
     permission_key: string | null;
     module: string | null;
     actor_type: string;
     client_name: string | null;
     resource_type: string | null;
     resource_id: string | null;
-    status: McpToolCallStatus;
+    status: ApiCallStatus;
     requires_confirmation: boolean;
     confirmed_at: string | null;
     rejected_at: string | null;
     input_summary: Record<string, unknown> | null;
     error_code: string | null;
     duration_ms: number | null;
+    ip_address: string | null;
     created_at: string;
     service_account: { id: string; name: string } | null;
     api_key: { id: string; name: string; key_prefix: string } | null;
@@ -33,8 +42,10 @@ export interface McpCall {
     can_decide: boolean;
 }
 
-export interface McpCallList {
-    data: McpCall[];
+export interface ApiCallList {
+    data: ApiCall[];
     pagination: PaginationMeta & { has_next: boolean; has_prev: boolean };
     awaiting_confirmation: number;
+    /** Calls per channel in the last 24 hours. */
+    last_24h: Record<ApiCallChannel, number>;
 }

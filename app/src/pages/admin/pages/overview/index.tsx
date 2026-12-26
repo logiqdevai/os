@@ -47,7 +47,7 @@ export default function AdminOverviewPage() {
                     {o.developers?.api_keys !== null && o.developers?.api_keys !== undefined && <StatCard label="Active API keys" value={o.developers.api_keys} icon={KeyRound} />}
                     {o.developers?.service_accounts !== null && o.developers?.service_accounts !== undefined && <StatCard label="Service accounts" value={o.developers.service_accounts} icon={Bot} />}
                     {o.developers?.mcp_awaiting !== null && o.developers?.mcp_awaiting !== undefined && (
-                        <Link to="/admin/mcp-calls?status=AWAITING_CONFIRMATION" className="block">
+                        <Link to="/admin/api-activity?status=AWAITING_CONFIRMATION" className="block">
                             <StatCard label="Agent calls to confirm" value={o.developers.mcp_awaiting} icon={Sparkles} tone={o.developers.mcp_awaiting ? "warning" : "default"} hint={o.developers.mcp_awaiting ? "Review now" : "Nothing waiting"} className="h-full transition-colors hover:border-border-strong" />
                         </Link>
                     )}

@@ -262,7 +262,7 @@
         sec("People & structure", [{ l: "Members", i: "users", k: "members", c: 24 }, { l: "Invitations", i: "mail", k: "invitations", c: 3 }, { l: "Teams", i: "people", k: "teams" }, { l: "Branches", i: "building", k: "branches" }, { l: "Customer portal users", i: "globe", k: "portalusers", c: 18 }]),
         sec("Access control", [{ l: "Roles", i: "shield", k: "roles" }, { l: "Permission catalog", i: "list", k: "catalog" }, { l: "Permission matrix", i: "grid", k: "matrix" }, { l: "Module access", i: "layers", k: "modules" }, { l: "Delegations", i: "reply", k: "delegations" }, { l: "Access simulation", i: "zap", k: "simulate" }, { l: "Access reviews", i: "check", k: "reviews", c: 2 }]),
         sec("Security", [{ l: "Sign-in & MFA", i: "lock", k: "security" }, { l: "SSO & identity provider", i: "globe", k: "sso" }, { l: "Domains", i: "globe", k: "domains" }, { l: "Sessions", i: "clock", k: "sessions" }]),
-        sec("Developers", [{ l: "Integrations", i: "plug", k: "integrations", c: 6 }, { l: "API keys", i: "link", k: "apikeys" }, { l: "Webhooks", i: "zap", k: "webhooks" }]),
+        sec("Developers", [{ l: "Integrations", i: "plug", k: "integrations", c: 6 }, { l: "API keys", i: "link", k: "apikeys" }, { l: "Webhooks", i: "zap", k: "webhooks" }, { l: "MCP", i: "plug", k: "mcp" }, { l: "Agent & API activity", i: "zap", k: "apiactivity" }]),
         sec("Organization", [{ l: "Profile", i: "building", k: "profile" }, { l: "Branding", i: "pen", k: "branding" }, { l: "Data retention", i: "archive", k: "retention" }, { l: "Billing & plan", i: "dollar", k: "billing" }, { l: "Notification preferences", i: "bell", k: "notifprefs" }, { l: "Audit log", i: "file", k: "audit" }, { l: "Lifecycle", i: "settings", k: "lifecycle" }]),
       ]) },
   ];

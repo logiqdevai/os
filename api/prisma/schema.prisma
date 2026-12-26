@@ -635,7 +635,8 @@ model Organization {
   service_accounts        ServiceAccount[]
   api_keys                ApiKey[]
   entitlements            OrganizationEntitlement[]
-  mcp_tool_calls          McpToolCall[]
+  api_calls               ApiCall[]
+  mcp_oauth_grants        McpOAuthGrant[]
   access_reviews          AccessReview[]
   integration_connections IntegrationConnection[]
   integration_usage       IntegrationUsageDaily[]
@@ -2172,7 +2173,7 @@ model ServiceAccount {
   owner                           Membership?          @relation(fields: [owner_membership_id], references: [id], onDelete: SetNull)
   role_assignments                RoleAssignment[]
   api_keys                        ApiKey[]
-  mcp_tool_calls                  McpToolCall[]
+  api_calls                       ApiCall[]
   // 20 Automation
   default_for_automation_settings AutomationSettings[] @relation("AutomationSettingsDefaultServiceAccount")
   automation_rules                AutomationRule[]     @relation("AutomationRuleRunAs")
@@ -2210,7 +2211,7 @@ model ApiKey {
   organization      Organization       @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   membership        Membership?        @relation(fields: [membership_id], references: [id], onDelete: Cascade)
   service_account   ServiceAccount?    @relation(fields: [service_account_id], references: [id], onDelete: Cascade)
-  mcp_tool_calls    McpToolCall[]
+  api_calls         ApiCall[]
   /// 01 §75 — per-key IP allow-list (CIDR). Empty = any address (the organization-wide policy still applies).
   allowed_ip_ranges String[]           @default([])
   usage             ApiKeyUsageDaily[]
@@ -2221,30 +2222,38 @@ model ApiKey {
   @@map("api_keys")
 }
 
-/// 01 §75, §136 — one MCP tool invocation by an AI agent, API key or service account (also members acting
-/// through an MCP client). Sensitive tools wait in AWAITING_CONFIRMATION until a human holding the tool's
-/// permission confirms. Feeds the agent overview (20 §12) and the audit trail; actor ids are plain ids so rows
-/// survive key / account removal. Never stores secrets or full payloads: input_summary is redacted by the API.
-model McpToolCall {
-  id                         String            @id @default(uuid())
+/// 01 §75, §136 — one call made from outside the web app: an MCP tool call (channel MCP, by a member through an
+/// OAuth-connected MCP client or by an automation service account) or a REST request made with an API key, a service
+/// account key or a user token used outside the app (channel API). Feeds Admin → Agent & API activity, the agent
+/// overview (20 §12) and the audit trail. Sensitive MCP tools called by a service account wait in
+/// AWAITING_CONFIRMATION until a human holding the tool's permission confirms. Actor ids are plain ids so rows survive
+/// key / account removal. Never stores secrets or full payloads: input_summary is redacted by the API.
+model ApiCall {
+  id                         String         @id @default(uuid())
   organization_id            String
-  /// `<module>_<resource>_<action>`, e.g. `crm_deals_update`.
-  tool_name                  String
+  /// MCP or API (UI requests from the web app are not logged here).
+  channel                    AccessChannel  @default(MCP)
+  /// MCP: tool name `<module>_<resource>_<action>` (e.g. `crm_deals_update`). API: `METHOD /route/pattern`
+  /// (e.g. `PATCH /crm/deals/:id`).
+  operation                  String
+  /// REST only: HTTP method and response status.
+  http_method                String?
+  http_status                Int?
   /// Permission key the central authorization service checked (01 §136).
   permission_key             String?
   module                     ModuleKey?
-  actor_type                 AuditActorType    @default(SERVICE_ACCOUNT)
+  actor_type                 AuditActorType @default(SERVICE_ACCOUNT)
   api_key_id                 String?
   service_account_id         String?
   /// Member the call acts for (key owner or the human behind an MCP client); plain id.
   actor_membership_id        String?
-  /// Self-reported MCP client / agent name (e.g. "Claude Desktop", "Support triage agent").
+  /// MCP client name (OAuth client name, or the self-reported X-MCP-Client header) or the REST User-Agent.
   client_name                String?
   resource_type              String?
   resource_id                String?
-  status                     McpToolCallStatus @default(SUCCEEDED)
+  status                     ApiCallStatus  @default(SUCCEEDED)
   /// The tool is flagged sensitive: an AI caller needs human confirmation before it runs.
-  requires_confirmation      Boolean           @default(false)
+  requires_confirmation      Boolean        @default(false)
   confirmed_by_membership_id String?
   confirmed_at               DateTime?
   rejected_at                DateTime?
@@ -2256,7 +2265,9 @@ model McpToolCall {
   audit_event_id             String?
   /// 20 AutomationRun when an automation step invoked the tool; id only.
   automation_run_id          String?
-  created_at                 DateTime          @default(now())
+  created_at                 DateTime       @default(now())
+  /// McpOAuthGrant (the MCP connection) the call was made through; plain id.
+  oauth_grant_id             String?
 
   organization    Organization    @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   api_key         ApiKey?         @relation(fields: [api_key_id], references: [id], onDelete: SetNull)
@@ -2264,15 +2275,89 @@ model McpToolCall {
 
   @@index([organization_id, created_at])
   @@index([organization_id, status, created_at])
-  @@index([organization_id, tool_name, created_at])
+  @@index([organization_id, operation, created_at])
   @@index([api_key_id])
   @@index([service_account_id])
   @@index([actor_membership_id])
-  @@map("mcp_tool_calls")
+  @@map("api_calls")
 }
 
-/// 01 §75, §136 — outcome of an MCP tool call.
-enum McpToolCallStatus {
+/// 01 §75 — OAuth client of the MCP server, registered by an MCP client through dynamic client registration
+/// (RFC 7591, POST /register). Global: registration happens before anyone signs in or picks an organization; access to
+/// an organization is given per member by McpOAuthGrant. The MCP endpoint accepts only OAuth access tokens.
+model McpOAuthClient {
+  id                         String    @id @default(uuid())
+  /// Public client id handed to the MCP client.
+  client_id                  String    @unique
+  /// Confidential clients only. Encrypted (secret box), not hashed: the OAuth library compares it in plain text.
+  client_secret_ciphertext   String?
+  client_secret_expires_at   DateTime?
+  client_name                String?
+  client_uri                 String?
+  logo_uri                   String?
+  software_id                String?
+  software_version           String?
+  redirect_uris              String[]
+  /// `none` for public clients (PKCE only), `client_secret_post` / `client_secret_basic` for confidential ones.
+  token_endpoint_auth_method String    @default("none")
+  /// Full RFC 7591 client metadata as registered (returned to the OAuth library as is).
+  metadata                   Json
+  created_at                 DateTime  @default(now())
+  last_used_at               DateTime?
+
+  grants McpOAuthGrant[]
+
+  @@map("mcp_oauth_clients")
+  ip_address                 String?
+}
+
+/// 01 §75 — an MCP connection: a member allowed an MCP client to act as them in one organization (consent screen in
+/// the app, where the member picks the organization). Tool calls run with the member's own permissions through the
+/// central authorization service. Revoking it revokes every token. Admin → MCP lists and revokes connections.
+model McpOAuthGrant {
+  id                       String    @id @default(uuid())
+  organization_id          String
+  /// Member the client acts as; plain id (checked to be active on every request).
+  membership_id            String
+  user_id                  String
+  client_id                String
+  scopes                   String[]  @default([])
+  created_at               DateTime  @default(now())
+  last_used_at             DateTime?
+  revoked_at               DateTime?
+  /// Member who revoked it (the member themselves or an admin); plain id.
+  revoked_by_membership_id String?
+
+  organization Organization    @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  client       McpOAuthClient  @relation(fields: [client_id], references: [id], onDelete: Cascade)
+  tokens       McpOAuthToken[]
+
+  @@index([organization_id, revoked_at])
+  @@index([membership_id])
+  @@index([client_id])
+  @@map("mcp_oauth_grants")
+}
+
+/// 01 §75 — access + refresh token pair issued for an MCP connection. Only SHA-256 hashes are stored. Refreshing
+/// rotates the pair (the old row is revoked).
+model McpOAuthToken {
+  id                 String    @id @default(uuid())
+  grant_id           String
+  access_token_hash  String    @unique
+  refresh_token_hash String?   @unique
+  access_expires_at  DateTime
+  refresh_expires_at DateTime?
+  revoked_at         DateTime?
+  created_at         DateTime  @default(now())
+
+  grant McpOAuthGrant @relation(fields: [grant_id], references: [id], onDelete: Cascade)
+
+  @@index([grant_id])
+  @@map("mcp_oauth_tokens")
+}
+
+/// 01 §75, §136 — outcome of an API or MCP call.
+enum ApiCallStatus {
   SUCCEEDED
   FAILED
   DENIED
@@ -2280,6 +2365,7 @@ enum McpToolCallStatus {
   REJECTED
   EXPIRED
 }
+  @@index([organization_id, channel, created_at])
 
 /// 01 §75 — daily usage of one API key (requests, rejections, source IPs) for the key detail view and new-IP alerts.
 /// Written only by the API gateway; rows are never edited.
@@ -2394,11 +2480,11 @@ model AuditEvent {
   /// Membership that acted (member, API key owner); plain id so rows survive member removal.
   actor_membership_id      String?
   /// API key or service account key used; plain id so rows survive key deletion.
-  api_key_id               String?
-  /// MCP tool, client name and McpToolCall row when channel = MCP.
-  mcp_tool_name            String?
-  mcp_client_name          String?
-  mcp_tool_call_id         String?
+  api_key_id                 String?
+  /// MCP tool, client name and ApiCall row when channel = MCP.
+  mcp_tool_name              String?
+  mcp_client_name            String?
+  mcp_tool_call_id           String?
   /// Member who confirmed a sensitive MCP call; the action itself ran as the original caller.
   confirmed_by_membership_id String?
   created_at               DateTime       @default(now())
