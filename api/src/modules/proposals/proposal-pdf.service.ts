@@ -9,10 +9,8 @@ import { pdfDate, pdfFilename, pdfMoney, pdfNumber } from '@/shared/utils/pdf/pd
 import { ProposalsService } from './proposals.service';
 import { computeTotals, num, renderVariables } from './utils/proposal.utils';
 import { personName } from './utils/person-name.utils';
+import { documentLabels, fillLabel, frequencyLabel, triggerLabel } from '@/shared/i18n/document-labels';
 
-const TRIGGER_LABEL: Record<string, string> = {
-    ON_ACCEPTANCE: 'On acceptance', ON_MILESTONE: 'On milestone', ON_DELIVERY: 'On delivery', ON_SIGNATURE: 'On signature', ON_DATE: 'On date', RECURRING: 'Recurring',
-};
 
 type VersionForPdf = Prisma.ProposalVersionGetPayload<{ include: { sections: true; line_items: true; payment_schedule: true } }>;
 
@@ -50,34 +48,37 @@ export class ProposalPdfService {
             is_recurring: l.is_recurring, billing_frequency: l.billing_frequency, is_optional: l.is_optional, selected_by_customer: l.is_optional ? selected.includes(l.id) : null,
         })));
         const money = (v: unknown) => pdfMoney(v, p.currency);
+        // Fixed wording follows the proposal's language, not the sender's UI language.
+        const t = documentLabels(p.language);
+        const date = (d: Date | string | null | undefined) => pdfDate(d, p.language);
 
         const pricingTable: PdfBlock[] = version.line_items.length
             ? [{
                 kind: 'table',
-                columns: [{ label: 'Item', width: 46 }, { label: 'Qty', width: 9, align: 'right' }, { label: 'Unit price', width: 16, align: 'right' }, { label: 'Tax', width: 9, align: 'right' }, { label: 'Total', width: 18, align: 'right' }],
+                columns: [{ label: t.item, width: 46 }, { label: t.qty, width: 9, align: 'right' }, { label: t.unit_price, width: 16, align: 'right' }, { label: t.tax, width: 9, align: 'right' }, { label: t.total, width: 18, align: 'right' }],
                 rows: version.line_items.map((l) => [
-                    [l.group_name ? `${l.group_name} · ` : '', l.name, l.is_optional ? (selected.includes(l.id) ? ' (optional, selected)' : ' (optional)') : '', l.is_recurring ? ` · ${l.billing_frequency ?? 'monthly'}` : '', l.description ? `\n${l.description}` : ''].join(''),
+                    [l.group_name ? `${l.group_name} · ` : '', l.name, l.is_optional ? ` (${selected.includes(l.id) ? t.optional_selected : t.optional.toLowerCase()})` : '', l.is_recurring ? ` · ${frequencyLabel(t, l.billing_frequency)}` : '', l.description ? `\n${l.description}` : ''].join(''),
                     `${pdfNumber(l.quantity, 3)}${l.unit ? ` ${l.unit}` : ''}`,
                     money(l.unit_price),
                     l.tax_percent !== null ? `${pdfNumber(l.tax_percent)}%` : '—',
                     money(l.gross_amount),
                 ]),
                 totals: [
-                    ['Subtotal', money(totals.net_total + totals.discount_total)],
-                    ...(totals.discount_total ? [['Discount', `-${money(totals.discount_total)}`] as [string, string]] : []),
-                    ['Tax', money(totals.tax_total)],
-                    ...(totals.recurring_monthly ? [['Recurring (monthly)', money(totals.recurring_monthly)] as [string, string]] : []),
-                    ['Total', money(totals.gross_total)],
+                    [t.subtotal, money(totals.net_total + totals.discount_total)],
+                    ...(totals.discount_total ? [[t.discount, `-${money(totals.discount_total)}`] as [string, string]] : []),
+                    [t.tax, money(totals.tax_total)],
+                    ...(totals.recurring_monthly ? [[t.recurring_monthly, money(totals.recurring_monthly)] as [string, string]] : []),
+                    [t.total, money(totals.gross_total)],
                 ],
             }]
             : [];
         const scheduleTable: PdfBlock[] = version.payment_schedule.length
             ? [{
                 kind: 'table',
-                columns: [{ label: 'Payment', width: 34 }, { label: 'When', width: 34 }, { label: 'Amount', width: 22, align: 'right' }],
+                columns: [{ label: t.payment, width: 34 }, { label: t.when, width: 34 }, { label: t.amount, width: 22, align: 'right' }],
                 rows: version.payment_schedule.map((s) => [
                     s.name,
-                    [TRIGGER_LABEL[s.trigger] ?? s.trigger, s.milestone_name, s.due_date ? pdfDate(s.due_date) : null, s.frequency].filter(Boolean).join(' · '),
+                    [triggerLabel(t, s.trigger), s.milestone_name, s.due_date ? date(s.due_date) : null, s.frequency ? frequencyLabel(t, s.frequency) : null].filter(Boolean).join(' · '),
                     s.amount !== null ? money(s.amount) : s.percentage !== null ? `${pdfNumber(s.percentage)}% (${money((num(s.percentage) / 100) * totals.gross_total)})` : '—',
                 ]),
             }]
@@ -98,30 +99,31 @@ export class ProposalPdfService {
             if (s.type === ProposalSectionType.PRICING && !pricingPlaced) { blocks.push(...pricingTable); pricingPlaced = true; }
             if (s.type === ProposalSectionType.PAYMENT_SCHEDULE && !schedulePlaced) { blocks.push(...scheduleTable); schedulePlaced = true; }
         }
-        if (!pricingPlaced && pricingTable.length) blocks.push({ kind: 'heading', text: 'Investment' }, ...pricingTable);
-        if (!schedulePlaced && scheduleTable.length) blocks.push({ kind: 'heading', text: 'Payment schedule' }, ...scheduleTable);
+        if (!pricingPlaced && pricingTable.length) blocks.push({ kind: 'heading', text: t.investment }, ...pricingTable);
+        if (!schedulePlaced && scheduleTable.length) blocks.push({ kind: 'heading', text: t.payment_schedule }, ...scheduleTable);
         const terms = renderVariables(version.payment_terms, vars);
-        if (terms?.trim()) blocks.push({ kind: 'heading', text: 'Payment terms', level: 2 }, { kind: 'markdown', text: terms });
+        if (terms?.trim()) blocks.push({ kind: 'heading', text: t.payment_terms, level: 2 }, { kind: 'markdown', text: terms });
         if (acceptance) {
             blocks.push(
-                { kind: 'heading', text: 'Acceptance', level: 2 },
-                { kind: 'key_values', rows: [['Accepted by', [acceptance.signer_name, acceptance.signer_title].filter(Boolean).join(', ')], ['Email', acceptance.signer_email], ['Date', pdfDate(acceptance.created_at)]] },
+                { kind: 'heading', text: t.acceptance, level: 2 },
+                { kind: 'key_values', rows: [[t.accepted_by, [acceptance.signer_name, acceptance.signer_title].filter(Boolean).join(', ')], [t.email, acceptance.signer_email], [t.date, date(acceptance.created_at)]] },
             );
         }
 
         const contact = p.contact ? `${p.contact.first_name} ${p.contact.last_name ?? ''}`.trim() : null;
         const buffer = await this.pdf.render({
-            eyebrow: 'Proposal',
+            eyebrow: t.proposal,
             title: p.title,
-            subtitle: [p.company?.legal_name || p.company?.name, contact].filter(Boolean).length ? `Prepared for ${[p.company?.legal_name || p.company?.name, contact].filter(Boolean).join(' · ')}` : null,
+            subtitle: [p.company?.legal_name || p.company?.name, contact].filter(Boolean).length ? fillLabel(t.prepared_for, { name: [p.company?.legal_name || p.company?.name, contact].filter(Boolean).join(' · ') }) : null,
             branding,
             meta: [
-                ['Number', `${p.number} · v${version.version_number}`],
-                ['Date', pdfDate(version.sent_at ?? version.created_at)],
-                ...(p.valid_until ? [['Valid until', pdfDate(p.valid_until)] as [string, string]] : []),
-                ...(p.owner?.user ? [['Prepared by', personName(p.owner.user)] as [string, string]] : []),
-                ['Total', pdfMoney(totals.gross_total, p.currency)],
+                [t.number, `${p.number} · v${version.version_number}`],
+                [t.date, date(version.sent_at ?? version.created_at)],
+                ...(p.valid_until ? [[t.valid_until, date(p.valid_until)] as [string, string]] : []),
+                ...(p.owner?.user ? [[t.prepared_by, personName(p.owner.user)] as [string, string]] : []),
+                [t.total, pdfMoney(totals.gross_total, p.currency)],
             ],
+            page_label: t.page_of,
             blocks,
             subject: `Proposal ${p.number}`,
             keywords: [p.number, `v${version.version_number}`],

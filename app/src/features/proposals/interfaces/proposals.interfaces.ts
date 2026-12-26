@@ -546,10 +546,19 @@ export interface PublicTotals {
     optional_total: number;
 }
 
+/** The document wording the public page shows (subset of the API's document labels). */
+export interface ProposalDocumentLabels {
+    prepared_for: string; valid_until: string; investment: string; payment: string; optional: string; subtotal: string; discount: string; tax: string; total: string;
+    recurring: string; per_month: string; monthly: string; quarterly: string; annual: string;
+    on_acceptance: string; on_milestone: string; on_delivery: string; on_signature: string; on_date: string;
+}
+
 export interface PublicProposal {
     state: PublicProposalState;
     organization: { name: string; logo_url: string | null };
     proposal: { number: string; title: string; currency: string; language: string; valid_until: string | null; status: ProposalStatus; requires_contract: boolean };
+    /** Fixed document wording (headings, totals) in the proposal's language (api `shared/i18n/document-labels.ts`). */
+    labels: ProposalDocumentLabels;
     hint?: string | null;
     recipient?: { company: string | null; contact: string | null; email: string | null };
     version?: {

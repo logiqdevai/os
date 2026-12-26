@@ -83,7 +83,7 @@ export class ContractVersionsService {
                 throw new ConflictException({ message: 'The current version is out for signature. Cancel the signature request first.', code: 'version_locked' });
             }
         }
-        const sections = await this.contracts.copySections(source?.id ?? null);
+        const sections = await this.contracts.copySections(source?.id ?? null, contract.language);
         const last = await this.prisma.contractVersion.findFirst({ where: { contract_id: contractId }, orderBy: { version_number: 'desc' } });
         const n = (last?.version_number ?? 0) + 1;
         const version = await this.prisma.$transaction(async (tx) => {

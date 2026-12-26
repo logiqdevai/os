@@ -14,11 +14,17 @@ export function pdfNumber(value: unknown, digits = 2): string {
     return new Intl.NumberFormat('en-IE', { maximumFractionDigits: digits }).format(n);
 }
 
-export function pdfDate(value: Date | string | null | undefined): string {
+/** Intl locale of a document language ("en" → en-GB, others as given). */
+const dateLocale = (language?: string | null) => (!language || language.toLowerCase().startsWith('en') ? 'en-GB' : language);
+
+/** Date in the document's language (month names localized), e.g. "26 Dec 2026" / "26 Δεκ 2026". */
+export function pdfDate(value: Date | string | null | undefined, language?: string | null): string {
     if (!value) return '—';
     const d = typeof value === 'string' ? new Date(value) : value;
     if (Number.isNaN(d.getTime())) return '—';
-    return new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(d);
+    let locale = dateLocale(language);
+    try { Intl.DateTimeFormat.supportedLocalesOf(locale); } catch { locale = 'en-GB'; }
+    return new Intl.DateTimeFormat(locale, { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(d);
 }
 
 export function pdfDateTime(value: Date | string | null | undefined): string {

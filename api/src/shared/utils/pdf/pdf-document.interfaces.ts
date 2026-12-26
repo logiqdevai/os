@@ -44,6 +44,8 @@ export interface PdfDocumentModel {
     author?: string | null;
     subject?: string | null;
     keywords?: string[];
+    /** Footer page label with {page} / {pages} placeholders, in the document's language (default "Page {page} of {pages}"). */
+    page_label?: string;
     /** Fixed creation date keeps the bytes stable for the same content. */
     created_at?: Date;
 }

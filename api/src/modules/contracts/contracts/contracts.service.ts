@@ -14,6 +14,8 @@ import {
     AmendContractDto, ContractQuery, CreateContractDto, LinkProjectDto, PartyDto, RenewContractDto, RenewalDecisionDto, RenewalsQuery, SetPartiesDto, TerminateContractDto, UpdateContractDto,
 } from './dto/contract.dto';
 import { withServiceAccountNames } from '@/shared/audit/audit-actors.util';
+import { documentLabels, fillLabel } from '@/shared/i18n/document-labels';
+import { pdfMoney } from '@/shared/utils/pdf/pdf-format.utils';
 
 export interface SectionSeed {
     key: string;
@@ -24,14 +26,18 @@ export interface SectionSeed {
     sort_order: number;
 }
 
-const DEFAULT_SECTIONS: SectionSeed[] = [
-    { key: 'parties', title: 'Parties', body: 'This agreement is made between {{agency.name}} ("Agency") and {{customer.legal_name}} ("Customer").', sort_order: 0 },
-    { key: 'scope', title: 'Scope of services', body: '', sort_order: 1 },
-    { key: 'fees', title: 'Fees and payment', body: 'Payment terms: {{contract.payment_terms}}.', sort_order: 2 },
-    { key: 'term', title: 'Term and termination', body: 'This agreement starts on {{contract.start_date}} and ends on {{contract.end_date}}.', sort_order: 3 },
-    { key: 'confidentiality', title: 'Confidentiality', body: '', sort_order: 4 },
-    { key: 'signatures', title: 'Signatures', body: 'Signed electronically by the authorised signatories of each party.', sort_order: 5 },
-];
+/** Standard sections of a contract without template, worded in the contract's language. */
+const defaultSections = (language: string | null | undefined): SectionSeed[] => {
+    const t = documentLabels(language);
+    return [
+        { key: 'parties', title: t.parties, body: t.parties_body, sort_order: 0 },
+        { key: 'scope', title: t.scope_of_services, body: '', sort_order: 1 },
+        { key: 'fees', title: t.fees_and_payment, body: t.fees_body, sort_order: 2 },
+        { key: 'term', title: t.term_and_termination, body: t.term_body, sort_order: 3 },
+        { key: 'confidentiality', title: t.confidentiality, body: '', sort_order: 4 },
+        { key: 'signatures', title: t.signatures, body: t.signatures_body, sort_order: 5 },
+    ];
+};
 
 const LIST_INCLUDE = {
     type: { select: { id: true, name: true } },
@@ -190,8 +196,16 @@ export class ContractsService {
             if (vid) templateVersion = await this.prisma.contractTemplateVersion.findFirst({ where: { id: vid, template_id: template.id }, select: { id: true, sections: true, template_id: true } });
         }
 
-        let seeds: SectionSeed[] = lineage?.sections ?? (templateVersion ? await this.sectionsFromTemplate(ctx, templateVersion.sections) : await this.sectionsFromProposal(ctx, dto.proposal_version_id)) ?? DEFAULT_SECTIONS;
-        if (!seeds.length) seeds = DEFAULT_SECTIONS;
+        // The contract's language: given, else the template's, else the accepted proposal's (03 → 04), else English.
+        const proposalLanguage = !dto.language && dto.proposal_version_id
+            ? (await this.prisma.proposalVersion.findFirst({ where: { id: dto.proposal_version_id, proposal: { organization_id: ctx.organization_id } }, select: { proposal: { select: { language: true } } } }))?.proposal.language
+            : undefined;
+        const templateLanguage = !dto.language && templateVersion
+            ? (await this.prisma.contractTemplate.findUnique({ where: { id: templateVersion.template_id }, select: { language: true } }))?.language
+            : undefined;
+        const language = dto.language ?? templateLanguage ?? proposalLanguage ?? 'en';
+        let seeds: SectionSeed[] = lineage?.sections ?? (templateVersion ? await this.sectionsFromTemplate(ctx, templateVersion.sections) : await this.sectionsFromProposal(ctx, dto.proposal_version_id, language)) ?? defaultSections(language);
+        if (!seeds.length) seeds = defaultSections(language);
 
         const parties: PartyDto[] = lineage?.parties ?? dto.parties ?? [
             { party_type: ContractPartyType.AGENCY, legal_name: org.legal_name },
@@ -213,7 +227,7 @@ export class ContractsService {
                     proposal_id: dto.proposal_id,
                     proposal_version_id: dto.proposal_version_id,
                     currency: dto.currency ?? company?.currency ?? org.default_currency,
-                    language: dto.language ?? 'en',
+                    language,
                     draft_date: today(),
                     effective_date: toDate(dto.effective_date), start_date: toDate(dto.start_date), end_date: toDate(dto.end_date),
                     expiration_date: toDate(dto.expiration_date), renewal_date: toDate(dto.renewal_date), notice_deadline: toDate(dto.notice_deadline) ?? this.noticeDeadline(dto.end_date, dto.notice_days ?? type?.default_notice_days ?? undefined),
@@ -460,7 +474,7 @@ export class ContractsService {
             project_ids: parent.projects.map((p) => p.project_id),
         }, {
             relation_kind: ContractRelationKind.RENEWAL, parent_contract_id: id,
-            sections: await this.copySections(raw.signed_version_id ?? raw.current_version_id),
+            sections: await this.copySections(raw.signed_version_id ?? raw.current_version_id, raw.language),
             parties: this.partiesToDto(parent.parties),
         });
         await this.prisma.contractRenewalDecision.create({ data: { contract_id: id, decision: ContractRenewalDecisionType.RENEW, reason: 'Renewal contract created', decided_by_user_id: ctx.user_id, resulting_contract_id: child.id } });
@@ -476,7 +490,7 @@ export class ContractsService {
             throw new ConflictException({ message: 'Only signed or active contracts can be amended. Edit the draft instead.', code: 'contract_not_amendable' });
         }
         const raw = await this.prisma.contract.findUniqueOrThrow({ where: { id } });
-        let sections = await this.copySections(raw.signed_version_id ?? raw.current_version_id);
+        let sections = await this.copySections(raw.signed_version_id ?? raw.current_version_id, raw.language);
         for (const ch of dto.changes ?? []) {
             const idx = sections.findIndex((s) => s.key === ch.section_key);
             if (ch.action === 'remove') { if (idx >= 0) sections.splice(idx, 1); continue; }
@@ -574,8 +588,8 @@ export class ContractsService {
 
     // --- Helpers --------------------------------------------------------------------------
 
-    async copySections(versionId: string | null): Promise<SectionSeed[]> {
-        if (!versionId) return DEFAULT_SECTIONS;
+    async copySections(versionId: string | null, language?: string | null): Promise<SectionSeed[]> {
+        if (!versionId) return defaultSections(language);
         const rows = await this.prisma.contractSection.findMany({ where: { version_id: versionId }, orderBy: { sort_order: 'asc' } });
         return rows.map((s) => ({ key: s.key, title: s.title, body: s.body, clause_version_id: s.clause_version_id, is_appendix: s.is_appendix, sort_order: s.sort_order }));
     }
@@ -606,22 +620,24 @@ export class ContractsService {
     }
 
     /** Contract text from an accepted proposal version (03 → 04): customer-visible sections only. */
-    private async sectionsFromProposal(ctx: OrgContext, proposalVersionId?: string): Promise<SectionSeed[] | null> {
+    private async sectionsFromProposal(ctx: OrgContext, proposalVersionId: string | undefined, language: string): Promise<SectionSeed[] | null> {
         if (!proposalVersionId) return null;
         const v = await this.prisma.proposalVersion.findFirst({
             where: { id: proposalVersionId, proposal: { organization_id: ctx.organization_id } },
-            include: { sections: { where: { is_internal: false }, orderBy: { sort_order: 'asc' } } },
+            include: { sections: { where: { is_internal: false }, orderBy: { sort_order: 'asc' } }, proposal: { select: { currency: true } } },
         });
         if (!v) throw new NotFoundException({ message: 'Proposal version not found', code: 'proposal_version_not_found' });
         const fromProposal = v.sections
             .filter((s) => !['COVER', 'SIGNATURE', 'PRICING', 'PAYMENT_SCHEDULE'].includes(s.type))
             .map((s, i) => ({ key: `${s.type.toLowerCase()}_${i}`, title: s.title, body: s.body, sort_order: i + 1 }));
+        const t = documentLabels(language);
+        const std = defaultSections(language);
         return [
-            DEFAULT_SECTIONS[0],
+            std[0],
             ...fromProposal,
-            { key: 'fees', title: 'Fees and payment', body: `Total ${v.gross_total.toString()} as accepted in the proposal. ${v.payment_terms ?? ''}`.trim(), sort_order: fromProposal.length + 1 },
-            { ...DEFAULT_SECTIONS[3], sort_order: fromProposal.length + 2 },
-            { ...DEFAULT_SECTIONS[5], sort_order: fromProposal.length + 3 },
+            { key: 'fees', title: t.fees_and_payment, body: `${fillLabel(t.fees_from_proposal, { total: pdfMoney(v.gross_total, v.proposal.currency) })} ${v.payment_terms ?? ''}`.trim(), sort_order: fromProposal.length + 1 },
+            { ...std[3], sort_order: fromProposal.length + 2 },
+            { ...std[5], sort_order: fromProposal.length + 3 },
         ];
     }
 

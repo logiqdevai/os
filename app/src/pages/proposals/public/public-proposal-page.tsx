@@ -15,9 +15,7 @@ import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { getApiErrorMessage, getApiErrorStatus } from "@/lib/api-error";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
 import { renderMarkdown, markdownClass } from "@/lib/markdown";
-import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { cn } from "@/lib/utils";
-import { BillingFrequencyFormOptions, ProposalPaymentTriggerFormOptions } from "@/config/constants/dropdowns/proposals/proposal-content.options";
 import {
     useCommentPublicProposal, useDecidePublicProposal, useDownloadPublicProposalPdf, usePublicProposal, useQuotePublicSelection, useSendPublicCode, useVerifyPublicCode,
 } from "@/features/proposals/hooks/use-proposals";
@@ -125,6 +123,10 @@ function VerifyStep({ token, data, onVerified }: { token: string; data: PublicPr
 function ProposalBody({ token, access, data }: { token: string; access: string | null; data: PublicProposal }) {
     const v = data.version!;
     const c = data.proposal.currency;
+    // Document wording follows the proposal's language (the page chrome stays in English).
+    const t = data.labels;
+    const freq = (f: string | null) => ({ monthly: t.monthly, quarterly: t.quarterly, annual: t.annual } as Record<string, string>)[f ?? "monthly"] ?? f ?? t.monthly;
+    const trigger = (k: string) => ({ ON_ACCEPTANCE: t.on_acceptance, ON_MILESTONE: t.on_milestone, ON_DELIVERY: t.on_delivery, ON_SIGNATURE: t.on_signature, ON_DATE: t.on_date, RECURRING: t.recurring } as Record<string, string>)[k] ?? k;
     const active = data.state === "ACTIVE";
     const quote = useQuotePublicSelection();
     const pdf = useDownloadPublicProposalPdf();
@@ -146,7 +148,7 @@ function ProposalBody({ token, access, data }: { token: string; access: string |
             <div className="space-y-1">
                 <h1 className="text-2xl font-medium tracking-tight">{data.proposal.title}</h1>
                 <p className="text-[13px] text-muted-foreground">
-                    {[data.recipient?.contact && `Prepared for ${data.recipient.contact}`, data.recipient?.company, data.proposal.valid_until && `valid until ${formatDate(data.proposal.valid_until)}`].filter(Boolean).join(" · ")}
+                    {[data.recipient?.contact && t.prepared_for.replace("{name}", data.recipient.contact), data.recipient?.company, data.proposal.valid_until && `${t.valid_until} ${formatDate(data.proposal.valid_until)}`].filter(Boolean).join(" · ")}
                 </p>
             </div>
             {data.state === "EXPIRED" && <div className="flex items-center gap-2 rounded-md bg-warning-soft px-3 py-2 text-[13px] text-warning"><Clock className="size-4" /> This proposal expired. You can still read it; ask {data.organization.name} for an updated one.</div>}
@@ -168,7 +170,7 @@ function ProposalBody({ token, access, data }: { token: string; access: string |
 
                     {v.line_items.length > 0 && (
                         <section className="rounded-lg border border-border bg-card">
-                            <h2 className="border-b border-border px-4 py-3 text-base font-medium">Investment</h2>
+                            <h2 className="border-b border-border px-4 py-3 text-base font-medium">{t.investment}</h2>
                             <ul className="divide-y divide-border">
                                 {v.line_items.map((l) => (
                                     <li key={l.id} className={cn("flex items-start gap-3 px-4 py-3", l.is_optional && "bg-secondary/50")}>
@@ -176,12 +178,12 @@ function ProposalBody({ token, access, data }: { token: string; access: string |
                                             <Checkbox className="mt-0.5" aria-label={`Include ${l.name}`} checked={selected.includes(l.id)} disabled={!active || quote.isPending} onCheckedChange={(on) => toggle(l.id, on === true)} />
                                         )}
                                         <div className="min-w-0 flex-1">
-                                            <div className="text-[13.5px] text-foreground">{l.is_optional && <Badge variant="outline" className="mr-1.5">Optional</Badge>}{l.name}</div>
+                                            <div className="text-[13.5px] text-foreground">{l.is_optional && <Badge variant="outline" className="mr-1.5">{t.optional}</Badge>}{l.name}</div>
                                             {l.description && <div className="text-xs text-muted-foreground">{l.description}</div>}
                                             <div className="text-xs text-muted-foreground">
                                                 {Number(l.quantity)} {l.unit ?? "×"} · {formatMoney(l.unit_price, c)}
-                                                {Number(l.discount_amount) > 0 ? ` · discount ${formatMoney(l.discount_amount, c)}` : ""}
-                                                {l.is_recurring ? ` · billed ${getDropdownOptionLabel(BillingFrequencyFormOptions, l.billing_frequency ?? "monthly").toLowerCase()}` : ""}
+                                                {Number(l.discount_amount) > 0 ? ` · ${t.discount.toLowerCase()} ${formatMoney(l.discount_amount, c)}` : ""}
+                                                {l.is_recurring ? ` · ${freq(l.billing_frequency)}` : ""}
                                             </div>
                                         </div>
                                         <span className="tabular text-[13.5px]">{formatMoney(l.net_amount, c)}</span>
@@ -193,12 +195,12 @@ function ProposalBody({ token, access, data }: { token: string; access: string |
 
                     {(v.payment_schedule.length > 0 || v.payment_terms) && (
                         <section className="rounded-lg border border-border bg-card p-4">
-                            <h2 className="mb-2 text-base font-medium">Payment</h2>
+                            <h2 className="mb-2 text-base font-medium">{t.payment}</h2>
                             {v.payment_schedule.length > 0 && (
                                 <ul className="mb-2 divide-y divide-border">
                                     {v.payment_schedule.map((s, i) => (
                                         <li key={i} className="flex flex-wrap justify-between gap-2 py-2 text-[13px]">
-                                            <span>{s.name} <span className="text-muted-foreground">· {getDropdownOptionLabel(ProposalPaymentTriggerFormOptions, s.trigger).toLowerCase()}{s.milestone_name ? ` (${s.milestone_name})` : ""}{s.due_date ? ` · ${formatDate(s.due_date)}` : ""}</span></span>
+                                            <span>{s.name} <span className="text-muted-foreground">· {trigger(s.trigger).toLowerCase()}{s.milestone_name ? ` (${s.milestone_name})` : ""}{s.due_date ? ` · ${formatDate(s.due_date)}` : ""}</span></span>
                                             <span className="tabular">{s.percentage !== null ? `${Number(s.percentage)}%` : formatMoney(s.amount, c)}</span>
                                         </li>
                                     ))}
@@ -213,11 +215,11 @@ function ProposalBody({ token, access, data }: { token: string; access: string |
 
                 <aside className="space-y-4 lg:sticky lg:top-4 lg:h-fit">
                     <div className="rounded-lg border border-border bg-card p-4">
-                        <Row label="Subtotal" value={formatMoney(totals.net_total, c)} />
-                        {totals.tax_total > 0 && <Row label="Tax" value={formatMoney(totals.tax_total, c)} />}
+                        <Row label={t.subtotal} value={formatMoney(totals.net_total, c)} />
+                        {totals.tax_total > 0 && <Row label={t.tax} value={formatMoney(totals.tax_total, c)} />}
                         <div className="my-2 border-t border-border" />
-                        <Row label="Total" value={formatMoney(totals.gross_total, c)} strong />
-                        {totals.recurring_monthly > 0 && <Row label="Recurring" value={`${formatMoney(totals.recurring_monthly, c)} / month`} />}
+                        <Row label={t.total} value={formatMoney(totals.gross_total, c)} strong />
+                        {totals.recurring_monthly > 0 && <Row label={t.recurring} value={`${formatMoney(totals.recurring_monthly, c)} ${t.per_month}`} />}
                         {totals.optional_total > 0 && <Row label="Optional, not selected" value={formatMoney(totals.optional_total, c)} />}
                     </div>
                     <Button

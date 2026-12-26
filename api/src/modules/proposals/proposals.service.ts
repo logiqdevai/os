@@ -9,6 +9,7 @@ import { NumberingService } from '@/modules/numbering/numbering.service';
 import { CreateProposalDto, CreateVersionDto, MarkLostDto, SaveProposalContentDto, UpdateProposalDto } from './dto/proposal.dto';
 import { LookupQuery, ProposalQuery } from './dto/proposal-query.schema';
 import { computeLine, computeTotals, num, revokeAccessTokens } from './utils/proposal.utils';
+import { documentLabels } from '@/shared/i18n/document-labels';
 
 export const PROPOSAL_READ = 'proposals.proposals.read';
 export const INTERNAL_COMMENTS = 'proposals.comments.internal.read';
@@ -33,13 +34,17 @@ const LIST_INCLUDE = {
     sent_version: { select: { id: true, version_number: true } },
 } satisfies Prisma.ProposalInclude;
 
-const DEFAULT_SECTIONS: { type: ProposalSectionType; title: string; body: string }[] = [
-    { type: ProposalSectionType.COVER, title: 'Cover', body: '# {{proposal.title}}\n\nPrepared for {{contact.name}}, {{company.name}}.' },
-    { type: ProposalSectionType.EXECUTIVE_SUMMARY, title: 'Executive summary', body: '' },
-    { type: ProposalSectionType.SCOPE, title: 'Scope of work', body: '' },
-    { type: ProposalSectionType.PRICING, title: 'Investment', body: '' },
-    { type: ProposalSectionType.TERMS, title: 'Terms & conditions', body: '' },
-];
+/** Starter sections of a blank proposal, titled in the proposal's language. */
+const defaultSections = (language: string): { type: ProposalSectionType; title: string; body: string }[] => {
+    const t = documentLabels(language);
+    return [
+        { type: ProposalSectionType.COVER, title: t.cover, body: t.cover_body },
+        { type: ProposalSectionType.EXECUTIVE_SUMMARY, title: t.executive_summary, body: '' },
+        { type: ProposalSectionType.SCOPE, title: t.scope_of_work, body: '' },
+        { type: ProposalSectionType.PRICING, title: t.investment, body: '' },
+        { type: ProposalSectionType.TERMS, title: t.terms_and_conditions, body: '' },
+    ];
+};
 
 type Tx = Prisma.TransactionClient;
 
@@ -248,6 +253,7 @@ export class ProposalsService {
             : null;
         if (dto.template_id && !template) throw new NotFoundException({ message: 'Template not found', code: 'proposal_template_not_found' });
 
+        const language = dto.language ?? template?.language ?? 'en';
         const defaults = (template?.defaults ?? {}) as { payment_terms?: string; line_items?: unknown[]; payment_schedule?: unknown[] };
         const content: SaveProposalContentDto = {
             payment_terms: defaults.payment_terms ?? null,
@@ -258,7 +264,7 @@ export class ProposalsService {
                     line_items: (defaults.line_items ?? []) as SaveProposalContentDto['line_items'],
                     payment_schedule: (defaults.payment_schedule ?? []) as SaveProposalContentDto['payment_schedule'],
                 }
-                : { sections: DEFAULT_SECTIONS }),
+                : { sections: defaultSections(language) }),
             ...(dto.content ?? {}),
         };
         const currency = (dto.currency ?? refs.dealCurrency ?? refs.companyCurrency ?? 'EUR').toUpperCase();
@@ -272,7 +278,7 @@ export class ProposalsService {
                     number,
                     title: dto.title,
                     currency,
-                    language: dto.language ?? template?.language ?? 'en',
+                    language,
                     company_id: dto.company_id ?? refs.dealCompanyId ?? null,
                     contact_id: dto.contact_id ?? null,
                     deal_id: dto.deal_id ?? null,

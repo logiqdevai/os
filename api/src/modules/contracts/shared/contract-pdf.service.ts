@@ -7,8 +7,8 @@ import { GeneratedPdfService, PdfFile } from '@/modules/pdf/generated-pdf.servic
 import { PdfBlock } from '@/shared/utils/pdf/pdf-document.interfaces';
 import { pdfDate, pdfDateTime, pdfFilename } from '@/shared/utils/pdf/pdf-format.utils';
 import { maskEmail } from './contracts.utils';
+import { documentLabels, fillLabel, partyLabel } from '@/shared/i18n/document-labels';
 
-const PARTY_LABEL: Record<string, string> = { AGENCY: 'Agency', CUSTOMER: 'Customer', VENDOR: 'Vendor', PARTNER: 'Partner', CONTRACTOR: 'Contractor', EMPLOYEE: 'Employee', OTHER: 'Party' };
 const addressText = (a: Prisma.JsonValue | null) => {
     if (!a) return null;
     if (typeof a === 'string') return a;
@@ -67,9 +67,12 @@ export class ContractPdfService {
             this.prisma.contractVersion.findFirstOrThrow({ where: { id: versionId, contract_id: contractId }, include: { sections: { orderBy: { sort_order: 'asc' } } } }),
         ]);
         const branding = await this.pdf.branding(contract.organization_id);
+        // The document's fixed wording follows the contract's language (the certificate below stays English: evidence trail).
+        const t = documentLabels(contract.language);
+        const date = (d: Date | string | null | undefined) => pdfDate(d, contract.language);
         const blocks: PdfBlock[] = [];
         if (contract.parties.length) {
-            blocks.push({ kind: 'heading', text: 'Parties', level: 2 }, { kind: 'key_values', rows: contract.parties.map((p) => [PARTY_LABEL[p.party_type] ?? p.party_type, [p.legal_name, addressText(p.address), p.registration_number ? `Reg. ${p.registration_number}` : null, p.vat_number ? `VAT ${p.vat_number}` : null].filter(Boolean).join(', ')]) });
+            blocks.push({ kind: 'heading', text: t.parties, level: 2 }, { kind: 'key_values', rows: contract.parties.map((p) => [partyLabel(t, p.party_type), [p.legal_name, addressText(p.address), p.registration_number ? `${t.registration} ${p.registration_number}` : null, p.vat_number ? `${t.vat} ${p.vat_number}` : null].filter(Boolean).join(', ')]) });
         }
         let appendix = false;
         for (const s of version.sections) {
@@ -78,7 +81,7 @@ export class ContractPdfService {
             if (s.body?.trim()) blocks.push({ kind: 'markdown', text: s.body });
         }
         if (request && request.status === SignatureRequestStatus.FULLY_SIGNED) {
-            blocks.push({ kind: 'page_break' }, { kind: 'heading', text: 'Signatures' });
+            blocks.push({ kind: 'page_break' }, { kind: 'heading', text: t.signatures });
             for (const s of request.signers.filter((x) => x.status === SignerStatus.SIGNED)) {
                 const signed = request.events.find((e) => e.type === 'SIGNED' && e.signer_id === s.id);
                 const payload = (signed?.payload ?? {}) as Record<string, unknown>;
@@ -90,27 +93,28 @@ export class ContractPdfService {
                 blocks.push({
                     kind: 'key_values',
                     rows: [
-                        ['Signer', [s.name, s.title].filter(Boolean).join(', ')],
-                        ['Signed', pdfDateTime(s.signed_at)],
-                        ['Method', `${s.signature_type === 'DRAWN' ? 'Drawn' : 'Typed'} electronic signature · identity verified by one-time code (${s.auth_method === 'SMS_OTP' ? 'SMS' : 'email'})`],
+                        [t.signer, [s.name, s.title].filter(Boolean).join(', ')],
+                        [t.signed, pdfDateTime(s.signed_at)],
+                        [t.method, `${s.signature_type === 'DRAWN' ? t.signature_drawn : t.signature_typed} · ${fillLabel(t.verified_by_code, { channel: s.auth_method === 'SMS_OTP' ? 'SMS' : t.email })}`],
                     ],
                 });
                 blocks.push({ kind: 'divider' });
             }
-            blocks.push({ kind: 'paragraph', text: `Document fingerprint (SHA-256): ${version.content_hash ?? '—'}\nSigned fingerprint: ${request.signed_hash ?? '—'}`, size: 8, muted: true });
+            blocks.push({ kind: 'paragraph', text: `${t.fingerprint}: ${version.content_hash ?? '—'}\n${t.signed_fingerprint}: ${request.signed_hash ?? '—'}`, size: 8, muted: true });
         }
         const buffer = await this.pdf.render({
-            eyebrow: contract.type?.name ?? 'Contract',
+            eyebrow: contract.type?.name ?? t.contract,
             title: contract.title,
-            subtitle: request?.status === SignatureRequestStatus.FULLY_SIGNED ? 'Signed agreement' : version.status === ContractVersionStatus.SIGNED ? 'Signed agreement' : `Version ${version.label} · ${version.status.toLowerCase().replace(/_/g, ' ')}`,
+            subtitle: request?.status === SignatureRequestStatus.FULLY_SIGNED || version.status === ContractVersionStatus.SIGNED ? t.signed_agreement : fillLabel(t.version_status, { label: version.label }),
             branding,
             meta: [
-                ['Number', contract.number],
-                ['Version', version.label],
-                ...(contract.effective_date || contract.start_date ? [['Effective', pdfDate(contract.effective_date ?? contract.start_date)] as [string, string]] : []),
-                ...(contract.end_date ? [['Ends', pdfDate(contract.end_date)] as [string, string]] : []),
-                ...(request?.completed_at ? [['Signed', pdfDate(request.completed_at)] as [string, string]] : []),
+                [t.number, contract.number],
+                [t.version, version.label],
+                ...(contract.effective_date || contract.start_date ? [[t.effective, date(contract.effective_date ?? contract.start_date)] as [string, string]] : []),
+                ...(contract.end_date ? [[t.ends, date(contract.end_date)] as [string, string]] : []),
+                ...(request?.completed_at ? [[t.signed, date(request.completed_at)] as [string, string]] : []),
             ],
+            page_label: t.page_of,
             blocks,
             subject: `Contract ${contract.number}`,
             keywords: [contract.number, version.label],

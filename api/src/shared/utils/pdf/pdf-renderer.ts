@@ -365,7 +365,7 @@ export async function renderPdf(model: PdfDocumentModel): Promise<Buffer> {
         let f = footer;
         while (f.length > 4 && regular.widthOfTextAtSize(f, 8) > CONTENT_W - 90) f = `${f.slice(0, -4)}...`;
         page.drawText(f, { x: MARGIN_X, y: 28, size: 8, font: regular, color: MUTED });
-        const label = `Page ${i + 1} of ${l.pages.length}`;
+        const label = pdfSafe((model.page_label ?? 'Page {page} of {pages}').replace('{page}', String(i + 1)).replace('{pages}', String(l.pages.length)));
         page.drawText(label, { x: PAGE[0] - MARGIN_X - regular.widthOfTextAtSize(label, 8), y: 28, size: 8, font: regular, color: MUTED });
     });
 

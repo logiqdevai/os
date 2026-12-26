@@ -11,6 +11,7 @@ import { PublicCommentDto, PublicDecisionDto, PublicEngagementDto } from './dto/
 import { computeTotals, dateOnly, hashToken, maskEmail, newCode, num, renderVariables } from './utils/proposal.utils';
 import { externalContext, RateLimiter } from './utils/system-context.utils';
 import { organizationLogoUrl } from '@/shared/media/media-urls';
+import { documentLabels } from '@/shared/i18n/document-labels';
 
 export interface PublicRequestMeta {
     ip?: string | null;
@@ -95,6 +96,8 @@ export class ProposalPublicService {
         const header = {
             organization: { name: p.organization.display_name, logo_url: organizationLogoUrl(p.organization.logo_key) },
             proposal: { number: p.number, title: p.title, currency: p.currency, language: p.language, valid_until: p.valid_until, status: p.status, requires_contract: p.requires_contract },
+            /** Fixed document wording (headings, totals) in the proposal's language. */
+            labels: documentLabels(p.language),
         };
         if (state === 'CANCELLED') return { state, ...header };
         if (!(await this.assertAccess(p, meta))) {
