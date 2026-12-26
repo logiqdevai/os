@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import {
-    CreditNoteStatus, DunningAction, FinanceApprovalEntityType, Invoice, InvoiceStatus, ModuleKey, PaymentStatus, Prisma, RefundStatus, TaxBehavior,
+    CreditNoteStatus, DunningAction, FinanceApprovalEntityType, Invoice, InvoiceStatus, ModuleKey, PaymentStatus, Prisma, ProposalStatus, RefundStatus, TaxBehavior,
 } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
@@ -121,6 +121,50 @@ export class InvoicesService {
         };
     }
 
+    // --- Proposal sources (03 → 08) --------------------------------------------------------------------------------
+
+    /**
+     * Proposals of the billing profile's company an invoice can be prefilled from: the accepted version when there is one,
+     * else the sent / current one. Lines are mapped to invoice lines (optional items the customer did not select are left
+     * out; the tax percent is matched to an organization tax rate). `invoiced` counts the invoices already linked.
+     */
+    async proposalSources(ctx: OrgContext, billingProfileId: string) {
+        const profile = await this.prisma.billingProfile.findFirst({ where: { id: billingProfileId, organization_id: ctx.organization_id }, select: { company_id: true } });
+        if (!profile) throw new NotFoundException({ message: 'Billing profile not found', code: 'billing_profile_not_found' });
+        if (!this.authorizedFor(ctx, 'finance.invoices.create', { company_id: profile.company_id })) throw new ForbiddenException({ message: 'This customer is outside your scope', code: 'out_of_scope' });
+        const proposals = await this.prisma.proposal.findMany({
+            where: { organization_id: ctx.organization_id, company_id: profile.company_id, archived_at: null, status: { in: [ProposalStatus.ACCEPTED, ProposalStatus.APPROVED, ProposalStatus.SENT, ProposalStatus.VIEWED] } },
+            orderBy: [{ updated_at: 'desc' }], take: 50,
+            select: { id: true, number: true, title: true, status: true, currency: true, gross_total: true, project_id: true, accepted_version_id: true, sent_version_id: true, current_version_id: true, accepted_at: true },
+        });
+        const versionIds = proposals.map((p) => p.accepted_version_id ?? p.sent_version_id ?? p.current_version_id).filter((v): v is string => !!v);
+        const [lines, rates, invoiced] = await Promise.all([
+            this.prisma.proposalLineItem.findMany({ where: { version_id: { in: versionIds } }, orderBy: { sort_order: 'asc' } }),
+            this.prisma.taxRate.findMany({ where: { organization_id: ctx.organization_id, is_active: true }, select: { id: true, percentage: true, behavior: true, is_default: true } }),
+            this.prisma.invoice.groupBy({ by: ['proposal_id'], where: { organization_id: ctx.organization_id, proposal_id: { in: proposals.map((p) => p.id) }, status: { not: InvoiceStatus.VOID } }, _count: { _all: true } }),
+        ]);
+        const rateFor = (pct: Prisma.Decimal | null) => {
+            if (pct === null) return null;
+            const matches = rates.filter((r) => Number(r.percentage) === Number(pct));
+            return (matches.find((r) => r.behavior !== TaxBehavior.INCLUSIVE && r.is_default) ?? matches.find((r) => r.behavior !== TaxBehavior.INCLUSIVE) ?? null)?.id ?? null;
+        };
+        return proposals.map((p) => {
+            const versionId = p.accepted_version_id ?? p.sent_version_id ?? p.current_version_id;
+            return {
+                id: p.id, number: p.number, title: p.title, status: p.status, currency: p.currency, gross_total: p.gross_total, project_id: p.project_id, accepted_at: p.accepted_at,
+                version_id: versionId,
+                invoiced: invoiced.find((i) => i.proposal_id === p.id)?._count._all ?? 0,
+                lines: lines
+                    .filter((l) => l.version_id === versionId && (!l.is_optional || l.selected_by_customer === true))
+                    .map((l) => ({
+                        product_id: l.product_id, description: l.description ? `${l.name} — ${l.description}`.slice(0, 1000) : l.name, quantity: String(l.quantity), unit: l.unit,
+                        unit_amount: String(l.unit_price), discount_amount: String(l.discount_amount), tax_rate_id: rateFor(l.tax_percent), tax_percent: l.tax_percent === null ? null : String(l.tax_percent),
+                        is_recurring: l.is_recurring, billing_frequency: l.billing_frequency,
+                    })),
+            };
+        });
+    }
+
     // --- Draft editing ---------------------------------------------------------------------------------------------
 
     async create(ctx: OrgContext, dto: CreateInvoiceDto, opts: { tx?: Prisma.TransactionClient } = {}) {
@@ -128,6 +172,7 @@ export class InvoicesService {
         if (!profile) throw new NotFoundException({ message: 'Billing profile not found', code: 'billing_profile_not_found' });
         if (!this.authorizedFor(ctx, 'finance.invoices.create', { company_id: profile.company_id, project_id: dto.project_id, branch_id: dto.branch_id })) throw new ForbiddenException({ message: 'This customer or project is outside your scope', code: 'out_of_scope' });
         await this.assertRefs(ctx, dto);
+        if (dto.proposal_id) await this.assertProposal(ctx, profile.company_id, dto.proposal_id, dto.proposal_version_id);
         const currency = dto.currency ?? profile.currency;
         const template = dto.template_id ? await this.prisma.invoiceTemplate.findFirst({ where: { id: dto.template_id, organization_id: ctx.organization_id } }) : await this.prisma.invoiceTemplate.findFirst({ where: { organization_id: ctx.organization_id, is_default: true, archived_at: null } });
         const issue = toDateOnly(dto.issue_date);
@@ -141,6 +186,7 @@ export class InvoicesService {
                 data: {
                     organization_id: ctx.organization_id, number: `DRAFT-${randomBytes(4).toString('hex').toUpperCase()}`, status: InvoiceStatus.DRAFT,
                     billing_profile_id: profile.id, company_id: profile.company_id, project_id: dto.project_id ?? null, contract_id: dto.contract_id ?? null, subscription_id: dto.subscription_id ?? null,
+                    proposal_id: dto.proposal_id ?? null, proposal_version_id: dto.proposal_id ? dto.proposal_version_id ?? null : null,
                     branch_id: dto.branch_id ?? null, billing_model: dto.billing_model ?? null, currency, issue_date: issue,
                     due_date: dto.due_date ? toDateOnly(dto.due_date) : issue ? addDays(issue, terms) : null,
                     period_start: toDateOnly(dto.period_start), period_end: toDateOnly(dto.period_end), coupon_id: coupon?.id ?? null,
@@ -452,6 +498,16 @@ export class InvoicesService {
                 },
             };
         });
+    }
+
+    /** The source proposal must be addressed to the invoiced company; the version must belong to it. */
+    private async assertProposal(ctx: OrgContext, companyId: string, proposalId: string, versionId?: string | null) {
+        const proposal = await this.prisma.proposal.findFirst({ where: { id: proposalId, organization_id: ctx.organization_id }, select: { company_id: true } });
+        if (!proposal) throw new NotFoundException({ message: 'Proposal not found', code: 'reference_not_found' });
+        if (proposal.company_id !== companyId) throw new BadRequestException({ message: 'The proposal is addressed to another customer', code: 'invoice_proposal_customer_mismatch' });
+        if (versionId && !(await this.prisma.proposalVersion.findFirst({ where: { id: versionId, proposal_id: proposalId }, select: { id: true } }))) {
+            throw new NotFoundException({ message: 'Proposal version not found', code: 'reference_not_found' });
+        }
     }
 
     private async assertRefs(ctx: OrgContext, dto: UpdateInvoiceDto) {

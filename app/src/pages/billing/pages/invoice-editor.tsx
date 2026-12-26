@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -6,6 +6,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { Page, PageHeader, Section } from "@/components/ui/page";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -15,10 +16,11 @@ import { SaveStatus } from "@/components/ui/save-status";
 import { useFormAutosave } from "@/hooks/use-autosave";
 import { useBillingProfile, useCoupons, useCreateInvoice, useInvoice, useProducts, useTaxRates, useUpdateInvoice } from "@/features/billing/hooks/use-billing";
 import { invoiceFormSchema, type InvoiceFormValues } from "@/features/billing/validation-schemas/billing.schema";
-import type { Coupon, InvoiceInput, TaxRate } from "@/features/billing/interfaces/billing.interfaces";
+import type { Coupon, InvoiceInput, InvoiceProposalSource, TaxRate } from "@/features/billing/interfaces/billing.interfaces";
 import { usePermission } from "@/hooks/use-permission";
 import { formatMoney } from "@/lib/format";
 import { BillingProfilePicker, ProjectPicker } from "../components/billing-pickers";
+import { ProposalSourceSelect } from "../components/proposal-source-select";
 
 const NONE = "__none";
 const NO_RATES: TaxRate[] = [];
@@ -43,7 +45,7 @@ function lineTotals(line: InvoiceFormValues["lines"][number], rates: TaxRate[]) 
  * New: explicit "Create draft" (redirects to the invoice). Edit: the draft autosaves every valid change (<SaveStatus /> in
  * the header, no Save button); only DRAFT invoices are editable, issued ones are read-only.
  * @perm finance.invoices.create (new) / finance.invoices.update (edit) · only DRAFT invoices are editable
- * @api POST /finance/invoices · PATCH /finance/invoices/:id
+ * @api POST /finance/invoices · PATCH /finance/invoices/:id · GET /finance/invoices/proposal-sources (new: prefill from a proposal)
  */
 export default function InvoiceEditorPage() {
     const { id } = useParams();
@@ -63,7 +65,20 @@ export default function InvoiceEditorPage() {
     const watched = useWatch({ control: form.control });
     const profileId = watched.billing_profile_id;
     const profile = useBillingProfile(profileId || undefined);
-    const currency = existing.data?.currency ?? profile.data?.currency ?? "EUR";
+    /** New invoice started from a proposal (03): its lines prefill the form and the invoice keeps the link. */
+    const [source, setSource] = useState<InvoiceProposalSource | null>(null);
+    const currency = existing.data?.currency ?? source?.currency ?? profile.data?.currency ?? "EUR";
+    const pickSource = (p: InvoiceProposalSource | null) => {
+        setSource(p);
+        if (!p) return;
+        if (p.project_id && !form.getValues("project_id")) form.setValue("project_id", p.project_id);
+        if (p.lines.length) {
+            form.setValue("lines", p.lines.map((l) => ({
+                product_id: l.product_id ?? null, price_id: null, description: l.description, quantity: String(Number(l.quantity)), unit_amount: String(l.unit_amount),
+                discount_amount: Number(l.discount_amount) ? String(l.discount_amount) : "", tax_rate_id: l.tax_rate_id ?? null,
+            })), { shouldValidate: true });
+        }
+    };
 
     // Default tax rate on the first empty line once rates load.
     useEffect(() => {
@@ -109,7 +124,8 @@ export default function InvoiceEditorPage() {
     };
 
     const toDto = (v: InvoiceFormValues): InvoiceInput => ({
-            billing_profile_id: v.billing_profile_id, project_id: v.project_id || null, issue_date: v.issue_date || null, due_date: v.due_date || null,
+            billing_profile_id: v.billing_profile_id, project_id: v.project_id || null,
+            ...(!id && source && { proposal_id: source.id, proposal_version_id: source.version_id, currency: source.currency }), issue_date: v.issue_date || null, due_date: v.due_date || null,
             coupon_id: v.coupon_id && v.coupon_id !== NONE ? v.coupon_id : null, notes: v.notes || null, payment_instructions: v.payment_instructions || null,
             lines: v.lines.map((l) => ({ product_id: l.product_id || null, price_id: l.price_id || null, description: l.description, quantity: l.quantity, unit_amount: l.unit_amount, discount_amount: l.discount_amount || "0", tax_rate_id: l.tax_rate_id || null, tax_percent: l.tax_rate_id ? null : "0" })),
     });
@@ -140,10 +156,23 @@ export default function InvoiceEditorPage() {
                             <FormField control={form.control} name="billing_profile_id" render={({ field }) => (
                                 <FormItem className="sm:col-span-2">
                                     <FormLabel>Customer</FormLabel>
-                                    <BillingProfilePicker value={field.value} onChange={(v) => field.onChange(v ?? "")} disabled={!!id} />
+                                    <BillingProfilePicker value={field.value} onChange={(v) => { field.onChange(v ?? ""); setSource(null); }} disabled={!!id} />
                                     <FormMessage />
                                 </FormItem>
                             )} />
+                            {!id && (
+                                <div className="space-y-2 sm:col-span-2 lg:col-span-4">
+                                    <Label>From proposal</Label>
+                                    <ProposalSourceSelect billingProfileId={profileId || undefined} value={source?.id ?? null} onChange={pickSource} />
+                                    {source && (
+                                        <p className="text-xs text-muted-foreground">
+                                            Lines filled from {source.number}. Edit them freely; the invoice stays linked to the proposal.
+                                            {source.invoiced > 0 && <span className="text-warning"> This proposal already has {source.invoiced} invoice{source.invoiced > 1 ? "s" : ""}.</span>}
+                                            {source.lines.some((l) => l.is_recurring) && " Recurring items are better billed with a subscription."}
+                                        </p>
+                                    )}
+                                </div>
+                            )}
                             <FormField control={form.control} name="project_id" render={({ field }) => (
                                 <FormItem className="sm:col-span-2">
                                     <FormLabel>Project</FormLabel>

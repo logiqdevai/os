@@ -1,3 +1,4 @@
+import { getApiErrorStatus } from "@/lib/api-error";
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { patchEntity, removeEntity, useEntityUpdate, useOptimisticMutation } from "@/lib/query/optimistic";
 import { STALE } from "@/lib/query/stale";
@@ -62,6 +63,19 @@ export const useTaxRates = (params?: P, enabled = true) => useQuery({ queryKey: 
 export const useCoupons = (params?: P, enabled = true) => useQuery({ queryKey: [...KEY, "coupons", params], queryFn: () => s.getCoupons(params), enabled, staleTime: STALE.config });
 export const useBillingProfiles = (params: P, enabled = true) => useQuery({ queryKey: [...KEY, "profiles", params], queryFn: () => s.getBillingProfiles(params), placeholderData: keepPreviousData, enabled });
 export const useBillingProfile = (id: string | undefined) => useQuery({ queryKey: [...KEY, "profile", id], queryFn: () => s.getBillingProfile(id as string), enabled: !!id });
+/** The billing profile of a CRM company, or null when it has none (404 is an answer, not an error). */
+export const useCompanyBillingProfile = (companyId: string | undefined, enabled = true) =>
+    useQuery({
+        queryKey: [...KEY, "profile", "company", companyId],
+        queryFn: () => s.getBillingProfile(companyId as string).catch((e) => { if (getApiErrorStatus(e) === 404) return null; throw e; }),
+        enabled: !!companyId && enabled,
+    });
+/** The customer's proposals a new invoice can be prefilled from. */
+export const useInvoiceProposalSources = (billingProfileId: string | undefined, enabled = true) =>
+    useQuery({ queryKey: [...KEY, "proposal-sources", billingProfileId], queryFn: () => s.getInvoiceProposalSources(billingProfileId as string), enabled: !!billingProfileId && enabled });
+/** Values for a new billing profile from the CRM company. */
+export const useBillingProfileSuggestion = (companyId: string | undefined, enabled = true) =>
+    useQuery({ queryKey: [...KEY, "profile-suggestion", companyId], queryFn: () => s.suggestBillingProfile(companyId as string), enabled: !!companyId && enabled, staleTime: 0 });
 export const useProviders = (enabled = true) => useQuery({ queryKey: [...KEY, "providers"], queryFn: s.getProviders, enabled });
 export const useProvider = (id: string | undefined) => useQuery({ queryKey: [...KEY, "provider", id], queryFn: () => s.getProvider(id as string), enabled: !!id });
 export const usePaymentLinks = (params: P) => useQuery({ queryKey: [...KEY, "links", params], queryFn: () => s.getPaymentLinks(params), placeholderData: keepPreviousData });

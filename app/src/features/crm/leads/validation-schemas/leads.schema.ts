@@ -44,6 +44,7 @@ export const convertLeadSchema = z
         deal_stage_id: z.string().optional(),
         deal_value: z.string().trim().regex(/^(\d+(\.\d{1,2})?)?$/, "Enter an amount").optional(),
         deal_close_date: z.string().optional(),
+        create_billing_profile: z.boolean(),
     })
     .superRefine((v, ctx) => {
         if (v.company_mode === "new" && !v.company_name) ctx.addIssue({ code: "custom", path: ["company_name"], message: "Enter the company name" });

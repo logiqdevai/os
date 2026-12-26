@@ -5,6 +5,7 @@ export const BillingApiRoutes = {
     report_export: (key: string) => `/finance/reports/${key}/export`,
     invoices: {
         list: "/finance/invoices",
+        proposalSources: "/finance/invoices/proposal-sources",
         detail: (id: string) => `/finance/invoices/${id}`,
         action: (id: string, action: string) => `/finance/invoices/${id}/${action}`,
     },
@@ -21,7 +22,7 @@ export const BillingApiRoutes = {
     prices: { detail: (id: string) => `/finance/prices/${id}` },
     tax_rates: { list: "/finance/tax-rates", detail: (id: string) => `/finance/tax-rates/${id}` },
     coupons: { list: "/finance/coupons", action: (id: string, action: string) => `/finance/coupons/${id}/${action}` },
-    billing_profiles: { list: "/finance/billing-profiles", detail: (id: string) => `/finance/billing-profiles/${id}` },
+    billing_profiles: { list: "/finance/billing-profiles", suggest: "/finance/billing-profiles/suggest", detail: (id: string) => `/finance/billing-profiles/${id}` },
     providers: { list: "/finance/payment-providers", detail: (id: string) => `/finance/payment-providers/${id}`, action: (id: string, action: string) => `/finance/payment-providers/${id}/${action}` },
     payment_links: { list: "/finance/payment-links", disable: (id: string) => `/finance/payment-links/${id}/disable` },
     dunning: { list: "/finance/dunning-policies", detail: (id: string) => `/finance/dunning-policies/${id}` },

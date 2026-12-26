@@ -124,6 +124,13 @@ export class CatalogController {
         return this.profiles.findAll(ctx, q);
     }
 
+    @Get('billing-profiles/suggest')
+    @RequirePermission('finance.billing_profiles.manage')
+    @ApiOperation({ summary: 'Billing profile values suggested from a CRM company (legal name, e-mail, VAT, currency, address)' })
+    profileSuggest(@CurrentOrg() ctx: OrgContext, @Query('company_id', ParseUUIDPipe) companyId: string) {
+        return this.profiles.suggestFromCompany(ctx, companyId);
+    }
+
     @Get('billing-profiles/:id')
     @RequirePermission('finance.invoices.read')
     @ApiOperation({ summary: 'Billing profile by id or CRM company id, with balance and history' })
@@ -160,6 +167,13 @@ export class InvoicesController {
     @RequirePermission('finance.invoices.read')
     list(@CurrentOrg() ctx: OrgContext, @Query(ParsedQuery(S.InvoiceQuerySchema)) q: S.InvoiceQuery) {
         return this.invoices.findAll(ctx, q);
+    }
+
+    @Get('invoices/proposal-sources')
+    @RequirePermission('finance.invoices.create')
+    @ApiOperation({ summary: "The customer's proposals an invoice can be prefilled from, with their lines mapped to invoice lines" })
+    proposalSources(@CurrentOrg() ctx: OrgContext, @Query(ParsedQuery(S.ProposalSourcesQuerySchema)) q: { billing_profile_id: string }) {
+        return this.invoices.proposalSources(ctx, q.billing_profile_id);
     }
 
     @Get('invoices/:id')

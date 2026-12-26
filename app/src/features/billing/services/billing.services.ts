@@ -2,6 +2,7 @@ import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
 import { downloadFile } from "@/features/files/services/file-download.services";
 import type {
+    BillingProfileSuggestion, InvoiceProposalSource,
     ApprovalInbox, BillingProfile, BillingProfileDetail, CompanyLookup, Coupon, CreditNote, FinanceDashboard, FinanceReport, Invoice, InvoiceDetail, InvoiceInput,
     InvoiceListResponse, Paginated, PaymentDetail, PaymentLink, PaymentListResponse, Product, ProjectLookup, ProviderConnection, Refund, SubscriptionDetail,
     SubscriptionListResponse, TaxRate,
@@ -21,6 +22,7 @@ export const getFinanceReport = (key: string, params: Params) => get<FinanceRepo
 export const exportFinanceReport = async (key: string, params: Params): Promise<string> => (await axiosInstance.get(R.report_export(key), { params, responseType: "text" })).data;
 
 export const getInvoices = (params: Params) => get<InvoiceListResponse>(R.invoices.list, params);
+export const getInvoiceProposalSources = (billingProfileId: string) => get<InvoiceProposalSource[]>(R.invoices.proposalSources, { billing_profile_id: billingProfileId });
 export const getInvoice = (id: string) => get<InvoiceDetail>(R.invoices.detail(id));
 export const createInvoice = (dto: InvoiceInput) => post<Invoice>(R.invoices.list, dto);
 export const updateInvoice = ({ id, ...dto }: Partial<InvoiceInput> & { id: string }) => patch<Invoice>(R.invoices.detail(id), dto);
@@ -63,6 +65,7 @@ export const couponAction = ({ id, action }: { id: string; action: "activate" | 
 export const getBillingProfiles = (params: Params) => get<Paginated<BillingProfile>>(R.billing_profiles.list, params);
 export const getBillingProfile = (id: string) => get<BillingProfileDetail>(R.billing_profiles.detail(id));
 export const createBillingProfile = (dto: Body) => post<BillingProfile>(R.billing_profiles.list, dto);
+export const suggestBillingProfile = (companyId: string) => get<BillingProfileSuggestion>(R.billing_profiles.suggest, { company_id: companyId });
 export const updateBillingProfile = ({ id, ...dto }: Body & { id: string }) => patch<BillingProfile>(R.billing_profiles.detail(id), dto);
 
 export const getProviders = () => get<ProviderConnection[]>(R.providers.list);

@@ -122,6 +122,9 @@ export const CreateInvoiceSchema = z.object({
     project_id: optUuid,
     contract_id: optUuid,
     subscription_id: optUuid,
+    /** Source proposal (03) and the exact version the lines came from (GET /finance/invoices/proposal-sources). */
+    proposal_id: optUuid,
+    proposal_version_id: optUuid,
     branch_id: optUuid,
     billing_model: z.nativeEnum(BillingModel).nullable().optional(),
     currency: currency.optional(),
@@ -156,6 +159,7 @@ export const InvoiceQuerySchema = BaseListQuerySchema.extend({
     needs_approval: boolish,
 });
 export type InvoiceQuery = z.infer<typeof InvoiceQuerySchema>;
+export const ProposalSourcesQuerySchema = z.object({ billing_profile_id: uuid });
 
 export const SendInvoiceSchema = z.object({ to: z.array(z.string().email()).max(10).optional(), message: optText(5000), create_payment_link: z.boolean().optional() });
 export type SendInvoiceDto = z.infer<typeof SendInvoiceSchema>;

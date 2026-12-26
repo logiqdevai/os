@@ -58,6 +58,19 @@ export interface BillingProfile {
     outstanding?: Money; lifetime_paid?: Money | null; _count?: { invoices: number; subscriptions: number };
 }
 
+/** Values suggested from the CRM company for a new billing profile (GET /finance/billing-profiles/suggest). */
+export interface BillingProfileSuggestion {
+    company_id: string;
+    existing_profile_id: string | null;
+    legal_name: string;
+    billing_email: string | null;
+    billing_contact_ids: string[];
+    vat_number: string | null;
+    tax_id: string | null;
+    currency: string;
+    billing_address: Address | null;
+}
+
 export interface BillingProfileDetail extends BillingProfile {
     balance: { outstanding: Money; open_invoices: number; invoiced: Money; paid: Money | null };
     recent_invoices: Pick<Invoice, "id" | "number" | "status" | "total" | "amount_due" | "currency" | "issue_date" | "due_date">[];
@@ -117,8 +130,17 @@ export interface InvoiceLineInput {
     product_id?: string | null; price_id?: string | null; description: string; quantity: string; unit?: string | null; unit_amount: string; discount_amount?: string;
     tax_rate_id?: string | null; tax_percent?: string | null;
 }
+/** A customer's proposal an invoice can be prefilled from (GET /finance/invoices/proposal-sources). */
+export interface InvoiceProposalSource {
+    id: string; number: string; title: string; status: string; currency: string; gross_total: Money; project_id: string | null; accepted_at: string | null;
+    version_id: string | null;
+    /** Invoices already linked to the proposal (void ones excluded). */
+    invoiced: number;
+    lines: (InvoiceLineInput & { is_recurring: boolean; billing_frequency: string | null })[];
+}
+
 export interface InvoiceInput {
-    billing_profile_id: string; project_id?: string | null; currency?: string; issue_date?: string | null; due_date?: string | null; coupon_id?: string | null;
+    billing_profile_id: string; project_id?: string | null; proposal_id?: string | null; proposal_version_id?: string | null; currency?: string; issue_date?: string | null; due_date?: string | null; coupon_id?: string | null;
     notes?: string | null; payment_instructions?: string | null; footer?: string | null; accepted_methods?: PaymentMethodType[]; lines: InvoiceLineInput[];
 }
 

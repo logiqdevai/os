@@ -76,6 +76,47 @@ export class BillingProfilesService {
         };
     }
 
+    /**
+     * Billing profile values suggested from the CRM company (02): legal name, billing e-mail (company e-mail, else its
+     * first contact with one), VAT / tax ids, currency and address. `existing_profile_id` is set when it already has one.
+     */
+    async suggestFromCompany(ctx: OrgContext, companyId: string) {
+        const company = await this.prisma.crmCompany.findFirst({
+            where: { id: companyId, organization_id: ctx.organization_id },
+            select: { id: true, name: true, legal_name: true, email: true, vat_number: true, tax_id: true, currency: true, country: true, address: true, contacts: { where: { archived_at: null, email: { not: null } }, select: { id: true, email: true }, orderBy: { created_at: 'asc' }, take: 1 } },
+        });
+        if (!company) throw new NotFoundException({ message: 'Company not found', code: 'company_not_found' });
+        const [org, existing] = await Promise.all([
+            this.prisma.organization.findUnique({ where: { id: ctx.organization_id }, select: { default_currency: true } }),
+            this.prisma.billingProfile.findFirst({ where: { organization_id: ctx.organization_id, company_id: companyId }, select: { id: true } }),
+        ]);
+        const a = (company.address as Record<string, string> | null) ?? {};
+        const country = (a.country ?? company.country ?? '').toUpperCase().slice(0, 2) || undefined;
+        const address = { line1: a.line1 || undefined, line2: a.line2 || undefined, city: a.city || undefined, postal_code: a.postal_code || undefined, region: a.region || undefined, country };
+        const contact = company.contacts[0];
+        return {
+            company_id: company.id,
+            existing_profile_id: existing?.id ?? null,
+            legal_name: company.legal_name || company.name,
+            billing_email: company.email ?? contact?.email ?? null,
+            billing_contact_ids: contact ? [contact.id] : [],
+            vat_number: company.vat_number ?? null,
+            tax_id: company.tax_id ?? null,
+            currency: (company.currency ?? org?.default_currency ?? 'EUR').toUpperCase(),
+            billing_address: Object.values(address).some(Boolean) ? address : null,
+        };
+    }
+
+    /** Creates the profile from the company's CRM values (e.g. on lead conversion); returns the existing one when there is one. */
+    async createFromCompany(ctx: OrgContext, companyId: string) {
+        const s = await this.suggestFromCompany(ctx, companyId);
+        if (s.existing_profile_id) return { id: s.existing_profile_id, created: false };
+        const { existing_profile_id: _e, ...dto } = s;
+        void _e;
+        const p = await this.create(ctx, dto as CreateBillingProfileDto);
+        return { id: p.id, created: true };
+    }
+
     async create(ctx: OrgContext, dto: CreateBillingProfileDto) {
         const company = await this.prisma.crmCompany.findFirst({ where: { id: dto.company_id, organization_id: ctx.organization_id }, select: { id: true, name: true, currency: true, vat_number: true } });
         if (!company) throw new NotFoundException({ message: 'Company not found', code: 'company_not_found' });

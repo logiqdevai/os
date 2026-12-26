@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Building2, Handshake, User } from "lucide-react";
+import { Building2, Handshake, Receipt, User } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/states";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { usePermission } from "@/hooks/use-permission";
 import { useConvertLead, useConvertPreview } from "@/features/crm/leads/hooks/use-leads";
 import { convertLeadSchema, type ConvertLeadValues } from "@/features/crm/leads/validation-schemas/leads.schema";
 import type { ConvertLeadDto } from "@/features/crm/leads/interfaces/leads.interfaces";
@@ -21,7 +22,7 @@ import { CompanyPicker, ContactPicker } from "../../../components/crm-pickers";
 
 /**
  * Lead conversion (mockup `lead-convert`, 02 §7): link or create company and contact, optionally create a deal.
- * @perm crm.leads.convert + the create key of each record created (crm.companies.create, crm.contacts.create, crm.deals.create)
+ * @perm crm.leads.convert + the create key of each record created (crm.companies.create, crm.contacts.create, crm.deals.create, billing profile finance.billing_profiles.manage)
  * @api GET /crm/leads/:id/convert-preview · POST /crm/leads/:id/convert
  */
 export function LeadConvertDialog({ leadId, open, onOpenChange }: { leadId: string; open: boolean; onOpenChange: (o: boolean) => void }) {
@@ -29,7 +30,8 @@ export function LeadConvertDialog({ leadId, open, onOpenChange }: { leadId: stri
     const preview = useConvertPreview(leadId, open);
     const pipelines = usePipelines(open);
     const convert = useConvertLead();
-    const form = useForm<ConvertLeadValues>({ resolver: zodResolver(convertLeadSchema), defaultValues: { company_mode: "none", contact_mode: "none", create_deal: false } });
+    const canBilling = usePermission("finance.billing_profiles.manage");
+    const form = useForm<ConvertLeadValues>({ resolver: zodResolver(convertLeadSchema), defaultValues: { company_mode: "none", contact_mode: "none", create_deal: false, create_billing_profile: false } });
 
     const data = preview.data;
     useEffect(() => {
@@ -54,6 +56,7 @@ export function LeadConvertDialog({ leadId, open, onOpenChange }: { leadId: stri
             deal_stage_id: data.defaults.deal.stage_id,
             deal_value: data.defaults.deal.value != null ? String(Number(data.defaults.deal.value)) : "",
             deal_close_date: "",
+            create_billing_profile: false,
         });
     }, [open, data, form]);
 
@@ -64,6 +67,7 @@ export function LeadConvertDialog({ leadId, open, onOpenChange }: { leadId: stri
         const dto: ConvertLeadDto = {
             company: x.company_mode === "existing" ? { existing_id: x.company_existing_id } : x.company_mode === "new" ? { new: { name: x.company_name!, website: x.company_website || undefined, allow_duplicate: true } } : undefined,
             contact: x.contact_mode === "existing" ? { existing_id: x.contact_existing_id } : x.contact_mode === "new" ? { new: { first_name: x.contact_first_name!, last_name: x.contact_last_name || undefined, email: x.contact_email || undefined, phone: data?.defaults.contact.phone ?? undefined, allow_duplicate: true } } : undefined,
+            create_billing_profile: canBilling && x.company_mode !== "none" ? x.create_billing_profile : undefined,
             deal: x.create_deal ? { name: x.deal_name!, pipeline_id: x.deal_pipeline_id, stage_id: x.deal_stage_id, value: x.deal_value ? Number(x.deal_value) : undefined, expected_close_date: x.deal_close_date || undefined } : undefined,
         };
         convert.mutate({ id: leadId, ...dto }, {
@@ -184,6 +188,19 @@ export function LeadConvertDialog({ leadId, open, onOpenChange }: { leadId: stri
                                     </div>
                                 )}
                             </section>
+                            {canBilling && (
+                                <section className="rounded-lg border border-border p-3">
+                                    <div className="flex items-center justify-between gap-3">
+                                        <div className="min-w-0">
+                                            <h3 className="flex items-center gap-2 text-[13px] font-medium"><Receipt className="size-4 text-muted-foreground" /> Billing profile</h3>
+                                            <p className="mt-0.5 text-xs text-muted-foreground">{v.company_mode === "none" ? "Needs a company." : "Create the company's billing profile from its CRM details, ready for invoicing. Skipped when it already has one."}</p>
+                                        </div>
+                                        <FormField control={form.control} name="create_billing_profile" render={({ field }) => (
+                                            <Switch checked={field.value && v.company_mode !== "none"} onCheckedChange={field.onChange} disabled={v.company_mode === "none"} aria-label="Create a billing profile" />
+                                        )} />
+                                    </div>
+                                </section>
+                            )}
                             <DialogFooter>
                                 <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={convert.isPending}>Cancel</Button>
                                 <Button type="submit" loading={convert.isPending}>Convert lead</Button>

@@ -15,6 +15,7 @@ import { CrmContactsService } from '../contacts/contacts.service';
 import { CrmPipelinesService } from '../pipelines/pipelines.service';
 import { CrmCustomFieldValuesService } from '../custom-fields/custom-field-values.service';
 import { CrmLeadRulesService } from '../rules/lead-rules.service';
+import { BillingProfilesService } from '@/modules/billing/services/billing-profiles.service';
 import { ConvertLeadDto, CreateLeadDto, LeadQuery, LeadStatusDto, UpdateLeadDto } from './dto/lead.dto';
 
 const READ = 'crm.leads.read';
@@ -46,6 +47,7 @@ export class CrmLeadsService {
         private readonly pipelines: CrmPipelinesService,
         private readonly cf: CrmCustomFieldValuesService,
         private readonly leadRules: CrmLeadRulesService,
+        private readonly billingProfiles: BillingProfilesService,
     ) { }
 
     private where(ctx: OrgContext, query: LeadQuery, ids?: string[]): Prisma.CrmLeadWhereInput {
@@ -273,6 +275,10 @@ export class CrmLeadsService {
         need('crm.companies.create', dto.company?.new);
         need('crm.contacts.create', dto.contact?.new);
         need('crm.deals.create', dto.deal);
+        need('finance.billing_profiles.manage', dto.create_billing_profile);
+        if (dto.create_billing_profile && !dto.company?.existing_id && !dto.company?.new && !lead.company_id) {
+            throw new BadRequestException({ message: 'A billing profile needs a company: create or pick one', code: 'billing_profile_needs_company' });
+        }
         await this.refs.assert(ctx, {
             company: dto.company?.existing_id, contact: dto.contact?.existing_id,
             membership: [dto.company?.new?.owner_membership_id, dto.contact?.new?.owner_membership_id, dto.deal?.owner_membership_id],
@@ -366,7 +372,9 @@ export class CrmLeadsService {
         if (result.deal_id) {
             this.events.publish(ctx, { event_key: 'crm.deal.created', module: ModuleKey.CRM, entity_type: RecordEntityType.CRM_DEAL, entity_id: result.deal_id, payload: { name: dto.deal!.name, from_lead_id: id, owner_membership_id: dto.deal!.owner_membership_id ?? lead.owner_membership_id } });
         }
-        return { company_id: result.company_id, contact_id: result.contact_id, deal_id: result.deal_id, lead_id: id };
+        // 08 owns billing profiles: created through its service (same validation, audit and events) after the CRM records exist.
+        const billing = dto.create_billing_profile && result.company_id ? await this.billingProfiles.createFromCompany(ctx, result.company_id) : null;
+        return { company_id: result.company_id, contact_id: result.contact_id, deal_id: result.deal_id, lead_id: id, billing_profile_id: billing?.id ?? null };
     }
 
     async archive(ctx: OrgContext, id: string, archived = true) {

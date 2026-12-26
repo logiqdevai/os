@@ -3,14 +3,13 @@ import { Building2, Plus } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Can } from "@/components/access/can";
 import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
 import { useBillingProfiles } from "@/features/billing/hooks/use-billing";
 import type { BillingProfile } from "@/features/billing/interfaces/billing.interfaces";
 import { formatMoney } from "@/lib/format";
-import { BillingProfileForm } from "../components/billing-profile-form";
+import { BillingProfileDialog } from "../components/billing-profile-dialog";
 
 /**
  * /billing/customers — billing profiles of CRM companies.
@@ -36,12 +35,7 @@ export default function CustomersPage() {
             <TableToolbar search={search} onSearch={setSearch} placeholder="Search customers…" />
             <DataTable columns={columns} data={list.data?.data} rowKey={(p) => p.id} loading={list.isFetching} error={list.error} onRetry={() => list.refetch()} pagination={list.data?.pagination} onPageChange={setPage} rowHref={(p) => `/billing/customers/${p.id}`}
                 empty={{ icon: Building2, title: search ? "No customers match" : "No billing profiles yet", description: "Create a billing profile for a CRM company before invoicing it.", action: canManage && !search ? <Button size="sm" onClick={() => setOpen(true)}><Plus /> New billing profile</Button> : undefined }} />
-            <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
-                    <DialogHeader><DialogTitle>New billing profile</DialogTitle><DialogDescription>Pick the CRM company and its invoicing details.</DialogDescription></DialogHeader>
-                    <BillingProfileForm onDone={() => setOpen(false)} onCancel={() => setOpen(false)} />
-                </DialogContent>
-            </Dialog>
+            <BillingProfileDialog open={open} onOpenChange={setOpen} />
         </Page>
     );
 }
