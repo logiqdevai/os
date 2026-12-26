@@ -5,6 +5,7 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { StarterDataService } from '@/shared/starter-data/starter-data.service';
 import { UpdateBrandingDto, UpdateOrganizationDto } from './dto/organization.dto';
 
 const MODULE = ModuleKey.ADMINISTRATION;
@@ -19,6 +20,7 @@ export class OrganizationService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly authorization: AuthorizationService,
+        private readonly starterData: StarterDataService,
     ) { }
 
     async get(ctx: OrgContext) {
@@ -42,6 +44,8 @@ export class OrganizationService {
             metadata: { section: 'profile', before: Object.fromEntries(changed.map((k) => [k, (before as Record<string, unknown>)[k]])), after: Object.fromEntries(changed.map((k) => [k, (dto as Record<string, unknown>)[k]])) },
         });
         this.events.publish(ctx, { event_key: 'organizations.organization.updated', module: MODULE, entity_kind: 'organization', entity_id: ctx.organization_id, changes: dto as Record<string, unknown> });
+        // Starter data that waited for the country (tax rates) is created once it is set.
+        if (changed.includes('country') && dto.country) await this.starterData.apply(ctx.organization_id);
         return this.get(ctx);
     }
 
