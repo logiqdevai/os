@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useSaveBrowserTimezone, useSession } from "@/features/session/hooks/use-session";
@@ -39,14 +39,6 @@ export default function AppShell() {
         }
     });
     const [mobileOpen, setMobileOpen] = useState(false);
-    // Collapsed panel peek: hovering the rail (or the collapsed panel's edge) floats the panel over the page.
-    const [peek, setPeek] = useState(false);
-    const peekTimer = useRef<number | undefined>(undefined);
-    const schedulePeek = (open: boolean) => {
-        window.clearTimeout(peekTimer.current);
-        peekTimer.current = window.setTimeout(() => setPeek(open), open ? 150 : 250);
-    };
-    useEffect(() => () => window.clearTimeout(peekTimer.current), []);
     const [searchOpen, setSearchOpen] = useState(false);
 
     useEffect(() => {
@@ -59,7 +51,6 @@ export default function AppShell() {
 
     useEffect(() => {
         setMobileOpen(false);
-        setPeek(false);
     }, [location.pathname]);
 
     if (!isLoggedIn(auth)) {
@@ -95,7 +86,6 @@ export default function AppShell() {
 
     const hasPanel = !!app && !app.ownSidebar && app.nav.length > 0;
     const showPanel = hasPanel && !collapsed;
-    const canPeek = hasPanel && collapsed;
     const allowed = !app || !loaded || canOpen(app);
 
     return (
@@ -106,25 +96,8 @@ export default function AppShell() {
                 (sr-only labels, Radix hidden inputs): otherwise those are placed against <body> and a long page makes the whole
                 document scroll past the shell, leaving a blank area under it. */}
             <div className="relative flex h-dvh overflow-hidden bg-background">
-                <div
-                    className="relative flex h-full flex-none"
-                    onMouseEnter={canPeek ? () => schedulePeek(true) : undefined}
-                    onMouseLeave={canPeek ? () => schedulePeek(false) : undefined}
-                >
-                    <Rail />
-                    {canPeek && <div aria-hidden className="absolute inset-y-0 left-full z-30 hidden w-2 lg:block" />}
-                    {canPeek && peek && (
-                        <ContextPanel
-                            app={app}
-                            overlay
-                            onCollapse={() => setPeek(false)}
-                            onPin={() => {
-                                setPeek(false);
-                                setCollapsed(false);
-                            }}
-                        />
-                    )}
-                </div>
+                {/* The rail expands over the page on hover (app names next to the icons); the page never changes width. */}
+                <Rail />
                 {showPanel && <ContextPanel app={app} onCollapse={() => setCollapsed(true)} />}
                 <div className="flex min-w-0 flex-1 flex-col">
                     <AppBar
