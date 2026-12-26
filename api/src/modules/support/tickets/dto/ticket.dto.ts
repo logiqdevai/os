@@ -130,7 +130,19 @@ export class CreateTicketDto {
     customer_visible?: boolean;
 }
 
-export class UpdateTicketDto extends PartialType(OmitType(CreateTicketDto, ['conversation_id', 'status_id', 'source', 'assignee_membership_id'] as const)) {
+export class UpdateTicketDto extends PartialType(OmitType(CreateTicketDto, ['conversation_id', 'status_id', 'source', 'assignee_membership_id', 'company_id', 'project_id'] as const)) {
+    @ApiProperty({ required: false, nullable: true, description: 'Customer (CRM company); null clears it. A project of another customer is cleared.' })
+    @IsOptional()
+    @ValidateIf((_, v) => v !== null)
+    @IsUUID()
+    company_id?: string | null;
+
+    @ApiProperty({ required: false, nullable: true, description: 'Project; must belong to the ticket customer. null clears it.' })
+    @IsOptional()
+    @ValidateIf((_, v) => v !== null)
+    @IsUUID()
+    project_id?: string | null;
+
     @ApiProperty({ required: false, nullable: true })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
@@ -307,5 +319,6 @@ export const UpdateTicketSchema = z.object({
     priority: z.nativeEnum(TicketPriority).optional(),
     category_id: z.string().uuid().optional(),
     team_id: z.string().uuid().optional(),
-    project_id: z.string().uuid().optional(),
+    company_id: z.string().uuid().nullable().optional(),
+    project_id: z.string().uuid().nullable().optional(),
 });

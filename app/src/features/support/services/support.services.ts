@@ -76,6 +76,7 @@ export const followTicket = async (id: string) => (await axiosInstance.post(R().
 export const unfollowTicket = async ({ id, membership_id }: { id: string; membership_id: string }) => (await axiosInstance.delete(R().tickets.follower(id, membership_id))).data;
 export const convertTicketToTask = async ({ id, ...dto }: { id: string; title?: string; project_id?: string; team_id?: string; assignee_membership_id?: string; customer_visible?: boolean }): Promise<{ id: string; identifier: string }> => (await axiosInstance.post(R().tickets.convert(id), dto)).data;
 export const archiveTicket = async (id: string) => (await axiosInstance.post(R().tickets.archive(id))).data;
+export const deleteTicket = async (id: string) => (await axiosInstance.delete(R().tickets.detail(id))).data;
 
 // Configuration
 export const getSupportSettings = async (): Promise<SupportSettings> => (await axiosInstance.get(R().settings)).data;
@@ -148,6 +149,7 @@ export const getIncident = async (id: string): Promise<IncidentDetail> => (await
 export const createIncident = async (dto: IncidentDto): Promise<IncidentDetail> => (await axiosInstance.post(R().incidents.list, dto)).data;
 export const updateIncident = async ({ id, ...dto }: IncidentDto & { id: string }): Promise<IncidentDetail> => (await axiosInstance.patch(R().incidents.detail(id), dto)).data;
 export const attachIncidentTickets = async ({ id, ticket_ids }: { id: string; ticket_ids: string[] }): Promise<IncidentDetail> => (await axiosInstance.post(R().incidents.tickets(id), { ticket_ids })).data;
+export const deleteIncident = async (id: string) => (await axiosInstance.delete(R().incidents.detail(id))).data;
 export const detachIncidentTicket = async ({ id, ticket_id }: { id: string; ticket_id: string }): Promise<IncidentDetail> => (await axiosInstance.delete(R().incidents.ticket(id, ticket_id))).data;
 export const postIncidentUpdate = async ({ id, ...dto }: { id: string; status: IncidentUpdateStatus; body: string; customer_visible?: boolean }) => (await axiosInstance.post(R().incidents.updates(id), dto)).data;
 

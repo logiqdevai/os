@@ -104,6 +104,15 @@ export class IncidentsService {
         return this.update(ctx, id, { ticket_ids: ticketIds });
     }
 
+    /** Hard delete (support.tickets.delete): the timeline cascades, tickets keep existing with incident_id cleared (SetNull). */
+    async remove(ctx: OrgContext, id: string) {
+        const inc = await this.findOne(ctx, id);
+        await this.prisma.supportIncident.delete({ where: { id } });
+        await this.audit.record(ctx, 'support_incident.deleted', { resource_type: 'support_incident', resource_id: id, metadata: { title: inc.title, status: inc.status, ticket_count: inc.tickets.length } });
+        this.events.publish(ctx, { event_key: 'support.incident.deleted', module: ModuleKey.SUPPORT, entity_kind: 'support_incident', entity_id: id, payload: { title: inc.title } });
+        return { success: true };
+    }
+
     async detachTicket(ctx: OrgContext, id: string, ticketId: string) {
         await this.findOne(ctx, id);
         await this.prisma.ticket.updateMany({ where: { id: ticketId, incident_id: id, organization_id: ctx.organization_id }, data: { incident_id: null } });

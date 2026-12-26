@@ -43,6 +43,13 @@ export class IncidentsController {
         return this.incidents.update(ctx, id, dto);
     }
 
+    @Delete(':id')
+    @RequirePermission('support.tickets.delete')
+    @ApiOperation({ summary: 'Permanently delete an incident and its timeline (tickets are unlinked, not deleted)' })
+    remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.incidents.remove(ctx, id);
+    }
+
     @Post(':id/tickets')
     @RequirePermission('support.tickets.update')
     @ApiOperation({ summary: 'Attach tickets' })

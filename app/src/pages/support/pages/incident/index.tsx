@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, Lock, Plus, Search, X } from "lucide-react";
+import { Eye, Lock, MoreHorizontal, Plus, Search, Trash2, X } from "lucide-react";
 import { Page, PageHeader, Section, KeyValueList } from "@/components/ui/page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { EmptyState, ErrorState, NoAccessState, PageSkeleton } from "@/components/ui/states";
 import { MemberAvatar } from "@/components/ui/member-avatar";
+import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { usePermission } from "@/hooks/use-permission";
@@ -24,7 +25,7 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import {
     IncidentSeverityOptions, IncidentSeverityTone, IncidentStatusOptions, IncidentStatusTone, IncidentUpdateStatusOptions,
 } from "@/config/constants/dropdowns/support/support.options";
-import { useAttachIncidentTickets, useDetachIncidentTicket, useIncident, usePostIncidentUpdate, useTickets, useUpdateIncident } from "@/features/support/hooks/use-support";
+import { useAttachIncidentTickets, useDeleteIncident, useDetachIncidentTicket, useIncident, usePostIncidentUpdate, useTickets, useUpdateIncident } from "@/features/support/hooks/use-support";
 import { incidentUpdateFormSchema, type IncidentUpdateFormValues } from "@/features/support/validation-schemas/support.schema";
 import type { IncidentDetail, IncidentStatus } from "@/features/support/interfaces/support.interfaces";
 import { PriorityBadge, TicketStatusBadge } from "../../components/support-badges";
@@ -45,6 +46,10 @@ export default function IncidentPage() {
     const update = useUpdateIncident();
     const detach = useDetachIncidentTicket();
     const [attachOpen, setAttachOpen] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    const canDelete = usePermission("support.tickets.delete");
+    const remove = useDeleteIncident();
+    const navigate = useNavigate();
 
     if (incident.isLoading) return <PageSkeleton />;
     if (incident.error) {
@@ -70,13 +75,25 @@ export default function IncidentPage() {
                     </div>
                 }
                 actions={
-                    canUpdate ? (
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild><Button variant="outline">Change status</Button></DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                {IncidentStatusOptions.filter((o) => o.id !== inc.status).map((o) => <DropdownMenuItem key={o.id} onSelect={() => setStatus(o.id)}>{o.label}</DropdownMenuItem>)}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
+                    canUpdate || canDelete ? (
+                        <>
+                            {canUpdate && (
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild><Button variant="outline">Change status</Button></DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        {IncidentStatusOptions.filter((o) => o.id !== inc.status).map((o) => <DropdownMenuItem key={o.id} onSelect={() => setStatus(o.id)}>{o.label}</DropdownMenuItem>)}
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            )}
+                            {canDelete && (
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="More actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDeleting(true)}><Trash2 /> Delete incident</DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            )}
+                        </>
                     ) : undefined
                 }
             />
@@ -148,6 +165,15 @@ export default function IncidentPage() {
                 </div>
             </div>
             <AttachTicketsDialog incident={inc} open={attachOpen} onOpenChange={setAttachOpen} />
+            <ConfirmationDialog
+                isOpen={deleting}
+                onClose={() => setDeleting(false)}
+                title={`Delete “${inc.title}”?`}
+                description="The incident and its timeline are removed for good, including updates shown to customers. Its tickets stay and are only unlinked. This cannot be undone."
+                confirmText="Delete"
+                variant="destructive"
+                onConfirm={() => { remove.mutate(inc.id); setDeleting(false); navigate(SUPPORT_PATHS.incidents); }}
+            />
         </Page>
     );
 }
@@ -186,7 +212,7 @@ function UpdateComposer({ incidentId }: { incidentId: string }) {
 function AttachTicketsDialog({ incident, open, onOpenChange }: { incident: IncidentDetail; open: boolean; onOpenChange: (o: boolean) => void }) {
     const [q, setQ] = useState("");
     const debouncedQ = useDebouncedValue(q);
-    const tickets = useTickets({ search: debouncedQ || undefined, limit: 10, state: "everything" }, open);
+    const tickets = useTickets({ search: debouncedQ || undefined, limit: 10, state: "all" }, open);
     const attach = useAttachIncidentTickets();
     const linked = new Set(incident.tickets.map((t) => t.id));
     return (

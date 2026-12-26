@@ -330,11 +330,12 @@ export class TicketsService {
 
     async update(ctx: OrgContext, id: string, dto: UpdateTicketDto) {
         const before = await this.findBase(ctx, id);
-        await this.assertRefs(ctx, dto);
+        await this.assertRefs(ctx, dto as Partial<CreateTicketDto>);
+        const links = await this.resolveCustomerProject(ctx, before, dto);
         const updated = await this.prisma.$transaction(async (tx) => {
             const row = await tx.ticket.update({
                 where: { id },
-                data: { ...dto, ...(dto.due_at !== undefined && { due_at: dto.due_at ? new Date(dto.due_at) : null }), ...(dto.requester_email && { requester_email: dto.requester_email.toLowerCase() }) },
+                data: { ...dto, ...links, ...(dto.due_at !== undefined && { due_at: dto.due_at ? new Date(dto.due_at) : null }), ...(dto.requester_email && { requester_email: dto.requester_email.toLowerCase() }) },
             });
             if (dto.sla_policy_id && dto.sla_policy_id !== before.sla_policy_id) {
                 const policy = await tx.slaPolicy.findFirst({ where: { id: dto.sla_policy_id, organization_id: ctx.organization_id }, include: { targets: true } });
@@ -345,7 +346,7 @@ export class TicketsService {
             }
             return row;
         });
-        const changes = this.diff(before as Record<string, unknown>, dto as Record<string, unknown>);
+        const changes = this.diff(before as Record<string, unknown>, { ...dto, ...links } as Record<string, unknown>);
         await this.audit.record(ctx, 'ticket.updated', { resource_type: 'ticket', resource_id: id, branch_id: updated.branch_id, metadata: { changes } });
         this.events.publish(ctx, { event_key: dto.priority && dto.priority !== before.priority ? 'support.ticket.priority_changed' : 'support.ticket.updated', module: ModuleKey.SUPPORT, entity_type: 'TICKET', entity_id: id, payload: { reference: updated.reference }, changes });
         return this.findOne(ctx, id);
@@ -636,6 +637,19 @@ export class TicketsService {
         return { success: true };
     }
 
+    /** Hard delete (support.tickets.delete). Archived tickets can be deleted too. Children cascade; incident counters are refreshed. */
+    async remove(ctx: OrgContext, id: string) {
+        const t = await this.prisma.ticket.findFirst({ where: { AND: [{ id, organization_id: ctx.organization_id }, ticketScopeWhere(ctx, READ)] } });
+        if (!t) throw new NotFoundException({ message: 'Ticket not found', code: 'ticket_not_found' });
+        await this.prisma.$transaction(async (tx) => {
+            await tx.ticket.delete({ where: { id } });
+            if (t.incident_id) await tx.supportIncident.update({ where: { id: t.incident_id }, data: { ticket_count: await tx.ticket.count({ where: { incident_id: t.incident_id } }) } });
+        });
+        await this.audit.record(ctx, 'ticket.deleted', { resource_type: 'ticket', resource_id: id, branch_id: t.branch_id, metadata: { reference: t.reference, subject: t.subject } });
+        this.events.publish(ctx, { event_key: 'support.ticket.deleted', module: ModuleKey.SUPPORT, entity_type: 'TICKET', entity_id: id, payload: { reference: t.reference } });
+        return { success: true };
+    }
+
     async restore(ctx: OrgContext, id: string) {
         const t = await this.prisma.ticket.findFirst({ where: { AND: [{ id, organization_id: ctx.organization_id }, ticketScopeWhere(ctx, READ)] } });
         if (!t) throw new NotFoundException({ message: 'Ticket not found', code: 'ticket_not_found' });
@@ -652,6 +666,28 @@ export class TicketsService {
         const t = await this.prisma.ticket.findFirst({ where: { AND: [{ id, organization_id: ctx.organization_id, archived_at: null }, ticketScopeWhere(ctx, READ)] } });
         if (!t) throw new NotFoundException({ message: 'Ticket not found', code: 'ticket_not_found' });
         return t;
+    }
+
+    /**
+     * Keeps customer and project consistent on update: a project must belong to the ticket's customer (400 otherwise),
+     * picking a project on a ticket without a customer takes the project's customer, and changing the customer clears a
+     * project of another customer.
+     */
+    private async resolveCustomerProject(ctx: OrgContext, before: { company_id: string | null; project_id: string | null }, dto: UpdateTicketDto) {
+        if (dto.company_id === undefined && dto.project_id === undefined) return {};
+        const out: { company_id?: string | null; project_id?: string | null } = {};
+        const companyId = dto.company_id !== undefined ? dto.company_id : before.company_id;
+        const projectId = dto.project_id !== undefined ? dto.project_id : before.project_id;
+        if (!projectId) return out;
+        const project = await this.prisma.project.findFirst({ where: { id: projectId, organization_id: ctx.organization_id }, select: { company_id: true } });
+        if (!project?.company_id || project.company_id === companyId) return out;
+        if (dto.project_id) {
+            if (companyId) throw new BadRequestException({ message: 'The project belongs to another customer', code: 'ticket_project_customer_mismatch' });
+            out.company_id = project.company_id;
+        } else {
+            out.project_id = null;
+        }
+        return out;
     }
 
     private diff(before: Record<string, unknown>, after: Record<string, unknown>) {

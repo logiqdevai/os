@@ -172,6 +172,13 @@ export class TicketsController {
         return this.tickets.archive(ctx, id);
     }
 
+    @Delete(':id')
+    @RequirePermission('support.tickets.delete')
+    @ApiOperation({ summary: 'Permanently delete a ticket (history, SLA timers, relations and task links go with it; conversations stay)' })
+    remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.tickets.remove(ctx, id);
+    }
+
     @Post(':id/restore')
     @RequirePermission('support.tickets.archive')
     @ApiOperation({ summary: 'Restore an archived ticket' })

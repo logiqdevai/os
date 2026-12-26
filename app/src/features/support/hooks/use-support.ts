@@ -129,6 +129,7 @@ export const useUnfollowTicket = () => useSupportPatch(s.unfollowTicket, (v) => 
 /** The new task shows in Tasks (and its project) at once. */
 export const useConvertTicketToTask = () => useSupportMutation(s.convertTicketToTask, INLINE, "data", (qc) => qc.invalidateQueries({ queryKey: TASKS_KEY }));
 export const useArchiveTicket = () => useSupportRemove(s.archiveTicket, { errorTitle: "Could not archive the ticket" });
+export const useDeleteTicket = () => useSupportRemove(s.deleteTicket, { errorTitle: "Could not delete the ticket" });
 
 // Replies and internal notes: shown in the thread at once ("Sending…"), marked "Not sent · Retry" when refused.
 
@@ -290,6 +291,7 @@ export const useIncidents = (params: Record<string, unknown>) => useQuery({ quer
 export const useIncident = (id: string | undefined) => useQuery({ queryKey: k("incident", id), queryFn: () => s.getIncident(id as string), enabled: !!id });
 export const useCreateIncident = () => useSupportMutation(s.createIncident, { errorTitle: "Could not declare the incident" });
 export const useUpdateIncident = () => useSupportUpdate(s.updateIncident, { errorTitle: "Could not update the incident" });
+export const useDeleteIncident = () => useSupportRemove(s.deleteIncident, { errorTitle: "Could not delete the incident" });
 /** `rows` (the picked tickets) show under "Affected tickets" at once. */
 export const useAttachIncidentTickets = () =>
     useSupportOptimistic<{ id: string; ticket_ids: string[]; rows?: IncidentDetail["tickets"] }, unknown>({

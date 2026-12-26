@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Archive, Bell, BellOff, ListTodo, MoreHorizontal, TriangleAlert } from "lucide-react";
+import { Archive, Bell, BellOff, ListTodo, MoreHorizontal, Trash2, TriangleAlert } from "lucide-react";
 import { Page, PageHeader, Section } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +22,7 @@ import {
     useAssignTicket,
     patchTicketStatus,
     useChangeTicketStatus,
+    useDeleteTicket,
     useDiscardOutgoing,
     useFollowTicket,
     useOutbox,
@@ -39,6 +40,7 @@ import { PriorityBadge, SlaChip, slaRemaining, TicketStatusBadge } from "../../c
 import { MessageThread } from "../../components/message-thread";
 import { ReplyComposer } from "../../components/reply-composer";
 import { ConvertToTaskDialog } from "./components/convert-to-task-dialog";
+import { TicketCustomerPicker, TicketProjectPicker } from "../../components/support-pickers";
 import { SUPPORT_PATHS } from "../../support-paths";
 
 const NONE = "__none";
@@ -72,6 +74,10 @@ function TicketView({ t }: { t: TicketDetail }) {
     const canAssign = usePermission("support.tickets.assign");
     const [convertOpen, setConvertOpen] = useState(false);
     const [archiving, setArchiving] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    const canArchive = usePermission("support.tickets.archive");
+    const canDelete = usePermission("support.tickets.delete");
+    const remove = useDeleteTicket();
     const outbox = useOutbox({ ticketId: t.id });
     const discard = useDiscardOutgoing();
     const qc = useQueryClient();
@@ -113,13 +119,14 @@ function TicketView({ t }: { t: TicketDetail }) {
                                 </Button>
                             )}
                         </Can>
-                        <Can permission="support.tickets.archive">
+                        <Can anyOf={["support.tickets.archive", "support.tickets.delete"]}>
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                     <Button variant="ghost" size="icon-sm" aria-label="More actions"><MoreHorizontal /></Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
-                                    <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setArchiving(true)}><Archive /> Archive</DropdownMenuItem>
+                                    {canArchive && <DropdownMenuItem onSelect={() => setArchiving(true)}><Archive /> Archive</DropdownMenuItem>}
+                                    {canDelete && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDeleting(true)}><Trash2 /> Delete</DropdownMenuItem>}
                                 </DropdownMenuContent>
                             </DropdownMenu>
                         </Can>
@@ -210,10 +217,26 @@ function TicketView({ t }: { t: TicketDetail }) {
                                 <SelectContent>{TicketTypeFormOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                             </Select>
                         </Field>
+                        <Field label="Customer" action={t.company && <Link className="text-xs text-info hover:underline" to={`/crm/companies/${t.company.id}`}>Open</Link>}>
+                            <TicketCustomerPicker
+                                value={t.company?.id ?? null}
+                                known={t.company}
+                                disabled={!canUpdate}
+                                // The API clears a project of another customer; the refetch shows it.
+                                onChange={(v, picked) => update.mutate({ id: t.id, company_id: v, optimistic: { company: picked } })}
+                            />
+                        </Field>
+                        <Field label="Project">
+                            <TicketProjectPicker
+                                companyId={t.company?.id}
+                                value={t.project?.id ?? null}
+                                known={t.project}
+                                disabled={!canUpdate}
+                                onChange={(v, picked) => update.mutate({ id: t.id, project_id: v, optimistic: { project: picked } })}
+                            />
+                        </Field>
                         <dl className="space-y-1.5 border-t border-border-soft pt-3 text-[13px]">
                             <Row label="Requester">{t.requester_name ?? t.requester_email ?? "—"}</Row>
-                            <Row label="Company">{t.company ? <Link className="text-info hover:underline" to={`/crm/companies/${t.company.id}`}>{t.company.name}</Link> : "—"}</Row>
-                            <Row label="Project">{t.project?.name ?? "—"}</Row>
                             <Row label="Inbox">{t.inbox?.name ?? "—"}</Row>
                             <Row label="Channel">{t.channel_type ? getDropdownOptionLabel(SupportChannelTypeOptions, t.channel_type) : "—"}</Row>
                             <Row label="Portal">{t.customer_visible ? "Visible to client" : "Hidden"}</Row>
@@ -277,14 +300,23 @@ function TicketView({ t }: { t: TicketDetail }) {
                 variant="destructive"
                 onConfirm={() => { archive.mutate(t.id); setArchiving(false); navigate(SUPPORT_PATHS.tickets); }}
             />
+            <ConfirmationDialog
+                isOpen={deleting}
+                onClose={() => setDeleting(false)}
+                title={`Delete ${t.reference}?`}
+                description="The ticket, its history, SLA timers and task links are removed for good. Linked conversations stay in the inbox. This cannot be undone."
+                confirmText="Delete"
+                variant="destructive"
+                onConfirm={() => { remove.mutate(t.id); setDeleting(false); navigate(SUPPORT_PATHS.tickets); }}
+            />
         </Page>
     );
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+function Field({ label, action, children }: { label: string; action?: ReactNode; children: ReactNode }) {
     return (
         <div className="space-y-1">
-            <div className="text-xs text-muted-foreground">{label}</div>
+            <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">{label}{action}</div>
             {children}
         </div>
     );

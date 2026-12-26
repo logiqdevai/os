@@ -222,7 +222,13 @@ export interface CreateTicketDto {
     customer_visible?: boolean;
 }
 
-export type UpdateTicketDto = Partial<Omit<CreateTicketDto, "conversation_id" | "assignee_membership_id">> & { resolution?: string | null; sla_policy_id?: string };
+export type UpdateTicketDto = Partial<Omit<CreateTicketDto, "conversation_id" | "assignee_membership_id" | "company_id" | "project_id">> & {
+    resolution?: string | null;
+    sla_policy_id?: string;
+    /** null clears; changing the customer clears a project of another customer. */
+    company_id?: string | null;
+    project_id?: string | null;
+};
 
 // --- Configuration -------------------------------------------------------------------------------
 
