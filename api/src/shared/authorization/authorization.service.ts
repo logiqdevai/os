@@ -89,6 +89,25 @@ export class AuthorizationService {
             });
         }
 
+        // An MCP OAuth token is bound to one member of one organization; the header cannot pick another one.
+        if (principal.kind === 'oauth') {
+            const membership = await this.resolveMembership(principal.id, principal.organization_id);
+            if (membership.id !== principal.membership_id) throw new ForbiddenException({ message: 'This connection no longer matches your membership', code: 'membership_changed' });
+            const effective = await this.effectiveFor({ organization_id: membership.organization_id, membership_id: membership.id });
+            return this.makeContext({
+                organization_id: membership.organization_id,
+                user_id: principal.id,
+                membership_id: membership.id,
+                service_account_id: null,
+                api_key_id: null,
+                oauth_grant_id: principal.oauth_grant_id ?? null,
+                actor_type: 'USER',
+                channel: 'mcp',
+                effective,
+                ...meta,
+            });
+        }
+
         const membership = await this.resolveMembership(principal.id, requestedOrgId);
         const effective = await this.effectiveFor({ organization_id: membership.organization_id, membership_id: membership.id });
         return this.makeContext({

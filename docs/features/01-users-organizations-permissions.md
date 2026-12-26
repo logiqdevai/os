@@ -23,51 +23,57 @@
 | Model | Table | Schema line | Purpose |
 | -- | -- | -- | -- |
 | `User` | `users` | [L377](../../api/prisma/schema.prisma#L377) | 01 §4 — a global human identity. Never tenant-scoped. |
-| `PasswordResetToken` | `password_reset_tokens` | [L440](../../api/prisma/schema.prisma#L440) |  |
-| `UserAuthMethod` | `user_auth_methods` | [L456](../../api/prisma/schema.prisma#L456) | 01 §6, §74 — configured authentication factors per user (passkeys, OAuth links, MFA). |
-| `UserSession` | `user_sessions` | [L483](../../api/prisma/schema.prisma#L483) | 01 §72 — active sessions, revocable by the user or by security policy. |
-| `UserDevice` | `user_devices` | [L513](../../api/prisma/schema.prisma#L513) | 01 §72, §74 — browsers and devices a User has signed in from, for "trusted device" (skip MFA) and known-device alerts. User-level like UserSession (a device … |
-| `UserPreference` | `user_preferences` | [L535](../../api/prisma/schema.prisma#L535) | 01 §127 — user-specific preferences. These are not permissions. |
-| `UserAppearance` | `user_appearances` | [L550](../../api/prisma/schema.prisma#L550) | 01 §127 — how the app looks for one user inside one organization (Slack-style: every workspace keeps its own theme). Personal preference, not a permission. O… |
-| `Organization` | `organizations` | [L578](../../api/prisma/schema.prisma#L578) | 01 §8 — the tenant. Every major resource belongs to exactly one Organization (01 §9). |
-| `OrganizationSecurityPolicy` | `organization_security_policies` | [L918](../../api/prisma/schema.prisma#L918) | 01 §73–74 — organization security policy. |
-| `OrganizationDomain` | `organization_domains` | [L986](../../api/prisma/schema.prisma#L986) | 01 §70 — verified corporate email domains. |
-| `OrganizationRetentionPolicy` | `organization_retention_policies` | [L1014](../../api/prisma/schema.prisma#L1014) | 01 §134 — retention of platform data (audit events, sessions, invitations, webhook deliveries), one policy per data class. Documents and messages keep their … |
-| `OrganizationPlan` | `organization_plans` | [L1038](../../api/prisma/schema.prisma#L1038) | 01 §105 — the organization's OWN subscription to Logiqdev OS (plan, seats, limits). Not the customer-facing Subscription of module 08. Card data is never sto… |
-| `OrganizationPlanInvoice` | `organization_plan_invoices` | [L1061](../../api/prisma/schema.prisma#L1061) | 01 §105 — invoice issued by Logiqdev OS to the organization for its plan. |
-| `OrganizationModule` | `organization_modules` | [L1086](../../api/prisma/schema.prisma#L1086) | 01 §56 — which products are enabled for the organization. |
-| `OrganizationEntitlement` | `organization_entitlements` | [L1106](../../api/prisma/schema.prisma#L1106) | 01 §56 — what the organization's plan, trial or an operator override allows, per metered key (`documents.storage_bytes`, `automation.runs_per_month`, `automa… |
-| `Branch` | `branches` | [L1155](../../api/prisma/schema.prisma#L1155) | 01 §18 — an organizational unit inside an Organization. Never a tenant. |
-| `BranchManager` | `branch_managers` | [L1246](../../api/prisma/schema.prisma#L1246) | 01 §20 — responsible Members for a branch. |
-| `BranchHoliday` | `branch_holidays` | [L1261](../../api/prisma/schema.prisma#L1261) | 01 §122 — local holiday calendars consumed by Calendar (19) and Employees (10). |
-| `Team` | `teams` | [L1281](../../api/prisma/schema.prisma#L1281) | 01 §40 — functional collaboration group. Not a Branch. |
-| `TeamMembership` | `team_memberships` | [L1354](../../api/prisma/schema.prisma#L1354) | 01 §42 |
-| `Membership` | `memberships` | [L1382](../../api/prisma/schema.prisma#L1382) | 01 §24, 12 §81 — the authorization relationship between a User and an Organization; the subject of every per-module permission check. Employee data (10) is N… |
-| `MembershipBranch` | `membership_branches` | [L1635](../../api/prisma/schema.prisma#L1635) | 01 §21, §90 — a Member can belong to one or many branches. |
-| `MembershipModuleAccess` | `membership_module_access` | [L1654](../../api/prisma/schema.prisma#L1654) | 01 §56–57 — per-member product access, evaluated before feature permissions. |
-| `Permission` | `permissions` | [L1676](../../api/prisma/schema.prisma#L1676) | 01 §46 — the global permission catalog. Keys follow `<module>.<resource>.<action>`. Every module's "Permissions" section registers its keys here (06 §15, 07 … |
-| `Role` | `roles` | [L1698](../../api/prisma/schema.prisma#L1698) | 01 §44–45, §111 — reusable permission bundle. organization_id is null for system roles and platform-provided templates (01 §111) that organizations clone. |
-| `RolePermission` | `role_permissions` | [L1741](../../api/prisma/schema.prisma#L1741) | 01 §44, §53 — permissions bundled in a role, with optional explicit deny. |
-| `RoleAssignment` | `role_assignments` | [L1760](../../api/prisma/schema.prisma#L1760) | 01 §92–93 — a role given to a principal (Member or Service Account) within a scope. scope_id references the Branch, Team, Project (05), Customer (02) or reso… |
-| `PermissionGrant` | `permission_grants` | [L1787](../../api/prisma/schema.prisma#L1787) | 01 §49, §53 — explicit per-member allow or deny for one permission, outside any role. |
-| `Delegation` | `delegations` | [L1811](../../api/prisma/schema.prisma#L1811) | 01 §94 — temporary delegation of selected responsibilities. |
-| `AccessReview` | `access_reviews` | [L1847](../../api/prisma/schema.prisma#L1847) | 01 §98 — periodic access review (certification campaign) over an organization, branch, team or module. |
-| `AccessReviewItem` | `access_review_items` | [L1878](../../api/prisma/schema.prisma#L1878) | 01 §98 — one member's access inside an access review, with the reviewer's decision. |
-| `RoleVersion` | `role_versions` | [L1904](../../api/prisma/schema.prisma#L1904) | 01 §109 — immutable snapshot of a role each time it is published. |
-| `IntegrationConnection` | `integration_connections` | [L1930](../../api/prisma/schema.prisma#L1930) | 01 §157 — one connected third-party service of an organization (OpenAI, Resend, Stripe, Twilio ...) with the organization's OWN credentials, so provider keys… |
-| `IntegrationUsageDaily` | `integration_usage_daily` | [L1985](../../api/prisma/schema.prisma#L1985) | 01 §157 — daily usage of one connection for the usage view and spend guardrails. Written only by the integration layer. |
-| `Invitation` | `invitations` | [L2012](../../api/prisma/schema.prisma#L2012) |  |
-| `SsoConfiguration` | `sso_configurations` | [L2069](../../api/prisma/schema.prisma#L2069) | 01 §69 — identity provider configuration per organization. |
-| `SsoGroupMapping` | `sso_group_mappings` | [L2093](../../api/prisma/schema.prisma#L2093) | 01 §71 — external IdP group → role / team / branch / module access. |
-| `ServiceAccount` | `service_accounts` | [L2117](../../api/prisma/schema.prisma#L2117) | 01 §76 — non-human identity for automation. Permissions come from RoleAssignment. |
-| `ApiKey` | `api_keys` | [L2145](../../api/prisma/schema.prisma#L2145) | 01 §75 — API credential owned by a Member or a Service Account. Never inherits unlimited permissions. |
-| `McpToolCall` | `mcp_tool_calls` | [L2185](../../api/prisma/schema.prisma#L2185) | 01 §75, §136 — one MCP tool invocation by an AI agent, API key or service account (also members acting through an MCP client). Sensitive tools wait in AWAITI… |
-| `ApiKeyUsageDaily` | `api_key_usage_daily` | [L2243](../../api/prisma/schema.prisma#L2243) | 01 §75 — daily usage of one API key (requests, rejections, source IPs) for the key detail view and new-IP alerts. Written only by the API gateway; rows are n… |
-| `CustomerPortalMembership` | `customer_portal_memberships` | [L2269](../../api/prisma/schema.prisma#L2269) | 01 §79 — a User's membership to a Customer (a CRM Company owned by docs/features/02, LOG-404) inside an agency Organization. customer_id has no relation unti… |
-| `CustomerPortalMembershipProject` | `customer_portal_membership_projects` | [L2303](../../api/prisma/schema.prisma#L2303) | 07 §2, §4 — restricts a portal user to specific customer-visible projects. No rows = every customer-visible project of the company. |
-| `AuditEvent` | `audit_events` | [L2333](../../api/prisma/schema.prisma#L2333) | Immutable audit event. Identity and access changes are written here by module 01; other modules append their own event types using the same table (06 §3, 07 … |
+| `PasswordResetToken` | `password_reset_tokens` | [L442](../../api/prisma/schema.prisma#L442) |  |
+| `UserAuthMethod` | `user_auth_methods` | [L458](../../api/prisma/schema.prisma#L458) | 01 §6, §74 — configured authentication factors per user (passkeys, OAuth links, MFA). |
+| `UserSession` | `user_sessions` | [L485](../../api/prisma/schema.prisma#L485) | 01 §72 — active sessions, revocable by the user or by security policy. |
+| `UserDevice` | `user_devices` | [L515](../../api/prisma/schema.prisma#L515) | 01 §72, §74 — browsers and devices a User has signed in from, for "trusted device" (skip MFA) and known-device alerts. User-level like UserSession (a device … |
+| `UserPreference` | `user_preferences` | [L537](../../api/prisma/schema.prisma#L537) | 01 §127 — user-specific preferences. These are not permissions. |
+| `UserAppearance` | `user_appearances` | [L555](../../api/prisma/schema.prisma#L555) | 01 §127 — how the app looks for one user inside one organization (Slack-style: every workspace keeps its own theme). Personal preference, not a permission. O… |
+| `Organization` | `organizations` | [L583](../../api/prisma/schema.prisma#L583) | 01 §8 — the tenant. Every major resource belongs to exactly one Organization (01 §9). |
+| `OrganizationSecurityPolicy` | `organization_security_policies` | [L927](../../api/prisma/schema.prisma#L927) | 01 §73–74 — organization security policy. |
+| `OrganizationDomain` | `organization_domains` | [L995](../../api/prisma/schema.prisma#L995) | 01 §70 — verified corporate email domains. |
+| `OrganizationRetentionPolicy` | `organization_retention_policies` | [L1023](../../api/prisma/schema.prisma#L1023) | 01 §134 — retention of platform data (audit events, sessions, invitations, webhook deliveries), one policy per data class. Documents and messages keep their … |
+| `OrganizationPlan` | `organization_plans` | [L1047](../../api/prisma/schema.prisma#L1047) | 01 §105 — the organization's OWN subscription to Logiqdev OS (plan, seats, limits). Not the customer-facing Subscription of module 08. Card data is never sto… |
+| `OrganizationPlanInvoice` | `organization_plan_invoices` | [L1070](../../api/prisma/schema.prisma#L1070) | 01 §105 — invoice issued by Logiqdev OS to the organization for its plan. |
+| `OrganizationStarterDataRun` | `organization_starter_data_runs` | [L1097](../../api/prisma/schema.prisma#L1097) | Starter data applied to an organization: one row per provider (api/src/shared/starter-data). A provider runs once per organization, so starter rows the organ… |
+| `OrganizationModule` | `organization_modules` | [L1110](../../api/prisma/schema.prisma#L1110) | 01 §56 — which products are enabled for the organization. |
+| `OrganizationEntitlement` | `organization_entitlements` | [L1130](../../api/prisma/schema.prisma#L1130) | 01 §56 — what the organization's plan, trial or an operator override allows, per metered key (`documents.storage_bytes`, `automation.runs_per_month`, `automa… |
+| `Branch` | `branches` | [L1179](../../api/prisma/schema.prisma#L1179) | 01 §18 — an organizational unit inside an Organization. Never a tenant. |
+| `BranchManager` | `branch_managers` | [L1270](../../api/prisma/schema.prisma#L1270) | 01 §20 — responsible Members for a branch. |
+| `BranchHoliday` | `branch_holidays` | [L1285](../../api/prisma/schema.prisma#L1285) | 01 §122 — local holiday calendars consumed by Calendar (19) and Employees (10). |
+| `Team` | `teams` | [L1305](../../api/prisma/schema.prisma#L1305) | 01 §40 — functional collaboration group. Not a Branch. |
+| `TeamMembership` | `team_memberships` | [L1378](../../api/prisma/schema.prisma#L1378) | 01 §42 |
+| `Membership` | `memberships` | [L1406](../../api/prisma/schema.prisma#L1406) | 01 §24, 12 §81 — the authorization relationship between a User and an Organization; the subject of every per-module permission check. Employee data (10) is N… |
+| `MembershipBranch` | `membership_branches` | [L1659](../../api/prisma/schema.prisma#L1659) | 01 §21, §90 — a Member can belong to one or many branches. |
+| `MembershipModuleAccess` | `membership_module_access` | [L1678](../../api/prisma/schema.prisma#L1678) | 01 §56–57 — per-member product access, evaluated before feature permissions. |
+| `Permission` | `permissions` | [L1700](../../api/prisma/schema.prisma#L1700) | 01 §46 — the global permission catalog. Keys follow `<module>.<resource>.<action>`. Every module's "Permissions" section registers its keys here (06 §15, 07 … |
+| `Role` | `roles` | [L1723](../../api/prisma/schema.prisma#L1723) | 01 §44–45, §111 — reusable permission bundle. organization_id is null for system roles and platform-provided templates (01 §111) that organizations clone. |
+| `RoleTemplateOverride` | `role_template_overrides` | [L1770](../../api/prisma/schema.prisma#L1770) | 01 §111 — an organization's own permission set for a system role template. Templates (Role.organization_id null) are platform-wide and assigned directly; whe… |
+| `RoleTemplateOverridePermission` | `role_template_override_permissions` | [L1788](../../api/prisma/schema.prisma#L1788) | One permission of an organization's edited system role (RoleTemplateOverride). |
+| `RolePermission` | `role_permissions` | [L1802](../../api/prisma/schema.prisma#L1802) | 01 §44, §53 — permissions bundled in a role, with optional explicit deny. |
+| `RoleAssignment` | `role_assignments` | [L1821](../../api/prisma/schema.prisma#L1821) | 01 §92–93 — a role given to a principal (Member or Service Account) within a scope. scope_id references the Branch, Team, Project (05), Customer (02) or reso… |
+| `PermissionGrant` | `permission_grants` | [L1848](../../api/prisma/schema.prisma#L1848) | 01 §49, §53 — explicit per-member allow or deny for one permission, outside any role. |
+| `Delegation` | `delegations` | [L1872](../../api/prisma/schema.prisma#L1872) | 01 §94 — temporary delegation of selected responsibilities. |
+| `AccessReview` | `access_reviews` | [L1908](../../api/prisma/schema.prisma#L1908) | 01 §98 — periodic access review (certification campaign) over an organization, branch, team or module. |
+| `AccessReviewItem` | `access_review_items` | [L1939](../../api/prisma/schema.prisma#L1939) | 01 §98 — one member's access inside an access review, with the reviewer's decision. |
+| `RoleVersion` | `role_versions` | [L1965](../../api/prisma/schema.prisma#L1965) | 01 §109 — immutable snapshot of a role each time it is published. |
+| `IntegrationConnection` | `integration_connections` | [L1991](../../api/prisma/schema.prisma#L1991) | 01 §157 — one connected third-party service of an organization (OpenAI, Resend, Stripe, Twilio ...) with the organization's OWN credentials, so provider keys… |
+| `IntegrationUsageDaily` | `integration_usage_daily` | [L2046](../../api/prisma/schema.prisma#L2046) | 01 §157 — daily usage of one connection for the usage view and spend guardrails. Written only by the integration layer. |
+| `Invitation` | `invitations` | [L2073](../../api/prisma/schema.prisma#L2073) |  |
+| `SsoConfiguration` | `sso_configurations` | [L2130](../../api/prisma/schema.prisma#L2130) | 01 §69 — identity provider configuration per organization. |
+| `SsoGroupMapping` | `sso_group_mappings` | [L2154](../../api/prisma/schema.prisma#L2154) | 01 §71 — external IdP group → role / team / branch / module access. |
+| `ServiceAccount` | `service_accounts` | [L2178](../../api/prisma/schema.prisma#L2178) | 01 §76 — non-human identity for automation. Permissions come from RoleAssignment. |
+| `ApiKey` | `api_keys` | [L2206](../../api/prisma/schema.prisma#L2206) | 01 §75 — API credential owned by a Member or a Service Account. Never inherits unlimited permissions. |
+| `ApiCall` | `api_calls` | [L2248](../../api/prisma/schema.prisma#L2248) | 01 §75, §136 — one call made from outside the web app: an MCP tool call (channel MCP, by a member through an OAuth-connected MCP client or by an automation s… |
+| `McpOAuthClient` | `mcp_oauth_clients` | [L2307](../../api/prisma/schema.prisma#L2307) | 01 §75 — OAuth client of the MCP server, registered by an MCP client through dynamic client registration (RFC 7591, POST /register). Global: registration hap… |
+| `McpOAuthGrant` | `mcp_oauth_grants` | [L2335](../../api/prisma/schema.prisma#L2335) | 01 §75 — an MCP connection: a member allowed an MCP client to act as them in one organization (consent screen in the app, where the member picks the organiza… |
+| `McpOAuthToken` | `mcp_oauth_tokens` | [L2361](../../api/prisma/schema.prisma#L2361) | 01 §75 — access + refresh token pair issued for an MCP connection. Only SHA-256 hashes are stored. Refreshing rotates the pair (the old row is revoked). |
+| `ApiKeyUsageDaily` | `api_key_usage_daily` | [L2389](../../api/prisma/schema.prisma#L2389) | 01 §75 — daily usage of one API key (requests, rejections, source IPs) for the key detail view and new-IP alerts. Written only by the API gateway; rows are n… |
+| `CustomerPortalMembership` | `customer_portal_memberships` | [L2415](../../api/prisma/schema.prisma#L2415) | 01 §79 — a User's membership to a Customer (a CRM Company owned by docs/features/02, LOG-404) inside an agency Organization. customer_id has no relation unti… |
+| `CustomerPortalMembershipProject` | `customer_portal_membership_projects` | [L2449](../../api/prisma/schema.prisma#L2449) | 07 §2, §4 — restricts a portal user to specific customer-visible projects. No rows = every customer-visible project of the company. |
+| `AuditEvent` | `audit_events` | [L2479](../../api/prisma/schema.prisma#L2479) | Immutable audit event. Identity and access changes are written here by module 01; other modules append their own event types using the same table (06 §3, 07 … |
 
-**Owned enums (46):** `AuthRole`, `AppColorMode`, `AppTheme`, `UserStatus`, `AuthMethodType`, `OrganizationStatus`, `BranchStatus`, `BranchKind`, `MembershipType`, `MembershipStatus`, `TeamKind`, `RoleType`, `RoleStatus`, `ScopeType`, `PermissionEffect`, `ModuleKey`, `InvitationStatus`, `ProvisioningSource`, `SsoProtocol`, `DomainVerificationStatus`, `MfaPolicy`, `ServiceAccountStatus`, `DelegationStatus`, `InvitationPolicy`, `InvitationAudience`, `AccessReviewStatus`, `AccessReviewDecision`, `IntegrationProvider`, `IntegrationCategory`, `IntegrationStatus`, `IntegrationMode`, `IntegrationCredentialSource`, `AuditActorType`, `AccessChannel`, `DocumentType`, `DomainTlsStatus`, `OrganizationRetentionDataClass`, `OrganizationRetentionAction`, `OrganizationPlanStatus`, `OrganizationPlanInvoiceStatus`, `EntitlementPeriod`, `EntitlementEnforcement`, `EntitlementSource`, `ReviewerStrategy`, `McpToolCallStatus`, `AuditOutcome`
+**Owned enums (46):** `AuthRole`, `AppColorMode`, `AppTheme`, `UserStatus`, `AuthMethodType`, `OrganizationStatus`, `BranchStatus`, `BranchKind`, `MembershipType`, `MembershipStatus`, `TeamKind`, `RoleType`, `RoleStatus`, `ScopeType`, `PermissionEffect`, `ModuleKey`, `InvitationStatus`, `ProvisioningSource`, `SsoProtocol`, `DomainVerificationStatus`, `MfaPolicy`, `ServiceAccountStatus`, `DelegationStatus`, `InvitationPolicy`, `InvitationAudience`, `AccessReviewStatus`, `AccessReviewDecision`, `IntegrationProvider`, `IntegrationCategory`, `IntegrationStatus`, `IntegrationMode`, `IntegrationCredentialSource`, `AuditActorType`, `AccessChannel`, `DocumentType`, `DomainTlsStatus`, `OrganizationRetentionDataClass`, `OrganizationRetentionAction`, `OrganizationPlanStatus`, `OrganizationPlanInvoiceStatus`, `EntitlementPeriod`, `EntitlementEnforcement`, `EntitlementSource`, `ReviewerStrategy`, `ApiCallStatus`, `AuditOutcome`
 
 ### Reuses from other modules (foreign keys)
 
@@ -207,6 +213,7 @@ Every capability of this module is built for **all access channels at once**. Ea
 | -- | -- |
 | `organizations.access_reviews` | read*, manage*, decide* |
 | `organizations.api_keys` | manage* |
+| `organizations.api_activity` | read* |
 | `organizations.audit` | read* |
 | `organizations.billing` | manage* |
 | `organizations.branches` | read, manage* |
@@ -215,7 +222,7 @@ Every capability of this module is built for **all access channels at once**. Ea
 | `organizations.branding` | manage |
 | `organizations.domains` | manage* |
 | `organizations.integrations` | read, manage* |
-| `organizations.mcp_calls` | read* |
+| `organizations.mcp_connections` | read, manage* |
 | `organizations.modules` | manage* |
 | `organizations.organization` | delete* |
 | `organizations.retention` | manage* |
@@ -2006,7 +2013,7 @@ Examples:
 # 75. API Access
 
 <!-- schema-section:start -->
-> **Schema:** `ApiKey` ([api_keys](../../api/prisma/schema.prisma#L2145)): `allowed_ip_ranges`, `rotation_due_at` · `ApiKeyUsageDaily` ([api_key_usage_daily](../../api/prisma/schema.prisma#L2243)) · `McpToolCall` ([mcp_tool_calls](../../api/prisma/schema.prisma#L2185)) · enum `McpToolCallStatus` ([L2232](../../api/prisma/schema.prisma#L2232))
+> **Schema:** `ApiCall` ([api_calls](../../api/prisma/schema.prisma#L2248)) · `ApiKey` ([api_keys](../../api/prisma/schema.prisma#L2206)): `allowed_ip_ranges`, `rotation_due_at` · `ApiKeyUsageDaily` ([api_key_usage_daily](../../api/prisma/schema.prisma#L2389)) · `McpOAuthClient` ([mcp_oauth_clients](../../api/prisma/schema.prisma#L2307)) · `McpOAuthGrant` ([mcp_oauth_grants](../../api/prisma/schema.prisma#L2335)) · `McpOAuthToken` ([mcp_oauth_tokens](../../api/prisma/schema.prisma#L2361)) · enum `ApiCallStatus` ([L2378](../../api/prisma/schema.prisma#L2378))
 <!-- schema-section:end -->
 
 Users and organizations may have API credentials where supported.
@@ -2022,7 +2029,20 @@ API credentials should have:
 
 API access must never automatically inherit unlimited human permissions.
 
-API credentials work on the REST API and on MCP tools. Both are checked by the central authorization service (§136) against the same permission keys, so a key can never do through MCP what it cannot do through the API.
+API keys authenticate the REST API only. The MCP endpoint accepts OAuth access tokens only (see "MCP authorization (OAuth 2.1)" below); an API key sent to `/mcp` gets `401` with the OAuth discovery header. Both channels are checked by the central authorization service (§136) against the same permission keys.
+
+### MCP authorization (OAuth 2.1)
+
+The MCP server (`POST /mcp`, streamable HTTP, JSON responses) implements the MCP authorization specification with the official MCP SDK server auth helpers (`@modelcontextprotocol/sdk`, `mcpAuthRouter`), plugged into our own provider (`api/src/core/mcp/oauth/`):
+
+* **Discovery.** `/.well-known/oauth-protected-resource/mcp` (RFC 9728) names the authorization server; `/.well-known/oauth-authorization-server` (RFC 8414) lists the endpoints. A request to `/mcp` without a valid token gets `401` with `WWW-Authenticate: Bearer resource_metadata="…"`.
+* **Dynamic client registration** (RFC 7591) at `POST /register` → `McpOAuthClient` (global; a confidential client's secret is stored encrypted).
+* **Authorization code + PKCE (S256)** at `GET /authorize`: the request is parked (15 minutes) and the browser goes to the app's consent screen `/oauth/authorize?request=…`. The signed-in person sees the client, picks one of their organizations and allows or denies. Allowing creates or renews the `McpOAuthGrant` (the "MCP connection": client + member + organization, audit `mcp_connection.created`) and sends the browser back with a one-time code (5 minutes).
+* **Tokens** at `POST /token`: opaque access token (1 hour) + refresh token (30 days), only SHA-256 hashes stored in `McpOAuthToken`; refreshing rotates the pair. `POST /revoke` (RFC 7009) ends a pair. One scope, `mcp`: tools run with the member's own permissions, nothing finer to consent to.
+* **Every MCP request** resolves the token to the member and organization of its grant (the `X-Organization-Id` header cannot pick another), re-checks that the membership is active, and builds the organization context through the central authorization service, channel `MCP`. `tools/list` shows only the tools the member may use; each call is checked again and logged as an `ApiCall` row (channel `MCP`, `oauth_grant_id`, client name).
+* **Connections.** Every member sees and disconnects their own in Settings → MCP clients (`/settings/mcp`); `organizations.mcp_connections.read` lists everyone's in Admin → MCP (`/admin/mcp`), `organizations.mcp_connections.manage` disconnects anyone's (audit `mcp_connection.revoked`, all tokens revoked at once). API: `GET /mcp-connections/server` (endpoint, discovery URLs, visible tools), `GET /mcp-connections`, `DELETE /mcp-connections/:id`; MCP tool `organizations_mcp_connections_list`.
+* **Connect a client:** add `<API_URL>/mcp` as a remote (streamable HTTP) MCP server, e.g. `claude mcp add --transport http logiqdev http://localhost:3000/mcp`, or `npx @modelcontextprotocol/inspector` → Streamable HTTP → the URL. The client registers itself, opens the browser for consent and stores the tokens.
+* Service accounts do not use MCP over HTTP; automation steps call tools in-process as their service account (sensitive tools then wait for a human in Admin → Agent & API activity).
 
 > **Schema note:** `ApiKey.allowed_ip_ranges` (CIDR) restricts where one key may be used, on top of the organization policy (`api_key.updated` audit). `ApiKeyUsageDaily` stores requests, rejections and source IPs per key and day for the key detail view and new-IP alerts. Key: `organizations.api_keys.manage`.
 
@@ -2031,7 +2051,7 @@ API credentials work on the REST API and on MCP tools. Both are checked by the c
 # 76. Service Accounts
 
 <!-- schema-section:start -->
-> **Schema:** `ServiceAccount` ([service_accounts](../../api/prisma/schema.prisma#L2117)) · enum `ServiceAccountStatus` ([L249](../../api/prisma/schema.prisma#L249)) — other modules: `AutomationRule` ([automation_rules](../../api/prisma/schema.prisma#L21339)): `run_as_service_account_id` ([20](./20-automation-engine.md)) · `AutomationSettings` ([automation_settings](../../api/prisma/schema.prisma#L21182)): `default_service_account_id` ([20](./20-automation-engine.md))
+> **Schema:** `ServiceAccount` ([service_accounts](../../api/prisma/schema.prisma#L2178)) · enum `ServiceAccountStatus` ([L249](../../api/prisma/schema.prisma#L249)) — other modules: `AutomationRule` ([automation_rules](../../api/prisma/schema.prisma#L21495)): `run_as_service_account_id` ([20](./20-automation-engine.md)) · `AutomationSettings` ([automation_settings](../../api/prisma/schema.prisma#L21338)): `default_service_account_id` ([20](./20-automation-engine.md))
 <!-- schema-section:end -->
 
 Organizations may create non-human service identities for automation.
@@ -2048,7 +2068,7 @@ Service accounts should have:
 
 Service accounts should not be treated as ordinary employees.
 
-Service accounts are the identity for unattended automation, integrations and AI agents. They authenticate with API keys, call the REST API and MCP tools, and are evaluated by the same authorization service as people. Their audit events carry actor type `SERVICE_ACCOUNT`.
+Service accounts are the identity for unattended automation, integrations and AI agents. They authenticate with API keys on the REST API, run automation steps (which may call MCP tools in-process), and are evaluated by the same authorization service as people. Their audit events carry actor type `SERVICE_ACCOUNT`.
 
 ---
 
@@ -3234,7 +3254,7 @@ Critical security changes should invalidate relevant sessions or permission cach
 # 136. Authorization API
 
 <!-- schema-section:start -->
-> **Schema:** `McpToolCall` ([mcp_tool_calls](../../api/prisma/schema.prisma#L2185)): `permission_key` · enum `AccessChannel` ([L345](../../api/prisma/schema.prisma#L345)) · enum `McpToolCallStatus` ([L2232](../../api/prisma/schema.prisma#L2232))
+> **Schema:** `ApiCall` ([api_calls](../../api/prisma/schema.prisma#L2248)): `permission_key` · enum `AccessChannel` ([L345](../../api/prisma/schema.prisma#L345)) · enum `ApiCallStatus` ([L2378](../../api/prisma/schema.prisma#L2378))
 <!-- schema-section:end -->
 
 Internal modules should consume a centralized authorization service.

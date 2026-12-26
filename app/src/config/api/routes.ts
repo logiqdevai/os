@@ -52,7 +52,12 @@ export const ApiRoutes = {
             disable: "/auth/mfa/disable",
         },
     },
-    mcp: { tools: "/mcp/tools" },
+    /** MCP OAuth consent screen (/oauth/authorize): self-service for the signed-in user, no organization yet. */
+    mcpOAuth: {
+        request: (id: string) => `/mcp-oauth/requests/${id}`,
+        approve: (id: string) => `/mcp-oauth/requests/${id}/approve`,
+        deny: (id: string) => `/mcp-oauth/requests/${id}/deny`,
+    },
     admin: AdminApiRoutes,
     projects: ProjectsApiRoutes,
     tasks: TasksApiRoutes,

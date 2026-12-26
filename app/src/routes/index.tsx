@@ -14,6 +14,8 @@ import { PUBLIC_ROUTES } from "./public-routes";
 
 /** 01 §74 — forced MFA enrolment, outside the shell (signed in, but the rest of the app is blocked). */
 const MfaSetupPage = lazy(() => import("@/pages/settings/pages/mfa-setup"));
+/** 01 §75 — MCP OAuth consent, outside the shell (signed in; the MCP client waits for the redirect). */
+const McpAuthorizePage = lazy(() => import("@/pages/settings/pages/mcp-authorize"));
 
 export default function AppRoutes() {
     return (
@@ -47,6 +49,17 @@ export default function AppRoutes() {
                     <ErrorBoundary>
                         <Suspense fallback={<PageSkeleton />}>
                             <MfaSetupPage />
+                        </Suspense>
+                    </ErrorBoundary>
+                }
+            />
+
+            <Route
+                path="/oauth/authorize"
+                element={
+                    <ErrorBoundary>
+                        <Suspense fallback={<PageSkeleton />}>
+                            <McpAuthorizePage />
                         </Suspense>
                     </ErrorBoundary>
                 }

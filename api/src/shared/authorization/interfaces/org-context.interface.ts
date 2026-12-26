@@ -14,9 +14,12 @@ export const WEB_APP_CLIENT_VALUE = 'web-app';
 export const channelColumn = (channel: AccessChannel | null | undefined) =>
     (channel ? channel.toUpperCase() : 'SYSTEM') as 'UI' | 'API' | 'MCP' | 'AUTOMATION' | 'SYSTEM';
 
-/** Credential that authenticated the request (set by JwtGuard on `request.user`). */
+/**
+ * Credential that authenticated the request (set on `request.user` by JwtGuard, or by McpOAuthGuard on /mcp).
+ * `oauth` = an MCP client's OAuth access token: it acts as one member in one organization (McpOAuthGrant).
+ */
 export interface RequestPrincipal {
-    kind: 'user' | 'api_key';
+    kind: 'user' | 'api_key' | 'oauth';
     /** User id (null for API keys owned by a service account). */
     id: string | null;
     role?: string;
@@ -27,6 +30,9 @@ export interface RequestPrincipal {
     membership_id?: string | null;
     service_account_id?: string | null;
     api_key_scopes?: string[];
+    /** OAuth (MCP) only: the connection and the client's registered name. */
+    oauth_grant_id?: string | null;
+    oauth_client_name?: string | null;
 }
 
 /**
@@ -58,7 +64,7 @@ export interface EffectivePermissions {
 /**
  * Set on the context of one MCP tool call (McpService). Audit and activity rows written while the tool runs carry the
  * tool, client, call id and — for a confirmed sensitive call — the member who confirmed it. AuditService appends the ids
- * of the audit events it writes so the McpToolCall row can link the event it caused.
+ * of the audit events it writes so the ApiCall row can link the event it caused.
  */
 export interface McpCallContext {
     call_id: string;
@@ -75,6 +81,8 @@ export interface OrgContext {
     membership_id: string | null;
     service_account_id: string | null;
     api_key_id: string | null;
+    /** MCP connection (McpOAuthGrant) when the request came from an OAuth-connected MCP client. */
+    oauth_grant_id?: string | null;
     actor_type: 'USER' | 'SERVICE_ACCOUNT' | 'SYSTEM';
     channel: AccessChannel;
     /** Present while an MCP tool runs. */

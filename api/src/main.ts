@@ -107,7 +107,7 @@ async function bootstrap() {
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Logiqdev OS API')
-    .setDescription('REST API of Logiqdev OS. Authenticate with a user token or an API key (`lqk_…`). The organization comes from the credential (`X-Organization-Id` selects among a user\'s memberships).')
+    .setDescription('REST API of Logiqdev OS. Authenticate with a user token or an API key (`lqk_…`). The MCP endpoint (`POST /mcp`) accepts only OAuth 2.1 access tokens (discovery at `/.well-known/oauth-protected-resource/mcp`). The organization comes from the credential (`X-Organization-Id` selects among a user\'s memberships).')
     .setVersion('1.0')
     .addBearerAuth()
     .build();
@@ -128,8 +128,16 @@ async function bootstrap() {
   // 13 website chat widget: runs on customer sites, so any origin may call /support/widget/* without credentials;
   // the widget service checks the channel's allowed origins itself.
   const widgetCors = { origin: true, credentials: false, methods: ['GET', 'POST', 'OPTIONS'], allowedHeaders: ['Content-Type', 'X-Widget-Token'] };
-  app.enableCors((req: { url?: string }, cb: (err: Error | null, options: typeof appCors | typeof widgetCors) => void) =>
-    cb(null, req.url?.startsWith('/support/widget/') ? widgetCors : appCors),
+  // MCP endpoint + its OAuth server (discovery, registration, token, revoke): MCP clients run anywhere (desktop apps,
+  // browser-based inspectors), authenticate with bearer tokens and never use cookies, so any origin, no credentials.
+  const mcpCors = {
+    origin: true, credentials: false, methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Mcp-Protocol-Version', 'Mcp-Session-Id', 'Last-Event-ID', 'X-Mcp-Client'],
+    exposedHeaders: ['WWW-Authenticate', 'Mcp-Session-Id', 'Mcp-Protocol-Version'],
+  };
+  const isMcpPath = (url = '') => /^\/(mcp|register|token|revoke|authorize)(\/|\?|$)|^\/\.well-known\/oauth-/.test(url);
+  app.enableCors((req: { url?: string }, cb: (err: Error | null, options: typeof appCors | typeof widgetCors | typeof mcpCors) => void) =>
+    cb(null, req.url?.startsWith('/support/widget/') ? widgetCors : isMcpPath(req.url) ? mcpCors : appCors),
   );
 
   app.enableShutdownHooks();
