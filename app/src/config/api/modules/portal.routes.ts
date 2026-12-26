@@ -5,6 +5,7 @@ export const PortalApiRoutes = {
         settings: "/portal/admin/settings",
         clients: "/portal/admin/clients",
         client: (companyId: string) => `/portal/admin/clients/${companyId}`,
+        clientContacts: (companyId: string) => `/portal/admin/clients/${companyId}/contacts`,
         enable: (companyId: string) => `/portal/admin/clients/${companyId}/enable`,
         disable: (companyId: string) => `/portal/admin/clients/${companyId}/disable`,
         users: "/portal/admin/users",

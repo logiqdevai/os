@@ -8,6 +8,7 @@ import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { PortalInvitationsService } from '../common/portal-invitations.service';
 import { applyChangeSet } from '../common/profile-changes.utils';
 import { PORTAL_FEATURES } from '../common/portal-context';
+import { organizationLogoUrl } from '@/shared/media/media-urls';
 import {
     CreatePortalInvitationDto,
     EnableClientDto,
@@ -33,6 +34,11 @@ const cleanFeatures = (raw?: Record<string, boolean>) =>
  * Agency side of the customer portal (07): settings and branding, which clients have the portal, portal users,
  * invitations, profile-change review, activity, and overviews of portal requests and deliverable approvals.
  */
+/** Portal branding overrides: name and colour only (the logo is always the organization's, 01 §15). Empty values fall back to the organization. */
+function pickPortalBranding(b: Record<string, string>) {
+    return Object.fromEntries(Object.entries({ portal_name: b.portal_name, primary_color: b.primary_color }).filter(([, v]) => typeof v === 'string' && v.trim()));
+}
+
 @Injectable()
 export class PortalAdminService {
     constructor(
@@ -79,8 +85,16 @@ export class PortalAdminService {
 
     async settings(ctx: OrgContext) {
         const row = await this.prisma.customerPortalSettings.upsert({ where: { organization_id: ctx.organization_id }, update: {}, create: { organization_id: ctx.organization_id } });
-        const org = await this.prisma.organization.findUnique({ where: { id: ctx.organization_id }, select: { display_name: true, slug: true, logo_key: true, branding: true } });
-        return { ...row, features: { ...Object.fromEntries(PORTAL_FEATURES.map((f) => [f, true])), ...((row.features as Record<string, boolean>) ?? {}) }, organization: org };
+        const org = await this.prisma.organization.findUnique({ where: { id: ctx.organization_id }, select: { display_name: true, slug: true, logo_key: true, branding: true, contact_email: true } });
+        const orgBranding = (org?.branding as Record<string, unknown> | null) ?? {};
+        return {
+            ...row,
+            features: { ...Object.fromEntries(PORTAL_FEATURES.map((f) => [f, true])), ...((row.features as Record<string, boolean>) ?? {}) },
+            // The organization's values (01 §15) the portal falls back to; the logo is always the organization's.
+            organization: org
+                ? { display_name: org.display_name, slug: org.slug, logo_url: organizationLogoUrl(org.logo_key), contact_email: org.contact_email, primary_color: (orgBranding.primary_color as string) ?? null }
+                : null,
+        };
     }
 
     async updateSettings(ctx: OrgContext, dto: UpdatePortalSettingsDto) {
@@ -96,7 +110,7 @@ export class PortalAdminService {
                 data: {
                     ...rest,
                     ...(features && { features: { ...((before.features as Record<string, boolean>) ?? {}), ...cleanFeatures(features) } as Prisma.InputJsonValue }),
-                    ...(branding && { branding: branding as Prisma.InputJsonValue }),
+                    ...(branding && { branding: pickPortalBranding(branding) as Prisma.InputJsonValue }),
                     ...(widget_settings && { widget_settings: widget_settings as Prisma.InputJsonValue }),
                 },
             });
@@ -181,16 +195,16 @@ export class PortalAdminService {
 
     async enableClient(ctx: OrgContext, companyId: string, dto: EnableClientDto) {
         await this.company(ctx, companyId);
-        if (dto.emails?.length && !ctx.can('portal.users.manage')) throw new ForbiddenException({ message: 'Inviting people needs portal.users.manage', code: 'permission_denied', permissions: ['portal.users.manage'] });
+        if (dto.invitees?.length && !ctx.can('portal.users.manage')) throw new ForbiddenException({ message: 'Inviting people needs portal.users.manage', code: 'permission_denied', permissions: ['portal.users.manage'] });
         if (dto.default_role_slug) await this.invitations.resolveRole(ctx.organization_id, null, dto.default_role_slug);
         await this.prisma.customerPortalClientSettings.upsert({
             where: { organization_id_company_id: { organization_id: ctx.organization_id, company_id: companyId } },
             update: { enabled: true, disabled_at: null, ...(dto.default_role_slug !== undefined && { default_role_slug: dto.default_role_slug }), ...(dto.welcome_message !== undefined && { welcome_message: dto.welcome_message }) },
             create: { organization_id: ctx.organization_id, company_id: companyId, enabled: true, default_role_slug: dto.default_role_slug ?? null, welcome_message: dto.welcome_message ?? null },
         });
-        await this.audit.record(ctx, 'portal.client.enabled', { resource_type: 'crm_company', resource_id: companyId, metadata: { default_role_slug: dto.default_role_slug, invitations: dto.emails?.length ?? 0 } });
+        await this.audit.record(ctx, 'portal.client.enabled', { resource_type: 'crm_company', resource_id: companyId, metadata: { default_role_slug: dto.default_role_slug, invitations: dto.invitees?.length ?? 0 } });
         this.events.publish(ctx, { event_key: 'portal.client.enabled', module: M, entity_type: 'CRM_COMPANY', entity_id: companyId, activity: { summary: 'Client portal enabled', company_id: companyId } });
-        const invited = dto.emails?.length ? await this.invitations.invite(ctx, { company_id: companyId, emails: dto.emails, role_id: dto.role_id, message: dto.message }) : { results: [] };
+        const invited = dto.invitees?.length ? await this.invitations.invite(ctx, { company_id: companyId, invitees: await this.inviteesFromContacts(ctx, companyId, dto.invitees), message: dto.message }) : { results: [] };
         return { ...(await this.client(ctx, companyId)), invitation_results: invited.results };
     }
 
@@ -296,8 +310,46 @@ export class PortalAdminService {
     async invite(ctx: OrgContext, dto: CreatePortalInvitationDto) {
         await this.company(ctx, dto.company_id);
         const existing = await this.prisma.customerPortalClientSettings.findUnique({ where: { organization_id_company_id: { organization_id: ctx.organization_id, company_id: dto.company_id } } });
+        const invitees = await this.inviteesFromContacts(ctx, dto.company_id, dto.invitees);
         if (!existing) await this.prisma.customerPortalClientSettings.create({ data: { organization_id: ctx.organization_id, company_id: dto.company_id, enabled: true } });
-        return this.invitations.invite(ctx, dto);
+        return this.invitations.invite(ctx, { company_id: dto.company_id, invitees, message: dto.message, expires_in_days: dto.expires_in_days });
+    }
+
+    /**
+     * The client's CRM contacts that have an email, with their portal state (user / pending invitation / none), for the
+     * "Invite to the client portal" picker.
+     */
+    async clientContacts(ctx: OrgContext, companyId: string) {
+        await this.company(ctx, companyId);
+        const org = ctx.organization_id;
+        const [contacts, users, pending] = await Promise.all([
+            this.prisma.crmContact.findMany({
+                where: { organization_id: org, company_id: companyId, archived_at: null },
+                select: { id: true, first_name: true, last_name: true, email: true, job_title: true },
+                orderBy: [{ first_name: 'asc' }, { last_name: 'asc' }],
+                take: 200,
+            }),
+            this.prisma.customerPortalMembership.findMany({ where: { organization_id: org, customer_id: companyId, status: { in: ['ACTIVE', 'SUSPENDED'] } }, select: { user: { select: { email: true } } } }),
+            this.prisma.invitation.findMany({ where: { organization_id: org, audience: 'CUSTOMER_PORTAL', customer_id: companyId, status: 'PENDING', expires_at: { gt: new Date() } }, select: { email: true } }),
+        ]);
+        const userEmails = new Set(users.map((u) => u.user.email.toLowerCase()));
+        const invitedEmails = new Set(pending.map((i) => i.email.toLowerCase()));
+        return contacts.map((c) => {
+            const email = c.email?.toLowerCase() ?? null;
+            return { ...c, portal_state: !email ? 'no_email' : userEmails.has(email) ? 'user' : invitedEmails.has(email) ? 'invited' : 'none' };
+        });
+    }
+
+    /** Contacts → invitees (email from CRM). Every contact must belong to the client and have an email. */
+    private async inviteesFromContacts(ctx: OrgContext, companyId: string, invitees: { contact_id: string; role_id?: string }[]) {
+        const ids = [...new Set(invitees.map((i) => i.contact_id))];
+        const contacts = await this.prisma.crmContact.findMany({ where: { id: { in: ids }, organization_id: ctx.organization_id, company_id: companyId, archived_at: null }, select: { id: true, email: true } });
+        const byId = new Map(contacts.map((c) => [c.id, c.email]));
+        const missing = ids.filter((id) => !byId.has(id));
+        if (missing.length) throw new NotFoundException({ message: 'Some contacts are not contacts of this client', code: 'contact_not_found' });
+        const noEmail = ids.filter((id) => !byId.get(id));
+        if (noEmail.length) throw new BadRequestException({ message: 'Some contacts have no email address', code: 'contact_email_missing' });
+        return invitees.map((i) => ({ email: byId.get(i.contact_id) as string, role_id: i.role_id ?? null }));
     }
 
     resend(ctx: OrgContext, id: string) {

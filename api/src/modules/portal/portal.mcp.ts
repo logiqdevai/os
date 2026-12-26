@@ -3,7 +3,7 @@ import { ModuleKey } from 'generated/prisma';
 import { z } from 'zod';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
 import { PortalAdminService } from './admin/portal-admin.service';
-import { PortalClientQuerySchema, PortalUserQuerySchema, ProfileChangeQuerySchema } from './admin/dto/portal-admin.dto';
+import { PortalClientQuerySchema, PortalInviteeSchema, PortalUserQuerySchema, ProfileChangeQuerySchema } from './admin/dto/portal-admin.dto';
 
 const M = ModuleKey.CUSTOMER_PORTAL;
 
@@ -22,14 +22,15 @@ export class PortalMcp implements OnModuleInit {
             { name: 'portal_users_read', description: 'Portal users across clients (filter by company, role, status).', permission: 'portal.users.read', module: M, resource_type: 'customer_portal_membership', input: PortalUserQuerySchema, handler: (ctx, a) => this.admin.users(ctx, a) },
             {
                 name: 'portal_invitations_manage',
-                description: 'Invite people of a client company to the customer portal.',
+                description: 'Invite contacts of a client company to the customer portal (CRM contact ids from portal_client_contacts_read, each with an optional customer role id from GET /portal/admin/roles).',
                 permission: 'portal.users.manage',
                 module: M,
                 resource_type: 'invitation',
                 sensitive: true,
-                input: z.object({ company_id: z.string().uuid(), emails: z.array(z.string().email()).min(1).max(50), role_id: z.string().uuid().optional(), message: z.string().max(2000).optional() }),
+                input: z.object({ company_id: z.string().uuid(), invitees: z.array(PortalInviteeSchema).min(1).max(50), message: z.string().max(2000).optional() }),
                 handler: (ctx, a) => this.admin.invite(ctx, a),
             },
+            { name: 'portal_client_contacts_read', description: "A client's CRM contacts with their portal state (user, invited, none, no_email).", permission: 'portal.users.manage', module: M, resource_type: 'crm_contact', input: z.object({ company_id: z.string().uuid() }), handler: (ctx, a) => this.admin.clientContacts(ctx, a.company_id) },
             { name: 'portal_profile_changes_read', description: 'Customer profile change requests.', permission: 'portal.profile_changes.review', module: M, input: ProfileChangeQuerySchema, handler: (ctx, a) => this.admin.profileChanges(ctx, a) },
             {
                 name: 'portal_profile_changes_review',

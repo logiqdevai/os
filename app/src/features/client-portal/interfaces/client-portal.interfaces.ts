@@ -44,7 +44,8 @@ export interface PortalSettings {
     profile_changes_require_approval: boolean;
     welcome_message: string | null;
     support_email: string | null;
-    organization: { display_name: string; slug: string; logo_url: string | null } | null;
+    /** The organization's own values (Admin → Organization / Branding) the portal uses unless overridden; the logo is always the organization's. */
+    organization: { display_name: string; slug: string; logo_url: string | null; contact_email: string | null; primary_color: string | null } | null;
 }
 
 export interface PortalClientRow {
@@ -106,7 +107,26 @@ export interface InviteResult {
     email: string;
     status: "invited" | "already_member" | "already_invited";
     email_sent?: boolean;
+    /** Only when the email was not sent: share it manually. */
     invite_url?: string;
+    email_error?: string;
+}
+
+/** A CRM contact of the client to invite; role_id omitted = the client's default portal role. */
+export interface PortalInvitee {
+    contact_id: string;
+    role_id?: string;
+}
+
+export type PortalContactState = "user" | "invited" | "none" | "no_email";
+
+export interface PortalClientContact {
+    id: string;
+    first_name: string;
+    last_name: string | null;
+    email: string | null;
+    job_title: string | null;
+    portal_state: PortalContactState;
 }
 
 export interface ProfileChangeRow {

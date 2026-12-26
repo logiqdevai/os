@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsEmail, IsEnum, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateIf } from 'class-validator';
+import { Type } from 'class-transformer';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsEmail, IsEnum, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateIf, ValidateNested } from 'class-validator';
 import { InvitationStatus, MembershipStatus, PortalProfileChangeStatus } from 'generated/prisma';
 import { z } from 'zod';
 import { BaseListQuerySchema } from '@/shared/utils/pagination/pagination.utils';
@@ -50,7 +51,7 @@ export class UpdatePortalSettingsDto {
     @IsObject()
     features?: Record<string, boolean>;
 
-    @ApiProperty({ required: false, description: 'Branding overrides { primary_color, logo_url, accent_color, portal_name }' })
+    @ApiProperty({ required: false, description: 'Branding overrides { portal_name, primary_color }; empty = the organization value. The logo is always the organization logo.' })
     @IsOptional()
     @IsObject()
     branding?: Record<string, string>;
@@ -91,11 +92,19 @@ export class UpdatePortalSettingsDto {
     widget_settings?: Record<string, unknown>;
 }
 
-export class InviteEntryDto {
-    @ApiProperty()
-    @IsEmail()
-    email: string;
+/** A CRM contact of the client to invite (the email comes from the contact), with an optional customer role. */
+export class PortalInviteeDto {
+    @ApiProperty({ description: 'CRM contact of the client company (must have an email)' })
+    @IsUUID()
+    contact_id: string;
+
+    @ApiProperty({ required: false, description: 'Customer role (defaults to the client or portal default role)' })
+    @IsOptional()
+    @IsUUID()
+    role_id?: string;
 }
+
+export const PortalInviteeSchema = z.object({ contact_id: z.string().uuid(), role_id: z.string().uuid().optional() });
 
 export class EnableClientDto {
     @ApiProperty({ required: false })
@@ -111,17 +120,13 @@ export class EnableClientDto {
     @MaxLength(2000)
     welcome_message?: string | null;
 
-    @ApiProperty({ required: false, type: [String], description: 'Invite these people right away' })
+    @ApiProperty({ required: false, type: [PortalInviteeDto], description: 'Invite these contacts right away' })
     @IsOptional()
     @IsArray()
     @ArrayMaxSize(50)
-    @IsEmail({}, { each: true })
-    emails?: string[];
-
-    @ApiProperty({ required: false, description: 'Customer role for the invitations' })
-    @IsOptional()
-    @IsUUID()
-    role_id?: string;
+    @ValidateNested({ each: true })
+    @Type(() => PortalInviteeDto)
+    invitees?: PortalInviteeDto[];
 
     @ApiProperty({ required: false })
     @IsOptional()
@@ -156,17 +161,13 @@ export class CreatePortalInvitationDto {
     @IsUUID()
     company_id: string;
 
-    @ApiProperty({ type: [String] })
+    @ApiProperty({ type: [PortalInviteeDto], description: 'Contacts of the client, each with an optional customer role' })
     @IsArray()
     @ArrayMinSize(1)
     @ArrayMaxSize(50)
-    @IsEmail({}, { each: true })
-    emails: string[];
-
-    @ApiProperty({ required: false, description: 'Customer role (defaults to the portal default role)' })
-    @IsOptional()
-    @IsUUID()
-    role_id?: string;
+    @ValidateNested({ each: true })
+    @Type(() => PortalInviteeDto)
+    invitees: PortalInviteeDto[];
 
     @ApiProperty({ required: false })
     @IsOptional()

@@ -94,27 +94,29 @@ export class PortalCustomerService {
     async me(p: PortalContext) {
         const [user, org, company, settings, client] = await Promise.all([
             this.prisma.user.findUnique({ where: { id: p.user_id }, select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true, timezone: true, locale: true } }),
-            this.prisma.organization.findUnique({ where: { id: p.organization_id }, select: { id: true, display_name: true, slug: true, logo_key: true, branding: true, default_currency: true } }),
+            this.prisma.organization.findUnique({ where: { id: p.organization_id }, select: { id: true, display_name: true, slug: true, logo_key: true, branding: true, default_currency: true, contact_email: true } }),
             this.prisma.crmCompany.findUnique({ where: { id: p.customer_id }, select: { id: true, name: true, website: true } }),
             this.prisma.customerPortalSettings.findUnique({ where: { organization_id: p.organization_id }, select: { branding: true, welcome_message: true, support_email: true, profile_changes_require_approval: true } }),
             this.prisma.customerPortalClientSettings.findUnique({ where: { organization_id_company_id: { organization_id: p.organization_id, company_id: p.customer_id } }, select: { branding: true, welcome_message: true } }),
         ]);
-        const branding = {
+        // Organization branding (01 §15) is the default; the portal may override name and colour only. The logo is always the organization's.
+        const { logo_url: _ignored, ...branding } = {
             ...((org?.branding as Record<string, unknown>) ?? {}),
             ...((settings?.branding as Record<string, unknown>) ?? {}),
             ...((client?.branding as Record<string, unknown>) ?? {}),
         };
+        void _ignored;
         return {
             user,
             membership_id: p.portal_membership_id,
-            organization: org ? { id: org.id, display_name: org.display_name, slug: org.slug, logo_url: (branding.logo_url as string) ?? organizationLogoUrl(org.logo_key), default_currency: org.default_currency } : null,
+            organization: org ? { id: org.id, display_name: org.display_name, slug: org.slug, logo_url: organizationLogoUrl(org.logo_key), default_currency: org.default_currency } : null,
             branding,
             company,
             role: p.role,
             permissions: p.permissions,
             features: p.features,
             welcome_message: client?.welcome_message ?? settings?.welcome_message ?? null,
-            support_email: settings?.support_email ?? null,
+            support_email: settings?.support_email ?? org?.contact_email ?? null,
             profile_changes_require_approval: settings?.profile_changes_require_approval ?? true,
         };
     }
@@ -635,7 +637,7 @@ export class PortalCustomerService {
             const extra = role.permissions.filter((k) => !p.can(k));
             if (extra.length) throw new ForbiddenException({ message: 'You cannot give more access than you have', code: 'portal_role_escalation', permissions: extra });
         }
-        const res = await this.invitations.invite(p.actor, { company_id: p.customer_id, emails: dto.emails, role_id: dto.role_id, message: dto.message });
+        const res = await this.invitations.invite(p.actor, { company_id: p.customer_id, invitees: dto.emails.map((email) => ({ email, role_id: dto.role_id })), message: dto.message });
         // Invite links are returned only to agency admins; customers rely on the email.
         return { results: res.results.map(({ invite_url, ...r }) => { void invite_url; return r; }) };
     }

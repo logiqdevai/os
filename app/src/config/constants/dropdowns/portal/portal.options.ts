@@ -1,7 +1,7 @@
 import type { DropdownOption } from "@/lib/dropdown-option-label.utils";
 import type { BadgeVariant } from "@/components/ui/badge";
 import type { PortalDigestFrequency } from "@/features/portal/interfaces/portal.interfaces";
-import type { InvitationStatus, PortalClientStatus, PortalFeature, PortalMembershipStatus, ProfileChangeStatus } from "@/features/client-portal/interfaces/client-portal.interfaces";
+import type { InvitationStatus, PortalClientStatus, PortalContactState, PortalFeature, PortalMembershipStatus, ProfileChangeStatus } from "@/features/client-portal/interfaces/client-portal.interfaces";
 
 /** Canonical labels for 07 Client portal enums. */
 export const PortalClientStatusOptions: DropdownOption<PortalClientStatus>[] = [
@@ -27,6 +27,14 @@ export const InvitationStatusOptions: DropdownOption<InvitationStatus>[] = [
     { id: "REJECTED", label: "Declined" },
 ];
 export const InvitationStatusFilterOptions: DropdownOption<InvitationStatus | "all">[] = [{ id: "all", label: "Any status" }, ...InvitationStatusOptions];
+
+/** Portal state of a client's CRM contact in the invite dialog. */
+export const PortalContactStateOptions: DropdownOption<PortalContactState>[] = [
+    { id: "none", label: "Not invited" },
+    { id: "invited", label: "Invitation pending" },
+    { id: "user", label: "Portal user" },
+    { id: "no_email", label: "No email" },
+];
 
 export const ProfileChangeStatusOptions: DropdownOption<ProfileChangeStatus>[] = [
     { id: "PENDING", label: "Waiting for review" },
@@ -76,6 +84,7 @@ export const PortalPermissionOptions: DropdownOption<string>[] = [
 
 export const PortalClientStatusTone: Record<PortalClientStatus, BadgeVariant> = { enabled: "success", disabled: "neutral", not_set_up: "outline" };
 export const PortalMembershipStatusTone: Record<PortalMembershipStatus, BadgeVariant> = { ACTIVE: "success", SUSPENDED: "warning", DEACTIVATED: "neutral", INVITED: "info" };
+export const PortalContactStateTone: Record<PortalContactState, BadgeVariant> = { none: "outline", invited: "info", user: "success", no_email: "neutral" };
 export const InvitationStatusTone: Record<InvitationStatus, BadgeVariant> = { PENDING: "info", ACCEPTED: "success", EXPIRED: "warning", CANCELLED: "neutral", REJECTED: "neutral" };
 export const ProfileChangeStatusTone: Record<ProfileChangeStatus, BadgeVariant> = { PENDING: "warning", APPROVED: "success", REJECTED: "neutral", AUTO_APPLIED: "info" };
 

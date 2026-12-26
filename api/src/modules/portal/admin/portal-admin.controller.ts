@@ -72,6 +72,13 @@ export class PortalAdminController {
         return this.admin.client(ctx, companyId);
     }
 
+    @Get('clients/:companyId/contacts')
+    @RequirePermission('portal.users.manage')
+    @ApiOperation({ summary: "The client's CRM contacts with their portal state (user, invited, none, no_email), for inviting" })
+    clientContacts(@CurrentOrg() ctx: OrgContext, @Param('companyId', ParseUUIDPipe) companyId: string) {
+        return this.admin.clientContacts(ctx, companyId);
+    }
+
     @Post('clients/:companyId/enable')
     @RequirePermission('portal.settings.manage')
     @ApiOperation({ summary: 'Enable the portal for a client (optionally invite people; that needs portal.users.manage)' })

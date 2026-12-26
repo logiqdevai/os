@@ -38,6 +38,9 @@ export const useDisablePortalClient = () =>
 export const usePortalUsers = (params: Record<string, unknown>) => useQuery({ queryKey: k("users", params), queryFn: () => s.getPortalUsers(params), placeholderData: keepPreviousData });
 /** Role / access changes show at once; pass `optimistic: { role }` with the picked role. */
 export const useUpdatePortalUser = () => useEntityUpdate({ root: KEY, mutationFn: s.updatePortalUser, meta: { errorTitle: "Could not update the portal user" } });
+/** The client's CRM contacts with their portal state, for the invite dialog. */
+export const usePortalClientContacts = (companyId: string | null | undefined, enabled = true) =>
+    useQuery({ queryKey: k("client-contacts", companyId), queryFn: () => s.getPortalClientContacts(companyId as string), enabled: !!companyId && enabled });
 export const useCustomerRoles = (enabled = true) => useQuery({ queryKey: k("roles"), queryFn: s.getCustomerRoles, enabled, staleTime: STALE.config });
 export const usePortalInvitations = (params: Record<string, unknown>) => useQuery({ queryKey: k("invitations", params), queryFn: () => s.getPortalInvitations(params), placeholderData: keepPreviousData });
 /** Sending invitations is an explicit action; the dialog shows the per-email results. */

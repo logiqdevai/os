@@ -15,8 +15,8 @@ const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', 
 
 export interface PortalInviteInput {
     company_id: string;
-    emails: string[];
-    role_id?: string | null;
+    /** One entry per person; role_id null/undefined = the client's (or portal's) default role. */
+    invitees: { email: string; role_id?: string | null }[];
     message?: string | null;
     expires_in_days?: number;
 }
@@ -107,14 +107,22 @@ export class PortalInvitationsService {
             this.prisma.customerPortalClientSettings.findUnique({ where: { organization_id_company_id: { organization_id: ctx.organization_id, company_id: company.id } }, select: { default_role_slug: true, enabled: true } }),
         ]);
         if (clientSettings && !clientSettings.enabled) throw new ConflictException({ message: 'The portal is switched off for this client. Enable it first', code: 'portal_client_disabled' });
-        const role = await this.resolveRole(ctx.organization_id, input.role_id, clientSettings?.default_role_slug ?? settings?.default_role_slug);
+        // First entry per email wins; roles are resolved (and validated) once each.
+        const invitees = new Map<string, string | null>();
+        for (const i of input.invitees) {
+            const email = i.email.trim().toLowerCase();
+            if (email && !invitees.has(email)) invitees.set(email, i.role_id ?? null);
+        }
+        if (!invitees.size) throw new BadRequestException({ message: 'Choose at least one person', code: 'invitees_required' });
+        const defaultSlug = clientSettings?.default_role_slug ?? settings?.default_role_slug;
+        const roles = new Map<string, Awaited<ReturnType<PortalInvitationsService['resolveRole']>>>();
+        for (const roleId of new Set(invitees.values())) roles.set(roleId ?? '', await this.resolveRole(ctx.organization_id, roleId, defaultSlug));
         const org = await this.prisma.organization.findUniqueOrThrow({ where: { id: ctx.organization_id }, select: { display_name: true } });
         const inviter = ctx.user_id ? await this.prisma.user.findUnique({ where: { id: ctx.user_id }, select: { display_name: true, first_name: true, last_name: true, email: true } }) : null;
-        const emails = [...new Set(input.emails.map((e) => e.trim().toLowerCase()).filter(Boolean))];
-        if (!emails.length) throw new BadRequestException({ message: 'Enter at least one email', code: 'emails_required' });
         const results: PortalInviteResult[] = [];
 
-        for (const email of emails) {
+        for (const [email, roleId] of invitees) {
+            const role = roles.get(roleId ?? '') as { id: string; name: string; slug: string };
             const member = await this.prisma.customerPortalMembership.findFirst({ where: { organization_id: ctx.organization_id, customer_id: company.id, status: { in: ['ACTIVE', 'SUSPENDED'] }, user: { email: { equals: email, mode: 'insensitive' } } }, select: { id: true } });
             if (member) {
                 results.push({ email, status: 'already_member' });
