@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { actorWithChannel } from "@/components/ui/channel-badge";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Bell, CheckCircle2, Copy, CreditCard, Download, ExternalLink, FileMinus, Link2, MoreHorizontal, Pencil, Printer, Send, Trash2, XCircle } from "lucide-react";
+import { Bell, CheckCircle2, Copy, CreditCard, Download, ExternalLink, FileMinus, Link2, MoreHorizontal, Pencil, Plus, Printer, Send, Trash2, XCircle } from "lucide-react";
 import { Page, PageHeader, KeyValueList, Section } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -49,6 +49,7 @@ export default function InvoiceDetailPage() {
     const draft = inv.status === "DRAFT";
     const open = OPEN.includes(inv.status);
     const needsApproval = draft && inv.approval.required && !inv.approval.approved;
+    const canPay = open && p.can("finance.payments.record");
 
     // No success toast: the status badge, totals and timeline update when the invoice refreshes.
     const run = (act: string, body?: Record<string, unknown>) => action.mutate({ id: inv.id, action: act, body }, { onSuccess: () => setDialog(null) });
@@ -67,7 +68,7 @@ export default function InvoiceDetailPage() {
                             <Button variant={needsApproval ? "default" : "outline"} loading={action.isPending && action.variables?.action === "approve"} onClick={() => run("approve", {})}><CheckCircle2 /> Approve</Button>
                         )}
                         {(draft || open) && p.can("finance.invoices.send") && !needsApproval && <Button onClick={() => setDialog("send")}><Send /> {inv.sent_at ? "Send again" : "Send"}</Button>}
-                        {open && p.can("finance.payments.record") && <Button variant="outline" onClick={() => setDialog("pay")}><CreditCard /> Record payment</Button>}
+                        {canPay && <Button variant="outline" onClick={() => setDialog("pay")}><CreditCard /> Record payment</Button>}
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild><Button variant="outline" size="icon" aria-label="More actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
@@ -177,7 +178,14 @@ export default function InvoiceDetailPage() {
                     )}
                 </TabsContent>
 
-                <TabsContent value="payments">
+                <TabsContent value="payments" className="space-y-3">
+                    {/* Payments are added right here with the same Record payment dialog (prefilled with the amount due). */}
+                    {canPay && (
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[13px] text-muted-foreground">Amount due <span className="tabular font-medium text-foreground">{formatMoney(inv.amount_due, cur)}</span></span>
+                            <Button size="sm" variant="outline" onClick={() => setDialog("pay")}><Plus /> Add payment</Button>
+                        </div>
+                    )}
                     {inv.allocations.length ? (
                         <div className="divide-y divide-border-soft rounded-lg border border-border bg-card">
                             {inv.allocations.map((a) => (
@@ -190,7 +198,7 @@ export default function InvoiceDetailPage() {
                                 </Link>
                             ))}
                         </div>
-                    ) : <EmptyState compact title="No payments yet" description={open ? "Record a bank transfer or share an online payment link." : undefined} />}
+                    ) : <EmptyState compact title="No payments yet" description={open ? "Add a bank transfer, cash or card payment, or share an online payment link." : undefined} />}
                 </TabsContent>
 
                 <TabsContent value="credits">
