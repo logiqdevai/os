@@ -12,6 +12,8 @@ export interface Tag {
 export interface CreateTagDto {
     name: string;
     color?: string;
+    /** Restrict the tag to these record types (empty / omitted = any record). */
+    entity_types?: string[];
 }
 
 export interface SetTaggingsDto {

@@ -3,7 +3,7 @@ import { ColorPicker } from "@/components/ui/color-picker";
 import { useSearchParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, MoreHorizontal, Pencil, Plus, Tags, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, MoreHorizontal, Pencil, Plus } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,16 +14,15 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
 import { usePermission } from "@/hooks/use-permission";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { LossReasonScopeFormOptions, SettingKindOptions } from "@/config/constants/dropdowns/crm/crm-settings.options";
 import { useArchiveSettingOption, useCreateSettingOption, useCrmSettings, useReorderSettingOptions, useUpdateSettingOption } from "@/features/crm/settings/hooks/use-crm-settings";
 import type { CrmSettings, SettingKind, SettingOption } from "@/features/crm/settings/interfaces/settings.interfaces";
-import { settingOptionSchema, tagFormSchema, type SettingOptionValues, type TagFormValues } from "@/features/crm/settings/validation-schemas/settings.schema";
+import { settingOptionSchema, type SettingOptionValues } from "@/features/crm/settings/validation-schemas/settings.schema";
 import { useCreateTag, useDeleteTag, useTags, useUpdateTag } from "@/features/crm/tags/hooks/use-tags";
-import type { Tag } from "@/features/crm/tags/interfaces/tags.interfaces";
+import { TagsManager } from "@/components/ui/tags-manager";
 import { ToneBadge } from "../../components/crm-ui";
 
 const LIST_KEY: Record<SettingKind, keyof CrmSettings> = { "lead-sources": "lead_sources", "lead-statuses": "lead_statuses", "lifecycle-stages": "lifecycle_stages", "loss-reasons": "loss_reasons" };
@@ -51,7 +50,7 @@ export default function CrmSettingsPage() {
                 {SettingKindOptions.map((k) => (
                     <TabsContent key={k.id} value={k.id} className="mt-4"><OptionList kind={k.id} description={k.description} /></TabsContent>
                 ))}
-                {canTags && <TabsContent value="tags" className="mt-4"><TagsManager /></TabsContent>}
+                {canTags && <TabsContent value="tags" className="mt-4"><TagsSection /></TabsContent>}
             </Tabs>
         </Page>
     );
@@ -204,74 +203,23 @@ function OptionDialog({ kind, open, option, onOpenChange }: { kind: SettingKind;
 }
 
 /** Tags (mockup `tags`). @perm platform.tags.manage · @api GET/POST/PATCH/DELETE /tags */
-function TagsManager() {
+function TagsSection() {
     const tags = useTags();
-    // Tags limited to other modules (e.g. project tags) are managed there.
-    const crmTags = (tags.data ?? []).filter((t) => !t.entity_types.length || t.entity_types.some((e) => e.startsWith("CRM_")));
     const create = useCreateTag();
     const update = useUpdateTag();
     const del = useDeleteTag();
-    const [editing, setEditing] = useState<Tag | null>(null);
-    const [creating, setCreating] = useState(false);
-    const [deleting, setDeleting] = useState<Tag | null>(null);
-    const form = useForm<TagFormValues>({ resolver: zodResolver(tagFormSchema), defaultValues: { name: "", color: "neutral" } });
-    useEffect(() => { if (creating || editing) form.reset({ name: editing?.name ?? "", color: editing?.color ?? "neutral" }); }, [creating, editing, form]);
-    const close = () => { setCreating(false); setEditing(null); };
-    const pending = create.isPending || update.isPending;
-    const submit = form.handleSubmit((v) => {
-        // Edit is optimistic, so the dialog closes at once; create closes when created. Failures toast globally.
-        if (editing) { update.mutate({ id: editing.id, ...v }); close(); }
-        else create.mutate(v, { onSuccess: close });
-    });
-
     return (
-        <div className="space-y-3">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-[13px] text-muted-foreground">Organization-wide tags for companies, contacts, leads and deals.</p>
-                <Button size="sm" onClick={() => setCreating(true)}><Plus /> New tag</Button>
-            </div>
-            <div className="rounded-lg border border-border bg-card">
-                {tags.isPending ? <ListSkeleton /> : tags.error ? <ErrorState error={tags.error} onRetry={() => tags.refetch()} /> : !crmTags.length ? <EmptyState compact icon={Tags} title="No tags yet" /> : (
-                    <ul className="divide-y divide-border-soft">
-                        {crmTags.map((t) => (
-                            <li key={t.id} className="flex items-center gap-2 px-3 py-2">
-                                <div className="flex flex-1 items-center gap-2"><ToneBadge tone={t.color}>{t.name}</ToneBadge><span className="text-xs text-muted-foreground">{t.usage} record{t.usage === 1 ? "" : "s"}</span></div>
-                                <Button variant="ghost" size="icon-sm" aria-label={`Edit ${t.name}`} onClick={() => setEditing(t)}><Pencil /></Button>
-                                <Button variant="ghost" size="icon-sm" aria-label={`Delete ${t.name}`} onClick={() => setDeleting(t)}><Trash2 /></Button>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </div>
-            <Dialog open={creating || !!editing} onOpenChange={(o) => !o && !pending && close()}>
-                <DialogContent className="sm:max-w-sm">
-                    <Form {...form}>
-                        <form onSubmit={submit} className="space-y-3">
-                            <DialogHeader><DialogTitle>{editing ? "Edit tag" : "New tag"}</DialogTitle><DialogDescription>Tags help filter and group records.</DialogDescription></DialogHeader>
-                            <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel>Name</FormLabel><FormControl><Input autoFocus {...field} /></FormControl><FormMessage /></FormItem>)} />
-                            <FormField control={form.control} name="color" render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Color</FormLabel>
-                                    <FormControl><ColorPicker label="Color" value={field.value} onChange={field.onChange} /></FormControl>
-                                </FormItem>
-                            )} />
-                            <DialogFooter>
-                                <Button type="button" variant="ghost" onClick={close} disabled={pending}>Cancel</Button>
-                                <Button type="submit" loading={pending}>Save</Button>
-                            </DialogFooter>
-                        </form>
-                    </Form>
-                </DialogContent>
-            </Dialog>
-            <ConfirmationDialog
-                isOpen={!!deleting}
-                onClose={() => setDeleting(null)}
-                title={`Delete tag ${deleting?.name}?`}
-                description="It is removed from every record that has it."
-                confirmText="Delete"
-                variant="destructive"
-                onConfirm={() => { if (deleting) del.mutate(deleting.id); setDeleting(null); }}
-            />
-        </div>
+        <TagsManager
+            description="Organization-wide tags for companies, contacts, leads and deals."
+            // Tags limited to other modules (e.g. project tags) are managed there.
+            tags={tags.data?.filter((t) => !t.entity_types.length || t.entity_types.some((e) => e.startsWith("CRM_")))}
+            loading={tags.isPending}
+            error={tags.error}
+            onRetry={() => tags.refetch()}
+            creating={create.isPending}
+            onCreate={(v, done) => create.mutate(v, { onSuccess: done })}
+            onUpdate={(id, v) => update.mutate({ id, ...v })}
+            onDelete={(id) => del.mutate(id)}
+        />
     );
 }

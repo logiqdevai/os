@@ -10,9 +10,3 @@ export const settingOptionSchema = z.object({
     applies_to: z.enum(["DEAL", "LEAD", "BOTH"]),
 });
 export type SettingOptionValues = z.infer<typeof settingOptionSchema>;
-
-export const tagFormSchema = z.object({
-    name: z.string().trim().min(1, "Enter a name").max(60),
-    color: z.string().optional(),
-});
-export type TagFormValues = z.infer<typeof tagFormSchema>;

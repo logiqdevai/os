@@ -15,6 +15,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SaveStatus } from "@/components/ui/save-status";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
+import { TagsManager } from "@/components/ui/tags-manager";
+import { usePermission } from "@/hooks/use-permission";
+import { useCreateTag, useDeleteTag, useTags, useUpdateTag } from "@/features/crm/tags/hooks/use-tags";
 import { useAutosave } from "@/hooks/use-autosave";
 import {
     useArchiveProjectStatus,
@@ -35,25 +38,29 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ProjectStatusBadge } from "../../components/project-badges";
 
 /**
- * /projects/settings?tab=statuses|types|templates — project setup.
- * @perm projects.settings.manage · @api /project-statuses · /project-types · /project-templates
- * @audit status, type or template changed · template version published
+ * /projects/settings?tab=statuses|types|templates|tags — project setup.
+ * @perm projects.settings.manage · tags tab platform.tags.manage
+ * @api /project-statuses · /project-types · /project-templates · /tags?entity_type=PROJECT
+ * @audit status, type, template or tag changed · template version published
  */
 export default function ProjectSettingsPage() {
     const [sp, setSp] = useSearchParams();
     const tab = sp.get("tab") ?? "statuses";
+    const canTags = usePermission("platform.tags.manage");
     return (
         <Page width="wide">
-            <PageHeader title="Project setup" description="Lifecycle statuses, project types and templates for your organization." />
+            <PageHeader title="Project setup" description="Lifecycle statuses, project types, templates and tags for your organization." />
             <Tabs value={tab} onValueChange={(t) => setSp({ tab: t }, { replace: true })}>
                 <TabsList>
                     <TabsTrigger value="statuses">Statuses</TabsTrigger>
                     <TabsTrigger value="types">Types</TabsTrigger>
                     <TabsTrigger value="templates">Templates</TabsTrigger>
+                    {canTags && <TabsTrigger value="tags">Tags</TabsTrigger>}
                 </TabsList>
                 <TabsContent value="statuses" className="mt-4"><StatusesSection /></TabsContent>
                 <TabsContent value="types" className="mt-4"><TypesSection /></TabsContent>
                 <TabsContent value="templates" className="mt-4"><TemplatesSection /></TabsContent>
+                {canTags && <TabsContent value="tags" className="mt-4"><ProjectTagsSection /></TabsContent>}
             </Tabs>
         </Page>
     );
@@ -340,5 +347,26 @@ function TemplatesSection() {
                 onConfirm={() => { if (removing) update.mutate({ id: removing.id, is_active: false }); setRemoving(null); }}
             />
         </div>
+    );
+}
+
+/** Tags that can be put on projects (organization tags restricted to projects, plus tags for any record). */
+function ProjectTagsSection() {
+    const tags = useTags("PROJECT");
+    const create = useCreateTag();
+    const update = useUpdateTag();
+    const del = useDeleteTag();
+    return (
+        <TagsManager
+            description="Tags for labelling and filtering projects. New tags here are only offered on projects."
+            tags={tags.data}
+            loading={tags.isPending}
+            error={tags.error}
+            onRetry={() => tags.refetch()}
+            creating={create.isPending}
+            onCreate={(v, done) => create.mutate({ ...v, entity_types: ["PROJECT"] }, { onSuccess: done })}
+            onUpdate={(id, v) => update.mutate({ id, ...v })}
+            onDelete={(id) => del.mutate(id)}
+        />
     );
 }
