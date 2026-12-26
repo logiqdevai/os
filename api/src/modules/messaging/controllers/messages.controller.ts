@@ -33,6 +33,20 @@ export class MessagesController {
         return this.channels.openDm(ctx, dto);
     }
 
+    @Delete('dms/:id/members/:memberId')
+    @RequireAnyPermission('messaging.messages.post', 'messaging.channels.manage')
+    @ApiOperation({ summary: 'Remove someone from a group conversation (the person who started it, or messaging.channels.manage)' })
+    removeGroupDmMember(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('memberId', ParseUUIDPipe) memberId: string) {
+        return this.channels.removeMember(ctx, id, memberId);
+    }
+
+    @Delete('dms/:id')
+    @RequireAnyPermission('messaging.messages.post', 'messaging.channels.manage')
+    @ApiOperation({ summary: 'Delete a group conversation for everyone (the person who started it, or messaging.channels.manage)' })
+    deleteGroupDm(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.channels.deleteConversation(ctx, id);
+    }
+
     @Get('search')
     @RequirePermission('messaging.messages.read')
     @ApiOperation({ summary: 'Search messages in channels you can read' })

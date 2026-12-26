@@ -43,6 +43,11 @@ export class MessagingMcp implements OnModuleInit {
             },
             { name: 'messaging_dms_open', description: 'Open (or create once) a direct or group message with these members.', permission: 'messaging.messages.post', module: m, resource_type: 'channel', input: OpenDmSchema, handler: (ctx, a) => this.channels.openDm(ctx, a) },
             {
+                name: 'messaging_dms_remove_member', description: 'Remove someone (channel member row id from the members list) from a group conversation you started.', permission: 'messaging.messages.post', module: m, resource_type: 'channel', sensitive: true,
+                input: z.object({ id: z.string().uuid(), member_id: z.string().uuid() }), handler: (ctx, a) => this.channels.removeMember(ctx, a.id, a.member_id),
+            },
+            { name: 'messaging_dms_delete', description: 'Delete a group conversation you started, for everyone.', permission: 'messaging.messages.post', module: m, resource_type: 'channel', sensitive: true, input: id, handler: (ctx, a) => this.channels.deleteConversation(ctx, a.id) },
+            {
                 name: 'messaging_messages_list', description: 'Read messages of a channel, oldest to newest (cursor: before/after message id).', permission: 'messaging.messages.read', module: m, resource_type: 'message',
                 input: MessageListQuerySchema.extend({ channel_id: z.string().uuid() }), handler: (ctx, a) => this.messages.list(ctx, a.channel_id, a),
             },

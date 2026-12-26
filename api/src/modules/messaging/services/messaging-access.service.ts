@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Channel, ChannelKind, ChannelMember, ChannelMemberRole, MessagingSettings, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
@@ -113,6 +113,16 @@ export class MessagingAccessService {
     /** Channel admin: OWNER/ADMIN member role, or the organization-wide messaging.channels.manage permission. */
     isChannelAdmin(ctx: OrgContext, me: ChannelMember | null) {
         return ctx.can('messaging.channels.manage') || me?.role === ChannelMemberRole.OWNER || me?.role === ChannelMemberRole.ADMIN;
+    }
+
+    /** Group DMs have no roles: the person who started the conversation (or messaging.channels.manage) manages people and may delete it. */
+    isGroupDmManager(ctx: OrgContext, channel: Pick<Channel, 'kind' | 'created_by_membership_id'>) {
+        return channel.kind === ChannelKind.GROUP_DIRECT && (ctx.can('messaging.channels.manage') || (!!ctx.membership_id && channel.created_by_membership_id === ctx.membership_id));
+    }
+
+    assertGroupDmManager(ctx: OrgContext, channel: Pick<Channel, 'kind' | 'created_by_membership_id'>) {
+        if (channel.kind !== ChannelKind.GROUP_DIRECT) throw new BadRequestException({ message: 'Only group conversations can be managed this way', code: 'not_group_dm' });
+        if (!this.isGroupDmManager(ctx, channel)) throw new ForbiddenException({ message: 'Only the person who started this conversation can do this', code: 'group_dm_creator_required' });
     }
 
     assertChannelAdmin(ctx: OrgContext, me: ChannelMember | null) {

@@ -211,10 +211,10 @@ export const useLeaveChannel = () =>
         refresh: () => [MESSAGING_KEY],
     });
 export const useAddChannelMembers = () => useInvalidating(service.addChannelMembers, { errorTitle: "Could not add the members" }, (v) => [messagingKeys.members(v.id), messagingKeys.channel(v.id)]);
-/** The member row disappears at once. */
+/** The member row disappears at once. `group` uses the group-conversation route (no channel roles there). */
 export const useRemoveChannelMember = () =>
     useMessagingOptimistic({
-        mutationFn: service.removeChannelMember,
+        mutationFn: ({ group, ...v }: { id: string; member_id: string; group?: boolean }) => (group ? service.removeGroupDmMember(v) : service.removeChannelMember(v)),
         meta: { errorTitle: "Could not remove the member" },
         roots: (v) => [messagingKeys.members(v.id)],
         apply: (qc, v) => qc.setQueryData<{ data: { id: string }[] }>(messagingKeys.members(v.id), (d) => d && { ...d, data: d.data.filter((m) => m.id !== v.member_id) }),
@@ -232,6 +232,15 @@ export const useChannelPreferences = () =>
             qc.setQueryData(messagingKeys.channel(v.id), (c: object | undefined) => c && { ...c, ...patch });
         },
         refresh: (v) => [messagingKeys.mine, messagingKeys.channel(v.id)],
+    });
+/** Delete a group conversation for everyone: it leaves the sidebar at once. */
+export const useDeleteGroupDm = () =>
+    useMessagingOptimistic({
+        mutationFn: service.deleteGroupDm,
+        meta: { errorTitle: "Could not delete the conversation" },
+        roots: () => [messagingKeys.mine],
+        apply: (qc, id: string) => qc.setQueryData<{ data: MyChannel[] }>(messagingKeys.mine, (d) => d && { data: d.data.filter((c) => c.id !== id) }),
+        refresh: () => [messagingKeys.mine],
     });
 export const useOpenDm = () => useInvalidating(service.openDm, { errorTitle: "Could not open the conversation" }, () => [messagingKeys.mine]);
 

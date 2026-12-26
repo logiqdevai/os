@@ -163,7 +163,8 @@ export class ChannelsService {
             unread_count: read?.unread_count ?? 0,
             mention_count: read?.mention_count ?? 0,
             last_read_message_id: read?.last_read_message_id ?? null,
-            can_manage: this.access.isChannelAdmin(ctx, me),
+            /** Channels: owner / admin (or messaging.channels.manage). Group DMs: the person who started it — remove people, delete the conversation. */
+            can_manage: channel.kind === ChannelKind.GROUP_DIRECT ? this.access.isGroupDmManager(ctx, channel) : this.access.isChannelAdmin(ctx, me),
             can_post: !!me && channel.status === 'ACTIVE' && me.role !== 'READ_ONLY',
         };
     }
@@ -393,6 +394,7 @@ export class ChannelsService {
             });
         }
         await this.refreshMemberCount(id);
+        if (channel.kind === ChannelKind.GROUP_DIRECT && added.length) await this.refreshDmKey(ctx.organization_id, id);
         await this.audit.record(ctx, 'channel.members_added', { resource_type: 'channel', resource_id: id, metadata: { membership_ids: added, external_user_ids: externals } });
         this.events.publish(ctx, { event_key: 'messaging.member.added', module: ModuleKey.MESSAGING, entity_type: RecordEntityType.CHANNEL, entity_id: id, payload: { membership_ids: added, external_user_ids: externals, name: channel.name } });
         if (added.length || externals.length) {
@@ -405,15 +407,20 @@ export class ChannelsService {
         return this.members(ctx, id);
     }
 
+    /** Remove someone: channel owners / admins in channels, the starter of a group DM in group DMs. One-to-one DMs are fixed. */
     async removeMember(ctx: OrgContext, id: string, channelMemberId: string) {
         const channel = await this.access.channelForRead(ctx, id);
-        if (DM_KINDS.includes(channel.kind)) throw new BadRequestException({ message: 'People cannot be removed from direct messages', code: 'dm_fixed_members' });
-        this.access.assertChannelAdmin(ctx, channel.me);
+        const groupDm = channel.kind === ChannelKind.GROUP_DIRECT;
+        if (channel.kind === ChannelKind.DIRECT) throw new BadRequestException({ message: 'People cannot be removed from direct messages', code: 'dm_fixed_members' });
+        if (groupDm) this.access.assertGroupDmManager(ctx, channel);
+        else this.access.assertChannelAdmin(ctx, channel.me);
         const row = await this.prisma.channelMember.findFirst({ where: { id: channelMemberId, channel_id: id, ...ACTIVE_MEMBER } });
         if (!row) throw new NotFoundException({ message: 'Member is not in this channel', code: 'channel_member_not_found' });
+        if (groupDm && row.membership_id === ctx.membership_id) throw new BadRequestException({ message: 'Leave the conversation instead of removing yourself', code: 'group_dm_remove_self' });
         if (row.role === ChannelMemberRole.OWNER && !ctx.can('messaging.channels.manage')) throw new ForbiddenException({ message: 'The channel owner cannot be removed', code: 'channel_owner' });
         await this.prisma.channelMember.update({ where: { id: row.id }, data: { removed_at: new Date(), removed_by_user_id: ctx.user_id } });
         await this.refreshMemberCount(id);
+        if (groupDm) await this.refreshDmKey(ctx.organization_id, id);
         await this.audit.record(ctx, 'channel.member_removed', { resource_type: 'channel', resource_id: id, metadata: { membership_id: row.membership_id, external_user_id: row.external_user_id } });
         this.events.publish(ctx, { event_key: 'messaging.member.removed', module: ModuleKey.MESSAGING, entity_type: RecordEntityType.CHANNEL, entity_id: id, payload: { membership_id: row.membership_id, external_user_id: row.external_user_id } });
         if (row.membership_id) {
@@ -424,6 +431,35 @@ export class ChannelsService {
         }
         this.realtime.toChannel(id, 'member.updated', { channel_id: id });
         return { success: true };
+    }
+
+    /**
+     * Delete a group conversation for everyone (the person who started it, or messaging.channels.manage). The channel is
+     * soft-deleted (status DELETED: hidden everywhere, kept for retention / legal hold) and its dm_key released, so the
+     * same people can start a fresh conversation.
+     */
+    async deleteConversation(ctx: OrgContext, id: string) {
+        const channel = await this.access.channelForRead(ctx, id);
+        this.access.assertGroupDmManager(ctx, channel);
+        const members = await this.access.memberIds(id);
+        await this.prisma.channel.update({ where: { id }, data: { status: 'DELETED', dm_key: null } });
+        await this.audit.record(ctx, 'channel.deleted', { resource_type: 'channel', resource_id: id, metadata: { before: { kind: channel.kind, members } } });
+        this.events.publish(ctx, { event_key: 'messaging.channel.deleted', module: ModuleKey.MESSAGING, entity_type: RecordEntityType.CHANNEL, entity_id: id, payload: { kind: channel.kind, member_ids: members } });
+        this.realtime.toMembers(members, 'channel.removed', { channel_id: id });
+        this.realtime.leaveChannel(members, id);
+        return { success: true };
+    }
+
+    /** Group DMs are found again by their participant set (`dm_key`); keep it in step after people are added or removed. */
+    private async refreshDmKey(organizationId: string, channelId: string) {
+        const dm_key = (await this.access.memberIds(channelId)).sort().join(':');
+        try {
+            await this.prisma.channel.update({ where: { id: channelId }, data: { dm_key } });
+        } catch (error) {
+            // Another conversation already has exactly these people: this one is no longer found by participants.
+            if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) throw error;
+            await this.prisma.channel.update({ where: { id: channelId }, data: { dm_key: null } });
+        }
     }
 
     async preferences(ctx: OrgContext, id: string, dto: ChannelPreferencesDto) {

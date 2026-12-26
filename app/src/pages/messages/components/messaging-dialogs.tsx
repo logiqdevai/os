@@ -169,7 +169,7 @@ export function NewDmDialog({ open, onOpenChange }: { open: boolean; onOpenChang
 
 /** Channel members list with add / remove (messaging.channel_members.manage) and edit details for channel managers. */
 export function ChannelMembersDialog({ channel, open, onOpenChange }: { channel: ChannelDetail; open: boolean; onOpenChange: (o: boolean) => void }) {
-    const { presenceOf } = useMessaging();
+    const { presenceOf, myMembershipId } = useMessaging();
     const canManageMembers = usePermission("messaging.channel_members.manage");
     const members = useChannelMembers(channel.id, open);
     const add = useAddChannelMembers();
@@ -178,6 +178,9 @@ export function ChannelMembersDialog({ channel, open, onOpenChange }: { channel:
     const [removing, setRemoving] = useState<ChannelMemberRow | null>(null);
     const isDm = channel.kind === "DIRECT" || channel.kind === "GROUP_DIRECT";
     const canEditMembers = canManageMembers && !isDm && (channel.can_manage || channel.kind === "PUBLIC");
+    // Group conversations have no roles: the person who started it (channel.can_manage) may remove others.
+    const groupDm = channel.kind === "GROUP_DIRECT";
+    const canRemove = (m: ChannelMemberRow) => (groupDm ? channel.can_manage && m.membership_id !== myMembershipId : canEditMembers && m.role !== "OWNER");
     const existing = (members.data?.data ?? []).map((m) => m.membership_id).filter((x): x is string => !!x);
 
     return (
@@ -218,7 +221,7 @@ export function ChannelMembersDialog({ channel, open, onOpenChange }: { channel:
                                             <div className="truncate text-xs text-muted-foreground">{m.external ? m.external_label ?? "External" : m.job_title ?? m.email}</div>
                                         </div>
                                         {m.role !== "MEMBER" && <Badge variant={m.role === "OWNER" ? "violet" : "neutral"}>{getDropdownOptionLabel(ChannelMemberRoleOptions, m.role)}</Badge>}
-                                        {canEditMembers && m.role !== "OWNER" && (
+                                        {canRemove(m) && (
                                             <Button variant="ghost" size="icon-sm" aria-label={`Remove ${m.name}`} onClick={() => setRemoving(m)}><Trash2 /></Button>
                                         )}
                                     </li>
@@ -231,10 +234,10 @@ export function ChannelMembersDialog({ channel, open, onOpenChange }: { channel:
                     isOpen={!!removing}
                     onClose={() => setRemoving(null)}
                     title={`Remove ${removing?.name}?`}
-                    description="They lose access to this channel's messages."
+                    description={groupDm ? "They leave this conversation and can no longer read it." : "They lose access to this channel's messages."}
                     confirmText="Remove"
                     variant="destructive"
-                    onConfirm={() => { if (!removing) return; remove.mutate({ id: channel.id, member_id: removing.id }); setRemoving(null); }}
+                    onConfirm={() => { if (!removing) return; remove.mutate({ id: channel.id, member_id: removing.id, group: groupDm }); setRemoving(null); }}
                 />
             </DialogContent>
         </Dialog>

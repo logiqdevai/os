@@ -21,6 +21,9 @@ export const getChannelMembers = async (id: string): Promise<{ data: ChannelMemb
 export const addChannelMembers = async ({ id, membership_ids }: { id: string; membership_ids: string[] }): Promise<{ data: ChannelMemberRow[] }> =>
     (await axiosInstance.post(R().channels.members(id), { membership_ids })).data;
 export const removeChannelMember = async ({ id, member_id }: { id: string; member_id: string }) => (await axiosInstance.delete(R().channels.member(id, member_id))).data;
+/** Group conversations (the person who started it): remove someone / delete the conversation for everyone. */
+export const removeGroupDmMember = async ({ id, member_id }: { id: string; member_id: string }) => (await axiosInstance.delete(R().dm_member(id, member_id))).data;
+export const deleteGroupDm = async (id: string): Promise<{ success: boolean }> => (await axiosInstance.delete(R().dm(id))).data;
 export const updateChannelPreferences = async ({ id, ...dto }: { id: string; is_favorite?: boolean; muted_until?: string | null }) =>
     (await axiosInstance.patch(R().channels.preferences(id), dto)).data;
 export const openDm = async (membership_ids: string[]): Promise<ChannelDetail> => (await axiosInstance.post(R().dms, { membership_ids })).data;

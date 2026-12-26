@@ -61,6 +61,9 @@ export const MessagingApiRoutes = {
         save: (id: string) => `/messaging/messages/${id}/save`,
     },
     dms: "/messaging/dms",
+    /** Group conversations: delete (the person who started it) and remove people. */
+    dm: (id: string) => `/messaging/dms/${id}`,
+    dm_member: (id: string, memberId: string) => `/messaging/dms/${id}/members/${memberId}`,
     search: "/messaging/search",
     threads: "/messaging/threads",
     mentions: "/messaging/mentions",

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Archive, ArchiveRestore, ChevronLeft, FolderKanban, Hash, Info, Lock, LogOut, MoreHorizontal, Pin, Star, Users, Volume2, VolumeX } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronLeft, FolderKanban, Hash, Info, Lock, LogOut, MoreHorizontal, Pin, Star, Trash2, Users, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/states";
@@ -14,7 +14,7 @@ import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
-    flattenMessages, useChannel, useChannelMessages, useChannelPreferences, useJoinChannel, useLeaveChannel, useMarkChannelRead, usePins, useSetChannelArchived,
+    flattenMessages, useChannel, useChannelMessages, useChannelPreferences, useDeleteGroupDm, useJoinChannel, useLeaveChannel, useMarkChannelRead, usePins, useSetChannelArchived,
 } from "@/features/messaging/hooks/use-messaging";
 import { typingKey } from "@/features/messaging/hooks/use-messaging-socket";
 import { Composer } from "../components/composer";
@@ -48,6 +48,8 @@ export default function ConversationPage() {
     const leave = useLeaveChannel();
     const archive = useSetChannelArchived();
     const prefs = useChannelPreferences();
+    const deleteGroup = useDeleteGroupDm();
+    const [confirmDelete, setConfirmDelete] = useState(false);
     const [membersOpen, setMembersOpen] = useState(false);
     const [detailsOpen, setDetailsOpen] = useState(false);
     const [confirmLeave, setConfirmLeave] = useState(false);
@@ -179,6 +181,12 @@ export default function ConversationPage() {
                                 <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setConfirmLeave(true)}><LogOut /> Leave channel</DropdownMenuItem>
                             </>
                         )}
+                        {c.kind === "GROUP_DIRECT" && c.can_manage && (
+                            <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setConfirmDelete(true)}><Trash2 /> Delete conversation</DropdownMenuItem>
+                            </>
+                        )}
                     </DropdownMenuContent>
                 </DropdownMenu>
             </header>
@@ -248,6 +256,15 @@ export default function ConversationPage() {
                 confirmText="Leave"
                 variant="destructive"
                 onConfirm={() => { leave.mutate(c.id); setConfirmLeave(false); navigate(MessagesPaths.root); }}
+            />
+            <ConfirmationDialog
+                isOpen={confirmDelete}
+                onClose={() => setConfirmDelete(false)}
+                title="Delete this conversation?"
+                description="It is removed for everyone in it. This cannot be undone."
+                confirmText="Delete"
+                variant="destructive"
+                onConfirm={() => { deleteGroup.mutate(c.id); setConfirmDelete(false); navigate(MessagesPaths.root); }}
             />
         </div>
     );
