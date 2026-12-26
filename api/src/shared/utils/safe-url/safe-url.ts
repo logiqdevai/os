@@ -14,7 +14,9 @@ import { Agent, fetch as undiciFetch, Headers, RequestInit as UndiciRequestInit,
  * reserved, IPv6 loopback / ULA (fc00::/7) / link-local, IPv4-mapped forms of all of these, `localhost`,
  * `*.local`, `*.internal`, `*.localhost`. Only http(s) on default or common ports.
  *
- * `NODE_ENV=local` allows http and private addresses so webhooks can be tested against a local receiver.
+ * `NODE_ENV=local`, or `ALLOW_PRIVATE_OUTBOUND_URLS=true` on a developer machine (e.g. the API run with `.env.staging`
+ * locally), allows http and private addresses so webhooks can be tested against a local receiver. The flag is ignored
+ * when `NODE_ENV=production`; never set it on a deployed server.
  */
 
 export class UnsafeUrlError extends Error {
@@ -58,7 +60,7 @@ for (const [net, prefix] of [
 const BLOCKED_HOST_SUFFIXES = ['.local', '.internal', '.localhost', '.localdomain', '.home.arpa'];
 const MAX_REDIRECTS = 3;
 
-const allowPrivate = () => process.env.NODE_ENV === 'local';
+const allowPrivate = () => process.env.NODE_ENV === 'local' || (process.env.ALLOW_PRIVATE_OUTBOUND_URLS === 'true' && process.env.NODE_ENV !== 'production');
 
 /** True when an IP literal points at a non-public address. */
 export function isPrivateAddress(ip: string): boolean {
