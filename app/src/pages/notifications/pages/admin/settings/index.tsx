@@ -70,7 +70,7 @@ export default function NotificationSettingsPage() {
                         <Row title="In-app" description="Always on.">
                             <Switch checked disabled aria-label="In-app" />
                         </Row>
-                        <Row title="Email" description={providerNote(q.data.providers.email.connected, "Emails", "Resend")}>
+                        <Row title="Email" description={providerNote(q.data.providers.email.connected, "Emails", "an email provider")}>
                             <Switch checked={emailOn} onCheckedChange={(on) => toggle("EMAIL", on)} aria-label="Email" />
                         </Row>
                         <Row title="Sender" description="Verified sender identity from Campaigns → Senders; else the connection's default from address.">

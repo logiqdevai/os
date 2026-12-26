@@ -141,7 +141,7 @@ export class CommDispatchService {
             let segments: number | null = null;
             if (message.channel === CommChannel.EMAIL) {
                 const fromAddress = message.from_address ?? message.sender_identity?.address ?? provider.config.default_from ?? null;
-                if (!fromAddress) return this.fail(message, 'No sender address. Add a verified sender identity in Campaigns → Senders, or set a default from address on the Resend connection.', true);
+                if (!fromAddress) return this.fail(message, 'No sender address. Add a verified sender identity in Campaigns → Senders, or set the from address on the email connection in Admin → Integrations.', true);
                 const fromName = message.from_name ?? message.sender_identity?.display_name ?? null;
                 const from = fromAddress.includes('<') || !fromName ? fromAddress : `${fromName} <${fromAddress}>`;
                 const html = message.body_html ? await this.prepareHtml(message) : null;

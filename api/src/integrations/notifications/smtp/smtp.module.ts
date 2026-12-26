@@ -1,6 +1,6 @@
 import { Logger, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { TemplateService } from '../resend/utils/templates.utils';
+import { TemplateService } from '../templates/templates.service';
 import { SmtpConfig } from './config/smtp.config';
 import { SmtpMailService } from './services/mail.service';
 import { SmtpAdapter } from './smtp/smtp.adapter';

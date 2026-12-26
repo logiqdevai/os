@@ -1,5 +1,6 @@
 import { IntegrationProvider } from 'generated/prisma';
 import { safeFetch, UnsafeUrlError } from '@/shared/utils/safe-url/safe-url';
+import { ProviderError, verifySmtp } from '@/integrations/notifications/email/email-delivery';
 
 export interface VerifyResult {
     ok: boolean;
@@ -60,6 +61,11 @@ export async function verifyIntegration(provider: IntegrationProvider, secrets: 
                 if (status !== 200) return failed(status, body);
                 return { ok: true, verified: true, capabilities: { domains: (body?.data ?? []).map((d: { name: string; status: string }) => ({ name: d.name, status: d.status })) } };
             }
+            case 'SMTP': {
+                // Connect and log in (EHLO + AUTH); nothing is sent.
+                await verifySmtp(secrets, config as Record<string, string>);
+                return { ok: true, verified: true, capabilities: { host: String(config.host), port: Number(config.port), security: String(config.security ?? 'STARTTLS') } };
+            }
             case 'STRIPE': {
                 const { status, body } = await call('https://api.stripe.com/v1/account', { headers: { Authorization: `Bearer ${secrets.secret_key}` } });
                 if (status !== 200) return failed(status, body);
@@ -75,7 +81,7 @@ export async function verifyIntegration(provider: IntegrationProvider, secrets: 
                 return { ok: true, verified: null };
         }
     } catch (error) {
-        if (error instanceof UnsafeUrlError) return { ok: false, verified: false, error: error.message };
+        if (error instanceof UnsafeUrlError || error instanceof ProviderError) return { ok: false, verified: false, error: error.message };
         const aborted = (error as Error).name === 'AbortError';
         return { ok: false, verified: false, error: aborted ? 'The provider did not answer in time' : `Could not reach the provider: ${(error as Error).message}`.slice(0, 300) };
     }

@@ -7,7 +7,7 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { sha256 } from '@/shared/authorization/credentials.service';
-import { ResendMailService } from '@/integrations/notifications/resend/services/mail.service';
+import { OrgMailService } from '@/modules/communications/delivery/org-mail.service';
 
 const DAY = 86400_000;
 
@@ -27,6 +27,8 @@ export interface PortalInviteResult {
     invitation_id?: string;
     email_sent?: boolean;
     invite_url?: string;
+    /** Why the email was not sent (e.g. no email provider connected in Admin → Integrations). */
+    email_error?: string;
 }
 
 export const INVITATION_SELECT = {
@@ -50,7 +52,7 @@ export class PortalInvitationsService {
         private readonly prisma: PrismaService,
         private readonly audit: AuditService,
         private readonly events: EventsService,
-        private readonly mail: ResendMailService,
+        private readonly mail: OrgMailService,
         private readonly config: ConfigService,
     ) { }
 
@@ -143,10 +145,10 @@ export class PortalInvitationsService {
                 },
             });
             const url = this.inviteUrl(token);
-            const sent = await this.sendEmail(email, url, org.display_name, company.name, inviter, role.name, input.message);
+            const { sent, error } = await this.sendEmail(ctx.organization_id, email, url, org.display_name, company.name, inviter, role.name, input.message);
             await this.audit.record(ctx, 'portal.invitation.sent', { resource_type: 'invitation', resource_id: invitation.id, metadata: { email, customer_id: company.id, role_id: role.id, email_sent: sent } });
             this.events.publish(ctx, { event_key: 'portal.invitation.sent', module: ModuleKey.CUSTOMER_PORTAL, entity_kind: 'invitation', entity_id: invitation.id, payload: { email, customer_id: company.id, role: role.slug } });
-            results.push({ email, status: 'invited', invitation_id: invitation.id, email_sent: sent, ...(sent ? {} : { invite_url: url }) });
+            results.push({ email, status: 'invited', invitation_id: invitation.id, email_sent: sent, ...(sent ? {} : { invite_url: url, email_error: error }) });
         }
         return { results };
     }
@@ -162,9 +164,9 @@ export class PortalInvitationsService {
         });
         const inviter = ctx.user_id ? await this.prisma.user.findUnique({ where: { id: ctx.user_id }, select: { display_name: true, first_name: true, last_name: true, email: true } }) : null;
         const url = this.inviteUrl(token);
-        const sent = await this.sendEmail(updated.email, url, updated.organization.display_name, updated.customer?.name ?? '', inviter, updated.role?.name ?? null, updated.message);
+        const { sent, error } = await this.sendEmail(ctx.organization_id, updated.email, url, updated.organization.display_name, updated.customer?.name ?? '', inviter, updated.role?.name ?? null, updated.message);
         await this.audit.record(ctx, 'portal.invitation.sent', { resource_type: 'invitation', resource_id: id, metadata: { email: updated.email, resend: true, send_count: updated.send_count, email_sent: sent } });
-        return { email: updated.email, status: 'invited', invitation_id: id, email_sent: sent, ...(sent ? {} : { invite_url: url }) };
+        return { email: updated.email, status: 'invited', invitation_id: id, email_sent: sent, ...(sent ? {} : { invite_url: url, email_error: error }) };
     }
 
     async cancel(ctx: OrgContext, id: string, customerId?: string) {
@@ -187,8 +189,8 @@ export class PortalInvitationsService {
         return `${base}/auth/invite/${token}`;
     }
 
-    private async sendEmail(to: string, url: string, orgName: string, companyName: string, inviter: { display_name: string | null; first_name: string | null; last_name: string | null; email: string } | null, roleName: string | null, message?: string | null): Promise<boolean> {
-        if (!this.config.get<string>('RESEND_API_KEY')) return false;
+    /** Sent through the organization's own email connection (Admin → Integrations); never fails the request. */
+    private async sendEmail(organizationId: string, to: string, url: string, orgName: string, companyName: string, inviter: { display_name: string | null; first_name: string | null; last_name: string | null; email: string } | null, roleName: string | null, message?: string | null): Promise<{ sent: boolean; error?: string }> {
         const who = inviter ? inviter.display_name || [inviter.first_name, inviter.last_name].filter(Boolean).join(' ') || inviter.email : orgName;
         const html = `
             <div style="font-family:Inter,Arial,sans-serif;font-size:14px;line-height:1.6;color:#111">
@@ -199,15 +201,11 @@ export class PortalInvitationsService {
                 <p style="color:#666;font-size:12px">This link expires in 14 days.</p>
             </div>`;
         try {
-            const res: any = await this.mail.sendEmail({ to, subject: `${orgName} invited you to their client portal`, html, text: `${who} invited you to the ${orgName} client portal. Accept: ${url}` });
-            if (res?.error) {
-                this.logger.warn(`portal invitation email to ${to} not sent: ${res.error.message ?? res.error.name}`);
-                return false;
-            }
-            return true;
+            await this.mail.send(organizationId, { to, subject: `${orgName} invited you to their client portal`, html, text: `${who} invited you to the ${orgName} client portal. Accept: ${url}`, from_name: orgName });
+            return { sent: true };
         } catch (error) {
-            this.logger.warn(`portal invitation email to ${to} not sent: ${(error as Error).message}`);
-            return false;
+            this.logger.warn(`portal invitation email not sent: ${(error as Error).message}`);
+            return { sent: false, error: (error as Error).message };
         }
     }
 }

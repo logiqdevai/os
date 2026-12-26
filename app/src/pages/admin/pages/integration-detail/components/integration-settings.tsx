@@ -11,6 +11,7 @@ import { useSessionData } from "@/features/session/hooks/use-session";
 import { useReplaceSecrets, useUpdateIntegration } from "@/features/admin/integrations/hooks/use-integrations";
 import type { IntegrationDetail, IntegrationProviderSpec } from "@/features/admin/integrations/interfaces/integrations.interfaces";
 import { toast } from "@/hooks/use-toast";
+import { IntegrationConfigInput } from "../../../components/integration-config-input";
 
 const ALL = "__all";
 
@@ -77,7 +78,8 @@ export function IntegrationSettings({ row, spec, canManage }: { row: Integration
                     {spec?.config.map((f) => (
                         <div key={f.key} className="space-y-1.5">
                             <Label htmlFor={`c-${f.key}`}>{f.label}{!f.required && <span className="ml-1 font-normal text-muted-foreground">(optional)</span>}</Label>
-                            <Input id={`c-${f.key}`} disabled={!canManage} placeholder={f.placeholder} value={config[f.key] ?? ""} onChange={(e) => setConfig((c) => ({ ...c, [f.key]: e.target.value }))} />
+                            <IntegrationConfigInput id={`c-${f.key}`} field={f} disabled={!canManage} value={config[f.key] ?? ""} onChange={(v) => setConfig((c) => ({ ...c, [f.key]: v }))} />
+                            {f.help && <p className="text-xs text-muted-foreground">{f.help}</p>}
                         </div>
                     ))}
                     <div className="space-y-1.5">

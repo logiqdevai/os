@@ -1,4 +1,4 @@
-export type IntegrationProvider = "OPENAI" | "RESEND" | "TWILIO" | "STRIPE" | "VIVA_WALLET";
+export type IntegrationProvider = "OPENAI" | "RESEND" | "SMTP" | "TWILIO" | "STRIPE" | "VIVA_WALLET";
 export type IntegrationCategory = "AI" | "EMAIL" | "SMS" | "PAYMENTS";
 export type IntegrationStatus = "PENDING" | "ACTIVE" | "ERROR" | "DISABLED" | "DISCONNECTED";
 export type IntegrationMode = "LIVE" | "TEST";
@@ -11,6 +11,7 @@ export interface IntegrationFieldSpec {
     placeholder?: string;
     help?: string;
     options?: string[];
+    format?: "from_address" | "port";
 }
 
 export interface IntegrationProviderSpec {

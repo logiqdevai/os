@@ -173,3 +173,23 @@ export const safeFetchForSdk = ((input: any, init?: any) => {
     const url = typeof input === 'string' || input instanceof URL ? String(input) : input.url;
     return safeFetch(url, { ...(init ?? {}), followRedirects: true });
 }) as unknown as typeof fetch;
+
+/**
+ * Resolve a host that an organization configured for a non-HTTP connection (an SMTP server) to ONE public IP address.
+ * Connect to the returned address (not the hostname) so DNS cannot be rebound to a private address after the check;
+ * keep the hostname for TLS (SNI and certificate check). Throws UnsafeUrlError for private or local targets.
+ */
+export async function resolvePublicHost(rawHost: string): Promise<string> {
+    const host = rawHost.trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
+    if (!host) throw new UnsafeUrlError('The host is empty');
+    const local = allowPrivate();
+    if (!local && (host === 'localhost' || BLOCKED_HOST_SUFFIXES.some((s) => host.endsWith(s)) || (!isIP(host) && !host.includes('.')))) {
+        throw new UnsafeUrlError('Private network hosts are not allowed');
+    }
+    const addresses = isIP(host)
+        ? [{ address: host, family: isIP(host) }]
+        : await new Promise<LookupAddress[]>((resolve, reject) => dnsLookup(host, { all: true }, (err, list) => (err ? reject(err) : resolve(list))));
+    if (!addresses.length) throw Object.assign(new Error(`No address for ${host}`), { code: 'ENOTFOUND' });
+    if (!local && addresses.some((a) => isPrivateAddress(a.address))) throw new UnsafeUrlError('The host resolves to a private network address');
+    return addresses[0].address;
+}

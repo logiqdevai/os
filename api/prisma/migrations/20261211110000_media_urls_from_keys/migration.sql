@@ -3,16 +3,16 @@
 -- can never leak into another.
 
 -- User: the key already exists; the stored URL goes.
-ALTER TABLE "User" DROP COLUMN "profile_photo_url";
+ALTER TABLE "users" DROP COLUMN "profile_photo_url";
 
 -- Organization: logo keys move from the branding JSON into columns; stored URLs go.
-ALTER TABLE "Organization" ADD COLUMN "logo_key" TEXT,
+ALTER TABLE "organizations" ADD COLUMN "logo_key" TEXT,
 ADD COLUMN "logo_dark_key" TEXT;
 
-UPDATE "Organization"
+UPDATE "organizations"
 SET "logo_key" = "branding"->>'logo_key',
     "logo_dark_key" = "branding"->>'logo_dark_key',
     "branding" = "branding" - 'logo_key' - 'logo_dark_key' - 'logo_dark_url' - 'logo_url'
 WHERE "branding" IS NOT NULL AND jsonb_typeof("branding") = 'object';
 
-ALTER TABLE "Organization" DROP COLUMN "logo_url";
+ALTER TABLE "organizations" DROP COLUMN "logo_url";

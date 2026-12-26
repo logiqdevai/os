@@ -1,7 +1,7 @@
 import { FilesModule } from '../files/files.module';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { ResendModule } from '@/integrations/notifications/resend/resend.module';
+import { OrgMailModule } from '@/modules/communications/delivery/org-mail.module';
 import { NumberingModule } from '@/modules/numbering/numbering.module';
 import { ContractsController } from './contracts/contracts.controller';
 import { ContractsService } from './contracts/contracts.service';
@@ -20,15 +20,14 @@ import { PdfModule } from '../pdf/pdf.module';
 import { CommunicationsModule } from '../communications/communications.module';
 import { SignatureRemindersService } from './signatures/signature-reminders.service';
 import { ContractAnalyticsService } from './contracts/contract-analytics.service';
-import { CommProviderService } from '../communications/delivery/comm-provider.service';
 import { ContractAiService } from './ai/contract-ai.service';
 import { ContractAiController } from './ai/contract-ai.controller';
 
 /** 04 Contracts — records, library, versions/review/approval, obligations, in-house e-signature (also usable by 03). */
 @Module({
-    imports: [ConfigModule, ResendModule, NumberingModule, FilesModule, PdfModule, CommunicationsModule],
+    imports: [ConfigModule, OrgMailModule, NumberingModule, FilesModule, PdfModule, CommunicationsModule],
     controllers: [ContractLibraryController, ContractsController, ContractVersionsController, ContractObligationsController, SignaturesController, PublicSigningController, ContractAiController],
-    providers: [ContractsService, ContractLibraryService, ContractVersionsService, ContractObligationsService, SignaturesService, ContractMailerService, ContractsMcp, ContractPdfService, SignatureRemindersService, ContractAnalyticsService, CommProviderService, ContractAiService],
+    providers: [ContractsService, ContractLibraryService, ContractVersionsService, ContractObligationsService, SignaturesService, ContractMailerService, ContractsMcp, ContractPdfService, SignatureRemindersService, ContractAnalyticsService, ContractAiService],
     exports: [ContractsService, SignaturesService],
 })
 export class ContractsModule { }

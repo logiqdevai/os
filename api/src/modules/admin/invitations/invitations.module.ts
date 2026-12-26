@@ -1,12 +1,12 @@
 import { Module } from '@nestjs/common';
-import { ResendModule } from '@/integrations/notifications/resend/resend.module';
+import { OrgMailModule } from '@/modules/communications/delivery/org-mail.module';
 import { InvitationsController } from './invitations.controller';
 import { InvitationsService } from './invitations.service';
 import { InvitationsMcp } from './invitations.mcp';
 import { AdminAccessService } from '../shared/admin-access.service';
 
 @Module({
-    imports: [ResendModule],
+    imports: [OrgMailModule],
     controllers: [InvitationsController],
     providers: [InvitationsService, InvitationsMcp, AdminAccessService],
 })

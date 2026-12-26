@@ -155,7 +155,7 @@ export default function IntegrationsPage() {
             <PageHeader title="Integrations" description="Apps and webhooks that post into channels." />
             <AdminNav />
             <TableToolbar>
-                <p className="flex-1 text-[13px] text-muted-foreground">Provider keys (OpenAI, Resend, Twilio, Stripe, Viva Wallet) are managed in Admin → Integrations.</p>
+                <p className="flex-1 text-[13px] text-muted-foreground">Provider keys (OpenAI, Resend, SMTP, Twilio, Stripe, Viva Wallet) are managed in Admin → Integrations.</p>
                 <Button size="sm" onClick={() => setCreating(true)}><Plus /> New webhook</Button>
             </TableToolbar>
             <DataTable columns={columns} data={list.data?.data} rowKey={(i) => i.id} loading={list.isFetching} error={list.error} onRetry={() => list.refetch()}

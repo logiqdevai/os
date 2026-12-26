@@ -13,11 +13,6 @@ export interface CreateEmail {
     dynamic_template_data?: Record<string, any>;
 }
 
-export interface EmailFromAddress {
-    verification: string;
-    confirmation: string;
-}
-
 export const EmailTemplates = {
     CLIENT_BOOKING_CONFIRMATION: 'client-booking-confirmation',
     CLIENT_BOOKING_COMPLETION: 'client-booking-completion',

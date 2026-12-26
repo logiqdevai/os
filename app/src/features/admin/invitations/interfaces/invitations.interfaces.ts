@@ -45,4 +45,6 @@ export interface InvitationSendResult {
     invitation_id?: string;
     invite_url?: string;
     email_sent?: boolean;
+    /** Why the email was not sent (e.g. no email provider connected). */
+    email_error?: string;
 }

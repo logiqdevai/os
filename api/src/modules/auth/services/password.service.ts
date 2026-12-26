@@ -42,7 +42,7 @@ export class PasswordService {
                 ]);
                 await this.mailService.sendEmail({
                     to: user.email,
-                    from: EmailConfig.email_addresses.alert,
+                    from: EmailConfig.from,
                     subject: EmailConfig.templates.password_reset.subject,
                     template_id: EmailConfig.templates.password_reset.template_id,
                     dynamic_template_data: {

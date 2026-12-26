@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import * as Handlebars from 'handlebars';
 import * as fs from 'fs';
 import * as path from 'path';
-import { EmailTemplate } from '../interfaces/mail.interfaces';
+import { EmailTemplate } from '../smtp/interfaces/mail.interfaces';
 
 @Injectable()
 export class TemplateService {

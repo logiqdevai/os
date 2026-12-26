@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { MailModule } from './modules/internal/mail/mail.module';
 import { SmsModule } from './modules/internal/sms/sms.module';
 import { AiModule } from './modules/internal/ai/ai.module';
 import { RedisModule } from './core/databases/redis/redis.module';
@@ -26,7 +25,6 @@ import { RateLimitModule } from './core/rate-limit/rate-limit.module';
     QueuesModule,
     BullBoardModule,
     PlatformModule,
-    MailModule,
     SmsModule,
     AiModule,
     RedisCacheModule,

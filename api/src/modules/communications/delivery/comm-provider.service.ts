@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { CommChannel, CommProviderKind, IntegrationCategory, IntegrationProvider, IntegrationStatus } from 'generated/prisma';
 import { Resend } from 'resend';
+import { deliverEmail, OutgoingEmail, ProviderError } from '@/integrations/notifications/email/email-delivery';
 import { Twilio } from 'twilio';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { decryptJson } from '@/shared/utils/crypto/secret-box.utils';
@@ -17,16 +18,7 @@ export interface ResolvedProvider {
     config: Record<string, string>;
 }
 
-export interface SendEmailInput {
-    from: string;
-    to: string;
-    subject: string;
-    html?: string | null;
-    text?: string | null;
-    reply_to?: string | null;
-    headers?: Record<string, string>;
-    tags?: { name: string; value: string }[];
-}
+export type SendEmailInput = OutgoingEmail;
 
 export interface SendSmsInput {
     from?: string | null;
@@ -35,15 +27,17 @@ export interface SendSmsInput {
     status_callback?: string | null;
 }
 
-export class ProviderError extends Error {
-    constructor(message: string, readonly permanent = false) {
-        super(message);
-    }
-}
+export { ProviderError };
 
-const CHANNEL_PROVIDER: Record<CommChannel, { category: IntegrationCategory; provider: IntegrationProvider; kind: CommProviderKind; label: string }> = {
-    EMAIL: { category: IntegrationCategory.EMAIL, provider: IntegrationProvider.RESEND, kind: CommProviderKind.RESEND, label: 'email' },
-    SMS: { category: IntegrationCategory.SMS, provider: IntegrationProvider.TWILIO, kind: CommProviderKind.TWILIO, label: 'SMS' },
+/** Integration providers that can deliver each channel, and the domain kind recorded on messages. */
+const CHANNEL_PROVIDERS: Record<CommChannel, { category: IntegrationCategory; providers: IntegrationProvider[] }> = {
+    EMAIL: { category: IntegrationCategory.EMAIL, providers: [IntegrationProvider.RESEND, IntegrationProvider.SMTP] },
+    SMS: { category: IntegrationCategory.SMS, providers: [IntegrationProvider.TWILIO] },
+};
+const PROVIDER_KIND: Partial<Record<IntegrationProvider, CommProviderKind>> = {
+    RESEND: CommProviderKind.RESEND,
+    SMTP: CommProviderKind.SMTP,
+    TWILIO: CommProviderKind.TWILIO,
 };
 
 /** Environment keys used only by PLATFORM-source connections (01 §160, dev/staging convenience rows). */
@@ -54,7 +48,7 @@ const PLATFORM_SECRETS: Record<string, Record<string, string>> = {
 
 /**
  * Delivery provider adapter for module 11 (bring your own keys): resolves the organization's own
- * IntegrationConnection for the channel (Resend for email, Twilio for SMS) and calls the provider.
+ * IntegrationConnection for the channel (Resend or SMTP for email, Twilio for SMS) and calls the provider.
  * Never reads a provider key from the environment except for connections whose credential_source is PLATFORM.
  */
 @Injectable()
@@ -68,7 +62,7 @@ export class CommProviderService {
 
     noProviderReason(channel: CommChannel) {
         return channel === CommChannel.EMAIL
-            ? 'No email provider connected. Connect Resend in Admin → Integrations.'
+            ? 'No email provider connected. Connect Resend or SMTP in Admin → Integrations.'
             : 'No SMS provider connected. Connect Twilio in Admin → Integrations.';
     }
 
@@ -98,12 +92,12 @@ export class CommProviderService {
     }
 
     async resolve(organizationId: string, channel: CommChannel, branchId?: string | null): Promise<ResolvedProvider | null> {
-        const spec = CHANNEL_PROVIDER[channel];
+        const spec = CHANNEL_PROVIDERS[channel];
         const rows = await this.prisma.integrationConnection.findMany({
             where: {
                 organization_id: organizationId,
                 category: spec.category,
-                provider: spec.provider,
+                provider: { in: spec.providers },
                 status: IntegrationStatus.ACTIVE,
                 disconnected_at: null,
                 OR: [{ branch_id: null }, ...(branchId ? [{ branch_id: branchId }] : [])],
@@ -116,7 +110,7 @@ export class CommProviderService {
         let secrets: Record<string, string> = {};
         try {
             if (row.credential_source === 'PLATFORM') {
-                for (const [field, env] of Object.entries(PLATFORM_SECRETS[spec.provider] ?? {})) {
+                for (const [field, env] of Object.entries(PLATFORM_SECRETS[row.provider] ?? {})) {
                     const v = this.config.get<string>(env);
                     if (v) secrets[field] = v;
                 }
@@ -130,7 +124,7 @@ export class CommProviderService {
         return {
             connection_id: row.id,
             connection_name: row.name,
-            provider: spec.kind,
+            provider: PROVIDER_KIND[row.provider]!,
             webhook_token: row.webhook_token,
             secrets,
             config: (row.config ?? {}) as Record<string, string>,
@@ -138,25 +132,15 @@ export class CommProviderService {
     }
 
     async sendEmail(p: ResolvedProvider, input: SendEmailInput): Promise<{ provider_message_id: string | null }> {
-        if (!p.secrets.api_key) throw new ProviderError('The Resend connection has no API key. Update it in Admin → Integrations.', true);
-        const client = new Resend(p.secrets.api_key);
-        const { data, error } = await client.emails.send({
-            from: input.from,
-            to: [input.to],
-            subject: input.subject,
-            html: input.html ?? undefined,
-            text: input.text ?? undefined,
-            replyTo: input.reply_to ?? undefined,
-            headers: input.headers,
-            tags: input.tags,
-        } as Parameters<typeof client.emails.send>[0]);
-        if (error) {
-            const permanent = ['validation_error', 'invalid_from_address', 'invalid_access', 'restricted_api_key', 'missing_api_key', 'invalid_api_key'].includes((error as { name?: string }).name ?? '');
-            await this.markUsed(p.connection_id, error.message);
-            throw new ProviderError(`Resend: ${error.message}`, permanent);
+        if (p.provider !== CommProviderKind.RESEND && p.provider !== CommProviderKind.SMTP) throw new ProviderError('This connection cannot send email.', true);
+        try {
+            const res = await deliverEmail({ provider: p.provider, secrets: p.secrets, config: p.config }, input);
+            await this.markUsed(p.connection_id, null);
+            return res;
+        } catch (error) {
+            await this.markUsed(p.connection_id, (error as Error).message);
+            throw error instanceof ProviderError ? error : new ProviderError((error as Error).message);
         }
-        await this.markUsed(p.connection_id, null);
-        return { provider_message_id: data?.id ?? null };
     }
 
     async sendSms(p: ResolvedProvider, input: SendSmsInput): Promise<{ provider_message_id: string | null }> {
@@ -183,6 +167,7 @@ export class CommProviderService {
 
     /** Create the sending domain at Resend; returns provider id, DNS records and status. */
     async createDomain(p: ResolvedProvider, domain: string) {
+        this.assertResend(p);
         const client = new Resend(p.secrets.api_key);
         const { data, error } = await client.domains.create({ name: domain });
         if (error) throw new ProviderError(`Resend: ${error.message}`, true);
@@ -190,6 +175,7 @@ export class CommProviderService {
     }
 
     async verifyDomain(p: ResolvedProvider, providerDomainId: string) {
+        this.assertResend(p);
         const client = new Resend(p.secrets.api_key);
         await client.domains.verify(providerDomainId);
         const { data, error } = await client.domains.get(providerDomainId);
@@ -200,6 +186,11 @@ export class CommProviderService {
     verifyResendWebhook(secret: string, payload: string, headers: { id: string; timestamp: string; signature: string }) {
         const client = new Resend('re_webhook_verify');
         return client.webhooks.verify({ payload, headers, webhookSecret: secret });
+    }
+
+    /** Sending domains (DKIM records, verification) are a Resend feature; with SMTP the mail server's own domain setup applies. */
+    private assertResend(p: ResolvedProvider) {
+        if (p.provider !== CommProviderKind.RESEND) throw new ProviderError('Sending domains are managed at your mail server when you send through SMTP. Connect Resend to verify domains here.', true);
     }
 
     private async markUsed(connectionId: string, error: string | null) {

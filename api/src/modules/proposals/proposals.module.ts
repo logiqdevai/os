@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { ResendModule } from '@/integrations/notifications/resend/resend.module';
+import { OrgMailModule } from '@/modules/communications/delivery/org-mail.module';
 import { NumberingModule } from '@/modules/numbering/numbering.module';
 import { ContractsModule } from '@/modules/contracts/contracts.module';
 import { ProposalsController } from './proposals.controller';
@@ -21,7 +21,7 @@ import { ProposalAiService } from './proposal-ai.service';
 
 /** 03 Proposals & Quotations (docs/features/03-proposal-quotation-generator.md). */
 @Module({
-    imports: [NumberingModule, ResendModule, ContractsModule, PdfModule, CommunicationsModule],
+    imports: [NumberingModule, OrgMailModule, ContractsModule, PdfModule, CommunicationsModule],
     controllers: [ProposalsController, ProposalTemplatesController, ProposalApprovalRulesController, PublicProposalsController],
     providers: [ProposalsService, ProposalFlowService, ProposalPublicService, ProposalTemplatesService, ProposalMailer, ProposalsMcp, ProposalsJobs, ProposalPdfService, ProposalRemindersService, ProposalTrackingService, ProposalAiService],
     exports: [ProposalsService, ProposalFlowService],

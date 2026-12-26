@@ -1,10 +1,8 @@
-import { EmailTemplates } from '@/integrations/notifications/resend/interfaces/mail.interfaces';
+import { EmailTemplates } from '@/integrations/notifications/smtp/interfaces/mail.interfaces';
 
 export const EmailConfig = {
-    email_addresses: {
-        verification: 'info@logiqdev.com',
-        alert: 'info@logiqdev.com',
-    },
+    /** Sender of platform system email (password reset). Organization email uses the org's own connection. */
+    from: 'info@logiqdev.com',
     templates: {
         waitlist: {
             subject: 'Project - Waitlist',

@@ -6,7 +6,8 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { INTEGRATION_PROVIDERS, IntegrationProviderSpec } from '@/shared/constants/integration-providers';
+import { INTEGRATION_PROVIDERS, IntegrationFieldSpec, IntegrationProviderSpec } from '@/shared/constants/integration-providers';
+import { parseFromAddress } from '@/integrations/notifications/email/email-delivery';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { decryptJson, encryptJson, secretHint } from '@/shared/utils/crypto/secret-box.utils';
 import { AdminAccessService } from '../shared/admin-access.service';
@@ -243,10 +244,18 @@ export class IntegrationsService {
         const out: Record<string, string> = {};
         for (const field of spec.config) {
             const v = input[field.key];
-            if (typeof v === 'string' && v.trim()) out[field.key] = v.trim().slice(0, 500);
+            if (typeof v === 'string' && v.trim()) out[field.key] = this.checkConfigValue(field, v.trim().slice(0, 500));
             else if (complete && field.required) throw new BadRequestException({ message: `${field.label} is required`, code: 'integration_config_required', field: field.key });
         }
         return out;
+    }
+
+    private checkConfigValue(field: IntegrationFieldSpec, value: string) {
+        const invalid = (message: string) => new BadRequestException({ message, code: 'integration_config_invalid', field: field.key });
+        if (field.options && !field.options.includes(value)) throw invalid(`${field.label} must be one of ${field.options.join(', ')}`);
+        if (field.format === 'port' && !(/^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 65535)) throw invalid(`${field.label} must be a port number (1-65535)`);
+        if (field.format === 'from_address' && !parseFromAddress(value)) throw invalid(`${field.label} must be an email address, e.g. hello@agency.com or Agency <hello@agency.com>`);
+        return value;
     }
 
     /** The URL to paste into the provider's dashboard: each provider's receiver lives on the module that handles its events. */

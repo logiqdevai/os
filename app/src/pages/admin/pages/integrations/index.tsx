@@ -30,7 +30,7 @@ export default function IntegrationsPage() {
 
     return (
         <Page width="wide">
-            <PageHeader title="Integrations" description="Connect your own OpenAI, Resend, Twilio, Stripe or Viva Wallet accounts. Every module uses the default connection of its category." />
+            <PageHeader title="Integrations" description="Connect your own OpenAI, Resend or SMTP, Twilio, Stripe or Viva Wallet accounts. Every module uses the default connection of its category." />
             <div className="space-y-6">
                 <Section
                     title="Connected"

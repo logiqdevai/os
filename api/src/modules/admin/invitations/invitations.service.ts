@@ -8,7 +8,7 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { sha256 } from '@/shared/authorization/credentials.service';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { ResendMailService } from '@/integrations/notifications/resend/services/mail.service';
+import { OrgMailService } from '@/modules/communications/delivery/org-mail.service';
 import { AdminAccessService, USER_SELECT } from '../shared/admin-access.service';
 import { CreateInvitationDto, InvitationQuery } from './dto/invitation.dto';
 
@@ -22,6 +22,8 @@ export interface InvitationSendResult {
     /** Present only when the email could not be sent, so the admin can copy the link. Shown once. */
     invite_url?: string;
     email_sent?: boolean;
+    /** Why the email was not sent (e.g. no email provider connected in Admin → Integrations). */
+    email_error?: string;
 }
 
 const escapeHtml = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
@@ -39,7 +41,7 @@ export class InvitationsService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly access: AdminAccessService,
-        private readonly mail: ResendMailService,
+        private readonly mail: OrgMailService,
         private readonly config: ConfigService,
     ) { }
 
@@ -140,11 +142,11 @@ export class InvitationsService {
                 },
             });
             const url = this.inviteUrl(token);
-            const sent = await this.sendEmail(email, url, org.display_name, inviter, roleName, dto.message);
+            const { sent, error } = await this.sendEmail(ctx.organization_id, dto.branch_id ?? null, email, url, org.display_name, inviter, roleName, dto.message);
             await this.audit.record(ctx, 'invitation.sent', { resource_type: 'invitation', resource_id: invitation.id, branch_id: dto.branch_id ?? null, metadata: { email, type, role_id: dto.role_id ?? null, scope_type, scope_id, email_sent: sent } });
             if (type !== MembershipType.INTERNAL) await this.audit.record(ctx, 'external_collaborator.added', { resource_type: 'invitation', resource_id: invitation.id, metadata: { email, type } });
             this.events.publish(ctx, { event_key: 'users.invitation.sent', module: MODULE, entity_kind: 'invitation', entity_id: invitation.id, payload: { email, role_id: dto.role_id ?? null } });
-            results.push({ email, status: 'invited', invitation_id: invitation.id, email_sent: sent, ...(sent ? {} : { invite_url: url }) });
+            results.push({ email, status: 'invited', invitation_id: invitation.id, email_sent: sent, ...(sent ? {} : { invite_url: url, email_error: error }) });
         }
         return { results };
     }
@@ -162,10 +164,10 @@ export class InvitationsService {
         });
         const inviter = ctx.user_id ? await this.prisma.user.findUnique({ where: { id: ctx.user_id }, select: USER_SELECT }) : null;
         const url = this.inviteUrl(token);
-        const sent = await this.sendEmail(updated.email, url, updated.organization.display_name, inviter, updated.role?.name ?? null, updated.message);
+        const { sent, error } = await this.sendEmail(ctx.organization_id, updated.branch_id, updated.email, url, updated.organization.display_name, inviter, updated.role?.name ?? null, updated.message);
         await this.audit.record(ctx, 'invitation.sent', { resource_type: 'invitation', resource_id: id, metadata: { email: updated.email, resend: true, send_count: updated.send_count, email_sent: sent } });
         this.events.publish(ctx, { event_key: 'users.invitation.sent', module: MODULE, entity_kind: 'invitation', entity_id: id, payload: { email: updated.email, resend: true } });
-        return { email: updated.email, status: 'invited', invitation_id: id, email_sent: sent, ...(sent ? {} : { invite_url: url }) };
+        return { email: updated.email, status: 'invited', invitation_id: id, email_sent: sent, ...(sent ? {} : { invite_url: url, email_error: error }) };
     }
 
     async cancel(ctx: OrgContext, id: string) {
@@ -206,8 +208,8 @@ export class InvitationsService {
         return `${base}/auth/invite/${token}`;
     }
 
-    private async sendEmail(to: string, url: string, orgName: string, inviter: { display_name: string | null; first_name: string | null; last_name: string | null; email: string } | null, roleName: string | null, message?: string | null): Promise<boolean> {
-        if (!this.config.get<string>('RESEND_API_KEY')) return false;
+    /** Sent through the organization's own email connection (Admin → Integrations); never fails the request. */
+    private async sendEmail(organizationId: string, branchId: string | null, to: string, url: string, orgName: string, inviter: { display_name: string | null; first_name: string | null; last_name: string | null; email: string } | null, roleName: string | null, message?: string | null): Promise<{ sent: boolean; error?: string }> {
         const who = inviter ? inviter.display_name || [inviter.first_name, inviter.last_name].filter(Boolean).join(' ') || inviter.email : 'A colleague';
         const html = `
             <div style="font-family:Inter,Arial,sans-serif;font-size:14px;line-height:1.6;color:#111">
@@ -217,15 +219,11 @@ export class InvitationsService {
                 <p style="color:#666;font-size:12px">This link expires in 7 days. If you did not expect this invitation you can ignore this email.</p>
             </div>`;
         try {
-            const res: any = await this.mail.sendEmail({ to, subject: `${who} invited you to ${orgName}`, html, text: `${who} invited you to join ${orgName}. Accept: ${url}` });
-            if (res?.error) {
-                this.logger.warn(`invitation email to ${to} not sent: ${res.error.message ?? res.error.name}`);
-                return false;
-            }
-            return true;
+            await this.mail.send(organizationId, { to, subject: `${who} invited you to ${orgName}`, html, text: `${who} invited you to join ${orgName}. Accept: ${url}`, from_name: orgName }, { branchId });
+            return { sent: true };
         } catch (error) {
-            this.logger.warn(`invitation email to ${to} not sent: ${(error as Error).message}`);
-            return false;
+            this.logger.warn(`invitation email not sent: ${(error as Error).message}`);
+            return { sent: false, error: (error as Error).message };
         }
     }
 }

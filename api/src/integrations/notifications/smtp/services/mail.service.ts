@@ -1,5 +1,5 @@
 import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
-import { CreateEmail } from '../../resend/interfaces/mail.interfaces';
+import { CreateEmail } from '../interfaces/mail.interfaces';
 import { SmtpAdapter } from '../smtp/smtp.adapter';
 
 @Injectable()

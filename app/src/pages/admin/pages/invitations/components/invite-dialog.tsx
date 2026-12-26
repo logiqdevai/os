@@ -90,6 +90,7 @@ export function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                                             {r.status === "already_member" ? "is already a member" : r.status === "already_invited" ? "already has a pending invitation" : r.email_sent ? "email sent" : "copy the link and send it yourself"}
                                         </span>
                                     </div>
+                                    {r.status === "invited" && !r.email_sent && r.email_error && <p className="pl-6 text-xs text-muted-foreground">{r.email_error}</p>}
                                     {r.invite_url && <CopyField value={r.invite_url} label={`invitation link for ${r.email}`} />}
                                 </li>
                             ))}

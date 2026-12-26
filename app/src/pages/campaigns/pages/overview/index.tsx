@@ -64,7 +64,7 @@ export default function CampaignsOverviewPage() {
                 )}
 
                 <div className="grid gap-3 sm:grid-cols-2">
-                    <ProviderRow label="Email (Resend)" icon={Mail} status={o.providers.email} />
+                    <ProviderRow label="Email" icon={Mail} status={o.providers.email} />
                     <ProviderRow label="SMS (Twilio)" icon={MessageSquareText} status={o.providers.sms} />
                 </div>
 

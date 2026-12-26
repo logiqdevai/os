@@ -127,7 +127,7 @@ export default function InvitationsPage({ openInvite = false }: { openInvite?: b
                 <DialogContent className="sm:max-w-lg">
                     <DialogHeader>
                         <DialogTitle>New invitation link</DialogTitle>
-                        <DialogDescription>The email could not be sent. Copy this link and send it to {resent?.email}. It is shown only once.</DialogDescription>
+                        <DialogDescription>The email could not be sent{resent?.email_error ? `: ${resent.email_error}` : ""}. Copy this link and send it to {resent?.email}. It is shown only once.</DialogDescription>
                     </DialogHeader>
                     {resent?.invite_url && <CopyField value={resent.invite_url} label="invitation link" />}
                     <DialogFooter><Button onClick={() => setResent(null)}>Done</Button></DialogFooter>

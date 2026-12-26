@@ -322,9 +322,9 @@ export class ProposalPublicService {
         await this.prisma.verificationCode.create({
             data: { organization_id: p.organization_id, purpose: VerificationPurpose.PROPOSAL_ACCESS, channel: VerificationChannel.EMAIL, proposal_id: p.id, recipient: normalized, code_hash: hashToken(`${p.id}:${code}`), expires_at: new Date(Date.now() + CODE_TTL_MS), ip_address: meta.ip ?? null },
         });
-        if (this.mailer.enabled) {
+        if (await this.mailer.enabled(p.organization_id, p.branch_id)) {
             try {
-                await this.mailer.send(normalized, `Your code for proposal ${p.number}`, [`Your verification code is ${code}. It expires in 10 minutes.`, `If you did not ask for it, ignore this email.`]);
+                await this.mailer.send(p.organization_id, normalized, `Your code for proposal ${p.number}`, [`Your verification code is ${code}. It expires in 10 minutes.`, `If you did not ask for it, ignore this email.`], undefined, { branchId: p.branch_id });
             } catch {
                 /* the customer can request a new code */
             }

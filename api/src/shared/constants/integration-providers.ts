@@ -2,7 +2,7 @@
  * Registry of the third-party services an organization connects with its OWN credentials
  * (docs/features/01-users-organizations-permissions.md §156-§161, model IntegrationConnection).
  *
- * LAUNCH SET (5): OpenAI (AI), Resend (email), Twilio (SMS), Stripe and Viva Wallet (payments).
+ * LAUNCH SET (6): OpenAI (AI), Resend and SMTP (email), Twilio (SMS), Stripe and Viva Wallet (payments).
  * To support another provider: add a value to the `IntegrationProvider` enum (and a category if needed) in prisma/schema.prisma,
  * add its entry here, and add the adapter in the module that consumes it. Nothing else changes: the Admin -> Integrations form
  * and the API validation are generated from this file.
@@ -34,6 +34,8 @@ export interface IntegrationFieldSpec {
     help?: string;
     /** For input = 'select'. */
     options?: string[];
+    /** Extra validation of the value. `from_address`: `hello@agency.com` or `Agency <hello@agency.com>`. */
+    format?: 'from_address' | 'port';
 }
 
 export interface IntegrationProviderSpec {
@@ -59,6 +61,10 @@ export interface IntegrationProviderSpec {
 const secret = (key: string, label: string, placeholder?: string, help?: string): IntegrationFieldSpec => ({ key, label, input: 'password', required: true, placeholder, help });
 const optSecret = (key: string, label: string, placeholder?: string, help?: string): IntegrationFieldSpec => ({ ...secret(key, label, placeholder, help), required: false });
 const text = (key: string, label: string, required = false, placeholder?: string, help?: string): IntegrationFieldSpec => ({ key, label, input: 'text', required, placeholder, help });
+const fromAddress = (): IntegrationFieldSpec => ({
+    key: 'default_from', label: 'From address', input: 'text', required: true, format: 'from_address', placeholder: 'Agency <hello@agency.com>',
+    help: 'Every email of the organization (invitations, proposals, contracts, campaigns without their own sender) is sent from this address.',
+});
 
 export const INTEGRATION_PROVIDERS: Record<IntegrationProvider, IntegrationProviderSpec> = {
     // --- AI: one shared AI integration layer used by every module (Product Specification §6) ---
@@ -82,19 +88,38 @@ export const INTEGRATION_PROVIDERS: Record<IntegrationProvider, IntegrationProvi
         docsUrl: 'https://platform.openai.com/api-keys',
     },
 
-    // --- Email (module 11) ---
+    // --- Email: every email the organization sends (module 11 delivery, invitations, proposals, contracts). ---
     RESEND: {
         provider: 'RESEND',
         category: 'EMAIL',
         label: 'Resend',
-        description: 'Transactional and campaign email.',
+        description: 'Transactional and campaign email, with delivery tracking and sending domains.',
         secrets: [secret('api_key', 'API key', 're_…'), optSecret('webhook_secret', 'Webhook signing secret', 'whsec_…')],
-        config: [text('default_from', 'Default from address', false, 'Agency <hello@agency.com>')],
+        config: [fromAddress()],
         hasTestMode: false,
         webhook: true,
         verify: 'GET /domains',
         supportsUsageLimits: false,
         docsUrl: 'https://resend.com/api-keys',
+    },
+
+    SMTP: {
+        provider: 'SMTP',
+        category: 'EMAIL',
+        label: 'SMTP',
+        description: 'Send email through your own mail server (Google Workspace, Microsoft 365, Mailgun, Amazon SES SMTP…). No delivery tracking or sending-domain setup.',
+        secrets: [secret('password', 'Password', undefined, 'The password or app password of the SMTP user.')],
+        config: [
+            text('host', 'Host', true, 'smtp.example.com'),
+            { key: 'port', label: 'Port', input: 'number', required: true, format: 'port', placeholder: '587' },
+            { key: 'security', label: 'Security', input: 'select', required: true, options: ['STARTTLS', 'TLS', 'NONE'], help: 'STARTTLS for port 587, TLS for port 465.' },
+            text('username', 'Username', true, 'hello@agency.com'),
+            fromAddress(),
+        ],
+        hasTestMode: false,
+        webhook: false,
+        verify: 'SMTP login (EHLO + AUTH)',
+        supportsUsageLimits: false,
     },
 
     // --- SMS (module 11) ---
@@ -151,8 +176,8 @@ export const INTEGRATION_PROVIDERS: Record<IntegrationProvider, IntegrationProvi
 export const PLATFORM_ENV_KEYS = [
     'DATABASE_URL', 'REDIS_URL', 'JWT_SECRET', 'JWT_EXPIRATION_TIME', 'BULL_BOARD_USER', 'BULL_BOARD_PASSWORD',
     'API_URL', 'APP_URL', 'LANDING_URL', 'CORS_URLS', 'PORT', 'NODE_ENV', 'CACHE_TTL_SECONDS',
-    // platform storage bucket (DocumentStorageProvider PLATFORM) and platform system email (sign-up verification, password reset)
-    'GCS_BUCKET_NAME', 'GCS_PROJECT_ID', 'GCS_CREDENTIALS_JSON_BASE64', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_FROM', 'SMTP_FROM_NAME',
+    // platform storage bucket (DocumentStorageProvider PLATFORM) and platform system email (password reset: RESEND_API_KEY, from info@logiqdev.com)
+    'RESEND_API_KEY', 'GCS_BUCKET_NAME', 'GCS_PROJECT_ID', 'GCS_CREDENTIALS_JSON_BASE64', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_FROM', 'SMTP_FROM_NAME',
     // platform-level maps key (address autocomplete of the platform itself); not a tenant integration
     'GOOGLE_MAPS_API_KEY',
     // master key / KMS reference used to wrap each organization's vault key
@@ -165,7 +190,6 @@ export const PLATFORM_ENV_KEYS = [
  */
 export const MIGRATED_ENV_KEYS: Record<string, IntegrationProvider> = {
     OPENAI_API_KEY: 'OPENAI',
-    RESEND_API_KEY: 'RESEND',
     STRIPE_SECRET_KEY: 'STRIPE',
     STRIPE_PUBLISHABLE_KEY: 'STRIPE',
     STRIPE_WEBHOOK_SECRET: 'STRIPE',

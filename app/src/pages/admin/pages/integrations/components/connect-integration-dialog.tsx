@@ -12,6 +12,7 @@ import { useCreateIntegration } from "@/features/admin/integrations/hooks/use-in
 import type { IntegrationMode, IntegrationProviderSpec } from "@/features/admin/integrations/interfaces/integrations.interfaces";
 import { IntegrationCategoryFormOptions, IntegrationModeFormOptions } from "@/config/constants/dropdowns/admin/developer-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
+import { IntegrationConfigInput } from "../../../components/integration-config-input";
 
 /**
  * Connect a provider with the organization's own credentials. Fields come from the provider registry
@@ -53,7 +54,7 @@ export function ConnectIntegrationDialog({ spec, onClose }: { spec: IntegrationP
             {secret ? (
                 <PasswordInput id={`f-${f.key}`} autoComplete="off" placeholder={f.placeholder} value={values[f.key] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))} />
             ) : (
-                <Input id={`f-${f.key}`} placeholder={f.placeholder} value={values[f.key] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))} />
+                <IntegrationConfigInput id={`f-${f.key}`} field={f} value={values[f.key] ?? ""} onChange={(val) => setValues((v) => ({ ...v, [f.key]: val }))} />
             )}
             {f.help && <p className="text-xs text-muted-foreground">{f.help}</p>}
         </div>

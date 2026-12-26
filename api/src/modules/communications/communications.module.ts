@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { CommProviderService } from './delivery/comm-provider.service';
+import { OrgMailModule } from './delivery/org-mail.module';
 import { CommStatsService } from './delivery/comm-stats.service';
 import { CommDispatchService } from './delivery/comm-dispatch.service';
 import { CommQueueService } from './delivery/comm-queue.service';
@@ -40,15 +40,15 @@ import { CommunicationsMcp } from './communications.mcp';
  * finalize, and the reconciliation sweep). See CommQueueService.
  */
 @Module({
-    imports: [AiIntegrationModule],
+    imports: [AiIntegrationModule, OrgMailModule],
     controllers: [
         AnalyticsController, CampaignsController, TemplatesController, ListsController, SegmentsController, ComplianceController,
         MessagesController, SendersController, TrackingController, TopicsController, CommAiController, CommThreadsController,
     ],
     providers: [
-        CommProviderService, CommStatsService, CommDispatchService, CommQueueService, CommMessageProcessor, CampaignProcessor, AudienceService, ListsService, SegmentsService, ComplianceService,
+        CommStatsService, CommDispatchService, CommQueueService, CommMessageProcessor, CampaignProcessor, AudienceService, ListsService, SegmentsService, ComplianceService,
         SendersService, TemplatesService, CampaignsService, CampaignRunnerService, CampaignVariantsService, MessagesService, AnalyticsService, TopicsService, CommAiService, CommThreadsService, CommunicationsMcp,
     ],
-    exports: [MessagesService, CommDispatchService, TemplatesService, CommProviderService],
+    exports: [MessagesService, CommDispatchService, TemplatesService, OrgMailModule],
 })
 export class CommunicationsModule { }

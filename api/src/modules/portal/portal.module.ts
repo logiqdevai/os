@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { ResendModule } from '@/integrations/notifications/resend/resend.module';
+import { OrgMailModule } from '@/modules/communications/delivery/org-mail.module';
 import { SupportModule } from '@/modules/support/support.module';
 import { PortalGuard } from './common/portal.guard';
 import { PortalInvitationsService } from './common/portal-invitations.service';
@@ -16,7 +16,7 @@ import { PortalActionsController } from './customer/portal-actions.controller';
 
 /** 07 Customer portal: agency administration (/portal/admin) and the customer-facing API (/portal). */
 @Module({
-    imports: [ResendModule, SupportModule, FilesModule, ProposalsModule, ContractsModule],
+    imports: [OrgMailModule, SupportModule, FilesModule, ProposalsModule, ContractsModule],
     controllers: [PortalAdminController, PortalSessionController, PortalCustomerController, PortalActionsController],
     providers: [PortalGuard, PortalInvitationsService, PortalAdminService, PortalCustomerService, PortalMcp, PortalActionsService],
 })

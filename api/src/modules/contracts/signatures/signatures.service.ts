@@ -148,7 +148,7 @@ export class SignaturesService {
         });
 
         const links = request.signers.map((s) => ({ signer_id: s.id, name: s.name, email: s.email, order: s.order, active: s.order === firstOrder, url: this.signUrl(tokens[normalized.findIndex((n) => n.email === s.email)]) }));
-        const emailed = await Promise.all(links.filter((l) => l.active).map((l) => this.emailInvite(contract.title, contract.number, l.name, l.email, l.url, dto.message)));
+        const emailed = await Promise.all(links.filter((l) => l.active).map((l) => this.emailInvite(ctx.organization_id, contract.title, contract.number, l.name, l.email, l.url, dto.message)));
 
         await this.audit.record(ctx, 'contract.signature_requested', {
             resource_type: 'contract', resource_id: contractId,
@@ -159,7 +159,7 @@ export class SignaturesService {
             payload: { contract_id: contractId, number: contract.number, title: contract.title, version_id: versionId, owner_membership_id: contract.owner_membership_id, signer_emails: links.map((l) => l.email) },
             activity: { summary: `Contract ${contract.number} sent for signature`, entity_label: contract.title, company_id: contract.primary_company_id },
         });
-        return { request: await this.findOne(ctx, request.id), links, email_sent: emailed.some(Boolean), mail_configured: this.mailer.configured };
+        return { request: await this.findOne(ctx, request.id), links, email_sent: emailed.some(Boolean), mail_configured: await this.mailer.configured(ctx.organization_id) };
     }
 
     async findAll(ctx: OrgContext, query: SignatureRequestQuery) {
@@ -214,11 +214,11 @@ export class SignaturesService {
         const pending = r.signers.filter((s) => s.status !== SignerStatus.SIGNED && s.status !== SignerStatus.DECLINED);
         const turn = Math.min(...pending.map((s) => s.order));
         const links = [];
-        for (const s of pending.filter((p) => p.order === turn)) links.push(await this.rotate(r.id, s.id, s.name, s.email, r.contract.title, r.contract.number, true));
+        for (const s of pending.filter((p) => p.order === turn)) links.push(await this.rotate(ctx.organization_id, r.id, s.id, s.name, s.email, r.contract.title, r.contract.number, true));
         await this.prisma.signatureRequest.update({ where: { id }, data: { reminders_sent: { increment: 1 } } });
         await this.prisma.signatureEvent.createMany({ data: links.map((l) => ({ request_id: id, signer_id: l.signer_id, type: SignatureEventType.REMINDER_SENT, ip_address: ctx.ip_address ?? null })) });
         await this.audit.record(ctx, 'contract.signature_reminded', { resource_type: 'contract', resource_id: r.contract.id, metadata: { request_id: id, signers: links.map((l) => l.email) } });
-        return { links, email_sent: links.some((l) => l.emailed), mail_configured: this.mailer.configured };
+        return { links, email_sent: links.some((l) => l.emailed), mail_configured: await this.mailer.configured(ctx.organization_id) };
     }
 
     /** New single-use link for one signer (shown to staff once; emailed when mail is configured). */
@@ -228,9 +228,9 @@ export class SignaturesService {
         const s = r.signers.find((x) => x.id === signerId);
         if (!s) throw new NotFoundException({ message: 'Signer not found', code: 'signer_not_found' });
         if (s.status === SignerStatus.SIGNED || s.status === SignerStatus.DECLINED) throw new ConflictException({ message: 'This signer already finished', code: 'signer_finished' });
-        const link = await this.rotate(r.id, s.id, s.name, s.email, r.contract.title, r.contract.number, true);
+        const link = await this.rotate(ctx.organization_id, r.id, s.id, s.name, s.email, r.contract.title, r.contract.number, true);
         await this.audit.record(ctx, 'contract.signature_link_reissued', { resource_type: 'contract', resource_id: r.contract.id, metadata: { request_id: id, signer_id: signerId } });
-        return { ...link, mail_configured: this.mailer.configured };
+        return { ...link, mail_configured: await this.mailer.configured(ctx.organization_id) };
     }
 
     async cancel(ctx: OrgContext, id: string, dto: CancelSignatureRequestDto) {
@@ -386,7 +386,7 @@ export class SignaturesService {
             },
         });
         if (channel === VerificationChannel.EMAIL) {
-            delivered = await this.mailer.send(signer.email, `Your signing code: ${code}`, [
+            delivered = await this.mailer.send(orgId, signer.email, `Your signing code: ${code}`, [
                 `Hello ${signer.name},`,
                 `Your one-time code to sign "${title}" is ${code}.`,
                 'It expires in 10 minutes. If you did not request it, you can ignore this email.',
@@ -556,7 +556,7 @@ export class SignaturesService {
             });
             void this.pdfs.storeSignedArtifacts(requestId);
             for (const s of r.signers) {
-                void this.mailer.send(s.email, `Signed: ${contract.title}`, [`Hello ${s.name},`, `All parties have signed "${contract.title}" (${contract.number}).`, 'The sender keeps the signed document and the completion certificate.']);
+                void this.mailer.send(ctx.organization_id, s.email, `Signed: ${contract.title}`, [`Hello ${s.name},`, `All parties have signed "${contract.title}" (${contract.number}).`, 'The sender keeps the signed document and the completion certificate.']);
             }
             return;
         }
@@ -566,25 +566,26 @@ export class SignaturesService {
         ]);
         if (r.signing_order === SigningOrder.SEQUENTIAL) {
             const turn = Math.min(...remaining.map((s) => s.order));
+            const mailConfigured = await this.mailer.configured(ctx.organization_id);
             for (const s of remaining.filter((x) => x.order === turn && x.status === SignerStatus.PENDING)) {
                 // Rotate only when the invitation can actually be emailed; otherwise staff hand out the link from the request page.
-                if (this.mailer.configured) await this.rotate(requestId, s.id, s.name, s.email, r.contract!.title, r.contract!.number, true);
+                if (mailConfigured) await this.rotate(ctx.organization_id, requestId, s.id, s.name, s.email, r.contract!.title, r.contract!.number, true);
                 await this.prisma.signer.update({ where: { id: s.id }, data: { status: SignerStatus.SENT, sent_at: now } });
                 await this.prisma.signatureEvent.create({ data: { request_id: requestId, signer_id: s.id, type: SignatureEventType.SENT } });
             }
         }
     }
 
-    private async rotate(requestId: string, signerId: string, name: string, email: string, title: string, number: string, sendEmail: boolean) {
+    private async rotate(organizationId: string, requestId: string, signerId: string, name: string, email: string, title: string, number: string, sendEmail: boolean) {
         const token = newToken();
         await this.prisma.signer.update({ where: { id: signerId }, data: { access_token_hash: sha256(token) } });
         const url = this.signUrl(token);
-        const emailed = sendEmail ? await this.emailInvite(title, number, name, email, url) : false;
+        const emailed = sendEmail ? await this.emailInvite(organizationId, title, number, name, email, url) : false;
         return { signer_id: signerId, name, email, url, emailed, request_id: requestId };
     }
 
-    private emailInvite(title: string, number: string, name: string, email: string, url: string, message?: string | null) {
-        return this.mailer.send(email, `Please sign: ${title}`, [
+    private emailInvite(organizationId: string, title: string, number: string, name: string, email: string, url: string, message?: string | null) {
+        return this.mailer.send(organizationId, email, `Please sign: ${title}`, [
             `Hello ${name},`,
             `You have been asked to sign "${title}" (${number}).`,
             ...(message ? [message] : []),
@@ -659,7 +660,7 @@ export class SignaturesService {
         if (mine.status === SignerStatus.SIGNED || mine.status === SignerStatus.DECLINED) throw new ConflictException({ message: 'You already finished signing', code: 'signer_finished' });
         const pending = request.signers.filter((s) => s.status !== SignerStatus.SIGNED && s.status !== SignerStatus.DECLINED);
         if (mine.order > Math.min(...pending.map((s) => s.order))) throw new ConflictException({ message: 'Another signer has to sign first', code: 'signing_waiting' });
-        const link = await this.rotate(request.id, mine.id, mine.name, mine.email, contract.title, contract.number, false);
+        const link = await this.rotate(input.organization_id, request.id, mine.id, mine.name, mine.email, contract.title, contract.number, false);
         await this.prisma.signatureEvent.create({ data: { request_id: request.id, signer_id: mine.id, type: SignatureEventType.SENT, ip_address: input.ip ?? null, payload: { via: 'portal', user_id: input.user_id } } });
         await this.audit.record(
             { organization_id: input.organization_id, user_id: input.user_id, membership_id: null, service_account_id: null, api_key_id: null, actor_type: 'USER', channel: 'ui', ip_address: input.ip ?? null, effective: { permissions: {}, modules: [] }, can: () => false, scopeOf: () => null },

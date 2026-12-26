@@ -251,7 +251,7 @@ export class ProposalFlowService {
             is_resend: isResend,
             ready: checks.every((c) => c.ok || !c.blocking),
             checks,
-            email_enabled: this.mailer.enabled,
+            email_enabled: await this.mailer.enabled(ctx.organization_id, detail.branch_id),
             default_valid_until: dateOnly(addDays(new Date(), v.validity_days ?? 30)).toISOString().slice(0, 10),
             recipients: detail.contact ? [{ contact_id: detail.contact.id, name: `${detail.contact.first_name} ${detail.contact.last_name ?? ''}`.trim(), email: detail.contact.email }] : [],
         };
@@ -342,16 +342,14 @@ export class ProposalFlowService {
         if (dto.channels.includes(ProposalDeliveryChannel.EMAIL)) {
             const org = await this.prisma.organization.findUnique({ where: { id: ctx.organization_id }, select: { display_name: true } });
             for (const d of deliveries.filter((x) => x.channel === ProposalDeliveryChannel.EMAIL)) {
-                if (!this.mailer.enabled) {
-                    await this.prisma.proposalDelivery.update({ where: { id: d.id }, data: { status: ProposalDeliveryStatus.FAILED, failed_reason: 'Email is not configured for this environment; share the link instead' } });
-                    continue;
-                }
                 try {
                     await this.mailer.send(
+                        ctx.organization_id,
                         d.recipient_email as string,
                         dto.subject || `Proposal ${proposal.number}: ${proposal.title}`,
                         [dto.message || `${org?.display_name ?? 'We'} sent you the proposal "${proposal.title}". It is valid until ${validUntil.toISOString().slice(0, 10)}.`],
                         { label: 'View proposal', url: publicUrl },
+                        { branchId: proposal.branch_id, fromName: org?.display_name },
                     );
                     await this.prisma.proposalDelivery.update({ where: { id: d.id }, data: { status: ProposalDeliveryStatus.SENT, sent_at: new Date() } });
                 } catch (error) {
@@ -369,7 +367,7 @@ export class ProposalFlowService {
             activity: { summary: `Proposal ${proposal.number} sent`, entity_label: proposal.title, company_id: proposal.company_id, branch_id: proposal.branch_id },
         });
         const finalDeliveries = await this.prisma.proposalDelivery.findMany({ where: { id: { in: deliveries.map((d) => d.id) } } });
-        return { public_url: publicUrl, email_enabled: this.mailer.enabled, deliveries: finalDeliveries, proposal: await this.proposals.getRecord(ctx, proposalId) };
+        return { public_url: publicUrl, email_enabled: await this.mailer.enabled(ctx.organization_id, proposal.branch_id), deliveries: finalDeliveries, proposal: await this.proposals.getRecord(ctx, proposalId) };
     }
 
     /** New public link for a live proposal (the token is shown once; the old link stops working). */

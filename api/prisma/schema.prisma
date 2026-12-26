@@ -294,6 +294,7 @@ enum AccessReviewDecision {
 enum IntegrationProvider {
   OPENAI
   RESEND
+  SMTP
   TWILIO
   STRIPE
   VIVA_WALLET
