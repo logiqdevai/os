@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, StreamableFile, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { streamable } from '@/modules/files/utils/streamable.utils';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
@@ -46,6 +47,20 @@ export class PortalActionsController {
     @ApiOperation({ summary: 'Fresh customer link to review and accept a proposal (returns the /p/:token path; earlier emailed links stop working)' })
     proposalLink(@CurrentPortal() p: PortalContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.actions.proposalLink(p, id);
+    }
+
+    @Get('proposals/:id/pdf')
+    @RequirePortalPermission('portal.proposals.read')
+    @ApiOperation({ summary: 'PDF of the proposal version that was sent to you' })
+    async proposalPdf(@CurrentPortal() p: PortalContext, @Param('id', ParseUUIDPipe) id: string): Promise<StreamableFile> {
+        return streamable(await this.actions.proposalPdf(p, id));
+    }
+
+    @Get('contracts/:id/pdf')
+    @RequirePortalPermission('portal.contracts.read')
+    @ApiOperation({ summary: 'PDF of the contract (the signed document once everyone signed)' })
+    async contractPdf(@CurrentPortal() p: PortalContext, @Param('id', ParseUUIDPipe) id: string): Promise<StreamableFile> {
+        return streamable(await this.actions.contractPdf(p, id));
     }
 
     @Post('contracts/:id/sign')

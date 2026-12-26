@@ -205,8 +205,11 @@ export class ContractPdfService {
         }
     }
 
-    /** Staff: PDF of a version (caller already authorized on the contract). Signed versions stream the stored artifact. */
-    async versionPdf(ctx: OrgContext, contractId: string, versionId: string): Promise<PdfFile> {
+    /**
+     * PDF of a version; the caller already authorized the reader on the contract (staff, or the customer portal for its
+     * customer version). Signed versions stream the stored artifact, stored as the caller or, without ctx, the contract owner.
+     */
+    async versionPdf(organizationId: string, contractId: string, versionId: string, ctx: OrgContext | null = null): Promise<PdfFile> {
         const version = await this.prisma.contractVersion.findFirst({ where: { id: versionId, contract_id: contractId }, select: { id: true, signed_document_id: true } });
         if (!version) throw new NotFoundException({ message: 'Version not found', code: 'contract_version_not_found' });
         const request = await this.prisma.signatureRequest.findFirst({ where: { contract_version_id: versionId, status: SignatureRequestStatus.FULLY_SIGNED }, orderBy: { completed_at: 'desc' }, select: { id: true } });
@@ -214,7 +217,7 @@ export class ContractPdfService {
             await this.storeSignedArtifacts(request.id, ctx);
             const fresh = await this.prisma.contractVersion.findUniqueOrThrow({ where: { id: versionId }, select: { signed_document_id: true } });
             if (fresh.signed_document_id) {
-                try { return await this.pdf.streamStored(ctx.organization_id, fresh.signed_document_id); } catch { /* render below */ }
+                try { return await this.pdf.streamStored(organizationId, fresh.signed_document_id); } catch { /* render below */ }
             }
         }
         const full = request ? await this.loadRequest(request.id) : null;

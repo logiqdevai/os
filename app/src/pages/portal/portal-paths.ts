@@ -11,6 +11,7 @@ export const PORTAL_PATHS = {
     message: (id: string) => `/portal/messages/${id}`,
     documents: "/portal/documents",
     agreements: "/portal/agreements",
+    contract: (id: string) => `/portal/agreements/contracts/${id}`,
     billing: "/portal/billing",
     help: "/portal/help",
     helpArticle: (slug: string) => `/portal/help/${slug}`,

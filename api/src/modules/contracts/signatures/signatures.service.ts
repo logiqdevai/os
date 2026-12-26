@@ -274,7 +274,7 @@ export class SignaturesService {
     /** A version as PDF; signed versions stream the stored signed artifact. */
     async versionPdf(ctx: OrgContext, contractId: string, versionId: string) {
         await this.contracts.assertContract(ctx, contractId);
-        return this.pdfs.versionPdf(ctx, contractId, versionId);
+        return this.pdfs.versionPdf(ctx.organization_id, contractId, versionId, ctx);
     }
 
     // ===================================================================== public signing (token)

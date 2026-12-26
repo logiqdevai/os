@@ -118,6 +118,10 @@ export const usePostPortalMessage = () => usePortalSend(s.postPortalMessage, "Co
 export const usePortalDocuments = (params: Record<string, unknown>) => { const k = useKey(); return useQuery({ queryKey: k("documents", params), queryFn: () => s.getPortalDocuments(params), placeholderData: keepPreviousData }); };
 export const usePortalProposals = (params: Record<string, unknown>, enabled = true) => { const k = useKey(); return useQuery({ queryKey: k("proposals", params), queryFn: () => s.getPortalProposals(params), enabled }); };
 export const usePortalContracts = (params: Record<string, unknown>, enabled = true) => { const k = useKey(); return useQuery({ queryKey: k("contracts", params), queryFn: () => s.getPortalContracts(params), enabled }); };
+export const usePortalContract = (id: string | undefined) => { const k = useKey(); return useQuery({ queryKey: k("contract", id), queryFn: () => s.getPortalContract(id as string), enabled: !!id }); };
+/** Saves the PDF in the browser; a failure is toasted once globally. */
+export const useDownloadPortalContractPdf = () => useMutation({ mutationFn: s.downloadPortalContractPdf, meta: { errorTitle: "Could not download the contract" } });
+export const useDownloadPortalProposalPdf = () => useMutation({ mutationFn: s.downloadPortalProposalPdf, meta: { errorTitle: "Could not download the proposal" } });
 export const usePortalInvoices = (params: Record<string, unknown>) => { const k = useKey(); return useQuery({ queryKey: k("invoices", params), queryFn: () => s.getPortalInvoices(params), placeholderData: keepPreviousData }); };
 export const useHelpHome = () => { const k = useKey(); return useQuery({ queryKey: k("help"), queryFn: s.getHelpHome }); };
 export const useHelpArticles = (params: Record<string, unknown>, enabled = true) => { const k = useKey(); return useQuery({ queryKey: k("help-articles", params), queryFn: () => s.getHelpArticles(params), enabled, placeholderData: keepPreviousData }); };

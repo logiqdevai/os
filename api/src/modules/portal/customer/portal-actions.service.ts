@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { DocumentSource, ModuleKey, NotificationDigestFrequency, NotificationRecipientType, Prisma } from 'generated/prisma';
 import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
@@ -7,6 +7,9 @@ import { EventsService } from '@/shared/events/events.service';
 import { DocumentsService, IncomingFile } from '@/modules/files/services/documents.service';
 import { ProposalFlowService } from '@/modules/proposals/proposal-flow.service';
 import { SignaturesService } from '@/modules/contracts/signatures/signatures.service';
+import { ContractPdfService } from '@/modules/contracts/shared/contract-pdf.service';
+import { ProposalPdfService } from '@/modules/proposals/proposal-pdf.service';
+import { PortalCustomerService, VISIBLE_PROPOSAL_STATUSES } from './portal-customer.service';
 import { PortalContext, PortalFeature } from '../common/portal-context';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
@@ -52,6 +55,9 @@ export class PortalActionsService {
         private readonly documents: DocumentsService,
         private readonly proposals: ProposalFlowService,
         private readonly signatures: SignaturesService,
+        private readonly contractPdfs: ContractPdfService,
+        private readonly proposalPdfs: ProposalPdfService,
+        private readonly customer: PortalCustomerService,
     ) { }
 
     private feature(p: PortalContext, f: PortalFeature) {
@@ -121,6 +127,28 @@ export class PortalActionsService {
         this.feature(p, 'contracts');
         const user = await this.user(p);
         return this.signatures.portalSigningLink({ organization_id: p.organization_id, company_id: p.customer_id, contract_id: contractId, user_id: p.user_id, email: user.email, ip: p.actor.ip_address ?? null });
+    }
+
+    /** PDF of the contract's customer version (04 §40–41): the signed artifact once signed, otherwise rendered on demand. */
+    async contractPdf(p: PortalContext, contractId: string) {
+        const { version } = await this.customer.customerContractVersion(p, contractId);
+        if (!version) throw new ConflictException({ message: 'The contract document has not been shared with you yet', code: 'contract_document_not_shared' });
+        const file = await this.contractPdfs.versionPdf(p.organization_id, contractId, version.id);
+        await this.audit.record(p.actor, 'portal.contract.downloaded', { resource_type: 'contract', resource_id: contractId, metadata: { portal_membership_id: p.portal_membership_id, version_id: version.id } });
+        return file;
+    }
+
+    /** PDF of the version of a proposal that was sent to the customer (03). */
+    async proposalPdf(p: PortalContext, proposalId: string) {
+        this.feature(p, 'proposals');
+        const proposal = await this.prisma.proposal.findFirst({
+            where: { id: proposalId, organization_id: p.organization_id, company_id: p.customer_id, archived_at: null, status: { in: [...VISIBLE_PROPOSAL_STATUSES] }, sent_version_id: { not: null } },
+            select: { id: true, sent_version_id: true },
+        });
+        if (!proposal?.sent_version_id) throw new NotFoundException({ message: 'Proposal not found', code: 'proposal_not_found' });
+        const file = await this.proposalPdfs.forVersion(null, p.organization_id, proposal.id, proposal.sent_version_id);
+        await this.audit.record(p.actor, 'portal.proposal.downloaded', { resource_type: 'proposal', resource_id: proposal.id, metadata: { portal_membership_id: p.portal_membership_id, version_id: proposal.sent_version_id } });
+        return file;
     }
 
     // --- Notification preferences (14) -----------------------------------------------------------

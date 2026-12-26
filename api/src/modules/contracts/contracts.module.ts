@@ -29,6 +29,6 @@ import { ContractsStarterData } from './contracts.starter-data';
     imports: [ConfigModule, OrgMailModule, NumberingModule, FilesModule, PdfModule, CommunicationsModule],
     controllers: [ContractLibraryController, ContractsController, ContractVersionsController, ContractObligationsController, SignaturesController, PublicSigningController, ContractAiController],
     providers: [ContractsService, ContractLibraryService, ContractVersionsService, ContractObligationsService, SignaturesService, ContractMailerService, ContractsMcp, ContractsStarterData, ContractPdfService, SignatureRemindersService, ContractAnalyticsService, ContractAiService],
-    exports: [ContractsService, SignaturesService],
+    exports: [ContractsService, SignaturesService, ContractPdfService],
 })
 export class ContractsModule { }

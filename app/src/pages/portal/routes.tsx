@@ -17,6 +17,7 @@ const Messages = lazy(() => import("./pages/messages").then((m) => ({ default: m
 const Conversation = lazy(() => import("./pages/messages").then((m) => ({ default: m.PortalConversationPage })));
 const Documents = lazy(() => import("./pages/documents-billing").then((m) => ({ default: m.PortalDocumentsPage })));
 const Agreements = lazy(() => import("./pages/documents-billing").then((m) => ({ default: m.PortalAgreementsPage })));
+const Contract = lazy(() => import("./pages/contract"));
 const Billing = lazy(() => import("./pages/documents-billing").then((m) => ({ default: m.PortalBillingPage })));
 const Help = lazy(() => import("./pages/help").then((m) => ({ default: m.PortalHelpPage })));
 const Notifications = lazy(() => import("./pages/notifications"));
@@ -47,6 +48,7 @@ export default function PortalRoutes() {
                 <Route path="messages/:id" element={page(<PortalGate anyOf={["portal.conversations.participate"]} feature="conversations"><Conversation /></PortalGate>)} />
                 <Route path="documents" element={page(<PortalGate anyOf={["portal.documents.read"]} feature="documents"><Documents /></PortalGate>)} />
                 <Route path="agreements" element={page(<PortalGate anyOf={["portal.proposals.read", "portal.contracts.read"]}><Agreements /></PortalGate>)} />
+                <Route path="agreements/contracts/:id" element={page(<PortalGate anyOf={["portal.contracts.read"]} feature="contracts"><Contract /></PortalGate>)} />
                 <Route path="billing" element={page(<PortalGate anyOf={["portal.invoices.read"]} feature="billing"><Billing /></PortalGate>)} />
                 <Route path="help" element={page(<PortalGate feature="knowledge"><Help /></PortalGate>)} />
                 <Route path="help/:slug" element={page(<PortalGate feature="knowledge"><HelpArticle /></PortalGate>)} />

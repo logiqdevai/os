@@ -201,6 +201,13 @@ export class PortalCustomerController {
         return this.portal.contracts(p, q);
     }
 
+    @Get('contracts/:id')
+    @RequirePortalPermission('portal.contracts.read')
+    @ApiOperation({ summary: 'One contract with the text of the version shared with you (parties and sections)' })
+    contract(@CurrentPortal() p: PortalContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.portal.contract(p, id);
+    }
+
     @Get('invoices')
     @RequirePortalPermission('portal.invoices.read')
     @ApiOperation({ summary: 'Invoices (status=outstanding|paid); pay_url with portal.invoices.pay' })

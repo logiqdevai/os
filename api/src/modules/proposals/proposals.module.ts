@@ -25,6 +25,6 @@ import { ProposalAiService } from './proposal-ai.service';
     imports: [NumberingModule, OrgMailModule, ContractsModule, PdfModule, CommunicationsModule, TasksModule],
     controllers: [ProposalsController, ProposalTemplatesController, ProposalApprovalRulesController, PublicProposalsController],
     providers: [ProposalsService, ProposalFlowService, ProposalPublicService, ProposalTemplatesService, ProposalMailer, ProposalsMcp, ProposalsJobs, ProposalPdfService, ProposalRemindersService, ProposalTrackingService, ProposalAiService],
-    exports: [ProposalsService, ProposalFlowService],
+    exports: [ProposalsService, ProposalFlowService, ProposalPdfService],
 })
 export class ProposalsModule { }
