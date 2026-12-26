@@ -49,7 +49,7 @@ export const useSavedMessages = () => useQuery({ queryKey: messagingKeys.saved, 
 export const useMessageSearch = (params: { q: string; channel_id?: string }) =>
     useQuery({ queryKey: messagingKeys.search(params), queryFn: () => service.searchMessages(params), enabled: params.q.trim().length >= 2, placeholderData: keepPreviousData });
 export const useDirectory = () => useQuery({ queryKey: messagingKeys.directory, queryFn: () => service.getDirectory(), staleTime: STALE.config });
-/** Snapshot of who is online. The socket pushes every change and refetches this on (re)connect, so it is polled only while disconnected. */
+/** Snapshot of who is online. The realtime stream pushes every change and refetches this on (re)connect, so it is polled only while disconnected. */
 export const useOnlinePresence = (live = false) => useQuery({ queryKey: messagingKeys.presence, queryFn: service.getOnlinePresence, staleTime: 15_000, refetchInterval: live ? false : 30_000 });
 
 /** Channel messages, newest page first; `before` cursor loads older pages. */
@@ -67,7 +67,7 @@ export const useChannelMessages = (channelId: string | undefined) =>
 export const flattenMessages = (data: InfiniteData<MessagePage> | undefined): Message[] => (data ? [...data.pages].reverse().flatMap((p) => p.data) : []);
 
 // ------------------------------------------------------------------------------------------------
-// Cache patching (used by mutations and the realtime socket)
+// Cache patching (used by mutations and the realtime stream)
 // ------------------------------------------------------------------------------------------------
 
 type MessagesCache = InfiniteData<MessagePage, string | undefined>;
@@ -137,7 +137,7 @@ export function patchMyChannel(qc: QueryClient, channelId: string, patch: Partia
 
 // ------------------------------------------------------------------------------------------------
 // Mutations — Linear-style: the UI changes at once, a refused request rolls back, failures are toasted once by the
-// global MutationCache (meta.errorTitle). No success toasts. The socket keeps every cache in sync afterwards.
+// global MutationCache (meta.errorTitle). No success toasts. The realtime stream keeps every cache in sync afterwards.
 // ------------------------------------------------------------------------------------------------
 
 type Meta = { errorTitle?: string; errorToast?: boolean };
@@ -147,7 +147,7 @@ const messageRoots = (channelId: string): QueryKey[] => [messagingKeys.messages(
 
 /**
  * Optimistic messaging mutation: `apply` patches the caches under `roots` before the request, a failure restores them.
- * Nothing is refetched on success (the response / socket event carries the result) unless `refresh` says so.
+ * Nothing is refetched on success (the response / realtime event carries the result) unless `refresh` says so.
  */
 function useMessagingOptimistic<TVars, TData>({ mutationFn, roots, apply, onDone, refresh, meta }: {
     mutationFn: (v: TVars) => Promise<TData>;
@@ -250,7 +250,7 @@ export const useOpenDm = () => useInvalidating(service.openDm, { errorTitle: "Co
 
 /**
  * Send a message. Pass `optimistic` (the message as it should look, with a client_message_id) and it shows in the
- * channel / thread at once as "sending"; the REST response and the socket echo merge into it. A refused message stays
+ * channel / thread at once as "sending"; the REST response and the realtime echo merge into it. A refused message stays
  * in place marked "failed" with Retry (send the same vars again).
  */
 export const usePostMessage = () => {

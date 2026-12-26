@@ -17,7 +17,7 @@ export interface PresenceView {
     last_seen_at: Date | null;
 }
 
-/** Effective presence: offline without a live socket; otherwise the manual override (Away / DND) or Active. Custom status expires. */
+/** Effective presence: offline without a live connection; otherwise the manual override (Away / DND) or Active. Custom status expires. */
 export function presenceView(row: MessagingPresence | null | undefined, membershipId: string): PresenceView {
     if (!row || row.presence_hidden) return { membership_id: membershipId, state: 'OFFLINE', status_text: null, status_emoji: null, last_seen_at: null };
     const expired = row.status_expires_at && row.status_expires_at < new Date();
@@ -106,26 +106,28 @@ export class PresenceService {
         });
         this.audit.recordAsync(ctx, 'messaging.presence_updated', { resource_type: 'membership', resource_id: me, metadata: { after: dto } });
         const view = presenceView(row, me);
-        this.realtime.toOrganization(ctx.organization_id, 'presence', view);
+        this.realtime.toOrganization(ctx.organization_id, 'presence', view, { replay: false });
         return view;
     }
 
-    /** Server start: no socket is open yet, so nobody is online. */
-    async resetConnections() {
-        await this.prisma.messagingPresence.updateMany({ where: { OR: [{ active_connections: { gt: 0 } }, { state: { not: 'OFFLINE' } }] }, data: { active_connections: 0, state: 'OFFLINE' } });
+    /**
+     * The realtime layer reports a member's first connection opened / last one closed (any API instance). Stores it
+     * (active_connections is 1 / 0: live connections themselves are counted by the realtime layer) and broadcasts.
+     */
+    async setOnline(organizationId: string, membershipId: string, online: boolean) {
+        const now = new Date();
+        const row = await this.prisma.messagingPresence.upsert({
+            where: { membership_id: membershipId },
+            update: { active_connections: online ? 1 : 0, last_seen_at: now, state: online ? 'ACTIVE' : 'OFFLINE' },
+            create: { membership_id: membershipId, organization_id: organizationId, active_connections: online ? 1 : 0, state: online ? 'ACTIVE' : 'OFFLINE', last_seen_at: now },
+        });
+        const view = presenceView(row, membershipId);
+        this.realtime.toOrganization(organizationId, 'presence', view, { replay: false });
+        return view;
     }
 
-    /** Socket connected / disconnected (gateway). Returns the new effective presence. */
-    async connection(organizationId: string, membershipId: string, delta: 1 | -1) {
-        const now = new Date();
-        let row = await this.prisma.messagingPresence.upsert({
-            where: { membership_id: membershipId },
-            update: { active_connections: { increment: delta }, last_seen_at: now, state: delta > 0 ? 'ACTIVE' : undefined },
-            create: { membership_id: membershipId, organization_id: organizationId, active_connections: Math.max(0, delta), state: delta > 0 ? 'ACTIVE' : 'OFFLINE', last_seen_at: now },
-        });
-        if (row.active_connections <= 0) {
-            row = await this.prisma.messagingPresence.update({ where: { membership_id: membershipId }, data: { active_connections: 0, state: 'OFFLINE' } });
-        }
-        return presenceView(row, membershipId);
+    /** Members stored as online (to check against live connections after an API instance stopped without closing its streams). */
+    async storedOnline() {
+        return this.prisma.messagingPresence.findMany({ where: { active_connections: { gt: 0 } }, select: { membership_id: true, organization_id: true }, take: 5000 });
     }
 }

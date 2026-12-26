@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Socket } from "socket.io-client";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { useRealtime, useRealtimeEvent } from "@/hooks/use-realtime";
+import * as calls from "../services/messaging-admin.services";
 import type { CallMediaError, CallMediaErrorCode, CallMediaJoinAck, CallMediaStatus, CallPeer } from "../interfaces/messaging-admin.interfaces";
 
 /** Used until the server's ack arrives; the server sends the same list (public STUN only — no TURN is configured). */
@@ -46,13 +48,16 @@ function describeGetUserMediaError(e: unknown): CallMediaError {
 
 /**
  * In-app audio (+ optional camera) for huddles and calls (12 §44): a WebRTC mesh between up to `max_peers` members,
- * signaled over the `/messaging` socket (`call.media.*`, `call.signal`). The newcomer sends one offer to every peer already
+ * signaled through the shared realtime stream (events `messaging.call.*`; REST `POST /messaging/calls/:id/media/*` with this
+ * tab's `connection_id`). A peer is one realtime connection (tab). The newcomer sends one offer to every peer already
  * in the call; every connection has fixed audio + video transceivers, so muting and the camera never need renegotiation.
  *
  * Degrades instead of failing: no microphone / permission denied → listen only; call full, no WebRTC, insecure page or
- * socket problems → "presence only" (the member stays listed in the call through the REST participant row).
+ * live-connection problems → "presence only" (the member stays listed in the call through the REST participant row).
+ * When the stream reconnects (new connection id) the tab joins the media again.
  */
-export function useCallMedia(socket: Socket | null): CallMediaState {
+export function useCallMedia(): CallMediaState {
+    const realtime = useRealtime();
     const [callId, setCallId] = useState<string | null>(null);
     const [status, setStatus] = useState<CallMediaStatus>("idle");
     const [error, setError] = useState<CallMediaError | null>(null);
@@ -70,7 +75,33 @@ export function useCallMedia(socket: Socket | null): CallMediaState {
     const cameraRef = useRef(false);
     const audioCtxRef = useRef<AudioContext | null>(null);
     const analysersRef = useRef(new Map<string, { analyser: AnalyserNode; source: MediaStreamAudioSourceNode; data: Float32Array<ArrayBuffer> }>());
-    const socketRef = useRef<Socket | null>(socket);
+    /** This tab's realtime connection (null while the stream is down). */
+    const connRef = useRef<string | null>(null);
+    connRef.current = realtime.connected ? realtime.ready?.connection_id ?? null : null;
+    /** Fire-and-forget signaling to one peer. */
+    const signal = useCallback((to: string, body: { description?: RTCSessionDescriptionInit | null; candidate?: RTCIceCandidateInit | null }) => {
+        const id = callRef.current;
+        const connection_id = connRef.current;
+        if (id && connection_id) void calls.mediaSignal({ id, connection_id, to, ...body }).catch(() => undefined);
+    }, []);
+    const sendState = useCallback(() => {
+        const id = callRef.current;
+        const connection_id = connRef.current;
+        if (id && connection_id) void calls.mediaState({ id, connection_id, muted: mutedRef.current, camera: cameraRef.current }).catch(() => undefined);
+    }, []);
+    const leaveMedia = useCallback((id: string | null) => {
+        const connection_id = connRef.current;
+        if (id && connection_id) void calls.mediaLeave({ id, connection_id }).catch(() => undefined);
+    }, []);
+    /** Join the media of a call with this connection; API errors come back as a failed ack. */
+    const joinMedia = useCallback(async (id: string, connection_id: string): Promise<CallMediaJoinAck> => {
+        try {
+            return await calls.mediaJoin({ id, connection_id, muted: mutedRef.current, camera: cameraRef.current });
+        } catch (e) {
+            const code = (e as { response?: { data?: { code?: string } } })?.response?.data?.code ?? "join_failed";
+            return { ok: false, code, message: getApiErrorMessage(e) };
+        }
+    }, []);
 
     const publishPeers = useCallback(() => setPeers([...peersRef.current.values()].map((p) => ({ ...p.info }))), []);
 
@@ -152,7 +183,7 @@ export function useCallMedia(socket: Socket | null): CallMediaState {
         const entry: PeerEntry = { pc, audio, pendingCandidates: [], info: { ...info, stream: null, connection: "new" } };
         peersRef.current.set(peerId, entry);
         pc.onicecandidate = (e) => {
-            if (e.candidate && callRef.current) socketRef.current?.emit("call.signal", { call_id: callRef.current, to: peerId, candidate: e.candidate.toJSON() });
+            if (e.candidate) signal(peerId, { candidate: e.candidate.toJSON() });
         };
         pc.ontrack = (e) => {
             const stream = entry.info.stream ?? new MediaStream();
@@ -173,7 +204,7 @@ export function useCallMedia(socket: Socket | null): CallMediaState {
         };
         publishPeers();
         return entry;
-    }, [closePeer, publishPeers, watchLevel]);
+    }, [closePeer, publishPeers, signal, watchLevel]);
 
     const offerTo = useCallback(async (peer: { peer_id: string; membership_id: string; name: string; media: { muted: boolean; camera: boolean } }) => {
         const entry = createPeer(peer.peer_id, { peer_id: peer.peer_id, membership_id: peer.membership_id, name: peer.name, muted: peer.media.muted, camera: peer.media.camera });
@@ -182,8 +213,8 @@ export function useCallMedia(socket: Socket | null): CallMediaState {
         attachLocalTracks(entry.pc);
         const offer = await entry.pc.createOffer();
         await entry.pc.setLocalDescription(offer);
-        socketRef.current?.emit("call.signal", { call_id: callRef.current, to: peer.peer_id, description: entry.pc.localDescription?.toJSON() });
-    }, [attachLocalTracks, createPeer]);
+        signal(peer.peer_id, { description: entry.pc.localDescription?.toJSON() });
+    }, [attachLocalTracks, createPeer, signal]);
 
     const teardown = useCallback(() => {
         for (const id of [...peersRef.current.keys()]) closePeer(id);
@@ -203,102 +234,93 @@ export function useCallMedia(socket: Socket | null): CallMediaState {
         setStatus("idle");
     }, [closePeer]);
 
-    // --- signaling events ---------------------------------------------------------------------------------
-    useEffect(() => {
-        socketRef.current = socket;
-        if (!socket) return;
-        const onSignal = async (m: { call_id: string; from: string; membership_id: string; description: RTCSessionDescriptionInit | null; candidate: RTCIceCandidateInit | null }) => {
-            if (m.call_id !== callRef.current) return;
-            try {
-                if (m.description?.type === "offer") {
-                    const known = peersRef.current.get(m.from)?.info;
-                    const entry = createPeer(m.from, known ?? { peer_id: m.from, membership_id: m.membership_id, name: "", muted: false, camera: false });
-                    await entry.pc.setRemoteDescription(m.description);
-                    attachLocalTracks(entry.pc);
-                    const answer = await entry.pc.createAnswer();
-                    await entry.pc.setLocalDescription(answer);
-                    socket.emit("call.signal", { call_id: m.call_id, to: m.from, description: entry.pc.localDescription?.toJSON() });
-                    for (const c of entry.pendingCandidates.splice(0)) await entry.pc.addIceCandidate(c).catch(() => undefined);
-                } else if (m.description?.type === "answer") {
-                    const entry = peersRef.current.get(m.from);
-                    if (!entry) return;
-                    await entry.pc.setRemoteDescription(m.description);
-                    for (const c of entry.pendingCandidates.splice(0)) await entry.pc.addIceCandidate(c).catch(() => undefined);
-                } else if (m.candidate) {
-                    const entry = peersRef.current.get(m.from);
-                    if (!entry) return;
-                    if (entry.pc.remoteDescription) await entry.pc.addIceCandidate(m.candidate).catch(() => undefined);
-                    else entry.pendingCandidates.push(m.candidate);
-                }
-            } catch {
+    // --- signaling events (realtime stream) -----------------------------------------------------------------
+    type SignalMessage = { call_id: string; from: string; membership_id: string; description: RTCSessionDescriptionInit | null; candidate: RTCIceCandidateInit | null };
+    useRealtimeEvent<SignalMessage>("messaging.call.signal", async (m) => {
+        if (m.call_id !== callRef.current) return;
+        try {
+            if (m.description?.type === "offer") {
+                const known = peersRef.current.get(m.from)?.info;
+                const entry = createPeer(m.from, known ?? { peer_id: m.from, membership_id: m.membership_id, name: "", muted: false, camera: false });
+                await entry.pc.setRemoteDescription(m.description);
+                attachLocalTracks(entry.pc);
+                const answer = await entry.pc.createAnswer();
+                await entry.pc.setLocalDescription(answer);
+                signal(m.from, { description: entry.pc.localDescription?.toJSON() });
+                for (const c of entry.pendingCandidates.splice(0)) await entry.pc.addIceCandidate(c).catch(() => undefined);
+            } else if (m.description?.type === "answer") {
                 const entry = peersRef.current.get(m.from);
-                if (entry) {
-                    entry.info = { ...entry.info, connection: "failed" };
-                    publishPeers();
-                }
+                if (!entry) return;
+                await entry.pc.setRemoteDescription(m.description);
+                for (const c of entry.pendingCandidates.splice(0)) await entry.pc.addIceCandidate(c).catch(() => undefined);
+            } else if (m.candidate) {
+                const entry = peersRef.current.get(m.from);
+                if (!entry) return;
+                if (entry.pc.remoteDescription) await entry.pc.addIceCandidate(m.candidate).catch(() => undefined);
+                else entry.pendingCandidates.push(m.candidate);
             }
-        };
-        const onJoined = (p: { call_id: string; peer_id: string; membership_id: string; name: string; media: { muted: boolean; camera: boolean } }) => {
-            if (p.call_id !== callRef.current) return;
-            // The newcomer sends the offer; keep its name until then.
-            createPeer(p.peer_id, { peer_id: p.peer_id, membership_id: p.membership_id, name: p.name, muted: p.media.muted, camera: p.media.camera });
-        };
-        const onLeft = (p: { call_id: string; peer_id: string | null; membership_id: string }) => {
-            if (p.call_id !== callRef.current) return;
-            for (const [id, entry] of peersRef.current) if (id === p.peer_id || (!p.peer_id && entry.info.membership_id === p.membership_id)) closePeer(id);
-            publishPeers();
-        };
-        const onState = (p: { call_id: string; peer_id: string; muted: boolean; camera: boolean }) => {
-            const entry = peersRef.current.get(p.peer_id);
-            if (p.call_id !== callRef.current || !entry) return;
-            entry.info = { ...entry.info, muted: p.muted, camera: p.camera };
-            publishPeers();
-        };
-        const onEnded = (p: { call_id: string }) => {
-            if (p.call_id === callRef.current) teardown();
-        };
-        const onDisconnect = () => {
-            if (!callRef.current) return;
-            for (const id of [...peersRef.current.keys()]) closePeer(id);
+        } catch {
+            const entry = peersRef.current.get(m.from);
+            if (entry) {
+                entry.info = { ...entry.info, connection: "failed" };
+                publishPeers();
+            }
+        }
+    });
+    useRealtimeEvent<{ call_id: string; peer_id: string; membership_id: string; name: string; media: { muted: boolean; camera: boolean } }>("messaging.call.peer.joined", (p) => {
+        if (p.call_id !== callRef.current || p.peer_id === connRef.current) return;
+        // The newcomer sends the offer; keep its name until then.
+        createPeer(p.peer_id, { peer_id: p.peer_id, membership_id: p.membership_id, name: p.name, muted: p.media.muted, camera: p.media.camera });
+    });
+    useRealtimeEvent<{ call_id: string; peer_id: string | null; membership_id: string }>("messaging.call.peer.left", (p) => {
+        if (p.call_id !== callRef.current) return;
+        for (const [id, entry] of peersRef.current) if (id === p.peer_id || (!p.peer_id && entry.info.membership_id === p.membership_id)) closePeer(id);
+        publishPeers();
+    });
+    useRealtimeEvent<{ call_id: string; peer_id: string; muted: boolean; camera: boolean }>("messaging.call.peer.state", (p) => {
+        const entry = peersRef.current.get(p.peer_id);
+        if (p.call_id !== callRef.current || !entry) return;
+        entry.info = { ...entry.info, muted: p.muted, camera: p.camera };
+        publishPeers();
+    });
+    useRealtimeEvent<{ call_id: string }>("messaging.call.ended", (p) => {
+        if (p.call_id === callRef.current) teardown();
+    });
+
+    // Stream dropped: peers are gone (the server removed this connection). New connection: join the media again.
+    const connectionId = connRef.current;
+    const lastConnRef = useRef<string | null>(null);
+    useEffect(() => {
+        const previous = lastConnRef.current;
+        lastConnRef.current = connectionId;
+        const id = callRef.current;
+        if (!id) return;
+        if (!connectionId) {
+            for (const peer of [...peersRef.current.keys()]) closePeer(peer);
             publishPeers();
             setError(mediaError("disconnected", "Connection lost. Reconnecting…"));
             setStatus("connecting");
-        };
-        const onReconnect = () => {
-            const id = callRef.current;
-            if (!id) return;
-            // The server dropped this socket from the call; join again (the call may have ended meanwhile).
-            socket.emit("call.media.join", { call_id: id, muted: mutedRef.current, camera: cameraRef.current }, (ack: CallMediaJoinAck) => {
-                if (!ack.ok) {
-                    teardown();
-                    return;
-                }
-                setError(null);
-                setStatus(localRef.current?.getAudioTracks().length ? "connected" : "listen_only");
-                ack.peers.forEach((p) => void offerTo(p).catch(() => undefined));
-            });
-        };
-        socket.on("call.signal", onSignal);
-        socket.on("call.peer.joined", onJoined);
-        socket.on("call.peer.left", onLeft);
-        socket.on("call.peer.state", onState);
-        socket.on("call.ended", onEnded);
-        socket.on("disconnect", onDisconnect);
-        socket.on("connect", onReconnect);
-        return () => {
-            socket.off("call.signal", onSignal);
-            socket.off("call.peer.joined", onJoined);
-            socket.off("call.peer.left", onLeft);
-            socket.off("call.peer.state", onState);
-            socket.off("call.ended", onEnded);
-            socket.off("disconnect", onDisconnect);
-            socket.off("connect", onReconnect);
-        };
-    }, [socket, attachLocalTracks, closePeer, createPeer, offerTo, publishPeers, teardown]);
+            return;
+        }
+        // Rejoin only after a reconnect (dropped → new id) or a switch to another connection.
+        const reconnected = previous === null ? status === "connecting" : previous !== connectionId;
+        if (!reconnected) return;
+        void joinMedia(id, connectionId).then((ack) => {
+            if (callRef.current !== id) return;
+            if (!ack.ok) {
+                teardown();
+                return;
+            }
+            setError(null);
+            setStatus(localRef.current?.getAudioTracks().length ? "connected" : "listen_only");
+            ack.peers.forEach((p) => void offerTo(p).catch(() => undefined));
+        });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [connectionId]);
 
-    // Leaving the Messages app (unmount) stops media; the socket disconnect closes the participant row server-side.
+    // Leaving the Messages app (unmount) stops media; the app also leaves the call over REST.
     useEffect(() => () => {
-        if (callRef.current) socketRef.current?.emit("call.media.leave", { call_id: callRef.current });
+        leaveMedia(callRef.current);
         for (const entry of peersRef.current.values()) {
             entry.pc.close();
             entry.audio.remove();
@@ -312,7 +334,7 @@ export function useCallMedia(socket: Socket | null): CallMediaState {
     const connect = useCallback(async (id: string, options?: { camera?: boolean }) => {
         if (callRef.current === id) return;
         if (callRef.current) {
-            socketRef.current?.emit("call.media.leave", { call_id: callRef.current });
+            leaveMedia(callRef.current);
             teardown();
         }
         setError(null);
@@ -332,8 +354,8 @@ export function useCallMedia(socket: Socket | null): CallMediaState {
             setStatus("presence_only");
             return;
         }
-        const s = socketRef.current;
-        if (!s?.connected) {
+        const connection_id = connRef.current;
+        if (!connection_id) {
             setError(mediaError("disconnected", "Live connection is offline, so audio cannot start. You are listed in the call."));
             setStatus("presence_only");
             return;
@@ -364,13 +386,7 @@ export function useCallMedia(socket: Socket | null): CallMediaState {
         setLocalStream(stream);
         watchLevel("me", stream);
 
-        const ack = await new Promise<CallMediaJoinAck>((resolve) => {
-            const timer = setTimeout(() => resolve({ ok: false, code: "join_failed", message: "The server did not answer. You are listed in the call." }), 10_000);
-            s.emit("call.media.join", { call_id: id, muted: false, camera: cameraRef.current }, (a: CallMediaJoinAck) => {
-                clearTimeout(timer);
-                resolve(a);
-            });
-        });
+        const ack = await joinMedia(id, connection_id);
         if (callRef.current !== id) return;
         if (!ack.ok) {
             localRef.current?.getTracks().forEach((t) => t.stop());
@@ -384,13 +400,13 @@ export function useCallMedia(socket: Socket | null): CallMediaState {
         iceRef.current = ack.ice_servers?.length ? ack.ice_servers : DEFAULT_ICE;
         setStatus(stream?.getAudioTracks().length ? "connected" : "listen_only");
         for (const p of ack.peers) await offerTo(p).catch(() => undefined);
-    }, [offerTo, teardown, watchLevel]);
+    }, [joinMedia, leaveMedia, offerTo, teardown, watchLevel]);
 
     const disconnect = useCallback(() => {
-        if (callRef.current) socketRef.current?.emit("call.media.leave", { call_id: callRef.current });
+        leaveMedia(callRef.current);
         teardown();
         setError(null);
-    }, [teardown]);
+    }, [leaveMedia, teardown]);
 
     const toggleMute = useCallback(() => {
         const track = localRef.current?.getAudioTracks()[0];
@@ -399,8 +415,8 @@ export function useCallMedia(socket: Socket | null): CallMediaState {
         track.enabled = !next;
         mutedRef.current = next;
         setMuted(next);
-        socketRef.current?.emit("call.media.state", { call_id: callRef.current, muted: next, camera: cameraRef.current });
-    }, []);
+        sendState();
+    }, [sendState]);
 
     const toggleCamera = useCallback(async () => {
         const id = callRef.current;
@@ -431,8 +447,8 @@ export function useCallMedia(socket: Socket | null): CallMediaState {
         for (const entry of peersRef.current.values()) attachLocalTracks(entry.pc);
         setCamera(cameraRef.current);
         setLocalStream(localRef.current ? new MediaStream(localRef.current.getTracks()) : null);
-        socketRef.current?.emit("call.media.state", { call_id: id, muted: mutedRef.current, camera: cameraRef.current });
-    }, [attachLocalTracks]);
+        sendState();
+    }, [attachLocalTracks, sendState]);
 
     return useMemo(
         () => ({ callId, status, error, muted, camera, localStream, peers, speaking, connect, disconnect, toggleMute, toggleCamera }),

@@ -39,7 +39,7 @@ export interface CallList {
     data: ChannelCall[];
 }
 
-// ---------------------------------------------------------------- call media (WebRTC over the /messaging socket)
+// ---------------------------------------------------------------- call media (WebRTC signaled through the realtime stream)
 
 /** Why in-app audio is not running; the call then works as "who is in the call" only. */
 export type CallMediaErrorCode = "permission_denied" | "no_device" | "device_busy" | "unsupported" | "insecure_context" | "call_full" | "join_failed" | "disconnected";

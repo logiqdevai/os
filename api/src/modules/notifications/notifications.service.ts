@@ -20,7 +20,7 @@ import { NotifyContext, NotifyInput, NotifyRecipient } from './interfaces/notify
 import { humanizeEventKey, memberUserSelect } from './utils/system-context';
 import { NotificationRulesService } from './delivery/notification-rules.service';
 import { NotificationDeliveryService } from './delivery/notification-delivery.service';
-import { NotificationsGateway } from './realtime/notifications.gateway';
+import { NotificationsRealtime } from './realtime/notifications-realtime.service';
 import { NotificationWebhookEvents } from './delivery/notification-webhook-events.service';
 
 type EventTypeRow = { id: string; key: string; mandatory_by_default: boolean; category: NotificationCategory; priority: NotificationPriority };
@@ -49,7 +49,7 @@ export class NotificationsService {
         private readonly rules: NotificationRulesService,
         private readonly delivery: NotificationDeliveryService,
         private readonly webhooks: NotificationWebhookEvents,
-        private readonly realtime: NotificationsGateway,
+        private readonly realtime: NotificationsRealtime,
     ) { }
 
     // ---------------------------------------------------------------- inbox (own rows only)

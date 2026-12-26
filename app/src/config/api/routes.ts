@@ -24,6 +24,8 @@ import { PortalApiRoutes } from "./modules/portal.routes";
  */
 export const ApiRoutes = {
     health: { prefix: "/health" },
+    /** Shared realtime stream (SSE) of every module: see components/providers/realtime-provider.tsx. */
+    realtime: { stream: "/realtime/stream" },
     auth: {
         login: "/auth/email/login",
         register: "/auth/email/register",

@@ -35,8 +35,8 @@ interface ComposerProps {
 
 /**
  * Message composer: Enter sends, Shift+Enter adds a line, `@` opens member autocomplete (Popover + Command), the draft is
- * saved to the server while typing (PUT /messaging/channels/:id/draft) and typing is broadcast over the socket.
- * Sends optimistically with a client_message_id so the socket echo and the REST response merge into one message.
+ * saved to the server while typing (PUT /messaging/channels/:id/draft) and typing is broadcast over the realtime stream.
+ * Sends optimistically with a client_message_id so the realtime echo and the REST response merge into one message.
  */
 export function Composer({ channelId, threadRootId, placeholder, disabled, disabledReason, autoFocus }: ComposerProps) {
     const qc = useQueryClient();

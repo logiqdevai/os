@@ -40,7 +40,7 @@ const CALL_INCLUDE = {
 /**
  * Huddles and calls (12 §44). The platform models the session — who started it, who is in it, when it ended — and
  * announces it in the channel. Media is peer-to-peer WebRTC (audio, optional camera) for up to MAX_MEDIA_PEERS people,
- * signaled over the `/messaging` socket (MessagingGateway `call.media.*`, same membership checks as REST); the server
+ * signaled through the realtime layer (CallMediaService, POST /calls/:id/media/*, same membership checks as REST); the server
  * never sees audio or video. An optional meeting_url (Meet, Zoom, Teams) still works for larger meetings, and when media
  * fails the huddle degrades to a presence session ("who is in the call"). Participant rows stay the source of truth.
  */
@@ -159,7 +159,7 @@ export class ChannelCallsService {
         const call = await this.load(ctx, callId);
         if (!LIVE.includes(call.status)) return this.serialize(call);
         await this.prisma.channelCallParticipant.updateMany({ where: { call_id: callId, membership_id: me, left_at: null }, data: { left_at: new Date(), state: 'left' } });
-        this.realtime.leaveCall([me], callId);
+        await this.realtime.leaveCall([me], callId);
         const remaining = await this.recount(callId);
         this.audit.recordAsync(ctx, 'messaging.call.left', { resource_type: 'channel_call', resource_id: callId, metadata: { channel_id: call.channel_id } });
         if (remaining === 0) return this.finish(ctx, call, 'last_participant_left');
@@ -192,7 +192,7 @@ export class ChannelCallsService {
             const mins = Math.max(1, Math.round(duration / 60));
             await this.messages.postSystem(ctx, call.channel_id, 'call_ended', `${call.kind === ChannelCallKind.HUDDLE ? 'Huddle' : 'Call'} ended · ${mins} min`);
             await this.audit.record(ctx, 'messaging.call.ended', { resource_type: 'channel_call', resource_id: call.id, metadata: { channel_id: call.channel_id, duration_seconds: duration, reason } });
-            this.realtime.endCall(call.id);
+            await this.realtime.endCall(call.id);
             this.events.publish(ctx, { event_key: 'messaging.call.ended', module: ModuleKey.MESSAGING, entity_type: RecordEntityType.CHANNEL, entity_id: call.channel_id, payload: { call_id: call.id, duration_seconds: duration } });
         }
         return this.broadcast(call.id);

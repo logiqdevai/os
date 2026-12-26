@@ -14,18 +14,19 @@ import { ChannelCallsService } from './services/calls.service';
 import { MessagingModerationService } from './services/moderation.service';
 import { MessagingGovernanceService } from './services/governance.service';
 import { MessagingAdminService } from './services/messaging-admin.service';
-import { MessagingGateway } from './messaging.gateway';
+import { MessagingRealtimeLifecycle } from './messaging.realtime';
+import { CallMediaService } from './services/call-media.service';
 import { MessagingMcp } from './messaging.mcp';
 
 /**
- * 12 Messaging & Team Communication: channels, DMs, messages, threads, reactions, pins, read state, presence + Socket.IO `/messaging`;
+ * 12 Messaging & Team Communication: channels, DMs, messages, threads, reactions, pins, read state, presence + realtime (shared SSE layer, core/realtime);
  * files (17 Documents), huddles / calls, moderation, retention + legal hold + exports, admin (overview, guests, settings, integrations).
  */
 @Module({
     imports: [FilesModule],
     controllers: [ChannelsController, MessagesController, MessagingWorkspaceController, MessagingAdminController, MessagingHooksController],
     providers: [
-        MessagingAccessService, MessagingRealtimeService, MessagesService, ChannelsService, PresenceService, MessagingGateway, MessagingMcp,
+        MessagingAccessService, MessagingRealtimeService, MessagesService, ChannelsService, PresenceService, MessagingRealtimeLifecycle, CallMediaService, MessagingMcp,
         MessagingAttachmentsService, ChannelCallsService, MessagingModerationService, MessagingGovernanceService, MessagingAdminService,
     ],
     exports: [MessagingAccessService, MessagesService, ChannelsService, MessagingRealtimeService],

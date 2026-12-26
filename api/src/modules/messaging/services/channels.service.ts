@@ -474,6 +474,22 @@ export class ChannelsService {
         return { channel_id: id, ...row };
     }
 
+    /** "X is typing…" to the other people in the channel (or thread). Live only, never stored. */
+    async typing(ctx: OrgContext, id: string, threadRootId: string | null) {
+        const channel = await this.access.channelForMember(ctx, id);
+        const user = await this.prisma.membership.findUnique({ where: { id: channel.me.membership_id as string }, select: { user: { select: USER_PUBLIC_SELECT } } });
+        this.realtime.toChannel(id, 'typing', { channel_id: id, thread_root_id: threadRootId, membership_id: ctx.membership_id, name: personName(user?.user) }, { replay: false });
+        return { ok: true };
+    }
+
+    /** Receive live events of an open channel you have not joined (preview), in this tab only. */
+    async watch(ctx: OrgContext, id: string, connectionId: string, watching: boolean) {
+        const channel = await this.access.channelForRead(ctx, id);
+        if (channel.me) return { ok: true }; // members already receive it on every connection
+        const ok = watching ? await this.realtime.watchChannel(ctx, connectionId, id) : await this.realtime.unwatchChannel(ctx, connectionId, id);
+        return { ok };
+    }
+
     /** Open (or create once) the DM / group DM with these members. `dm_key` = sorted participant ids, so it is never created twice. */
     async openDm(ctx: OrgContext, dto: OpenDmDto) {
         const me = this.access.requireMembership(ctx);

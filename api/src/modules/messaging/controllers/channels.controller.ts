@@ -12,9 +12,15 @@ import { MarkReadDto, PostMessageDto, SaveDraftDto } from '../dto/message.dto';
 import { BrowseChannelsQuery, BrowseChannelsQuerySchema, MessageListQuery, MessageListQuerySchema } from '../dto/messaging-query.schema';
 import { boolish } from '@/shared/utils/pagination/pagination.utils';
 import { z } from 'zod';
+import { ZBody } from '@/modules/finance-shared/zod-body.pipe';
 
 const MineQuerySchema = z.object({ archived: boolish });
 const DraftQuerySchema = z.object({ thread_root_message_id: z.string().uuid().optional() });
+const TypingSchema = z.object({ thread_root_id: z.string().uuid().nullish() });
+type TypingInput = z.infer<typeof TypingSchema>;
+/** `connection_id`: the realtime stream (`realtime.ready`) of the tab that previews the channel. */
+const WatchSchema = z.object({ connection_id: z.string().uuid() });
+type WatchInput = z.infer<typeof WatchSchema>;
 
 /**
  * Channels, membership and channel-scoped message endpoints (12). Membership, visibility (private → 404) and channel roles are
@@ -98,6 +104,27 @@ export class ChannelsController {
     @ApiOperation({ summary: 'Leave a channel or group DM' })
     leave(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.channels.leave(ctx, id);
+    }
+
+    @Post(':id/typing')
+    @RequirePermission('messaging.messages.post')
+    @ApiOperation({ summary: 'Tell the other people in the channel (or thread) that I am typing (live only, throttle to one call per ~3 s)' })
+    typing(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZBody(TypingSchema)) dto: TypingInput) {
+        return this.channels.typing(ctx, id, dto.thread_root_id ?? null);
+    }
+
+    @Post(':id/watch')
+    @RequirePermission('messaging.channels.read')
+    @ApiOperation({ summary: 'Receive live events of an open channel you have not joined, on one realtime connection (preview)' })
+    watch(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZBody(WatchSchema)) dto: WatchInput) {
+        return this.channels.watch(ctx, id, dto.connection_id, true);
+    }
+
+    @Post(':id/unwatch')
+    @RequirePermission('messaging.channels.read')
+    @ApiOperation({ summary: 'Stop the preview stream of a channel on one realtime connection' })
+    unwatch(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZBody(WatchSchema)) dto: WatchInput) {
+        return this.channels.watch(ctx, id, dto.connection_id, false);
     }
 
     @Get(':id/members')

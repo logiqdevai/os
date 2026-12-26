@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import {
     flattenMessages, useChannel, useChannelMessages, useChannelPreferences, useDeleteGroupDm, useJoinChannel, useLeaveChannel, useMarkChannelRead, useSetChannelArchived,
 } from "@/features/messaging/hooks/use-messaging";
-import { typingKey } from "@/features/messaging/hooks/use-messaging-socket";
+import { typingKey } from "@/features/messaging/hooks/use-messaging-realtime";
 import { Composer } from "../components/composer";
 import { MessageList } from "../components/message-list";
 import { ChannelFilesPanel, ChannelPinsPanel, ChannelTabs, parseChannelTab, type ChannelTab } from "../components/channel-tabs";
@@ -31,7 +31,7 @@ import { MessagesPaths } from "../messages-paths";
  * /messages/c/:channelId(?thread=<rootId>) — one conversation: header, messages with day separators, composer, thread panel.
  * @perm messaging.messages.read · post messaging.messages.post · pin messaging.messages.pin · members messaging.channel_members.manage
  * Tabs (`?tab=`): Messages · Files (GET /:id/files) · Pins (GET /:id/pins).
- * @api GET /messaging/channels/:id · GET /:id/messages?before= · POST /:id/messages · POST /:id/read · socket /messaging
+ * @api GET /messaging/channels/:id · GET /:id/messages?before= · POST /:id/messages · POST /:id/read · realtime stream
  */
 export default function ConversationPage() {
     const { channelId } = useParams();

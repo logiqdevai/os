@@ -15,7 +15,7 @@ import { MessagesPaths } from "../messages-paths";
 /**
  * "Start huddle" button for the conversation header. Starting also connects your microphone (WebRTC mesh).
  * @perm messaging.calls.start + channel member + MessagingSettings.calls_enabled (the API answers 403 calls_disabled otherwise)
- * @api POST /messaging/channels/:id/calls · socket call.media.join
+ * @api POST /messaging/channels/:id/calls · POST /messaging/calls/:id/media/* (realtime signaling)
  */
 export function StartHuddleButton({ channelId, disabled }: { channelId: string; disabled?: boolean }) {
     const canStart = usePermission("messaging.calls.start");

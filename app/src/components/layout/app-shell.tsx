@@ -14,7 +14,8 @@ import { CommandPalette } from "./command-palette";
 import { useActiveApp, useVisibleApps } from "./use-visible-apps";
 import { NoOrganization } from "./no-organization";
 import { useNotificationCounts } from "@/features/notifications/hooks/use-notifications";
-import { useNotificationsSocket } from "@/features/notifications/hooks/use-notifications-socket";
+import { useNotificationsRealtime } from "@/features/notifications/hooks/use-notifications-realtime";
+import { RealtimeProvider } from "@/components/providers/realtime-provider";
 
 const PANEL_KEY = "lq.panel-collapsed";
 
@@ -27,7 +28,6 @@ export default function AppShell() {
     const location = useLocation();
     const session = useSession();
     const unread = useNotificationCounts(!!session.data?.active_organization).data?.unseen;
-    useNotificationsSocket(!!session.data?.active_organization);
     const app = useActiveApp();
     const { canOpen, loaded } = useVisibleApps();
     const [collapsed, setCollapsed] = useState(() => {
@@ -98,6 +98,8 @@ export default function AppShell() {
     const allowed = !app || !loaded || canOpen(app);
 
     return (
+        <RealtimeProvider>
+        <NotificationsRealtime />
         <TooltipProvider delayDuration={300}>
             <div className="flex h-dvh overflow-hidden bg-background">
                 <div
@@ -142,5 +144,12 @@ export default function AppShell() {
                 <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
             </div>
         </TooltipProvider>
+        </RealtimeProvider>
     );
+}
+
+/** Keeps the notification badge and inbox live (needs the RealtimeProvider above it). */
+function NotificationsRealtime() {
+    useNotificationsRealtime();
+    return null;
 }

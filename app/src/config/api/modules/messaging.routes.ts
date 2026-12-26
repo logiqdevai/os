@@ -1,6 +1,5 @@
-/** Module 12 Messaging API routes (api/src/modules/messaging). Realtime: Socket.IO namespace `/messaging`. */
+/** Module 12 Messaging API routes (api/src/modules/messaging). Realtime: the shared SSE stream (`messaging.*` events). */
 export const MessagingApiRoutes = {
-    socket_namespace: "/messaging",
     channels: {
         mine: "/messaging/channels",
         browse: "/messaging/channels/browse",
@@ -20,12 +19,17 @@ export const MessagingApiRoutes = {
         attachments: (id: string) => `/messaging/channels/${id}/attachments`,
         files: (id: string) => `/messaging/channels/${id}/files`,
         calls: (id: string) => `/messaging/channels/${id}/calls`,
+        typing: (id: string) => `/messaging/channels/${id}/typing`,
+        watch: (id: string) => `/messaging/channels/${id}/watch`,
+        unwatch: (id: string) => `/messaging/channels/${id}/unwatch`,
     },
     attachment_url: (id: string) => `/messaging/attachments/${id}/url`,
     calls: {
         list: "/messaging/calls",
         detail: (id: string) => `/messaging/calls/${id}`,
         action: (id: string, action: "join" | "leave" | "end") => `/messaging/calls/${id}/${action}`,
+        /** WebRTC media of this tab (signaling through the realtime stream). */
+        media: (id: string, action: "join" | "signal" | "state" | "leave") => `/messaging/calls/${id}/media/${action}`,
     },
     report: (messageId: string) => `/messaging/messages/${messageId}/report`,
     admin: {

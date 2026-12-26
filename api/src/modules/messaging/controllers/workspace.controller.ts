@@ -8,6 +8,7 @@ import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
 import { ZBody } from '@/modules/finance-shared/zod-body.pipe';
+import { CallMediaService, MediaJoinInput, MediaJoinSchema, MediaLeaveInput, MediaLeaveSchema, MediaSignalInput, MediaSignalSchema, MediaStateInput, MediaStateSchema } from '../services/call-media.service';
 import type { IncomingFile } from '@/modules/files/services/documents.service';
 import { MAX_UPLOAD_BYTES } from '@/modules/files/utils/file-policy.utils';
 import { MessagingAttachmentsService } from '../services/attachments.service';
@@ -27,6 +28,7 @@ export class MessagingWorkspaceController {
         private readonly attachments: MessagingAttachmentsService,
         private readonly calls: ChannelCallsService,
         private readonly moderation: MessagingModerationService,
+        private readonly media: CallMediaService,
     ) { }
 
     // --- files
@@ -69,9 +71,38 @@ export class MessagingWorkspaceController {
 
     @Post('channels/:id/calls')
     @RequirePermission('messaging.calls.start')
-    @ApiOperation({ summary: 'Start a huddle / call in a channel (or join the running one). Media: WebRTC over the /messaging socket (call.media.join), or pass meeting_url for an external meeting.' })
+    @ApiOperation({ summary: 'Start a huddle / call in a channel (or join the running one). Media: WebRTC signaled through the realtime stream (POST /calls/:id/media/join), or pass meeting_url for an external meeting.' })
     startCall(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZBody(StartCallSchema)) dto: StartCallInput) {
         return this.calls.start(ctx, id, dto);
+    }
+
+    // --- call media (WebRTC signaling over the realtime stream; `connection_id` = this tab's realtime connection)
+    @Post('calls/:id/media/join')
+    @RequirePermission('messaging.calls.start')
+    @ApiOperation({ summary: 'Start live audio in this tab: joins the call (same checks as join) and returns the peers to send offers to' })
+    mediaJoin(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZBody(MediaJoinSchema)) dto: MediaJoinInput) {
+        return this.media.join(ctx, id, dto);
+    }
+
+    @Post('calls/:id/media/signal')
+    @RequirePermission('messaging.calls.start')
+    @ApiOperation({ summary: 'Relay a WebRTC offer / answer / ICE candidate to one peer of the call' })
+    mediaSignal(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZBody(MediaSignalSchema)) dto: MediaSignalInput) {
+        return this.media.signal(ctx, id, dto);
+    }
+
+    @Post('calls/:id/media/state')
+    @RequirePermission('messaging.calls.start')
+    @ApiOperation({ summary: 'Mute / camera state of this tab, shown to the other peers' })
+    mediaState(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZBody(MediaStateSchema)) dto: MediaStateInput) {
+        return this.media.state(ctx, id, dto);
+    }
+
+    @Post('calls/:id/media/leave')
+    @RequirePermission('messaging.channels.read')
+    @ApiOperation({ summary: 'Stop live audio in this tab (the call itself is left with POST /calls/:id/leave)' })
+    mediaLeave(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZBody(MediaLeaveSchema)) dto: MediaLeaveInput) {
+        return this.media.leave(ctx, id, dto);
     }
 
     @Post('calls/:id/join')

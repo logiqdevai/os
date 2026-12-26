@@ -15,6 +15,7 @@ import { QueuesModule } from './core/queues/queues.module';
 import { BullBoardModule } from './core/queues/bull-board.module';
 import { FEATURE_MODULES } from './modules/feature-modules';
 import { RateLimitModule } from './core/rate-limit/rate-limit.module';
+import { RealtimeModule } from './core/realtime/realtime.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { RateLimitModule } from './core/rate-limit/rate-limit.module';
     QueuesModule,
     BullBoardModule,
     PlatformModule,
+    RealtimeModule,
     SmsModule,
     AiModule,
     RedisCacheModule,

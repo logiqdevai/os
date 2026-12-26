@@ -60,10 +60,10 @@ function CallRow({ call }: { call: ChannelCall }) {
 
 /**
  * /messages/calls — live huddles and call history.
- * Audio (+ optional camera) is peer-to-peer WebRTC for up to 6 people (signaled over the /messaging socket); larger groups
+ * Audio (+ optional camera) is peer-to-peer WebRTC for up to 6 people (signaled through the realtime stream); larger groups
  * or blocked networks fall back to "who is in the call", and calls with a meeting link open it.
  * @perm messaging.channels.read (list) · join / start messaging.calls.start
- * @api GET /messaging/calls?status=active|recent · POST /messaging/calls/:id/join|leave|end · socket call.media.join / call.signal
+ * @api GET /messaging/calls?status=active|recent · POST /messaging/calls/:id/join|leave|end · POST /messaging/calls/:id/media/join|signal|state|leave
  */
 export default function CallsPage() {
     const [tab, setTab] = useState<"active" | "recent">("active");

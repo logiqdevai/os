@@ -63,3 +63,11 @@ export const getDirectory = async (search?: string): Promise<{ data: DirectoryMe
 export const getOnlinePresence = async (): Promise<{ data: Presence[] }> => (await axiosInstance.get(R().presence)).data;
 export const updateMyPresence = async (dto: { manual_state?: string | null; status_text?: string | null; status_emoji?: string | null; status_expires_at?: string | null }): Promise<Presence> =>
     (await axiosInstance.put(R().presence_me, dto)).data;
+
+// Realtime helpers (the stream itself is shared: components/providers/realtime-provider.tsx)
+/** "I am typing" (live only; callers throttle). */
+export const sendTyping = async ({ channel_id, thread_root_id }: { channel_id: string; thread_root_id?: string | null }) =>
+    (await axiosInstance.post(R().channels.typing(channel_id), { thread_root_id: thread_root_id ?? null })).data;
+/** Preview an open channel you have not joined: its events reach this tab (`connection_id` from the realtime stream). */
+export const watchChannel = async ({ channel_id, connection_id, watching }: { channel_id: string; connection_id: string; watching: boolean }) =>
+    (await axiosInstance.post(watching ? R().channels.watch(channel_id) : R().channels.unwatch(channel_id), { connection_id })).data;

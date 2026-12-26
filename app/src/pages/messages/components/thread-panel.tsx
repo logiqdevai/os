@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/states";
 import { useMarkThreadRead, useSetThreadFollow, useThread } from "@/features/messaging/hooks/use-messaging";
-import { typingKey } from "@/features/messaging/hooks/use-messaging-socket";
+import { typingKey } from "@/features/messaging/hooks/use-messaging-realtime";
 import { Composer } from "./composer";
 import { MessageItem } from "./message-item";
 import { MessageList } from "./message-list";

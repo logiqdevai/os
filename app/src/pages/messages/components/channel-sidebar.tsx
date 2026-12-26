@@ -94,7 +94,7 @@ function Group({ title, action, children }: { title: string; action?: ReactNode;
 
 /**
  * Channel list inside the Messages page (the shell's context panel keeps the app navigation).
- * @api GET /messaging/channels (unread_count / mention_count per channel, kept live by the socket)
+ * @api GET /messaging/channels (unread_count / mention_count per channel, kept live by the realtime stream)
  */
 export function ChannelSidebar({ onNewDm, onNavigate, className }: { onNewDm: () => void; onNavigate?: () => void; className?: string }) {
     const channels = useMyChannels();

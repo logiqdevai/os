@@ -2,7 +2,7 @@ import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
 import type { UploadedAttachment } from "../interfaces/messaging.interfaces";
 import type {
-    CallList, ChannelCall, ChannelCallKind, ExportInput, ExportJob, GuestList, IntegrationInput, LegalHold, LegalHoldInput, MessageReport, MessageReportDetail, MessageReportStatus,
+    CallList, CallMediaJoinAck, ChannelCall, ChannelCallKind, ExportInput, ExportJob, GuestList, IntegrationInput, LegalHold, LegalHoldInput, MessageReport, MessageReportDetail, MessageReportStatus,
     MessagingIntegration, MessagingOverview, MessagingSettings, ModerationAction, ReportReason, Restriction, RetentionPolicy, RetentionPolicyInput, RetentionRunResult,
 } from "../interfaces/messaging-admin.interfaces";
 
@@ -22,6 +22,13 @@ export const getAttachmentUrl = async ({ id, disposition }: { id: string; dispos
 export const getCalls = async (params: { status?: "active" | "recent"; channel_id?: string }): Promise<CallList> => (await axiosInstance.get(R().calls.list, { params })).data;
 export const startCall = async ({ channelId, ...dto }: { channelId: string; kind: ChannelCallKind; title?: string; meeting_url?: string }): Promise<ChannelCall> =>
     (await axiosInstance.post(R().channels.calls(channelId), dto)).data;
+/** WebRTC media of this tab: `connection_id` is the realtime stream of the tab (peers are connections). */
+export const mediaJoin = async ({ id, ...dto }: { id: string; connection_id: string; muted: boolean; camera: boolean }): Promise<CallMediaJoinAck> =>
+    (await axiosInstance.post(R().calls.media(id, "join"), dto)).data;
+export const mediaSignal = async ({ id, ...dto }: { id: string; connection_id: string; to: string; description?: RTCSessionDescriptionInit | null; candidate?: RTCIceCandidateInit | null }) =>
+    (await axiosInstance.post(R().calls.media(id, "signal"), dto)).data;
+export const mediaState = async ({ id, ...dto }: { id: string; connection_id: string; muted: boolean; camera: boolean }) => (await axiosInstance.post(R().calls.media(id, "state"), dto)).data;
+export const mediaLeave = async ({ id, connection_id }: { id: string; connection_id: string }) => (await axiosInstance.post(R().calls.media(id, "leave"), { connection_id })).data;
 export const callAction = async ({ id, action }: { id: string; action: "join" | "leave" | "end" }): Promise<ChannelCall> => (await axiosInstance.post(R().calls.action(id, action))).data;
 
 // moderation
