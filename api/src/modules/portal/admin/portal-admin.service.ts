@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { DeliverableStatus, ModuleKey, Prisma } from 'generated/prisma';
+import { DeliverableStatus, ModuleKey, PortalProfileChangeTarget, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
@@ -24,6 +24,8 @@ import {
 } from './dto/portal-admin.dto';
 
 const M = ModuleKey.CUSTOMER_PORTAL;
+/** Permission needed to apply an approved profile change to its record (02 CRM / 08 billing). */
+const APPLY_PERMISSION: Record<PortalProfileChangeTarget, string> = { COMPANY: 'crm.companies.update', CONTACT: 'crm.contacts.update', BILLING_PROFILE: 'finance.billing_profiles.manage' };
 const USER_SELECT = { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true, last_login_at: true } as const;
 const AWAITING: DeliverableStatus[] = ['READY_FOR_REVIEW', 'SUBMITTED'];
 
@@ -384,15 +386,16 @@ export class PortalAdminService {
         const req = await this.prisma.customerPortalProfileChangeRequest.findFirst({ where: { id, organization_id: ctx.organization_id } });
         if (!req) throw new NotFoundException({ message: 'Change request not found', code: 'profile_change_not_found' });
         if (req.status !== 'PENDING') throw new ConflictException({ message: `Already ${req.status.toLowerCase()}`, code: 'profile_change_decided' });
-        if (approve && !ctx.can(req.contact_id ? 'crm.contacts.update' : 'crm.companies.update')) {
-            const key = req.contact_id ? 'crm.contacts.update' : 'crm.companies.update';
+        // Applying writes the target record, so the reviewer also needs that module's edit permission.
+        const key = APPLY_PERMISSION[req.target];
+        if (approve && !ctx.can(key)) {
             throw new ForbiddenException({ message: `Applying the change also needs ${key}`, code: 'permission_denied', permissions: [key] });
         }
         await this.prisma.$transaction(async (tx) => {
             if (approve) await applyChangeSet(tx, req);
             await tx.customerPortalProfileChangeRequest.update({ where: { id }, data: { status: approve ? 'APPROVED' : 'REJECTED', reviewed_by_membership_id: ctx.membership_id, reviewed_at: new Date(), review_note: note ?? null } });
         });
-        await this.audit.record(ctx, approve ? 'portal.profile_change.approved' : 'portal.profile_change.rejected', { resource_type: 'customer_portal_profile_change_request', resource_id: id, metadata: { company_id: req.company_id, contact_id: req.contact_id, changes: req.changes, note } });
+        await this.audit.record(ctx, approve ? 'portal.profile_change.approved' : 'portal.profile_change.rejected', { resource_type: 'customer_portal_profile_change_request', resource_id: id, metadata: { company_id: req.company_id, target: req.target, contact_id: req.contact_id, changes: req.changes, note } });
         this.events.publish(ctx, { event_key: approve ? 'portal.profile_change.approved' : 'portal.profile_change.rejected', module: M, entity_kind: 'customer_portal_profile_change_request', entity_id: id, payload: { company_id: req.company_id, requested_by_user_id: req.requested_by_user_id } });
         return this.prisma.customerPortalProfileChangeRequest.findUnique({ where: { id } });
     }

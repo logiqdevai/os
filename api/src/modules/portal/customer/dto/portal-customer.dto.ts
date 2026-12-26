@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsEmail, IsEnum, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength } from 'class-validator';
-import { MembershipStatus, TicketPriority, TicketType } from 'generated/prisma';
+import { MembershipStatus, PortalProfileChangeTarget, TicketPriority, TicketType } from 'generated/prisma';
 import { z } from 'zod';
 import { BaseListQuerySchema } from '@/shared/utils/pagination/pagination.utils';
 
@@ -107,7 +107,12 @@ export class DeliverableReviewDto {
 }
 
 export class ProfileChangeRequestDto {
-    @ApiProperty({ required: false, description: 'Edit this contact instead of the company' })
+    @ApiProperty({ required: false, enum: PortalProfileChangeTarget, description: 'Record to edit: COMPANY (default), CONTACT (needs contact_id) or BILLING_PROFILE (billing details)' })
+    @IsOptional()
+    @IsEnum(PortalProfileChangeTarget)
+    target?: PortalProfileChangeTarget;
+
+    @ApiProperty({ required: false, description: 'Edit this contact instead of the company (target CONTACT)' })
     @IsOptional()
     @IsUUID()
     contact_id?: string;

@@ -15,11 +15,37 @@ export interface PortalMembershipOption {
     last_active_at: string | null;
 }
 
+export interface PortalOrganization {
+    id: string;
+    display_name: string;
+    slug: string;
+    default_currency: string;
+    legal_name: string;
+    website: string | null;
+    contact_email: string | null;
+    contact_phone: string | null;
+    /** ISO 3166-1 alpha-2. */
+    country: string | null;
+    address: { line1?: string; line2?: string; postal_code?: string; city?: string; region?: string } | null;
+    tax_identifiers: { vat_number?: string; registration_number?: string } | null;
+}
+
+/** Resolved portal branding: the agency's /admin/branding (when "Use in the client portal" is on) plus portal overrides. */
+export interface PortalBranding {
+    portal_name: string | null;
+    logo_url: string | null;
+    logo_dark_url: string | null;
+    primary_color: string | null;
+    accent_color: string | null;
+    footer_text: string | null;
+}
+
 export interface PortalSession {
     user: { id: string; email: string; display_name: string | null; first_name: string | null; last_name: string | null; profile_photo_url: string | null } | null;
     membership_id: string;
-    organization: { id: string; display_name: string; slug: string; logo_url: string | null; default_currency: string } | null;
-    branding: Record<string, unknown>;
+    /** The agency's public details (from /admin/profile), shown in the portal footer. */
+    organization: PortalOrganization | null;
+    branding: PortalBranding;
     company: { id: string; name: string; website: string | null } | null;
     role: { id: string; name: string; slug: string } | null;
     permissions: string[];
@@ -200,6 +226,19 @@ export interface PortalContract {
     awaiting_signature: boolean;
 }
 
+/** One contract as the customer reads it: the text of the version shared with them (04 §24, §61). */
+export interface PortalContractDetail extends PortalContract {
+    renewal_date: string | null;
+    effective_date: string | null;
+    language: string;
+    type: { name: string } | null;
+    parties: { party_type: string; legal_name: string; vat_number: string | null; registration_number: string | null }[];
+    version: { id: string; label: string; status: string; signed_at: string | null } | null;
+    sections: { key: string; title: string; body: string | null; is_appendix: boolean }[];
+    can_sign: boolean;
+    can_download: boolean;
+}
+
 export interface PortalInvoice {
     id: string;
     number: string;
@@ -244,10 +283,35 @@ export interface HelpHome {
     popular: HelpArticle[];
 }
 
+export type PortalProfileChangeTarget = "COMPANY" | "CONTACT" | "BILLING_PROFILE";
+
+export interface PortalAddress {
+    line1?: string;
+    line2?: string;
+    postal_code?: string;
+    city?: string;
+    region?: string;
+    /** ISO 3166-1 alpha-2. */
+    country?: string;
+}
+
+/** The company's billing details (08 "Customer Billing"), the same ones the agency sees on /billing/customers/:id. */
+export interface PortalBillingDetails {
+    id: string;
+    legal_name: string;
+    billing_email: string | null;
+    vat_number: string | null;
+    tax_id: string | null;
+    billing_address: PortalAddress | null;
+    currency: string;
+}
+
 export interface PortalCompany {
     company: { id: string; name: string; legal_name: string | null; website: string | null; email: string | null; phone: string | null; vat_number: string | null; tax_id: string | null; registration_number: string | null };
+    /** null until the agency (or an approved change) creates the billing profile. */
+    billing: PortalBillingDetails | null;
     contacts: { id: string; first_name: string; last_name: string | null; job_title: string | null; email: string | null; phone: string | null; mobile: string | null }[];
-    pending_changes: { id: string; contact_id: string | null; changes: Record<string, { from: unknown; to: unknown }>; created_at: string }[];
+    pending_changes: { id: string; target: PortalProfileChangeTarget; contact_id: string | null; changes: Record<string, { from: unknown; to: unknown }>; created_at: string }[];
     can_edit: boolean;
 }
 

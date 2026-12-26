@@ -1,12 +1,15 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
 import { getPortalStoreState } from "@/stores/portal";
+import { downloadFile } from "@/features/files/services/file-download.services";
 import type {
     HelpArticle,
     HelpHome,
     Paginated,
     PortalCompany,
     PortalContract,
+    PortalContractDetail,
+    PortalProfileChangeTarget,
     PortalConversation,
     PortalConversationDetail,
     PortalDashboard,
@@ -31,7 +34,8 @@ type Params = Record<string, unknown>;
 /** Every customer portal call carries the chosen company (CustomerPortalMembership). */
 const cfg = (params?: Params) => {
     const id = getPortalStoreState().membership_id;
-    return { params, headers: id ? { "X-Portal-Membership-Id": id } : {} };
+    const headers: Record<string, string> = id ? { "X-Portal-Membership-Id": id } : {};
+    return { params, headers };
 };
 const get = async <T,>(url: string, params?: Params): Promise<T> => (await axiosInstance.get(url, cfg(params))).data;
 const post = async <T,>(url: string, body?: unknown): Promise<T> => (await axiosInstance.post(url, body ?? {}, cfg())).data;
@@ -57,12 +61,16 @@ export const postPortalMessage = ({ id, body }: { id: string; body: string }) =>
 export const getPortalDocuments = (params: Params) => get<Paginated<PortalDocument>>(R().documents, params);
 export const getPortalProposals = (params: Params) => get<Paginated<PortalProposal>>(R().proposals, params);
 export const getPortalContracts = (params: Params) => get<Paginated<PortalContract>>(R().contracts, params);
+export const getPortalContract = (id: string) => get<PortalContractDetail>(R().contract(id));
+/** Contract / proposal PDFs stream through the API with the portal session (the server checks they are shared with the company). */
+export const downloadPortalContractPdf = ({ id, number }: { id: string; number: string }) => downloadFile(R().contractPdf(id), { headers: cfg().headers, fallbackName: `${number}.pdf` });
+export const downloadPortalProposalPdf = ({ id, number }: { id: string; number: string }) => downloadFile(R().proposalPdf(id), { headers: cfg().headers, fallbackName: `${number}.pdf` });
 export const getPortalInvoices = (params: Params) => get<Paginated<PortalInvoice> & { outstanding: { currency: string; amount_due: string | null; count: number }[] }>(R().invoices, params);
 export const getHelpHome = () => get<HelpHome>(R().knowledge);
 export const getHelpArticles = (params: Params) => get<Paginated<HelpArticle>>(R().articles, params);
 export const getHelpArticle = (slug: string) => get<HelpArticle>(R().article(slug));
 export const getPortalCompany = () => get<PortalCompany>(R().company);
-export const requestProfileChange = (dto: { contact_id?: string; changes: Record<string, unknown> }) => post<{ id: string; status: string }>(R().profileChanges, dto);
+export const requestProfileChange = (dto: { target?: PortalProfileChangeTarget; contact_id?: string; changes: Record<string, unknown> }) => post<{ id: string; status: string }>(R().profileChanges, dto);
 export const getPortalTeam = () => get<PortalTeam>(R().team);
 export const inviteColleagues = (dto: { emails: string[]; role_id?: string; message?: string }) => post<{ results: { email: string; status: string }[] }>(R().teamInvitations, dto);
 export const cancelColleagueInvitation = (id: string) => post(R().cancelInvitation(id));

@@ -7389,16 +7389,27 @@ enum PortalProfileChangeStatus {
   AUTO_APPLIED
 }
 
-/// 07 §2 — a customer portal user edits company information or contact details; the write goes to the
-/// CRM Company/Contact (02) subject to the agency approval policy. Holds the proposed diff until reviewed.
+/// 07 §2 — which record a customer profile change edits: the CRM Company (02), one of its CRM Contacts (02), or the
+/// company's BillingProfile (08 "Customer Billing": legal name, billing e-mail, VAT / tax ids, billing address).
+enum PortalProfileChangeTarget {
+  COMPANY
+  CONTACT
+  BILLING_PROFILE
+}
+
+/// 07 §2 — a customer portal user edits company information, contact details or billing details; the write goes to
+/// the CRM Company/Contact (02) or the BillingProfile (08) subject to the agency approval policy. Holds the proposed
+/// diff until reviewed.
 model CustomerPortalProfileChangeRequest {
   id                        String                    @id @default(uuid())
   organization_id           String
   company_id                String
-  /// CRM contact being edited, when the change targets a contact rather than the company.
+  /// Record the change edits; CONTACT needs contact_id.
+  target                    PortalProfileChangeTarget @default(COMPANY)
+  /// CRM contact being edited, when target = CONTACT.
   contact_id                String?
   requested_by_user_id      String
-  /// { field: { from, to } } for the Company or Contact record.
+  /// { field: { from, to } } for the target record.
   changes                   Json
   status                    PortalProfileChangeStatus @default(PENDING)
   reviewed_by_membership_id String?

@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { DeliverableStatus, ModuleKey, Prisma, SupportMessageKind } from 'generated/prisma';
+import { DeliverableStatus, ModuleKey, PortalProfileChangeTarget, Prisma, SupportMessageKind } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
@@ -12,7 +12,7 @@ import { SupportSetupService } from '@/modules/support/common/support-setup.serv
 import { PortalContext, PortalFeature } from '../common/portal-context';
 import { PortalInvitationsService } from '../common/portal-invitations.service';
 import { organizationLogoUrl } from '@/shared/media/media-urls';
-import { applyChangeSet, buildChangeSet, COMPANY_EDITABLE, CONTACT_EDITABLE } from '../common/profile-changes.utils';
+import { applyChangeSet, BILLING_EDITABLE, buildChangeSet, COMPANY_EDITABLE, CONTACT_EDITABLE, EDITABLE_FIELDS } from '../common/profile-changes.utils';
 import {
     CreatePortalRequestDto,
     DeliverableReviewDto,
@@ -30,9 +30,54 @@ const M = ModuleKey.CUSTOMER_PORTAL;
 const PUBLIC_KINDS: SupportMessageKind[] = ['CUSTOMER', 'AGENT', 'AI_AGENT'];
 const OPEN_CATS = ['NEW', 'OPEN', 'PENDING_CUSTOMER', 'ON_HOLD'] as const;
 const AWAITING: DeliverableStatus[] = ['READY_FOR_REVIEW', 'SUBMITTED'];
-const VISIBLE_PROPOSAL_STATUSES = ['SENT', 'VIEWED', 'CHANGES_REQUESTED', 'ACCEPTED', 'REJECTED', 'EXPIRED'] as const;
+export const VISIBLE_PROPOSAL_STATUSES = ['SENT', 'VIEWED', 'CHANGES_REQUESTED', 'ACCEPTED', 'REJECTED', 'EXPIRED'] as const;
 const HIDDEN_CONTRACT_STATUSES = ['DRAFT', 'INTERNAL_REVIEW', 'APPROVAL_REQUIRED', 'CANCELLED'] as const;
+const AWAITING_SIGNATURE: string[] = ['READY_FOR_SIGNATURE', 'PARTIALLY_SIGNED', 'CUSTOMER_REVIEW'];
 const HIDDEN_INVOICE_STATUSES = ['DRAFT', 'SCHEDULED'] as const;
+
+const HEX = /^#[0-9a-f]{6}$/i;
+const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+const asRecord = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+
+/** The given string keys of a JSON object (blank ones dropped); null when none is set. */
+function jsonStrings<K extends string>(value: unknown, keys: readonly K[]): Partial<Record<K, string>> | null {
+    const r = asRecord(value);
+    const out: Partial<Record<K, string>> = {};
+    for (const k of keys) {
+        const v = str(r[k]);
+        if (v) out[k] = v;
+    }
+    return Object.keys(out).length ? out : null;
+}
+
+/**
+ * Branding the portal shows (01 §15, 07 §14). The organization's branding from /admin/branding (logos, primary and
+ * accent colour, footer text) applies when its "Use in the client portal" switch is on (default). The portal settings
+ * and then the client's settings may override the portal name and primary colour.
+ */
+function portalBranding(
+    org: { display_name: string; logo_key: string | null; logo_dark_key: string | null; branding: unknown } | null,
+    portalOverride: unknown,
+    clientOverride: unknown,
+) {
+    const b = asRecord(org?.branding);
+    const useOrg = b.apply_to_portal !== false;
+    const portal = asRecord(portalOverride);
+    const client = asRecord(clientOverride);
+    const color = (v: unknown) => (typeof v === 'string' && HEX.test(v) ? v : null);
+    return {
+        portal_name: str(client.portal_name) ?? str(portal.portal_name) ?? org?.display_name ?? null,
+        logo_url: useOrg ? organizationLogoUrl(org?.logo_key) : null,
+        logo_dark_url: useOrg ? organizationLogoUrl(org?.logo_dark_key) : null,
+        primary_color: color(client.primary_color) ?? color(portal.primary_color) ?? (useOrg ? color(b.primary_color) : null),
+        accent_color: useOrg ? color(b.accent_color) : null,
+        footer_text: useOrg ? str(b.email_footer) : null,
+    };
+}
+
+/** Billing details a customer sees and may propose changes to (08 "Customer Billing"). */
+const BILLING_PUBLIC_SELECT = { id: true, legal_name: true, billing_email: true, vat_number: true, tax_id: true, billing_address: true, currency: true } satisfies Prisma.BillingProfileSelect;
+const PROFILE_TARGET_LABEL: Record<PortalProfileChangeTarget, string> = { COMPANY: 'company details', CONTACT: 'contact details', BILLING_PROFILE: 'billing details' };
 
 /** Agency people are shown with name and photo only (07 §3). */
 const AGENT_PUBLIC = { select: { id: true, user: { select: { display_name: true, first_name: true, last_name: true, profile_photo_key: true } } } } as const;
@@ -95,23 +140,30 @@ export class PortalCustomerService {
     async me(p: PortalContext) {
         const [user, org, company, settings, client] = await Promise.all([
             this.prisma.user.findUnique({ where: { id: p.user_id }, select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true, timezone: true, locale: true } }),
-            this.prisma.organization.findUnique({ where: { id: p.organization_id }, select: { id: true, display_name: true, slug: true, logo_key: true, branding: true, default_currency: true, contact_email: true } }),
+            this.prisma.organization.findUnique({
+                where: { id: p.organization_id },
+                select: {
+                    id: true, display_name: true, legal_name: true, slug: true, logo_key: true, logo_dark_key: true, branding: true, default_currency: true,
+                    website: true, contact_email: true, contact_phone: true, country: true, address: true, tax_identifiers: true,
+                },
+            }),
             this.prisma.crmCompany.findUnique({ where: { id: p.customer_id }, select: { id: true, name: true, website: true } }),
             this.prisma.customerPortalSettings.findUnique({ where: { organization_id: p.organization_id }, select: { branding: true, welcome_message: true, support_email: true, profile_changes_require_approval: true } }),
             this.prisma.customerPortalClientSettings.findUnique({ where: { organization_id_company_id: { organization_id: p.organization_id, company_id: p.customer_id } }, select: { branding: true, welcome_message: true } }),
         ]);
-        // Organization branding (01 §15) is the default; the portal may override name and colour only. The logo is always the organization's.
-        const { logo_url: _ignored, ...branding } = {
-            ...((org?.branding as Record<string, unknown>) ?? {}),
-            ...((settings?.branding as Record<string, unknown>) ?? {}),
-            ...((client?.branding as Record<string, unknown>) ?? {}),
-        };
-        void _ignored;
         return {
             user,
             membership_id: p.portal_membership_id,
-            organization: org ? { id: org.id, display_name: org.display_name, slug: org.slug, logo_url: organizationLogoUrl(org.logo_key), default_currency: org.default_currency } : null,
-            branding,
+            organization: org
+                ? {
+                    id: org.id, display_name: org.display_name, slug: org.slug, default_currency: org.default_currency,
+                    // 07 §3 footer: the agency's public details from /admin/profile.
+                    legal_name: org.legal_name, website: org.website, contact_email: org.contact_email, contact_phone: org.contact_phone, country: org.country,
+                    address: jsonStrings(org.address, ['line1', 'line2', 'postal_code', 'city', 'region']),
+                    tax_identifiers: jsonStrings(org.tax_identifiers, ['vat_number', 'registration_number']),
+                }
+                : null,
+            branding: portalBranding(org, settings?.branding, client?.branding),
             company,
             role: p.role,
             permissions: p.permissions,
@@ -502,12 +554,57 @@ export class PortalCustomerService {
 
     async contracts(p: PortalContext, q: PortalListQuery) {
         this.feature(p, 'contracts');
-        const where: Prisma.ContractWhereInput = { organization_id: p.organization_id, primary_company_id: p.customer_id, customer_visible: true, archived_at: null, status: { notIn: [...HIDDEN_CONTRACT_STATUSES] } };
+        const where = this.contractWhere(p);
         const [rows, total] = await Promise.all([
             this.prisma.contract.findMany({ where, ...skipTake(q), orderBy: { updated_at: 'desc' }, select: { id: true, number: true, title: true, status: true, currency: true, total_value: true, start_date: true, end_date: true, renewal_date: true, signature_date: true } }),
             this.prisma.contract.count({ where }),
         ]);
-        return paginate(rows.map((r) => ({ ...r, awaiting_signature: ['READY_FOR_SIGNATURE', 'PARTIALLY_SIGNED', 'CUSTOMER_REVIEW'].includes(r.status) })), total, q);
+        return paginate(rows.map((r) => ({ ...r, awaiting_signature: AWAITING_SIGNATURE.includes(r.status) })), total, q);
+    }
+
+    private contractWhere(p: PortalContext): Prisma.ContractWhereInput {
+        return { organization_id: p.organization_id, primary_company_id: p.customer_id, customer_visible: true, archived_at: null, status: { notIn: [...HIDDEN_CONTRACT_STATUSES] } };
+    }
+
+    /**
+     * The version a customer may read (04 §24, §61): the newest one sent for signature, signed, or marked customer-visible.
+     * Drafts and internal revisions are never returned. Shared with the PDF download.
+     */
+    async customerContractVersion(p: PortalContext, contractId: string) {
+        this.feature(p, 'contracts');
+        const contract = await this.prisma.contract.findFirst({ where: { ...this.contractWhere(p), id: contractId }, select: { id: true, number: true } });
+        if (!contract) throw new NotFoundException({ message: 'Contract not found', code: 'contract_not_found' });
+        const version = await this.prisma.contractVersion.findFirst({
+            where: { contract_id: contract.id, OR: [{ status: { in: ['LOCKED_FOR_SIGNATURE', 'SIGNED'] } }, { customer_visible: true, status: { not: 'DRAFT' } }] },
+            orderBy: { version_number: 'desc' },
+            select: { id: true, label: true, status: true, signed_at: true },
+        });
+        return { contract, version };
+    }
+
+    /** One contract with the readable text of its customer version (sections and parties). */
+    async contract(p: PortalContext, id: string) {
+        const { version } = await this.customerContractVersion(p, id);
+        const [c, sections] = await Promise.all([
+            this.prisma.contract.findUniqueOrThrow({
+                where: { id },
+                select: {
+                    id: true, number: true, title: true, status: true, currency: true, total_value: true, start_date: true, end_date: true, renewal_date: true, signature_date: true, effective_date: true, language: true,
+                    type: { select: { name: true } },
+                    parties: { orderBy: { sort_order: 'asc' }, select: { party_type: true, legal_name: true, vat_number: true, registration_number: true } },
+                },
+            }),
+            version ? this.prisma.contractSection.findMany({ where: { version_id: version.id }, orderBy: { sort_order: 'asc' }, select: { key: true, title: true, body: true, is_appendix: true } }) : Promise.resolve([]),
+        ]);
+        await this.audit.record(p.actor, 'portal.contract.viewed', { resource_type: 'contract', resource_id: id, metadata: { portal_membership_id: p.portal_membership_id, version_id: version?.id ?? null } });
+        return {
+            ...c,
+            version: version ? { id: version.id, label: version.label, status: version.status, signed_at: version.signed_at } : null,
+            sections,
+            awaiting_signature: AWAITING_SIGNATURE.includes(c.status),
+            can_sign: AWAITING_SIGNATURE.includes(c.status) && p.can('portal.contracts.sign'),
+            can_download: !!version,
+        };
     }
 
     async invoices(p: PortalContext, q: PortalListQuery) {
@@ -577,38 +674,60 @@ export class PortalCustomerService {
     // ---------------------------------------------------------------------------------------------
 
     async company(p: PortalContext) {
-        const [company, contacts, pending] = await Promise.all([
+        const [company, billing, contacts, pending] = await Promise.all([
             this.prisma.crmCompany.findFirst({ where: { id: p.customer_id, organization_id: p.organization_id }, select: { id: true, name: true, legal_name: true, website: true, email: true, phone: true, vat_number: true, tax_id: true, registration_number: true, address: true } }),
+            // 08 "Customer Billing": the same billing details the agency sees on /billing/customers/:id (no internal notes, terms or payment setup).
+            this.prisma.billingProfile.findFirst({ where: { organization_id: p.organization_id, company_id: p.customer_id }, select: BILLING_PUBLIC_SELECT }),
             this.prisma.crmContact.findMany({ where: { company_id: p.customer_id, organization_id: p.organization_id, archived_at: null }, select: { id: true, first_name: true, last_name: true, job_title: true, email: true, phone: true, mobile: true }, orderBy: { first_name: 'asc' }, take: 100 }),
-            this.prisma.customerPortalProfileChangeRequest.findMany({ where: { organization_id: p.organization_id, company_id: p.customer_id, status: 'PENDING' }, select: { id: true, contact_id: true, changes: true, created_at: true }, orderBy: { created_at: 'desc' } }),
+            this.prisma.customerPortalProfileChangeRequest.findMany({ where: { organization_id: p.organization_id, company_id: p.customer_id, status: 'PENDING' }, select: { id: true, target: true, contact_id: true, changes: true, created_at: true }, orderBy: { created_at: 'desc' } }),
         ]);
         if (!company) throw new NotFoundException({ message: 'Company not found', code: 'company_not_found' });
-        return { company, contacts, pending_changes: pending, can_edit: p.can('portal.users.manage') || p.can('portal.settings.manage'), editable_company_fields: COMPANY_EDITABLE, editable_contact_fields: CONTACT_EDITABLE };
+        return {
+            company,
+            billing,
+            contacts,
+            pending_changes: pending,
+            can_edit: p.can('portal.users.manage') || p.can('portal.settings.manage'),
+            editable_company_fields: COMPANY_EDITABLE,
+            editable_contact_fields: CONTACT_EDITABLE,
+            editable_billing_fields: BILLING_EDITABLE,
+        };
+    }
+
+    /** The record a change targets, pinned to the caller's company; billing details may not exist yet (created on apply). */
+    private async profileChangeCurrent(p: PortalContext, target: PortalProfileChangeTarget, contactId?: string): Promise<Record<string, unknown>> {
+        const where = { organization_id: p.organization_id };
+        if (target === 'CONTACT') {
+            const c = contactId ? await this.prisma.crmContact.findFirst({ where: { ...where, id: contactId, company_id: p.customer_id } }) : null;
+            if (!c) throw new NotFoundException({ message: 'Contact not found', code: 'contact_not_found' });
+            return c as unknown as Record<string, unknown>;
+        }
+        if (target === 'BILLING_PROFILE') {
+            return ((await this.prisma.billingProfile.findFirst({ where: { ...where, company_id: p.customer_id }, select: BILLING_PUBLIC_SELECT })) ?? {}) as Record<string, unknown>;
+        }
+        const c = await this.prisma.crmCompany.findFirst({ where: { ...where, id: p.customer_id } });
+        if (!c) throw new NotFoundException({ message: 'Company not found', code: 'company_not_found' });
+        return c as unknown as Record<string, unknown>;
     }
 
     async requestProfileChange(p: PortalContext, dto: ProfileChangeRequestDto) {
-        let current: Record<string, unknown>;
-        if (dto.contact_id) {
-            const c = await this.prisma.crmContact.findFirst({ where: { id: dto.contact_id, company_id: p.customer_id, organization_id: p.organization_id } });
-            if (!c) throw new NotFoundException({ message: 'Contact not found', code: 'contact_not_found' });
-            current = c as unknown as Record<string, unknown>;
-        } else {
-            const c = await this.prisma.crmCompany.findFirst({ where: { id: p.customer_id, organization_id: p.organization_id } });
-            if (!c) throw new NotFoundException({ message: 'Company not found', code: 'company_not_found' });
-            current = c as unknown as Record<string, unknown>;
-        }
-        const changes = buildChangeSet(current, dto.changes, dto.contact_id ? CONTACT_EDITABLE : COMPANY_EDITABLE);
+        const target: PortalProfileChangeTarget = dto.contact_id ? 'CONTACT' : dto.target ?? 'COMPANY';
+        if (target === 'CONTACT' && !dto.contact_id) throw new BadRequestException({ message: 'Choose the contact to edit', code: 'contact_required' });
+        const current = await this.profileChangeCurrent(p, target, dto.contact_id);
+        const changes = buildChangeSet(current, dto.changes, EDITABLE_FIELDS[target]);
+        if (target === 'BILLING_PROFILE' && 'legal_name' in changes && !changes.legal_name.to) throw new BadRequestException({ message: 'The legal name cannot be empty', code: 'profile_field_invalid' });
         const settings = await this.prisma.customerPortalSettings.findUnique({ where: { organization_id: p.organization_id }, select: { profile_changes_require_approval: true } });
         const auto = settings ? !settings.profile_changes_require_approval : false;
         const row = await this.prisma.$transaction(async (tx) => {
             const r = await tx.customerPortalProfileChangeRequest.create({
-                data: { organization_id: p.organization_id, company_id: p.customer_id, contact_id: dto.contact_id ?? null, requested_by_user_id: p.user_id, changes: changes as Prisma.InputJsonValue, status: auto ? 'AUTO_APPLIED' : 'PENDING', ...(auto && { reviewed_at: new Date() }) },
+                data: { organization_id: p.organization_id, company_id: p.customer_id, target, contact_id: target === 'CONTACT' ? dto.contact_id! : null, requested_by_user_id: p.user_id, changes: changes as Prisma.InputJsonValue, status: auto ? 'AUTO_APPLIED' : 'PENDING', ...(auto && { reviewed_at: new Date() }) },
             });
             if (auto) await applyChangeSet(tx, r);
             return r;
         });
-        await this.audit.record(p.actor, auto ? 'portal.profile_change.auto_applied' : 'portal.profile_change.requested', { resource_type: 'customer_portal_profile_change_request', resource_id: row.id, metadata: { company_id: p.customer_id, contact_id: dto.contact_id, changes } });
-        this.events.publish(p.actor, { event_key: auto ? 'portal.profile_change.applied' : 'portal.profile_change.requested', module: M, entity_kind: 'customer_portal_profile_change_request', entity_id: row.id, payload: { company_id: p.customer_id, fields: Object.keys(changes) }, activity: { summary: `Customer ${auto ? 'updated' : 'proposed changes to'} ${dto.contact_id ? 'contact' : 'company'} details`, company_id: p.customer_id } });
+        const label = PROFILE_TARGET_LABEL[target];
+        await this.audit.record(p.actor, auto ? 'portal.profile_change.auto_applied' : 'portal.profile_change.requested', { resource_type: 'customer_portal_profile_change_request', resource_id: row.id, metadata: { company_id: p.customer_id, target, contact_id: dto.contact_id, changes } });
+        this.events.publish(p.actor, { event_key: auto ? 'portal.profile_change.applied' : 'portal.profile_change.requested', module: M, entity_kind: 'customer_portal_profile_change_request', entity_id: row.id, payload: { company_id: p.customer_id, target, fields: Object.keys(changes) }, activity: { summary: `Customer ${auto ? 'updated' : 'proposed changes to'} ${label}`, company_id: p.customer_id } });
         return row;
     }
 

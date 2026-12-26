@@ -80,10 +80,10 @@ Columns in other modules that point at this module by plain string id or JSON (n
 - `Project.proposal_id` ([05](./05-project-management.md), [L5959](../../api/prisma/schema.prisma#L5959)) — Source proposal and exact version (03), set when created from an accepted proposal (05 §57).
 - `ProjectMilestone.proposal_milestone_key` ([05](./05-project-management.md), [L6230](../../api/prisma/schema.prisma#L6230)) — Proposal milestone this was created from (03), stored as the proposal's milestone key.
 - `ProjectDeliverable.proposal_reference` ([05](./05-project-management.md), [L6279](../../api/prisma/schema.prisma#L6279)) — Proposal line item / section reference (03) for commercial scope traceability.
-- `Invoice.proposal_version_id` ([08](./08-financial-management-stripe-integration.md), [L7813](../../api/prisma/schema.prisma#L7813)) — 08 "Proposals & Quotations" — accepted proposal version (03) this invoice was generated from; permanent link.
-- `Subscription.proposal_version_id` ([08](./08-financial-management-stripe-integration.md), [L8111](../../api/prisma/schema.prisma#L8111)) — 08 "Proposals & Quotations" — accepted proposal version (03) that created this subscription; permanent link.
-- `SupportSettings.ticket_prefix` ([13](./13-customer-support-communication-hub.md), [L14854](../../api/prisma/schema.prisma#L14854)) — Prefix for ticket references (e.g. "SUP"); the counter is number_sequences (03) with key "ticket".
-- `Ticket.number` ([13](./13-customer-support-communication-hub.md), [L15290](../../api/prisma/schema.prisma#L15290)) — 13 §2 — sequential per organization via number_sequences (03); `reference` = prefix + number (SUP-1042).
+- `Invoice.proposal_version_id` ([08](./08-financial-management-stripe-integration.md), [L7824](../../api/prisma/schema.prisma#L7824)) — 08 "Proposals & Quotations" — accepted proposal version (03) this invoice was generated from; permanent link.
+- `Subscription.proposal_version_id` ([08](./08-financial-management-stripe-integration.md), [L8122](../../api/prisma/schema.prisma#L8122)) — 08 "Proposals & Quotations" — accepted proposal version (03) that created this subscription; permanent link.
+- `SupportSettings.ticket_prefix` ([13](./13-customer-support-communication-hub.md), [L14865](../../api/prisma/schema.prisma#L14865)) — Prefix for ticket references (e.g. "SUP"); the counter is number_sequences (03) with key "ticket".
+- `Ticket.number` ([13](./13-customer-support-communication-hub.md), [L15301](../../api/prisma/schema.prisma#L15301)) — 13 §2 — sequential per organization via number_sequences (03); `reference` = prefix + number (SUP-1042).
 
 <!-- schema-refs:end -->
 

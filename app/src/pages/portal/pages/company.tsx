@@ -14,7 +14,10 @@ import { formatRelative } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { PortalMembershipStatusOptions, PortalMembershipStatusTone } from "@/config/constants/dropdowns/portal/portal.options";
 import { useCancelColleagueInvitation, useInviteColleagues, usePortalCompany, usePortalTeam, useRequestProfileChange, useUpdateTeamMember } from "@/features/portal/hooks/use-portal";
-import type { PortalCompany } from "@/features/portal/interfaces/portal.interfaces";
+import type { PortalAddress, PortalBillingDetails, PortalCompany, PortalProfileChangeTarget } from "@/features/portal/interfaces/portal.interfaces";
+import { CountrySelect } from "@/components/ui/country-select";
+import { countryName } from "@/lib/locale-codes.utils";
+import { cn } from "@/lib/utils";
 import { usePortal } from "../components/portal-context";
 import { PortalCard, PortalHeader } from "../components/portal-ui";
 
@@ -31,6 +34,8 @@ const COMPANY_FIELDS: { key: keyof PortalCompany["company"]; label: string }[] =
 
 /**
  * Company & team — /portal/company (mockup 07-portal `cp-team`).
+ * Profile: CRM company details (02) and billing details (08, the same ones as /billing/customers/:id); edits go through
+ * the agency's profile change policy (review first, or apply at once). @api GET /portal/company · POST /portal/company/profile-changes
  * @perm view any portal user · propose changes portal.users.manage | portal.settings.manage · team portal.users.manage*
  */
 export default function PortalCompanyPage() {
@@ -46,42 +51,106 @@ export default function PortalCompanyPage() {
     );
 }
 
+const BILLING_FIELDS: { key: string; label: string; type?: "email" | "country"; wide?: boolean }[] = [
+    { key: "legal_name", label: "Legal name", wide: true },
+    { key: "billing_email", label: "Billing email", type: "email" },
+    { key: "vat_number", label: "VAT number" },
+    { key: "tax_id", label: "Tax id" },
+    { key: "line1", label: "Address", wide: true },
+    { key: "postal_code", label: "Postal code" },
+    { key: "city", label: "City" },
+    { key: "country", label: "Country", type: "country" },
+];
+const ADDRESS_KEYS = ["line1", "postal_code", "city", "country"] as const;
+
+/** Billing details as flat form values (address lines included). */
+function billingValues(b: PortalBillingDetails | null): Record<string, string> {
+    const a = b?.billing_address ?? {};
+    return { legal_name: b?.legal_name ?? "", billing_email: b?.billing_email ?? "", vat_number: b?.vat_number ?? "", tax_id: b?.tax_id ?? "", line1: a.line1 ?? "", postal_code: a.postal_code ?? "", city: a.city ?? "", country: a.country ?? "" };
+}
+
+const addressText = (a: PortalAddress | null | undefined) => (a ? [a.line1, a.line2, [a.postal_code, a.city].filter(Boolean).join(" "), a.region, a.country ? countryName(a.country) : null].filter(Boolean).join(", ") : "");
+
 function ProfileTab() {
     const { session } = usePortal();
     const company = usePortalCompany();
     const change = useRequestProfileChange();
-    const [editing, setEditing] = useState(false);
+    const [editing, setEditing] = useState<PortalProfileChangeTarget | null>(null);
     const [values, setValues] = useState<Record<string, string>>({});
     useEffect(() => {
-        if (company.data) setValues(Object.fromEntries(COMPANY_FIELDS.map((f) => [f.key, (company.data.company[f.key] as string | null) ?? ""])));
+        if (!company.data || !editing) return;
+        setValues(editing === "BILLING_PROFILE" ? billingValues(company.data.billing) : Object.fromEntries(COMPANY_FIELDS.map((f) => [f.key, (company.data.company[f.key] as string | null) ?? ""])));
     }, [company.data, editing]);
     if (company.isLoading) return <ListSkeleton />;
     if (company.error || !company.data) return <ErrorState error={company.error} onRetry={() => company.refetch()} />;
     const c = company.data;
+    const pendingFor = (t: PortalProfileChangeTarget) => c.pending_changes.filter((x) => x.target === t).length;
     const submit = () => {
-        const changes = Object.fromEntries(COMPANY_FIELDS.filter((f) => (values[f.key] ?? "") !== ((c.company[f.key] as string | null) ?? "")).map((f) => [f.key, values[f.key] || null]));
-        if (!Object.keys(changes).length) return setEditing(false);
-        // The page shows the result: updated details, or the "waiting for … to confirm" banner when changes need review.
-        change.mutate({ changes }, { onSuccess: () => setEditing(false) });
+        let changes: Record<string, unknown>;
+        if (editing === "BILLING_PROFILE") {
+            const before = billingValues(c.billing);
+            changes = Object.fromEntries(["legal_name", "billing_email", "vat_number", "tax_id"].filter((k) => values[k] !== before[k]).map((k) => [k, values[k] || null]));
+            if (ADDRESS_KEYS.some((k) => values[k] !== before[k])) changes.billing_address = Object.fromEntries(ADDRESS_KEYS.map((k) => [k, values[k] || undefined]));
+        } else {
+            changes = Object.fromEntries(COMPANY_FIELDS.filter((f) => (values[f.key] ?? "") !== ((c.company[f.key] as string | null) ?? "")).map((f) => [f.key, values[f.key] || null]));
+        }
+        if (!Object.keys(changes).length) return setEditing(null);
+        // The page shows the result: updated details, or the "waiting for … to confirm" note when changes need review.
+        change.mutate({ target: editing ?? "COMPANY", changes }, { onSuccess: () => setEditing(null) });
     };
+    const agency = session.organization?.display_name ?? "the team";
+    const pendingNote = (n: number) => n > 0 && <Badge variant="warning">{n} change{n === 1 ? "" : "s"} waiting for {agency}</Badge>;
+    const editButton = (t: PortalProfileChangeTarget) => c.can_edit && <Button variant="ghost" size="sm" onClick={() => setEditing(t)}><Pencil /> Edit</Button>;
+    const b = c.billing;
+    const fields = editing === "BILLING_PROFILE" ? BILLING_FIELDS : COMPANY_FIELDS.map((f) => ({ key: f.key as string, label: f.label, type: f.key === "email" ? ("email" as const) : undefined, wide: false }));
     return (
         <div className="space-y-4">
-            {c.pending_changes.length > 0 && <div className="rounded-xl border border-warning/40 bg-warning-soft px-4 py-3 text-[13px]">{c.pending_changes.length} change{c.pending_changes.length === 1 ? " is" : "s are"} waiting for {session.organization?.display_name ?? "the team"} to confirm.</div>}
-            <PortalCard title="Company" action={c.can_edit && <Button variant="ghost" size="sm" onClick={() => setEditing(true)}><Pencil /> Edit</Button>}>
+            <PortalCard title={<span className="flex flex-wrap items-center gap-2">Company {pendingNote(pendingFor("COMPANY"))}</span>} action={editButton("COMPANY")}>
                 <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
                     {COMPANY_FIELDS.map((f) => <div key={f.key}><dt className="text-xs text-muted-foreground">{f.label}</dt><dd className="truncate text-[13px]">{(c.company[f.key] as string | null) || "—"}</dd></div>)}
                 </dl>
             </PortalCard>
+            <PortalCard title={<span className="flex flex-wrap items-center gap-2">Billing details {pendingNote(pendingFor("BILLING_PROFILE"))}</span>} action={editButton("BILLING_PROFILE")}>
+                {b ? (
+                    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                        {[
+                            { label: "Legal name", value: b.legal_name },
+                            { label: "Billing email", value: b.billing_email },
+                            { label: "VAT number", value: b.vat_number },
+                            { label: "Tax id", value: b.tax_id },
+                            { label: "Billing address", value: addressText(b.billing_address) },
+                            { label: "Currency", value: b.currency },
+                        ].map((f) => <div key={f.label}><dt className="text-xs text-muted-foreground">{f.label}</dt><dd className="truncate text-[13px]">{f.value || "—"}</dd></div>)}
+                    </dl>
+                ) : (
+                    <p className="text-[13px] text-muted-foreground">No billing details on file yet. {c.can_edit ? "Add them so invoices show the right name, VAT number and address." : ""}</p>
+                )}
+            </PortalCard>
             <PortalCard title="Contacts">
                 {c.contacts.length ? <ul className="divide-y divide-border-soft">{c.contacts.map((p) => <li key={p.id} className="py-2 text-[13px]"><div className="font-medium">{p.first_name} {p.last_name ?? ""}</div><div className="text-xs text-muted-foreground">{[p.job_title, p.email, p.phone ?? p.mobile].filter(Boolean).join(" · ")}</div></li>)}</ul> : <p className="text-[13px] text-muted-foreground">No contacts on file.</p>}
             </PortalCard>
-            <Dialog open={editing} onOpenChange={(o) => !change.isPending && setEditing(o)}>
+            <Dialog open={!!editing} onOpenChange={(o) => !change.isPending && !o && setEditing(null)}>
                 <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-                    <DialogHeader><DialogTitle>Edit company details</DialogTitle><DialogDescription>{session.profile_changes_require_approval ? "Changes are sent to the team for confirmation." : "Changes apply right away."}</DialogDescription></DialogHeader>
+                    <DialogHeader>
+                        <DialogTitle>{editing === "BILLING_PROFILE" ? "Edit billing details" : "Edit company details"}</DialogTitle>
+                        <DialogDescription>{session.profile_changes_require_approval ? `Changes are sent to ${agency} for confirmation.` : "Changes apply right away."}</DialogDescription>
+                    </DialogHeader>
                     <div className="grid gap-3 sm:grid-cols-2">
-                        {COMPANY_FIELDS.map((f) => <div key={f.key} className="space-y-1.5"><Label htmlFor={`cf-${f.key}`}>{f.label}</Label><Input id={`cf-${f.key}`} value={values[f.key] ?? ""} onChange={(e) => setValues({ ...values, [f.key]: e.target.value })} /></div>)}
+                        {fields.map((f) => (
+                            <div key={f.key} className={cn("space-y-1.5", f.wide && "sm:col-span-2")}>
+                                <Label htmlFor={`pf-${f.key}`}>{f.label}</Label>
+                                {f.type === "country" ? (
+                                    <CountrySelect id={`pf-${f.key}`} value={values[f.key]} onChange={(v) => setValues({ ...values, [f.key]: v })} emptyLabel="Not set" />
+                                ) : (
+                                    <Input id={`pf-${f.key}`} type={f.type ?? "text"} value={values[f.key] ?? ""} onChange={(e) => setValues({ ...values, [f.key]: e.target.value })} />
+                                )}
+                            </div>
+                        ))}
                     </div>
-                    <DialogFooter><Button variant="ghost" onClick={() => setEditing(false)} disabled={change.isPending}>Cancel</Button><Button onClick={submit} loading={change.isPending}>{session.profile_changes_require_approval ? "Send for review" : "Save"}</Button></DialogFooter>
+                    <DialogFooter>
+                        <Button variant="ghost" onClick={() => setEditing(null)} disabled={change.isPending}>Cancel</Button>
+                        <Button onClick={submit} loading={change.isPending} disabled={editing === "BILLING_PROFILE" && !values.legal_name?.trim()}>{session.profile_changes_require_approval ? "Send for review" : "Save"}</Button>
+                    </DialogFooter>
                 </DialogContent>
             </Dialog>
         </div>
