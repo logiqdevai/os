@@ -211,4 +211,6 @@ export interface AnnouncementDto {
     audience?: AnnouncementAudience | null;
     publish_at?: string | null;
     expires_at?: string | null;
+    /** Publish right after saving instead of keeping a draft. */
+    publish_now?: boolean;
 }

@@ -31,7 +31,7 @@ export function AnnouncementFormDialog({ open, onOpenChange, announcement }: Pro
     const options = useAnnouncementAudienceOptions(open);
     const form = useForm<AnnouncementFormValues>({
         resolver: zodResolver(announcementFormSchema),
-        defaultValues: { title: "", body: "", severity: "NORMAL", requires_ack: false, audience_mode: "all", membership_ids: [], team_ids: [], branch_ids: [], publish_at: "", expires_at: "" },
+        defaultValues: { title: "", body: "", severity: "NORMAL", requires_ack: false, audience_mode: "all", membership_ids: [], team_ids: [], branch_ids: [], publish_at: "", expires_at: "", publish_now: false },
     });
 
     useEffect(() => {
@@ -48,15 +48,17 @@ export function AnnouncementFormDialog({ open, onOpenChange, announcement }: Pro
                 branch_ids: a?.branch_ids ?? [],
                 publish_at: toLocal(announcement?.publish_at),
                 expires_at: toLocal(announcement?.expires_at),
+                publish_now: false,
             });
         }
     }, [open, announcement, form]);
 
     const mode = form.watch("audience_mode");
+    const publishNow = form.watch("publish_now");
     const pending = create.isPending || update.isPending;
     const submit = form.handleSubmit((v) => {
         const audience = v.audience_mode === "all" ? null : { membership_ids: v.membership_ids, team_ids: v.team_ids, branch_ids: v.branch_ids };
-        const dto = { title: v.title, body: v.body, severity: v.severity, requires_ack: v.requires_ack, audience, publish_at: toIso(v.publish_at), expires_at: toIso(v.expires_at) };
+        const dto = { title: v.title, body: v.body, severity: v.severity, requires_ack: v.requires_ack, audience, publish_at: v.publish_now ? null : toIso(v.publish_at), expires_at: toIso(v.expires_at), publish_now: v.publish_now };
         const options = { onSuccess: () => onOpenChange(false) };
         if (announcement) update.mutate({ id: announcement.id, ...dto }, options);
         else create.mutate(dto, options);
@@ -69,7 +71,7 @@ export function AnnouncementFormDialog({ open, onOpenChange, announcement }: Pro
                     <form onSubmit={submit} className="space-y-4">
                         <DialogHeader>
                             <DialogTitle>{announcement ? "Edit announcement" : "New announcement"}</DialogTitle>
-                            <DialogDescription>Goes to the audience's inboxes when published. Leave “Publish at” empty to publish manually.</DialogDescription>
+                            <DialogDescription>Goes to the audience's inboxes when published. Turn on “Send now” to publish on save, or set “Publish at” to schedule it.</DialogDescription>
                         </DialogHeader>
                         <FormField control={form.control} name="title" render={({ field }) => (
                             <FormItem>
@@ -153,12 +155,21 @@ export function AnnouncementFormDialog({ open, onOpenChange, announcement }: Pro
                                 )} />
                             </div>
                         )}
+                        <FormField control={form.control} name="publish_now" render={({ field }) => (
+                            <FormItem className="flex items-center justify-between gap-4 rounded-md border border-border p-3">
+                                <div className="space-y-0.5">
+                                    <FormLabel>Send now</FormLabel>
+                                    <FormDescription>Publish to the audience's inboxes on save instead of keeping a draft. You are marked as having acknowledged it.</FormDescription>
+                                </div>
+                                <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} aria-label="Send now" /></FormControl>
+                            </FormItem>
+                        )} />
                         <div className="grid gap-4 sm:grid-cols-2">
                             <FormField control={form.control} name="publish_at" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>Publish at</FormLabel>
-                                    <FormControl><Input type="datetime-local" {...field} /></FormControl>
-                                    <FormDescription>Optional schedule.</FormDescription>
+                                    <FormControl><Input type="datetime-local" disabled={publishNow} {...field} /></FormControl>
+                                    <FormDescription>{publishNow ? "Not used when sending now." : "Optional schedule."}</FormDescription>
                                     <FormMessage />
                                 </FormItem>
                             )} />
@@ -173,7 +184,7 @@ export function AnnouncementFormDialog({ open, onOpenChange, announcement }: Pro
                         </div>
                         <DialogFooter>
                             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={pending}>Cancel</Button>
-                            <Button type="submit" loading={pending}>{announcement ? "Save changes" : "Save draft"}</Button>
+                            <Button type="submit" loading={pending}>{publishNow ? "Publish now" : announcement ? "Save changes" : "Save draft"}</Button>
                         </DialogFooter>
                     </form>
                 </Form>

@@ -80,8 +80,9 @@ export class AnnouncementsService {
         };
     }
 
+    /** Saves a draft (or scheduled) announcement; `publish_now` publishes it right away instead. */
     async create(ctx: OrgContext, dto: CreateAnnouncementDto) {
-        const publishAt = dto.publish_at ? new Date(dto.publish_at) : null;
+        const publishAt = dto.publish_now ? null : dto.publish_at ? new Date(dto.publish_at) : null;
         const row = await this.prisma.announcement.create({
             data: {
                 organization_id: ctx.organization_id,
@@ -98,7 +99,7 @@ export class AnnouncementsService {
         });
         await this.audit.record(ctx, 'announcement.created', { resource_type: 'announcement', resource_id: row.id, metadata: { after: { title: dto.title, severity: row.severity, requires_ack: row.requires_ack, status: row.status } } });
         this.events.publish(ctx, { event_key: 'notifications.announcement.created', module: ModuleKey.NOTIFICATIONS, entity_kind: 'announcement', entity_id: row.id, payload: { title: row.title } });
-        return row;
+        return dto.publish_now ? this.publish(ctx, row.id) : row;
     }
 
     async update(ctx: OrgContext, id: string, dto: UpdateAnnouncementDto) {
@@ -106,7 +107,8 @@ export class AnnouncementsService {
         if (before.status !== AnnouncementStatus.DRAFT && before.status !== AnnouncementStatus.SCHEDULED) {
             throw new ConflictException({ message: 'Only draft or scheduled announcements can be edited', code: 'announcement_not_editable' });
         }
-        const publishAt = dto.publish_at === undefined ? before.publish_at : dto.publish_at ? new Date(dto.publish_at) : null;
+        const publishAt = dto.publish_now ? null : dto.publish_at === undefined ? before.publish_at : dto.publish_at ? new Date(dto.publish_at) : null;
+        const { publish_now, ...changes } = dto;
         const row = await this.prisma.announcement.update({
             where: { id },
             data: {
@@ -120,9 +122,9 @@ export class AnnouncementsService {
                 status: publishAt && publishAt > new Date() ? AnnouncementStatus.SCHEDULED : AnnouncementStatus.DRAFT,
             },
         });
-        await this.audit.record(ctx, 'announcement.updated', { resource_type: 'announcement', resource_id: id, metadata: { before: { title: before.title, status: before.status }, after: dto } });
-        this.events.publish(ctx, { event_key: 'notifications.announcement.updated', module: ModuleKey.NOTIFICATIONS, entity_kind: 'announcement', entity_id: id, payload: { title: row.title }, changes: dto as Record<string, unknown> });
-        return row;
+        await this.audit.record(ctx, 'announcement.updated', { resource_type: 'announcement', resource_id: id, metadata: { before: { title: before.title, status: before.status }, after: changes } });
+        this.events.publish(ctx, { event_key: 'notifications.announcement.updated', module: ModuleKey.NOTIFICATIONS, entity_kind: 'announcement', entity_id: id, payload: { title: row.title }, changes: changes as Record<string, unknown> });
+        return publish_now ? this.publish(ctx, id) : row;
     }
 
     async remove(ctx: OrgContext, id: string) {
@@ -159,6 +161,8 @@ export class AnnouncementsService {
             expires_at: row.expires_at,
             idempotency_key: `announcement:${row.id}`,
         });
+        // The sender has read what they wrote: they count as acknowledged and their own copy is not "waiting on you".
+        if (ctx.membership_id) await this.markAcknowledged(ctx.organization_id, id, ctx.membership_id);
         await this.audit.record(ctx, 'announcement.published', { resource_type: 'announcement', resource_id: id, metadata: { recipients: result.created, requires_ack: row.requires_ack } });
         this.events.publish(ctx, {
             event_key: 'notifications.announcement.published',
@@ -206,16 +210,7 @@ export class AnnouncementsService {
         if (!row || !this.matches(row.audience as Audience | null, ctx.membership_id, await this.myAudienceKeys(ctx))) {
             throw new NotFoundException({ message: 'Announcement not found', code: 'announcement_not_found' });
         }
-        const ack = await this.prisma.announcementAcknowledgement.upsert({
-            where: { announcement_id_membership_id: { announcement_id: id, membership_id: ctx.membership_id } },
-            update: {},
-            create: { organization_id: ctx.organization_id, announcement_id: id, membership_id: ctx.membership_id },
-        });
-        const now = new Date();
-        await this.prisma.notification.updateMany({
-            where: { organization_id: ctx.organization_id, recipient_membership_id: ctx.membership_id, event_key: EVENT_KEY, data: { path: ['announcement_id'], equals: id } },
-            data: { requires_action: false, action_taken: 'acknowledge', action_taken_at: now, read_at: now, seen_at: now },
-        });
+        const ack = await this.markAcknowledged(ctx.organization_id, id, ctx.membership_id);
         await this.audit.record(ctx, 'announcement.acknowledged', { resource_type: 'announcement', resource_id: id });
         return ack;
     }
@@ -233,6 +228,21 @@ export class AnnouncementsService {
         } catch (error) {
             this.logger.warn(`announcement scheduler: ${(error as Error).message}`);
         }
+    }
+
+    /** Records the member's acknowledgement (idempotent) and settles their inbox copy. */
+    private async markAcknowledged(organizationId: string, announcementId: string, membershipId: string) {
+        const ack = await this.prisma.announcementAcknowledgement.upsert({
+            where: { announcement_id_membership_id: { announcement_id: announcementId, membership_id: membershipId } },
+            update: {},
+            create: { organization_id: organizationId, announcement_id: announcementId, membership_id: membershipId },
+        });
+        const now = new Date();
+        await this.prisma.notification.updateMany({
+            where: { organization_id: organizationId, recipient_membership_id: membershipId, event_key: EVENT_KEY, data: { path: ['announcement_id'], equals: announcementId } },
+            data: { requires_action: false, action_taken: 'acknowledge', action_taken_at: now, read_at: now, seen_at: now },
+        });
+        return ack;
     }
 
     private cleanAudience(a: Audience | null | undefined): Audience | null {

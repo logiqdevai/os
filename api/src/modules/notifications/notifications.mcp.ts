@@ -96,7 +96,7 @@ export class NotificationsMcp implements OnModuleInit {
             },
             {
                 name: 'notifications_announcements_create',
-                description: 'Create a draft (or scheduled) announcement for members.',
+                description: 'Create a draft (or scheduled) announcement for members; publish_now: true publishes it at once.',
                 permission: 'notifications.announcements.manage',
                 module: ModuleKey.NOTIFICATIONS,
                 resource_type: 'announcement',

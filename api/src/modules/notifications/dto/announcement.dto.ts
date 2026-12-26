@@ -20,6 +20,7 @@ export class CreateAnnouncementDto {
     @ApiPropertyOptional() @IsOptional() @IsBoolean() requires_ack?: boolean;
     @ApiPropertyOptional({ nullable: true, description: 'Publish automatically at this moment (status SCHEDULED)' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsDateString() publish_at?: string | null;
     @ApiPropertyOptional({ nullable: true }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsDateString() expires_at?: string | null;
+    @ApiPropertyOptional({ description: 'Publish immediately after saving instead of keeping a draft (publish_at is ignored)' }) @IsOptional() @IsBoolean() publish_now?: boolean;
 }
 
 export class UpdateAnnouncementDto extends PartialType(CreateAnnouncementDto) { }
@@ -37,4 +38,5 @@ export const CreateAnnouncementSchema = z.object({
     requires_ack: z.boolean().optional(),
     publish_at: z.string().datetime().nullable().optional(),
     expires_at: z.string().datetime().nullable().optional(),
+    publish_now: z.boolean().optional().describe('Publish immediately instead of saving a draft (publish_at is ignored)'),
 });

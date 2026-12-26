@@ -374,7 +374,8 @@
      @screen System announcements
      @route  /notifications/announcements · /notifications/announcements/new
      @perm   notifications.announcements.manage (sensitive: create, publish, withdraw, portal audience) · reading = any recipient through the inbox
-     @api    GET/POST/PATCH /announcements · POST /announcements/:id/publish (fans out one Notification per recipient, category ANNOUNCEMENT)
+     @api    GET/POST/PATCH /announcements ({ publish_now: true } publishes on save instead of keeping a draft) · POST /announcements/:id/publish (fans out one Notification per recipient, category ANNOUNCEMENT;
+             the sender is recorded as having acknowledged it)
      @mcp    notifications_announcements_manage (sensitive)
      @data   NotificationCategory.ANNOUNCEMENT exists on Notification and NotificationEventType but NO table stores an announcement (title, audience, schedule, expiry, acknowledgement). Fan-out itself reuses Notification (expires_at, is_mandatory).
      @ui     Table, full-page create form with Markdown editor, audience Popover+Command (roles, teams, branches, portal), DateTimePicker, Switch, Dialog preview
