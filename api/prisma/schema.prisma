@@ -19619,8 +19619,9 @@ model BillingRate {
 model TimeEntry {
   id                        String                   @id @default(uuid())
   organization_id           String
-  /// The member who performed the work (Member with an Employee record, 01 §80).
-  membership_id             String
+  /// The member who performed the work (Member with an Employee record, 01 §80). Null once that member was removed
+  /// from the organization (01 §131 "Remove from organization"): the entry stays for billing and reports.
+  membership_id             String?
   /// 10 Employee record of the member at the time of logging; id only.
   employee_id               String?
   /// Branch scope for reporting (01 §123–124): the project's primary branch or the member's primary branch.
@@ -19697,7 +19698,7 @@ model TimeEntry {
   updated_at                DateTime                 @updatedAt
 
   organization      Organization       @relation(fields: [organization_id], references: [id], onDelete: Cascade)
-  membership        Membership         @relation("TimeEntryMember", fields: [membership_id], references: [id], onDelete: Cascade)
+  membership        Membership?        @relation("TimeEntryMember", fields: [membership_id], references: [id], onDelete: SetNull)
   branch            Branch?            @relation(fields: [branch_id], references: [id], onDelete: SetNull)
   project           Project?           @relation(fields: [project_id], references: [id], onDelete: SetNull)
   workstream        ProjectWorkstream? @relation(fields: [workstream_id], references: [id], onDelete: SetNull)
