@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
 import { ProposalsService } from './proposals.service';
 import { ProposalFlowService } from './proposal-flow.service';
-import { ContentSchema, CreateProposalSchema, SendProposalSchema } from './dto/proposal.dto';
+import { ContentSchema, CreateProposalSchema, CreateTaskFromCommentSchema, SendProposalSchema } from './dto/proposal.dto';
 import { ProposalAnalyticsQuerySchema, ProposalQuerySchema, ProposalTrackingQuerySchema } from './dto/proposal-query.schema';
 import { ProposalTrackingService } from './proposal-tracking.service';
 import { AiApplyProposalSchema, AiGenerateProposalSchema, ProposalAiService } from './proposal-ai.service';
@@ -106,6 +106,14 @@ export class ProposalsMcp implements OnModuleInit {
                 sensitive: true,
                 input: id.extend({ approval_id: z.string().uuid(), decision: z.enum([ProposalApprovalDecision.APPROVED, ProposalApprovalDecision.REJECTED, ProposalApprovalDecision.CHANGES_REQUESTED]), comment: z.string().max(4000).optional() }),
                 handler: (ctx, { id: pid, approval_id, ...dto }) => this.flow.decide(ctx, pid, approval_id, dto),
+            },
+            {
+                ...base,
+                name: 'proposals_comments_create_task',
+                description: 'Create a task from a proposal review comment; the task is linked to the proposal and the comment. Title defaults to the comment text, project to the proposal project. Needs tasks.tasks.create too.',
+                permission: 'proposals.proposals.read',
+                input: id.extend({ comment_id: z.string().uuid() }).merge(CreateTaskFromCommentSchema),
+                handler: (ctx, { id: pid, comment_id, ...dto }) => this.flow.createTaskFromComment(ctx, pid, comment_id, dto),
             },
             {
                 ...base,

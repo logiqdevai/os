@@ -39,7 +39,8 @@ import {
     useUpdateTask,
 } from "@/features/tasks/hooks/use-tasks";
 import type { MemberRef, TaskCommentVisibility, TaskDependencyType, TaskDetail, UpdateTaskDto } from "@/features/tasks/interfaces/tasks.interfaces";
-import { TaskCommentVisibilityFormOptions, TaskDependencyTypeFormOptions } from "@/config/constants/dropdowns/tasks/task-form.options";
+import { TaskCommentVisibilityFormOptions, TaskDependencyTypeFormOptions, TaskLinkEntityOptions } from "@/config/constants/dropdowns/tasks/task-form.options";
+import { entityLink } from "@/lib/entity-link";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatDateTime, formatRelative, personName } from "@/lib/format";
 import { useSessionData } from "@/features/session/hooks/use-session";
@@ -200,6 +201,12 @@ function TaskDetailBody({ task: t, compact, onDeleted }: { task: TaskDetail; com
                     <div className="flex justify-between"><span>Updated</span><span>{formatRelative(t.updated_at)}</span></div>
                     {t.team && <div className="flex justify-between"><span>Team</span><span>{t.team.name}</span></div>}
                     {t.milestone && <div className="flex justify-between"><span>Milestone</span><span className="truncate">{t.milestone.name}</span></div>}
+                    {(t.links ?? []).filter((l) => entityLink(l.entity_type, l.entity_id)).map((l) => (
+                        <div key={l.id} className="flex justify-between gap-2">
+                            <span>{l.relation === "created_from" ? "Created from" : "Linked to"}</span>
+                            <Link to={entityLink(l.entity_type, l.entity_id)!} className="truncate text-foreground hover:underline">{getDropdownOptionLabel(TaskLinkEntityOptions, l.entity_type)}</Link>
+                        </div>
+                    ))}
                     <div className="flex items-center gap-2 pt-2">
                         <Button variant="outline" size="sm" className="flex-1" onClick={() => watch.mutate({ id: t.id, watching: !t.is_watching })}>
                             {t.is_watching ? <><BellOff /> Unsubscribe</> : <><Bell /> Subscribe</>}

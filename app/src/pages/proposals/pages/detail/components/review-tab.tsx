@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Check, CheckCircle2, Lock, MessageSquare, RotateCcw, Send, X } from "lucide-react";
+import { Check, CheckCircle2, ListPlus, Lock, MessageSquare, RotateCcw, Send, X } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
@@ -12,7 +13,10 @@ import { usePermissions } from "@/hooks/use-permission";
 import { formatDateTime, formatRelative, personName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useAddProposalComment, useDecideApproval, useProposalComments, useResolveProposalComment } from "@/features/proposals/hooks/use-proposals";
-import type { ProposalApproval, ProposalDetail } from "@/features/proposals/interfaces/proposals.interfaces";
+import type { ProposalApproval, ProposalComment, ProposalDetail } from "@/features/proposals/interfaces/proposals.interfaces";
+import type { TaskStatusCategory } from "@/features/tasks/interfaces/tasks.interfaces";
+import { StatusIcon } from "@/pages/tasks/components/task-badges";
+import { CommentTaskDialog } from "./comment-task-dialog";
 import { ApprovalDecisionBadge, MemberChip } from "../../../components/proposal-badges";
 
 type Decision = "APPROVED" | "REJECTED" | "CHANGES_REQUESTED";
@@ -106,6 +110,8 @@ function CommentsPanel({ proposal }: { proposal: ProposalDetail }) {
     const comments = useProposalComments(proposal.id);
     const add = useAddProposalComment();
     const resolve = useResolveProposalComment();
+    const canTask = p.can("tasks.tasks.create");
+    const [tasking, setTasking] = useState<ProposalComment | null>(null);
     const [body, setBody] = useState("");
     const [internal, setInternal] = useState(canInternal);
     const canWrite = (internal && canInternal) || (!internal && canReply);
@@ -138,13 +144,31 @@ function CommentsPanel({ proposal }: { proposal: ProposalDetail }) {
                                 {c.is_internal ? <Badge variant="warning"><Lock className="size-3" /> Internal</Badge> : <Badge variant="info">Customer thread</Badge>}
                                 {c.section && <span>on {c.section.title}</span>}
                                 <span>· {formatRelative(c.created_at)}</span>
-                                {canReply && (
-                                    <Button size="sm" variant="ghost" className="ml-auto h-6" onClick={() => resolve.mutate({ id: proposal.id, commentId: c.id, resolved: !c.resolved_at })}>
-                                        <CheckCircle2 /> {c.resolved_at ? "Reopen" : "Resolve"}
-                                    </Button>
-                                )}
+                                <span className="ml-auto flex items-center gap-0.5">
+                                    {canTask && (
+                                        <Button size="sm" variant="ghost" className="h-6" onClick={() => setTasking(c)}><ListPlus /> Task</Button>
+                                    )}
+                                    {canReply && (
+                                        <Button size="sm" variant="ghost" className="h-6" onClick={() => resolve.mutate({ id: proposal.id, commentId: c.id, resolved: !c.resolved_at })}>
+                                            <CheckCircle2 /> {c.resolved_at ? "Reopen" : "Resolve"}
+                                        </Button>
+                                    )}
+                                </span>
                             </div>
                             <p className="whitespace-pre-wrap text-[13px] text-foreground">{c.body}</p>
+                            {c.tasks?.length > 0 && (
+                                <ul className="flex flex-wrap gap-1.5 pt-1" aria-label="Tasks from this comment">
+                                    {c.tasks.map((t) => (
+                                        <li key={t.id}>
+                                            <Link to={`/tasks/${t.identifier}`} className="inline-flex max-w-64 items-center gap-1.5 rounded-md border border-border bg-background px-1.5 py-0.5 text-xs text-foreground hover:bg-accent">
+                                                <StatusIcon category={t.status?.category as TaskStatusCategory | undefined} color={t.status?.color} className="size-3.5" />
+                                                <span className="font-mono text-muted-foreground">{t.identifier}</span>
+                                                <span className="truncate">{t.title}</span>
+                                            </Link>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
                         </li>
                     ))}
                 </ul>
@@ -160,6 +184,7 @@ function CommentsPanel({ proposal }: { proposal: ProposalDetail }) {
                     </div>
                 </div>
             )}
+            <CommentTaskDialog proposal={proposal} comment={tasking} onClose={() => setTasking(null)} />
         </div>
     );
 }

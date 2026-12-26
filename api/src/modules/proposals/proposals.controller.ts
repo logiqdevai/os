@@ -12,7 +12,7 @@ import { ProposalsService } from './proposals.service';
 import { ProposalFlowService } from './proposal-flow.service';
 import { ProposalPdfService } from './proposal-pdf.service';
 import {
-    ApprovalDecisionDto, ConvertProposalDto, CreateProposalCommentDto, CreateProposalDto, CreateVersionDto, MarkLostDto, ResolveCommentDto, SaveProposalContentDto, SendProposalDto, SubmitForReviewDto, UpdateProposalDto,
+    ApprovalDecisionDto, ConvertProposalDto, CreateProposalCommentDto, CreateTaskFromCommentDto, CreateTaskFromCommentSchema, CreateProposalDto, CreateVersionDto, MarkLostDto, ResolveCommentDto, SaveProposalContentDto, SendProposalDto, SubmitForReviewDto, UpdateProposalDto,
 } from './dto/proposal.dto';
 import { LookupQuery, LookupQuerySchema, ProposalAnalyticsQuery, ProposalAnalyticsQuerySchema, ProposalQuery, ProposalQuerySchema, ProposalTrackingQuery, ProposalTrackingQuerySchema } from './dto/proposal-query.schema';
 import { ProposalTrackingService } from './proposal-tracking.service';
@@ -252,6 +252,18 @@ export class ProposalsController {
     @ApiOperation({ summary: 'Add a comment (internal needs proposals.comments.internal.read; customer-visible needs proposals.proposals.update)' })
     addComment(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CreateProposalCommentDto) {
         return this.flow.addComment(ctx, id, dto);
+    }
+
+    @Post(':id/comments/:commentId/task')
+    @RequirePermission('proposals.proposals.read', 'tasks.tasks.create')
+    @ApiOperation({ summary: 'Create a task from a review comment, linked to the proposal and the comment (TaskLink)' })
+    createTaskFromComment(
+        @CurrentOrg() ctx: OrgContext,
+        @Param('id', ParseUUIDPipe) id: string,
+        @Param('commentId', ParseUUIDPipe) commentId: string,
+        @Body(new ZodValidationPipe(CreateTaskFromCommentSchema)) dto: CreateTaskFromCommentDto,
+    ) {
+        return this.flow.createTaskFromComment(ctx, id, commentId, dto);
     }
 
     @Patch(':id/comments/:commentId')

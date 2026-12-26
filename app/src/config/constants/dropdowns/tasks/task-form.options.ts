@@ -90,3 +90,16 @@ export const TaskReportRangeOptions: DropdownOption<"4" | "8" | "12" | "26">[] =
     { id: "12", label: "Last 12 weeks" },
     { id: "26", label: "Last 6 months" },
 ];
+
+/** Kinds of record a task can be linked to (TaskLink.entity_type), shown as "Created from …" on the task. */
+export const TaskLinkEntityOptions: DropdownOption<string>[] = [
+    { id: "PROPOSAL", label: "Proposal" },
+    { id: "PROPOSAL_COMMENT", label: "Proposal comment" },
+    { id: "TICKET", label: "Support ticket" },
+    { id: "CRM_DEAL", label: "Deal" },
+    { id: "CRM_COMPANY", label: "Company" },
+    { id: "CRM_CONTACT", label: "Contact" },
+    { id: "CRM_LEAD", label: "Lead" },
+    { id: "CONTRACT", label: "Contract" },
+    { id: "PROJECT", label: "Project" },
+];

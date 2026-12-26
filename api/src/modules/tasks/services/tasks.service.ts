@@ -280,7 +280,11 @@ export class TasksService {
     // Writes
     // ---------------------------------------------------------------------------------------------
 
-    async create(ctx: OrgContext, dto: CreateTaskDto) {
+    /**
+     * Create a task. `options.links` (other modules only, never from a request body) records where the task came from
+     * as TaskLink rows in the same transaction (e.g. a proposal comment); the caller has checked access to those records.
+     */
+    async create(ctx: OrgContext, dto: CreateTaskDto, options: { links?: { entity_type: RecordEntityType; entity_id: string; relation?: string }[] } = {}) {
         const me = ctx.membership_id;
         if (dto.assignee_ids?.some((id) => id !== me) && !ctx.can('tasks.tasks.assign')) {
             throw new ForbiddenException({ message: 'Assigning someone else needs tasks.tasks.assign', code: 'permission_denied' });
@@ -344,6 +348,12 @@ export class TasksService {
             if (assignees.length) await tx.taskAssignee.createMany({ data: assignees.map((membership_id) => ({ task_id: created.id, membership_id })), skipDuplicates: true });
             if (watchers.length) await tx.taskWatcher.createMany({ data: watchers.map((membership_id) => ({ task_id: created.id, membership_id })), skipDuplicates: true });
             if (checklist.length) await tx.taskChecklistItem.createMany({ data: checklist.map((title, i) => ({ task_id: created.id, title, sort_order: i })) });
+            if (options.links?.length) {
+                await tx.taskLink.createMany({
+                    data: options.links.map((l) => ({ task_id: created.id, entity_type: l.entity_type, entity_id: l.entity_id, relation: l.relation ?? 'created_from', created_by_user_id: ctx.user_id })),
+                    skipDuplicates: true,
+                });
+            }
             await tx.taskStatusHistory.create({ data: { task_id: created.id, from_status_id: null, to_status_id: status?.id ?? null, to_category: status?.category ?? null, changed_by_membership_id: me } });
             return created;
         });

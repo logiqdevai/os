@@ -117,6 +117,8 @@ export interface TaskDetail extends Task {
     attachments: { id: string; created_at: string; document: { id: string; title: string | null; filename: string; mimetype: string | null; size: number | null } }[];
     workflow_statuses: TaskStatus[];
     is_watching: boolean;
+    /** Records the task came from or serves (TaskLink): proposal, proposal comment, ticket, deal… */
+    links: { id: string; entity_type: string; entity_id: string; relation: string }[];
 }
 
 export interface TaskComment {

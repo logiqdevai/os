@@ -293,6 +293,24 @@ export interface ProposalComment {
     author: MemberRef | null;
     section: { id: string; title: string } | null;
     version: { version_number: number } | null;
+    /** Tasks created from this comment (TaskLink), only those the caller can read. */
+    tasks: ProposalCommentTask[];
+}
+
+export interface ProposalCommentTask {
+    id: string;
+    identifier: string;
+    title: string;
+    status: { name: string; category: string; color: string | null } | null;
+}
+
+export interface CreateTaskFromCommentDto {
+    title?: string;
+    description?: string;
+    project_id?: string;
+    assignee_ids?: string[];
+    priority?: string;
+    due_date?: string;
 }
 
 export interface SendCheck {

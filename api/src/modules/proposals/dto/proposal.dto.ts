@@ -4,7 +4,7 @@ import {
     ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEmail, IsEnum, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested,
 } from 'class-validator';
 import {
-    ProposalApprovalDecision, ProposalCustomerDecision, ProposalDeliveryChannel, ProposalLinkAccessMode, ProposalLostReason, ProposalPaymentTrigger, ProposalSectionType,
+    ProposalApprovalDecision, ProposalCustomerDecision, ProposalDeliveryChannel, ProposalLinkAccessMode, ProposalLostReason, ProposalPaymentTrigger, ProposalSectionType, TaskPriority,
 } from 'generated/prisma';
 import { z } from 'zod';
 
@@ -302,6 +302,18 @@ export class SendProposalDto {
 }
 
 // --- Comments & conversion -----------------------------------------------------------------------
+
+/** Create a task from a review comment (POST /proposals/:id/comments/:commentId/task). Title defaults to the comment text. */
+export const CreateTaskFromCommentSchema = z.object({
+    title: z.string().trim().min(1).max(500).optional(),
+    description: z.string().max(20000).optional(),
+    project_id: z.string().uuid().optional(),
+    team_id: z.string().uuid().optional(),
+    assignee_ids: z.array(z.string().uuid()).max(20).optional(),
+    priority: z.nativeEnum(TaskPriority).optional(),
+    due_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+});
+export type CreateTaskFromCommentDto = z.infer<typeof CreateTaskFromCommentSchema>;
 
 export class CreateProposalCommentDto {
     @ApiProperty()

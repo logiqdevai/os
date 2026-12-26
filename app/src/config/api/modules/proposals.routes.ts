@@ -27,6 +27,7 @@ export const ProposalsApiRoutes = {
     share_link: (id: string) => `/proposals/${id}/share-link`,
     comments: (id: string) => `/proposals/${id}/comments`,
     comment: (id: string, commentId: string) => `/proposals/${id}/comments/${commentId}`,
+    commentTask: (id: string, commentId: string) => `/proposals/${id}/comments/${commentId}/task`,
     convert: (id: string) => `/proposals/${id}/convert`,
     templates: {
         list: "/proposal-templates",

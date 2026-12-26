@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { OrgMailModule } from '@/modules/communications/delivery/org-mail.module';
 import { NumberingModule } from '@/modules/numbering/numbering.module';
 import { ContractsModule } from '@/modules/contracts/contracts.module';
+import { TasksModule } from '@/modules/tasks/tasks.module';
 import { ProposalsController } from './proposals.controller';
 import { ProposalApprovalRulesController, ProposalTemplatesController } from './proposal-templates.controller';
 import { PublicProposalsController } from './public-proposals.controller';
@@ -21,7 +22,7 @@ import { ProposalAiService } from './proposal-ai.service';
 
 /** 03 Proposals & Quotations (docs/features/03-proposal-quotation-generator.md). */
 @Module({
-    imports: [NumberingModule, OrgMailModule, ContractsModule, PdfModule, CommunicationsModule],
+    imports: [NumberingModule, OrgMailModule, ContractsModule, PdfModule, CommunicationsModule, TasksModule],
     controllers: [ProposalsController, ProposalTemplatesController, ProposalApprovalRulesController, PublicProposalsController],
     providers: [ProposalsService, ProposalFlowService, ProposalPublicService, ProposalTemplatesService, ProposalMailer, ProposalsMcp, ProposalsJobs, ProposalPdfService, ProposalRemindersService, ProposalTrackingService, ProposalAiService],
     exports: [ProposalsService, ProposalFlowService],

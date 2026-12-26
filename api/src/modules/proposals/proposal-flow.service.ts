@@ -1,17 +1,19 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import {
-    ContractPartyType, ModuleKey, Prisma, ProposalApprovalDecision, ProposalDeliveryChannel, ProposalDeliveryStatus, ProposalEventType, ProposalStatus, ProposalVersionStatus,
+    ContractPartyType, ModuleKey, Prisma, RecordEntityType, ProposalApprovalDecision, ProposalDeliveryChannel, ProposalDeliveryStatus, ProposalEventType, ProposalStatus, ProposalVersionStatus,
 } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { ContractsService } from '@/modules/contracts/contracts/contracts.service';
+import { TasksService } from '@/modules/tasks/services/tasks.service';
+import { taskIdentifier } from '@/modules/tasks/utils/task-number.utils';
 import { personName } from './utils/person-name.utils';
 import { CLOSED_STATUSES, INTERNAL_COMMENTS, LIVE_STATUSES, MEMBER_SELECT, ProposalsService } from './proposals.service';
 import { ProposalMailer } from './proposal-mailer.service';
 import { ProposalPdfService } from './proposal-pdf.service';
-import { ApprovalDecisionDto, ConvertProposalDto, CreateProposalCommentDto, SendProposalDto, SubmitForReviewDto } from './dto/proposal.dto';
+import { ApprovalDecisionDto, ConvertProposalDto, CreateProposalCommentDto, CreateTaskFromCommentDto, SendProposalDto, SubmitForReviewDto } from './dto/proposal.dto';
 import { ProposalAnalyticsQuery } from './dto/proposal-query.schema';
 import { addDays, dateOnly, issueAccessToken, num, revokeAccessTokens, round2, sha256 } from './utils/proposal.utils';
 
@@ -31,6 +33,7 @@ export class ProposalFlowService {
         private readonly contracts: ContractsService,
         private readonly mailer: ProposalMailer,
         private readonly pdf: ProposalPdfService,
+        private readonly tasks: TasksService,
     ) { }
 
     // --- Approval rules ----------------------------------------------------------------------------
@@ -409,9 +412,10 @@ export class ProposalFlowService {
 
     // --- Comments ------------------------------------------------------------------------------------
 
+    /** Comments with the tasks created from each one (TaskLink PROPOSAL_COMMENT; only tasks the caller can read). */
     async comments(ctx: OrgContext, proposalId: string, q: { version_id?: string; section_id?: string; resolved?: boolean }) {
         await this.proposals.getRecord(ctx, proposalId);
-        return this.prisma.proposalComment.findMany({
+        const comments = await this.prisma.proposalComment.findMany({
             where: {
                 proposal_id: proposalId,
                 ...(ctx.can(INTERNAL_COMMENTS) ? {} : { is_internal: false }),
@@ -422,6 +426,47 @@ export class ProposalFlowService {
             include: { author: { select: MEMBER_SELECT }, section: { select: { id: true, title: true } }, version: { select: { version_number: true } } },
             orderBy: { created_at: 'asc' },
         });
+        const tasksByComment = await this.commentTasks(ctx, comments.map((c) => c.id));
+        return comments.map((c) => ({ ...c, tasks: tasksByComment.get(c.id) ?? [] }));
+    }
+
+    private async commentTasks(ctx: OrgContext, commentIds: string[]) {
+        const map = new Map<string, { id: string; identifier: string; title: string; status: { name: string; category: string; color: string | null } | null }[]>();
+        if (!commentIds.length || !ctx.can('tasks.tasks.read')) return map;
+        const links = await this.prisma.taskLink.findMany({
+            where: { entity_type: RecordEntityType.PROPOSAL_COMMENT, entity_id: { in: commentIds }, task: { organization_id: ctx.organization_id, archived_at: null, ...this.tasks.scopeWhere(ctx) } },
+            select: { entity_id: true, task: { select: { id: true, number: true, title: true, team: { select: { task_key: true } }, status: { select: { name: true, category: true, color: true } } } } },
+            orderBy: { created_at: 'asc' },
+        });
+        for (const l of links) {
+            const list = map.get(l.entity_id) ?? [];
+            list.push({ id: l.task.id, identifier: taskIdentifier(l.task), title: l.task.title, status: l.task.status });
+            map.set(l.entity_id, list);
+        }
+        return map;
+    }
+
+    /**
+     * Turn a review comment into a task (06) linked back to the proposal and the comment (TaskLink, relation created_from).
+     * The task is created by TasksService (numbering, scope, watchers, audit, events); it defaults to the proposal's project.
+     */
+    async createTaskFromComment(ctx: OrgContext, proposalId: string, commentId: string, dto: CreateTaskFromCommentDto) {
+        if (!ctx.can('tasks.tasks.create')) throw new ForbiddenException({ message: 'Creating the task needs tasks.tasks.create', code: 'permission_denied', permissions: ['tasks.tasks.create'] });
+        const proposal = await this.proposals.getRecord(ctx, proposalId);
+        const comment = await this.prisma.proposalComment.findFirst({ where: { id: commentId, proposal_id: proposalId }, include: { section: { select: { title: true } } } });
+        if (!comment || (comment.is_internal && !ctx.can(INTERNAL_COMMENTS))) throw new NotFoundException({ message: 'Comment not found', code: 'proposal_comment_not_found' });
+        const firstLine = comment.body.split('\n').map((l) => l.trim()).find(Boolean) ?? comment.body;
+        const title = dto.title ?? (firstLine.length > 120 ? `${firstLine.slice(0, 117)}…` : firstLine);
+        const where = comment.section?.title ? `, section “${comment.section.title}”` : '';
+        const description = dto.description ?? `${comment.body}\n\n— From a review comment on proposal ${proposal.number} ${proposal.title}${where}`;
+        const task = (await this.tasks.create(
+            ctx,
+            { title, description, project_id: dto.project_id ?? proposal.project_id ?? undefined, team_id: dto.team_id, assignee_ids: dto.assignee_ids, priority: dto.priority, due_date: dto.due_date },
+            { links: [{ entity_type: RecordEntityType.PROPOSAL, entity_id: proposalId }, { entity_type: RecordEntityType.PROPOSAL_COMMENT, entity_id: commentId }] },
+        )) as { id: string; identifier: string; title: string };
+        await this.audit.record(ctx, 'proposal.comment.task_created', { resource_type: 'proposal', resource_id: proposalId, metadata: { comment_id: commentId, task_id: task.id, identifier: task.identifier } });
+        this.events.publish(ctx, { event_key: 'proposals.comment.task_created', module: ModuleKey.PROPOSALS, entity_kind: 'proposal', entity_id: proposalId, payload: { number: proposal.number, comment_id: commentId, task_id: task.id, identifier: task.identifier } });
+        return task;
     }
 
     async addComment(ctx: OrgContext, proposalId: string, dto: CreateProposalCommentDto) {

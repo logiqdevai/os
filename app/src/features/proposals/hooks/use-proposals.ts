@@ -5,6 +5,7 @@ import type { ProposalComment } from "../interfaces/proposals.interfaces";
 import { STALE } from "@/lib/query/stale";
 import { CONTRACTS_KEY } from "@/features/contracts/hooks/query-keys";
 import { crmKeys } from "@/features/crm/common/hooks/use-crm-invalidate";
+import { taskKeys } from "@/features/tasks/hooks/query-keys";
 import { PROPOSALS_KEY, PROPOSAL_APPROVAL_RULES_KEY, PROPOSAL_TEMPLATES_KEY, PUBLIC_PROPOSAL_KEY } from "./query-keys";
 
 const KEY = PROPOSALS_KEY;
@@ -89,6 +90,8 @@ export const useDecideApproval = () => useWrite(service.decideApproval, { errorT
 export const useSendProposal = () => useWrite(service.sendProposal, { errorTitle: "Could not send" }, OUTCOME);
 export const useRotateShareLink = () => useWrite(service.rotateShareLink, { errorTitle: "Could not create a link" });
 export const useAddProposalComment = () => useWrite(service.addProposalComment, { errorTitle: "Could not add the comment" });
+/** Task from a review comment: the comment shows the new task once created (task lists refresh too). */
+export const useCreateTaskFromComment = () => useWrite(service.createTaskFromComment, { errorTitle: "Could not create the task" }, [[...KEY, "comments"], taskKeys.part("list"), taskKeys.part("board")]);
 /** Optimistic: the comment shows resolved / reopened at once. */
 export const useResolveProposalComment = () =>
     useOptimisticMutation({

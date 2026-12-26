@@ -2,7 +2,7 @@ import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
 import { downloadFile } from "@/features/files/services/file-download.services";
 import type {
-    ApprovalRule, ApprovalRuleDto, CompareResult, CreateProposalDto, CreateTemplateDto, LookupOption, MyApproval, Paginated, ProposalActivity, ProposalAnalytics, ProposalComment,
+    ApprovalRule, ApprovalRuleDto, CompareResult, CreateProposalDto, CreateTemplateDto, LookupOption, MyApproval, Paginated, ProposalActivity, ProposalAnalytics, ProposalComment, CreateTaskFromCommentDto,
     ProposalDetail, ProposalListItem, ProposalSummary, ProposalTracking, AiApplyDto, AiGenerateDto, AiGenerateResult, ProposalTemplate, PublicDecisionDto, PublicProposal, PublicTotals, ReviewPreview, SaveContentDto, SendPreview,
     SendProposalDto, SendResult, UpdateProposalDto,
 } from "../interfaces/proposals.interfaces";
@@ -50,6 +50,8 @@ export const rotateShareLink = async (id: string): Promise<{ public_url: string 
 
 export const getProposalComments = async (id: string): Promise<ProposalComment[]> => (await axiosInstance.get(R().comments(id))).data;
 export const addProposalComment = async ({ id, ...dto }: { id: string; body: string; is_internal: boolean; section_id?: string; version_id?: string }) => (await axiosInstance.post(R().comments(id), dto)).data;
+export const createTaskFromComment = async ({ id, commentId, ...dto }: CreateTaskFromCommentDto & { id: string; commentId: string }): Promise<{ id: string; identifier: string; title: string }> =>
+    (await axiosInstance.post(R().commentTask(id, commentId), dto)).data;
 export const resolveProposalComment = async ({ id, commentId, resolved }: { id: string; commentId: string; resolved: boolean }) => (await axiosInstance.patch(R().comment(id, commentId), { resolved })).data;
 export const convertProposal = async ({ id, ...dto }: { id: string; contract_template_id?: string; contract_type_id?: string; contract_title?: string }): Promise<{ contract_id: string; contract_number: string }> =>
     (await axiosInstance.post(R().convert(id), dto)).data;
