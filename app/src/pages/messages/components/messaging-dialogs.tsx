@@ -17,7 +17,7 @@ import { ErrorState } from "@/components/ui/states";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { usePermission } from "@/hooks/use-permission";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { useAddChannelMembers, useAutosaveChannel, useChannelSources, useChannelMembers, useCreateChannel, useOpenDm, useRemoveChannelMember } from "@/features/messaging/hooks/use-messaging";
+import { useAddChannelMembers, useAutosaveChannel, useChannelSources, useChannelMembers, useCreateChannel, useOpenDm, useRemoveChannelMember, useUpdateChannel } from "@/features/messaging/hooks/use-messaging";
 import { SaveStatus } from "@/components/ui/save-status";
 import { useFormAutosave } from "@/hooks/use-autosave";
 import type { ChannelDetail, ChannelMemberRow } from "@/features/messaging/interfaces/messaging.interfaces";
@@ -241,10 +241,55 @@ export function ChannelMembersDialog({ channel, open, onOpenChange }: { channel:
     );
 }
 
+const channelNameSchema = channelSchema.shape.name;
+
+/**
+ * Channel name inside the details dialog. Saves on blur / Enter only (a rename posts a "renamed the channel" system
+ * message, so it must not autosave per keystroke); Esc reverts. Invalid names show inline and are not sent.
+ * @api PATCH /messaging/channels/:id {name} · @perm channel owner / admin or messaging.channels.manage (channel.can_manage)
+ */
+function ChannelNameField({ channel }: { channel: ChannelDetail }) {
+    const update = useUpdateChannel();
+    const current = channel.name ?? "";
+    const [draft, setDraft] = useState(current);
+    const [error, setError] = useState<string | null>(null);
+    useEffect(() => { setDraft(current); setError(null); }, [current]);
+    const commit = () => {
+        const parsed = channelNameSchema.safeParse(draft);
+        if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Invalid name"); return; }
+        setError(null);
+        if (parsed.data === current) return;
+        update.mutate({ id: channel.id, name: parsed.data }, { onError: () => setDraft(current) });
+    };
+    return (
+        <div className="space-y-1.5">
+            <label htmlFor="channel-name" className="text-[13px] font-medium text-foreground">Name</label>
+            <div className="relative">
+                <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground">#</span>
+                <Input
+                    id="channel-name"
+                    className="pl-6"
+                    value={draft}
+                    maxLength={80}
+                    placeholder="design-reviews"
+                    aria-invalid={!!error}
+                    onChange={(e) => setDraft(e.target.value)}
+                    onBlur={commit}
+                    onKeyDown={(e) => {
+                        if (e.key === "Enter") { e.preventDefault(); commit(); }
+                        if (e.key === "Escape" && draft !== current) { e.preventDefault(); e.stopPropagation(); setDraft(current); setError(null); }
+                    }}
+                />
+            </div>
+            {error ? <p className="text-xs text-danger">{error}</p> : <p className="text-xs text-muted-foreground">Lowercase, no spaces: “Design Reviews” becomes #design-reviews.</p>}
+        </div>
+    );
+}
+
 const detailsSchema = z.object({ topic: z.string().trim().max(250).optional(), description: z.string().trim().max(500).optional() });
 type DetailsValues = z.infer<typeof detailsSchema>;
 
-/** Edit topic / description (channel owners and admins). Saves as you type (no Save button); the header updates at once. */
+/** Edit name / topic / description (channel owners and admins). Topic and description save as you type, the name on blur (no Save button); the header updates at once. */
 export function ChannelDetailsDialog({ channel, open, onOpenChange }: { channel: ChannelDetail; open: boolean; onOpenChange: (o: boolean) => void }) {
     const update = useAutosaveChannel();
     const form = useForm<DetailsValues>({ resolver: zodResolver(detailsSchema), defaultValues: { topic: "", description: "" } });
@@ -262,6 +307,7 @@ export function ChannelDetailsDialog({ channel, open, onOpenChange }: { channel:
                 <Form {...form}>
                     <form onSubmit={submit} className="space-y-4">
                         <DialogHeader><DialogTitle className="flex flex-wrap items-center gap-2">Edit #{channel.name} <SaveStatus state={autosave} className="font-normal" /></DialogTitle><DialogDescription>The topic shows in the channel header.</DialogDescription></DialogHeader>
+                        <ChannelNameField channel={channel} />
                         <FormField control={form.control} name="topic" render={({ field }) => (
                             <FormItem><FormLabel>Topic</FormLabel><FormControl><Input placeholder="Sprint 14 · release Friday" {...field} value={field.value ?? ""} /></FormControl><FormMessage /></FormItem>
                         )} />

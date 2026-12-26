@@ -167,7 +167,7 @@ export default function ConversationPage() {
                                 {muted ? <Volume2 /> : <VolumeX />} {muted ? "Unmute" : "Mute"}
                             </DropdownMenuItem>
                         )}
-                        {!isDm && c.can_manage && <DropdownMenuItem onSelect={() => setDetailsOpen(true)}><Info /> Edit topic and description</DropdownMenuItem>}
+                        {!isDm && c.can_manage && <DropdownMenuItem onSelect={() => setDetailsOpen(true)}><Info /> Edit channel details</DropdownMenuItem>}
                         {!isDm && c.can_manage && (
                             <DropdownMenuItem onSelect={() => archive.mutate({ id: c.id, archived: !archived })}>
                                 {archived ? <ArchiveRestore /> : <Archive />} {archived ? "Unarchive" : "Archive channel"}
