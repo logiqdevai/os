@@ -90,7 +90,7 @@ export function Panel({ title, actions, children, className, bodyClassName }: { 
         <section className={cn("min-w-0 rounded-lg border border-border bg-card", className)}>
             {(title || actions) && (
                 <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5">
-                    {title && <h2 className="text-[13px] font-medium text-foreground">{title}</h2>}
+                    {title && <h2 className="min-w-0 text-[13px] font-medium text-foreground">{title}</h2>}
                     {actions}
                 </div>
             )}

@@ -18,6 +18,7 @@ import { InlineText } from "@/components/ui/inline-edit";
 import { useArchivePipeline, useCreatePipeline, usePipelines, useReplaceStages, useUpdatePipeline } from "@/features/crm/pipelines/hooks/use-pipelines";
 import type { Pipeline } from "@/features/crm/pipelines/interfaces/pipelines.interfaces";
 import { pipelineFormSchema, stagesFormSchema, type PipelineFormValues, type StagesFormValues } from "@/features/crm/pipelines/validation-schemas/pipelines.schema";
+import { formatCount } from "@/lib/format";
 import { Panel, ToneDot } from "../../components/crm-ui";
 
 /**
@@ -50,7 +51,13 @@ export default function PipelinesPage() {
                                 {pipelines.data.map((p) => (
                                     <Panel
                                         key={p.id}
-                                        title={<span className="flex items-center gap-2"><InlineText value={p.name} aria-label={`Name of ${p.name}`} className="max-w-64" onSave={(name) => update.mutate({ id: p.id, name })} />{p.is_default && <Badge variant="info">Default</Badge>}<span className="text-xs font-normal text-muted-foreground">{p._count?.deals ?? 0} open deals · {p.currency}</span></span>}
+                                        title={
+                                            <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                                                <InlineText value={p.name} aria-label={`Name of ${p.name}`} className="w-auto min-w-24 max-w-64 [field-sizing:content]" onSave={(name) => update.mutate({ id: p.id, name })} />
+                                                {p.is_default && <Badge variant="info">Default</Badge>}
+                                                <span className="whitespace-nowrap text-xs font-normal text-muted-foreground">{formatCount(p._count?.deals ?? 0, "open deal")} · {p.currency}</span>
+                                            </span>
+                                        }
                                         actions={
                                             <div className="flex items-center gap-1">
                                                 <Button size="sm" variant="outline" onClick={() => setStagesOf(p)}><Pencil /> Stages</Button>
@@ -160,7 +167,7 @@ function StagesDialog({ pipeline, onClose }: { pipeline: Pipeline | null; onClos
 
     return (
         <Dialog open={!!pipeline} onOpenChange={(o) => !o && !save.isPending && onClose()}>
-            <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-2xl">
+            <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-3xl">
                 <Form {...form}>
                     <form onSubmit={submit} className="space-y-4">
                         <DialogHeader>
@@ -171,23 +178,23 @@ function StagesDialog({ pipeline, onClose }: { pipeline: Pipeline | null; onClos
                             {stages.fields.map((f, i) => {
                                 const closed = values[i]?.is_won || values[i]?.is_lost;
                                 return (
-                                    <div key={f.id} className="grid grid-cols-[1fr_4.5rem] gap-2 rounded-md border border-border p-2 sm:grid-cols-[1fr_4.5rem_5rem_7rem_auto] sm:items-end">
+                                    <div key={f.id} className="grid grid-cols-2 gap-2 rounded-md border border-border p-2.5 sm:grid-cols-[minmax(0,1fr)_5rem_6rem_9.5rem_6.5rem] sm:items-start">
                                         <FormField control={form.control} name={`stages.${i}.name`} render={({ field }) => (
-                                            <FormItem><FormLabel className="text-xs">{values[i]?.is_won ? "Won stage" : values[i]?.is_lost ? "Lost stage" : `Stage ${i + 1}`}</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                            <FormItem className="col-span-2 min-w-0 sm:col-span-1"><FormLabel className="text-xs">{values[i]?.is_won ? "Won stage" : values[i]?.is_lost ? "Lost stage" : `Stage ${i + 1}`}</FormLabel><FormControl><Input placeholder="Stage name" {...field} /></FormControl><FormMessage /></FormItem>
                                         )} />
                                         <FormField control={form.control} name={`stages.${i}.probability`} render={({ field }) => (
-                                            <FormItem><FormLabel className="text-xs">Prob. %</FormLabel><FormControl><Input inputMode="numeric" disabled={closed} {...field} /></FormControl><FormMessage /></FormItem>
+                                            <FormItem className="min-w-0"><FormLabel className="text-xs">Prob. %</FormLabel><FormControl><Input inputMode="numeric" placeholder="0" className="text-right" disabled={closed} {...field} /></FormControl><FormMessage /></FormItem>
                                         )} />
                                         <FormField control={form.control} name={`stages.${i}.stale_after_days`} render={({ field }) => (
-                                            <FormItem><FormLabel className="text-xs">Stale (days)</FormLabel><FormControl><Input inputMode="numeric" disabled={closed} {...field} /></FormControl><FormMessage /></FormItem>
+                                            <FormItem className="min-w-0"><FormLabel className="text-xs">Stale (days)</FormLabel><FormControl><Input inputMode="numeric" placeholder={closed ? "—" : "Never"} className="text-right" disabled={closed} {...field} /></FormControl><FormMessage /></FormItem>
                                         )} />
                                         <FormField control={form.control} name={`stages.${i}.color`} render={({ field }) => (
-                                            <FormItem>
+                                            <FormItem className="col-span-2 min-w-0 sm:col-span-1">
                                                 <FormLabel className="text-xs">Color</FormLabel>
                                                 <FormControl><ColorPicker label="Stage color" value={field.value} onChange={field.onChange} /></FormControl>
                                             </FormItem>
                                         )} />
-                                        <div className="col-span-2 flex justify-end gap-1 sm:col-span-1">
+                                        <div className="col-span-2 flex justify-end gap-1 sm:col-span-1 sm:pt-6">
                                             {!closed && (
                                                 <>
                                                     <Button type="button" variant="ghost" size="icon-sm" aria-label="Move up" disabled={i === 0} onClick={() => stages.move(i, i - 1)}><ArrowUp /></Button>

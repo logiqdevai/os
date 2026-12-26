@@ -37,6 +37,8 @@ export const formatNumber = (n: number | string | null | undefined, digits = 0) 
     return Number.isNaN(v) ? "—" : new Intl.NumberFormat(undefined, { maximumFractionDigits: digits }).format(v);
 };
 
+/** "1 open deal" / "3 open deals" (pass `plural` for irregular words). */
+export const formatCount = (n: number, singular: string, plural = `${singular}s`) => `${formatNumber(n)} ${n === 1 ? singular : plural}`;
 export const formatPercent = (n: number | null | undefined, digits = 0) => (n === null || n === undefined ? "—" : `${n.toFixed(digits)}%`);
 
 /** Minutes → "3h 20m". */
