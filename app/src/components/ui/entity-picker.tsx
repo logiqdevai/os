@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -37,9 +37,18 @@ interface EntityPickerProps {
 /** Searchable single picker (Popover + Command, shadcn combobox pattern). Never a plain <select>. */
 export function EntityPicker({ items, value, onChange, placeholder = "Select…", searchPlaceholder = "Search…", emptyText = "Nothing found", noneLabel, onSearch, loading, disabled, trigger, className, ariaLabel, align = "start" }: EntityPickerProps) {
     const [open, setOpen] = useState(false);
-    const selected = items.find((i) => i.id === value);
+    // With server search the current page may not contain the selection: remember the last seen item for the trigger.
+    const lastSelected = useRef<PickerItem | null>(null);
+    const found = items.find((i) => i.id === value);
+    if (found) lastSelected.current = found;
+    const selected = found ?? (value && lastSelected.current?.id === value ? lastSelected.current : undefined);
+    const changeOpen = (next: boolean) => {
+        setOpen(next);
+        // The search box resets when the list closes; reset the server-side query with it.
+        if (!next) onSearch?.("");
+    };
     return (
-        <Popover open={open} onOpenChange={setOpen}>
+        <Popover open={open} onOpenChange={changeOpen}>
             <PopoverTrigger asChild disabled={disabled}>
                 {trigger ?? (
                     <Button type="button" variant="outline" role="combobox" aria-expanded={open} aria-label={ariaLabel ?? placeholder} className={cn("h-8 w-full justify-between font-normal", className)} disabled={disabled}>
@@ -58,13 +67,13 @@ export function EntityPicker({ items, value, onChange, placeholder = "Select…"
                         <CommandEmpty>{loading ? "Searching…" : emptyText}</CommandEmpty>
                         <CommandGroup>
                             {noneLabel && (
-                                <CommandItem value={`__none ${noneLabel}`} onSelect={() => { onChange(null); setOpen(false); }}>
+                                <CommandItem value={`__none ${noneLabel}`} onSelect={() => { onChange(null); changeOpen(false); }}>
                                     <Check className={cn("size-4", value ? "opacity-0" : "opacity-100")} />
                                     <span className="text-muted-foreground">{noneLabel}</span>
                                 </CommandItem>
                             )}
                             {items.map((item) => (
-                                <CommandItem key={item.id} value={`${item.label} ${item.keywords ?? ""} ${item.id}`} onSelect={() => { onChange(item.id); setOpen(false); }}>
+                                <CommandItem key={item.id} value={`${item.label} ${item.keywords ?? ""} ${item.id}`} onSelect={() => { lastSelected.current = item; onChange(item.id); changeOpen(false); }}>
                                     <Check className={cn("size-4", value === item.id ? "opacity-100" : "opacity-0")} />
                                     {item.icon}
                                     <span className="truncate">{item.label}</span>
