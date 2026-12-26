@@ -65,7 +65,7 @@ export default function RolesPage() {
         <Page>
             <PageHeader
                 title="Roles"
-                description="Bundles of permissions. System templates are read-only; clone one to make it your own."
+                description="Bundles of permissions. You can change the permissions of any role, system roles included; clone one to make a separate role."
                 actions={<Can permission="users.roles.manage"><Button onClick={() => setCreate({ open: true })}><Plus /> New role</Button></Can>}
             />
             <TableToolbar search={search} onSearch={setSearch} placeholder="Search roles…">
