@@ -3,6 +3,7 @@ import { createOpenAI } from '@ai-sdk/openai';
 import { embedMany, generateText } from 'ai';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { decryptJson } from '@/shared/utils/crypto/secret-box.utils';
+import { OPENAI_DEFAULT_MODEL } from '@/shared/constants/integration-providers';
 import { calculateAiCost } from '../utils/ai-cost';
 
 /** The organization's own OpenAI connection (01 §157, BYOK). Secrets never leave this service. */
@@ -52,7 +53,7 @@ export class OrgAiService {
                 id: conn.id,
                 provider: 'openai',
                 apiKey: secret.api_key,
-                model: typeof config.default_model === 'string' && config.default_model ? config.default_model : 'gpt-4o-mini',
+                model: typeof config.default_model === 'string' && config.default_model ? config.default_model : OPENAI_DEFAULT_MODEL,
                 embedding_model: typeof config.embedding_model === 'string' && config.embedding_model ? config.embedding_model : 'text-embedding-3-small',
             };
         } catch {

@@ -9,6 +9,8 @@ export interface IntegrationFieldSpec {
     input: "text" | "password" | "url" | "select" | "number" | "textarea";
     required: boolean;
     placeholder?: string;
+    /** Prefilled in the connect form. */
+    default_value?: string;
     help?: string;
     options?: string[];
     format?: "from_address" | "port";

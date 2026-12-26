@@ -2,6 +2,8 @@ import { AiProviders, AiModels } from '../interfaces/ai.interface';
 
 export const AiPricing = {
     [AiProviders.openai]: {
+        // chat-latest: $5 / $30 per 1M tokens (https://developers.openai.com/api/docs/models/chat-latest).
+        [AiModels.openai.chatLatest]: { input: 0.000005, output: 0.00003 },
         [AiModels.openai.gpt4o]: { input: 0.00001, output: 0.00003 },
         [AiModels.openai.gpt4oMini]: { input: 0.000005, output: 0.000015 },
         [AiModels.openai.gpt4Turbo]: { input: 0.00001, output: 0.00003 },

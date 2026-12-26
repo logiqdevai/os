@@ -4,6 +4,7 @@ import { generateObject } from 'ai';
 import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { decryptJson } from '@/shared/utils/crypto/secret-box.utils';
+import { OPENAI_DEFAULT_MODEL } from '@/shared/constants/integration-providers';
 import { calculateAiCost } from './ai-cost';
 
 const logger = new Logger('OrgAiStructured');
@@ -36,7 +37,7 @@ export async function generateOrgAiObject<S extends z.ZodTypeAny>(
     }
     if (!conn || !apiKey) return { available: false, reason: 'ai_not_configured', message: ORG_AI_NOT_CONFIGURED };
     const config = (conn.config ?? {}) as Record<string, unknown>;
-    const model = typeof config.default_model === 'string' && config.default_model ? config.default_model : 'gpt-4o-mini';
+    const model = typeof config.default_model === 'string' && config.default_model ? config.default_model : OPENAI_DEFAULT_MODEL;
     const started = Date.now();
     try {
         const openai = createOpenAI({ apiKey });

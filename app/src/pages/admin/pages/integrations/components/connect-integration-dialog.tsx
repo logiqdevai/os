@@ -27,7 +27,11 @@ export function ConnectIntegrationDialog({ spec, onClose }: { spec: IntegrationP
     const [makeDefault, setMakeDefault] = useState(true);
 
     useEffect(() => {
-        if (spec) { setName(spec.label); setMode("LIVE"); setValues({}); setMakeDefault(true); }
+        if (spec) {
+            setName(spec.label); setMode("LIVE"); setMakeDefault(true);
+            // Config fields with a default (e.g. OpenAI default model "chat-latest") start prefilled.
+            setValues(Object.fromEntries(spec.config.filter((f) => f.default_value).map((f) => [f.key, f.default_value as string])));
+        }
     }, [spec]);
 
     const missing = useMemo(() => (spec ? [...spec.secrets, ...spec.config].filter((f) => f.required && !values[f.key]?.trim()).map((f) => f.label) : []), [spec, values]);

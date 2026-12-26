@@ -31,6 +31,8 @@ export interface IntegrationFieldSpec {
     input: 'text' | 'password' | 'url' | 'select' | 'number' | 'textarea';
     required: boolean;
     placeholder?: string;
+    /** Value prefilled in the connect form (config fields only). */
+    default_value?: string;
     help?: string;
     /** For input = 'select'. */
     options?: string[];
@@ -61,6 +63,9 @@ export interface IntegrationProviderSpec {
 const secret = (key: string, label: string, placeholder?: string, help?: string): IntegrationFieldSpec => ({ key, label, input: 'password', required: true, placeholder, help });
 const optSecret = (key: string, label: string, placeholder?: string, help?: string): IntegrationFieldSpec => ({ ...secret(key, label, placeholder, help), required: false });
 const text = (key: string, label: string, required = false, placeholder?: string, help?: string): IntegrationFieldSpec => ({ key, label, input: 'text', required, placeholder, help });
+
+/** OpenAI alias that always points to the newest ChatGPT Instant model (https://developers.openai.com/api/docs/models/chat-latest). */
+export const OPENAI_DEFAULT_MODEL = 'chat-latest';
 const fromAddress = (): IntegrationFieldSpec => ({
     key: 'default_from', label: 'From address', input: 'text', required: true, format: 'from_address', placeholder: 'Agency <hello@agency.com>',
     help: 'Every email of the organization (invitations, proposals, contracts, campaigns without their own sender) is sent from this address.',
@@ -78,7 +83,7 @@ export const INTEGRATION_PROVIDERS: Record<IntegrationProvider, IntegrationProvi
             text('organization_id', 'Organization ID', false, 'org-…'),
             text('project_id', 'Project ID', false, 'proj_…'),
             text('base_url', 'Base URL (proxy / Azure)', false, 'https://api.openai.com/v1'),
-            text('default_model', 'Default model', true),
+            { ...text('default_model', 'Default model', true, OPENAI_DEFAULT_MODEL), default_value: OPENAI_DEFAULT_MODEL },
             text('embedding_model', 'Embedding model'),
         ],
         hasTestMode: false,

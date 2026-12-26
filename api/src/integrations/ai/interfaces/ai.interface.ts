@@ -62,6 +62,7 @@ export const AiProviders = {
 
 export const AiModels = {
     openai: {
+        chatLatest: 'chat-latest',
         gpt4o: 'gpt-4o',
         gpt4oMini: 'gpt-4o-mini',
         gpt4Turbo: 'gpt-4-turbo',
