@@ -7,6 +7,7 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { BaseListQuerySchema, boolish, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { branchScopeWhere, notFound } from '../common/comm.utils';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const READ = 'communications.messages.read';
 
@@ -23,7 +24,7 @@ export type ThreadQuery = z.infer<typeof ThreadQuerySchema>;
 export const normalizeSubject = (s: string | null | undefined) =>
     (s ?? '').replace(/^(\s*(re|fwd?|aw|wg|sv|antw)\s*:\s*)+/i, '').trim().toLowerCase();
 
-const PERSON = { select: { id: true, user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } } as const;
+const PERSON = { select: { id: true, user: { select: USER_SUMMARY_SELECT } } } as const;
 
 /**
  * Conversation threads of one-off email / SMS (11 "Communication History", CommThread): every customer message joins a

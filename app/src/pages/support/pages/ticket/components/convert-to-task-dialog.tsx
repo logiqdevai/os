@@ -7,10 +7,10 @@ import { Switch } from "@/components/ui/switch";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { usePermission } from "@/hooks/use-permission";
 import { getApiErrorMessage } from "@/lib/api-error";
-import { personName } from "@/lib/format";
 import { useAgents, useConvertTicketToTask } from "@/features/support/hooks/use-support";
 import type { TicketDetail } from "@/features/support/interfaces/support.interfaces";
 import { TicketProjectPicker } from "../../../components/support-pickers";
+import { memberPickerItem } from "@/components/ui/member-avatar";
 
 interface Props {
     open: boolean;
@@ -68,7 +68,7 @@ export function ConvertToTaskDialog({ open, onOpenChange, ticket }: Props) {
                         </div>
                         <div className="space-y-1.5">
                             <Label>Assignee</Label>
-                            <EntityPicker items={(agents.data ?? []).map((a) => ({ id: a.id, label: personName(a.user) }))} value={assignee} onChange={setAssignee} noneLabel="Unassigned" placeholder="Unassigned" ariaLabel="Assignee" />
+                            <EntityPicker items={(agents.data ?? []).map((a) => memberPickerItem(a.id, a.user))} value={assignee} onChange={setAssignee} noneLabel="Unassigned" placeholder="Unassigned" ariaLabel="Assignee" />
                         </div>
                         <label className="flex items-center justify-between gap-3 text-[13px]">
                             <span>

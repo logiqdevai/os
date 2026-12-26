@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma, TimeNonBillableCategory, TimeRateKind, TimeTrackingSettings } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 export const TIME_READ_OWN = 'time.entries.read_own';
 export const TIME_READ_TEAM = 'time.entries.read_team';
@@ -21,11 +22,7 @@ const DEFAULT_ACTIVITY_TYPES: { name: string; slug: string; color: string; defau
 ];
 
 /** Minimal person shape returned with entries, timesheets and rates. */
-export const MEMBER_SELECT = {
-    id: true,
-    job_title: true,
-    user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } },
-} satisfies Prisma.MembershipSelect;
+export const MEMBER_SELECT = MEMBER_SUMMARY_SELECT;
 
 /** Amount fields that need time.rates.read (field-level, 18 §12). */
 const AMOUNT_FIELDS = ['billing_rate_id', 'billing_rate_amount', 'billable_amount', 'cost_rate_id', 'cost_rate_amount', 'cost_currency', 'cost_amount'] as const;

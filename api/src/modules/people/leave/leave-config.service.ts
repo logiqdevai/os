@@ -6,6 +6,7 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { dates, defined, personName, toDay } from '../common/people.utils';
 import { AssignPolicyDto, BranchHolidayDto, HolidayDto, LeavePolicyDto, LeaveTypeDto, UpdateHolidayDto, UpdateLeavePolicyDto, UpdateLeaveTypeDto } from './dto/leave.dto';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /** Sensible defaults created the first time an organization opens Leave (10 "Leave Management"). */
 const DEFAULT_TYPES = [
@@ -142,7 +143,7 @@ export class LeaveConfigService {
         const rows = await this.prisma.employeeLeavePolicy.findMany({
             where: { leave_policy_id: id },
             orderBy: { effective_from: 'desc' },
-            include: { employee: { select: { id: true, employee_number: true, preferred_name: true, legal_first_name: true, legal_last_name: true, membership: { select: { user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } } } } },
+            include: { employee: { select: { id: true, employee_number: true, preferred_name: true, legal_first_name: true, legal_last_name: true, membership: { select: { user: { select: USER_SUMMARY_SELECT } } } } } },
         });
         return rows.map((r) => ({ ...r, employee: { id: r.employee.id, employee_number: r.employee.employee_number, name: personName(r.employee) } }));
     }

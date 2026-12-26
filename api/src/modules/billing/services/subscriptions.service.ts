@@ -14,6 +14,7 @@ import { InvoicesService, OPEN_STATUSES } from './invoices.service';
 import { CatalogService } from './catalog.service';
 import { CancelSubscriptionDto, ChangePlanDto, CreateSubscriptionDto, SubscriptionQuery } from '../dto/billing.schemas';
 import { withServiceAccountNames } from '@/shared/audit/audit-actors.util';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const READ = 'finance.subscriptions.read';
 const M = ModuleKey.FINANCE;
@@ -71,7 +72,7 @@ export class SubscriptionsService {
             },
         });
         if (!s) throw new NotFoundException({ message: 'Subscription not found', code: 'subscription_not_found' });
-        const history = await this.prisma.auditEvent.findMany({ where: { organization_id: ctx.organization_id, resource_type: 'subscription', resource_id: id }, orderBy: { created_at: 'desc' }, take: 50, select: { id: true, channel: true, mcp_client_name: true, actor_service_account_id: true, event_type: true, created_at: true, metadata: true, actor_user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } }).then((rows) => withServiceAccountNames(this.prisma, ctx.organization_id, rows));
+        const history = await this.prisma.auditEvent.findMany({ where: { organization_id: ctx.organization_id, resource_type: 'subscription', resource_id: id }, orderBy: { created_at: 'desc' }, take: 50, select: { id: true, channel: true, mcp_client_name: true, actor_service_account_id: true, event_type: true, created_at: true, metadata: true, actor_user: { select: USER_SUMMARY_SELECT } } }).then((rows) => withServiceAccountNames(this.prisma, ctx.organization_id, rows));
         return { ...s, mrr: round2(monthlyEquivalent(s.period_amount, s.interval, s.interval_count)).toString(), next_invoice_date: LIVE.includes(s.status) && !s.cancel_at_period_end ? iso(this.nextInvoiceDate(s)) : null, history };
     }
 

@@ -12,6 +12,7 @@ import { formatDateTime, formatRelative, personName } from "@/lib/format";
 import { useAddComment, useCommentAction, useDeleteComment, usePageComments, usePageLinks, usePageVersion, usePageVersions, useRestoreVersion } from "@/features/docs/hooks/use-docs";
 import type { WikiPageDetail } from "@/features/docs/interfaces/docs.interfaces";
 import { DocIcon } from "./doc-icons";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 
 /** Side panels of a page (opened from the top bar): comments, version history, backlinks. */
 export function CommentsPanel({ page }: { page: WikiPageDetail }) {
@@ -37,7 +38,7 @@ export function CommentsPanel({ page }: { page: WikiPageDetail }) {
                     {comments.data.map((c) => (
                         <li key={c.id} className={`rounded-md border border-border p-3 ${c.resolved_at || c.id.startsWith("temp-") ? "opacity-60" : ""}`}>
                             <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                                <span className="font-medium text-foreground">{c.author ? personName(c.author.user) : "Former member"}</span>
+                                <MemberAvatar person={c.author?.user} size="xs" showName emptyLabel="Former member" />
                                 <span>{formatRelative(c.created_at)}</span>
                             </div>
                             <p className="mt-1 whitespace-pre-wrap text-[13px] text-foreground">{c.body}</p>

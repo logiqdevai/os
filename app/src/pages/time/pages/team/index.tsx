@@ -12,8 +12,9 @@ import { useTeamWeek } from "@/features/time/timesheets/hooks/use-timesheets";
 import type { TeamWeekRow } from "@/features/time/timesheets/interfaces/timesheets.interfaces";
 import { TimesheetStatusFormOptions, TimesheetStatusTone } from "@/config/constants/dropdowns/time/time-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { formatMinutes, personName } from "@/lib/format";
+import { formatMinutes } from "@/lib/format";
 import { TimePaths } from "../../paths";
+import { MemberCell } from "@/components/ui/member-avatar";
 
 /**
  * /time/team — every member's timesheet for a week (members without a row show "Not started").
@@ -27,7 +28,7 @@ export default function TeamTimesheetsPage() {
     const go = (n: number) => setSp(new URLSearchParams({ start: format(addDays(parseISO(q.data?.period_start ?? start), n * 7), "yyyy-MM-dd") }));
 
     const columns: DataTableColumn<TeamWeekRow>[] = [
-        { key: "member", header: "Person", cell: (r) => <div className="min-w-0"><div className="truncate font-medium text-foreground">{personName(r.membership.user)}</div><div className="truncate text-xs text-muted-foreground">{r.membership.job_title}</div></div> },
+        { key: "member", header: "Person", cell: (r) => <MemberCell person={r.membership.user} subtitle={r.membership.job_title} size="sm" /> },
         {
             key: "hours", header: "Logged", cell: (r) => (
                 <div className="flex min-w-32 items-center gap-2">

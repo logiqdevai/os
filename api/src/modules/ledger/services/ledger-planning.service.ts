@@ -16,6 +16,7 @@ import { LedgerRecordsService } from './ledger-records.service';
 import { CreateBudgetDto, InsightQuery, UpdateBudgetDto } from '../dto/ledger.schemas';
 import { z } from 'zod';
 import { CreatePeriodSchema, GeneratePeriodsSchema } from '../dto/ledger.schemas';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 type CreatePeriodDto = z.infer<typeof CreatePeriodSchema>;
 type GeneratePeriodsDto = z.infer<typeof GeneratePeriodsSchema>;
@@ -175,7 +176,7 @@ export class LedgerPlanningService {
         return this.prisma.financialPeriod.findMany({
             where: { organization_id: ctx.organization_id, ...(q.year && { fiscal_year: q.year }), ...(q.type && { type: q.type }), ...(q.status && { status: q.status }) },
             orderBy: [{ start_date: 'desc' }, { type: 'asc' }],
-            include: { closed_by: { select: { id: true, user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } }, _count: { select: { records: true } } },
+            include: { closed_by: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } }, _count: { select: { records: true } } },
         });
     }
 

@@ -8,13 +8,14 @@ import { ErrorState, ListSkeleton, PageSkeleton } from "@/components/ui/states";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { usePermissions } from "@/hooks/use-permission";
-import { formatRelative, personName } from "@/lib/format";
+import { formatRelative } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { WikiSpaceKindFormOptions } from "@/config/constants/dropdowns/docs/docs.options";
 import { useArchiveSpace, useCreateUntitledPage, usePages, useSpace } from "@/features/docs/hooks/use-docs";
 import { DocIcon, SpaceFormDialog } from "../../components/docs-ui";
 import { SpaceMembersSheet } from "../../components/space-members-sheet";
 import { ExportDocsDialog, ImportDocsDialog } from "../../components/transfer-dialogs";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 
 /**
  * /docs/spaces/:id — a space as a Notion top-level page: icon, name, description, then its pages as page rows and
@@ -78,7 +79,7 @@ export default function SpaceDetailPage() {
                     <Badge variant="outline">{getDropdownOptionLabel(WikiSpaceKindFormOptions, s.kind)}</Badge>
                     {s.is_private && <Badge variant="neutral"><Lock className="size-3" /> Private</Badge>}
                     {s.archived_at && <Badge variant="warning">Archived</Badge>}
-                    {s.owner && <span>Owner: {personName(s.owner.user)}</span>}
+                    {s.owner && <span className="inline-flex items-center gap-1.5">Owner: <MemberAvatar person={s.owner.user} size="xs" showName /></span>}
                 </div>
 
                 <div className="mt-6 space-y-0.5">

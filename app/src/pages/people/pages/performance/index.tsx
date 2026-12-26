@@ -31,6 +31,7 @@ import { PeoplePaths } from "../../paths";
 import { PlansTab } from "./components/plans-tab";
 import { RequestsTab } from "./components/requests-tab";
 import { CalibrationTab } from "./components/calibration-tab";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 
 
 /**
@@ -74,7 +75,7 @@ function ReviewsTab() {
     const columns: DataTableColumn<Review>[] = [
         { key: "employee", header: "Employee", cell: (r) => <PersonCell name={r.is_mine ? `${r.employee.name} (you)` : r.employee.name} subtitle={r.employee.job_title} /> },
         { key: "title", header: "Review", cell: (r) => r.title ?? r.cycle?.name ?? getDropdownOptionLabel(ReviewTypeFormOptions, r.type), hideBelow: "sm" },
-        { key: "reviewer", header: "Reviewer", cell: (r) => (r.reviewer ? personName(r.reviewer.user) : "—"), hideBelow: "lg" },
+        { key: "reviewer", header: "Reviewer", cell: (r) => <MemberAvatar person={r.reviewer?.user} size="xs" showName emptyLabel="—" />, hideBelow: "lg" },
         { key: "due", header: "Due", cell: (r) => <span className="tabular">{formatDate(r.due_date)}</span>, hideBelow: "md" },
         { key: "rating", header: "Rating", cell: (r) => (r.overall_rating ? <span className="tabular">{formatNumber(r.overall_rating, 1)} / {r.rating_scale_max}</span> : "—"), hideBelow: "md" },
         { key: "status", header: "Status", cell: (r) => <Badge variant={ReviewStatusTone[r.status]}>{getDropdownOptionLabel(ReviewStatusFormOptions, r.status)}</Badge> },

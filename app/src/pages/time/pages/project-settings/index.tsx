@@ -18,6 +18,7 @@ import { formatMinutes, personName } from "@/lib/format";
 import { useAutosave } from "@/hooks/use-autosave";
 import { SaveStatus } from "@/components/ui/save-status";
 import { ActivitySelect, NONE } from "../../components/pickers";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 
 /**
  * /time/projects — per-project time settings (TimeProjectSettings): who may log, billability default, required task,
@@ -49,7 +50,7 @@ export default function ProjectTimeSettingsPage() {
                 ) : <span className="text-xs tabular text-muted-foreground">{formatMinutes(p.logged_minutes)}</span>;
             }, hideBelow: "lg",
         },
-        { key: "approver", header: "Approver", cell: (p) => (p.settings?.approver ? personName(p.settings.approver.user) : <span className="text-xs text-muted-foreground">Policy</span>), hideBelow: "xl" },
+        { key: "approver", header: "Approver", cell: (p) => (p.settings?.approver ? <MemberAvatar person={p.settings.approver.user} size="xs" showName /> : <span className="text-xs text-muted-foreground">Policy</span>), hideBelow: "xl" },
         { key: "actions", header: <span className="sr-only">Actions</span>, className: "w-16", cell: (p) => <Button size="sm" variant="outline" onClick={() => setEditing(p)}>Edit</Button> },
     ];
     return (

@@ -11,12 +11,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { usePermission } from "@/hooks/use-permission";
 import { getApiErrorMessage } from "@/lib/api-error";
-import { personName } from "@/lib/format";
 import { TicketPriorityFormOptions, TicketTypeFormOptions } from "@/config/constants/dropdowns/support/support.options";
 import { useAgents, useCreateTicket, useInboxes, useTicketCategories } from "@/features/support/hooks/use-support";
 import { ticketFormSchema, type TicketFormValues } from "@/features/support/validation-schemas/support.schema";
 import { TicketCustomerPicker, TicketProjectPicker } from "../../components/support-pickers";
 import { SUPPORT_PATHS } from "../../support-paths";
+import { memberPickerItem } from "@/components/ui/member-avatar";
 
 const NONE = "__none";
 
@@ -102,7 +102,7 @@ export default function NewTicketPage() {
                         )} />
                         <FormField control={form.control} name="assignee_membership_id" render={({ field }) => (
                             <FormItem><FormLabel>Assignee</FormLabel>
-                                <EntityPicker items={(agents.data ?? []).map((a) => ({ id: a.id, label: personName(a.user), keywords: a.user.email ?? "" }))} value={field.value ?? null} onChange={field.onChange} noneLabel="Unassigned" placeholder="Unassigned" disabled={!canAssign} ariaLabel="Assignee" />
+                                <EntityPicker items={(agents.data ?? []).map((a) => memberPickerItem(a.id, a.user))} value={field.value ?? null} onChange={field.onChange} noneLabel="Unassigned" placeholder="Unassigned" disabled={!canAssign} ariaLabel="Assignee" />
                                 <FormMessage /></FormItem>
                         )} />
                         {!conversationId && (

@@ -8,6 +8,7 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { sha256 } from '@/shared/authorization/credentials.service';
 import { OrgMailService } from '@/modules/communications/delivery/org-mail.service';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const DAY = 86400_000;
 
@@ -36,7 +37,7 @@ export const INVITATION_SELECT = {
     last_sent_at: true, send_count: true, customer_id: true, portal_membership_id: true,
     role: { select: { id: true, name: true, slug: true } },
     customer: { select: { id: true, name: true } },
-    invited_by: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true } },
+    invited_by: { select: USER_SUMMARY_SELECT },
 } satisfies Prisma.InvitationSelect;
 
 /**
@@ -118,7 +119,7 @@ export class PortalInvitationsService {
         const roles = new Map<string, Awaited<ReturnType<PortalInvitationsService['resolveRole']>>>();
         for (const roleId of new Set(invitees.values())) roles.set(roleId ?? '', await this.resolveRole(ctx.organization_id, roleId, defaultSlug));
         const org = await this.prisma.organization.findUniqueOrThrow({ where: { id: ctx.organization_id }, select: { display_name: true } });
-        const inviter = ctx.user_id ? await this.prisma.user.findUnique({ where: { id: ctx.user_id }, select: { display_name: true, first_name: true, last_name: true, email: true } }) : null;
+        const inviter = ctx.user_id ? await this.prisma.user.findUnique({ where: { id: ctx.user_id }, select: USER_SUMMARY_SELECT }) : null;
         const results: PortalInviteResult[] = [];
 
         for (const [email, roleId] of invitees) {
@@ -170,7 +171,7 @@ export class PortalInvitationsService {
             data: { token_hash: sha256(token), status: 'PENDING', expires_at: new Date(Date.now() + 14 * DAY), last_sent_at: new Date(), send_count: { increment: 1 } },
             include: { organization: { select: { display_name: true } }, role: { select: { name: true } }, customer: { select: { name: true } } },
         });
-        const inviter = ctx.user_id ? await this.prisma.user.findUnique({ where: { id: ctx.user_id }, select: { display_name: true, first_name: true, last_name: true, email: true } }) : null;
+        const inviter = ctx.user_id ? await this.prisma.user.findUnique({ where: { id: ctx.user_id }, select: USER_SUMMARY_SELECT }) : null;
         const url = this.inviteUrl(token);
         const { sent, error } = await this.sendEmail(ctx.organization_id, updated.email, url, updated.organization.display_name, updated.customer?.name ?? '', inviter, updated.role?.name ?? null, updated.message);
         await this.audit.record(ctx, 'portal.invitation.sent', { resource_type: 'invitation', resource_id: id, metadata: { email: updated.email, resend: true, send_count: updated.send_count, email_sent: sent } });

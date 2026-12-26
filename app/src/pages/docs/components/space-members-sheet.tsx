@@ -10,6 +10,7 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { WikiPermissionLevelFormOptions, WikiPrincipalTypeFormOptions } from "@/config/constants/dropdowns/docs/docs.options";
 import { useDocsDirectory, useRemoveSpaceMember, useSetSpaceMember } from "@/features/docs/hooks/use-docs";
 import type { WikiPermissionLevel, WikiPrincipalType, WikiSpaceDetail } from "@/features/docs/interfaces/docs.interfaces";
+import { memberPickerItem } from "@/components/ui/member-avatar";
 
 const ADDABLE: WikiPrincipalType[] = ["MEMBERSHIP", "TEAM", "BRANCH"];
 const ICON: Record<string, typeof User> = { MEMBERSHIP: User, TEAM: Users, DEPARTMENT: Users, BRANCH: Building2, ROLE: Shield };
@@ -33,7 +34,7 @@ export function SpaceMembersSheet({ space, open, onOpenChange, canManage }: { sp
         if (!d) return [];
         const taken = new Set(space.members.filter((m) => m.principal_type === type).map((m) => m.principal_id));
         const list = type === "MEMBERSHIP"
-            ? d.members.map((m) => ({ id: m.id, label: personName(m.user), keywords: m.user.email }))
+            ? d.members.map((m) => memberPickerItem(m.id, m.user))
             : type === "BRANCH" ? d.branches.map((b) => ({ id: b.id, label: b.name })) : d.teams.map((t) => ({ id: t.id, label: t.name }));
         return list.filter((x) => !taken.has(x.id));
     }, [directory.data, space.members, type]);

@@ -1,4 +1,5 @@
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /** Plain text from markdown (for excerpts, word counts and search snippets). */
 export function markdownToText(md: string | null | undefined): string {
@@ -61,8 +62,4 @@ export function publicContext(organizationId: string, meta: { ip?: string | null
     };
 }
 
-export const MEMBER_SELECT = {
-    id: true,
-    job_title: true,
-    user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } },
-} as const;
+export const MEMBER_SELECT = MEMBER_SUMMARY_SELECT;

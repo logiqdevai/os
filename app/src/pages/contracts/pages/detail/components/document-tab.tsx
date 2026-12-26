@@ -13,7 +13,7 @@ import { useSessionData } from "@/features/session/hooks/use-session";
 import { usePermissions } from "@/hooks/use-permission";
 import { SaveStatus } from "@/components/ui/save-status";
 import { useAutosave } from "@/hooks/use-autosave";
-import { formatDateTime, formatRelative, personName } from "@/lib/format";
+import { formatDateTime, formatRelative } from "@/lib/format";
 import { renderMarkdown, markdownClass } from "@/lib/markdown";
 import { cn } from "@/lib/utils";
 import {
@@ -21,6 +21,7 @@ import {
 } from "@/features/contracts/hooks/use-contracts";
 import type { ContractDetail, ContractVersionDetail, SectionInput } from "@/features/contracts/interfaces/contracts.interfaces";
 import { ContractLookupPicker, Member } from "../../../components/contract-badges";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 
 type Draft = SectionInput & { uid: string };
 const toDrafts = (v: ContractVersionDetail): Draft[] => v.sections.map((s) => ({ uid: s.id, key: s.key, title: s.title, body: s.body ?? "", is_appendix: s.is_appendix, clause_version_id: s.clause_version_id ?? undefined }));
@@ -306,7 +307,7 @@ function CommentsPanel({ contract, version }: { contract: ContractDetail; versio
                     {comments.data.data.map((c) => (
                         <li key={c.id} className={cn("space-y-1 px-3 py-2", c.resolved_at && "opacity-60")}>
                             <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                                <span className="font-medium text-foreground">{c.author?.user ? personName(c.author.user) : "Customer"}</span>
+                                <MemberAvatar person={c.author?.user ?? { display_name: "Customer" }} size="xs" showName />
                                 {c.is_internal ? <Badge variant="warning"><Lock className="size-3" /> Internal</Badge> : <Badge variant="info">External</Badge>}
                                 {c.is_blocking && !c.resolved_at && <Badge variant="danger">Blocks signing</Badge>}
                                 {c.section && <span>· {c.section.title}</span>}

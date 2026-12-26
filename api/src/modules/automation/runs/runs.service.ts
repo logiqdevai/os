@@ -8,9 +8,10 @@ import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/paginatio
 import { AutomationEngineService } from '../engine/automation-engine.service';
 import { RulesService } from '../rules/rules.service';
 import { ApprovalQuery, DecideApprovalDto, EventQuery, PublishEventDto, RunQuery } from './dto/run.dto';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const RUNS_READ = 'automation.runs.read';
-const PERSON = { select: { id: true, user: { select: { id: true, display_name: true, first_name: true, last_name: true, email: true } } } } as const;
+const PERSON = { select: { id: true, user: { select: USER_SUMMARY_SELECT } } } as const;
 const SECRET_KEYS = /(password|secret|token|api_key|authorization|credential)/i;
 
 /** Mask secret-looking keys in payloads shown in the run / event log (20 §8). */

@@ -14,6 +14,7 @@ import { SharePermissionOptions, ShareSubjectTypeOptions } from "@/config/consta
 import { useRevokeShare, useShares } from "@/features/files/hooks/use-files";
 import type { DocumentShare } from "@/features/files/interfaces/files.interfaces";
 import { FilesStatusBadge } from "../../components/files-ui";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 
 /**
  * /files/shared?tab=with_me|by_org|links — shares (17 §9)
@@ -41,7 +42,7 @@ export default function SharedFilesPage() {
                 </div>
             ),
         },
-        { key: "with", header: "With", cell: (s) => s.membership ? personName(s.membership.user) : s.team?.name ?? s.external_email ?? getDropdownOptionLabel(ShareSubjectTypeOptions, s.subject_type), hideBelow: "sm" },
+        { key: "with", header: "With", cell: (s) => s.membership ? <MemberAvatar person={s.membership.user} size="xs" showName /> : s.team?.name ?? s.external_email ?? getDropdownOptionLabel(ShareSubjectTypeOptions, s.subject_type), hideBelow: "sm" },
         { key: "perm", header: "Access", cell: (s) => getDropdownOptionLabel(SharePermissionOptions, s.permission), hideBelow: "md" },
         { key: "expires", header: "Expires", cell: (s) => (s.expires_at ? formatDate(s.expires_at) : "Never"), hideBelow: "lg" },
         { key: "opens", header: "Opens", cell: (s) => <span className="tabular">{s.access_count}</span>, hideBelow: "lg" },

@@ -5,6 +5,7 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { UpdateAutomationSettingsDto } from './dto/update-automation-settings.dto';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /** 20 §6, §8, §10 — per-organization engine guardrails (one row per organization, created on first read). */
 @Injectable()
@@ -31,7 +32,7 @@ export class AutomationSettingsService {
                 ? this.prisma.serviceAccount.findFirst({ where: { id: settings.default_service_account_id, organization_id: ctx.organization_id }, select: { id: true, name: true, status: true, expires_at: true } })
                 : null,
             settings.destructive_actions_enabled_by_membership_id
-                ? this.prisma.membership.findFirst({ where: { id: settings.destructive_actions_enabled_by_membership_id }, select: { id: true, user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } })
+                ? this.prisma.membership.findFirst({ where: { id: settings.destructive_actions_enabled_by_membership_id }, select: { id: true, user: { select: USER_SUMMARY_SELECT } } })
                 : null,
         ]);
         return { ...settings, default_service_account: defaultAccount, destructive_actions_enabled_by: enabledBy };

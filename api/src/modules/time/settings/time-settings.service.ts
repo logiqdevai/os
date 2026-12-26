@@ -8,6 +8,7 @@ import { slugify } from '@/modules/auth/services/organization-setup.service';
 import { TimeAccessService } from '../common/time-access.service';
 import { toDateOnly } from '../common/time-dates';
 import { CreateActivityTypeDto, UpdateActivityTypeDto, UpdateProjectTimeSettingsDto, UpdateTimeSettingsDto } from './dto/time-settings.dto';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /** 18 §4–§6 — organization time settings (one row, created lazily), activity types and per-project overrides. */
 @Injectable()
@@ -100,7 +101,7 @@ export class TimeSettingsService {
             where: { organization_id: ctx.organization_id, archived_at: null, ...(search && { OR: [{ name: { contains: search, mode: 'insensitive' } }, { code: { contains: search, mode: 'insensitive' } }] }) },
             select: {
                 id: true, name: true, code: true, color: true, budget_hours: true, company: { select: { id: true, name: true } },
-                time_settings: { include: { default_activity_type: { select: { id: true, name: true } }, approver: { select: { id: true, user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } } } },
+                time_settings: { include: { default_activity_type: { select: { id: true, name: true } }, approver: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } } } },
             },
             orderBy: { name: 'asc' },
             take: 300,

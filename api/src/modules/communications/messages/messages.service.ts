@@ -12,6 +12,7 @@ import { SendersService } from '../senders/senders.service';
 import { TemplatesService } from '../templates/templates.service';
 import { MessageQuery, SendMessageDto } from './dto/message.dto';
 import { CommThreadsService } from '../threads/comm-threads.service';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const READ = 'communications.messages.read';
 const SEND = 'communications.messages.send';
@@ -79,7 +80,7 @@ export class MessagesService {
                     campaign: { select: { id: true, name: true } },
                     recipient_contact: { select: { id: true, first_name: true, last_name: true } },
                     company: { select: { id: true, name: true } },
-                    sent_by: { select: { id: true, user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } },
+                    sent_by: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } },
                 },
             }),
             this.prisma.commMessage.count({ where }),
@@ -101,7 +102,7 @@ export class MessagesService {
                 recipient_contact: { select: { id: true, first_name: true, last_name: true, email: true } },
                 company: { select: { id: true, name: true } },
                 project: { select: { id: true, name: true } },
-                sent_by: { select: { id: true, user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } },
+                sent_by: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } },
             },
         });
         if (!message) throw notFound('Message', 'message_not_found');

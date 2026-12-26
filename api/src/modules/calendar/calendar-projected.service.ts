@@ -8,6 +8,7 @@ import { PeopleAccessService } from '@/modules/people/common/people-access.servi
 import { P as PEOPLE, personName } from '@/modules/people/common/people.utils';
 import { taskIdentifier } from '@/modules/tasks/utils/task-number.utils';
 import { ProjectedQuery, PROJECTED_MODULES, ProjectedModule } from './dto/projected.dto';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const MAX_RANGE_DAYS = 120;
 const CAP = 500;
@@ -124,7 +125,7 @@ export class CalendarProjectedService {
             select: {
                 id: true, start_date: true, end_date: true, start_day_part: true, end_day_part: true,
                 leave_type: { select: { name: true } },
-                employee: { select: { id: true, preferred_name: true, legal_first_name: true, legal_last_name: true, membership: { select: { user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } } } },
+                employee: { select: { id: true, preferred_name: true, legal_first_name: true, legal_last_name: true, membership: { select: { user: { select: USER_SUMMARY_SELECT } } } } },
             },
             orderBy: { start_date: 'asc' },
             take: CAP,

@@ -16,8 +16,9 @@ import {
 import type { Announcement, AnnouncementStatus } from "@/features/notifications/interfaces/notifications.interfaces";
 import { AnnouncementStatusFilterOptions, AnnouncementStatusFormOptions, NotificationPriorityFormOptions } from "@/config/constants/dropdowns/notifications/notification.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { formatDateTime, formatRelative, personName } from "@/lib/format";
+import { formatDateTime, formatRelative } from "@/lib/format";
 import { AnnouncementFormDialog } from "./components/announcement-form-dialog";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 
 const STATUS_VARIANT: Record<AnnouncementStatus, BadgeVariant> = { DRAFT: "neutral", SCHEDULED: "info", LIVE: "success", EXPIRED: "secondary", WITHDRAWN: "danger" };
 
@@ -122,7 +123,7 @@ export default function AnnouncementsPage() {
                             <p className="whitespace-pre-wrap text-sm text-body">{detail.data.body}</p>
                             <KeyValueList columns={1} items={[
                                 { label: "Audience", value: `${detail.data.audience ? "Selected members, teams or branches" : "Everyone"} (${detail.data.audience_size} members)` },
-                                { label: "Created by", value: detail.data.created_by ? personName(detail.data.created_by.user) : "—" },
+                                { label: "Created by", value: <MemberAvatar person={detail.data.created_by?.user} size="xs" showName emptyLabel="—" /> },
                                 { label: "Published", value: detail.data.published_at ? formatDateTime(detail.data.published_at) : "Not yet" },
                                 { label: "Expires", value: detail.data.expires_at ? formatDateTime(detail.data.expires_at) : "Never" },
                             ]} />
@@ -132,7 +133,7 @@ export default function AnnouncementsPage() {
                                     <ul className="divide-y divide-border-soft rounded-lg border border-border">
                                         {detail.data.acknowledgements.length ? detail.data.acknowledgements.map((k) => (
                                             <li key={k.id} className="flex justify-between gap-2 px-3 py-2 text-[13px]">
-                                                <span className="truncate">{k.membership ? personName(k.membership.user) : "—"}</span>
+                                                <MemberAvatar person={k.membership?.user} size="xs" showName emptyLabel="—" />
                                                 <span className="shrink-0 text-xs text-muted-foreground">{formatRelative(k.acknowledged_at)}</span>
                                             </li>
                                         )) : <li className="px-3 py-2 text-[13px] text-muted-foreground">Nobody yet.</li>}

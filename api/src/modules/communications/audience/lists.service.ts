@@ -7,6 +7,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { BaseListQuery, orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { isUniqueError, normalizeAddress, notFound } from '../common/comm.utils';
 import { CreateRecipientListDto, ListMemberInputDto, ListQuery, UpdateRecipientListDto } from './dto/audience.dto';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /** Static recipient lists of CRM contacts, members and external addresses (11 "Recipients"). */
 @Injectable()
@@ -29,7 +30,7 @@ export class ListsService {
                 where,
                 ...skipTake(query),
                 orderBy: orderBy(query, ['name', 'created_at', 'member_count', 'updated_at'], 'updated_at'),
-                include: { _count: { select: { audiences: true } }, created_by: { select: { id: true, user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } } },
+                include: { _count: { select: { audiences: true } }, created_by: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } } },
             }),
             this.prisma.commRecipientList.count({ where }),
         ]);
@@ -61,7 +62,7 @@ export class ListsService {
                 orderBy: { created_at: 'desc' },
                 include: {
                     contact: { select: { id: true, first_name: true, last_name: true, email: true, mobile: true, company: { select: { id: true, name: true } } } },
-                    membership: { select: { id: true, user: { select: { email: true, display_name: true, first_name: true, last_name: true } } } },
+                    membership: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } },
                 },
             }),
             this.prisma.commRecipientListMember.count({ where }),

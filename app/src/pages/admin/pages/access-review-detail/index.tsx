@@ -31,6 +31,7 @@ import { toast } from "@/hooks/use-toast";
 import { PersonCell } from "../../components/person-cell";
 import { AccessReviewDecisionBadge, AccessReviewStatusBadge } from "../access-reviews/components/review-badges";
 import { ItemSheet } from "./components/item-sheet";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 
 type Action = "start" | "apply" | "complete" | "cancel";
 
@@ -96,7 +97,7 @@ export default function AccessReviewDetailPage() {
             ),
             hideBelow: "md",
         },
-        { key: "reviewer", header: "Reviewer", cell: (i) => (i.reviewer ? personName(i.reviewer.user) : <span className="text-warning">Unassigned</span>), hideBelow: "lg" },
+        { key: "reviewer", header: "Reviewer", cell: (i) => <MemberAvatar person={i.reviewer?.user} size="xs" showName />, hideBelow: "lg" },
         {
             key: "decision",
             header: "Decision",

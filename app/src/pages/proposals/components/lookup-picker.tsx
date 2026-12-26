@@ -6,6 +6,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { useProposalLookups } from "@/features/proposals/hooks/use-proposals";
 import type { LookupOption } from "@/features/proposals/interfaces/proposals.interfaces";
 import { personName } from "@/lib/format";
+import { PersonAvatarImage } from "@/components/ui/member-avatar";
 import { cn } from "@/lib/utils";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
@@ -70,6 +71,7 @@ export function LookupPicker({ kind, value, valueLabel, onChange, placeholder = 
                                     }}
                                 >
                                     <Check className={cn("size-4", o.id === value ? "opacity-100" : "opacity-0")} />
+                                    {kind === "members" && o.user && <PersonAvatarImage person={o.user} size="xs" />}
                                     <span className="truncate">{lookupLabel(kind, o)}</span>
                                     {kind === "contacts" && o.email && <span className="ml-auto truncate text-xs text-muted-foreground">{o.email}</span>}
                                 </CommandItem>

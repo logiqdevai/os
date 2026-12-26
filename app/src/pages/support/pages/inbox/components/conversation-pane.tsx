@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { MemberAvatar } from "@/components/ui/member-avatar";
+import { MemberAvatar, memberPickerItem } from "@/components/ui/member-avatar";
 import { ErrorState } from "@/components/ui/states";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Can } from "@/components/access/can";
@@ -83,7 +83,7 @@ export function ConversationPane({ id, live = false, showDetailsInline, typing =
     if (conv.error || !c) return <ErrorState error={conv.error} onRetry={() => conv.refetch()} />;
 
     const resolved = c.status === "RESOLVED";
-    const assigneeItems = (agents.data ?? []).map((a) => ({ id: a.id, label: personName(a.user), keywords: a.user.email ?? "", hint: a.open_conversations ? `${a.open_conversations} open` : undefined }));
+    const assigneeItems = (agents.data ?? []).map((a) => memberPickerItem(a.id, a.user, a.open_conversations ? `${a.open_conversations} open` : undefined));
 
     return (
         <div className="flex h-full min-h-0">

@@ -2,12 +2,13 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import { Channel, ChannelKind, ChannelMember, ChannelMemberRole, MessagingSettings, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /** Kinds every member with messaging.channels.read can see and join (when DISCOVERABLE). All other kinds are members-only. */
 export const OPEN_CHANNEL_KINDS: ChannelKind[] = [ChannelKind.PUBLIC, ChannelKind.ANNOUNCEMENT, ChannelKind.PROJECT];
 export const DM_KINDS: ChannelKind[] = [ChannelKind.DIRECT, ChannelKind.GROUP_DIRECT];
 
-export const USER_PUBLIC_SELECT = { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } as const;
+export const USER_PUBLIC_SELECT = USER_SUMMARY_SELECT;
 export const MEMBERSHIP_PERSON_SELECT = { id: true, job_title: true, user: { select: USER_PUBLIC_SELECT } } as const;
 
 /** An active participant row: not left, not removed. */

@@ -1,4 +1,5 @@
 import { AccessChannel, OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /**
  * Context for background jobs and public endpoints (scheduled announcements, calendar reminders, public bookings):
@@ -26,7 +27,7 @@ export function humanizeEventKey(key: string) {
     return tail.charAt(0).toUpperCase() + tail.slice(1);
 }
 
-export const memberUserSelect = { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } as const;
+export const memberUserSelect = USER_SUMMARY_SELECT;
 
 export function displayName(u: { display_name?: string | null; first_name?: string | null; last_name?: string | null; email?: string | null } | null | undefined) {
     if (!u) return 'Someone';

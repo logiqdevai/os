@@ -3,6 +3,7 @@ import { MembershipStatus, Prisma, RoleType, ScopeType } from 'generated/prisma'
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /**
  * Who counts as an owner: holders of the ownership permission at organization scope. We never compare role slugs
@@ -12,7 +13,7 @@ export const OWNER_PERMISSION = 'users.members.transfer_ownership';
 /** Roles granting any of these keys count as administrator roles (audit `membership.admin_promoted`). */
 const ADMIN_KEYS = [OWNER_PERMISSION, 'users.roles.manage', 'users.roles.assign', 'organizations.settings.manage'];
 
-export const USER_SELECT = { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } as const;
+export const USER_SELECT = USER_SUMMARY_SELECT;
 
 const activeWindow = () => {
     const now = new Date();

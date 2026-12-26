@@ -9,6 +9,7 @@ import { isUniqueError, notFound } from '../common/comm.utils';
 import { AudienceService } from './audience.service';
 import { CONTACT_FIELDS, MEMBERSHIP_FIELDS, SegmentNodeSchema } from './segment-definition';
 import { CreateSegmentDto, PreviewSegmentDto, SegmentQuery, UpdateSegmentDto } from './dto/audience.dto';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /** Saved dynamic audiences over CRM contacts (11 "Customer Segmentation"). Evaluated at send time. */
 @Injectable()
@@ -43,7 +44,7 @@ export class SegmentsService {
                 where,
                 ...skipTake(query),
                 orderBy: orderBy(query, ['name', 'created_at', 'updated_at', 'last_count'], 'updated_at'),
-                include: { _count: { select: { audiences: true } }, created_by: { select: { id: true, user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } } },
+                include: { _count: { select: { audiences: true } }, created_by: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } } },
             }),
             this.prisma.segment.count({ where }),
         ]);

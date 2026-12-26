@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { createHash, randomBytes, randomInt } from 'crypto';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 export const CONTRACT_READ = 'contracts.contracts.read';
 export const CONFIDENTIAL_READ = 'contracts.confidential_terms.read';
@@ -11,11 +12,7 @@ export const newToken = () => randomBytes(32).toString('base64url');
 export const newCode = () => String(randomInt(0, 1_000_000)).padStart(6, '0');
 
 /** Minimal member display (never expose more than name/email/photo through contract payloads). */
-export const MEMBER_SELECT = {
-    id: true,
-    job_title: true,
-    user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } },
-} as const;
+export const MEMBER_SELECT = MEMBER_SUMMARY_SELECT;
 
 export const memberName = (m: { user?: { display_name?: string | null; first_name?: string | null; last_name?: string | null; email?: string | null } | null } | null | undefined) =>
     m?.user ? m.user.display_name || [m.user.first_name, m.user.last_name].filter(Boolean).join(' ') || m.user.email || 'Member' : null;

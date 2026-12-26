@@ -15,6 +15,7 @@ import { FileApprovalDecisionOptions } from "@/config/constants/dropdowns/files/
 import { useDecideFileApproval, useFileApprovals } from "@/features/files/hooks/use-files";
 import type { ApprovalDecision, DocumentApprovalRow } from "@/features/files/interfaces/files.interfaces";
 import { FileIcon, FilesStatusBadge, openDocument } from "../../components/files-ui";
+import { MemberAvatarStack } from "@/components/ui/member-avatar";
 
 /**
  * /files/approvals?tab=mine|requested|all — document approvals bound to one version (17 §10)
@@ -45,7 +46,7 @@ export default function FileApprovalsPage() {
                 </div>
             ),
         },
-        { key: "approvers", header: "Approvers", cell: (a) => <span className="line-clamp-1 text-xs">{a.approvers.map((x) => (x.membership ? personName(x.membership.user) : "—")).join(", ")}</span>, hideBelow: "md" },
+        { key: "approvers", header: "Approvers", cell: (a) => <MemberAvatarStack people={a.approvers.flatMap((x) => (x.membership ? [x.membership] : []))} size="sm" emptyLabel="No approvers" />, hideBelow: "md" },
         { key: "due", header: "Due", cell: (a) => (a.due_at ? formatDate(a.due_at) : "—"), hideBelow: "lg" },
         { key: "status", header: "Status", cell: (a) => <div className="flex flex-wrap gap-1"><FilesStatusBadge status={a.status} />{a.version_superseded && <Badge variant="neutral">newer version</Badge>}</div> },
         {

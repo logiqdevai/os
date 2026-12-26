@@ -5,6 +5,7 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { DocumentsService, IncomingFile } from '@/modules/files/services/documents.service';
 import { MessagingAccessService, personName } from './messaging-access.service';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /** Attachment kind from the MIME type (12 §22). */
 export function attachmentKind(mime: string | null | undefined, filename = ''): MessageAttachmentKind {
@@ -87,7 +88,7 @@ export class MessagingAttachmentsService {
             where: { channel_id: channelId, message: { deleted_at: null } },
             orderBy: { created_at: 'desc' },
             take: Math.min(200, limit),
-            select: { id: true, message_id: true, document_id: true, kind: true, file_name: true, mime_type: true, size_bytes: true, created_at: true, message: { select: { parent_message_id: true, author: { select: { id: true, user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } } } } },
+            select: { id: true, message_id: true, document_id: true, kind: true, file_name: true, mime_type: true, size_bytes: true, created_at: true, message: { select: { parent_message_id: true, author: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } } } } },
         });
         return {
             data: rows.map(({ message, ...f }) => ({

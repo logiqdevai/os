@@ -23,6 +23,7 @@ import {
     StartPortalConversationDto,
     UpdatePortalRequestDto,
 } from './dto/portal-customer.dto';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const M = ModuleKey.CUSTOMER_PORTAL;
 /** Message kinds a customer may ever see. INTERNAL_NOTE and SYSTEM are never returned. */
@@ -333,7 +334,7 @@ export class PortalCustomerService {
             if (!ids.includes(dto.project_id)) throw new NotFoundException({ message: 'Project not found', code: 'project_not_found' });
         }
         await this.supportSetup.ensureDefaults(p.organization_id);
-        const user = await this.prisma.user.findUniqueOrThrow({ where: { id: p.user_id }, select: { email: true, display_name: true, first_name: true, last_name: true } });
+        const user = await this.prisma.user.findUniqueOrThrow({ where: { id: p.user_id }, select: USER_SUMMARY_SELECT });
         const name = user.display_name || [user.first_name, user.last_name].filter(Boolean).join(' ') || null;
         const ticket = await this.tickets.create(
             p.actor,
@@ -356,7 +357,7 @@ export class PortalCustomerService {
     async replyToRequest(p: PortalContext, id: string, body: string) {
         const t = await this.request(p, id);
         if (!t.can_reply) throw new ConflictException({ message: 'This request is closed. Open a new request instead', code: 'request_closed' });
-        const user = await this.prisma.user.findUniqueOrThrow({ where: { id: p.user_id }, select: { email: true, display_name: true, first_name: true, last_name: true } });
+        const user = await this.prisma.user.findUniqueOrThrow({ where: { id: p.user_id }, select: USER_SUMMARY_SELECT });
         const name = user.display_name || [user.first_name, user.last_name].filter(Boolean).join(' ') || null;
         await this.prisma.$transaction(async (tx) => {
             const ticket = await tx.ticket.findUniqueOrThrow({ where: { id: t.id } });
@@ -444,7 +445,7 @@ export class PortalCustomerService {
     async startConversation(p: PortalContext, dto: StartPortalConversationDto) {
         this.feature(p, 'conversations');
         const settings = await this.supportSetup.settings(p.organization_id);
-        const user = await this.prisma.user.findUniqueOrThrow({ where: { id: p.user_id }, select: { email: true, display_name: true, first_name: true, last_name: true } });
+        const user = await this.prisma.user.findUniqueOrThrow({ where: { id: p.user_id }, select: USER_SUMMARY_SELECT });
         const name = user.display_name || [user.first_name, user.last_name].filter(Boolean).join(' ') || null;
         const conv = await this.prisma.$transaction(async (tx) => {
             const c = await tx.supportConversation.create({ data: { organization_id: p.organization_id, inbox_id: settings.default_inbox_id, channel_type: 'PORTAL', subject: dto.subject, company_id: p.customer_id, customer_user_id: p.user_id, customer_name: name, customer_email: user.email } });
@@ -458,7 +459,7 @@ export class PortalCustomerService {
 
     async postConversationMessage(p: PortalContext, id: string, body: string) {
         await this.conversation(p, id);
-        const user = await this.prisma.user.findUniqueOrThrow({ where: { id: p.user_id }, select: { email: true, display_name: true, first_name: true, last_name: true } });
+        const user = await this.prisma.user.findUniqueOrThrow({ where: { id: p.user_id }, select: USER_SUMMARY_SELECT });
         const name = user.display_name || [user.first_name, user.last_name].filter(Boolean).join(' ') || null;
         await this.prisma.$transaction((tx) => this.conversations.addMessage(tx, id, { kind: 'CUSTOMER', body, author_user_id: p.user_id, author_name: name, author_email: user.email, channel_type: 'PORTAL' }));
         await this.audit.record(p.actor, 'portal.conversation.replied', { resource_type: 'support_conversation', resource_id: id });

@@ -2,10 +2,10 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Lock } from "lucide-react";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PersonAvatarImage } from "@/components/ui/member-avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ColorBadge, ColorDot } from "@/components/ui/color-picker";
-import { formatMoney, initials, personName } from "@/lib/format";
+import { formatMoney, personName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { DealStatusFormOptions } from "@/config/constants/dropdowns/crm/deal-status-form.options";
@@ -46,14 +46,9 @@ export function Money({ value, currency, compact, className }: { value: MoneyVal
 
 export const memberLabel = (m: MemberRef | null | undefined) => (m ? personName(m.user) : "Unassigned");
 
+/** CRM owner avatar (the shared `PersonAvatarImage`: photo, initials fallback, dashed circle when unassigned). */
 export function MemberAvatar({ member, size = "sm" }: { member: MemberRef | null | undefined; size?: "sm" | "md" }) {
-    const name = memberLabel(member);
-    return (
-        <Avatar className={size === "sm" ? "size-6" : "size-8"}>
-            {member?.user.profile_photo_url && <AvatarImage src={member.user.profile_photo_url} alt={name} />}
-            <AvatarFallback className="text-[10px] font-medium text-muted-foreground">{member ? initials(name) : "–"}</AvatarFallback>
-        </Avatar>
-    );
+    return <PersonAvatarImage person={member?.user} size={size} />;
 }
 
 export function MemberChip({ member }: { member: MemberRef | null | undefined }) {

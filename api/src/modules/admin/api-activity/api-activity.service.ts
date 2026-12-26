@@ -9,6 +9,7 @@ import { AuthorizationService } from '@/shared/authorization/authorization.servi
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { ApiCallQuery } from './dto/api-call-query.schema';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const MODULE = ModuleKey.ADMINISTRATION;
 
@@ -65,7 +66,7 @@ export class ApiActivityService {
         const last24h = Object.fromEntries([AccessChannel.MCP, AccessChannel.API].map((c) => [c, counts.find((x) => x.channel === c)?._count._all ?? 0]));
         const memberIds = [...new Set(items.flatMap((i) => [i.actor_membership_id, i.confirmed_by_membership_id]).filter(Boolean) as string[])];
         const members = memberIds.length
-            ? await this.prisma.membership.findMany({ where: { id: { in: memberIds }, organization_id: ctx.organization_id }, select: { id: true, user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } })
+            ? await this.prisma.membership.findMany({ where: { id: { in: memberIds }, organization_id: ctx.organization_id }, select: { id: true, user: { select: USER_SUMMARY_SELECT } } })
             : [];
         const name = (id: string | null) => (id ? members.find((m) => m.id === id)?.user ?? null : null);
         const data = items.map((i) => ({

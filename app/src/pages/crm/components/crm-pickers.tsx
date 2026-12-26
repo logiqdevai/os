@@ -12,7 +12,7 @@ import { useContactLookup } from "@/features/crm/contacts/hooks/use-contacts";
 import { useLeadLookup } from "@/features/crm/leads/hooks/use-leads";
 import type { Lead } from "@/features/crm/leads/interfaces/leads.interfaces";
 import { contactName, type MemberRef } from "@/features/crm/common/interfaces/crm-common.interfaces";
-import { memberLabel } from "./crm-ui";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 
 const NONE = "__none";
 
@@ -28,7 +28,7 @@ export function MemberSelect({ value, onChange, allowNone, disabled, label = "Ow
             <SelectContent>
                 {allowNone && <SelectItem value={NONE}>Unassigned</SelectItem>}
                 {members.data?.map((m) => (
-                    <SelectItem key={m.id} value={m.id}>{memberLabel(m)}</SelectItem>
+                    <SelectItem key={m.id} value={m.id}><MemberAvatar person={m.user} size="xs" showName /></SelectItem>
                 ))}
             </SelectContent>
         </Select>

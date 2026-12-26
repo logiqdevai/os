@@ -16,6 +16,7 @@ import { useCrmMembers } from "@/features/crm/settings/hooks/use-crm-settings";
 import type { CustomFieldDefinition, CustomFieldEntity, CustomFieldValues } from "@/features/crm/custom-fields/interfaces/custom-fields.interfaces";
 import { CrmPaths } from "../crm-paths";
 import { memberLabel, Panel } from "./crm-ui";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 
 const NONE = "__none";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -192,7 +193,7 @@ function MemberField({ id, value, onChange, disabled, label }: { id: string; val
             <SelectTrigger id={id} aria-label={label}><SelectValue /></SelectTrigger>
             <SelectContent>
                 <SelectItem value={NONE}>—</SelectItem>
-                {members.data?.map((m) => <SelectItem key={m.id} value={m.id}>{memberLabel(m)}</SelectItem>)}
+                {members.data?.map((m) => <SelectItem key={m.id} value={m.id}><MemberAvatar person={m.user} size="xs" showName /></SelectItem>)}
             </SelectContent>
         </Select>
     );

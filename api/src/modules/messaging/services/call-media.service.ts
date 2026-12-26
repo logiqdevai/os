@@ -6,6 +6,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { CALL_ICE_SERVERS, ChannelCallsService, MAX_MEDIA_PEERS } from './calls.service';
 import { personName } from './messaging-access.service';
 import { MessagingRealtimeService, callRoom, callTopic } from './messaging-realtime.service';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const connection = z.string().uuid();
 /** Upper bound for one relayed SDP / ICE payload (a normal SDP is 2–8 kB). */
@@ -73,7 +74,7 @@ export class CallMediaService implements OnModuleInit {
         for (const other of await this.realtime.roomsOf(dto.connection_id)) {
             if (other.startsWith('messaging.call:') && other !== room) await this.leave(ctx, other.slice('messaging.call:'.length), { connection_id: dto.connection_id });
         }
-        const user = await this.prisma.membership.findUnique({ where: { id: ctx.membership_id as string }, select: { user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } });
+        const user = await this.prisma.membership.findUnique({ where: { id: ctx.membership_id as string }, select: { user: { select: USER_SUMMARY_SELECT } } });
         const meta: PeerMeta = { name: personName(user?.user), muted: dto.muted === true, camera: dto.camera === true };
         await this.realtime.roomJoin(room, dto.connection_id, ctx.membership_id as string, { ...meta });
         this.realtime.subscribeConnection(dto.connection_id, [callTopic(callId)]);

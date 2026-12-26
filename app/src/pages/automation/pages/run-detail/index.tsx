@@ -16,6 +16,7 @@ import { ConditionOperatorOptions, RunModeFormOptions } from "@/config/constants
 import { useActionCatalog, useCancelRun, useDecideApproval, useRetryRun, useRun } from "@/features/automation/hooks/use-automation";
 import type { RunStep } from "@/features/automation/interfaces/automation.interfaces";
 import { JsonBlock, StatusBadge, formatDuration } from "../../components/automation-ui";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 
 /**
  * /automation/runs/:id — one run with its steps (20 §8). Polls while the run is in progress.
@@ -112,7 +113,7 @@ export default function RunDetailPage() {
                                 { label: "Finished", value: r.finished_at ? formatDateTime(r.finished_at) : null },
                                 { label: "Duration", value: formatDuration(r.duration_ms) },
                                 { label: "Attempt", value: `${r.attempt} of ${r.max_attempts}` },
-                                { label: "Started by", value: r.actor_membership ? personName(r.actor_membership.user) : r.actor_type === "SYSTEM" ? "Event / schedule" : r.actor_type },
+                                { label: "Started by", value: r.actor_membership ? <MemberAvatar person={r.actor_membership.user} size="xs" showName /> : r.actor_type === "SYSTEM" ? "Event / schedule" : r.actor_type },
                                 { label: "Ran as", value: r.run_as ? <Badge variant="violet">{r.run_as.name}</Badge> : "Workflow owner" },
                                 { label: "Chain depth", value: String(r.trigger_depth) },
                                 { label: "Caused by", value: r.parent_run ? <Link className="text-info hover:underline" to={`/automation/runs/${r.parent_run.id}`}>{r.parent_run.rule.name}</Link> : null },

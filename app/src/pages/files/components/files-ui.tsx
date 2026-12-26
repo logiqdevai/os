@@ -18,6 +18,7 @@ import { DocumentStatusOptions, FileApprovalStatusOptions, ShareStatusOptions } 
 import * as service from "@/features/files/services/files.services";
 import { useFolderTree, useShareDirectory, useUploadFile } from "@/features/files/hooks/use-files";
 import type { DocumentTypeGroup, FolderNode } from "@/features/files/interfaces/files.interfaces";
+import { PersonAvatarImage } from "@/components/ui/member-avatar";
 
 export const formatBytes = (n: number | null | undefined) => {
     if (n === null || n === undefined) return "—";
@@ -243,6 +244,7 @@ export function FilesMemberPicker({ value, onChange, multiple, placeholder = "Ch
                                 return (
                                     <CommandItem key={m.id} value={`${personName(m.user)} ${m.user.email}`} onSelect={() => { if (multiple) onChange(on ? value.filter((v) => v !== m.id) : [...value, m.id]); else { onChange([m.id]); setOpen(false); } }}>
                                         <Check className={cn("size-4", on ? "opacity-100" : "opacity-0")} />
+                                        <PersonAvatarImage person={m.user} size="sm" />
                                         <div className="min-w-0"><div className="truncate text-[13px]">{personName(m.user)}</div><div className="truncate text-xs text-muted-foreground">{m.user.email}</div></div>
                                     </CommandItem>
                                 );

@@ -12,6 +12,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { DocumentsService } from '@/modules/files/services/documents.service';
 import { personName } from './messaging-access.service';
 import { toCsv } from '@/shared/utils/csv/csv.utils';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 // ---------------------------------------------------------------------------------------------- schemas
 
@@ -282,7 +283,7 @@ export class MessagingGovernanceService {
         const memberIds = [...new Set(rows.flatMap((r) => r.membership_ids))];
         const [channels, members] = await Promise.all([
             this.prisma.channel.findMany({ where: { id: { in: channelIds } }, select: { id: true, name: true, kind: true } }),
-            this.prisma.membership.findMany({ where: { id: { in: memberIds } }, select: { id: true, user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } }),
+            this.prisma.membership.findMany({ where: { id: { in: memberIds } }, select: { id: true, user: { select: USER_SUMMARY_SELECT } } }),
         ]);
         return {
             data: rows.map((r) => ({
@@ -322,7 +323,7 @@ export class MessagingGovernanceService {
     async exports(ctx: OrgContext) {
         const rows = await this.prisma.messagingExportJob.findMany({
             where: { organization_id: ctx.organization_id },
-            include: { requested_by: { select: { id: true, user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } } },
+            include: { requested_by: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } } },
             orderBy: { created_at: 'desc' },
             take: 50,
         });
@@ -390,7 +391,7 @@ export class MessagingGovernanceService {
             select: {
                 id: true, channel_id: true, kind: true, body_plain: true, body: true, parent_message_id: true, created_at: true, edited_at: true, deleted_at: true, delete_reason: true,
                 channel: { select: { name: true, kind: true } },
-                author: { select: { id: true, user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } },
+                author: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } },
                 ...(f.include_reactions && { reactions: { select: { emoji: true, membership_id: true } } }),
                 ...(f.include_attachments_metadata && { attachments: { select: { file_name: true, mime_type: true, size_bytes: true, document_id: true } } }),
             },

@@ -8,6 +8,7 @@ import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/paginatio
 import { CreateJobDto, JobQuery, JobRunQuery, PreviewScheduleDto, UpdateJobDto } from './dto/job.dto';
 import { JobHandlerRegistry } from './job-handler.registry';
 import { SchedulerService } from './scheduler.service';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const READ = 'automation.jobs.read';
 
@@ -61,7 +62,7 @@ export class JobsService {
         await this.findOne(ctx, id);
         const where: Prisma.ScheduledJobRunWhereInput = { job_id: id, ...(query.status && { status: query.status }) };
         const [items, total] = await Promise.all([
-            this.prisma.scheduledJobRun.findMany({ where, ...skipTake(query), orderBy: { created_at: 'desc' }, include: { triggered_by: { select: { id: true, user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } } } }),
+            this.prisma.scheduledJobRun.findMany({ where, ...skipTake(query), orderBy: { created_at: 'desc' }, include: { triggered_by: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } } } }),
             this.prisma.scheduledJobRun.count({ where }),
         ]);
         return paginate(items, total, query);

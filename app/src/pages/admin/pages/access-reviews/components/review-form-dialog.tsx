@@ -15,8 +15,8 @@ import { accessReviewFormSchema, type AccessReviewFormValues } from "@/features/
 import type { ModuleKey } from "@/config/apps/app.types";
 import { ModuleKeyOptions } from "@/config/constants/dropdowns/admin/module-key.options";
 import { ReviewerStrategyFormOptions, getReviewerStrategyDescription } from "@/config/constants/dropdowns/admin/access-review-form.options";
-import { personName } from "@/lib/format";
 import { ScopeFields } from "../../../components/scope-fields";
+import { memberPickerItem } from "@/components/ui/member-avatar";
 
 const inDays = (n: number) => new Date(Date.now() + n * 86400_000).toISOString().slice(0, 10);
 const defaults = (): AccessReviewFormValues => ({ name: "", description: "", scope_type: "ORGANIZATION", scope_id: undefined, modules: [], reviewer_strategy: "BRANCH_MANAGERS", reviewer_membership_ids: [], starts_at: "", due_at: inDays(30) });
@@ -107,7 +107,7 @@ export function ReviewFormDialog({ open, onOpenChange }: { open: boolean; onOpen
                                     <MultiPicker
                                         ariaLabel="Reviewers"
                                         loading={members.isFetching}
-                                        items={(members.data?.data ?? []).map((m) => ({ id: m.id, label: personName(m.user), hint: m.user.email, keywords: m.user.email }))}
+                                        items={(members.data?.data ?? []).map((m) => memberPickerItem(m.id, m.user))}
                                         value={field.value}
                                         onChange={field.onChange}
                                         placeholder="Add reviewer"

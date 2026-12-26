@@ -13,6 +13,7 @@ import {
     DeliveryStatusOptions, JobRunStatusOptions, JobStatusOptions, OutboundWebhookStatusOptions, RuleStatusFormOptions, RunModeFormOptions, RunStatusFormOptions,
     StepStatusOptions, ApprovalDecisionOptions, InboundWebhookStatusOptions,
 } from "@/config/constants/dropdowns/automation/automation.options";
+import { PersonAvatarImage } from "@/components/ui/member-avatar";
 
 /** Status colour per enum value (semantic tokens only). Same map everywhere so a status always looks the same. */
 const TONE: Record<string, BadgeVariant> = {
@@ -138,6 +139,7 @@ export function MemberPicker({ value, onChange, multiple, placeholder = "Choose 
                                         }}
                                     >
                                         <Check className={cn("size-4", on ? "opacity-100" : "opacity-0")} />
+                                        <PersonAvatarImage person={m.user} size="sm" />
                                         <div className="min-w-0">
                                             <div className="truncate text-[13px]">{personName(m.user)}</div>
                                             <div className="truncate text-xs text-muted-foreground">{m.user.email}</div>

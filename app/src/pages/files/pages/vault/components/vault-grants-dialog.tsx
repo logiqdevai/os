@@ -14,6 +14,7 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { VaultGrantSubjectOptions } from "@/config/constants/dropdowns/files/files.options";
 import { useAddVaultGrant, useRevokeVaultGrant, useShareDirectory, useVaultEntryDetail, useVaultPortalUsers } from "@/features/files/hooks/use-files";
 import type { VaultEntry, VaultGrant, VaultGrantSubjectType } from "@/features/files/interfaces/files.interfaces";
+import { memberPickerItem } from "@/components/ui/member-avatar";
 
 const grantLabel = (g: VaultGrant) =>
     g.subject_type === "MEMBERSHIP" ? (g.membership ? personName(g.membership.user) : "Member")
@@ -43,9 +44,9 @@ export function VaultGrantsDialog({ entry, onClose }: { entry: VaultEntry | null
     useEffect(() => { setSubjectId(null); if (type === "PORTAL_USER") setCanManage(false); }, [type]);
 
     const items = useMemo(() => {
-        if (type === "MEMBERSHIP") return (directory.data?.members ?? []).map((m) => ({ id: m.id, label: personName(m.user), keywords: m.user.email }));
+        if (type === "MEMBERSHIP") return (directory.data?.members ?? []).map((m) => memberPickerItem(m.id, m.user));
         if (type === "TEAM") return (directory.data?.teams ?? []).map((t) => ({ id: t.id, label: t.name }));
-        return (portalUsers.data ?? []).map((u) => ({ id: u.id, label: personName(u), keywords: u.email, hint: u.email }));
+        return (portalUsers.data ?? []).map((u) => memberPickerItem(u.id, u));
     }, [type, directory.data, portalUsers.data]);
 
     const submit = () => {

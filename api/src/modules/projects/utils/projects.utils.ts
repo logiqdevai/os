@@ -1,13 +1,10 @@
 import { MembershipStatus, Prisma, ProjectStatusCategory } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /** Member (Membership + user) fields returned wherever a person is shown. */
-export const MEMBER_SELECT = {
-    id: true,
-    job_title: true,
-    user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } },
-} satisfies Prisma.MembershipSelect;
+export const MEMBER_SELECT = MEMBER_SUMMARY_SELECT;
 
 export const PROJECT_READ = 'projects.projects.read';
 

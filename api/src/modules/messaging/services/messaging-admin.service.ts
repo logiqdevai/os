@@ -15,6 +15,7 @@ import { MessagingAccessService, personName } from './messaging-access.service';
 import { MESSAGE_INCLUDE, serializeMessage } from './messages.service';
 import { MessagingRealtimeService } from './messaging-realtime.service';
 import { parseBody } from '../utils/message-format.utils';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 // ---------------------------------------------------------------------------------------------- schemas
 
@@ -210,8 +211,8 @@ export class MessagingAdminService {
             },
             include: {
                 channel: { select: { id: true, name: true, kind: true } },
-                external_user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true } },
-                membership: { select: { id: true, user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true } } } },
+                external_user: { select: USER_SUMMARY_SELECT },
+                membership: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } },
             },
             orderBy: { joined_at: 'desc' },
             take: 500,

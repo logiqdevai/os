@@ -22,6 +22,7 @@ import { toast } from "@/hooks/use-toast";
 import { useAutosave } from "@/hooks/use-autosave";
 import { SaveStatus } from "@/components/ui/save-status";
 import { ProjectSelect } from "../../components/pickers";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 
 /**
  * /time/schedules — e-mailed time reports on a schedule. A schedule runs as its creator with their scope at send time;
@@ -142,7 +143,7 @@ function ScheduleDialog({ value, reports, onClose }: { value: TimeReportSchedule
                                 <li key={m.id}>
                                     <label className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-[13px] text-foreground hover:bg-accent">
                                         <Checkbox checked={f.recipient_membership_ids.includes(m.id)} onCheckedChange={(on) => set("recipient_membership_ids", on ? [...f.recipient_membership_ids, m.id] : f.recipient_membership_ids.filter((x) => x !== m.id))} />
-                                        <span className="truncate">{personName(m.user)}</span><span className="truncate text-xs text-muted-foreground">{m.user.email}</span>
+                                        <MemberAvatar person={m.user} size="xs" showName /><span className="truncate text-xs text-muted-foreground">{m.user.email}</span>
                                     </label>
                                 </li>
                             ))}

@@ -13,6 +13,7 @@ import { FileSettingsService } from './file-settings.service';
 import { CreateShareDto, ShareQuery, UpdateShareDto } from '../dto/shares.dto';
 import { signDownloadToken } from '../utils/download-token.utils';
 import { MEMBER_SELECT } from '../utils/serialize.utils';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const SHARE_KEY = 'documents.documents.share';
 const LINK_TYPES: DocumentShareSubjectType[] = [DocumentShareSubjectType.PUBLIC_LINK, DocumentShareSubjectType.EXTERNAL_EMAIL];
@@ -22,7 +23,7 @@ const SHARE_INCLUDE = {
     folder: { select: { id: true, name: true } },
     membership: { select: MEMBER_SELECT },
     team: { select: { id: true, name: true } },
-    portal_user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true } },
+    portal_user: { select: USER_SUMMARY_SELECT },
     shared_by: { select: MEMBER_SELECT },
 } satisfies Prisma.DocumentShareInclude;
 

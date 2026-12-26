@@ -19,8 +19,9 @@ import { useTeamOptions } from "@/features/crm/saved-views/hooks/use-saved-views
 import { useCrmMembers } from "@/features/crm/settings/hooks/use-crm-settings";
 import { usePipelines } from "@/features/crm/pipelines/hooks/use-pipelines";
 import type { SalesTarget, TargetMetric, TargetPeriod } from "@/features/crm/rules/interfaces/rules.interfaces";
-import { memberLabel, Panel } from "../../components/crm-ui";
+import { Panel } from "../../components/crm-ui";
 import { TargetRow } from "../../components/target-progress";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 
 const ALL = "all";
 const NONE = "__none";
@@ -187,7 +188,7 @@ function TargetDialog({ open, target, onOpenChange }: { open: boolean; target: S
                     {scope === "member" && (
                         <Select value={memberId} onValueChange={setMemberId}>
                             <SelectTrigger aria-label="Member"><SelectValue placeholder="Choose a member" /></SelectTrigger>
-                            <SelectContent>{members.data?.map((m) => <SelectItem key={m.id} value={m.id}>{memberLabel(m)}</SelectItem>)}</SelectContent>
+                            <SelectContent>{members.data?.map((m) => <SelectItem key={m.id} value={m.id}><MemberAvatar person={m.user} size="xs" showName /></SelectItem>)}</SelectContent>
                         </Select>
                     )}
                     {scope === "team" && (

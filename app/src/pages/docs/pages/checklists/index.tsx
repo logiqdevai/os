@@ -17,12 +17,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
-import { formatDate, personName } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { WikiChecklistKindFilterOptions, WikiChecklistKindFormOptions, WikiChecklistRunStatusFilterOptions } from "@/config/constants/dropdowns/docs/docs.options";
 import { useChecklistRuns, useChecklists, useCreateChecklist } from "@/features/docs/hooks/use-docs";
 import type { WikiChecklist, WikiChecklistKind, WikiChecklistRun } from "@/features/docs/interfaces/docs.interfaces";
 import { DocsStatusBadge } from "../../components/docs-ui";
+import { MemberCell } from "@/components/ui/member-avatar";
 
 /**
  * /docs/checklists?tab=templates|runs — onboarding / offboarding checklists and their runs (15 §7)
@@ -48,7 +49,7 @@ export default function ChecklistsPage() {
         { key: "active", header: "Status", cell: (c) => (c.archived_at ? <Badge variant="neutral">Archived</Badge> : c.is_active ? <Badge variant="success">Active</Badge> : <Badge variant="neutral">Inactive</Badge>), hideBelow: "md" },
     ];
     const runColumns: DataTableColumn<WikiChecklistRun>[] = [
-        { key: "subject", header: "Person", cell: (r) => <div className="min-w-0"><div className="truncate font-medium text-foreground">{personName(r.subject.user)}</div><div className="truncate text-xs text-muted-foreground">{r.checklist.name}</div></div> },
+        { key: "subject", header: "Person", cell: (r) => <MemberCell person={r.subject.user} subtitle={r.checklist.name} size="sm" /> },
         { key: "progress", header: "Progress", cell: (r) => <div className="flex min-w-24 items-center gap-2"><Progress value={r.progress_percent} className="h-1.5" /><span className="text-xs tabular text-muted-foreground">{r.progress_percent}%</span></div> },
         { key: "status", header: "Status", cell: (r) => <DocsStatusBadge status={r.status} />, hideBelow: "sm" },
         { key: "due", header: "Due", cell: (r) => (r.due_at ? formatDate(r.due_at) : "—"), hideBelow: "md" },

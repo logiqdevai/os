@@ -8,6 +8,7 @@ import { DocumentsService, IncomingFile } from '@/modules/files/services/documen
 import { ProposalFlowService } from '@/modules/proposals/proposal-flow.service';
 import { SignaturesService } from '@/modules/contracts/signatures/signatures.service';
 import { PortalContext, PortalFeature } from '../common/portal-context';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /** Notification topics a portal user can switch off; each maps to a module of the 14 preference model (scope `module:<KEY>`). */
 export const PORTAL_NOTIFICATION_TOPICS: { module: ModuleKey; feature: PortalFeature; label: string; description: string }[] = [
@@ -58,7 +59,7 @@ export class PortalActionsService {
     }
 
     private async user(p: PortalContext) {
-        return this.prisma.user.findUniqueOrThrow({ where: { id: p.user_id }, select: { email: true, display_name: true, first_name: true, last_name: true } });
+        return this.prisma.user.findUniqueOrThrow({ where: { id: p.user_id }, select: USER_SUMMARY_SELECT });
     }
 
     // --- Documents --------------------------------------------------------------------------------

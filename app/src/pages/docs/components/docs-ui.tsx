@@ -37,6 +37,7 @@ export function DocsStatusBadge({ status }: { status: string | null | undefined 
 
 export { DocIcon } from "./doc-icons";
 import { DocIconPicker } from "./doc-icons";
+import { PersonAvatarImage } from "@/components/ui/member-avatar";
 
 const spaceSchema = z.object({
     name: z.string().trim().min(1, "Required").max(120),
@@ -135,6 +136,7 @@ export function DocsMemberPicker({ value, onChange, disabled, placeholder = "Cho
                             {members.map((m) => (
                                 <CommandItem key={m.id} value={`${personName(m.user)} ${m.user.email}`} onSelect={() => { onChange(m.id === value ? undefined : m.id); setOpen(false); }}>
                                     <Check className={cn("size-4", m.id === value ? "opacity-100" : "opacity-0")} />
+                                    <PersonAvatarImage person={m.user} size="sm" />
                                     <div className="min-w-0"><div className="truncate text-[13px]">{personName(m.user)}</div><div className="truncate text-xs text-muted-foreground">{m.user.email}</div></div>
                                 </CommandItem>
                             ))}

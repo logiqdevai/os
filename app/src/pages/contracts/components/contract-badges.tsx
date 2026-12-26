@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { formatMoney, initials, personName } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ContractStatusFormOptions, ContractVersionStatusOptions } from "@/config/constants/dropdowns/contracts/contract-status.options";
 import { SignatureRequestStatusFormOptions, SignerStatusOptions } from "@/config/constants/dropdowns/contracts/signature.options";
@@ -15,6 +15,7 @@ import type {
     ContractObligationStatus, ContractStatus, ContractVersionStatus, LookupItem, MemberRef, SignatureRequestStatus, SignerStatus,
 } from "@/features/contracts/interfaces/contracts.interfaces";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { MemberCell } from "@/components/ui/member-avatar";
 
 const STATUS_TONE: Record<ContractStatus, BadgeVariant> = {
     DRAFT: "neutral", INTERNAL_REVIEW: "warning", CUSTOMER_REVIEW: "warning", APPROVAL_REQUIRED: "warning", READY_FOR_SIGNATURE: "info", PARTIALLY_SIGNED: "violet",
@@ -36,16 +37,7 @@ export const ObligationStatusBadge = ({ status, overdue }: { status: ContractObl
 
 export function Member({ member, sub }: { member: MemberRef | null | undefined; sub?: string }) {
     if (!member?.user) return <span className="text-muted-foreground">—</span>;
-    const name = personName(member.user);
-    return (
-        <span className="inline-flex min-w-0 items-center gap-2">
-            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-secondary text-[10px] font-medium text-muted-foreground">{initials(name)}</span>
-            <span className="min-w-0">
-                <span className="block truncate text-[13px] text-foreground">{name}</span>
-                {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
-            </span>
-        </span>
-    );
+    return <MemberCell person={member.user} subtitle={sub} size="sm" className="inline-flex text-[13px]" />;
 }
 
 /** Contract value cell: hidden values (no contracts.confidential_terms.read) render as a lock note. */

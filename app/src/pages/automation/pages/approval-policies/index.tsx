@@ -15,6 +15,7 @@ import { useApprovalPolicies, useSetApprovalPolicyArchived } from "@/features/au
 import type { ApprovalPolicy } from "@/features/automation/interfaces/automation.interfaces";
 import { ArchivedFilterOptions } from "@/config/constants/dropdowns/automation/automation.options";
 import { ApprovalPolicyDialog } from "./components/approval-policy-dialog";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 
 /**
  * /automation/approval-policies — reusable approver policies for "Require approval" steps (20 §4, §6)
@@ -54,7 +55,7 @@ export default function ApprovalPoliciesPage() {
             header: "Approvers",
             cell: (p) => (
                 <div className="flex flex-wrap gap-1">
-                    {p.approvers.slice(0, 2).map((a) => <Badge key={a.id} variant="neutral">{personName(a.user)}</Badge>)}
+                    {p.approvers.slice(0, 2).map((a) => <MemberAvatar key={a.id} person={a.user} size="xs" showName />)}
                     {p.approvers.length > 2 && <Badge variant="neutral">+{p.approvers.length - 2}</Badge>}
                     {p.teams.map((t) => <Badge key={t.id} variant="info">Team: {t.name}</Badge>)}
                     {p.roles.map((r) => <Badge key={r.id} variant="violet">Role: {r.name}</Badge>)}

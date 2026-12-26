@@ -6,6 +6,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { ACTION_CATALOG } from '../catalog/action-catalog';
 import { TRIGGER_CATALOG } from '../catalog/trigger-catalog';
 import { RulesService } from '../rules/rules.service';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const DAY = 86_400_000;
 
@@ -164,7 +165,7 @@ export class AutomationInsightsService {
         });
         const saIds = [...new Set([...scopedRules.map((r) => r.run_as_service_account_id as string), ...(settings?.default_service_account_id ? [settings.default_service_account_id] : [])])];
         const [accounts, runRows] = await Promise.all([
-            saIds.length ? this.prisma.serviceAccount.findMany({ where: { id: { in: saIds }, organization_id: ctx.organization_id }, select: { id: true, name: true, purpose: true, status: true, expires_at: true, owner: { select: { id: true, user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } } } }) : [],
+            saIds.length ? this.prisma.serviceAccount.findMany({ where: { id: { in: saIds }, organization_id: ctx.organization_id }, select: { id: true, name: true, purpose: true, status: true, expires_at: true, owner: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } } } }) : [],
             saIds.length ? this.prisma.automationRun.findMany({ where: { organization_id: ctx.organization_id, run_as_service_account_id: { in: saIds }, created_at: { gte: since }, mode: AutomationRunMode.LIVE }, select: { run_as_service_account_id: true, status: true }, take: 50_000 }) : [],
         ]);
         const now = new Date();

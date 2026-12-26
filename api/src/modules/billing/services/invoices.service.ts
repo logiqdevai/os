@@ -16,6 +16,7 @@ import { LedgerSyncService } from '@/modules/ledger/services/ledger-sync.service
 import { CatalogService } from './catalog.service';
 import { CreateInvoiceDto, InvoiceLineDto, InvoiceQuery, SendInvoiceDto, UpdateInvoiceDto } from '../dto/billing.schemas';
 import { withServiceAccountNames } from '@/shared/audit/audit-actors.util';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const READ = 'finance.invoices.read';
 const M = ModuleKey.FINANCE;
@@ -101,13 +102,13 @@ export class InvoicesService {
             this.prisma.auditEvent.findMany({
                 where: { organization_id: ctx.organization_id, resource_type: 'invoice', resource_id: invoice.id },
                 orderBy: { created_at: 'desc' }, take: 100,
-                select: { id: true, channel: true, mcp_client_name: true, actor_service_account_id: true, event_type: true, created_at: true, metadata: true, actor_type: true, actor_user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true } } },
+                select: { id: true, channel: true, mcp_client_name: true, actor_service_account_id: true, event_type: true, created_at: true, metadata: true, actor_type: true, actor_user: { select: USER_SUMMARY_SELECT } },
             }).then((rows) => withServiceAccountNames(this.prisma, ctx.organization_id, rows)),
             this.approvals.history(ctx.organization_id, FinanceApprovalEntityType.INVOICE, invoice.id),
             invoice.status === InvoiceStatus.DRAFT ? this.approvals.matchRule(ctx.organization_id, FinanceApprovalEntityType.INVOICE, { amount: invoice.total, currency: invoice.currency, branch_id: invoice.branch_id }) : null,
             this.prisma.organization.findUnique({ where: { id: ctx.organization_id }, select: { legal_name: true, display_name: true, logo_key: true, country: true, default_currency: true } }),
-            invoice.created_by_user_id ? this.prisma.user.findUnique({ where: { id: invoice.created_by_user_id }, select: { id: true, email: true, display_name: true, first_name: true, last_name: true } }) : null,
-            invoice.approved_by_user_id ? this.prisma.user.findUnique({ where: { id: invoice.approved_by_user_id }, select: { id: true, email: true, display_name: true, first_name: true, last_name: true } }) : null,
+            invoice.created_by_user_id ? this.prisma.user.findUnique({ where: { id: invoice.created_by_user_id }, select: USER_SUMMARY_SELECT }) : null,
+            invoice.approved_by_user_id ? this.prisma.user.findUnique({ where: { id: invoice.approved_by_user_id }, select: USER_SUMMARY_SELECT }) : null,
         ]);
         const credited = sum(invoice.credit_notes.filter((c) => c.status === CreditNoteStatus.APPLIED).map((c) => c.total));
         return {

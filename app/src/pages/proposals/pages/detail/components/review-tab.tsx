@@ -10,7 +10,7 @@ import { ErrorState } from "@/components/ui/states";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useSessionData } from "@/features/session/hooks/use-session";
 import { usePermissions } from "@/hooks/use-permission";
-import { formatDateTime, formatRelative, personName } from "@/lib/format";
+import { formatDateTime, formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useAddProposalComment, useDecideApproval, useProposalComments, useResolveProposalComment } from "@/features/proposals/hooks/use-proposals";
 import type { ProposalApproval, ProposalComment, ProposalDetail } from "@/features/proposals/interfaces/proposals.interfaces";
@@ -18,6 +18,7 @@ import type { TaskStatusCategory } from "@/features/tasks/interfaces/tasks.inter
 import { StatusIcon } from "@/pages/tasks/components/task-badges";
 import { CommentTaskDialog } from "./comment-task-dialog";
 import { ApprovalDecisionBadge, MemberChip } from "../../../components/proposal-badges";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 
 type Decision = "APPROVED" | "REJECTED" | "CHANGES_REQUESTED";
 
@@ -140,7 +141,7 @@ function CommentsPanel({ proposal }: { proposal: ProposalDetail }) {
                     {comments.data.map((c) => (
                         <li key={c.id} className={cn("space-y-1 px-3 py-2.5", c.resolved_at && "opacity-60")}>
                             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                                <span className="font-medium text-foreground">{c.author ? personName(c.author.user) : "Customer"}</span>
+                                <MemberAvatar person={c.author?.user ?? { display_name: "Customer" }} size="xs" showName />
                                 {c.is_internal ? <Badge variant="warning"><Lock className="size-3" /> Internal</Badge> : <Badge variant="info">Customer thread</Badge>}
                                 {c.section && <span>on {c.section.title}</span>}
                                 <span>· {formatRelative(c.created_at)}</span>

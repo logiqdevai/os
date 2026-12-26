@@ -10,6 +10,7 @@ import { CreateProposalDto, CreateVersionDto, MarkLostDto, SaveProposalContentDt
 import { LookupQuery, ProposalQuery } from './dto/proposal-query.schema';
 import { computeLine, computeTotals, num, revokeAccessTokens } from './utils/proposal.utils';
 import { documentLabels } from '@/shared/i18n/document-labels';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 export const PROPOSAL_READ = 'proposals.proposals.read';
 export const INTERNAL_COMMENTS = 'proposals.comments.internal.read';
@@ -19,11 +20,7 @@ export const LIVE_STATUSES: ProposalStatus[] = [ProposalStatus.SENT, ProposalSta
 /** Statuses that end the proposal lifecycle. */
 export const CLOSED_STATUSES: ProposalStatus[] = [ProposalStatus.ACCEPTED, ProposalStatus.REJECTED, ProposalStatus.EXPIRED, ProposalStatus.CANCELLED];
 
-export const MEMBER_SELECT = {
-    id: true,
-    job_title: true,
-    user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } },
-} satisfies Prisma.MembershipSelect;
+export const MEMBER_SELECT = MEMBER_SUMMARY_SELECT;
 
 const LIST_INCLUDE = {
     company: { select: { id: true, name: true } },

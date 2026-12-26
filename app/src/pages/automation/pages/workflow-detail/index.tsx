@@ -27,6 +27,7 @@ import {
 } from "@/features/automation/hooks/use-automation";
 import type { ConditionGroup, ConditionPredicate, RunListItem, RunMode, RuleStep } from "@/features/automation/interfaces/automation.interfaces";
 import { StatusBadge, formatDuration } from "../../components/automation-ui";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 
 /**
  * /automation/workflows/:id?tab=overview|versions|runs
@@ -204,7 +205,7 @@ export default function WorkflowDetailPage() {
                                     columns={1}
                                     items={[
                                         { label: "Module", value: r.module ? getDropdownOptionLabel(ModuleKeyOptions, r.module) : null },
-                                        { label: "Owner", value: r.owner ? personName(r.owner.user) : null },
+                                        { label: "Owner", value: r.owner ? <MemberAvatar person={r.owner.user} size="xs" showName /> : null },
                                         { label: "Runs as", value: r.run_as ? <Badge variant="violet">{r.run_as.name}</Badge> : "Owner" },
                                         { label: "Scope", value: r.branch ? `Branch · ${r.branch.name}` : "Whole organization" },
                                         { label: "Runs", value: `${r.run_count} (${r.failure_count} failed)` },

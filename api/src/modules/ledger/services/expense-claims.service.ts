@@ -11,6 +11,7 @@ import { dec, round2, sum, todayUtc, toDateOnly } from '@/modules/finance-shared
 import { LedgerConfigService } from './ledger-config.service';
 import { LedgerRecordsService } from './ledger-records.service';
 import { ClaimQuery, CreateExpenseClaimDto, UpdateExpenseClaimDto } from '../dto/ledger.schemas';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const READ_ALL = 'finance.expense_claims.read';
 const APPROVE = 'finance.expense_claims.approve';
@@ -21,7 +22,7 @@ const CLAIM_INCLUDE = {
     payroll_entry: { select: { id: true, status: true, ledger_record_id: true } },
 } satisfies Prisma.ExpenseClaimInclude;
 
-const USER_SELECT = { select: { display_name: true, first_name: true, last_name: true, email: true } } as const;
+const USER_SELECT = { select: USER_SUMMARY_SELECT } as const;
 type NamedUser = { display_name?: string | null; first_name?: string | null; last_name?: string | null; email?: string | null } | null | undefined;
 
 /**

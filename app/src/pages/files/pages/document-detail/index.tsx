@@ -25,6 +25,7 @@ import {
 } from "@/features/files/hooks/use-files";
 import type { DocumentDetail, ShareSubjectType } from "@/features/files/interfaces/files.interfaces";
 import { CopyButton, FileIcon, FilesMemberPicker, FilesStatusBadge, UploadDialog, apiUrl, formatBytes, openDocument } from "../../components/files-ui";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 
 /**
  * /files/documents/:id?tab=versions|shares|approvals — preview, metadata, versions, shares, approvals, legal hold (17 §4–10)
@@ -92,7 +93,7 @@ export default function DocumentDetailPage() {
                                 { label: "Size", value: formatBytes(d.size) },
                                 { label: "Type", value: d.mimetype },
                                 { label: "Version", value: d.current_version ? `v${d.current_version.version_number} · ${formatDateTime(d.current_version.created_at)}` : null },
-                                { label: "Owner", value: d.owner ? personName(d.owner.user) : null },
+                                { label: "Owner", value: d.owner ? <MemberAvatar person={d.owner.user} size="xs" showName /> : null },
                                 { label: "Folder", value: d.folder ? <Link className="text-info hover:underline" to={`/files?folder=${d.folder.id}`}>{d.folder.name}</Link> : "No folder" },
                                 { label: "Project", value: d.project?.name },
                                 { label: "Customer", value: d.company?.name },

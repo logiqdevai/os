@@ -17,6 +17,7 @@ import {
     CreateAttachmentDto, CreateLedgerRecordDto, CreateSettlementDto, LedgerRecordQuery, UpdateLedgerRecordDto,
 } from '../dto/ledger.schemas';
 import { withServiceAccountNames } from '@/shared/audit/audit-actors.util';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 export type RecordAction = 'read' | 'create' | 'update' | 'delete' | 'export';
 
@@ -138,8 +139,8 @@ export class LedgerRecordsService {
                 subscription: { select: { id: true, status: true } },
                 recurring_expense: { select: { id: true, name: true } },
                 branch: { select: { id: true, name: true } },
-                created_by: { select: { id: true, user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true } } } },
-                approved_by: { select: { id: true, user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true } } } },
+                created_by: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } },
+                approved_by: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } },
                 period: { select: { id: true, name: true, status: true } },
                 settlements: { orderBy: { settled_on: 'asc' }, include: { payment_method: { select: { id: true, name: true } } } },
                 attachments: { orderBy: { created_at: 'asc' } },
@@ -151,7 +152,7 @@ export class LedgerRecordsService {
                 where: { organization_id: ctx.organization_id, resource_type: 'ledger_record', resource_id: record.id },
                 orderBy: { created_at: 'desc' },
                 take: 100,
-                select: { id: true, channel: true, mcp_client_name: true, actor_service_account_id: true, event_type: true, created_at: true, metadata: true, actor_type: true, actor_user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true } } },
+                select: { id: true, channel: true, mcp_client_name: true, actor_service_account_id: true, event_type: true, created_at: true, metadata: true, actor_type: true, actor_user: { select: USER_SUMMARY_SELECT } },
             }).then((rows) => withServiceAccountNames(this.prisma, ctx.organization_id, rows)),
             this.approvals.history(ctx.organization_id, FinanceApprovalEntityType.LEDGER_RECORD, record.id),
         ]);
@@ -401,7 +402,7 @@ export class LedgerRecordsService {
             where: { organization_id: ctx.organization_id, deleted_at: null, status: LedgerRecordStatus.PENDING_REVIEW, AND: [this.readWhere(ctx)] },
             orderBy: { created_at: 'asc' },
             take: 200,
-            include: { ...RECORD_LIST_INCLUDE, created_by: { select: { id: true, user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } } },
+            include: { ...RECORD_LIST_INCLUDE, created_by: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } } },
         });
     }
 

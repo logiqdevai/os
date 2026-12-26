@@ -26,6 +26,7 @@ import { useCrmMembers } from "@/features/crm/settings/hooks/use-crm-settings";
 import type { AssignmentRule, AssignStrategy, AssignTo, RuleCondition, ScoringRule } from "@/features/crm/rules/interfaces/rules.interfaces";
 import { memberLabel } from "../../components/crm-ui";
 import { RuleConditionsEditor, useConditionSummary } from "../../components/rule-conditions";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 
 /**
  * Lead rules: assignment (who gets a new lead) and scoring (02 §5–6, §31).
@@ -185,7 +186,7 @@ function AssignmentRuleDialog({ open, rule, onOpenChange }: { open: boolean; rul
                         {mode === "member" && (
                             <Select value={memberId} onValueChange={setMemberId}>
                                 <SelectTrigger aria-label="Member"><SelectValue placeholder="Choose a member" /></SelectTrigger>
-                                <SelectContent>{members.data?.map((m) => <SelectItem key={m.id} value={m.id}>{memberLabel(m)}</SelectItem>)}</SelectContent>
+                                <SelectContent>{members.data?.map((m) => <SelectItem key={m.id} value={m.id}><MemberAvatar person={m.user} size="xs" showName /></SelectItem>)}</SelectContent>
                             </Select>
                         )}
                         {mode === "team" && (
@@ -199,7 +200,7 @@ function AssignmentRuleDialog({ open, rule, onOpenChange }: { open: boolean; rul
                                 {members.data?.map((m) => (
                                     <label key={m.id} className="flex items-center gap-2 text-[13px]">
                                         <Checkbox checked={memberIds.includes(m.id)} onCheckedChange={(c) => setMemberIds(c ? [...memberIds, m.id] : memberIds.filter((x) => x !== m.id))} />
-                                        <span className="truncate">{memberLabel(m)}</span>
+                                        <MemberAvatar person={m.user} size="xs" showName />
                                     </label>
                                 ))}
                             </div>

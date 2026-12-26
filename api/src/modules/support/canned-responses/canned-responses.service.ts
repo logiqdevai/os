@@ -7,6 +7,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { MEMBER_SELECT, SUPPORT_PERMS } from '../common/support.constants';
 import { CannedQuery, CreateCannedResponseDto, RenderCannedResponseDto, UpdateCannedResponseDto } from './dto/canned-response.dto';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /**
  * Saved replies and macros (13 §1). ORGANIZATION and TEAM responses need support.canned_responses.manage;
@@ -118,7 +119,7 @@ export class CannedResponsesService {
         const canned = await this.findOne(ctx, id);
         const [org, agent] = await Promise.all([
             this.prisma.organization.findUnique({ where: { id: ctx.organization_id }, select: { display_name: true } }),
-            ctx.membership_id ? this.prisma.membership.findUnique({ where: { id: ctx.membership_id }, select: { user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } }) : null,
+            ctx.membership_id ? this.prisma.membership.findUnique({ where: { id: ctx.membership_id }, select: { user: { select: USER_SUMMARY_SELECT } } }) : null,
         ]);
         let customerName: string | null = null;
         let reference: string | null = null;

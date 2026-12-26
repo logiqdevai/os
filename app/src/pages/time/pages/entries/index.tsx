@@ -17,8 +17,9 @@ import { useDeleteTimeEntry, useTimeEntries, useUnlockTimeEntry } from "@/featur
 import type { TimeEntry, TimeScope } from "@/features/time/entries/interfaces/time-entries.interfaces";
 import { BillableFilterOptions, TimeEntryStatusFilterOptions, TimeEntryStatusFormOptions, TimeEntryStatusTone, TimeScopeOptions } from "@/config/constants/dropdowns/time/time-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { formatDate, formatMinutes, formatMoney, personName } from "@/lib/format";
+import { formatDate, formatMinutes, formatMoney } from "@/lib/format";
 import { EntryFormDialog } from "../../components/entry-form-dialog";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 
 /**
  * /time/entries — entries with Mine / Team / All scopes (time.entries.read_own / read_team / read_all).
@@ -41,7 +42,7 @@ export default function EntriesPage() {
 
     const columns: DataTableColumn<TimeEntry>[] = [
         { key: "date", header: "Date", cell: (e) => <span className="tabular">{formatDate(e.date, "EEE d MMM")}</span> },
-        ...(scope !== "mine" ? [{ key: "member", header: "Person", cell: (e: TimeEntry) => personName(e.membership.user), hideBelow: "md" as const }] : []),
+        ...(scope !== "mine" ? [{ key: "member", header: "Person", cell: (e: TimeEntry) => <MemberAvatar person={e.membership.user} size="xs" showName />, hideBelow: "md" as const }] : []),
         {
             key: "work", header: "Work", cell: (e) => (
                 <div className="min-w-0">

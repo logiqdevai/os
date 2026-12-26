@@ -7,13 +7,13 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { MemberAvatar } from "@/components/ui/member-avatar";
+import { MemberAvatar, memberPickerItem } from "@/components/ui/member-avatar";
 import { ErrorState, PageSkeleton } from "@/components/ui/states";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { Can } from "@/components/access/can";
 import { usePermission } from "@/hooks/use-permission";
 import { useQueryClient } from "@tanstack/react-query";
-import { formatDateTime, formatMinutes, formatRelative, personName } from "@/lib/format";
+import { formatDateTime, formatMinutes, formatRelative } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { SlaMetricOptions, SupportChannelTypeOptions, TicketPriorityFormOptions, TicketSourceOptions, TicketTypeFormOptions } from "@/config/constants/dropdowns/support/support.options";
 import {
@@ -194,7 +194,7 @@ function TicketView({ t }: { t: TicketDetail }) {
                         </Field>
                         <Field label="Assignee">
                             <EntityPicker
-                                items={(agents.data ?? []).map((a) => ({ id: a.id, label: personName(a.user), keywords: a.user.email ?? "" }))}
+                                items={(agents.data ?? []).map((a) => memberPickerItem(a.id, a.user))}
                                 value={t.assignee?.id ?? null}
                                 noneLabel="Unassigned"
                                 disabled={!canAssign}

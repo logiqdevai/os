@@ -8,6 +8,7 @@ import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { decryptJson, encryptJson } from '@/shared/utils/crypto/secret-box.utils';
 import { CreateVaultEntryDto, CreateVaultGrantDto, UpdateVaultEntryDto, VaultQuery } from '../dto/vault.dto';
 import { MEMBER_SELECT } from '../utils/serialize.utils';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const VAULT_READ = 'documents.vault.read';
 const VAULT_REVEAL = 'documents.vault.reveal';
@@ -136,7 +137,7 @@ export class VaultService {
             this.prisma.vaultEntryGrant.findMany({
                 where: { entry_id: id, revoked_at: null },
                 orderBy: { created_at: 'asc' },
-                include: { membership: { select: MEMBER_SELECT }, team: { select: { id: true, name: true } }, portal_user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true } } },
+                include: { membership: { select: MEMBER_SELECT }, team: { select: { id: true, name: true } }, portal_user: { select: USER_SUMMARY_SELECT } },
             }),
             this.canReveal(ctx, id),
         ]);
@@ -156,7 +157,7 @@ export class VaultService {
         const [items, total] = await Promise.all([
             this.prisma.vaultAccessLog.findMany({
                 where, ...skipTake(query), orderBy: { created_at: 'desc' },
-                include: { actor_user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true } } },
+                include: { actor_user: { select: USER_SUMMARY_SELECT } },
             }),
             this.prisma.vaultAccessLog.count({ where }),
         ]);
@@ -311,7 +312,7 @@ export class VaultService {
         if (!companyId) return [];
         const rows = await this.prisma.customerPortalMembership.findMany({
             where: { organization_id: ctx.organization_id, customer_id: companyId, status: 'ACTIVE' },
-            select: { user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true } } },
+            select: { user: { select: USER_SUMMARY_SELECT } },
             take: 200,
         });
         return rows.map((r) => r.user);

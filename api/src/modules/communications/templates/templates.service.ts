@@ -7,6 +7,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { branchScopeWhere, extractVariables, htmlToText, isUniqueError, notFound, renderTemplate, SAMPLE_CONTEXT, slugify, smsSegments } from '../common/comm.utils';
 import { CreateTemplateDto, PreviewTemplateDto, TemplateContentDto, TemplateQuery, UpdateTemplateDto } from './dto/template.dto';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const READ = 'communications.templates.read';
 const CONTENT_KEYS = ['subject', 'preheader', 'body_html', 'body_text', 'design'] as const;
@@ -42,7 +43,7 @@ export class TemplatesService {
                 orderBy: orderBy(query, ['name', 'created_at', 'updated_at', 'usage_count', 'last_used_at'], 'updated_at'),
                 include: {
                     current_version: { select: { id: true, version: true, subject: true, published_at: true } },
-                    created_by: { select: { id: true, user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } },
+                    created_by: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } },
                     _count: { select: { versions: true } },
                 },
             }),
@@ -60,7 +61,7 @@ export class TemplatesService {
                 branch: { select: { id: true, name: true } },
                 versions: {
                     orderBy: { version: 'desc' },
-                    select: { id: true, version: true, status: true, subject: true, change_note: true, published_at: true, created_at: true, updated_at: true, created_by: { select: { id: true, user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } } },
+                    select: { id: true, version: true, status: true, subject: true, change_note: true, published_at: true, created_at: true, updated_at: true, created_by: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } } },
                 },
             },
         });

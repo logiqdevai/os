@@ -5,13 +5,13 @@ import { format, isToday, isYesterday, parseISO } from "date-fns";
 import { Page, PageHeader } from "@/components/ui/page";
 import { TableToolbar } from "@/components/ui/data-table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PersonAvatarImage } from "@/components/ui/member-avatar";
 import { Pagination } from "@/components/ui/pagination";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
 import { useListParams } from "@/hooks/use-list-params";
 import { useActivity } from "@/features/notifications/hooks/use-notifications";
 import type { ActivityItem } from "@/features/notifications/interfaces/notifications.interfaces";
-import { initials, personName } from "@/lib/format";
+import { personName } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ModuleFilterOptions, ModuleLabelOptions } from "@/config/constants/dropdowns/notifications/notification.options";
 import { entityLink } from "@/lib/entity-link";
@@ -74,10 +74,7 @@ export default function ActivityPage() {
                                 const name = r.actor ? personName(r.actor.user) : nonPersonActor(r) ?? "System";
                                 return (
                                     <div key={r.id} className="flex gap-3 border-b border-border-soft px-4 py-3 last:border-b-0">
-                                        <Avatar className="size-7 shrink-0">
-                                            {r.actor?.user.profile_photo_url && <AvatarImage src={r.actor.user.profile_photo_url} alt="" />}
-                                            <AvatarFallback className="text-[11px]">{initials(name)}</AvatarFallback>
-                                        </Avatar>
+                                        <PersonAvatarImage person={r.actor?.user ?? { display_name: name }} size="md" />
                                         <div className="min-w-0 flex-1">
                                             <p className="text-[13px] text-body">
                                                 <span className="font-medium text-foreground">{name}</span>{" "}

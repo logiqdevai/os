@@ -15,6 +15,7 @@ import { ConversationsService } from '../conversations/conversations.service';
 import {
     domainOf, htmlToPlain, messageIds, parseAddress, parseReplyToken, plusAddress, replyToken, stripQuotedReply, textToHtml, tokenCandidates, verifyGenericSignature, verifySvixSignature,
 } from './email-threading.utils';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /** Normalized inbound email (generic JSON format, or mapped from a Resend `email.received` webhook). */
 export interface InboundEmail {
@@ -153,7 +154,7 @@ export class SupportEmailService implements OnModuleInit, OnModuleDestroy {
         const msg = await this.prisma.supportMessage.findFirst({
             where: { id: supportMessageId, organization_id: organizationId },
             include: {
-                author: { select: { user: { select: { display_name: true, first_name: true, last_name: true } } } },
+                author: { select: { user: { select: USER_SUMMARY_SELECT } } },
                 conversation: { include: { channel: true, inbox: { select: { name: true, signature: true } }, organization: { select: { display_name: true } } } },
             },
         });

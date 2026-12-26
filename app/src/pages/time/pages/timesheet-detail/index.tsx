@@ -15,6 +15,7 @@ import { formatDate, formatDateTime, formatMinutes, personName } from "@/lib/for
 import { Panel } from "@/pages/people/components/person";
 import { TimePaths } from "../../paths";
 import { DecideDialog } from "../../components/decide-dialog";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 
 /**
  * /time/timesheets/:id — one member's period with its entries and history. OPEN → SUBMITTED → APPROVED | REJECTED;
@@ -62,7 +63,7 @@ export default function TimesheetDetailPage() {
                             { label: "Expected", value: t.expected_minutes !== null ? formatMinutes(t.expected_minutes) : null },
                             { label: "Billable", value: formatMinutes(t.billable_minutes) },
                             { label: "Non-billable", value: formatMinutes(t.non_billable_minutes) },
-                            { label: "Approver", value: t.approver ? personName(t.approver.user) : null },
+                            { label: "Approver", value: t.approver ? <MemberAvatar person={t.approver.user} size="xs" showName /> : null },
                         ]} />
                     </Panel>
                     <Panel title="History">

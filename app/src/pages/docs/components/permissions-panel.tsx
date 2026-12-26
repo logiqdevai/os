@@ -9,11 +9,11 @@ import { EntityPicker } from "@/components/ui/entity-picker";
 import { ErrorState, ListSkeleton } from "@/components/ui/states";
 import { SaveStatus } from "@/components/ui/save-status";
 import { useAutosave } from "@/hooks/use-autosave";
-import { personName } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { WikiAccessModeOptions, WikiPermissionLevelFormOptions, WikiPrincipalTypeFormOptions } from "@/config/constants/dropdowns/docs/docs.options";
 import { useDocsDirectory, usePagePermissions, useSetPagePermissions } from "@/features/docs/hooks/use-docs";
 import type { WikiPageDetail, WikiPermissionLevel, WikiPrincipalType, WikiVisibility } from "@/features/docs/interfaces/docs.interfaces";
+import { memberPickerItem } from "@/components/ui/member-avatar";
 
 interface DraftGrant {
     principal_type: WikiPrincipalType;
@@ -63,7 +63,7 @@ export function PermissionsPanel({ page }: { page: WikiPageDetail }) {
         if (!d) return [];
         const taken = new Set(grants.filter((g) => g.principal_type === addType).map((g) => g.principal_id));
         const list = addType === "MEMBERSHIP"
-            ? d.members.map((m) => ({ id: m.id, label: personName(m.user), keywords: m.user.email }))
+            ? d.members.map((m) => memberPickerItem(m.id, m.user))
             : addType === "BRANCH"
                 ? d.branches.map((b) => ({ id: b.id, label: b.name }))
                 : d.teams.map((t) => ({ id: t.id, label: t.name }));

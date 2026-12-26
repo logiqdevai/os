@@ -1,4 +1,5 @@
 import { Prisma } from 'generated/prisma';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /** Field-level permission (02 §21): money on deals, leads and companies. */
 export const CRM_FINANCIALS = 'crm.financials.read';
@@ -6,11 +7,7 @@ export const CRM_FINANCIALS = 'crm.financials.read';
 export const CRM_PRIVATE_NOTES = 'crm.notes.private.read';
 
 /** Lightweight membership projection used for owners, authors and assignees. */
-export const MEMBER_SELECT = {
-    id: true,
-    job_title: true,
-    user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } },
-} satisfies Prisma.MembershipSelect;
+export const MEMBER_SELECT = MEMBER_SUMMARY_SELECT;
 
 export const COMPANY_REF_SELECT = { id: true, name: true, website: true, type: true } satisfies Prisma.CrmCompanySelect;
 export const CONTACT_REF_SELECT = { id: true, first_name: true, last_name: true, email: true, job_title: true, company_id: true } satisfies Prisma.CrmContactSelect;
