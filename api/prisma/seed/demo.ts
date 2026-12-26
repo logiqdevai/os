@@ -281,6 +281,12 @@ function buildRow(model: any, i: number, overrides: Record<string, any> = {}): a
     const selfRef = rel.type === model.name;
     const row = selfRef ? undefined : pickRow(rel.type, i, rel.relationFromFields[0]);
     const forceNull = scalars.some((f: any) => NULL_NAME.test(f.name));
+    // The organization is never left empty: on tables where it is optional (Role, WikiPageTemplate, AutomationRuleTemplate,
+    // NotificationEventType…) a null organization_id means "platform-wide", so a demo row would show up in EVERY organization.
+    if (rel.type === 'Organization' && rel.relationFromFields.length === 1 && rel.relationFromFields[0] === 'organization_id') {
+      data.organization_id = ORG;
+      continue;
+    }
     if (!row || (!required && (forceNull || i % 4 === 3))) {
       if (required && !overrides[rel.relationFromFields[0]]) return selfRef ? `self:${rel.name}` : rel.type;
       continue;
