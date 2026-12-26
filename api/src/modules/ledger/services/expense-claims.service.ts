@@ -21,10 +21,14 @@ const CLAIM_INCLUDE = {
     payroll_entry: { select: { id: true, status: true, ledger_record_id: true } },
 } satisfies Prisma.ExpenseClaimInclude;
 
+const USER_SELECT = { select: { display_name: true, first_name: true, last_name: true, email: true } } as const;
+type NamedUser = { display_name?: string | null; first_name?: string | null; last_name?: string | null; email?: string | null } | null | undefined;
+
 /**
- * 09 "Employee Payments & Payroll Expenses" — expense claims. Employees file their own (create_own / read_own); finance
- * reads all and approves (finance.expense_claims.approve, never their own). Approval creates the REIMBURSEMENT payroll
- * entry; paying it posts the expense record (source PAYROLL) so it shows up in every report.
+ * 09 "Employee Payments & Payroll Expenses" — expense claims. Any member files their own (create_own / read_own); the claim
+ * belongs to their membership and is linked to their employee profile (10) when they have one. Finance reads all and
+ * approves (finance.expense_claims.approve, never their own). Approving an employee's claim creates the REIMBURSEMENT
+ * payroll entry; paying a claim posts the expense record (source PAYROLL) so it shows up in every report.
  */
 @Injectable()
 export class ExpenseClaimsService {
@@ -38,62 +42,55 @@ export class ExpenseClaimsService {
         private readonly records: LedgerRecordsService,
     ) { }
 
-    private async myEmployee(ctx: OrgContext) {
-        if (!ctx.membership_id) return null;
-        return this.prisma.employee.findFirst({
-            where: { organization_id: ctx.organization_id, membership_id: ctx.membership_id },
-            select: { id: true, preferred_name: true, legal_first_name: true, legal_last_name: true, membership: { select: { user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } } },
+    /** The claimant behind a membership: its employee profile (optional) and display name. */
+    private async claimant(organizationId: string, membershipId: string) {
+        const m = await this.prisma.membership.findFirst({
+            where: { id: membershipId, organization_id: organizationId },
+            select: { id: true, user: USER_SELECT, employee: { select: { id: true, preferred_name: true, legal_first_name: true, legal_last_name: true } } },
         });
-    }
-
-    private employeeName(e: { preferred_name?: string | null; legal_first_name?: string | null; legal_last_name?: string | null; membership?: { user?: { display_name?: string | null; first_name?: string | null; last_name?: string | null; email?: string | null } | null } | null }) {
-        const u = e.membership?.user;
-        return e.preferred_name || [e.legal_first_name, e.legal_last_name].filter(Boolean).join(' ') || u?.display_name || [u?.first_name, u?.last_name].filter(Boolean).join(' ') || u?.email || null;
+        if (!m) return null;
+        const e = m.employee;
+        const u = m.user as NamedUser;
+        const name = e?.preferred_name || [e?.legal_first_name, e?.legal_last_name].filter(Boolean).join(' ') || u?.display_name || [u?.first_name, u?.last_name].filter(Boolean).join(' ') || u?.email || null;
+        return { membership_id: m.id, employee_id: e?.id ?? null, name };
     }
 
     async findAll(ctx: OrgContext, query: ClaimQuery) {
         const all = ctx.can(READ_ALL) && !query.mine;
-        const me = await this.myEmployee(ctx);
-        if (!all && !me) return { ...paginate([], 0, query), employee_profile: false };
+        if (!all && !ctx.membership_id) return paginate([], 0, query);
         const where: Prisma.ExpenseClaimWhereInput = {
             organization_id: ctx.organization_id,
-            ...(!all && { employee_id: me!.id }),
+            ...(!all && { membership_id: ctx.membership_id! }),
             ...(query.status?.length && { status: { in: query.status } }),
-            ...(query.search && { OR: [{ title: { contains: query.search, mode: 'insensitive' } }, { number: { contains: query.search, mode: 'insensitive' } }, { employee_name_snapshot: { contains: query.search, mode: 'insensitive' } }] }),
+            ...(query.search && { OR: [{ title: { contains: query.search, mode: 'insensitive' } }, { number: { contains: query.search, mode: 'insensitive' } }, { claimant_name_snapshot: { contains: query.search, mode: 'insensitive' } }] }),
         };
         const [items, total] = await Promise.all([
             this.prisma.expenseClaim.findMany({ where, ...skipTake(query), orderBy: orderBy(query, ['created_at', 'submitted_at', 'total_amount', 'number'], 'created_at'), include: { _count: { select: { lines: true } } } }),
             this.prisma.expenseClaim.count({ where }),
         ]);
-        return { ...paginate(items, total, query), employee_profile: !!me, my_employee_id: me?.id ?? null };
+        return paginate(items, total, query);
     }
 
     async findOne(ctx: OrgContext, id: string) {
         const claim = await this.prisma.expenseClaim.findFirst({ where: { id, organization_id: ctx.organization_id }, include: CLAIM_INCLUDE });
         if (!claim) throw new NotFoundException({ message: 'Expense claim not found', code: 'expense_claim_not_found' });
         if (!ctx.can(READ_ALL)) {
-            const me = await this.myEmployee(ctx);
-            if (!me || me.id !== claim.employee_id) throw new NotFoundException({ message: 'Expense claim not found', code: 'expense_claim_not_found' });
+            if (!ctx.membership_id || ctx.membership_id !== claim.membership_id) throw new NotFoundException({ message: 'Expense claim not found', code: 'expense_claim_not_found' });
         }
         const approvals = await this.approvals.history(ctx.organization_id, FinanceApprovalEntityType.EXPENSE_CLAIM, id);
         return { ...claim, approvals };
     }
 
     async create(ctx: OrgContext, dto: CreateExpenseClaimDto) {
-        let employeeId: string;
-        let employeeName: string | null;
-        if (dto.employee_id) {
-            if (!ctx.can(APPROVE)) throw new ForbiddenException({ message: 'Only finance can file a claim for another employee', code: 'permission_denied', permissions: [APPROVE] });
-            const e = await this.prisma.employee.findFirst({ where: { id: dto.employee_id, organization_id: ctx.organization_id }, select: { id: true, preferred_name: true, legal_first_name: true, legal_last_name: true, membership: { select: { user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } } } });
-            if (!e) throw new NotFoundException({ message: 'Employee not found', code: 'employee_not_found' });
-            employeeId = e.id;
-            employeeName = this.employeeName(e);
+        let claimant: NonNullable<Awaited<ReturnType<ExpenseClaimsService['claimant']>>> | null;
+        if (dto.membership_id && dto.membership_id !== ctx.membership_id) {
+            if (!ctx.can(APPROVE)) throw new ForbiddenException({ message: 'Only finance can file a claim for another member', code: 'permission_denied', permissions: [APPROVE] });
+            claimant = await this.claimant(ctx.organization_id, dto.membership_id);
+            if (!claimant) throw new NotFoundException({ message: 'Member not found', code: 'membership_not_found' });
         } else {
             if (!ctx.can(CREATE_OWN) && !ctx.can(APPROVE)) throw new ForbiddenException({ message: `You do not have permission to do this (${CREATE_OWN})`, code: 'permission_denied', permissions: [CREATE_OWN] });
-            const me = await this.myEmployee(ctx);
-            if (!me) throw new ConflictException({ message: 'You need an employee profile (People) to file expense claims', code: 'employee_profile_required' });
-            employeeId = me.id;
-            employeeName = this.employeeName(me);
+            if (!ctx.membership_id) throw new ForbiddenException({ message: 'Only organization members can file their own expense claims', code: 'claim_requires_membership' });
+            claimant = await this.claimant(ctx.organization_id, ctx.membership_id);
         }
         await this.assertLineRefs(ctx, dto.lines);
         const currency = dto.currency ?? (await this.config.reportingCurrency(ctx.organization_id));
@@ -101,13 +98,13 @@ export class ExpenseClaimsService {
             const number = await this.numbering.next(tx, ctx.organization_id, 'expense_claim', { prefix: 'CLM' });
             return tx.expenseClaim.create({
                 data: {
-                    organization_id: ctx.organization_id, number, employee_id: employeeId, employee_name_snapshot: employeeName, title: dto.title, currency, notes: dto.notes ?? null,
+                    organization_id: ctx.organization_id, number, membership_id: claimant!.membership_id, employee_id: claimant!.employee_id, claimant_name_snapshot: claimant!.name, title: dto.title, currency, notes: dto.notes ?? null,
                     total_amount: round2(sum(dto.lines.map((l) => l.gross_amount))), vat_total: round2(sum(dto.lines.map((l) => l.vat_amount ?? 0))),
                     lines: { create: dto.lines.map((l, i) => ({ expense_date: toDateOnly(l.expense_date)!, category_id: l.category_id ?? null, project_id: l.project_id ?? null, description: l.description, merchant: l.merchant ?? null, gross_amount: dec(l.gross_amount), vat_amount: dec(l.vat_amount ?? 0), document_id: l.document_id ?? null, sort_order: i })) },
                 },
             });
         });
-        await this.audit.record(ctx, 'ledger.expense_claim.created', { resource_type: 'expense_claim', resource_id: claim.id, metadata: { number: claim.number, total: claim.total_amount.toString(), employee_id: employeeId } });
+        await this.audit.record(ctx, 'ledger.expense_claim.created', { resource_type: 'expense_claim', resource_id: claim.id, metadata: { number: claim.number, total: claim.total_amount.toString(), membership_id: claim.membership_id, employee_id: claim.employee_id } });
         this.events.publish(ctx, { event_key: 'finance.expense_claim.created', module: ModuleKey.INCOME_EXPENSE, entity_kind: 'expense_claim', entity_id: claim.id, payload: { number: claim.number } });
         if (dto.submit) return this.submit(ctx, claim.id);
         return this.findOne(ctx, claim.id);
@@ -143,27 +140,29 @@ export class ExpenseClaimsService {
             await this.approvals.request(ctx, FinanceApprovalEntityType.EXPENSE_CLAIM, id, rule, { amount: claim.total_amount, currency: claim.currency }, tx);
         });
         await this.audit.record(ctx, 'ledger.expense_claim.submitted', { resource_type: 'expense_claim', resource_id: id, metadata: { total: claim.total_amount.toString() } });
-        this.events.publish(ctx, { event_key: 'finance.expense_claim.submitted', module: ModuleKey.INCOME_EXPENSE, entity_kind: 'expense_claim', entity_id: id, payload: { number: claim.number, total: claim.total_amount.toString(), employee: claim.employee_name_snapshot } });
+        this.events.publish(ctx, { event_key: 'finance.expense_claim.submitted', module: ModuleKey.INCOME_EXPENSE, entity_kind: 'expense_claim', entity_id: id, payload: { number: claim.number, total: claim.total_amount.toString(), employee: claim.claimant_name_snapshot } });
         return this.findOne(ctx, id);
     }
 
     async decide(ctx: OrgContext, id: string, approve: boolean, reason?: string | null) {
         const claim = await this.findOne(ctx, id);
         if (claim.status !== ExpenseClaimStatus.SUBMITTED) throw new ConflictException({ message: 'Only submitted claims can be decided', code: 'expense_claim_not_submitted' });
-        const me = await this.myEmployee(ctx);
-        if (me && me.id === claim.employee_id) throw new ForbiddenException({ message: 'You cannot approve your own expense claim (separation of duties)', code: 'approval_self_not_allowed' });
+        if (ctx.membership_id && ctx.membership_id === claim.membership_id) throw new ForbiddenException({ message: 'You cannot approve your own expense claim (separation of duties)', code: 'approval_self_not_allowed' });
         const result = await this.approvals.decide(ctx, FinanceApprovalEntityType.EXPENSE_CLAIM, id, { approve, reason, require_distinct: true });
         if (approve && !result.approved) {
             await this.audit.record(ctx, 'ledger.expense_claim.approval_step', { resource_type: 'expense_claim', resource_id: id, metadata: { step: result.step } });
             return this.findOne(ctx, id);
         }
         await this.prisma.$transaction(async (tx) => {
-            if (approve) {
+            if (approve && !claim.employee_id) {
+                // Members without an employee profile are reimbursed outside payroll: paying the claim posts the expense directly.
+                await tx.expenseClaim.update({ where: { id }, data: { status: ExpenseClaimStatus.APPROVED, decided_at: new Date(), decided_by_membership_id: ctx.membership_id } });
+            } else if (approve) {
                 const lastDate = claim.lines.reduce((d, l) => (l.expense_date > d ? l.expense_date : d), claim.lines[0]?.expense_date ?? todayUtc());
                 const firstDate = claim.lines.reduce((d, l) => (l.expense_date < d ? l.expense_date : d), lastDate);
                 const entry = await tx.payrollEntry.create({
                     data: {
-                        organization_id: ctx.organization_id, employee_id: claim.employee_id, employee_name_snapshot: claim.employee_name_snapshot, kind: PayrollEntryKind.REIMBURSEMENT,
+                        organization_id: ctx.organization_id, employee_id: claim.employee_id, employee_name_snapshot: claim.claimant_name_snapshot, kind: PayrollEntryKind.REIMBURSEMENT,
                         status: PayrollEntryStatus.APPROVED, currency: claim.currency, base_amount: claim.total_amount, total_amount: claim.total_amount, period_start: firstDate, period_end: lastDate,
                         description: `Expense claim ${claim.number}: ${claim.title}`, created_by_membership_id: ctx.membership_id, approved_by_membership_id: ctx.membership_id, approved_at: new Date(),
                     },
@@ -178,10 +177,10 @@ export class ExpenseClaimsService {
         return this.findOne(ctx, id);
     }
 
-    /** Pay an approved claim: posts the expense record (source PAYROLL, paid) and closes the payroll entry. */
+    /** Pay an approved claim: posts the expense record (source PAYROLL, paid) and closes the payroll entry (employees only). */
     async pay(ctx: OrgContext, id: string, input: { payment_method_id?: string | null; paid_on?: string; reference?: string | null }) {
         const claim = await this.findOne(ctx, id);
-        if (claim.status !== ExpenseClaimStatus.APPROVED || !claim.payroll_entry_id) throw new ConflictException({ message: 'Only approved claims can be paid', code: 'expense_claim_not_approved' });
+        if (claim.status !== ExpenseClaimStatus.APPROVED || (claim.employee_id && !claim.payroll_entry_id)) throw new ConflictException({ message: 'Only approved claims can be paid', code: 'expense_claim_not_approved' });
         const paidOn = input.paid_on ?? todayUtc().toISOString().slice(0, 10);
         const categories = new Set(claim.lines.map((l) => l.category_id).filter(Boolean));
         const projects = new Set(claim.lines.map((l) => l.project_id).filter(Boolean));
@@ -191,7 +190,7 @@ export class ExpenseClaimsService {
         const record = await this.records.create(
             ctx,
             {
-                type: 'EXPENSE', description: `Expense claim ${claim.number}: ${claim.title} (${claim.employee_name_snapshot ?? 'employee'})`,
+                type: 'EXPENSE', description: `Expense claim ${claim.number}: ${claim.title} (${claim.claimant_name_snapshot ?? 'member'})`,
                 category_id: categories.size === 1 ? ([...categories][0] as string) : fallback?.id ?? null,
                 project_id: projects.size === 1 ? ([...projects][0] as string) : null,
                 employee_id: claim.employee_id, reference_number: input.reference ?? claim.number, transaction_date: paidOn, payment_date: paidOn, currency: claim.currency,
@@ -202,7 +201,9 @@ export class ExpenseClaimsService {
             { source: LedgerRecordSource.PAYROLL, is_manual: false, skipApproval: true },
         );
         await this.prisma.$transaction([
-            this.prisma.payrollEntry.update({ where: { id: claim.payroll_entry_id }, data: { status: PayrollEntryStatus.POSTED, posted_at: new Date(), payment_date: toDateOnly(paidOn), ledger_record_id: record.id, payment_method_id: input.payment_method_id ?? null } }),
+            ...(claim.payroll_entry_id
+                ? [this.prisma.payrollEntry.update({ where: { id: claim.payroll_entry_id }, data: { status: PayrollEntryStatus.POSTED, posted_at: new Date(), payment_date: toDateOnly(paidOn), ledger_record_id: record.id, payment_method_id: input.payment_method_id ?? null } })]
+                : []),
             this.prisma.expenseClaim.update({ where: { id }, data: { status: ExpenseClaimStatus.PAID, paid_at: new Date() } }),
         ]);
         await this.audit.record(ctx, 'ledger.expense_claim.paid', { resource_type: 'expense_claim', resource_id: id, metadata: { ledger_record_id: record.id, amount: gross.toString(), sensitive: true } });
@@ -218,8 +219,7 @@ export class ExpenseClaimsService {
     private async findEditable(ctx: OrgContext, id: string) {
         const claim = await this.findOne(ctx, id);
         if (claim.status !== ExpenseClaimStatus.DRAFT && claim.status !== ExpenseClaimStatus.REJECTED) throw new ConflictException({ message: 'Only draft or rejected claims can be changed', code: 'expense_claim_locked' });
-        const me = await this.myEmployee(ctx);
-        if ((!me || me.id !== claim.employee_id) && !ctx.can(APPROVE)) throw new ForbiddenException({ message: 'You can only change your own claims', code: 'permission_denied' });
+        if (ctx.membership_id !== claim.membership_id && !ctx.can(APPROVE)) throw new ForbiddenException({ message: 'You can only change your own claims', code: 'permission_denied' });
         return claim;
     }
 

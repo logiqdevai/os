@@ -232,12 +232,12 @@ export const CreateExpenseClaimSchema = z.object({
     title: z.string().trim().min(1).max(200),
     currency: currency.optional(),
     notes: optText(2000),
-    /** Only finance users (finance.expense_claims.approve) may file a claim for another employee. */
-    employee_id: optUuid,
+    /** Claimant membership when filing for someone else — only finance users (finance.expense_claims.approve). Default: yourself. */
+    membership_id: optUuid,
     lines: z.array(ClaimLineSchema).min(1).max(100),
     submit: z.boolean().optional(),
 });
-export const UpdateExpenseClaimSchema = CreateExpenseClaimSchema.partial().omit({ employee_id: true });
+export const UpdateExpenseClaimSchema = CreateExpenseClaimSchema.partial().omit({ membership_id: true });
 export type CreateExpenseClaimDto = z.infer<typeof CreateExpenseClaimSchema>;
 export type UpdateExpenseClaimDto = z.infer<typeof UpdateExpenseClaimSchema>;
 export const ClaimQuerySchema = BaseListQuerySchema.extend({ status: csv(z.nativeEnum(ExpenseClaimStatus)), mine: boolish });

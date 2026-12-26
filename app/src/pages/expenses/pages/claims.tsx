@@ -35,18 +35,16 @@ export default function ClaimsPage() {
     const claims = useClaims({ ...params, ...(filters.view === "mine" || !canAll ? { mine: true } : {}) });
     const [open, setOpen] = useState(false);
     const canCreate = p.canAny("finance.expense_claims.create_own", "finance.expense_claims.approve");
-    const noProfile = claims.data && !claims.data.employee_profile && (!canAll || filters.view === "mine");
     const columns: DataTableColumn<ExpenseClaim>[] = [
         { key: "title", header: "Claim", cell: (c) => <div className="min-w-0"><div className="truncate font-medium text-foreground">{c.title}</div><div className="truncate text-xs text-muted-foreground">{c.number} · {c._count?.lines ?? 0} receipt{c._count?.lines === 1 ? "" : "s"}</div></div> },
-        ...(canAll ? [{ key: "employee", header: "Employee", cell: (c: ExpenseClaim) => c.employee_name_snapshot ?? "—", hideBelow: "md" as const }] : []),
+        ...(canAll ? [{ key: "employee", header: "Claimant", cell: (c: ExpenseClaim) => c.claimant_name_snapshot ?? "—", hideBelow: "md" as const }] : []),
         { key: "submitted", header: "Submitted", cell: (c) => formatDate(c.submitted_at), hideBelow: "lg" },
         { key: "status", header: "Status", cell: (c) => <ClaimStatusBadge status={c.status} /> },
         { key: "total", header: "Total", cell: (c) => <span className="tabular font-medium">{formatMoney(c.total_amount, c.currency)}</span>, className: "text-right", headerClassName: "text-right" },
     ];
     return (
         <Page>
-            <PageHeader title="Expense claims" description="Out-of-pocket expenses reimbursed to employees after approval." actions={canCreate && <Button onClick={() => setOpen(true)} disabled={!!noProfile && !p.can("finance.expense_claims.approve")}><Plus /> New claim</Button>} />
-            {noProfile && <div className="mb-4 rounded-lg border border-border bg-warning-soft px-4 py-3 text-[13px] text-warning">You need an employee profile (People) before you can file expense claims.</div>}
+            <PageHeader title="Expense claims" description="Out-of-pocket expenses reimbursed to members after approval." actions={canCreate && <Button onClick={() => setOpen(true)}><Plus /> New claim</Button>} />
             <TableToolbar search={search} onSearch={setSearch} placeholder="Search claims…">
                 {canAll && (
                     <Select value={filters.view ?? "all"} onValueChange={(v) => setFilter("view", v)}>

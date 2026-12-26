@@ -40,7 +40,7 @@ export default function ClaimDetailPage() {
                 back={{ to: "/expenses/claims", label: "Expense claims" }}
                 title={c.title}
                 meta={<ClaimStatusBadge status={c.status} />}
-                description={`${c.number} · ${c.employee_name_snapshot ?? "Employee"}`}
+                description={`${c.number} · ${c.claimant_name_snapshot ?? "Member"}`}
                 actions={
                     <>
                         {(c.status === "DRAFT" || c.status === "REJECTED") && <Button loading={act.isPending} onClick={() => act.mutate({ id: c.id, action: "submit" })}><Send /> Submit</Button>}

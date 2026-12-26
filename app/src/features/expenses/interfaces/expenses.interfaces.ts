@@ -117,7 +117,7 @@ export interface SupplierDetail {
 
 export interface ExpenseClaimLine { id?: string; expense_date: string; category_id: string | null; project_id: string | null; description: string; merchant: string | null; gross_amount: Money; vat_amount: Money; category?: Ref | null; project?: Ref | null }
 export interface ExpenseClaim {
-    id: string; number: string; employee_id: string; employee_name_snapshot: string | null; title: string; status: ExpenseClaimStatus; currency: string; total_amount: Money; vat_total: Money;
+    id: string; number: string; membership_id: string; employee_id: string | null; claimant_name_snapshot: string | null; title: string; status: ExpenseClaimStatus; currency: string; total_amount: Money; vat_total: Money;
     submitted_at: string | null; decided_at: string | null; rejection_reason: string | null; paid_at: string | null; notes: string | null; created_at: string; _count?: { lines: number };
 }
 export interface ExpenseClaimDetail extends ExpenseClaim {
@@ -125,7 +125,7 @@ export interface ExpenseClaimDetail extends ExpenseClaim {
     payroll_entry: { id: string; status: string; ledger_record_id: string | null } | null;
     approvals: { id: string; step: number; decision: string; decided_at: string | null; rejection_reason: string | null }[];
 }
-export interface ClaimList extends Paginated<ExpenseClaim> { employee_profile: boolean; my_employee_id?: string | null }
+export type ClaimList = Paginated<ExpenseClaim>;
 
 export interface Budget {
     id: string; name: string; fiscal_year: number; scope: "CATEGORY" | "PROJECT" | "DEPARTMENT"; basis: ReportBasis; currency: string; status: "DRAFT" | "ACTIVE" | "CLOSED"; warn_percent: number;

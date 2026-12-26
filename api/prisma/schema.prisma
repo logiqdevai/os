@@ -9743,9 +9743,11 @@ model ExpenseClaim {
   id                       String             @id @default(uuid())
   organization_id          String
   number                   String
-  /// 10 Employee; id only.
-  employee_id              String
-  employee_name_snapshot   String?
+  /// 01 Membership of the claimant; id only. Any member can file claims (finance.expense_claims.create_own).
+  membership_id            String
+  /// 10 Employee profile of the claimant when one exists; id only. Approval books a payroll REIMBURSEMENT only for employees.
+  employee_id              String?
+  claimant_name_snapshot   String?
   title                    String
   status                   ExpenseClaimStatus @default(DRAFT)
   currency                 String
@@ -9768,7 +9770,7 @@ model ExpenseClaim {
   lines         ExpenseClaimLine[]
 
   @@unique([organization_id, number])
-  @@index([organization_id, employee_id, status])
+  @@index([organization_id, membership_id, status])
   @@index([organization_id, status])
   @@map("expense_claims")
 }
