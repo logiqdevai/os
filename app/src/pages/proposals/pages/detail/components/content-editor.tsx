@@ -83,7 +83,7 @@ export function ContentEditor({ proposal, editable, onDirtyChange }: ContentEdit
                     {editable && <Button size="sm" variant="ghost" onClick={add}><Plus /> Add</Button>}
                 </div>
                 {sections.length === 0 ? (
-                    <p className="p-3 text-[13px] text-muted-foreground">No sections yet.</p>
+                    <EmptyState compact title="No sections yet" />
                 ) : (
                     <ul className="max-h-[50vh] overflow-y-auto py-1 lg:max-h-none">
                         {sections.map((s, i) => (

@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { AlertTriangle, Bot, Building2, CheckCircle2, Circle, KeyRound, Mail, Plug, Shield, ShieldCheck, Sparkles, Users, UsersRound } from "lucide-react";
 import { Page, PageHeader, Section } from "@/components/ui/page";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
-import { ErrorState, PageSkeleton } from "@/components/ui/states";
+import { EmptyState, ErrorState, PageSkeleton } from "@/components/ui/states";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useAdminOverview } from "@/features/admin/overview/hooks/use-overview";
@@ -97,7 +97,7 @@ export default function AdminOverviewPage() {
                 {o.recent_sensitive_events && (
                     <Section title="Recent sensitive changes" actions={<Link to="/admin/audit" className="text-[13px] text-muted-foreground hover:text-foreground">Open audit log</Link>}>
                         <div className="divide-y divide-border-soft rounded-lg border border-border bg-card">
-                            {o.recent_sensitive_events.length === 0 && <p className="p-4 text-[13px] text-muted-foreground">No sensitive changes yet.</p>}
+                            {o.recent_sensitive_events.length === 0 && <EmptyState compact title="No sensitive changes yet" />}
                             {o.recent_sensitive_events.map((e) => (
                                 <div key={e.id} className="flex flex-col gap-1 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
                                     <div className="min-w-0">

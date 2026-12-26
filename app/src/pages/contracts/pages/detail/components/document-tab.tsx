@@ -302,7 +302,7 @@ function CommentsPanel({ contract, version }: { contract: ContractDetail; versio
         <div className="rounded-lg border border-border bg-card">
             <div className="border-b border-border px-3 py-2 text-[13px] font-medium text-foreground">Comments · {version.label}</div>
             {comments.isPending ? <div className="p-3"><Skeleton className="h-12" /></div> : comments.error ? <ErrorState error={comments.error} onRetry={() => comments.refetch()} /> : !comments.data?.data.length ? (
-                <p className="px-3 py-4 text-[13px] text-muted-foreground">No comments.</p>
+                <EmptyState compact title="No comments yet" />
             ) : (
                 <ul className="max-h-80 divide-y divide-border overflow-y-auto">
                     {comments.data.data.map((c) => (

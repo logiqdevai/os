@@ -5,7 +5,7 @@ import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MemberAvatar } from "@/components/ui/member-avatar";
-import { ErrorState, PageSkeleton } from "@/components/ui/states";
+import { EmptyState, ErrorState, PageSkeleton } from "@/components/ui/states";
 import { Can } from "@/components/access/can";
 import { formatRelative } from "@/lib/format";
 import { eventLabel } from "@/lib/event-label";
@@ -57,7 +57,7 @@ export default function PortalOverviewPage() {
                                 ))}
                             </ul>
                         ) : (
-                            <p className="p-4 text-[13px] text-muted-foreground">No portal activity yet. Invite your first client.</p>
+                            <EmptyState compact title="No portal activity yet" description="Invite your first client." />
                         )}
                     </div>
                 </Section>

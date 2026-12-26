@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { ErrorState, ListSkeleton } from "@/components/ui/states";
+import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
 import { SaveStatus } from "@/components/ui/save-status";
 import { useAutosave } from "@/hooks/use-autosave";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
@@ -96,7 +96,7 @@ export function PermissionsPanel({ page }: { page: WikiPageDetail }) {
             <div className="space-y-2">
                 <Label>People and groups</Label>
                 {!grants.length ? (
-                    <p className="rounded-md border border-dashed border-border p-3 text-xs text-muted-foreground">No grants yet.</p>
+                    <EmptyState compact title="No grants yet" />
                 ) : (
                     <ul className="divide-y divide-border rounded-md border border-border">
                         {grants.map((g, i) => (

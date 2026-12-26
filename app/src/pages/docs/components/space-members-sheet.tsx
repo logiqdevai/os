@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Building2, Shield, Trash2, User, Users } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { EmptyState } from "@/components/ui/states";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -77,7 +78,7 @@ export function SpaceMembersSheet({ space, open, onOpenChange, canManage }: { sp
                     <div className="space-y-2">
                         <Label>{space.members.length} with access</Label>
                         {space.members.length === 0 ? (
-                            <p className="rounded-md border border-dashed border-border p-3 text-xs text-muted-foreground">No one has been added yet.</p>
+                            <EmptyState compact icon={Users} title="No one has been added yet" />
                         ) : (
                             <ul className="divide-y divide-border rounded-md border border-border">
                                 {space.members.map((m) => {

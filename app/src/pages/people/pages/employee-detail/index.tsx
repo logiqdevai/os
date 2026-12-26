@@ -193,7 +193,7 @@ function OverviewTab({ e, onAddContact }: { e: EmployeeDetail; onAddContact: () 
             )}
             {e.restricted_fields.includes("emergency_contacts") ? <RestrictedCard title="Emergency contacts" permission="employees.personal_data.read" /> : (
                 <Panel title="Emergency contacts" actions={(e.is_me ? p.can("employees.profile.update_own") : p.can("employees.personal_data.manage")) && <Button size="sm" variant="ghost" onClick={onAddContact}><Plus /> Add</Button>}>
-                    {!e.emergency_contacts?.length ? <p className="text-[13px] text-muted-foreground">No emergency contacts.</p> : (
+                    {!e.emergency_contacts?.length ? <EmptyState compact title="No emergency contacts" /> : (
                         <ul className="divide-y divide-border">
                             {e.emergency_contacts.map((c) => (
                                 <li key={c.id} className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
@@ -272,7 +272,7 @@ function JobTab({ e }: { e: EmployeeDetail }) {
                 </Panel>
             )}
             <Panel title="Position history">
-                {!e.positions.length ? <p className="text-[13px] text-muted-foreground">No history.</p> : (
+                {!e.positions.length ? <EmptyState compact title="No history" /> : (
                     <ol className="space-y-3">
                         {e.positions.map((pos) => (
                             <li key={pos.id} className="flex flex-col gap-0.5 border-l-2 border-border pl-3 sm:flex-row sm:items-baseline sm:justify-between">
@@ -306,7 +306,7 @@ function LeaveTab({ e }: { e: EmployeeDetail }) {
                 )}
             </Panel>
             <Panel title="Requests">
-                {requests.isLoading ? <ListSkeleton rows={3} /> : requests.error ? <ErrorState error={requests.error} /> : !requests.data?.data.length ? <p className="text-[13px] text-muted-foreground">No leave requests.</p> : (
+                {requests.isLoading ? <ListSkeleton rows={3} /> : requests.error ? <ErrorState error={requests.error} /> : !requests.data?.data.length ? <EmptyState compact title="No leave requests" /> : (
                     <ul className="divide-y divide-border">
                         {requests.data.data.map((r) => (
                             <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
@@ -351,7 +351,7 @@ function SkillsTab({ e }: { e: EmployeeDetail }) {
     return (
         <Grid>
             <Panel title="Skills" actions={<Button size="sm" variant="ghost" asChild><Link to={PeoplePaths.skills}>Skills catalogue</Link></Button>}>
-                {!q.data?.skills.length ? <p className="text-[13px] text-muted-foreground">No skills recorded.</p> : (
+                {!q.data?.skills.length ? <EmptyState compact title="No skills recorded" /> : (
                     <ul className="space-y-2">
                         {q.data.skills.map((s) => (
                             <li key={s.id} className="flex items-center justify-between gap-2 text-[13px]">
@@ -368,7 +368,7 @@ function SkillsTab({ e }: { e: EmployeeDetail }) {
                 )}
             </Panel>
             <Panel title="Certifications">
-                {!q.data?.certifications.length ? <p className="text-[13px] text-muted-foreground">No certifications.</p> : (
+                {!q.data?.certifications.length ? <EmptyState compact title="No certifications" /> : (
                     <ul className="space-y-2 text-[13px]">
                         {q.data.certifications.map((c) => (
                             <li key={c.id} className="flex justify-between gap-2"><span className="truncate text-foreground">{c.name}{c.issuer ? ` · ${c.issuer}` : ""}</span><span className="shrink-0 text-xs text-muted-foreground">{c.expires_on ? `expires ${formatDate(c.expires_on)}` : ""}</span></li>
@@ -386,7 +386,7 @@ function PerformanceTab({ e }: { e: EmployeeDetail }) {
     return (
         <Grid>
             <Panel title="Reviews">
-                {reviews.isLoading ? <ListSkeleton rows={2} /> : reviews.error ? <ErrorState error={reviews.error} /> : !reviews.data?.data.length ? <p className="text-[13px] text-muted-foreground">No reviews yet.</p> : (
+                {reviews.isLoading ? <ListSkeleton rows={2} /> : reviews.error ? <ErrorState error={reviews.error} /> : !reviews.data?.data.length ? <EmptyState compact title="No reviews yet" /> : (
                     <ul className="divide-y divide-border">
                         {reviews.data.data.map((r) => (
                             <li key={r.id} className="py-2 first:pt-0 last:pb-0">
@@ -400,7 +400,7 @@ function PerformanceTab({ e }: { e: EmployeeDetail }) {
                 )}
             </Panel>
             <Panel title="Goals">
-                {goals.isLoading ? <ListSkeleton rows={2} /> : goals.error ? <ErrorState error={goals.error} /> : !goals.data?.data.length ? <p className="text-[13px] text-muted-foreground">No goals yet.</p> : (
+                {goals.isLoading ? <ListSkeleton rows={2} /> : goals.error ? <ErrorState error={goals.error} /> : !goals.data?.data.length ? <EmptyState compact title="No goals yet" /> : (
                     <ul className="space-y-3">
                         {goals.data.data.map((g) => (
                             <li key={g.id} className="space-y-1">
@@ -422,7 +422,7 @@ function CompensationTab({ e, onAdd }: { e: EmployeeDetail; onAdd: () => void })
     if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
     return (
         <Panel title="Compensation history" actions={p.can("employees.compensation.manage") && <Button size="sm" onClick={onAdd}><Plus /> New record</Button>}>
-            {!q.data?.length ? <p className="text-[13px] text-muted-foreground">No compensation recorded.</p> : (
+            {!q.data?.length ? <EmptyState compact title="No compensation recorded" /> : (
                 <ul className="divide-y divide-border">
                     {q.data.map((c) => (
                         <li key={c.id} className="grid gap-1 py-3 text-[13px] first:pt-0 last:pb-0 sm:grid-cols-4">
@@ -443,7 +443,7 @@ function DocumentsTab({ e, onAdd }: { e: EmployeeDetail; onAdd: () => void }) {
     if (e.restricted_fields.includes("documents")) return <RestrictedCard title="Documents" permission="employees.documents.read" />;
     return (
         <Panel title="HR documents" actions={p.can("employees.documents.manage") && <Button size="sm" onClick={onAdd}><Plus /> Request document</Button>}>
-            {!e.documents?.length ? <p className="text-[13px] text-muted-foreground">No documents.</p> : (
+            {!e.documents?.length ? <EmptyState compact title="No documents" /> : (
                 <ul className="divide-y divide-border">
                     {e.documents.map((d) => (
                         <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
@@ -464,7 +464,7 @@ function EquipmentTab({ e, onAdd }: { e: EmployeeDetail; onAdd: () => void }) {
     const canManage = p.can("employees.equipment.manage");
     return (
         <Panel title="Equipment" actions={canManage && <Button size="sm" onClick={onAdd}><Plus /> Assign</Button>}>
-            {!e.equipment?.length ? <p className="text-[13px] text-muted-foreground">No equipment assigned.</p> : (
+            {!e.equipment?.length ? <EmptyState compact title="No equipment assigned" /> : (
                 <ul className="divide-y divide-border">
                     {e.equipment.map((it) => (
                         <li key={it.id} className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
@@ -485,7 +485,7 @@ function NotesTab({ e, onAdd }: { e: EmployeeDetail; onAdd: () => void }) {
     const remove = useRemoveHrNote();
     return (
         <Panel title="HR notes" actions={p.can("employees.hr_notes.manage") && <Button size="sm" onClick={onAdd}><Plus /> Add note</Button>}>
-            {!e.hr_notes?.length ? <p className="text-[13px] text-muted-foreground">No notes.</p> : (
+            {!e.hr_notes?.length ? <EmptyState compact title="No notes" /> : (
                 <ul className="space-y-3">
                     {e.hr_notes.map((n) => (
                         <li key={n.id} className="rounded-md border border-border p-3">

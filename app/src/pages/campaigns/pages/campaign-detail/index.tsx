@@ -198,7 +198,7 @@ export default function CampaignDetailPage() {
                             </div>
                         </Section>
                     ) : (
-                        <EmptyState icon={Mail} title="No activity yet" description="Delivery, opens and clicks appear here once the campaign sends." />
+                        <EmptyState card icon={Mail} title="No activity yet" description="Delivery, opens and clicks appear here once the campaign sends." />
                     )}
                     {s && s.links.length > 0 && (
                         <Section title="Top links">

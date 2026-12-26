@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Check, CircleAlert, Pause, Play, RefreshCw, Star, Unplug } from "lucide-react";
 import { KeyValueList, Page, PageHeader, Section } from "@/components/ui/page";
-import { ErrorState, PageSkeleton } from "@/components/ui/states";
+import { EmptyState, ErrorState, PageSkeleton } from "@/components/ui/states";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -99,7 +99,7 @@ export default function IntegrationDetailPage() {
                     <Section title="Usage (30 days)">
                         <div className="overflow-hidden rounded-lg border border-border bg-card">
                             {c.usage.length === 0 ? (
-                                <p className="p-4 text-[13px] text-muted-foreground">No usage recorded yet.</p>
+                                <EmptyState compact title="No usage recorded yet" />
                             ) : (
                                 <div className="max-h-72 overflow-y-auto">
                                     <Table>

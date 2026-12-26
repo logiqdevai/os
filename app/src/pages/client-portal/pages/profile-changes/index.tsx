@@ -42,7 +42,7 @@ export default function ProfileChangesPage() {
                 </Select>
             </div>
             {list.isLoading ? <ListSkeleton /> : list.error ? <ErrorState error={list.error} onRetry={() => list.refetch()} /> : !list.data?.data.length ? (
-                <EmptyState icon={UserRoundPen} title={status === "PENDING" ? "Nothing to review" : "No change requests"} description="When clients edit their company details in the portal they show up here." />
+                <EmptyState card icon={UserRoundPen} title={status === "PENDING" ? "Nothing to review" : "No change requests"} description="When clients edit their company details in the portal they show up here." />
             ) : (
                 <div className="space-y-3">
                     {list.data.data.map((r) => (

@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { ErrorState, ListSkeleton } from "@/components/ui/states";
+import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
 import { formatDate, personName } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { VaultGrantSubjectOptions } from "@/config/constants/dropdowns/files/files.options";
@@ -82,7 +82,7 @@ export function VaultGrantsDialog({ entry, onClose }: { entry: VaultEntry | null
                     <div className="space-y-2">
                         <Label>Current grants</Label>
                         {!detail.data.grants.length ? (
-                            <p className="rounded-md border border-dashed border-border p-3 text-xs text-muted-foreground">No individual grants.</p>
+                            <EmptyState compact title="No individual grants" />
                         ) : (
                             <ul className="divide-y divide-border rounded-md border border-border">
                                 {detail.data.grants.map((g) => (
