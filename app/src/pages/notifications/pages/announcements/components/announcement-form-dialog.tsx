@@ -14,6 +14,7 @@ import { NotificationPriorityFormOptions } from "@/config/constants/dropdowns/no
 import { announcementFormSchema, type AnnouncementFormValues } from "@/features/notifications/validation-schemas/announcement.schema";
 import { useAnnouncementAudienceOptions, useCreateAnnouncement, useUpdateAnnouncement } from "@/features/notifications/hooks/use-notifications";
 import type { Announcement } from "@/features/notifications/interfaces/notifications.interfaces";
+import { memberPickerItem } from "@/components/ui/member-avatar";
 
 const toLocal = (iso: string | null | undefined) => (iso ? format(new Date(iso), "yyyy-MM-dd'T'HH:mm") : "");
 const toIso = (local: string | undefined) => (local ? new Date(local).toISOString() : null);
@@ -125,7 +126,7 @@ export function AnnouncementFormDialog({ open, onOpenChange, announcement }: Pro
                                     <FormItem>
                                         <FormLabel>Members</FormLabel>
                                         <MultiPicker
-                                            items={(options.data?.members ?? []).map((m) => ({ id: m.id, label: m.name, hint: m.email, keywords: m.email }))}
+                                            items={(options.data?.members ?? []).map((m) => memberPickerItem(m.id, m.user))}
                                             value={field.value} onChange={field.onChange} loading={options.isLoading}
                                             placeholder="Add members" searchPlaceholder="Search members…" emptyText="No members found"
                                         />

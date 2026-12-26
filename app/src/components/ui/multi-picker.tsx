@@ -13,6 +13,8 @@ export interface MultiPickerItem {
     hint?: ReactNode;
     /** Extra text matched by the search box. */
     keywords?: string;
+    /** Leading visual (a person's avatar, see `memberPickerItem`), shown in the list and on the chip. */
+    icon?: ReactNode;
     disabled?: boolean;
     /** Group heading. Grouped items get an "All <group>" row that picks (or clears) the whole group. */
     group?: string;
@@ -52,6 +54,7 @@ export function MultiPicker({ items, value, onChange, placeholder = "Add", searc
     const [search, setSearch] = useState("");
     const [expanded, setExpanded] = useState(false);
     const labelOf = (id: string) => items.find((i) => i.id === id)?.label ?? known[id] ?? "Unknown";
+    const iconOf = (id: string) => items.find((i) => i.id === id)?.icon;
     const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
 
     // Filtering is ours (not cmdk's fuzzy match) so "Select all" acts on exactly the rows on screen.
@@ -83,7 +86,8 @@ export function MultiPicker({ items, value, onChange, placeholder = "Add", searc
             {value.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                     {chips.map((id) => (
-                        <Badge key={id} variant="secondary" className="h-6 max-w-full gap-1 pr-0.5">
+                        <Badge key={id} variant="secondary" className={cn("h-6 max-w-full gap-1 pr-0.5", iconOf(id) && "pl-0.5")}>
+                            {iconOf(id)}
                             <span className="truncate">{labelOf(id)}</span>
                             <button type="button" disabled={disabled} className="rounded-xs p-0.5 hover:bg-accent" onClick={() => toggle(id)} aria-label={`Remove ${labelOf(id)}`}>
                                 <X className="size-3" />
@@ -137,6 +141,7 @@ export function MultiPicker({ items, value, onChange, placeholder = "Add", searc
                                         {list.map((i) => (
                                             <CommandItem key={i.id} value={i.id} disabled={i.disabled} onSelect={() => toggle(i.id)}>
                                                 <Check className={cn("size-4 shrink-0", value.includes(i.id) ? "opacity-100" : "opacity-0")} />
+                                                {i.icon}
                                                 <div className="min-w-0">
                                                     <div className="truncate text-[13px]">{i.label}</div>
                                                     {i.hint && <div className="truncate text-xs text-muted-foreground">{i.hint}</div>}

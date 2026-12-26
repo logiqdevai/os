@@ -29,6 +29,7 @@ import { useMessaging } from "../../components/messaging-context";
 import { apiFileUrl } from "../../components/message-attachments";
 import { AdminNav } from "./admin-nav";
 import { useChannelOptions } from "./channel-options";
+import { memberPickerItem } from "@/components/ui/member-avatar";
 
 
 // ------------------------------------------------------------------------------------------- policies
@@ -222,7 +223,7 @@ function HoldDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: b
                     <div className="space-y-1.5"><Label htmlFor="hold-name">Name</Label><Input id="hold-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder="Case 2026-14" /></div>
                     <div className="space-y-1.5"><Label htmlFor="hold-reason">Reason</Label><Textarea id="hold-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={2000} /></div>
                     <div className="space-y-1.5"><Label>Channels</Label><MultiPicker items={channels.items} loading={channels.loading} value={channelIds} onChange={setChannelIds} placeholder="Add channels" ariaLabel="Channels" /></div>
-                    <div className="space-y-1.5"><Label>People (all their messages)</Label><MultiPicker items={directory.map((m) => ({ id: m.membership_id, label: m.name, hint: m.email }))} value={memberIds} onChange={setMemberIds} placeholder="Add people" ariaLabel="People" /></div>
+                    <div className="space-y-1.5"><Label>People (all their messages)</Label><MultiPicker items={directory.map((m) => memberPickerItem(m.membership_id, { display_name: m.name, email: m.email, profile_photo_url: m.profile_photo_url }))} value={memberIds} onChange={setMemberIds} placeholder="Add people" ariaLabel="People" /></div>
                     <div className="grid gap-3 sm:grid-cols-2">
                         <div className="space-y-1.5"><Label htmlFor="hold-from">From (optional)</Label><Input id="hold-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
                         <div className="space-y-1.5"><Label htmlFor="hold-to">To (optional)</Label><Input id="hold-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>

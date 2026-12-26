@@ -1,3 +1,4 @@
+import type { AvatarPerson } from "@/components/ui/member-avatar";
 import type { PaginationMeta } from "@/components/ui/data-table";
 import type { AccessChannel } from "@/interfaces/access-channel/access-channel.interface";
 
@@ -175,7 +176,7 @@ export interface AnnouncementAudience {
 }
 
 export interface AnnouncementAudienceOptions {
-    members: { id: string; name: string; email: string }[];
+    members: { id: string; name: string; email: string; user: AvatarPerson }[];
     teams: { id: string; name: string; member_count: number }[];
     branches: { id: string; name: string }[];
 }

@@ -74,7 +74,7 @@ export class AnnouncementsService {
             this.prisma.branch.findMany({ where: { organization_id: org, archived_at: null }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
         ]);
         return {
-            members: members.map((m) => ({ id: m.id, name: displayName(m.user), email: m.user.email })),
+            members: members.map((m) => ({ id: m.id, name: displayName(m.user), email: m.user.email, user: m.user })), // user → avatar in the picker
             teams: teams.map((t) => ({ id: t.id, name: t.name, member_count: t._count.members })),
             branches,
         };
