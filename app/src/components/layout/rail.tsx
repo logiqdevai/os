@@ -37,8 +37,8 @@ export function Rail() {
 
     return (
         <nav aria-label="Apps" className="hidden h-full w-[72px] flex-none flex-col items-center bg-rail pb-3 pt-3.5 md:flex">
-            <Link to="/home" className="mb-4 flex-none" aria-label="Home">
-                <BrandMark onDark className="size-9 rounded-lg text-[14px]" />
+            <Link to="/home" className="mb-4 grid size-9 flex-none place-items-center" aria-label="Home">
+                <BrandMark onDark className="size-6 rounded-md text-[11px]" />
             </Link>
             <div className="flex w-full min-h-0 flex-1 flex-col items-center gap-2.5 overflow-y-auto py-1.5 scrollbar-none">
                 {apps.map((app) => (
