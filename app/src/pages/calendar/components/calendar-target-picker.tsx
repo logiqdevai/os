@@ -7,6 +7,7 @@ import type { CalendarRow } from "@/features/calendar/interfaces/calendar.interf
 import { CalendarKindFormOptions } from "@/config/constants/dropdowns/calendar/calendar.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { useSessionData } from "@/features/session/hooks/use-session";
+import { memberPickerItem } from "@/components/ui/member-avatar";
 
 /** Value prefix for "this member's personal calendar" when it is not in the caller's calendar list (sent as for_membership_id). */
 const MEMBER_PREFIX = "member:";
@@ -48,7 +49,7 @@ export function CalendarTargetPicker({ calendars, value, onChange, allowMembers 
         });
         const withCalendar = new Set(calendars.filter((c) => c.kind === "PERSONAL").map((c) => c.owner?.id));
         const members: PickerItem[] = canAnyMember
-            ? (people.data ?? []).filter((m) => !m.is_me && !withCalendar.has(m.id)).map((m) => ({ id: `${MEMBER_PREFIX}${m.id}`, label: m.name, hint: "Member's calendar", keywords: m.email }))
+            ? (people.data ?? []).filter((m) => !m.is_me && !withCalendar.has(m.id)).map((m) => memberPickerItem(`${MEMBER_PREFIX}${m.id}`, { display_name: m.name, email: m.email, profile_photo_url: m.photo_url }, "Member's calendar"))
             : [];
         const list = [...own.filter((i) => !q || i.label.toLowerCase().includes(q)), ...members];
         if (picked && picked.id === value && !list.some((i) => i.id === picked.id)) list.push(picked);
