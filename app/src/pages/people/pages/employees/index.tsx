@@ -93,11 +93,9 @@ export default function EmployeesPage() {
                             </Tabs>
                         )}
                         <Can permission="employees.employees.export">
-                            {view === "table" && (
-                                <Button variant="outline" loading={download.isPending} onClick={() => download.mutate(listParams)}>
-                                    <Download /> Export
-                                </Button>
-                            )}
+                            <Button variant="outline" loading={download.isPending} onClick={() => download.mutate(listParams)}>
+                                <Download /> Export
+                            </Button>
                         </Can>
                         <Can permission="employees.employees.create">
                             <Button asChild><Link to={PeoplePaths.create}><Plus /> Add employee</Link></Button>
