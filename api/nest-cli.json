@@ -15,6 +15,10 @@
       {
         "include": "generated/**/*",
         "outDir": "dist"
+      },
+      {
+        "include": "assets/**/*",
+        "outDir": "dist"
       }
     ]
   }

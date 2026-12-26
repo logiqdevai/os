@@ -1,11 +1,30 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import fontkit from '@pdf-lib/fontkit';
 import { PDFDocument, PDFFont, PDFImage, PDFPage, RGB, StandardFonts, rgb } from 'pdf-lib';
 import { PdfBlock, PdfDocumentModel, PdfTableColumn } from './pdf-document.interfaces';
 
 /*
  * Small, dependency-light PDF layout engine on top of pdf-lib: A4 pages, wrapped text, headings, markdown,
  * key/value lists, tables with repeated headers, images, branded header and page footers ("Page x of y").
- * Standard PDF fonts only (WinAnsi): text is transliterated / sanitized so any input renders.
+ * Text uses the bundled Noto Sans (Latin, Greek, Cyrillic — assets/fonts, SIL OFL), subset into each PDF, so documents
+ * render in their own language. Characters the font lacks are transliterated / replaced; if the font files are missing
+ * the renderer falls back to the standard Helvetica fonts with the WinAnsi-only sanitizer (`pdfSafe`).
  */
+
+/** Bundled Unicode fonts, read once (dist/assets/fonts at runtime, copied by nest-cli assets). */
+const FONT_DIR = join(__dirname, '..', '..', '..', 'assets', 'fonts');
+let fontCache: { regular: Buffer; bold: Buffer } | null | undefined;
+function unicodeFonts(): { regular: Buffer; bold: Buffer } | null {
+    if (fontCache === undefined) {
+        try {
+            fontCache = { regular: readFileSync(join(FONT_DIR, 'NotoSans-Regular.ttf')), bold: readFileSync(join(FONT_DIR, 'NotoSans-Bold.ttf')) };
+        } catch {
+            fontCache = null;
+        }
+    }
+    return fontCache;
+}
 
 const PAGE: [number, number] = [595.28, 841.89];
 const MARGIN_X = 50;
@@ -52,6 +71,23 @@ export function pdfSafe(input: string | null | undefined): string {
     return out;
 }
 
+/** Text sanitizer for a font: keep every character the font can draw, fall back to `pdfSafe` for the rest. */
+function sanitizerFor(font: PDFFont, unicode: boolean): (input: string | null | undefined) => string {
+    if (!unicode) return pdfSafe;
+    const supported = new Set(font.getCharacterSet());
+    return (input) => {
+        if (!input) return '';
+        let out = '';
+        for (const ch of input.normalize('NFC')) {
+            if (ch === '\r') continue;
+            if (ch === '\t') out += '    ';
+            else if (ch === '\n' || supported.has(ch.codePointAt(0)!)) out += ch;
+            else out += pdfSafe(ch);
+        }
+        return out;
+    };
+}
+
 function hexToRgb(hex: string | null | undefined): RGB {
     const m = /^#?([0-9a-f]{6})$/i.exec(hex ?? '');
     if (!m) return INK;
@@ -80,6 +116,8 @@ class Layout {
         readonly regular: PDFFont,
         readonly bold: PDFFont,
         readonly accent: RGB,
+        /** Makes text drawable by the document fonts (both fonts share one character set). */
+        readonly safe: (input: string | null | undefined) => string,
     ) { }
 
     newPage() {
@@ -95,7 +133,7 @@ class Layout {
 
     wrap(text: string, font: PDFFont, size: number, width: number): string[] {
         const lines: string[] = [];
-        for (const para of pdfSafe(text).split('\n')) {
+        for (const para of this.safe(text).split('\n')) {
             const words = para.split(/ +/);
             let line = '';
             for (const word of words) {
@@ -171,7 +209,7 @@ function renderMarkdown(l: Layout, markdown: string) {
             const marker = bullet ? '•' : `${numbered![2]}.`;
             const body = stripInlineMarkdown(bullet ? bullet[2] : numbered![3]);
             l.ensure(15);
-            l.page.drawText(pdfSafe(marker), { x: MARGIN_X + indent - 11, y: l.y - 10.5, size: 10.5, font: l.regular, color: MUTED });
+            l.page.drawText(l.safe(marker), { x: MARGIN_X + indent - 11, y: l.y - 10.5, size: 10.5, font: l.regular, color: MUTED });
             l.text(body.replace(/^\[( |x)\]\s*/i, (m) => (/x/i.test(m) ? '[x] ' : '[ ] ')), { indent, gapAfter: 2 });
             continue;
         }
@@ -242,10 +280,10 @@ function renderTable(l: Layout, block: Extract<PdfBlock, { kind: 'table' }>) {
             const font = isGrand ? l.bold : l.regular;
             const s = isGrand ? 11 : 10;
             l.ensure(s * 1.6);
-            const lw = font.widthOfTextAtSize(pdfSafe(label), s);
-            const vw = font.widthOfTextAtSize(pdfSafe(value), s);
-            l.page.drawText(pdfSafe(label), { x: MARGIN_X + labelW - lw, y: l.y - s, size: s, font, color: isGrand ? INK : MUTED });
-            l.page.drawText(pdfSafe(value), { x: PAGE[0] - MARGIN_X - pad - vw, y: l.y - s, size: s, font, color: INK });
+            const lw = font.widthOfTextAtSize(l.safe(label), s);
+            const vw = font.widthOfTextAtSize(l.safe(value), s);
+            l.page.drawText(l.safe(label), { x: MARGIN_X + labelW - lw, y: l.y - s, size: s, font, color: isGrand ? INK : MUTED });
+            l.page.drawText(l.safe(value), { x: PAGE[0] - MARGIN_X - pad - vw, y: l.y - s, size: s, font, color: INK });
             l.y -= s * 1.6;
         }
     }
@@ -258,7 +296,7 @@ function renderKeyValues(l: Layout, rows: [string, string][], size = 9.5) {
         const lines = l.wrap(v || '—', l.regular, size, CONTENT_W - labelW);
         const lh = size * 1.45;
         l.ensure(lines.length * lh);
-        l.page.drawText(pdfSafe(k), { x: MARGIN_X, y: l.y - size, size, font: l.bold, color: MUTED });
+        l.page.drawText(l.safe(k), { x: MARGIN_X, y: l.y - size, size, font: l.bold, color: MUTED });
         lines.forEach((line, i) => l.page.drawText(line, { x: MARGIN_X + labelW, y: l.y - size - i * lh, size, font: l.regular, color: INK }));
         l.y -= lines.length * lh;
     }
@@ -277,19 +315,29 @@ async function embedImage(doc: PDFDocument, bytes: Uint8Array, type: 'png' | 'jp
 export async function renderPdf(model: PdfDocumentModel): Promise<Buffer> {
     const doc = await PDFDocument.create();
     const created = model.created_at ?? new Date();
-    doc.setTitle(pdfSafe(model.title));
-    doc.setAuthor(pdfSafe(model.author ?? model.branding.organization_name));
-    if (model.subject) doc.setSubject(pdfSafe(model.subject));
-    if (model.keywords?.length) doc.setKeywords(model.keywords.map(pdfSafe));
+    // Document info strings are UTF-16 capable: keep the original text.
+    doc.setTitle(model.title ?? '');
+    doc.setAuthor(model.author ?? model.branding.organization_name ?? '');
+    if (model.subject) doc.setSubject(model.subject);
+    if (model.keywords?.length) doc.setKeywords(model.keywords);
     doc.setCreator('Logiqdev OS');
     doc.setProducer('Logiqdev OS');
     doc.setCreationDate(created);
     doc.setModificationDate(created);
 
-    const regular = await doc.embedFont(StandardFonts.Helvetica);
-    const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+    const fonts = unicodeFonts();
+    let regular: PDFFont;
+    let bold: PDFFont;
+    if (fonts) {
+        doc.registerFontkit(fontkit);
+        regular = await doc.embedFont(fonts.regular, { subset: true });
+        bold = await doc.embedFont(fonts.bold, { subset: true });
+    } else {
+        regular = await doc.embedFont(StandardFonts.Helvetica);
+        bold = await doc.embedFont(StandardFonts.HelveticaBold);
+    }
     const accent = hexToRgb(model.branding.primary_color);
-    const l = new Layout(doc, regular, bold, accent);
+    const l = new Layout(doc, regular, bold, accent, sanitizerFor(regular, !!fonts));
     l.newPage();
 
     // Branded header: logo (or organization name) left, organization name right.
@@ -299,9 +347,9 @@ export async function renderPdf(model: PdfDocumentModel): Promise<Buffer> {
         const scale = Math.min(140 / logo.width, 36 / logo.height, 1);
         l.page.drawImage(logo, { x: MARGIN_X, y: top - logo.height * scale, width: logo.width * scale, height: logo.height * scale });
     } else {
-        l.page.drawText(pdfSafe(model.branding.organization_name), { x: MARGIN_X, y: top - 14, size: 14, font: bold, color: accent });
+        l.page.drawText(l.safe(model.branding.organization_name), { x: MARGIN_X, y: top - 14, size: 14, font: bold, color: accent });
     }
-    const orgName = pdfSafe(model.branding.organization_name);
+    const orgName = l.safe(model.branding.organization_name);
     const ow = regular.widthOfTextAtSize(orgName, 9);
     if (logo) l.page.drawText(orgName, { x: PAGE[0] - MARGIN_X - ow, y: top - 10, size: 9, font: regular, color: MUTED });
     l.y = top - 56;
@@ -359,13 +407,13 @@ export async function renderPdf(model: PdfDocumentModel): Promise<Buffer> {
     }
 
     // Footers once the page count is known.
-    const footer = pdfSafe(model.branding.footer ?? model.branding.organization_name);
+    const footer = l.safe(model.branding.footer ?? model.branding.organization_name);
     l.pages.forEach((page, i) => {
         page.drawLine({ start: { x: MARGIN_X, y: 40 }, end: { x: PAGE[0] - MARGIN_X, y: 40 }, thickness: 0.5, color: RULE });
         let f = footer;
         while (f.length > 4 && regular.widthOfTextAtSize(f, 8) > CONTENT_W - 90) f = `${f.slice(0, -4)}...`;
         page.drawText(f, { x: MARGIN_X, y: 28, size: 8, font: regular, color: MUTED });
-        const label = pdfSafe((model.page_label ?? 'Page {page} of {pages}').replace('{page}', String(i + 1)).replace('{pages}', String(l.pages.length)));
+        const label = l.safe((model.page_label ?? 'Page {page} of {pages}').replace('{page}', String(i + 1)).replace('{pages}', String(l.pages.length)));
         page.drawText(label, { x: PAGE[0] - MARGIN_X - regular.widthOfTextAtSize(label, 8), y: 28, size: 8, font: regular, color: MUTED });
     });
 
