@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Info, MailCheck } from "lucide-react";
+import { ListInput } from "@/components/ui/list-input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ import { useAssignableRoles } from "@/features/admin/roles/hooks/use-roles";
 import { useTeams } from "@/features/admin/teams/hooks/use-teams";
 import { useCreateInvitations } from "@/features/admin/invitations/hooks/use-invitations";
 import type { InvitationSendResult } from "@/features/admin/invitations/interfaces/invitations.interfaces";
-import { inviteFormSchema, parseEmails, type InviteFormValues } from "@/features/admin/invitations/validation-schemas/invitations.schema";
+import { emailError, INVITE_MAX_EMAILS, inviteFormSchema, normalizeEmail, type InviteFormValues } from "@/features/admin/invitations/validation-schemas/invitations.schema";
 import { MembershipTypeFormOptions } from "@/config/constants/dropdowns/admin/membership-form.options";
 import { InvitationExpiryOptions } from "@/config/constants/dropdowns/admin/access-form.options";
 import type { ScopeType } from "@/config/constants/dropdowns/admin/scope-type-form.options";
@@ -24,7 +25,7 @@ import { ScopeFields, scopeComplete } from "../../../components/scope-fields";
 
 const NONE = "__none";
 
-const defaults: InviteFormValues = { emails: "", type: "INTERNAL", role_id: NONE, branch_id: NONE, team_id: NONE, expires_in_days: "7", valid_until: "", message: "" };
+const defaults: InviteFormValues = { emails: [], type: "INTERNAL", role_id: NONE, branch_id: NONE, team_id: NONE, expires_in_days: "7", valid_until: "", message: "" };
 
 /** Invite by email with role (+ scope), branch, team and expiry. Shows copyable links when no email could be sent. */
 export function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
@@ -55,7 +56,7 @@ export function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         }
         create.mutate(
             {
-                emails: parseEmails(v.emails),
+                emails: v.emails,
                 type: v.type,
                 ...(v.role_id !== NONE && { role_id: v.role_id, scope_type: scopeType, scope_id: scopeId }),
                 ...(v.branch_id !== NONE && { branch_id: v.branch_id }),
@@ -107,11 +108,25 @@ export function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                                 <DialogTitle>Invite people</DialogTitle>
                                 <DialogDescription>They get an email with a link to join {session?.active_organization?.display_name}.</DialogDescription>
                             </DialogHeader>
-                            <FormField control={form.control} name="emails" render={({ field }) => (
+                            <FormField control={form.control} name="emails" render={({ field, fieldState }) => (
                                 <FormItem>
                                     <FormLabel>Email addresses</FormLabel>
-                                    <FormControl><Textarea rows={3} autoFocus placeholder="ana@agency.com, nikos@agency.com" {...field} /></FormControl>
-                                    <FormDescription>Separate several addresses with commas or new lines.</FormDescription>
+                                    <FormControl>
+                                        <ListInput
+                                            value={field.value}
+                                            onChange={field.onChange}
+                                            type="email"
+                                            itemLabel="email address"
+                                            placeholder="ana@agency.com"
+                                            normalize={normalizeEmail}
+                                            validate={emailError}
+                                            max={INVITE_MAX_EMAILS}
+                                            pasteSeparator={/[\s,;]+/}
+                                            autoFocus
+                                            aria-invalid={!!fieldState.error}
+                                        />
+                                    </FormControl>
+                                    <FormDescription>Add one address at a time, up to {INVITE_MAX_EMAILS}. Each person gets their own link.</FormDescription>
                                     <FormMessage />
                                 </FormItem>
                             )} />

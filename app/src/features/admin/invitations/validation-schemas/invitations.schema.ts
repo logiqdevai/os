@@ -2,16 +2,17 @@ import { z } from "zod";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Split "a@x.com, b@y.com\nc@z.com" into a clean list. */
-export const parseEmails = (raw: string) => [...new Set(raw.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean))];
+/** Most people invited at once (the API limit). */
+export const INVITE_MAX_EMAILS = 50;
+export const normalizeEmail = (raw: string) => raw.trim().toLowerCase();
+/** Inline message for the email list input, or null when the address is valid. */
+export const emailError = (email: string) => (EMAIL.test(email) ? null : "Enter a valid email address");
 
 export const inviteFormSchema = z.object({
     emails: z
-        .string()
-        .trim()
-        .min(1, "Enter at least one email address")
-        .refine((v) => parseEmails(v).every((e) => EMAIL.test(e)), "One of the email addresses is not valid")
-        .refine((v) => parseEmails(v).length <= 50, "Invite at most 50 people at once"),
+        .array(z.string().regex(EMAIL, "One of the email addresses is not valid"))
+        .min(1, "Add at least one email address")
+        .max(INVITE_MAX_EMAILS, `Invite at most ${INVITE_MAX_EMAILS} people at once`),
     type: z.enum(["INTERNAL", "EXTERNAL_COLLABORATOR", "GUEST"]),
     role_id: z.string(),
     branch_id: z.string(),
