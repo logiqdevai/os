@@ -87,6 +87,7 @@ export function WebhookFormDialog({ open, onOpenChange, hook, onCreated }: { ope
                                     onChange={field.onChange}
                                     known={known}
                                     loading={catalog.isPending}
+                                    selectAll
                                     placeholder="Add event"
                                     searchPlaceholder="Search events…"
                                     emptyText={catalog.error ? "Could not load the event catalog" : "No matching events"}

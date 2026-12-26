@@ -2,8 +2,16 @@ import * as React from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 
 import { cn } from "@/lib/utils";
+import { useInsideModal } from "@/components/ui/modal-context";
 
-const Popover = PopoverPrimitive.Root;
+/**
+ * Inside a Dialog/Sheet the popover is modal by default, so its content (portalled to <body>) keeps wheel and
+ * scrollbar scrolling despite the dialog's scroll lock. Pass `modal` to override.
+ */
+const Popover = ({ modal, ...props }: React.ComponentProps<typeof PopoverPrimitive.Root>) => {
+  const insideModal = useInsideModal();
+  return <PopoverPrimitive.Root modal={modal ?? insideModal} {...props} />;
+};
 
 const PopoverTrigger = PopoverPrimitive.Trigger;
 
