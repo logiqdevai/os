@@ -36,9 +36,10 @@ function InboxShell({ title, icon: Icon, actions, children }: { title: string; i
 
 const channelName = (m: MessageWithChannel) => (m.channel.kind === "DIRECT" || m.channel.kind === "GROUP_DIRECT" ? "Direct message" : `#${m.channel.name ?? m.channel.slug}`);
 
-/** A message card that opens the conversation (or the thread for replies). */
-function MessageCard({ message, extra, unread }: { message: MessageWithChannel; extra?: ReactNode; unread?: boolean }) {
-    const to = message.parent_message_id ? MessagesPaths.thread(message.channel_id, message.parent_message_id) : MessagesPaths.channel(message.channel_id);
+/** A message card that opens the conversation (or the thread for replies; `thread` opens the message's own thread). */
+function MessageCard({ message, extra, unread, thread }: { message: MessageWithChannel; extra?: ReactNode; unread?: boolean; thread?: boolean }) {
+    const rootId = thread ? message.id : message.parent_message_id;
+    const to = rootId ? MessagesPaths.thread(message.channel_id, rootId) : MessagesPaths.channel(message.channel_id);
     return (
         <Link to={to} className={cn("flex gap-3 border-b border-border-soft px-4 py-3 transition-colors hover:bg-accent/40", unread && "bg-info-soft/40")}>
             <PersonAvatar name={message.author?.name ?? "Unknown"} src={message.author?.profile_photo_url} />
@@ -71,6 +72,7 @@ export function ThreadsInboxPage() {
                         key={t.root.id}
                         message={t.root}
                         unread={t.unread}
+                        thread
                         extra={
                             <div className="mt-1.5 space-y-1 border-l-2 border-border pl-3">
                                 {t.last_replies.map((r) => (
