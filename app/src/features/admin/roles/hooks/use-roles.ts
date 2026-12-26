@@ -48,8 +48,16 @@ export const usePublishRole = () => {
 };
 /** Drop the organization's changes to a system role (back to the platform defaults). */
 export const useResetRole = () => {
+    const qc = useQueryClient();
     const invalidate = useInvalidate();
-    return useMutation({ mutationFn: service.resetRole, meta: { errorTitle: "Could not reset the role" }, onSettled: invalidate });
+    return useMutation({
+        mutationFn: service.resetRole,
+        meta: { errorTitle: "Could not reset the role" },
+        // The reset role is the new baseline at once, so the role page's permission autosave sees nothing to save
+        // (otherwise it sits on "Saving…" until the refetch lands).
+        onSuccess: (fresh, id) => qc.setQueryData([...KEY, "detail", id], fresh),
+        onSettled: invalidate,
+    });
 };
 export const useDeprecateRole = () => {
     const invalidate = useInvalidate();
