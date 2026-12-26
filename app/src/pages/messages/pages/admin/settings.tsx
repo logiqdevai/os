@@ -24,7 +24,13 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
     );
 }
 
-const minutes = (v: string) => (v.trim() === "" ? null : Math.max(1, Number(v.replace(/\D/g, "")) || 1));
+/** Number input value → whole number ≥ 1, or null when cleared (= no limit). */
+const positiveInt = (v: string) => (v.trim() === "" ? null : Math.max(1, Math.floor(Number(v)) || 1));
+
+/** Whole-number setting where empty means "no limit"; the placeholder says what empty means (never auto-generated). */
+function NumberSetting({ value, onChange, placeholder, label, max, disabled }: { value: number | null | undefined; onChange: (v: number | null) => void; placeholder: string; label: string; max?: number; disabled?: boolean }) {
+    return <Input type="number" min={1} max={max} step={1} className="w-32" value={value ?? ""} onChange={(e) => onChange(positiveInt(e.target.value))} placeholder={placeholder} disabled={disabled} aria-label={label} />;
+}
 
 /**
  * /messages/admin/settings — organization messaging policy (MessagingSettings, one row per organization).
@@ -43,7 +49,7 @@ function SettingsForm({ s }: { s: MessagingSettings }) {
     const save = useUpdateMessagingSettings();
     const canEdit = usePermission("messaging.settings.manage");
     const [draft, setDraft] = useState<Partial<MessagingSettings>>(s);
-    const [maxMb, setMaxMb] = useState(s.file_policy?.max_file_size_bytes ? String(Math.round(s.file_policy.max_file_size_bytes / 1048576)) : "");
+    const [maxMb, setMaxMb] = useState<number | null>(s.file_policy?.max_file_size_bytes ? Math.round(s.file_policy.max_file_size_bytes / 1048576) : null);
     const [blocked, setBlocked] = useState((s.file_policy?.blocked_extensions ?? []).join(", "));
     const payload = useMemo(() => {
         const d = draft;
@@ -53,7 +59,7 @@ function SettingsForm({ s }: { s: MessagingSettings }) {
             external_access_enabled: d.external_access_enabled, guest_access_enabled: d.guest_access_enabled, guest_default_expiry_days: d.guest_default_expiry_days ?? null,
             broadcast_mention_policy: d.broadcast_mention_policy, announcement_policy: d.announcement_policy, calls_enabled: d.calls_enabled, call_provider: d.call_provider ?? "internal",
             admin_private_message_access_enabled: d.admin_private_message_access_enabled, notification_previews_include_text: d.notification_previews_include_text,
-            file_policy: { max_file_size_bytes: maxMb ? Number(maxMb) * 1048576 : null, blocked_extensions: blocked.split(/[\s,]+/).map((x) => x.replace(/^\./, "").toLowerCase()).filter(Boolean) },
+            file_policy: { max_file_size_bytes: maxMb ? Math.min(maxMb, 9999) * 1048576 : null, blocked_extensions: blocked.split(/[\s,]+/).map((x) => x.replace(/^\./, "").toLowerCase()).filter(Boolean) },
         };
     }, [draft, maxMb, blocked]);
     const autosave = useAutosave({ value: payload, enabled: canEdit, save: (v) => save.mutateAsync(v) });
@@ -70,8 +76,8 @@ function SettingsForm({ s }: { s: MessagingSettings }) {
                 <Section title="Messages">
                     <div className="divide-y divide-border-soft rounded-lg border border-border bg-card">
                         <Row label="People can delete their own messages">{sw("allow_delete_own_messages", "People can delete their own messages")}</Row>
-                        <Row label="Delete window (minutes)" hint="Empty = any time"><Input className="w-28" inputMode="numeric" value={draft.delete_own_time_limit_minutes ?? ""} onChange={(e) => set("delete_own_time_limit_minutes", minutes(e.target.value))} disabled={!canEdit} aria-label="Delete window in minutes" /></Row>
-                        <Row label="Edit window (minutes)" hint="Empty = any time"><Input className="w-28" inputMode="numeric" value={draft.edit_time_limit_minutes ?? ""} onChange={(e) => set("edit_time_limit_minutes", minutes(e.target.value))} disabled={!canEdit} aria-label="Edit window in minutes" /></Row>
+                        <Row label="Delete window (minutes)" hint="Empty = any time"><NumberSetting value={draft.delete_own_time_limit_minutes} onChange={(v) => set("delete_own_time_limit_minutes", v)} placeholder="Any time" label="Delete window in minutes" disabled={!canEdit} /></Row>
+                        <Row label="Edit window (minutes)" hint="Empty = any time"><NumberSetting value={draft.edit_time_limit_minutes} onChange={(v) => set("edit_time_limit_minutes", v)} placeholder="Any time" label="Edit window in minutes" disabled={!canEdit} /></Row>
                         <Row label="Keep edit history">{sw("preserve_edit_history", "Keep edit history")}</Row>
                         <Row label="Admins can delete any message" hint="Needs messaging.messages.delete_any">{sw("allow_admin_delete_messages", "Admins can delete any message")}</Row>
                         <Row label="Who can use @channel / @here">
@@ -104,7 +110,7 @@ function SettingsForm({ s }: { s: MessagingSettings }) {
                 </Section>
                 <Section title="Files">
                     <div className="divide-y divide-border-soft rounded-lg border border-border bg-card">
-                        <Row label="Largest file in a message (MB)" hint="Empty = the Files module limit"><Input className="w-28" inputMode="numeric" value={maxMb} onChange={(e) => setMaxMb(e.target.value.replace(/\D/g, "").slice(0, 4))} disabled={!canEdit} aria-label="Largest file in MB" /></Row>
+                        <Row label="Largest file in a message (MB)" hint="Empty = the Files module limit"><NumberSetting value={maxMb} onChange={setMaxMb} placeholder="No limit" label="Largest file in MB" max={9999} disabled={!canEdit} /></Row>
                         <Row label="Blocked file types" hint="Comma separated, e.g. exe, bat"><Input className="w-56" value={blocked} onChange={(e) => setBlocked(e.target.value)} disabled={!canEdit} aria-label="Blocked file types" /></Row>
                     </div>
                 </Section>
@@ -112,7 +118,7 @@ function SettingsForm({ s }: { s: MessagingSettings }) {
                     <div className="divide-y divide-border-soft rounded-lg border border-border bg-card">
                         <Row label="External participants" hint="Customers and partners can be added to customer channels.">{sw("external_access_enabled", "External participants")}</Row>
                         <Row label="Guest accounts">{sw("guest_access_enabled", "Guest accounts")}</Row>
-                        <Row label="Guest access expires after (days)" hint="Empty = no default expiry"><Input className="w-28" inputMode="numeric" value={draft.guest_default_expiry_days ?? ""} onChange={(e) => set("guest_default_expiry_days", e.target.value.trim() ? Math.max(1, Number(e.target.value.replace(/\D/g, "")) || 1) : null)} disabled={!canEdit} aria-label="Guest expiry in days" /></Row>
+                        <Row label="Guest access expires after (days)" hint="Empty = no default expiry"><NumberSetting value={draft.guest_default_expiry_days} onChange={(v) => set("guest_default_expiry_days", v)} placeholder="Never" label="Guest expiry in days" disabled={!canEdit} /></Row>
                         <Row label="Admins may read private conversations" hint="Must be announced to employees; every access is audited.">{sw("admin_private_message_access_enabled", "Admins may read private conversations")}</Row>
                     </div>
                 </Section>
