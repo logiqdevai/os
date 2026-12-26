@@ -95,15 +95,27 @@ function hexToRgb(hex: string | null | undefined): RGB {
     return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
 }
 
-/** Strip inline markdown marks: **bold**, _em_, `code`, [label](url) → label (url). */
+/**
+ * Markdown backslash escapes (`\-`, `\_`, `\*`, `\#`, `\[`…, written by the app's rich text editor for literal characters).
+ * `protectEscapes` turns each escaped character into a private-use placeholder so block and inline parsing ignore it;
+ * `restoreEscapes` puts the plain character back at the end.
+ */
+const ESCAPABLE = /\\([\\`*_{}[\]()#+\-.!|~>])/g;
+const ESCAPE_BASE = 0xe000;
+export const protectEscapes = (text: string) => text.replace(ESCAPABLE, (_m, ch: string) => String.fromCharCode(ESCAPE_BASE + ch.charCodeAt(0)));
+export const restoreEscapes = (text: string) => text.replace(/[\ue000-\ue07f]/g, (c) => String.fromCharCode(c.charCodeAt(0) - ESCAPE_BASE));
+
+/** Strip inline markdown marks: **bold**, _em_, `code`, [label](url) → label (url); backslash escapes → the plain character. */
 export function stripInlineMarkdown(text: string): string {
-    return text
-        .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
-        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1 ($2)')
-        .replace(/(\*\*|__)(.+?)\1/g, '$2')
-        .replace(/(^|[\s(])[*_]([^*_\n]+)[*_](?=[\s).,;:!?]|$)/g, '$1$2')
-        .replace(/`([^`]+)`/g, '$1')
-        .replace(/~~(.+?)~~/g, '$1');
+    return restoreEscapes(
+        protectEscapes(text)
+            .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+            .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1 ($2)')
+            .replace(/(\*\*|__)(.+?)\1/g, '$2')
+            .replace(/(^|[\s(])[*_]([^*_\n]+)[*_](?=[\s).,;:!?]|$)/g, '$1$2')
+            .replace(/`([^`]+)`/g, '$1')
+            .replace(/~~(.+?)~~/g, '$1'),
+    );
 }
 
 class Layout {
@@ -180,14 +192,19 @@ class Layout {
 }
 
 function renderMarkdown(l: Layout, markdown: string) {
-    const lines = markdown.replace(/\r/g, '').split('\n');
+    // Escaped characters (`\-`, `\#`, `\|`) must not start a list, heading or table cell.
+    const lines = protectEscapes(markdown.replace(/\r/g, '')).split('\n');
     let para: string[] = [];
     const flush = () => {
         if (para.length) l.text(stripInlineMarkdown(para.join(' ')), { gapAfter: 6 });
         para = [];
     };
+    let inCode = false;
     for (const raw of lines) {
         const line = raw.trimEnd();
+        // Fenced code block: lines verbatim (escapes restored), indented and muted.
+        if (/^\s*```/.test(line)) { flush(); inCode = !inCode; continue; }
+        if (inCode) { l.text(restoreEscapes(line) || ' ', { size: 9.5, indent: 12, color: MUTED, gapAfter: 0 }); continue; }
         const heading = /^(#{1,6})\s+(.*)$/.exec(line);
         const bullet = /^(\s*)[-*+]\s+(.*)$/.exec(line);
         const numbered = /^(\s*)(\d+)[.)]\s+(.*)$/.exec(line);
