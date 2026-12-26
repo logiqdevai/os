@@ -95,6 +95,15 @@ export class WebhookDeliveryService implements OnModuleInit, OnModuleDestroy {
         const hook = delivery.webhook;
         if (delivery.status === WebhookDeliveryStatus.SUCCEEDED || delivery.status === WebhookDeliveryStatus.DEAD_LETTERED) return delivery;
 
+        // A paused or disabled endpoint keeps its queued deliveries: they wait (no attempt used, no failure counted)
+        // and go out once the endpoint is enabled again. Tests and workflow steps still run.
+        if (hook.status !== OutboundWebhookStatus.ACTIVE && !delivery.run_step_id && delivery.event_key !== 'webhook.test') {
+            return this.prisma.webhookDelivery.update({
+                where: { id: delivery.id },
+                data: { status: WebhookDeliveryStatus.RETRY_SCHEDULED, next_retry_at: delivery.next_retry_at ?? new Date() },
+            });
+        }
+
         const attempt = delivery.attempt + 1;
         // Same image key → URL swap as HTTP JSON (shared/media/media-urls.ts).
         const body = JSON.stringify(delivery.payload, mediaJsonReplacer);
@@ -114,7 +123,6 @@ export class WebhookDeliveryService implements OnModuleInit, OnModuleDestroy {
 
         const unsafe = checkOutboundUrl(hook.url);
         if (unsafe) error = unsafe;
-        else if (hook.status !== OutboundWebhookStatus.ACTIVE && !delivery.run_step_id && delivery.event_key !== 'webhook.test') error = `Endpoint is ${hook.status.toLowerCase()}`;
         else {
             try {
                 requestHeaders['x-logiqdev-signature'] = signPayload(decryptSecret(hook.secret), body);
@@ -175,7 +183,8 @@ export class WebhookDeliveryService implements OnModuleInit, OnModuleDestroy {
     /** Worker tick: attempt deliveries whose retry time passed. */
     async retryDue(limit = 25) {
         const due = await this.prisma.webhookDelivery.findMany({
-            where: { status: WebhookDeliveryStatus.RETRY_SCHEDULED, next_retry_at: { lte: new Date() } },
+            // Deliveries of paused / disabled endpoints wait until the endpoint is enabled again.
+            where: { status: WebhookDeliveryStatus.RETRY_SCHEDULED, next_retry_at: { lte: new Date() }, webhook: { status: OutboundWebhookStatus.ACTIVE } },
             select: { id: true },
             take: limit,
             orderBy: { next_retry_at: 'asc' },
