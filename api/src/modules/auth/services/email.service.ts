@@ -26,7 +26,7 @@ export interface ClientMeta {
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync(randomBytes(16).toString('hex'), 10);
 
 /** Strips secrets and storage internals before a User leaves the API. */
-const publicUser = <T extends { password?: string; profile_photo_key?: string | null }>(user: T) => {
+const publicUser = <T extends { password?: string | null; profile_photo_key?: string | null }>(user: T) => {
     const { password, profile_photo_key, ...rest } = user;
     return rest;
 };
@@ -52,7 +52,10 @@ export class EmailAuthService {
         await this.rateLimit.consume(`register:${meta.ip_address ?? 'unknown'}`, 10, 3600);
         const email = dto.email.trim().toLowerCase();
         const existing = await this.prisma.user.findUnique({ where: { email } });
-        if (existing) throw new ConflictException({ message: 'An account with this email already exists', code: 'email_taken' });
+        // A person added by an admin before signing up (no password yet, e.g. a new hire) claims that user through their
+        // invitation; anyone else with an existing user must sign in instead.
+        const claim = existing && existing.password === null && dto.invitation_token ? await this.invitationEmailMatches(dto.invitation_token, email) : false;
+        if (existing && !claim) throw new ConflictException({ message: 'An account with this email already exists', code: 'email_taken' });
         if (!dto.organization_name && !dto.invitation_token) {
             throw new BadRequestException({ message: 'Enter your agency name or use an invitation link', code: 'organization_required' });
         }
@@ -62,16 +65,16 @@ export class EmailAuthService {
         const password = await bcrypt.hash(dto.password, 10);
 
         const { user, organizationId } = await this.prisma.$transaction(async (tx) => {
-            const user = await tx.user.create({
-                data: {
-                    email,
-                    password,
-                    first_name: dto.first_name.trim(),
-                    last_name: dto.last_name.trim(),
-                    display_name: `${dto.first_name.trim()} ${dto.last_name.trim()}`,
-                    password_changed_at: new Date(),
-                },
-            });
+            const account = {
+                password,
+                first_name: dto.first_name.trim(),
+                last_name: dto.last_name.trim(),
+                display_name: `${dto.first_name.trim()} ${dto.last_name.trim()}`,
+                password_changed_at: new Date(),
+            };
+            const user = existing
+                ? await tx.user.update({ where: { id: existing.id }, data: { ...account, status: 'ACTIVE' } })
+                : await tx.user.create({ data: { email, ...account } });
             let organizationId: string | null = null;
             if (dto.organization_name) {
                 const { organization } = await this.organizations.createOrganization(tx, { name: dto.organization_name.trim(), owner_user_id: user.id });
@@ -262,8 +265,14 @@ export class EmailAuthService {
         });
         if (!invitation) throw new NotFoundException({ message: 'Invitation not found', code: 'invitation_not_found' });
         const expired = invitation.expires_at < new Date();
-        const existing = await this.prisma.user.findUnique({ where: { email: invitation.email }, select: { id: true } });
-        return { ...invitation, status: expired && invitation.status === 'PENDING' ? 'EXPIRED' : invitation.status, has_account: !!existing };
+        // A user without a password was added by an admin and has not signed up yet: they create their account.
+        const existing = await this.prisma.user.findUnique({ where: { email: invitation.email }, select: { password: true } });
+        return { ...invitation, status: expired && invitation.status === 'PENDING' ? 'EXPIRED' : invitation.status, has_account: !!existing?.password };
+    }
+
+    private async invitationEmailMatches(token: string, email: string) {
+        const invitation = await this.prisma.invitation.findUnique({ where: { token_hash: sha256(token) }, select: { email: true, status: true } });
+        return !!invitation && invitation.status === 'PENDING' && invitation.email.toLowerCase() === email;
     }
 
     /** Accept a MEMBER invitation for the signed-in user (01 §65–66). */

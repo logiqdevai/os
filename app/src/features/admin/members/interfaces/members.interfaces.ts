@@ -53,7 +53,16 @@ export interface MemberDetail {
     suspended_at: string | null;
     deactivated_at: string | null;
     offboarding: Record<string, unknown> | null;
-    user: UserSummary & { status: string; mfa_enabled: boolean; last_login_at: string | null; timezone: string | null; locale: string | null; password_changed_at: string | null };
+    user: UserSummary & {
+        status: string;
+        mfa_enabled: boolean;
+        last_login_at: string | null;
+        timezone: string | null;
+        locale: string | null;
+        password_changed_at: string | null;
+        /** False until the person creates their account (added by an admin before signing up, e.g. from an employee record). */
+        has_password: boolean;
+    };
     branches: { id: string; branch_id: string; is_primary: boolean; include_children: boolean; started_at: string; branch: { id: string; name: string; is_headquarters: boolean } }[];
     teams: { id: string; team_id: string; team_role: string | null; is_lead: boolean; started_at: string; team: { id: string; name: string; kind: string } }[];
     role_assignments: MemberRoleAssignment[];

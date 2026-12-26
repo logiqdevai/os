@@ -378,7 +378,9 @@ model User {
   id                      String     @id @default(uuid())
   email                   String     @unique
   phone                   String?    @unique
-  password                String
+  /// bcrypt hash. Null until the person creates their account: an admin can add someone before they sign up (e.g. a new
+  /// hire from an employee record, status INVITED); signing up through their invitation sets it.
+  password                String?
   /// Platform-level role (01 §64). Organization permissions are modelled through Membership, not here.
   role                    AuthRole   @default(USER)
   status                  UserStatus @default(ACTIVE)

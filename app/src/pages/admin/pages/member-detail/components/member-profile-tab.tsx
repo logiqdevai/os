@@ -53,7 +53,7 @@ export function MemberProfileTab({ member }: { member: MemberDetail }) {
                             { label: "Email", value: member.user.email },
                             { label: "Two-factor sign-in", value: member.user.mfa_enabled ? <Badge variant="success">On</Badge> : <Badge>Off</Badge> },
                             { label: "Last sign-in", value: member.user.last_login_at ? formatRelative(member.user.last_login_at) : "Never" },
-                            { label: "Password changed", value: formatDate(member.user.password_changed_at) },
+                            { label: "Password changed", value: member.user.has_password ? formatDate(member.user.password_changed_at) : null },
                             { label: "Joined", value: formatDate(member.joined_at) },
                             { label: "Added via", value: getDropdownOptionLabel(ProvisioningSourceOptions, member.provisioning_source) },
                             { label: "Timezone", value: member.user.timezone },
@@ -125,7 +125,7 @@ function SignInMethods({ member, canManage }: { member: MemberDetail; canManage:
             <KeyValueList
                 columns={1}
                 items={[
-                    { label: "Password", value: <Badge variant="success">Set</Badge> },
+                    { label: "Password", value: member.user.has_password ? <Badge variant="success">Set</Badge> : <span><Badge variant="warning">Not set</Badge> <span className="text-xs text-muted-foreground">No account yet: they create one from their invitation.</span></span> },
                     { label: "Authenticator app", value: f?.totp ? <span><Badge variant="success">On</Badge> <span className="text-xs text-muted-foreground">{f.totp.last_used_at ? `last used ${formatRelative(f.totp.last_used_at)}` : `added ${formatDate(f.totp.verified_at)}`}</span></span> : <Badge>Off</Badge> },
                     { label: "Recovery codes", value: f && f.recovery_codes.total ? `${f.recovery_codes.remaining} of ${f.recovery_codes.total} left` : "Not set up" },
                 ]}

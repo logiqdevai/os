@@ -91,7 +91,7 @@ export class MembersService {
         const member = await this.prisma.membership.findFirst({
             where: { id, organization_id: ctx.organization_id, ...this.scopeWhere(ctx) },
             include: {
-                user: { select: { ...USER_SELECT, status: true, mfa_enabled: true, last_login_at: true, timezone: true, locale: true, password_changed_at: true } },
+                user: { select: { ...USER_SELECT, status: true, mfa_enabled: true, last_login_at: true, timezone: true, locale: true, password_changed_at: true, password: true } },
                 branches: { where: { ended_at: null }, include: { branch: { select: { id: true, name: true, is_headquarters: true } } }, orderBy: { started_at: 'asc' } },
                 teams: { where: { ended_at: null }, include: { team: { select: { id: true, name: true, kind: true } } }, orderBy: { started_at: 'asc' } },
                 role_assignments: {
@@ -111,8 +111,11 @@ export class MembersService {
         ]);
         const totp = factors.find((f) => f.type === 'TOTP' && f.verified_at && !f.disabled_at);
         const codes = factors.filter((f) => f.type === 'RECOVERY_CODES');
+        // The hash never leaves the API: only whether the person has created their account (chosen a password).
+        const { password, ...user } = member.user;
         return {
             ...member,
+            user: { ...user, has_password: password !== null },
             is_owner: owners.includes(member.id),
             is_self: member.id === ctx.membership_id,
             mfa_factors: {

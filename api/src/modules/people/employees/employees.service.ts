@@ -1,6 +1,4 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import * as bcrypt from 'bcrypt';
-import { randomBytes } from 'crypto';
 import { EmploymentStatus, ModuleKey, NumberResetPolicy, Prisma, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
@@ -578,7 +576,7 @@ export class EmployeesService {
         let user = await tx.user.findUnique({ where: { email } });
         if (!user) {
             user = await tx.user.create({
-                data: { email, first_name: hire.first_name, last_name: hire.last_name, status: 'INVITED', password: await bcrypt.hash(randomBytes(24).toString('hex'), 10) },
+                data: { email, first_name: hire.first_name, last_name: hire.last_name, status: 'INVITED' }, // no password until they sign up through their invitation
             });
         }
         const existing = await tx.membership.findUnique({ where: { user_id_organization_id: { user_id: user.id, organization_id: ctx.organization_id } }, include: { employee: { select: { id: true } } } });
