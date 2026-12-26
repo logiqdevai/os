@@ -59,6 +59,13 @@ export interface Session {
     branches: SessionBranch[];
     /** 01 §127 — own appearance in the active organization (defaults when no row / no organization). */
     appearance: Appearance & { organization_id: string | null };
+    /** 01 §127 — own preferences; follow the user across devices and organizations. */
+    preferences: UserPreferences;
+}
+
+export interface UserPreferences {
+    /** Sidebar favorites: ordered in-app paths of context-panel nav items (e.g. "/crm/deals"). */
+    nav_favorites: string[];
 }
 
 export interface AuthResponse {

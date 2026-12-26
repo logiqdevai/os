@@ -1,7 +1,7 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
 import type { Appearance } from "@/hooks/use-theme";
-import type { AuthResponse, InvitationPreview, MfaFactorDto, MfaStatus, MfaVerifyDto, Session, SignInDto, SignInResult, SignUpDto, TotpSetup, UpdateProfileDto, UserSessionRow } from "../interfaces/session.interfaces";
+import type { AuthResponse, InvitationPreview, MfaFactorDto, MfaStatus, MfaVerifyDto, Session, SignInDto, UserPreferences, SignInResult, SignUpDto, TotpSetup, UpdateProfileDto, UserSessionRow } from "../interfaces/session.interfaces";
 
 export const signIn = async (dto: SignInDto): Promise<SignInResult> => (await axiosInstance.post(ApiRoutes.auth.login, dto)).data;
 export const verifyMfa = async (dto: MfaVerifyDto): Promise<AuthResponse> => (await axiosInstance.post(ApiRoutes.auth.mfa.verify, dto)).data;
@@ -25,6 +25,7 @@ export const removeProfilePhoto = async (): Promise<{ profile_photo_url: null }>
 /** `organization_id` is the session's active organization; sent explicitly because the stored switcher choice can be empty (the API then falls back to the default organization). */
 export const updateAppearance = async ({ organization_id, ...dto }: Partial<Appearance> & { organization_id?: string | null }): Promise<Session["appearance"]> =>
     (await axiosInstance.patch(ApiRoutes.auth.appearance, dto, organization_id ? { headers: { "X-Organization-Id": organization_id } } : undefined)).data;
+export const updatePreferences = async (dto: Partial<UserPreferences>): Promise<UserPreferences> => (await axiosInstance.patch(ApiRoutes.auth.preferences, dto)).data;
 export const getMySessions = async (): Promise<UserSessionRow[]> => (await axiosInstance.get(ApiRoutes.auth.sessions)).data;
 export const revokeMySession = async (id: string) => (await axiosInstance.delete(ApiRoutes.auth.session(id))).data;
 

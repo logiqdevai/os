@@ -538,6 +538,9 @@ model UserPreference {
   default_branch_id       String?
   default_team_id         String?
   dashboard_layout        Json?
+  /// Sidebar favorites: in-app paths of context-panel nav items (e.g. "/crm/deals"), in the user's order. Follows the user
+  /// across devices and organizations; items the active organization does not offer are hidden, not removed.
+  nav_favorites           String[] @default([])
   updated_at              DateTime @updatedAt
 
   user User @relation(fields: [user_id], references: [id], onDelete: Cascade)

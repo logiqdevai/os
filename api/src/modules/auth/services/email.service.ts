@@ -15,6 +15,7 @@ import { MfaRequirementService } from '@/shared/authorization/mfa-requirement.se
 import { MFA_CHALLENGE_TTL_SECONDS, MfaFactorInput, MfaService } from '../mfa/mfa.service';
 import { AuthRateLimitService } from '../mfa/auth-rate-limit.service';
 import { AccountAppearanceService } from './account-appearance.service';
+import { AccountPreferencesService } from './account-preferences.service';
 
 export interface ClientMeta {
     ip_address?: string | null;
@@ -44,6 +45,7 @@ export class EmailAuthService {
         private readonly mfaRequirement: MfaRequirementService,
         private readonly rateLimit: AuthRateLimitService,
         private readonly appearance: AccountAppearanceService,
+        private readonly preferences: AccountPreferencesService,
     ) { }
 
     async registerWithEmail(dto: RegisterEmailDto, meta: ClientMeta) {
@@ -219,11 +221,12 @@ export class EmailAuthService {
 
         const requirement = await this.mfaRequirement.requirementFor(userId, active?.organization_id ?? null);
 
-        const appearance = await this.appearance.get(userId, active?.organization_id ?? null);
+        const [appearance, preferences] = await Promise.all([this.appearance.get(userId, active?.organization_id ?? null), this.preferences.get(userId)]);
 
         return {
             user: publicUser(user),
             appearance,
+            preferences,
             mfa: { enabled: user.mfa_enabled, required: requirement.required, required_reason: requirement.reason, enrollment_required: requirement.required && !user.mfa_enabled },
             organizations: activeMemberships.map((m) => ({ ...m.organization, membership_id: m.id, job_title: m.job_title })),
             active_organization: active ? { ...active.organization, membership_id: active.id, default_branch_id: active.default_branch_id } : null,

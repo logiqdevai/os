@@ -136,6 +136,27 @@ export function useRemoveProfilePhoto() {
     return useMutation({ mutationFn: service.removeProfilePhoto, meta: { errorTitle: "Could not remove the photo" }, onSuccess: () => queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY }) });
 }
 
+/**
+ * Save own preferences (sidebar favorites). Optimistic: the cached session changes at once and rolls back on failure,
+ * so starring or reordering a favorite feels instant.
+ */
+export function useUpdatePreferences() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: service.updatePreferences,
+        meta: { errorTitle: "Could not save your favorites" },
+        onMutate: async (dto) => {
+            await queryClient.cancelQueries({ queryKey: SESSION_QUERY_KEY });
+            const previous = queryClient.getQueriesData<Session>({ queryKey: SESSION_QUERY_KEY });
+            queryClient.setQueriesData<Session>({ queryKey: SESSION_QUERY_KEY }, (s) => (s ? { ...s, preferences: { ...s.preferences, ...dto } } : s));
+            return { previous };
+        },
+        onError: (_e, _dto, context) => context?.previous.forEach(([key, data]) => queryClient.setQueryData(key, data)),
+        onSuccess: (preferences) => queryClient.setQueriesData<Session>({ queryKey: SESSION_QUERY_KEY }, (s) => (s ? { ...s, preferences } : s)),
+    });
+}
+
+
 /** Save own appearance for the active organization and write it into the cached session. */
 export function useUpdateAppearance() {
     const queryClient = useQueryClient();

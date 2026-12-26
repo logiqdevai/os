@@ -13,11 +13,12 @@ import { MfaController } from './controllers/mfa.controller';
 import { AccountController } from './controllers/account.controller';
 import { ProfilePhotoService } from './services/profile-photo.service';
 import { AccountAppearanceService } from './services/account-appearance.service';
+import { AccountPreferencesService } from './services/account-preferences.service';
 import { FilesModule } from '../files/files.module';
 
 @Module({
   imports: [PrismaModule, CreateJwtServiceModule, ResendModule, SecurityPolicyModule, MfaModule, FilesModule],
-  providers: [EmailAuthService, ProfilePhotoService, AccountAppearanceService, PasswordService, OrganizationSetupService, Logger],
+  providers: [EmailAuthService, ProfilePhotoService, AccountAppearanceService, AccountPreferencesService, PasswordService, OrganizationSetupService, Logger],
   controllers: [EmailAuthController, AccountController, PasswordController, MfaController],
   exports: [OrganizationSetupService, EmailAuthService],
 })

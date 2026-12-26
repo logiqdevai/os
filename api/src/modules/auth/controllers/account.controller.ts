@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Headers, Param, ParseUUIDPipe, Patch, Post, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiProperty, ApiTags } from '@nestjs/swagger';
-import { IsEnum, IsIn, IsInt, IsOptional, Matches, Max, Min, ValidateIf } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsEnum, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateIf } from 'class-validator';
 import { FONT_FAMILY_IDS, MONO_FONT_FAMILY_IDS } from '../services/account-appearance.service';
 import type { Response } from 'express';
 import { AppColorMode, AppTheme } from 'generated/prisma';
@@ -11,6 +11,7 @@ import { Public } from '@/shared/authorization/decorators/require-permission.dec
 import type { IncomingFile } from '@/modules/files/services/documents.service';
 import { PROFILE_PHOTO_MAX_BYTES, ProfilePhotoService } from '../services/profile-photo.service';
 import { AccountAppearanceService } from '../services/account-appearance.service';
+import { AccountPreferencesService, NAV_FAVORITES_MAX } from '../services/account-preferences.service';
 
 class UpdateAppearanceDto {
     @ApiProperty({ enum: AppColorMode, required: false }) @IsOptional() @IsEnum(AppColorMode) color_mode?: AppColorMode;
@@ -19,8 +20,16 @@ class UpdateAppearanceDto {
     @ApiProperty({ required: false, nullable: true, example: '#0891b2' }) @IsOptional() @ValidateIf((_, v) => v !== null) @Matches(/^#[0-9a-fA-F]{6}$/, { message: 'Use a hex color like #0891b2' }) primary_color?: string | null;
 }
 
+class UpdatePreferencesDto {
+    /** Ordered in-app paths of sidebar favorites; replaces the whole list. */
+    @ApiProperty({ required: false, type: [String], example: ['/crm/deals', '/tasks/my'] })
+    @IsOptional() @IsArray() @ArrayMaxSize(NAV_FAVORITES_MAX) @IsString({ each: true }) @MaxLength(200, { each: true })
+    @Matches(/^\/[^\s]*$/, { each: true, message: 'Each favorite must be an in-app path starting with /' })
+    nav_favorites?: string[];
+}
+
 /**
- * Own account: profile photo and per-organization appearance (01 §127). Self-service only — a user can never
+ * Own account: profile photo, preferences and per-organization appearance (01 §127). Self-service only — a user can never
  * change another user's photo or appearance, so these are scoped to the signed-in user instead of a permission key.
  */
 @ApiTags('Authentication')
@@ -30,6 +39,7 @@ export class AccountController {
     constructor(
         private readonly photos: ProfilePhotoService,
         private readonly appearance: AccountAppearanceService,
+        private readonly preferences: AccountPreferencesService,
     ) { }
 
     @Post('me/photo')
@@ -72,5 +82,19 @@ export class AccountController {
     @ApiOperation({ summary: 'Update own appearance in the active organization (x-organization-id)' })
     updateAppearance(@CurrentUser('id') userId: string, @Body() dto: UpdateAppearanceDto, @Headers('x-organization-id') orgId?: string) {
         return this.appearance.update(userId, orgId || null, dto);
+    }
+
+    @Get('me/preferences')
+    @ApiBearerAuth()
+    @ApiOperation({ summary: 'Own preferences (sidebar favorites); the same object is in the session as `preferences`' })
+    getPreferences(@CurrentUser('id') userId: string) {
+        return this.preferences.get(userId);
+    }
+
+    @Patch('me/preferences')
+    @ApiBearerAuth()
+    @ApiOperation({ summary: 'Update own preferences (sidebar favorites: ordered list of in-app paths, replaces the list)' })
+    updatePreferences(@CurrentUser('id') userId: string, @Body() dto: UpdatePreferencesDto) {
+        return this.preferences.update(userId, dto);
     }
 }
