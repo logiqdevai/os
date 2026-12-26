@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Lock, MoreHorizontal, NotebookPen, Pin, PinOff, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Textarea } from "@/components/ui/textarea";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -43,7 +43,7 @@ export function NotesPanel({ entityType, entityId }: { entityType: NoteEntityTyp
         <div className="space-y-4">
             {canWrite && (
                 <div className="space-y-2 rounded-lg border border-border bg-card p-3">
-                    <Textarea rows={3} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write a note… (Markdown supported)" aria-label="New note" />
+                    <RichTextEditor rows={3} value={body} onChange={setBody} onSubmit={add} placeholder={`Write a note… (${navigator.platform.includes("Mac") ? "⌘" : "Ctrl"}+Enter to add)`} aria-label="New note" />
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                             <Switch id={`private-${entityId}`} checked={isPrivate} onCheckedChange={setIsPrivate} />

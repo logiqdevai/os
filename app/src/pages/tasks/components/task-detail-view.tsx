@@ -112,7 +112,7 @@ function TaskDetailBody({ task: t, compact, onDeleted }: { task: TaskDetail; com
                 </div>
 
                 <section aria-label="Description">
-                    <MarkdownField rich value={t.description} canEdit={canEdit} onSave={(next) => update.mutateAsync({ id: t.id, description: next })} />
+                    <MarkdownField value={t.description} canEdit={canEdit} onSave={(next) => update.mutateAsync({ id: t.id, description: next })} />
                 </section>
 
                 <TaskTimeSection task={t} />

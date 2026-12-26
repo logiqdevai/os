@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Section } from "@/components/ui/page";
 import { Markdown } from "@/components/ui/markdown";
 import { EmptyState } from "@/components/ui/states";
-import { Textarea } from "@/components/ui/textarea";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { usePermission } from "@/hooks/use-permission";
 import { useAutosave } from "@/hooks/use-autosave";
 import { SaveStatus } from "@/components/ui/save-status";
@@ -67,7 +67,7 @@ export function ReleaseNotesEditor({ release }: { release: Release }) {
                             {notice.fallback && <Button size="sm" variant="outline" className="self-start" onClick={() => { setText(notice.fallback ?? ""); setDirty(true); setNotice(null); }}><ListPlus /> Use the task list</Button>}
                         </div>
                     )}
-                    <Textarea aria-label="Release notes (Markdown)" rows={12} value={text} onChange={(e) => { setDirty(true); setText(e.target.value); }} onBlur={() => dirty && text.trim() && autosave.flush()} placeholder={"## New\n- …\n\n## Fixed\n- …"} className="font-mono text-[12.5px]" />
+                    <RichTextEditor aria-label="Release notes" rows={12} value={text} onChange={(md) => { setDirty(true); setText(md); }} onBlur={() => dirty && text.trim() && autosave.flush()} placeholder="Type ## for a section (New, Fixed…) and - for a list" />
                     <div className="flex flex-wrap items-center justify-end gap-2">
                         <SaveStatus state={autosave} className="mr-auto" />
                         <Button size="sm" variant="ghost" onClick={close}>Done</Button>

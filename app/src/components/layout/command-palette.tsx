@@ -15,6 +15,8 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
+            // A focused control that already used the shortcut (e.g. Ctrl/⌘+K = link in the rich text editor) wins.
+            if (e.defaultPrevented) return;
             if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
                 e.preventDefault();
                 onOpenChange(!open);

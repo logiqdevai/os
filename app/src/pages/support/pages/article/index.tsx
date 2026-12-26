@@ -6,7 +6,8 @@ import { Archive, Eye, Send, Trash2, Undo2 } from "lucide-react";
 import { Page, PageHeader, Section } from "@/components/ui/page";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
+import { Markdown } from "@/components/ui/markdown";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -160,9 +161,9 @@ function Editor({ article }: { article: ArticleDetail | null }) {
                             <FormItem>
                                 <FormLabel>Content</FormLabel>
                                 {preview ? (
-                                    <div className="min-h-64 whitespace-pre-wrap rounded-lg border border-border bg-card p-4 text-[14px] leading-relaxed text-foreground">{field.value || "Nothing written yet."}</div>
+                                    <div className="min-h-64 rounded-lg border border-border bg-card p-4">{field.value ? <Markdown source={field.value} className="break-words" /> : <p className="text-[13px] text-muted-foreground">Nothing written yet.</p>}</div>
                                 ) : (
-                                    <FormControl><Textarea rows={18} disabled={!canEdit} className="font-mono text-[13px]" placeholder="Write in Markdown…" {...field} /></FormControl>
+                                    <FormControl><RichTextEditor rows={18} disabled={!canEdit} placeholder="Write the article… (type # for a heading, - for a list)" value={field.value} onChange={field.onChange} onBlur={field.onBlur} aria-label="Content" /></FormControl>
                                 )}
                                 <FormMessage />
                             </FormItem>

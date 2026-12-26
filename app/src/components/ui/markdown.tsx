@@ -119,7 +119,7 @@ function renderBlock(b: Block, key: number, wiki?: (t: string) => string | null)
     }
 }
 
-const TOKEN = /(`[^`]+`)|(\*\*[^*]+\*\*)|(~~[^~]+~~)|(\*[^*\s][^*]*\*|_[^_\s][^_]*_)|(\[\[[^\]]+\]\])|(\[[^\]]+\]\([^)\s]+\))|(https?:\/\/[^\s)]+)/g;
+const TOKEN = /(`[^`]+`)|(\*\*[^*]+\*\*)|(~~[^~]+~~)|(\*[^*\s][^*]*\*|_[^_\s][^_]*_)|(\[\[[^\]]+\]\])|(\[[^\]]+\]\([^)\s]+\))|(https?:\/\/[^\s)]+)|(\\[\\`*_{}[\]()#+\-.!|~>])/g;
 
 function safeHref(href: string) {
     return /^(https?:|mailto:|\/|#)/i.test(href) ? href : null;
@@ -150,6 +150,8 @@ function inline(text: string, wiki?: (t: string) => string | null): ReactNode[] 
             if (parts && href) nodes.push(href.startsWith("/") ? <Link key={k++} to={href} className="text-info underline-offset-2 hover:underline">{parts[1]}</Link> : <a key={k++} href={href} target="_blank" rel="noopener noreferrer" className="text-info underline-offset-2 hover:underline">{parts[1]}</a>);
             else nodes.push(t);
         } else if (m[7]) nodes.push(<a key={k++} href={t} target="_blank" rel="noopener noreferrer" className="break-all text-info underline-offset-2 hover:underline">{t}</a>);
+        // Backslash escape (`\*`, `\[`, `\-`… written by the rich text editor for literal characters): show the character.
+        else if (m[8]) nodes.push(t.slice(1));
         last = m.index + t.length;
     }
     if (last < text.length) nodes.push(text.slice(last));
