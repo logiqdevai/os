@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import {
-    CalendarAttendeeKind, CalendarAttendeeResponse, CalendarEventStatus, CalendarEventVisibility, CalendarReminderMethod, CalendarResourceBookingStatus, ModuleKey, Prisma,
+    CalendarAttendeeKind, CalendarAttendeeResponse, CalendarEventStatus, CalendarKind, CalendarEventVisibility, CalendarReminderMethod, CalendarResourceBookingStatus, ModuleKey, Prisma,
 } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
@@ -205,9 +205,11 @@ export class CalendarEventsService {
     // ------------------------------------------------------------------ writes
 
     async create(ctx: OrgContext, dto: CreateCalendarEventDto, opts: { source?: 'INTERNAL' | 'BOOKING' | 'API'; organizerId?: string; activitySummary?: string } = {}) {
-        const me = opts.organizerId ?? this.access.me(ctx);
         await this.access.ensureEventTypes(ctx.organization_id);
-        const calendar = await this.targetCalendar(ctx, dto.calendar_id, me);
+        const calendar = await this.targetCalendar(ctx, dto.calendar_id, opts.organizerId ?? this.access.me(ctx), dto.for_membership_id);
+        // An event added to another member's personal calendar is theirs: they organize it (and are told), the caller is its creator.
+        const forOther = !opts.organizerId && calendar.kind === CalendarKind.PERSONAL && !!calendar.owner_membership_id && calendar.owner_membership_id !== ctx.membership_id;
+        const me = forOther ? calendar.owner_membership_id : opts.organizerId ?? this.access.me(ctx);
         const type = dto.event_type_id ? await this.prisma.calendarEventType.findFirst({ where: { id: dto.event_type_id, organization_id: ctx.organization_id, archived_at: null } }) : null;
         if (dto.event_type_id && !type) throw new NotFoundException({ message: 'Event type not found', code: 'event_type_not_found' });
         const { starts_at, ends_at } = this.times(dto.starts_at, dto.ends_at);
@@ -252,7 +254,10 @@ export class CalendarEventsService {
             module: ModuleKey.CALENDAR,
             entity_type: 'CALENDAR_EVENT',
             entity_id: event.id,
-            payload: { title, entity_label: title, starts_at, ends_at, calendar_id: calendar.id, attendee_membership_ids: invited, link: `/calendar/events/${event.id}`, notification_body: this.whenText(starts_at, timezone, event.all_day) },
+            payload: {
+                title, entity_label: title, starts_at, ends_at, calendar_id: calendar.id, attendee_membership_ids: invited, link: `/calendar/events/${event.id}`, notification_body: this.whenText(starts_at, timezone, event.all_day),
+                ...(forOther && { recipient_membership_ids: [me] }),
+            },
             ...(visibility !== CalendarEventVisibility.PRIVATE && { activity: { summary: opts.activitySummary ?? `${who} scheduled ${title}`, entity_label: title, project_id: event.project_id, company_id: event.company_id } }),
         });
         // Background / public callers (no membership) get the id only; members get the full detail they may see.
@@ -491,7 +496,18 @@ export class CalendarEventsService {
         return { starts_at, ends_at };
     }
 
-    private async targetCalendar(ctx: OrgContext, calendarId: string | undefined, organizerId: string | null) {
+    /**
+     * The calendar an event goes to: calendar_id, else `forMembershipId`'s personal calendar (created on first use — only
+     * calendar.events.manage can write to a member's calendar that does not exist yet), else the organizer's own.
+     */
+    private async targetCalendar(ctx: OrgContext, calendarId: string | undefined, organizerId: string | null, forMembershipId?: string) {
+        if (!calendarId && forMembershipId && forMembershipId !== organizerId) {
+            const member = await this.prisma.membership.findFirst({ where: { id: forMembershipId, organization_id: ctx.organization_id, status: 'ACTIVE' }, select: { id: true } });
+            if (!member) throw new NotFoundException({ message: 'Member not found', code: 'membership_not_found' });
+            const existing = await this.prisma.calendar.findFirst({ where: { organization_id: ctx.organization_id, kind: CalendarKind.PERSONAL, owner_membership_id: forMembershipId, archived_at: null }, orderBy: [{ is_default: 'desc' }, { created_at: 'asc' }], select: { id: true } });
+            if (!existing && !ctx.can('calendar.events.manage')) throw new ForbiddenException({ message: "You cannot add events to this member's calendar", code: 'calendar_read_only' });
+            calendarId = existing?.id ?? (await this.access.ensurePersonal(ctx, forMembershipId)).id;
+        }
         if (!calendarId) return this.access.ensurePersonal(ctx, organizerId ?? this.access.me(ctx));
         const a = await this.access.roleOn(ctx, calendarId);
         if (!a || a.calendar.archived_at) throw new NotFoundException({ message: 'Calendar not found', code: 'calendar_not_found' });

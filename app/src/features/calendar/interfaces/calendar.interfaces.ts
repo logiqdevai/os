@@ -153,6 +153,8 @@ export interface CalendarEventDetail {
 
 export interface EventDto {
     calendar_id?: string;
+    /** Create on this member's personal calendar (create only; WRITE share or calendar.events.manage). */
+    for_membership_id?: string;
     event_type_id?: string;
     title?: string;
     description?: string;

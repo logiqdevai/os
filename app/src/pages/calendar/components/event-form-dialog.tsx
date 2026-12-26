@@ -19,6 +19,7 @@ import type { EventDto } from "@/features/calendar/interfaces/calendar.interface
 import { EventVisibilityFormOptions, ReminderFormOptions, RepeatFormOptions, ResourceKindFormOptions } from "@/config/constants/dropdowns/calendar/calendar.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { PeoplePicker } from "./people-picker";
+import { CalendarTargetPicker, calendarTarget } from "./calendar-target-picker";
 import { EventContactPicker, EventLeadPicker, EventProjectPicker } from "./event-related-pickers";
 
 interface EventFormDialogProps {
@@ -120,7 +121,7 @@ export function EventFormDialog({ open, onOpenChange, eventId, initialStart, occ
         const ends = v.all_day ? new Date(new Date(`${v.end_date}T00:00`).getTime() + 86_400_000) : new Date(`${v.end_date}T${v.end_time}`);
         const guests = (v.guest_emails ?? "").split(/[,\s]+/).filter(Boolean);
         const dto: EventDto = {
-            calendar_id: v.calendar_id,
+            ...calendarTarget(v.calendar_id),
             event_type_id: v.event_type_id && v.event_type_id !== NONE ? v.event_type_id : undefined,
             title: v.title,
             description: v.description || undefined,
@@ -180,10 +181,7 @@ export function EventFormDialog({ open, onOpenChange, eventId, initialStart, occ
                                 <FormField control={form.control} name="calendar_id" render={({ field }) => (
                                     <FormItem className={onlyOccurrence ? "hidden" : undefined}>
                                         <FormLabel>Calendar</FormLabel>
-                                        <Select value={field.value} onValueChange={field.onChange}>
-                                            <FormControl><SelectTrigger aria-label="Calendar"><SelectValue placeholder="Choose a calendar" /></SelectTrigger></FormControl>
-                                            <SelectContent>{writable.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
-                                        </Select>
+                                        <FormControl><CalendarTargetPicker calendars={writable} value={field.value} onChange={field.onChange} allowMembers={!eventId} /></FormControl>
                                         <FormMessage />
                                     </FormItem>
                                 )} />

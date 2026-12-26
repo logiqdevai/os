@@ -29,6 +29,8 @@ export class EventReminderInputDto {
 
 export class CreateCalendarEventDto {
     @ApiPropertyOptional({ description: 'Target calendar; default = my personal calendar' }) @IsOptional() @IsUUID() calendar_id?: string;
+    @ApiPropertyOptional({ description: "Create on this member's personal calendar instead (created on first use; the member becomes the organizer). Needs a WRITE share on it or calendar.events.manage. Ignored when calendar_id is set." })
+    @IsOptional() @IsUUID() for_membership_id?: string;
     @ApiPropertyOptional() @IsOptional() @IsUUID() event_type_id?: string;
     @ApiPropertyOptional({ example: 'Design review', description: 'Empty saves as "(No title)"' }) @IsOptional() @IsString() @MaxLength(300) title?: string;
     @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(20000) description?: string;
@@ -53,7 +55,7 @@ export class CreateCalendarEventDto {
     @ApiPropertyOptional({ type: [String], description: 'Rooms / equipment to book' }) @IsOptional() @IsArray() @ArrayMaxSize(10) @IsUUID('all', { each: true }) resource_ids?: string[];
 }
 
-export class UpdateCalendarEventDto extends PartialType(CreateCalendarEventDto) { }
+export class UpdateCalendarEventDto extends PartialType(OmitType(CreateCalendarEventDto, ['for_membership_id'] as const)) { }
 
 /** Edit one occurrence of a series: stored as an exception row (recurring_event_id + original_start_at), the series gets an EXDATE. */
 export class UpdateOccurrenceDto extends OmitType(UpdateCalendarEventDto, ['recurrence', 'calendar_id'] as const) {
@@ -91,6 +93,7 @@ export type CalendarEventQuery = z.infer<typeof CalendarEventQuerySchema>;
 /** Zod twins for MCP tools. */
 export const CreateCalendarEventSchema = z.object({
     calendar_id: z.string().uuid().optional(),
+    for_membership_id: z.string().uuid().optional().describe("Create on this member's personal calendar (needs a WRITE share on it or calendar.events.manage)"),
     event_type_id: z.string().uuid().optional(),
     title: z.string().max(300).optional(),
     description: z.string().max(20000).optional(),
@@ -111,7 +114,7 @@ export const CreateCalendarEventSchema = z.object({
     resource_ids: z.array(z.string().uuid()).max(10).optional(),
 });
 
-export const UpdateOccurrenceSchema = CreateCalendarEventSchema.omit({ recurrence: true, calendar_id: true }).partial().extend({
+export const UpdateOccurrenceSchema = CreateCalendarEventSchema.omit({ recurrence: true, calendar_id: true, for_membership_id: true }).partial().extend({
     id: z.string().uuid(),
     occurrence_start: z.string().datetime({ offset: true }),
 });

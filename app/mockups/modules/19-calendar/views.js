@@ -284,7 +284,7 @@
      @screen Calendar > Quick create (design of the popover opened by clicking or dragging on the grid, or pressing C)
      @route  none (Popover anchored to the dragged slot); "More options" navigates to /calendar/events/new with the same values
      @perm   calendar.events.create · attendees must be visible to the caller (users.members.read / crm contacts read for CONTACT attendees) · customer-visible type needs a customer-facing calendar
-     @api    POST /calendar/events {calendar_id, event_type_id, title, starts_at, ends_at, all_day, timezone, attendees[], conferencing_provider?, location?, visibility?, reminders[]} (201 returns the event; the API creates the meeting
+     @api    POST /calendar/events {calendar_id | for_membership_id (another member's personal calendar: WRITE share or calendar.events.manage; they become the organizer and are notified), event_type_id, title, starts_at, ends_at, all_day, timezone, attendees[], conferencing_provider?, location?, visibility?, reminders[]} (201 returns the event; the API creates the meeting
              link through the CalendarConferencingAccount when asked)
      @mcp    calendar_events_create
      @data   CalendarEvent · CalendarEventAttendee · CalendarEventType (defaults: default_duration_minutes, default_visibility, shows_as_busy, default_reminders) · CalendarPreference (default_calendar_id, default_event_duration)
@@ -314,7 +314,7 @@
      @route  /calendar/events/new?calendar=&date=&start=&end=&type=&from=<entityType>:<id> · edit: /calendar/events/:id/edit?scope=THIS|FOLLOWING|ALL
      @perm   calendar.events.create · edit calendar.events.update_own (organizer) or a WRITE/MANAGE share · attendees visible to the caller · resources need calendar.resources.manage only to approve, anyone with create may REQUEST ·
              CUSTOMER_VISIBLE visibility only on CUSTOMER/PROJECT calendars the caller may share
-     @api    POST /calendar/events {calendar_id, event_type_id, title, description, status, starts_at, ends_at, all_day, timezone, recurrence_rule, recurrence_ends_at, visibility, shows_as_busy, color, location, location_details,
+     @api    POST /calendar/events {calendar_id | for_membership_id (another member's personal calendar: WRITE share or calendar.events.manage; they become the organizer and are notified), event_type_id, title, description, status, starts_at, ends_at, all_day, timezone, recurrence_rule, recurrence_ends_at, visibility, shows_as_busy, color, location, location_details,
              conferencing_provider, meeting_url, company_id, project_id, branch_id, attendees[{kind, membership_id|user_id|contact_id|email, name, role}], resources[{resource_id, quantity}], reminders[{method, minutes_before, membership_id?}],
              links[{entity_type, entity_id, relation}], attachments[{document_id|external_url, title}]} · GET /calendar/availability/free-busy?attendees=&from=&to= (assistant) · POST /calendar/events/:id/conflicts-check
      @mcp    calendar_events_create · calendar_events_update · calendar_availability_read (find a time)

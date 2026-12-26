@@ -36,7 +36,7 @@ export interface AccessibleCalendar {
  *  - own PERSONAL calendar: MANAGE · explicit CalendarShare (member or team): its role
  *  - TEAM calendar of a team you are in: WRITE · ORGANIZATION: READ (WRITE with calendar.events.manage)
  *  - other members' PERSONAL calendars: READ with calendar.calendars.read_team or calendar.events.read, FREE_BUSY otherwise
- *    (and always FREE_BUSY when free_busy_only, unless shared explicitly)
+ *    (and always FREE_BUSY when free_busy_only, unless shared explicitly); WRITE with calendar.events.manage (add events for them)
  *  - non-personal calendars: MANAGE with calendar.calendars.manage
  * PRIVATE events of others are always masked to "Busy".
  */
@@ -127,7 +127,10 @@ export class CalendarAccessService {
                     if (c.owner_membership_id === me) {
                         role = 'MANAGE';
                         subscribed = true;
-                    } else if (!role) role = c.free_busy_only || !readOthers ? 'FREE_BUSY' : 'READ';
+                    } else {
+                        if (!role) role = c.free_busy_only || !readOthers ? 'FREE_BUSY' : 'READ';
+                        if (manageEvents) role = best(role, 'WRITE');
+                    }
                     break;
                 case CalendarKind.TEAM:
                     if (c.team_id && teamIds.includes(c.team_id)) {

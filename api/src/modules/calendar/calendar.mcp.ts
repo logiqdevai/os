@@ -50,7 +50,7 @@ export class CalendarMcp implements OnModuleInit {
                 name: 'calendar_events_update',
                 description: 'Update a calendar event I organize or can edit.',
                 permission: 'calendar.events.update_own', module: M, resource_type: 'calendar_event',
-                input: CreateCalendarEventSchema.partial().extend({ id: z.string().uuid() }),
+                input: CreateCalendarEventSchema.omit({ for_membership_id: true }).partial().extend({ id: z.string().uuid() }),
                 handler: (ctx, { id, ...dto }) => this.events.update(ctx, id, dto),
             },
             {
