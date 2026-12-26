@@ -82,7 +82,7 @@ function SettingsForm({ s }: { s: MessagingSettings }) {
                         <Row label="Keep edit history">{sw("preserve_edit_history", "Keep edit history")}</Row>
                         <Row label="Admins can delete any message" hint="Needs messaging.messages.delete_any">{sw("allow_admin_delete_messages", "Admins can delete any message")}</Row>
                         <Row label="Who can use @channel / @here">
-                            <Select value={draft.broadcast_mention_policy ?? "admins"} onValueChange={(v) => set("broadcast_mention_policy", v as MessagingSettings["broadcast_mention_policy"])} disabled={!canEdit}>
+                            <Select value={draft.broadcast_mention_policy ?? "everyone"} onValueChange={(v) => set("broadcast_mention_policy", v as MessagingSettings["broadcast_mention_policy"])} disabled={!canEdit}>
                                 <SelectTrigger className="w-44" aria-label="Who can use @channel"><SelectValue /></SelectTrigger>
                                 <SelectContent>{PolicyLevelOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                             </Select>

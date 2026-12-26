@@ -13420,8 +13420,8 @@ model MessagingSettings {
   /// 12 §82 — guest access and default guest expiry days.
   guest_access_enabled                 Boolean                  @default(false)
   guest_default_expiry_days            Int?
-  /// 12 §15, §80 — who may use @channel / @everyone: everyone | admins | owners.
-  broadcast_mention_policy             String                   @default("admins")
+  /// 12 §15, §80 — who may use @channel / @everyone: everyone (default) | admins | owners.
+  broadcast_mention_policy             String                   @default("everyone")
   /// 12 §29, §80 — who may create announcement channels / post announcements.
   announcement_policy                  String                   @default("admins")
   /// 12 §26 — offer / auto-create a project channel on project creation (12 §93).

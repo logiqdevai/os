@@ -22,7 +22,7 @@ const DEFAULT_SETTINGS = {
     edit_time_limit_minutes: null,
     preserve_edit_history: true,
     show_deleted_placeholder: false,
-    broadcast_mention_policy: 'admins',
+    broadcast_mention_policy: 'everyone',
     calls_enabled: true,
     call_provider: 'internal',
 } satisfies Partial<MessagingSettings>;
