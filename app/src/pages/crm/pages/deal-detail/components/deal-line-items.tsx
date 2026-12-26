@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Package, Pencil, Plus, Trash2 } from "lucide-react";
+import { Package, Pencil, Plus } from "lucide-react";
+import { LineItemCard } from "@/components/ui/line-item-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -18,6 +19,8 @@ import type { DealDetail } from "@/features/crm/deals/interfaces/deals.interface
 import { Money } from "../../../components/crm-ui";
 
 const num = (v: string | undefined) => (v ? Number(v) : 0);
+/** Display-only estimate while editing; the saved amounts always come from the API. */
+const lineNet = (i: LineItemsValues["items"][number]) => num(i.quantity) * num(i.unit_price) * (1 - num(i.discount_percent) / 100);
 
 /**
  * Deal line items (mockup `deal-products`, 02 §10). Totals are computed by the API.
@@ -57,40 +60,52 @@ export function DealLineItems({ deal }: { deal: DealDetail }) {
 
     // Autosave: every valid change replaces the line items (invalid rows keep their inline errors and are not sent).
     const autosave = useFormAutosave(form, (v) => save.mutateAsync(toPayload(v)), { enabled: editing });
+    // Done: invalid rows show their errors and keep the editor open; otherwise wait for the last save, then close.
+    const [closing, setClosing] = useState(false);
+    const done = async () => {
+        if (!(await form.trigger())) return;
+        setClosing(true);
+        const ok = !form.formState.isDirty || (await autosave.flushNow());
+        setClosing(false);
+        if (ok) setEditing(false);
+    };
 
     if (deal.financials_hidden) return <EmptyState compact title="Amounts are hidden" description="You need the CRM financials permission to see line items." />;
 
 
     if (editing) {
-        const preview = form.watch("items").reduce((n, i) => n + num(i.quantity) * num(i.unit_price) * (1 - num(i.discount_percent) / 100), 0) * (1 - num(form.watch("discount_percent")) / 100);
+        const watched = form.watch("items");
+        const preview = watched.reduce((n, i) => n + lineNet(i), 0) * (1 - num(form.watch("discount_percent")) / 100);
         return (
             <Form {...form}>
-                <form onSubmit={(e) => { e.preventDefault(); autosave.flush(); }} className="space-y-3">
-                    {items.fields.map((f, i) => (
-                        <div key={f.id} className="grid grid-cols-2 gap-2 rounded-md border border-border p-3 sm:grid-cols-[1fr_5rem_7rem_5rem_5rem_auto]">
-                            <FormField control={form.control} name={`items.${i}.name`} render={({ field }) => (
-                                <FormItem className="col-span-2 sm:col-span-1"><FormLabel className="text-xs">Item</FormLabel><FormControl><Input placeholder="Design sprint" {...field} /></FormControl><FormMessage /></FormItem>
+                <form onSubmit={(e) => { e.preventDefault(); autosave.flush(); }} className="space-y-2">
+                    {items.fields.map((f, i) => {
+                        const row = watched[i];
+                        const numField = (name: "quantity" | "unit_price" | "discount_percent" | "tax_percent", label: string, placeholder?: string) => (
+                            <FormField control={form.control} name={`items.${i}.${name}`} render={({ field }) => (
+                                <FormItem className="min-w-0 space-y-1"><FormLabel className="text-xs font-normal text-muted-foreground">{label}</FormLabel><FormControl><Input inputMode="decimal" placeholder={placeholder} className="text-right" {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
-                            <FormField control={form.control} name={`items.${i}.quantity`} render={({ field }) => (
-                                <FormItem><FormLabel className="text-xs">Qty</FormLabel><FormControl><Input inputMode="decimal" {...field} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                            <FormField control={form.control} name={`items.${i}.unit_price`} render={({ field }) => (
-                                <FormItem><FormLabel className="text-xs">Unit price</FormLabel><FormControl><Input inputMode="decimal" {...field} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                            <FormField control={form.control} name={`items.${i}.discount_percent`} render={({ field }) => (
-                                <FormItem><FormLabel className="text-xs">Disc. %</FormLabel><FormControl><Input inputMode="decimal" {...field} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                            <FormField control={form.control} name={`items.${i}.tax_percent`} render={({ field }) => (
-                                <FormItem><FormLabel className="text-xs">Tax %</FormLabel><FormControl><Input inputMode="decimal" {...field} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                            <div className="col-span-2 flex items-end justify-between gap-2 sm:col-span-1">
-                                <FormField control={form.control} name={`items.${i}.is_recurring`} render={({ field }) => (
-                                    <label className="flex h-8 items-center gap-1.5 text-xs text-muted-foreground"><Checkbox checked={field.value} onCheckedChange={(c) => field.onChange(!!c)} /> Monthly</label>
-                                )} />
-                                <Button type="button" variant="ghost" size="icon-sm" aria-label="Remove item" onClick={() => items.remove(i)}><Trash2 /></Button>
-                            </div>
-                        </div>
-                    ))}
+                        );
+                        return (
+                            <LineItemCard
+                                key={f.id}
+                                removeLabel="Remove item"
+                                onRemove={() => items.remove(i)}
+                                title={<FormField control={form.control} name={`items.${i}.name`} render={({ field }) => (
+                                    <FormItem className="space-y-1"><FormControl><Input aria-label="Item name" placeholder="Item, e.g. Design sprint" {...field} /></FormControl><FormMessage /></FormItem>
+                                )} />}
+                                options={<FormField control={form.control} name={`items.${i}.is_recurring`} render={({ field }) => (
+                                    <label className="flex items-center gap-2"><Checkbox checked={field.value} onCheckedChange={(c) => field.onChange(!!c)} /> Recurring (monthly)</label>
+                                )} />}
+                                net={<Money value={row ? lineNet(row) : 0} currency={deal.currency} />}
+                            >
+                                {numField("quantity", "Qty")}
+                                {numField("unit_price", "Unit price")}
+                                {numField("discount_percent", "Disc. %", "0")}
+                                {numField("tax_percent", "Tax %", "0")}
+                            </LineItemCard>
+                        );
+                    })}
                     <Button type="button" variant="outline" size="sm" onClick={() => items.append({ name: "", quantity: "1", unit_price: "0", discount_percent: "", tax_percent: "", is_recurring: false })}><Plus /> Add item</Button>
                     <div className="flex flex-col gap-3 border-t border-border pt-3 sm:flex-row sm:items-end sm:justify-between">
                         <FormField control={form.control} name="discount_percent" render={({ field }) => (
@@ -100,7 +115,7 @@ export function DealLineItems({ deal }: { deal: DealDetail }) {
                     </div>
                     <div className="flex items-center justify-end gap-3">
                         <SaveStatus state={autosave} />
-                        <Button type="button" variant="outline" onClick={() => { autosave.flush(); setEditing(false); }}>Done</Button>
+                        <Button type="button" variant="outline" disabled={closing} onClick={() => void done()}>Done</Button>
                     </div>
                 </form>
             </Form>

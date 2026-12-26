@@ -12,6 +12,8 @@ export interface AutosaveState {
     flush: () => void;
     /** Retry the last failed save. */
     retry: () => void;
+    /** Save the latest value now and resolve once it is stored (true) or the save failed (false) — e.g. a "Done" button. */
+    flushNow: () => Promise<boolean>;
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -24,7 +26,12 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
  *   const save = useUpdateThing();
  *   const autosave = useAutosave({ value: draft, save: (v) => save.mutateAsync({ id, ...v }) });
  */
-export function useAutosave<T>({ value, save, delay = 700, enabled = true }: { value: T; save: (value: T) => Promise<unknown>; delay?: number; enabled?: boolean }): AutosaveState {
+/**
+ * `enabled: false` (data loading, form untouched…) makes the current value the baseline, so nothing is re-saved when
+ * autosave turns on. `blocked: true` (value currently invalid) only holds the save back: the edit stays unsaved and is
+ * sent as soon as the value is unblocked.
+ */
+export function useAutosave<T>({ value, save, delay = 700, enabled = true, blocked = false }: { value: T; save: (value: T) => Promise<unknown>; delay?: number; enabled?: boolean; blocked?: boolean }): AutosaveState {
     const [status, setStatus] = useState<AutosaveStatus>("idle");
     const [error, setError] = useState<string | null>(null);
     const saved = useRef<T>(value); // last value the server has (or the initial value)
@@ -34,11 +41,13 @@ export function useAutosave<T>({ value, save, delay = 700, enabled = true }: { v
     const saveRef = useRef(save);
     saveRef.current = save;
     const failed = useRef(false);
+    const blockedRef = useRef(blocked);
+    blockedRef.current = blocked;
     latest.current = value;
 
     const run = useCallback(async () => {
         if (timer.current) { clearTimeout(timer.current); timer.current = null; }
-        if (running.current || same(latest.current, saved.current)) return;
+        if (running.current || blockedRef.current || same(latest.current, saved.current)) return;
         running.current = true;
         const sending = latest.current;
         setStatus("saving");
@@ -69,14 +78,15 @@ export function useAutosave<T>({ value, save, delay = 700, enabled = true }: { v
             return;
         }
         if (!enabled) { if (!running.current && !failed.current) saved.current = value; return; } // a failed save keeps its Retry
+        if (blocked) { if (timer.current) { clearTimeout(timer.current); timer.current = null; } setStatus((s) => (s === "saving" || s === "error" ? s : "pending")); return; }
         setStatus((s) => (s === "saving" ? s : "pending"));
         if (timer.current) clearTimeout(timer.current);
         timer.current = setTimeout(() => void run(), delay);
         return () => { if (timer.current) clearTimeout(timer.current); };
-    }, [value, enabled, delay, run]);
+    }, [value, enabled, blocked, delay, run]);
 
     // Flush on unmount so closing a panel never loses the last keystrokes.
-    useEffect(() => () => { if (!same(latest.current, saved.current) && !running.current) void saveRef.current(latest.current).catch(() => undefined); }, []);
+    useEffect(() => () => { if (!same(latest.current, saved.current) && !running.current && !blockedRef.current) void saveRef.current(latest.current).catch(() => undefined); }, []);
 
     useEffect(() => {
         const warn = (e: BeforeUnloadEvent) => {
@@ -86,7 +96,13 @@ export function useAutosave<T>({ value, save, delay = 700, enabled = true }: { v
         return () => window.removeEventListener("beforeunload", warn);
     }, []);
 
-    return { status, error, flush: () => void run(), retry: () => void run() };
+    const flushNow = useCallback(async () => {
+        await run();
+        while (running.current) await new Promise((r) => setTimeout(r, 50));
+        return !failed.current && same(latest.current, saved.current);
+    }, [run]);
+
+    return { status, error, flush: () => void run(), retry: () => void run(), flushNow };
 }
 
 /**
@@ -101,5 +117,6 @@ export function useFormAutosave<F extends FieldValues>(form: UseFormReturn<F>, s
         void form.trigger().then(setValid);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [JSON.stringify(values), enabled]);
-    return useAutosave({ value: values, enabled: enabled && valid && form.formState.isDirty, delay, save: (v) => save(v as F) });
+    // Invalid values are held back (not made the baseline): the edit that makes the form valid again is still saved.
+    return useAutosave({ value: values, enabled: enabled && form.formState.isDirty, blocked: !valid, delay, save: (v) => save(v as F) });
 }
