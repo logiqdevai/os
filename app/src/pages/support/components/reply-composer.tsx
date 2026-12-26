@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { BookOpen, ChevronDown, MessageSquareText, Send, Sparkles } from "lucide-react";
+import { Link } from "react-router-dom";
+import { BookOpen, BookmarkPlus, ChevronDown, MessageSquareText, Send, Settings2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -10,6 +11,8 @@ import { usePermission } from "@/hooks/use-permission";
 import { cn } from "@/lib/utils";
 import { useCannedResponses, useRenderCannedResponse, useSuggestReply } from "@/features/support/hooks/use-support";
 import type { AiReplySuggestion } from "@/features/support/interfaces/support.interfaces";
+import { CannedResponseDialog } from "./canned-response-dialog";
+import { SUPPORT_PATHS } from "../support-paths";
 
 export interface ComposerSendInput {
     kind: "AGENT" | "INTERNAL_NOTE";
@@ -42,7 +45,9 @@ export function ReplyComposer({ onSend, conversationId, ticketId, allowResolve, 
     const [ai, setAi] = useState<AiReplySuggestion | null>(null);
     const canReply = usePermission("support.conversations.reply");
     const canAi = usePermission("support.ai.use");
-    const canned = useCannedResponses({ limit: 50 }, cannedOpen && canReply);
+    const [saveOpen, setSaveOpen] = useState(false);
+    // Loaded up front (cached) so a typed shortcut ("/refund" + Tab) expands without opening the list.
+    const canned = useCannedResponses({ limit: 100 }, canReply);
     const render = useRenderCannedResponse();
     const suggest = useSuggestReply();
     const note = kind === "INTERNAL_NOTE";
@@ -56,17 +61,30 @@ export function ReplyComposer({ onSend, conversationId, ticketId, allowResolve, 
         setAi(null);
     };
 
-    const insertCanned = (id: string) => {
+    /** Renders the reply's placeholders for this conversation/ticket; `replace` = the typed shortcut it replaces at the end of the text. */
+    const insertCanned = (id: string, replace?: string) => {
         setCannedOpen(false);
         render.mutate(
             { id, conversation_id: conversationId ?? undefined, ticket_id: ticketId ?? undefined },
             {
                 onSuccess: (r) => {
-                    setBody((b) => (b.trim() ? `${b}\n\n${r.body}` : r.body));
+                    setBody((b) => {
+                        const base = replace && b.endsWith(replace) ? b.slice(0, -replace.length) : b;
+                        return base.trim() ? `${base.replace(/\s+$/, "")}${replace ? " " : "\n\n"}${r.body}` : r.body;
+                    });
                     setCannedId(id);
                 },
             },
         );
+    };
+
+    /** "/shortcut" + Tab at the end of the text inserts that saved reply. */
+    const expandShortcut = () => {
+        const token = body.match(/(^|\s)(\/[\w-]+)$/)?.[2];
+        const hit = token && canned.data?.data.find((c) => c.shortcut && c.shortcut.toLowerCase() === token.toLowerCase());
+        if (!hit) return false;
+        insertCanned(hit.id, token);
+        return true;
     };
 
     const draft = () => {
@@ -106,9 +124,10 @@ export function ReplyComposer({ onSend, conversationId, ticketId, allowResolve, 
                         e.preventDefault();
                         send();
                     }
+                    if (e.key === "Tab" && !e.shiftKey && expandShortcut()) e.preventDefault();
                 }}
                 rows={4}
-                placeholder={note ? "Write a private note for your team…" : "Write your reply…"}
+                placeholder={note ? "Write a private note for your team…" : "Write your reply… (type a saved reply's /shortcut and press Tab)"}
                 className={cn("resize-none rounded-none border-0 shadow-none focus-visible:ring-0", note && "bg-warning-soft/40")}
                 aria-label={note ? "Internal note" : "Reply"}
                 disabled={!!blocked}
@@ -152,8 +171,17 @@ export function ReplyComposer({ onSend, conversationId, ticketId, allowResolve, 
                                 </CommandGroup>
                             </CommandList>
                         </Command>
+                        <div className="flex items-center gap-1 border-t border-border-soft p-1">
+                            <Button type="button" variant="ghost" size="sm" className="flex-1 justify-start" disabled={!body.trim()} onClick={() => { setCannedOpen(false); setSaveOpen(true); }} title={body.trim() ? undefined : "Write something first"}>
+                                <BookmarkPlus /> Save text as reply
+                            </Button>
+                            <Button type="button" variant="ghost" size="sm" asChild>
+                                <Link to={SUPPORT_PATHS.macros}><Settings2 /> Manage</Link>
+                            </Button>
+                        </div>
                     </PopoverContent>
                 </Popover>
+                <CannedResponseDialog open={saveOpen} onOpenChange={setSaveOpen} canned={null} initialBody={body.trim()} onCreated={(c) => setCannedId(c.id)} />
                 {canAi && conversationId && !note && (
                     <Button type="button" variant="ghost" size="sm" onClick={draft} loading={suggest.isPending} disabled={!!blocked}>
                         <Sparkles /> <span className="hidden sm:inline">Draft with AI</span>
