@@ -13,6 +13,9 @@ const axiosInstance = axios.create({
 });
 
 axiosInstance.interceptors.request.use((config) => {
+    // Uploads: the instance-wide JSON content type would make axios serialize FormData as JSON (`{"file":{}}`).
+    // Without it the browser sends multipart/form-data with the right boundary.
+    if (config.data instanceof FormData) config.headers.delete("Content-Type");
     const auth = getAuthStoreState();
     if (auth.access_token && isLoggedIn(auth)) {
         config.headers.Authorization = `Bearer ${auth.access_token}`;
