@@ -65,7 +65,8 @@ export function RequestLeaveDialog({ open, onOpenChange, employeeId }: Props) {
                     <DialogTitle>Request leave</DialogTitle>
                     <DialogDescription>Working days are counted from your schedule; public and company holidays are skipped.</DialogDescription>
                 </DialogHeader>
-                <div className="grid gap-4 sm:grid-cols-2">
+                {/* No <form>: data-leave-guard makes closing after an edit ask "Discard changes?" */}
+                <div className="grid gap-4 sm:grid-cols-2" data-leave-guard>
                     <div className="space-y-1.5 sm:col-span-2">
                         <Label>Leave type</Label>
                         <Select value={typeId} onValueChange={setTypeId}>
