@@ -9,16 +9,20 @@ import { channelTopic } from './services/messaging-realtime.service';
 
 /** How often stored "online" flags are checked against live connections (catches API instances that crashed). */
 const RECONCILE_MS = 60_000;
+/** A member whose stream drops stays in their huddles this long, so a reconnect (network blip, API redeploy) keeps them in. */
+const CALL_LEAVE_GRACE_MS = 20_000;
 
 /**
  * Wires Messaging into the shared realtime layer: a new connection joins the topics of the member's channels, presence
  * follows the member's connections (first open → ACTIVE, last close → OFFLINE, on any instance), and a member who goes
- * offline leaves the huddles they were still listed in (so a huddle ends when everyone has gone).
+ * offline leaves the huddles they were still listed in after a short grace period (so a huddle ends when everyone has
+ * gone, but a quick reconnect does not drop anyone).
  */
 @Injectable()
 export class MessagingRealtimeLifecycle implements OnModuleInit, OnModuleDestroy {
     private readonly logger = new Logger(MessagingRealtimeLifecycle.name);
     private timer: NodeJS.Timeout | null = null;
+    private readonly pendingLeaves = new Map<string, NodeJS.Timeout>();
 
     constructor(
         private readonly prisma: PrismaService,
@@ -40,7 +44,15 @@ export class MessagingRealtimeLifecycle implements OnModuleInit, OnModuleDestroy
         this.realtime.onMemberPresence(async ({ organization_id, membership_id, online, connection }) => {
             if (!connection.ctx.can('messaging.channels.read')) return;
             await this.presence.setOnline(organization_id, membership_id, online);
-            if (!online) await this.leaveCalls(connection.ctx);
+            clearTimeout(this.pendingLeaves.get(membership_id));
+            this.pendingLeaves.delete(membership_id);
+            if (online) return;
+            this.pendingLeaves.set(membership_id, setTimeout(() => {
+                this.pendingLeaves.delete(membership_id);
+                void this.realtime.isMemberOnline(membership_id)
+                    .then((back) => (back ? undefined : this.leaveCalls(connection.ctx)))
+                    .catch((e: Error) => this.logger.warn(`leave calls on disconnect failed: ${e.message}`));
+            }, CALL_LEAVE_GRACE_MS));
         });
 
         this.timer = setInterval(() => void this.reconcile(), RECONCILE_MS);
@@ -49,6 +61,8 @@ export class MessagingRealtimeLifecycle implements OnModuleInit, OnModuleDestroy
 
     onModuleDestroy() {
         if (this.timer) clearInterval(this.timer);
+        for (const t of this.pendingLeaves.values()) clearTimeout(t);
+        this.pendingLeaves.clear();
     }
 
     /** Huddles this member is still listed in (presence-only participants included). */
