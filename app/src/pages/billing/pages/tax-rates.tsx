@@ -55,7 +55,7 @@ export default function TaxRatesPage() {
     return (
         <Page>
             <PageHeader title="Tax rates" description="VAT and other taxes. A rate used on invoices cannot change its percentage; add a new one." actions={<Can permission="finance.catalog.manage"><Button onClick={() => { setEditing(null); setOpen(true); }}><Plus /> New tax rate</Button></Can>} />
-            <DataTable columns={columns} data={rates.data} rowKey={(r) => r.id} loading={rates.isFetching} error={rates.error} onRetry={() => rates.refetch()} empty={{ icon: Percent, title: "No tax rates", description: "Add your standard VAT rate first." }} />
+            <DataTable columns={columns} data={rates.data} rowKey={(r) => r.id} loading={rates.isFetching} error={rates.error} onRetry={() => rates.refetch()} empty={{ icon: Percent, title: "No tax rates", description: "Add your standard VAT rate first.", action: canManage && <Button size="sm" onClick={() => { setEditing(null); setOpen(true); }}><Plus /> New tax rate</Button> }} />
             <TaxRateDialog open={open} onOpenChange={setOpen} rate={editing} />
         </Page>
     );

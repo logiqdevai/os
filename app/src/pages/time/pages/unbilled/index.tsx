@@ -26,7 +26,7 @@ export default function UnbilledPage() {
                 actions={<Input type="date" value={filters.to ?? ""} onChange={(e) => setFilter("to", e.target.value)} className="h-8 w-full sm:w-44" aria-label="Up to date" />}
             />
             {q.isLoading ? <ListSkeleton /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !d?.groups.length ? (
-                <EmptyState icon={Receipt} title="Nothing to invoice" description="All approved billable time is invoiced." />
+                <EmptyState card icon={Receipt} title="Nothing to invoice" description="All approved billable time is invoiced." />
             ) : (
                 <div className="space-y-4">
                     <StatGrid>

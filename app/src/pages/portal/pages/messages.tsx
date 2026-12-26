@@ -25,7 +25,7 @@ export function PortalMessagesPage() {
         <>
             <PortalHeader title="Messages" description="Talk to the team. For bugs and changes, a request is easier to track." actions={<Button onClick={() => setOpen(true)}><Plus /> New message</Button>} />
             {list.isLoading ? <ListSkeleton /> : list.error ? <ErrorState error={list.error} onRetry={() => list.refetch()} /> : !list.data?.data.length ? (
-                <EmptyState icon={MessagesSquare} title="No messages yet" description="Start a conversation with the team." action={<Button size="sm" onClick={() => setOpen(true)}><Plus /> New message</Button>} />
+                <EmptyState card icon={MessagesSquare} title="No messages yet" description="Start a conversation with the team." action={<Button size="sm" onClick={() => setOpen(true)}><Plus /> New message</Button>} />
             ) : (
                 <PortalCard>
                     <ul className="divide-y divide-border-soft">

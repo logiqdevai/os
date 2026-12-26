@@ -58,7 +58,7 @@ export default function ClaimsPage() {
                 </Select>
             </TableToolbar>
             <DataTable columns={columns} data={claims.data?.data} rowKey={(c) => c.id} loading={claims.isFetching} error={claims.error} onRetry={() => claims.refetch()} pagination={claims.data?.pagination} onPageChange={setPage} rowHref={(c) => `/expenses/claims/${c.id}`}
-                empty={{ icon: ReceiptText, title: "No expense claims", description: "Add receipts and submit them for approval." }} />
+                empty={{ icon: ReceiptText, title: "No expense claims", description: "Add receipts and submit them for approval.", action: canCreate && <Button size="sm" onClick={() => setOpen(true)}><Plus /> New claim</Button> }} />
             <ClaimDialog open={open} onOpenChange={setOpen} />
         </Page>
     );

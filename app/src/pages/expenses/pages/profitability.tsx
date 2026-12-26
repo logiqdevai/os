@@ -60,7 +60,7 @@ export default function ProfitabilityPage() {
                                 </TableBody>
                             </Table>
                         </div>
-                    ) : <EmptyState icon={TrendingUp} title="Nothing to show" description="Link income and expenses to projects or customers, and approve time with cost rates." />}
+                    ) : <EmptyState card icon={TrendingUp} title="Nothing to show" description="Link income and expenses to projects or customers, and approve time with cost rates." />}
                 </div>
             )}
         </Page>

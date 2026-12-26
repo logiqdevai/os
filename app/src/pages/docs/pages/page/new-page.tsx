@@ -41,7 +41,7 @@ export default function NewPageRedirect() {
 
     if (failure) return <Page><ErrorState error={failure as Error} /></Page>;
     if (!explicit && spaces.data && !spaces.data.data.length) {
-        return <Page><EmptyState icon={BookOpen} title="Create a space first" description="Pages live in spaces. Ask a docs manager to create one." /></Page>;
+        return <Page><EmptyState card icon={BookOpen} title="Create a space first" description="Pages live in spaces. Ask a docs manager to create one." /></Page>;
     }
     if (spaces.error) return <Navigate to="/docs" replace />;
     return <PageSkeleton />;

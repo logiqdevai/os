@@ -159,7 +159,7 @@ export default function IntegrationsPage() {
                 <Button size="sm" onClick={() => setCreating(true)}><Plus /> New webhook</Button>
             </TableToolbar>
             <DataTable columns={columns} data={list.data?.data} rowKey={(i) => i.id} loading={list.isFetching} error={list.error} onRetry={() => list.refetch()}
-                empty={{ icon: Plug, title: "No integrations", description: "Create an incoming webhook to post deploys, alerts or form submissions into a channel." }} />
+                empty={{ icon: Plug, title: "No integrations", description: "Create an incoming webhook to post deploys, alerts or form submissions into a channel.", action: <Button size="sm" onClick={() => setCreating(true)}><Plus /> New webhook</Button> }} />
             <CreateDialog open={creating} onOpenChange={setCreating} onCreated={setSecret} />
             <SecretDialog secret={secret} onClose={() => setSecret(null)} />
             <ConfirmationDialog isOpen={!!removing} onClose={() => setRemoving(null)} title={`Disconnect ${removing?.name}?`} description="The webhook URL stops working at once. Messages it posted stay." confirmText="Disconnect" variant="destructive"

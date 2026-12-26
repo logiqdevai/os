@@ -87,7 +87,7 @@ export default function CallsPage() {
             </Tabs>
             <Section className="mt-3">
                 {calls.isPending ? <ListSkeleton rows={3} /> : calls.error ? <ErrorState error={calls.error} onRetry={() => calls.refetch()} /> : !calls.data.data.length ? (
-                    <EmptyState icon={Headphones} title={tab === "active" ? "Nobody is in a call" : "No calls yet"} description={tab === "active" ? "Start a huddle from the header of a channel or direct message." : "Ended huddles and calls appear here."} />
+                    <EmptyState card icon={Headphones} title={tab === "active" ? "Nobody is in a call" : "No calls yet"} description={tab === "active" ? "Start a huddle from the header of a channel or direct message." : "Ended huddles and calls appear here."} />
                 ) : (
                     <ul className="divide-y divide-border-soft rounded-lg border border-border bg-card">
                         {calls.data.data.map((c) => <CallRow key={c.id} call={c} />)}

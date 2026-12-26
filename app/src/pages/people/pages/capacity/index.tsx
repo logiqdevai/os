@@ -52,7 +52,7 @@ export default function CapacityPage() {
                 }
             />
             {q.isLoading ? <ListSkeleton /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !q.data?.rows.length ? (
-                <EmptyState icon={Layers} title="No capacity to show" description="Employees with an HR record in your scope appear here." />
+                <EmptyState card icon={Layers} title="No capacity to show" description="Employees with an HR record in your scope appear here." />
             ) : (
                 <div className="space-y-4">
                     <StatGrid>

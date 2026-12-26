@@ -76,7 +76,7 @@ export default function TimeReportsPage() {
                 )}
             </div>
             {summary.isLoading ? <ListSkeleton /> : summary.error ? <ErrorState error={summary.error} onRetry={() => summary.refetch()} /> : !s?.totals.entries ? (
-                <EmptyState icon={BarChart3} title="No time in this range" description="Pick another period or scope." />
+                <EmptyState card icon={BarChart3} title="No time in this range" description="Pick another period or scope." />
             ) : (
                 <div className="space-y-4">
                     <StatGrid>

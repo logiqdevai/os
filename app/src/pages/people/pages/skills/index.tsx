@@ -104,8 +104,8 @@ function FindPeople() {
                     <SelectContent>{SkillProficiencyFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
             </div>
-            {!skillId ? <EmptyState icon={Search} title="Pick a skill" description="See who has it, at which level, and whether they are available." /> : q.isLoading ? <ListSkeleton /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !q.data?.data.length ? (
-                <EmptyState icon={Search} title="No one matches" description="Lower the minimum level or pick another skill." />
+            {!skillId ? <EmptyState card icon={Search} title="Pick a skill" description="See who has it, at which level, and whether they are available." /> : q.isLoading ? <ListSkeleton /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !q.data?.data.length ? (
+                <EmptyState card icon={Search} title="No one matches" description="Lower the minimum level or pick another skill." />
             ) : (
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                     {q.data.data.map((m) => {

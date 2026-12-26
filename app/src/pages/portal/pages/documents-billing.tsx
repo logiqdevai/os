@@ -52,7 +52,7 @@ export function PortalDocumentsPage() {
             <PortalHeader title="Documents" description="Files the team shared with you, and files you shared with the team." actions={canUpload ? <Button onClick={() => setUploadOpen(true)}><Upload /> Upload</Button> : undefined} />
             <Input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search documents…" className="mb-4 h-9 sm:max-w-xs" aria-label="Search documents" />
             {docs.isLoading ? <ListSkeleton /> : docs.error ? <ErrorState error={docs.error} onRetry={() => docs.refetch()} /> : !docs.data?.data.length ? (
-                <EmptyState icon={FileText} title={search ? "No documents match" : "No documents yet"} description="Specifications, reports and deliverables appear here when shared with you." action={canUpload && !search ? <Button size="sm" variant="outline" onClick={() => setUploadOpen(true)}><Upload /> Share a file</Button> : undefined} />
+                <EmptyState card icon={FileText} title={search ? "No documents match" : "No documents yet"} description="Specifications, reports and deliverables appear here when shared with you." action={canUpload && !search ? <Button size="sm" variant="outline" onClick={() => setUploadOpen(true)}><Upload /> Share a file</Button> : undefined} />
             ) : (
                 <PortalCard>
                     <ul className="divide-y divide-border-soft">
@@ -114,7 +114,7 @@ export function PortalAgreementsPage() {
                 </TabsList>
                 {showProposals && (
                     <TabsContent value="proposals" className="mt-4">
-                        {proposals.isLoading ? <ListSkeleton /> : proposals.error ? <ErrorState error={proposals.error} onRetry={() => proposals.refetch()} /> : !proposals.data?.data.length ? <EmptyState icon={FileSignature} title="No proposals" /> : (
+                        {proposals.isLoading ? <ListSkeleton /> : proposals.error ? <ErrorState error={proposals.error} onRetry={() => proposals.refetch()} /> : !proposals.data?.data.length ? <EmptyState card icon={FileSignature} title="No proposals" /> : (
                             <PortalCard>
                                 <ul className="divide-y divide-border-soft">
                                     {proposals.data.data.map((p) => (
@@ -132,7 +132,7 @@ export function PortalAgreementsPage() {
                 )}
                 {showContracts && (
                     <TabsContent value="contracts" className="mt-4">
-                        {contracts.isLoading ? <ListSkeleton /> : contracts.error ? <ErrorState error={contracts.error} onRetry={() => contracts.refetch()} /> : !contracts.data?.data.length ? <EmptyState icon={FileSignature} title="No contracts" /> : (
+                        {contracts.isLoading ? <ListSkeleton /> : contracts.error ? <ErrorState error={contracts.error} onRetry={() => contracts.refetch()} /> : !contracts.data?.data.length ? <EmptyState card icon={FileSignature} title="No contracts" /> : (
                             <PortalCard>
                                 <ul className="divide-y divide-border-soft">
                                     {contracts.data.data.map((c) => (
@@ -171,7 +171,7 @@ export function PortalBillingPage() {
                 <SelectContent>{PortalInvoiceFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
             </Select>
             {invoices.isLoading ? <ListSkeleton /> : invoices.error ? <ErrorState error={invoices.error} onRetry={() => invoices.refetch()} /> : !invoices.data?.data.length ? (
-                <EmptyState icon={Receipt} title="No invoices" description="Invoices from the team appear here." />
+                <EmptyState card icon={Receipt} title="No invoices" description="Invoices from the team appear here." />
             ) : (
                 <PortalCard>
                     <ul className="divide-y divide-border-soft">

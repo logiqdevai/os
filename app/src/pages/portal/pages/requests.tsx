@@ -38,7 +38,7 @@ export function PortalRequestsPage() {
                 </Select>
             </div>
             {requests.isLoading ? <ListSkeleton /> : requests.error ? <ErrorState error={requests.error} onRetry={() => requests.refetch()} /> : !requests.data?.data.length ? (
-                <EmptyState icon={LifeBuoy} title={search ? "No requests match" : "No requests here"} description="Need something? Open a request and the team will pick it up." action={canCreate ? <Button asChild size="sm"><Link to={PORTAL_PATHS.newRequest}><Plus /> New request</Link></Button> : undefined} />
+                <EmptyState card icon={LifeBuoy} title={search ? "No requests match" : "No requests here"} description="Need something? Open a request and the team will pick it up." action={canCreate ? <Button asChild size="sm"><Link to={PORTAL_PATHS.newRequest}><Plus /> New request</Link></Button> : undefined} />
             ) : (
                 <PortalCard>
                     <ul className="divide-y divide-border-soft">

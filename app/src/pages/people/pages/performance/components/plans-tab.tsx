@@ -36,7 +36,7 @@ export function PlansTab() {
         <div className="space-y-3">
             {canManage && <div className="flex justify-end"><Button onClick={() => setCreating(true)}><Plus /> New plan</Button></div>}
             {q.isLoading ? <ListSkeleton /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !q.data?.data.length ? (
-                <EmptyState icon={LifeBuoy} title="No improvement plans" description="Plans set measurable goals and regular check-ins when performance needs support." />
+                <EmptyState card icon={LifeBuoy} title="No improvement plans" description="Plans set measurable goals and regular check-ins when performance needs support." action={canManage && <Button size="sm" onClick={() => setCreating(true)}><Plus /> New plan</Button>} />
             ) : (
                 <div className="grid items-start gap-3 lg:grid-cols-2">{q.data.data.map((plan) => <PlanCard key={plan.id} plan={plan} canManage={canManage && !plan.is_mine} />)}</div>
             )}

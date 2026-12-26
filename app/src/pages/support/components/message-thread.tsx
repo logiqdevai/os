@@ -1,4 +1,5 @@
-import { Bot, Lock } from "lucide-react";
+import { Bot, Lock, MessagesSquare } from "lucide-react";
+import { EmptyState } from "@/components/ui/states";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 import { cn } from "@/lib/utils";
 import { formatDateTime, personName } from "@/lib/format";
@@ -11,7 +12,7 @@ import type { OutgoingMessage } from "@/features/support/hooks/use-support";
  * Messages the agent just sent show at once ("Sending…"); a refused one stays with "Not sent · Retry · Discard".
  */
 export function MessageThread({ messages, onRetry, onDiscard }: { messages: (SupportMessage | OutgoingMessage)[]; onRetry?: (m: OutgoingMessage) => void; onDiscard?: (m: OutgoingMessage) => void }) {
-    if (!messages.length) return <p className="py-10 text-center text-[13px] text-muted-foreground">No messages yet. Write the first reply below.</p>;
+    if (!messages.length) return <EmptyState compact icon={MessagesSquare} title="No messages yet" description="Write the first reply below." />;
     return (
         <ol className="space-y-4">
             {messages.map((m) => {

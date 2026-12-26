@@ -92,7 +92,7 @@ function DomainsTab() {
                 <Button type="submit" loading={create.isPending} disabled={!domain.trim()}><Plus /> Add domain</Button>
             </form>
             {domains.isPending ? <Skeleton className="h-40 w-full" /> : domains.error ? <ErrorState error={domains.error} onRetry={() => domains.refetch()} /> : domains.data.length === 0 ? (
-                <EmptyState icon={Globe} title="No sending domains" description="Verify the domain you send from (SPF and DKIM) so email lands in the inbox." />
+                <EmptyState card icon={Globe} title="No sending domains" description="Verify the domain you send from (SPF and DKIM) so email lands in the inbox." />
             ) : (
                 domains.data.map((d) => <DomainCard key={d.id} domain={d} />)
             )}
@@ -169,7 +169,7 @@ function IdentitiesTab() {
         <div className="space-y-3">
             <div className="flex justify-end"><Button size="sm" onClick={() => setOpen(true)}><Plus /> Add sender</Button></div>
             {identities.isPending ? <Skeleton className="h-32 w-full" /> : identities.error ? <ErrorState error={identities.error} onRetry={() => identities.refetch()} /> : identities.data.length === 0 ? (
-                <EmptyState icon={AtSign} title="No senders yet" description="Add the addresses and numbers your campaigns are sent from." />
+                <EmptyState card icon={AtSign} title="No senders yet" description="Add the addresses and numbers your campaigns are sent from." action={<Button size="sm" onClick={() => setOpen(true)}><Plus /> Add sender</Button>} />
             ) : (
                 <ul className="divide-y divide-border-soft rounded-lg border border-border bg-card">
                     {identities.data.map((s) => (

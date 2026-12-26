@@ -59,7 +59,7 @@ export function CalibrationTab() {
                 </Select>
                 {q.data && <span className="text-xs text-muted-foreground sm:ml-auto">{q.data.reviews.length} reviews · average <span className="tabular text-foreground">{q.data.average ?? "—"}</span> / {q.data.cycle.rating_scale_max}</span>}
             </div>
-            {!cycleId && !cycles.isLoading ? <EmptyState icon={Scale} title="No review cycles" description="Create and launch a cycle to calibrate ratings." />
+            {!cycleId && !cycles.isLoading ? <EmptyState card icon={Scale} title="No review cycles" description="Create and launch a cycle to calibrate ratings." />
                 : q.isLoading ? <ListSkeleton /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : q.data && (
                     <>
                         <Panel title="Rating distribution">

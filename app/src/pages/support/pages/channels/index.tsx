@@ -65,7 +65,7 @@ function InboxesTab() {
                 <Can permission="support.inboxes.manage"><Button onClick={() => { setEditing(null); setOpen(true); }}><Plus /> New inbox</Button></Can>
             </div>
             {!inboxes.data?.length ? (
-                <EmptyState icon={InboxIcon} title="No inboxes" description="Create an inbox for each team that answers customers." />
+                <EmptyState card icon={InboxIcon} title="No inboxes" description="Create an inbox for each team that answers customers." action={<Can permission="support.inboxes.manage"><Button size="sm" onClick={() => { setEditing(null); setOpen(true); }}><Plus /> New inbox</Button></Can>} />
             ) : (
                 <div className="grid gap-3 md:grid-cols-2">
                     {inboxes.data.map((i) => (
@@ -170,7 +170,7 @@ function ChannelsTab() {
                 <Can permission="support.inboxes.manage"><Button onClick={() => setOpen(true)}><Plug /> Connect channel</Button></Can>
             </div>
             {!channels.data?.length ? (
-                <EmptyState icon={Plug} title="No channels connected" description="Client portal requests always arrive in your default inbox. Connect email or a website widget to receive more." />
+                <EmptyState card icon={Plug} title="No channels connected" description="Client portal requests always arrive in your default inbox. Connect email or a website widget to receive more." action={<Can permission="support.inboxes.manage"><Button size="sm" onClick={() => setOpen(true)}><Plug /> Connect channel</Button></Can>} />
             ) : (
                 <div className="space-y-3">
                     {channels.data.map((c) => (

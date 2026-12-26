@@ -40,7 +40,7 @@ export function ChecklistsTab({ e }: { e: EmployeeDetail }) {
         <div className="space-y-4">
             {(canOnboard || canOffboard) && <div className="flex justify-end">{actions}</div>}
             {q.isLoading ? <ListSkeleton rows={4} /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !q.data?.length ? (
-                <EmptyState icon={ClipboardList} title="No checklists yet" description="Onboarding and offboarding checklists start automatically on hire and offboarding, or start one here." />
+                <EmptyState card icon={ClipboardList} title="No checklists yet" description="Onboarding and offboarding checklists start automatically on hire and offboarding, or start one here." />
             ) : (
                 <div className="grid items-start gap-4 lg:grid-cols-2">{q.data.map((run) => <RunCard key={run.id} run={run} employeeId={e.id} />)}</div>
             )}

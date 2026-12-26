@@ -25,7 +25,7 @@ export default function LedgerApprovalsPage() {
     return (
         <Page width="wide">
             <PageHeader title="Approvals" description="A second member confirms large records and expense claims." />
-            {!records.length && !claims.length ? <EmptyState icon={CheckCircle2} title="Nothing waiting for approval" /> : (
+            {!records.length && !claims.length ? <EmptyState card icon={CheckCircle2} title="Nothing waiting for approval" /> : (
                 <div className="space-y-6">
                     {records.length > 0 && (
                         <Section title="Records">

@@ -58,7 +58,7 @@ export default function SubscriptionsPage() {
                 </Select>
             </TableToolbar>
             <DataTable columns={columns} data={subs.data?.data} rowKey={(s) => s.id} loading={subs.isFetching} error={subs.error} onRetry={() => subs.refetch()} pagination={subs.data?.pagination} onPageChange={setPage} rowHref={(s) => `/billing/subscriptions/${s.id}`}
-                empty={{ icon: Repeat, title: "No subscriptions", description: "Maintenance plans, retainers and hosting billed every period." }} />
+                empty={{ icon: Repeat, title: "No subscriptions", description: "Maintenance plans, retainers and hosting billed every period.", action: <Can permission="finance.subscriptions.manage"><Button size="sm" onClick={() => setCreating(true)}><Plus /> New subscription</Button></Can> }} />
             <CreateSubscriptionDialog open={creating} onOpenChange={setCreating} />
         </Page>
     );

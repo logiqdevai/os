@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ErrorState, ListSkeleton, PageSkeleton } from "@/components/ui/states";
+import { EmptyState, ErrorState, ListSkeleton, PageSkeleton } from "@/components/ui/states";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SaveStatus } from "@/components/ui/save-status";
 import { useAutosave } from "@/hooks/use-autosave";
@@ -204,7 +204,7 @@ function CategoriesTab() {
                     ))}
                 </ul>
             ) : (
-                <p className="text-[13px] text-muted-foreground">No categories yet. Categories route tickets and power reports.</p>
+                <EmptyState compact title="No categories yet" description="Categories route tickets and power reports." />
             )}
             <div className="flex flex-col gap-2 border-t border-border-soft pt-4 sm:flex-row">
                 <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="New category name" aria-label="New category name" />

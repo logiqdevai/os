@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { ErrorState, ListSkeleton } from "@/components/ui/states";
+import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
 import { useCatalog } from "@/features/admin/permissions/hooks/use-permissions-admin";
 import type { CatalogPermission } from "@/features/admin/permissions/interfaces/permissions.interfaces";
 import type { PermissionEffect } from "@/features/admin/roles/interfaces/roles.interfaces";
@@ -76,7 +76,7 @@ export function PermissionMatrix({ value, onChange, readOnly, original }: Permis
                     <Switch checked={onlySelected} onCheckedChange={setOnlySelected} aria-label="Only selected" /> Only selected ({value.size})
                 </label>
             </div>
-            {groups.length === 0 && <p className="rounded-lg border border-border bg-card p-4 text-[13px] text-muted-foreground">No permissions match.</p>}
+            {groups.length === 0 && <EmptyState card icon={Search} title="No permissions match" description="Try another word." />}
             {groups.map(([module, perms]) => {
                 const selected = perms.filter((p) => value.get(p.key) === "ALLOW").length;
                 const editable = perms.filter((p) => !locked(p));

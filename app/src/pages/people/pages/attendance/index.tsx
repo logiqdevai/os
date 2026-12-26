@@ -134,7 +134,7 @@ function TeamBoard() {
                 <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="h-8 w-full sm:w-44" aria-label="Day" />
             </div>
             {q.isLoading ? <ListSkeleton /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !q.data?.rows.length ? (
-                <EmptyState icon={Timer} title="No employees in your scope" />
+                <EmptyState card icon={Timer} title="No employees in your scope" />
             ) : (
                 <>
                     <StatGrid>

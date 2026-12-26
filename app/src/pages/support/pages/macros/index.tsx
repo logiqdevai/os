@@ -87,7 +87,7 @@ export default function MacrosPage() {
                 pagination={list.data?.pagination}
                 onPageChange={setPage}
                 onRowClick={(c) => { if (canEdit(c)) { setEditing(c); setOpen(true); } }}
-                empty={{ icon: MessageSquareText, title: search ? "No saved replies match" : "No saved replies yet", description: "Save answers you send often and insert them from the composer." }}
+                empty={{ icon: MessageSquareText, title: search ? "No saved replies match" : "No saved replies yet", description: "Save answers you send often and insert them from the composer.", action: !search && canReply && <Button size="sm" onClick={() => { setEditing(null); setOpen(true); }}><Plus /> New reply</Button> }}
             />
             <CannedResponseDialog open={open} onOpenChange={setOpen} canned={editing} />
             <ConfirmationDialog

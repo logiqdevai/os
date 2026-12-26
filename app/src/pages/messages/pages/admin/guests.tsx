@@ -59,7 +59,7 @@ export default function GuestsPage() {
                 </Select>
             </TableToolbar>
             {guests.isPending ? <ListSkeleton rows={4} /> : guests.error ? <ErrorState error={guests.error} onRetry={() => guests.refetch()} /> : !g?.data.length ? (
-                <EmptyState icon={UserRoundPlus} title="No external users" description="Guests and customer participants added to channels appear here." />
+                <EmptyState card icon={UserRoundPlus} title="No external users" description="Guests and customer participants added to channels appear here." />
             ) : (
                 <ul className="space-y-3">
                     {g.data.map((p) => (

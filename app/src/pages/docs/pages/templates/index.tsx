@@ -104,7 +104,7 @@ export default function DocTemplatesPage() {
                     <div className={GRID}>{filtered.map((t) => <TemplateCard key={t.id} template={t} onOpen={(x) => setPreviewId(x.id)} />)}</div>
                 </>
             ) : (
-                <EmptyState icon={Search} title="No templates found" description="Try another word or category." action={<Button variant="outline" onClick={() => setSp(new URLSearchParams(), { replace: true })}>Clear filters</Button>} />
+                <EmptyState card icon={Search} title="No templates found" description="Try another word or category." action={<Button variant="outline" onClick={() => setSp(new URLSearchParams(), { replace: true })}>Clear filters</Button>} />
             )}
 
             <TemplatePreviewDialog template={preview} onOpenChange={(o) => !o && setPreviewId(null)} onEdit={edit} onArchive={(t) => { setPreviewId(null); setArchiving(t); }} />

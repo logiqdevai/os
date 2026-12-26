@@ -160,7 +160,7 @@ export function TopicsTab() {
                 onRetry={() => list.refetch()}
                 pagination={list.data?.pagination}
                 onPageChange={setPage}
-                empty={{ icon: Tags, title: archived ? "No archived topics" : "No topics yet", description: "Topics let recipients pick what they hear about (newsletter, product news, events) instead of unsubscribing from everything." }}
+                empty={{ icon: Tags, title: archived ? "No archived topics" : "No topics yet", description: "Topics let recipients pick what they hear about (newsletter, product news, events) instead of unsubscribing from everything.", action: !archived && <Can permission="communications.settings.manage"><Button size="sm" onClick={() => open(null)}><Plus /> New topic</Button></Can> }}
             />
             <TopicDialog topic={editing} open={dialogOpen} onOpenChange={setDialogOpen} />
             <ConfirmationDialog

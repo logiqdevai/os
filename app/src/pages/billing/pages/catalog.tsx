@@ -94,7 +94,7 @@ export default function CatalogPage() {
                         </Select>
                     </TableToolbar>
                     <DataTable columns={columns} data={products.data?.data} rowKey={(p) => p.id} loading={products.isFetching} error={products.error} onRetry={() => products.refetch()} pagination={products.data?.pagination} onPageChange={setPage}
-                        empty={{ icon: Package, title: search ? "No products match" : "No products yet", description: "Add services, packages and plans with their prices." }} />
+                        empty={{ icon: Package, title: search ? "No products match" : "No products yet", description: "Add services, packages and plans with their prices.", action: !search && canManage && <Button size="sm" onClick={() => { setEditing(null); setProductOpen(true); }}><Plus /> New product</Button> }} />
                 </TabsContent>
                 <TabsContent value="coupons">
                     <DataTable columns={couponColumns} data={coupons.data} rowKey={(c) => c.id} loading={coupons.isFetching} error={coupons.error} onRetry={() => coupons.refetch()} empty={{ icon: Ticket, title: "No coupons", description: "Percentage or fixed discounts for invoices and subscriptions." }} />

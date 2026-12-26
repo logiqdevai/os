@@ -61,8 +61,8 @@ export default function DocsHomePage() {
 
                     {home.data.required_reading.length > 0 && <HomeSection icon={TriangleAlert} title="Required reading"><PageRows pages={home.data.required_reading} /></HomeSection>}
                     <div className="grid gap-10 md:grid-cols-2">
-                        <HomeSection icon={Star} title="Favorites">{home.data.favorites.length ? <PageRows pages={home.data.favorites} /> : <p className="text-[13px] text-muted-foreground">Star a page to keep it here and in the sidebar.</p>}</HomeSection>
-                        <HomeSection icon={Clock} title="Recently updated">{home.data.recently_updated.length ? <PageRows pages={home.data.recently_updated} showOwner /> : <p className="text-[13px] text-muted-foreground">No pages yet.</p>}</HomeSection>
+                        <HomeSection icon={Star} title="Favorites">{home.data.favorites.length ? <PageRows pages={home.data.favorites} /> : <EmptyState compact icon={Star} title="No favorites yet" description="Star a page to keep it here and in the sidebar." />}</HomeSection>
+                        <HomeSection icon={Clock} title="Recently updated">{home.data.recently_updated.length ? <PageRows pages={home.data.recently_updated} showOwner /> : <EmptyState compact icon={Clock} title="No pages yet" />}</HomeSection>
                     </div>
                     {home.data.needs_review.length > 0 && <HomeSection icon={TriangleAlert} title="Reviews due"><PageRows pages={home.data.needs_review} /></HomeSection>}
                     {!home.data.spaces.length && (

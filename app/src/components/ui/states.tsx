@@ -13,12 +13,20 @@ interface StateProps {
     action?: ReactNode;
     className?: string;
     compact?: boolean;
+    /** Draw the card frame around the state. Use when the state stands on the page by itself (not inside a card, table or panel). */
+    card?: boolean;
 }
 
-/** Centered empty / info state. Use inside cards and pages (never a blank screen). */
-export function EmptyState({ icon: Icon = Inbox, title, description, action, className, compact }: StateProps) {
+/**
+ * The one empty / info state of the app (never a blank screen, never plain "No X yet" text).
+ * Inside a card, table or panel use it as is (`compact` in small panels); standing on the page by itself pass `card`.
+ * `action`: only a real create/add action of that list on this page, shown only when the user has its permission.
+ */
+export function EmptyState({ icon: Icon = Inbox, title, description, action, className, compact, card }: StateProps) {
+    // A card state uses the same size as the empty state of a DataTable, so every list looks the same when empty.
+    const tight = compact || card;
     return (
-        <div className={cn("flex flex-col items-center justify-center text-center", compact ? "gap-2 px-4 py-8" : "gap-3 px-6 py-16", className)}>
+        <div data-slot="empty-state" className={cn("flex flex-col items-center justify-center text-center", tight ? "gap-2 px-4 py-8" : "gap-3 px-6 py-16", card && "rounded-2xl border border-border-soft bg-card", className)}>
             <div className="grid size-11 place-items-center rounded-2xl bg-primary/10 text-primary">
                 <Icon className="size-5" />
             </div>
@@ -32,9 +40,10 @@ export function EmptyState({ icon: Icon = Inbox, title, description, action, cla
 }
 
 /** 403 state (roles-and-permissions rule §4): clear message, not a crash or blank page. */
-export function NoAccessState({ description }: { description?: string }) {
+export function NoAccessState({ description, card }: { description?: string; card?: boolean }) {
     return (
         <EmptyState
+            card={card}
             icon={Lock}
             title="You don't have access to this"
             description={description ?? "Ask an administrator of your organization for the permission you need."}
@@ -43,12 +52,13 @@ export function NoAccessState({ description }: { description?: string }) {
 }
 
 /** Error state from any API error: 403 → no access, 404 → not found, else retry. */
-export function ErrorState({ error, onRetry, className }: { error: unknown; onRetry?: () => void; className?: string }) {
+export function ErrorState({ error, onRetry, className, card }: { error: unknown; onRetry?: () => void; className?: string; card?: boolean }) {
     const status = getApiErrorStatus(error);
-    if (status === 403) return <NoAccessState />;
-    if (status === 404) return <EmptyState icon={SearchX} title="Not found" description="It may have been deleted, or you may not have access to it." className={className} />;
+    if (status === 403) return <NoAccessState card={card} />;
+    if (status === 404) return <EmptyState card={card} icon={SearchX} title="Not found" description="It may have been deleted, or you may not have access to it." className={className} />;
     return (
         <EmptyState
+            card={card}
             icon={CircleAlert}
             title="Couldn't load this"
             description={getApiErrorMessage(error)}

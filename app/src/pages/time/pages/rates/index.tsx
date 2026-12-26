@@ -80,7 +80,7 @@ export default function RatesPage() {
                 </Select>
             </TableToolbar>
             <DataTable columns={columns} data={rates.data?.data} rowKey={(r) => r.id} loading={rates.isFetching} error={rates.error} onRetry={() => rates.refetch()} pagination={rates.data?.pagination} onPageChange={setPage}
-                empty={{ icon: DollarSign, title: "No rate cards", description: "Billable time is valued at 0 until a rate exists. Start with an organization default." }} />
+                empty={{ icon: DollarSign, title: "No rate cards", description: "Billable time is valued at 0 until a rate exists. Start with an organization default.", action: <Can permission="time.rates.manage"><Button size="sm" onClick={() => setCreating(true)}><Plus /> New rate</Button></Can> }} />
             <RateDialog open={creating || !!editing} rate={editing} defaultKind={kind} onOpenChange={(o) => { if (!o) { setCreating(false); setEditing(null); } }} />
             <ConfirmationDialog isOpen={!!archiving} onClose={() => setArchiving(null)} title="Archive this rate?" description="It stops applying to new entries. Entries already priced keep their snapshot." confirmText="Archive" variant="destructive"
                 onConfirm={() => { if (archiving) archive.mutate(archiving.id); setArchiving(null); }} />

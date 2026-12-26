@@ -25,7 +25,7 @@ export function PortalHelpPage() {
                 <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search articles…" className="h-10 pl-9" aria-label="Search articles" />
             </div>
             {home.isLoading ? <ListSkeleton /> : home.error || !home.data ? <ErrorState error={home.error} onRetry={() => home.refetch()} /> : searching ? (
-                results.isLoading ? <ListSkeleton /> : !results.data?.data.length ? <EmptyState icon={BookOpen} title="No articles found" description="Try other words, or open a request and we'll help." /> : (
+                results.isLoading ? <ListSkeleton /> : !results.data?.data.length ? <EmptyState card icon={BookOpen} title="No articles found" description="Try other words, or open a request and we'll help." /> : (
                     <PortalCard title={category ? home.data.categories.find((c) => c.slug === category)?.name : "Results"} action={category && <button type="button" className="text-xs text-info hover:underline" onClick={() => setCategory(null)}>All topics</button>}>
                         <ul className="divide-y divide-border-soft">{results.data.data.map((a) => <li key={a.id}><Link to={PORTAL_PATHS.helpArticle(a.slug)} className="block py-2.5 hover:underline"><div className="text-[13px] font-medium">{a.title}</div>{a.summary && <div className="text-xs text-muted-foreground">{a.summary}</div>}</Link></li>)}</ul>
                     </PortalCard>

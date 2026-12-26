@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ErrorState, PageSkeleton } from "@/components/ui/states";
+import { EmptyState, ErrorState, PageSkeleton } from "@/components/ui/states";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { Can } from "@/components/access/can";
 import { usePermission } from "@/hooks/use-permission";
@@ -119,7 +119,7 @@ export default function PortalClientPage() {
                                 ))}
                             </ul>
                         ) : (
-                            <p className="p-4 text-[13px] text-muted-foreground">No invitations sent.</p>
+                            <EmptyState compact icon={MailPlus} title="No invitations sent" />
                         )}
                     </div>
                 </Section>

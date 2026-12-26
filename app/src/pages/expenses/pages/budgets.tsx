@@ -46,7 +46,7 @@ export default function BudgetsPage() {
                 )}
             </div>
             {list.isPending ? <ListSkeleton /> : list.error ? <ErrorState error={list.error} onRetry={() => list.refetch()} /> : !list.data?.length ? (
-                <EmptyState icon={Flag} title={`No budgets for ${year}`} description="Create a budget with a yearly amount per expense category." action={canManage ? <Button size="sm" onClick={() => setOpen(true)}><Plus /> New budget</Button> : undefined} />
+                <EmptyState card icon={Flag} title={`No budgets for ${year}`} description="Create a budget with a yearly amount per expense category." action={canManage ? <Button size="sm" onClick={() => setOpen(true)}><Plus /> New budget</Button> : undefined} />
             ) : detail.isPending ? <ListSkeleton /> : detail.error || !detail.data ? <ErrorState error={detail.error} /> : (
                 <div className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card p-4">

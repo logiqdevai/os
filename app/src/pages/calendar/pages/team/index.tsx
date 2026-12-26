@@ -79,7 +79,7 @@ export default function TeamAvailabilityPage() {
                     </div>
                 </div>
                 {fb.isLoading ? <ListSkeleton rows={4} /> : fb.error ? <ErrorState error={fb.error} onRetry={() => fb.refetch()} /> : !fb.data?.length ? (
-                    <EmptyState icon={Users} title="Pick people to compare" description="Choose a team or add people." />
+                    <EmptyState card icon={Users} title="Pick people to compare" description="Choose a team or add people." />
                 ) : fb.data.map((row) => (
                     <div key={row.membership_id} className="flex border-b border-border-soft last:border-b-0">
                         <div className="w-32 shrink-0 truncate px-3 py-3 text-[13px] text-foreground sm:w-44">{row.name}{row.membership_id === me ? " (you)" : ""}</div>

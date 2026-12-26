@@ -29,7 +29,7 @@ export function PortalProjectsPage() {
             <PortalHeader title="Projects" description="Progress, milestones and deliverables of your projects." />
             <Input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search projects…" className="mb-4 h-9 sm:max-w-xs" aria-label="Search projects" />
             {projects.isLoading ? <ListSkeleton /> : projects.error ? <ErrorState error={projects.error} onRetry={() => projects.refetch()} /> : !projects.data?.data.length ? (
-                <EmptyState icon={FolderKanban} title={search ? "No projects match" : "No projects yet"} description="Projects appear here once the team shares them with you." />
+                <EmptyState card icon={FolderKanban} title={search ? "No projects match" : "No projects yet"} description="Projects appear here once the team shares them with you." />
             ) : (
                 <>
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -89,7 +89,7 @@ export function PortalProjectPage() {
                                     </li>
                                 ))}
                             </ol>
-                        ) : <p className="text-[13px] text-muted-foreground">No milestones shared.</p>}
+                        ) : <EmptyState compact title="No milestones shared" />}
                     </PortalCard>
                     <PortalCard title="Your team">
                         {p.members.length ? <ul className="space-y-2">{p.members.map((m) => <li key={m.membership.id} className="flex items-center justify-between gap-2 text-[13px]"><MemberAvatar person={m.membership.user} showName size="sm" /><span className="text-xs text-muted-foreground">{m.role_label}</span></li>)}</ul> : <p className="text-[13px] text-muted-foreground">Team not listed.</p>}
@@ -107,7 +107,7 @@ export function PortalProjectPage() {
                                     </li>
                                 ))}
                             </ul>
-                        ) : <p className="text-[13px] text-muted-foreground">No deliverables shared yet.</p>}
+                        ) : <EmptyState compact title="No deliverables shared yet" />}
                     </PortalCard>
                 </TabsContent>
                 <TabsContent value="updates" className="mt-4 space-y-4">
@@ -128,7 +128,7 @@ export function PortalProjectPage() {
                             <ul className="divide-y divide-border-soft">
                                 {p.tasks.map((t) => <li key={t.id} className="flex items-center gap-2 py-2 text-[13px]"><span className="min-w-0 flex-1 truncate">{t.title}</span>{t.status && <Badge variant={t.completed_at ? "success" : "neutral"}>{t.status.name}</Badge>}</li>)}
                             </ul>
-                        ) : <p className="text-[13px] text-muted-foreground">No tasks shared.</p>}
+                        ) : <EmptyState compact title="No tasks shared" />}
                     </PortalCard>
                 </TabsContent>
             </Tabs>

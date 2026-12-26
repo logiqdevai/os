@@ -128,7 +128,7 @@ function DirectoryGrid({ query, onPage, canOpen }: { query: ReturnType<typeof us
     if (query.isLoading) return <ListSkeleton rows={6} />;
     if (query.error) return <ErrorState error={query.error} onRetry={() => query.refetch()} />;
     const rows = query.data?.data ?? [];
-    if (!rows.length) return <EmptyState icon={Users} title="Nobody found" description="Try another search or filter." />;
+    if (!rows.length) return <EmptyState card icon={Users} title="Nobody found" description="Try another search or filter." />;
     return (
         <div className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

@@ -27,7 +27,7 @@ export default function BillingApprovalsPage() {
         <Page width="wide">
             <PageHeader title="Approvals" description="Invoices and refunds above your approval rules. You cannot approve items you created." />
             {q.isPending ? <ListSkeleton /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !invoices.length && !refunds.length ? (
-                <EmptyState icon={CheckCircle2} title="Nothing waiting for approval" />
+                <EmptyState card icon={CheckCircle2} title="Nothing waiting for approval" />
             ) : (
                 <div className="space-y-6">
                     {invoices.length > 0 && (

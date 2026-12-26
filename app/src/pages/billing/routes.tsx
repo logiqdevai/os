@@ -44,7 +44,7 @@ export default function BillingRoutes() {
             <Route path="links" element={<RequirePermission anyOf={["finance.payments.read", "finance.payment_links.manage"]}><PaymentLinks /></RequirePermission>} />
             <Route path="reports" element={<RequirePermission permission="finance.reports.read"><Reports /></RequirePermission>} />
             <Route path="approvals" element={<RequirePermission anyOf={["finance.invoices.approve", "finance.refunds.approve", "finance.adjustments.approve"]}><Approvals /></RequirePermission>} />
-            <Route path="*" element={<Page><EmptyState title="Page not found" description="This billing page does not exist." /></Page>} />
+            <Route path="*" element={<Page><EmptyState card title="Page not found" description="This billing page does not exist." /></Page>} />
         </Routes>
     );
 }

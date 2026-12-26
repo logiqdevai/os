@@ -40,7 +40,7 @@ export default function ProvidersPage() {
                     </>
                 } />
             {list.isPending ? <ListSkeleton /> : list.error ? <ErrorState error={list.error} onRetry={() => list.refetch()} /> : !list.data?.length ? (
-                <EmptyState icon={Plug} title="No payment provider connected" description="Without a provider, customers pay by bank transfer and you record payments by hand." action={<Button size="sm" onClick={() => setConnecting(true)}><Plus /> Connect Stripe</Button>} />
+                <EmptyState card icon={Plug} title="No payment provider connected" description="Without a provider, customers pay by bank transfer and you record payments by hand." action={<Button size="sm" onClick={() => setConnecting(true)}><Plus /> Connect Stripe</Button>} />
             ) : (
                 <div className="grid gap-3 md:grid-cols-2">
                     {list.data.map((c) => (

@@ -143,7 +143,7 @@ export default function MembersPage() {
                 pagination={members.data?.pagination}
                 onPageChange={setPage}
                 rowHref={(m) => `/admin/members/${m.id}`}
-                empty={{ icon: Users, title: search || Object.keys(filters).length ? "No members match" : "No members yet", description: "Invite people to give them access to this organization." }}
+                empty={{ icon: Users, title: search || Object.keys(filters).length ? "No members match" : "No members yet", description: "Invite people to give them access to this organization.", action: !search && !Object.keys(filters).length && <Can permission="users.members.invite"><Button size="sm" asChild><Link to="/admin/invitations/new"><Plus /> Invite member</Link></Button></Can> }}
             />
             <ConfirmationDialog
                 isOpen={!!pending}

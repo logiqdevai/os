@@ -69,7 +69,7 @@ export default function SuggestionsPage() {
             />
             {q.data && !!list.length && <p className="mb-3 text-xs text-muted-foreground">{list.length} suggestion{list.length === 1 ? "" : "s"} · <span className="tabular text-foreground">{formatMinutes(q.data.totals.minutes)}</span></p>}
             {q.isLoading ? <ListSkeleton /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !list.length ? (
-                <EmptyState icon={Sparkles} title="You're all caught up" description="Meetings you attend and tasks you move to review or done show up here as suggested time." />
+                <EmptyState card icon={Sparkles} title="You're all caught up" description="Meetings you attend and tasks you move to review or done show up here as suggested time." />
             ) : (
                 <div className="space-y-5">
                     {Object.entries(groups).map(([day, items]) => (

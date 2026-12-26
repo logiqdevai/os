@@ -5,7 +5,7 @@ import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ErrorState, PageSkeleton } from "@/components/ui/states";
+import { EmptyState, ErrorState, PageSkeleton } from "@/components/ui/states";
 import { useListParams } from "@/hooks/use-list-params";
 import { formatDate } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
@@ -70,7 +70,7 @@ export default function DocsAnalyticsPage() {
             <Section title="Views per day" className="mb-6">
                 <div className="rounded-lg border border-border bg-card p-4">
                     {!a.views.daily.length ? (
-                        <p className="text-[13px] text-muted-foreground">No page views in this period.</p>
+                        <EmptyState compact icon={Eye} title="No page views in this period" />
                     ) : (
                         <>
                             <div className="flex h-32 items-end gap-0.5" role="img" aria-label={`Views per day, highest ${maxDay}`}>
@@ -90,7 +90,7 @@ export default function DocsAnalyticsPage() {
             <div className="grid gap-6 lg:grid-cols-2">
                 <Section title="Most read pages">
                     <div className="rounded-lg border border-border bg-card p-3">
-                        {!a.views.top_pages.length ? <p className="text-[13px] text-muted-foreground">No views yet.</p> : (
+                        {!a.views.top_pages.length ? <EmptyState compact icon={Eye} title="No views yet" /> : (
                             <ul className="space-y-3">
                                 {a.views.top_pages.map((t) => (
                                     <li key={t.page.id} className="space-y-1">

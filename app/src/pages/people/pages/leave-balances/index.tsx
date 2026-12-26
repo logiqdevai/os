@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ListSkeleton } from "@/components/ui/states";
+import { EmptyState, ListSkeleton } from "@/components/ui/states";
 import { useListParams } from "@/hooks/use-list-params";
 import { usePermission, usePermissions } from "@/hooks/use-permission";
 import { useAdjustBalance, useLeaveBalances, useLeaveTransactions } from "@/features/people/leave/hooks/use-leave";
@@ -100,7 +100,7 @@ function BalanceDialog({ selected, onClose }: { selected: { employee: string; ba
                     </div>
                 )}
                 <div className="max-h-48 overflow-y-auto rounded-md border border-border">
-                    {tx.isLoading ? <ListSkeleton rows={3} /> : !tx.data?.length ? <p className="p-3 text-[13px] text-muted-foreground">No movements.</p> : (
+                    {tx.isLoading ? <ListSkeleton rows={3} /> : !tx.data?.length ? <EmptyState compact icon={Scale} title="No movements" /> : (
                         <ul className="divide-y divide-border text-[13px]">
                             {tx.data.map((t) => (
                                 <li key={t.id} className="flex justify-between gap-2 px-3 py-2">

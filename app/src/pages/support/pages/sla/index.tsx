@@ -50,7 +50,7 @@ export default function SlaPage() {
             ) : policies.error ? (
                 <ErrorState error={policies.error} onRetry={() => policies.refetch()} />
             ) : !policies.data?.length ? (
-                <EmptyState icon={Timer} title="Create your first SLA policy" description="Policies apply targets to tickets by priority." />
+                <EmptyState card icon={Timer} title="Create your first SLA policy" description="Policies apply targets to tickets by priority." action={<Can permission="support.sla_policies.manage"><Button size="sm" onClick={() => { setEditing(null); setOpen(true); }}><Plus /> New policy</Button></Can>} />
             ) : (
                 <div className="space-y-4">
                     {policies.data.map((p) => (

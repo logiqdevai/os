@@ -21,7 +21,7 @@ export default function PortalApprovalsPage() {
             <PortalHeader title="Approvals" description="Deliverables the team needs your decision on." />
             <Tabs value={tab} onValueChange={setTab} className="mb-4"><TabsList><TabsTrigger value="waiting">Waiting for you</TabsTrigger><TabsTrigger value="decided">History</TabsTrigger></TabsList></Tabs>
             {approvals.isLoading ? <ListSkeleton /> : approvals.error ? <ErrorState error={approvals.error} onRetry={() => approvals.refetch()} /> : !approvals.data?.data.length ? (
-                <EmptyState icon={CheckCheck} title={tab === "waiting" ? "Nothing to approve" : "No decisions yet"} description={tab === "waiting" ? "We'll let you know when something needs your review." : undefined} />
+                <EmptyState card icon={CheckCheck} title={tab === "waiting" ? "Nothing to approve" : "No decisions yet"} description={tab === "waiting" ? "We'll let you know when something needs your review." : undefined} />
             ) : (
                 <PortalCard>
                     <ul className="divide-y divide-border-soft">

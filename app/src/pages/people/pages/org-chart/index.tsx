@@ -110,9 +110,9 @@ export default function OrgChartPage() {
                 )}
             </div>
             {q.isLoading ? <ListSkeleton rows={8} /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !roots.length ? (
-                <EmptyState icon={Network} title="No one to show" description="Add employees and set their manager to build the org chart." />
+                <EmptyState card icon={Network} title="No one to show" description="Add employees and set their manager to build the org chart." />
             ) : search && !search.hits.size ? (
-                <EmptyState icon={Users} title="No matches" description={`Nobody matches “${term}”.`} />
+                <EmptyState card icon={Users} title="No matches" description={`Nobody matches “${term}”.`} />
             ) : (
                 <>
                     <div className="hidden md:block"><TreeView roots={roots} search={search} canOpen={canOpen} /></div>

@@ -139,7 +139,7 @@ export default function IncidentPage() {
                         actions={canUpdate ? <Button size="sm" variant="outline" onClick={() => setAttachOpen(true)}><Plus /> Add</Button> : undefined}
                     >
                         {!inc.tickets.length ? (
-                            <p className="text-[13px] text-muted-foreground">No tickets linked yet.</p>
+                            <EmptyState compact title="No tickets linked yet" />
                         ) : (
                             <ul className="divide-y divide-border rounded-md border border-border">
                                 {inc.tickets.map((t) => (

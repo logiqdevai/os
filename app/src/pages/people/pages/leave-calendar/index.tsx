@@ -52,7 +52,7 @@ export default function LeaveCalendarPage() {
                 }
             />
             {q.isLoading ? <ListSkeleton /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !q.data?.employees.length ? (
-                <EmptyState icon={CalendarDays} title="Nobody to show" description="Employees you can see appear here with their leave." />
+                <EmptyState card icon={CalendarDays} title="Nobody to show" description="Employees you can see appear here with their leave." />
             ) : (
                 <div className="overflow-hidden rounded-lg border border-border bg-card">
                     <div className="overflow-x-auto">

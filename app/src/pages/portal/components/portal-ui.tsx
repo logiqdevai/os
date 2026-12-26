@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Lock } from "lucide-react";
+import { Lock, MessagesSquare } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/states";
 import { MemberAvatar } from "@/components/ui/member-avatar";
@@ -69,7 +69,7 @@ export function ProgressBar({ value }: { value: number }) {
  * A message just sent shows at once ("Sending…"); a refused one stays with "Not sent · Retry · Discard".
  */
 export function PortalThread({ messages, agencyName, onRetry, onDiscard }: { messages: (PortalMessage | OutgoingPortalMessage)[]; agencyName: string; onRetry?: (m: OutgoingPortalMessage) => void; onDiscard?: (m: OutgoingPortalMessage) => void }) {
-    if (!messages.length) return <p className="py-6 text-center text-[13px] text-muted-foreground">No messages yet.</p>;
+    if (!messages.length) return <EmptyState compact icon={MessagesSquare} title="No messages yet" />;
     return (
         <ol className="space-y-4">
             {messages.map((m) => {

@@ -73,7 +73,7 @@ export default function RecurringPage() {
                 </Select>
             </TableToolbar>
             <DataTable columns={columns} data={list.data?.data} rowKey={(r) => r.id} loading={list.isFetching} error={list.error} onRetry={() => list.refetch()} pagination={list.data?.pagination} onPageChange={setPage}
-                rowHref={(r) => `/expenses/ledger?recurring_expense_id=${r.id}`} empty={{ icon: Repeat, title: "No recurring expenses", description: "Set up rent, subscriptions and hosting once; records are created on schedule." }} />
+                rowHref={(r) => `/expenses/ledger?recurring_expense_id=${r.id}`} empty={{ icon: Repeat, title: "No recurring expenses", description: "Set up rent, subscriptions and hosting once; records are created on schedule.", action: manage && <Button size="sm" onClick={() => { setEditing(null); setOpen(true); }}><Plus /> New recurring expense</Button> }} />
             <RecurringDialog open={open} onOpenChange={setOpen} item={editing} />
         </Page>
     );

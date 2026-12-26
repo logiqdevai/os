@@ -62,7 +62,7 @@ export default function AiReviewPage() {
             ) : suggestions.error ? (
                 <ErrorState error={suggestions.error} onRetry={() => suggestions.refetch()} />
             ) : !suggestions.data?.data.length ? (
-                <EmptyState icon={Bot} title={status === "PENDING" ? "Nothing to review" : "No suggestions"} description={status === "PENDING" ? "Ask the AI for a reply draft from a conversation; it lands here for approval." : "Try another status or kind."} />
+                <EmptyState card icon={Bot} title={status === "PENDING" ? "Nothing to review" : "No suggestions"} description={status === "PENDING" ? "Ask the AI for a reply draft from a conversation; it lands here for approval." : "Try another status or kind."} />
             ) : (
                 <>
                     <ul className="space-y-3">
