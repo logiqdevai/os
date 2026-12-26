@@ -1,21 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { MultiPicker } from "@/components/ui/multi-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { usePermission } from "@/hooks/use-permission";
 import { useCreateApiKey } from "@/features/admin/api-keys/hooks/use-api-keys";
 import { useServiceAccounts } from "@/features/admin/service-accounts/hooks/use-service-accounts";
 import { apiKeyFormSchema, parseList, type ApiKeyFormValues } from "@/features/admin/api-keys/validation-schemas/api-keys.schema";
 import { ApiKeyExpiryOptions } from "@/config/constants/dropdowns/admin/developer-form.options";
-import { PermissionPicker } from "../../../components/permission-picker";
+import { useCatalog } from "@/features/admin/permissions/hooks/use-permissions-admin";
+import { ModuleKeyOptions } from "@/config/constants/dropdowns/admin/module-key.options";
+import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 
 const ME = "__me";
 
@@ -33,6 +34,16 @@ export function ApiKeyFormDialog({ open, onOpenChange, onCreated, serviceAccount
     const accounts = useServiceAccounts({ status: "ACTIVE", limit: 100 }, open && canSa);
     const create = useCreateApiKey();
     const [scopes, setScopes] = useState<string[]>([]);
+    const catalog = useCatalog({}, open);
+    // Only keys the signed-in person holds: a key never has more access than its owner. Grouped by module so a whole
+    // module can be picked at once.
+    const scopeItems = useMemo(
+        () =>
+            (catalog.data?.data ?? [])
+                .filter((p) => p.held)
+                .map((p) => ({ id: p.key, label: p.key, hint: p.description ?? undefined, keywords: p.description ?? "", group: getDropdownOptionLabel(ModuleKeyOptions, p.module) })),
+        [catalog.data]
+    );
     const form = useForm<ApiKeyFormValues>({ resolver: zodResolver(apiKeyFormSchema), defaultValues: { name: "", owner: ME, expiry: "90", allowed_ip_ranges: "" } });
 
     useEffect(() => {
@@ -92,19 +103,19 @@ export function ApiKeyFormDialog({ open, onOpenChange, onCreated, serviceAccount
                         </div>
                         <div className="space-y-1.5">
                             <Label>Scopes</Label>
-                            <PermissionPicker value={undefined} onlyHeld onChange={(k) => setScopes((s) => (s.includes(k) ? s : [...s, k]))} />
-                            {scopes.length ? (
-                                <div className="flex flex-wrap gap-1">
-                                    {scopes.map((s) => (
-                                        <Badge key={s} variant="secondary" className="h-6 gap-1 pr-1">
-                                            <code>{s}</code>
-                                            <button type="button" aria-label={`Remove ${s}`} className="rounded-xs hover:text-foreground" onClick={() => setScopes((list) => list.filter((x) => x !== s))}><X className="size-3" /></button>
-                                        </Badge>
-                                    ))}
-                                </div>
-                            ) : (
-                                <p className="text-xs text-muted-foreground">No scopes = everything the owner can do.</p>
-                            )}
+                            <MultiPicker
+                                ariaLabel="Scopes"
+                                items={scopeItems}
+                                value={scopes}
+                                onChange={setScopes}
+                                loading={catalog.isFetching}
+                                selectAll
+                                contentClassName="w-96"
+                                placeholder="Add scope"
+                                searchPlaceholder="Search keys or modules, e.g. crm.deals…"
+                                emptyText="No permission found"
+                            />
+                            {!scopes.length && <p className="text-xs text-muted-foreground">No scopes = everything the owner can do.</p>}
                         </div>
                         <FormField control={form.control} name="allowed_ip_ranges" render={({ field }) => (
                             <FormItem>
