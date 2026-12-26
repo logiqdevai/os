@@ -64,12 +64,20 @@ export interface ProjectType {
     _count?: { projects: number };
 }
 
+/** Template structure (05 §37). Offsets are days from the project's planned start (milestone date, task due date). */
 export interface TemplateStructure {
-    milestones?: { key?: string; name: string; offset_days?: number; customer_visible?: boolean; is_billing_milestone?: boolean }[];
-    workstreams?: { name: string }[];
-    deliverables?: { name: string; milestone_key?: string; customer_visible?: boolean }[];
-    tasks?: { title: string; milestone_key?: string; priority?: string; estimate_points?: number }[];
-    checklists?: { name: string; phase?: string; items?: string[] }[];
+    milestones?: { key: string; name: string; description?: string; offset_days?: number; customer_visible?: boolean; is_billing_milestone?: boolean }[];
+    workstreams?: { name: string; description?: string }[];
+    deliverables?: { name: string; description?: string; milestone_key?: string; customer_visible?: boolean }[];
+    tasks?: { title: string; description?: string; milestone_key?: string; priority?: string; estimate_points?: number; offset_days?: number }[];
+    checklists?: { name: string; phase?: string; items?: (string | { title: string; is_required?: boolean })[] }[];
+}
+
+export interface ProjectTemplateDto {
+    name: string;
+    description?: string;
+    type_id?: string | null;
+    structure: TemplateStructure;
 }
 
 export interface ProjectTemplate {

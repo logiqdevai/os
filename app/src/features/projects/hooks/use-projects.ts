@@ -149,6 +149,10 @@ export const useUpdateProjectStatus = ({ inline = false }: { inline?: boolean } 
 export const useArchiveProjectStatus = () =>
     useProjectOptimistic(service.archiveProjectStatus, "Could not archive status", (qc, id) => removeEntity(qc, PROJECTS_KEY, id), true, ALL);
 export const useCreateProjectTemplate = () => useProjectMutation(service.createProjectTemplate, "Could not create template", true, ALL);
+/** Editing a template's content publishes a new immutable version (existing projects keep theirs). */
+export const usePublishProjectTemplateVersion = () => useProjectMutation(service.publishProjectTemplateVersion, "Could not save template", true, ALL);
+/** "Make this a template" from a project: the new template is returned so the page can link to it. */
+export const useSaveProjectAsTemplate = () => useProjectMutation(service.saveProjectAsTemplate, "Could not create template", true, ALL);
 /** Deactivating (`is_active: false`) removes the template from the list at once. */
 export const useUpdateProjectTemplate = () =>
     useProjectOptimistic(service.updateProjectTemplate, "Could not update template", (qc, { id, ...dto }) =>

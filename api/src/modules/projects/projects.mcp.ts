@@ -10,6 +10,7 @@ import { ProjectGovernanceService } from './services/project-governance.service'
 import { DraftStatusUpdateToolSchema, ProjectAiService } from './services/project-ai.service';
 import { CloseProjectToolSchema, CreateGateToolSchema, CreateHandoverToolSchema, CreateReviewToolSchema, DecideGateToolSchema, ProjectIdSchema, UpdateChecklistItemToolSchema } from './dto/project-governance.schema';
 import { CreateProjectSchema, UpdateProjectSchema } from './dto/create-project.dto';
+import { SaveProjectAsTemplateSchema } from './dto/project-settings.dto';
 import { LookupQuerySchema, MilestoneQuerySchema, ProjectQuerySchema, RaidQuerySchema } from './dto/project-query.schema';
 import { CreateIssueSchema, CreateMilestoneSchema, CreateRiskSchema, CreateStatusUpdateSchema, UpdateMilestoneSchema } from './dto/project-items.dto';
 
@@ -39,6 +40,10 @@ export class ProjectsMcp implements OnModuleInit {
                 handler: (ctx, { id: projectId, ...dto }) => this.projects.update(ctx, projectId, dto),
             },
             { ...base, name: 'projects_projects_complete', description: 'Complete a project (blocking gates must be passed).', permission: 'projects.projects.complete', sensitive: true, input: id, handler: (ctx, a) => this.projects.complete(ctx, a.id) },
+            {
+                ...base, resource_type: 'project_template', name: 'projects_templates_create_from_project', description: 'Make a project a template: copies its milestones, top-level tasks, checklists, deliverables and workstreams (dates become day offsets from the project start) into a new template.', permission: 'projects.settings.manage', input: SaveProjectAsTemplateSchema,
+                handler: (ctx, { id: projectId, ...dto }) => this.projects.saveAsTemplate(ctx, projectId, dto),
+            },
             { ...base, name: 'projects_portfolio_read', description: 'Portfolio summary: projects by status and health, at-risk projects, upcoming and overdue milestones, hours vs budget.', permission: 'projects.projects.read', input: z.object({}), handler: (ctx) => this.projects.portfolio(ctx) },
             { ...base, resource_type: 'project_milestone', name: 'projects_milestones_list', description: 'Milestones across projects (filters: project_id, status, overdue, billing, from, to).', permission: 'projects.projects.read', input: MilestoneQuerySchema, handler: (ctx, a) => this.projects.milestones(ctx, a) },
             {

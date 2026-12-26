@@ -6,6 +6,7 @@ import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/au
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
 import { ProjectsService } from '../services/projects.service';
+import { SaveProjectAsTemplateDto } from '../dto/project-settings.dto';
 import { AddProjectMemberDto, CreateProjectDto, ReopenProjectDto, UpdateProjectDto, UpdateProjectMemberDto } from '../dto/create-project.dto';
 import {
     LookupQuery,
@@ -138,6 +139,13 @@ export class ProjectsController {
     @ApiOperation({ summary: 'Reopen a completed or cancelled project' })
     reopen(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ReopenProjectDto) {
         return this.projects.reopen(ctx, id, dto.reason);
+    }
+
+    @Post(':id/save-as-template')
+    @RequirePermission('projects.projects.read', 'projects.settings.manage')
+    @ApiOperation({ summary: 'Make this a template: copy milestones, tasks, checklists, deliverables and workstreams (dates as day offsets) into a new template' })
+    saveAsTemplate(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: SaveProjectAsTemplateDto) {
+        return this.projects.saveAsTemplate(ctx, id, dto);
     }
 
     @Post(':id/favorite')

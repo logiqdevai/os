@@ -15,6 +15,8 @@ import type {
     ProjectTimeline,
     StatusUpdateDraftResult,
     ProjectTemplate,
+    ProjectTemplateDto,
+    TemplateStructure,
     ProjectType,
     UpdateProjectDto,
     WorkloadPerson,
@@ -77,6 +79,9 @@ export const createProjectStatus = async (dto: Params) => (await axiosInstance.p
 export const updateProjectStatus = async ({ id, ...dto }: Params & { id: string }) => (await axiosInstance.patch(R.status(id), dto)).data;
 export const archiveProjectStatus = async (id: string) => (await axiosInstance.post(R.statusArchive(id))).data;
 export const getProjectTemplates = async (params: Params = {}): Promise<ProjectTemplate[]> => (await axiosInstance.get(R.templates, { params })).data;
-export const createProjectTemplate = async (dto: Params) => (await axiosInstance.post(R.templates, dto)).data;
+export const createProjectTemplate = async (dto: ProjectTemplateDto): Promise<ProjectTemplate> => (await axiosInstance.post(R.templates, dto)).data;
+export const publishProjectTemplateVersion = async ({ id, ...dto }: { id: string; structure: TemplateStructure; change_summary?: string }) => (await axiosInstance.post(R.templateVersions(id), dto)).data;
+export const saveProjectAsTemplate = async ({ id, ...dto }: { id: string; name?: string; description?: string; type_id?: string }): Promise<ProjectTemplate> =>
+    (await axiosInstance.post(R.saveAsTemplate(id), dto)).data;
 export const updateProjectTemplate = async ({ id, ...dto }: Params & { id: string }) => (await axiosInstance.patch(R.template(id), dto)).data;
 export const getProjectPeople = async (params: Params): Promise<MemberRef[]> => (await axiosInstance.get(R.people, { params })).data;

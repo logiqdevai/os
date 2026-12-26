@@ -34,4 +34,5 @@ export const ProjectsApiRoutes = {
     templates: "/project-templates",
     template: (id: string) => `/project-templates/${id}`,
     templateVersions: (id: string) => `/project-templates/${id}/versions`,
+    saveAsTemplate: (id: string) => `/projects/${id}/save-as-template`,
 };

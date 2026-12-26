@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Archive, CheckCircle2, MoreHorizontal, RotateCcw, Star, Trash2 } from "lucide-react";
+import { Archive, CheckCircle2, FileStack, MoreHorizontal, RotateCcw, Star, Trash2 } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { ErrorState, PageSkeleton } from "@/components/ui/states";
@@ -22,6 +22,7 @@ import {
 import { ProjectTabOptions } from "@/config/constants/dropdowns/projects/project-form.options";
 import { cn } from "@/lib/utils";
 import { HealthBadge, ProjectDot } from "../../components/project-badges";
+import { SaveAsTemplateDialog } from "./components/save-as-template-dialog";
 import { OverviewTab } from "./components/overview-tab";
 import { ProjectTasksTab } from "./components/tasks-tab";
 import { MilestonesTab } from "./components/milestones-tab";
@@ -34,11 +35,12 @@ import { TimelineTab } from "./components/timeline-tab";
 import { GovernanceTab } from "./components/governance-tab";
 import { CloseoutTab } from "./components/closeout-tab";
 
-type Confirm = "complete" | "archive" | "delete" | null;
+type Confirm = "complete" | "archive" | "delete" | "template" | null;
 
 /**
  * /projects/:projectId?tab=overview|tasks|timeline|milestones|deliverables|raid|updates|governance|closeout|members|settings — project workspace.
  * @perm VIEW projects.projects.read (+ project scope) · edit projects.projects.update · complete/reopen/archive/delete own keys
+ *   · "Make this a template" projects.settings.manage (POST /projects/:id/save-as-template)
  * @api GET/PATCH /projects/:id · child endpoints per tab
  * @states loading · not found / no access (404 for out-of-scope) · per-tab empty and error
  */
@@ -90,10 +92,11 @@ export default function ProjectDetailPage() {
                         {!closed && p.can("projects.projects.complete") && !d.archived_at && (
                             <Button variant="outline" onClick={() => setConfirm("complete")}><CheckCircle2 /> Complete</Button>
                         )}
-                        {(p.can("projects.projects.reopen") && closed) || p.can("projects.projects.archive") || p.can("projects.projects.delete") ? (
+                        {(p.can("projects.projects.reopen") && closed) || p.can("projects.projects.archive") || p.can("projects.projects.delete") || p.can("projects.settings.manage") ? (
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="More actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
+                                    {p.can("projects.settings.manage") && <DropdownMenuItem onSelect={() => setConfirm("template")}><FileStack /> Make this a template</DropdownMenuItem>}
                                     {closed && p.can("projects.projects.reopen") && <DropdownMenuItem onSelect={() => reopen.mutate({ id: d.id })}><RotateCcw /> Reopen</DropdownMenuItem>}
                                     {p.can("projects.projects.archive") && (d.archived_at
                                         ? <DropdownMenuItem onSelect={() => restore.mutate(d.id)}><RotateCcw /> Restore</DropdownMenuItem>
@@ -130,6 +133,7 @@ export default function ProjectDetailPage() {
                 {p.can("projects.projects.update") && <TabsContent value="settings" className="mt-4"><SettingsTab project={d} /></TabsContent>}
             </Tabs>
 
+            <SaveAsTemplateDialog open={confirm === "template"} onOpenChange={(o) => !o && setConfirm(null)} project={d} />
             <ConfirmationDialog
                 isOpen={confirm === "complete"}
                 onClose={() => setConfirm(null)}

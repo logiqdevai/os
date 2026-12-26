@@ -23,7 +23,6 @@ import {
     useArchiveProjectStatus,
     useArchiveProjectType,
     useCreateProjectStatus,
-    useCreateProjectTemplate,
     useCreateProjectType,
     useProjectStatuses,
     useProjectTemplates,
@@ -32,10 +31,11 @@ import {
     useUpdateProjectTemplate,
     useUpdateProjectType,
 } from "@/features/projects/hooks/use-projects";
-import type { ProjectStatus, ProjectStatusCategory, ProjectTemplate, ProjectType, TemplateStructure } from "@/features/projects/interfaces/projects.interfaces";
+import type { ProjectStatus, ProjectStatusCategory, ProjectTemplate, ProjectType } from "@/features/projects/interfaces/projects.interfaces";
 import { ProjectStatusCategoryFormOptions } from "@/config/constants/dropdowns/projects/project-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ProjectStatusBadge } from "../../components/project-badges";
+import { TemplateDialog } from "../../components/template-dialog";
 
 /**
  * /projects/settings?tab=statuses|types|templates|tags — project setup.
@@ -263,80 +263,52 @@ function TypesSection() {
     );
 }
 
-/** Parse "Name | days" lines into milestones and plain lines into tasks. */
-function parseStructure(milestones: string, tasks: string, checklist: string): TemplateStructure {
-    const ms = milestones.split("\n").map((l) => l.trim()).filter(Boolean).map((l, i) => {
-        const [name, days] = l.split("|").map((x) => x.trim());
-        return { key: `m${i}`, name, offset_days: Number(days) || 0, customer_visible: true };
-    });
-    return {
-        milestones: ms,
-        tasks: tasks.split("\n").map((l) => l.trim()).filter(Boolean).map((title) => ({ title })),
-        checklists: checklist.trim() ? [{ name: "Launch checklist", phase: "launch", items: checklist.split("\n").map((l) => l.trim()).filter(Boolean) }] : [],
-    };
-}
-
+/** Templates (05 §36–37): structured editor in TemplateDialog; row click edits (publishes a new version). */
 function TemplatesSection() {
     const templates = useProjectTemplates();
-    const types = useProjectTypes();
-    const create = useCreateProjectTemplate();
     const update = useUpdateProjectTemplate();
     const [open, setOpen] = useState(false);
-    const [name, setName] = useState("");
-    const [description, setDescription] = useState("");
-    const [typeId, setTypeId] = useState("__none");
-    const [milestones, setMilestones] = useState("Kickoff | 0\nDesign sign-off | 14\nLaunch | 42");
-    const [tasks, setTasks] = useState("");
-    const [checklist, setChecklist] = useState("");
+    const [editing, setEditing] = useState<ProjectTemplate | null>(null);
     const [removing, setRemoving] = useState<ProjectTemplate | null>(null);
+    const openDialog = (t: ProjectTemplate | null) => { setEditing(t); setOpen(true); };
     const columns: DataTableColumn<ProjectTemplate>[] = [
         { key: "name", header: "Template", cell: (t) => <div className="min-w-0"><div className="font-medium text-foreground">{t.name}</div>{t.description && <div className="truncate text-xs text-muted-foreground">{t.description}</div>}</div> },
         { key: "type", header: "Type", hideBelow: "md", cell: (t) => t.type?.name ?? "—" },
-        { key: "content", header: "Content", hideBelow: "sm", cell: (t) => `${t.current_version?.structure.milestones?.length ?? 0} milestones · ${t.current_version?.structure.tasks?.length ?? 0} tasks` },
+        {
+            key: "content", header: "Content", hideBelow: "sm",
+            cell: (t) => {
+                const s = t.current_version?.structure;
+                return [`${s?.milestones?.length ?? 0} milestones`, `${s?.tasks?.length ?? 0} tasks`, `${s?.checklists?.length ?? 0} checklists`].join(" · ");
+            },
+        },
         { key: "version", header: "Version", className: "tabular", cell: (t) => `v${t.current_version?.version_number ?? 1}` },
         { key: "used", header: "Projects", className: "tabular text-right", headerClassName: "text-right", cell: (t) => t._count?.projects ?? 0 },
-        { key: "actions", header: <span className="sr-only">Actions</span>, className: "w-10", cell: (t) => <Button variant="ghost" size="icon-sm" aria-label={`Deactivate ${t.name}`} onClick={() => setRemoving(t)}><Archive /></Button> },
+        {
+            key: "actions", header: <span className="sr-only">Actions</span>, className: "w-20",
+            cell: (t) => (
+                <div className="flex justify-end gap-1">
+                    <Button variant="ghost" size="icon-sm" aria-label={`Edit ${t.name}`} onClick={() => openDialog(t)}><Pencil /></Button>
+                    <Button variant="ghost" size="icon-sm" aria-label={`Deactivate ${t.name}`} onClick={() => setRemoving(t)}><Archive /></Button>
+                </div>
+            ),
+        },
     ];
     return (
         <div className="space-y-3">
-            <div className="flex justify-end"><Button size="sm" onClick={() => { setName(""); setDescription(""); setTasks(""); setChecklist(""); setOpen(true); }}><Plus /> New template</Button></div>
-            <DataTable columns={columns} data={templates.data} rowKey={(t) => t.id} loading={templates.isFetching} error={templates.error} onRetry={() => templates.refetch()} empty={{ icon: FileStack, title: "No templates" }} />
-            <Dialog open={open} onOpenChange={(o) => !create.isPending && setOpen(o)}>
-                <DialogContent className="sm:max-w-xl">
-                    <DialogHeader><DialogTitle>New template</DialogTitle><DialogDescription>Versions are immutable: editing later publishes a new version and never changes existing projects.</DialogDescription></DialogHeader>
-                    <div className="space-y-4">
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <div className="space-y-1.5"><Label htmlFor="tpl-name">Name</Label><Input id="tpl-name" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Mobile app (12 weeks)" /></div>
-                            <div className="space-y-1.5">
-                                <Label>Type</Label>
-                                <Select value={typeId} onValueChange={setTypeId}>
-                                    <SelectTrigger aria-label="Type"><SelectValue /></SelectTrigger>
-                                    <SelectContent><SelectItem value="__none">No type</SelectItem>{types.data?.map((t) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent>
-                                </Select>
-                            </div>
-                        </div>
-                        <div className="space-y-1.5"><Label htmlFor="tpl-desc">Description</Label><Input id="tpl-desc" value={description} onChange={(e) => setDescription(e.target.value)} /></div>
-                        <div className="space-y-1.5"><Label htmlFor="tpl-ms">Milestones (one per line: name | days from start)</Label><Textarea id="tpl-ms" rows={4} value={milestones} onChange={(e) => setMilestones(e.target.value)} /></div>
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <div className="space-y-1.5"><Label htmlFor="tpl-tasks">Starter tasks (one per line)</Label><Textarea id="tpl-tasks" rows={4} value={tasks} onChange={(e) => setTasks(e.target.value)} /></div>
-                            <div className="space-y-1.5"><Label htmlFor="tpl-check">Launch checklist (one per line)</Label><Textarea id="tpl-check" rows={4} value={checklist} onChange={(e) => setChecklist(e.target.value)} /></div>
-                        </div>
-                    </div>
-                    <DialogFooter>
-                        <Button variant="ghost" onClick={() => setOpen(false)} disabled={create.isPending}>Cancel</Button>
-                        <Button
-                            disabled={!name.trim()}
-                            loading={create.isPending}
-                            onClick={() => create.mutate(
-                                { name: name.trim(), description: description || undefined, type_id: typeId !== "__none" ? typeId : undefined, structure: parseStructure(milestones, tasks, checklist) },
-                                { onSuccess: () => setOpen(false) },
-                            )}
-                        >
-                            Create template
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-[13px] text-muted-foreground">Start projects from a template, or use “Make this a template” on any project.</p>
+                <Button size="sm" onClick={() => openDialog(null)}><Plus /> New template</Button>
+            </div>
+            <DataTable
+                columns={columns}
+                data={templates.data}
+                rowKey={(t) => t.id}
+                loading={templates.isFetching}
+                error={templates.error}
+                onRetry={() => templates.refetch()}
+                empty={{ icon: FileStack, title: "No templates", description: "Create a template here, or open a project and choose “Make this a template”." }}
+            />
+            <TemplateDialog open={open} onOpenChange={setOpen} template={editing} />
             <ConfirmationDialog
                 isOpen={!!removing}
                 onClose={() => setRemoving(null)}

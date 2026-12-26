@@ -21,6 +21,8 @@ import { nextTaskNumber, rankBetween } from '@/modules/tasks/utils/task-number.u
 import { AddProjectMemberDto, CreateProjectDto, UpdateProjectDto, UpdateProjectMemberDto } from '../dto/create-project.dto';
 import { LookupQuery, MilestoneQuery, ProjectQuery, RaidQuery, WorkloadQuery } from '../dto/project-query.schema';
 import { ProjectSettingsService } from './project-settings.service';
+import { PROJECT_TEMPLATE_SOURCE, structureFromProject, TemplateStructure } from '../utils/template-structure';
+import { SaveProjectAsTemplateDto } from '../dto/project-settings.dto';
 import { addDays, CLOSED_PROJECT_CATEGORIES, compact, listPeople, MEMBER_SELECT, PROJECT_READ, startOfDay, toDate, withDates } from '../utils/projects.utils';
 
 const PROJECT_DATES = ['planned_start', 'actual_start', 'target_completion', 'internal_deadline', 'customer_deadline', 'review_date'] as const;
@@ -28,13 +30,6 @@ const BUDGET_FIELDS = ['budget_hours', 'budget_amount', 'currency'] as const;
 const FINANCE_READ = 'projects.finance.read';
 const OPEN_MILESTONE: ProjectItemStatus[] = [ProjectItemStatus.PLANNED, ProjectItemStatus.IN_PROGRESS, ProjectItemStatus.AT_RISK];
 
-interface TemplateStructure {
-    milestones?: { key?: string; name: string; offset_days?: number; customer_visible?: boolean; is_billing_milestone?: boolean; description?: string }[];
-    workstreams?: { name: string; description?: string }[];
-    deliverables?: { name: string; milestone_key?: string; customer_visible?: boolean; description?: string }[];
-    tasks?: { title: string; milestone_key?: string; priority?: string; estimate_points?: number; description?: string }[];
-    checklists?: { name: string; phase?: string; items?: (string | { title: string; is_required?: boolean })[] }[];
-}
 
 /**
  * 05 Project Management — projects, lifecycle, members, favorites, portfolio, cross-project views.
@@ -339,6 +334,23 @@ export class ProjectsService {
         return this.findOne(ctx, project.id);
     }
 
+    /**
+     * "Make this a template": capture the project's milestones, workstreams, deliverables, checklists and top-level tasks
+     * (dates as day offsets from its start) as a new organization template (05 §37). The project itself is not changed.
+     */
+    async saveAsTemplate(ctx: OrgContext, id: string, dto: SaveProjectAsTemplateDto) {
+        await this.assertAccess(ctx, id);
+        const project = await this.prisma.project.findUniqueOrThrow({ where: { id }, include: PROJECT_TEMPLATE_SOURCE });
+        const template = await this.settings.createTemplate(ctx, {
+            name: dto.name?.trim() || `${project.name} template`,
+            description: dto.description ?? project.description ?? undefined,
+            type_id: dto.type_id ?? project.type_id ?? undefined,
+            structure: structureFromProject(project),
+        });
+        await this.audit.record(ctx, 'project.saved_as_template', { resource_type: 'project', resource_id: id, branch_id: project.branch_id, metadata: { template_id: template.id } });
+        return this.settings.getTemplate(ctx, template.id);
+    }
+
     /** Copy a template version's structure into a new project; dates shift from planned_start (05 §37). */
     private async instantiateTemplate(tx: Prisma.TransactionClient, ctx: OrgContext, project: { id: string; planned_start: Date | null; team_id: string | null; owner_membership_id: string | null }, s: TemplateStructure, taskStatuses: { id: string; is_default: boolean; category: TaskStatusCategory }[]) {
         const start = project.planned_start ?? startOfDay();
@@ -381,6 +393,7 @@ export class ProjectsService {
                         milestone_id: t.milestone_key ? milestoneIds.get(t.milestone_key) ?? null : null,
                         priority: (Object.values(TaskPriority) as string[]).includes(t.priority ?? '') ? (t.priority as TaskPriority) : TaskPriority.NONE,
                         estimate_points: t.estimate_points ?? null, status_id: status?.id ?? null, rank,
+                        due_date: t.offset_days !== undefined ? addDays(start, t.offset_days) : null,
                         reporter_membership_id: ctx.membership_id, created_by_user_id: ctx.user_id,
                     },
                 });
