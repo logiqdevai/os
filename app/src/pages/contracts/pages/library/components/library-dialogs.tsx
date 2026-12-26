@@ -99,7 +99,7 @@ export function TypeDialog({ open, onOpenChange, type }: { open: boolean; onOpen
                     <div className="space-y-1.5"><Label htmlFor="ty-desc">Description</Label><Input id="ty-desc" value={description} onChange={(e) => setDescription(e.target.value)} /></div>
                     <div className="grid gap-3 sm:grid-cols-2">
                         <div className="space-y-1.5"><Label>Default renewal</Label><Select value={renewal} onValueChange={(v) => setRenewal(v as ContractRenewalType)}><SelectTrigger aria-label="Default renewal"><SelectValue /></SelectTrigger><SelectContent>{ContractRenewalTypeFormOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent></Select></div>
-                        <div className="space-y-1.5"><Label htmlFor="ty-notice">Notice (days)</Label><Input id="ty-notice" inputMode="numeric" value={notice} onChange={(e) => setNotice(e.target.value.replace(/\D/g, ""))} /></div>
+                        <div className="space-y-1.5"><Label htmlFor="ty-notice">Notice (days)</Label><Input id="ty-notice" type="number" min={0} max={3650} step={1} inputMode="numeric" value={notice} onChange={(e) => setNotice(e.target.value.replace(/\D/g, ""))} /></div>
                     </div>
                     <div className="space-y-1.5"><Label>Default template</Label><Select value={template} onValueChange={setTemplate}><SelectTrigger aria-label="Default template"><SelectValue /></SelectTrigger><SelectContent><SelectItem value={NONE}>None</SelectItem>{templates.data?.data.map((t) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent></Select></div>
                 </div>

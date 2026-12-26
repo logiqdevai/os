@@ -113,8 +113,8 @@ export default function NewContractPage() {
                         {text("start_date", "Start date", { type: "date" })}
                         {text("end_date", "End date", { type: "date" })}
                         {sel("renewal_type", "Renewal", ContractRenewalTypeFormOptions)}
-                        {renewal !== "NONE" ? text("renewal_term_months", "Renewal term (months)", { inputMode: "numeric", placeholder: "12" }) : <div className="hidden sm:block" />}
-                        {text("notice_days", "Notice period (days)", { inputMode: "numeric", placeholder: "30" })}
+                        {renewal !== "NONE" ? text("renewal_term_months", "Renewal term (months)", { type: "number", min: 1, max: 240, step: 1, inputMode: "numeric", placeholder: "12" }) : <div className="hidden sm:block" />}
+                        {text("notice_days", "Notice period (days)", { type: "number", min: 0, max: 3650, step: 1, inputMode: "numeric", placeholder: "30" })}
                         <FormField control={form.control} name="currency" render={({ field }) => (<FormItem><FormLabel>Currency</FormLabel><FormControl><CurrencySelect value={field.value} onChange={field.onChange} /></FormControl></FormItem>)} />
                     </div>
                     {canSeeValue ? (
