@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent } from "react";
 import { Download, Loader2, Paperclip, Trash2 } from "lucide-react";
+import { FilePreviewDialog, type PreviewFile } from "@/components/ui/file-preview-dialog";
+import { fileTypeGroup } from "@/lib/file-type";
 import { Button } from "@/components/ui/button";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { toast } from "@/hooks/use-toast";
@@ -11,19 +13,7 @@ import type { TaskDetail } from "@/features/tasks/interfaces/tasks.interfaces";
 
 type Attachment = TaskDetail["attachments"][number];
 
-const typeGroup = (mime: string | null) => {
-    if (!mime) return "other";
-    if (mime.startsWith("image/")) return "image";
-    if (mime.startsWith("video/")) return "video";
-    if (mime.startsWith("audio/")) return "audio";
-    if (mime === "application/pdf") return "pdf";
-    if (mime.includes("spreadsheet") || mime.includes("excel") || mime === "text/csv") return "spreadsheet";
-    if (mime.includes("presentation") || mime.includes("powerpoint")) return "presentation";
-    if (mime.includes("zip") || mime.includes("compressed") || mime.includes("tar")) return "archive";
-    if (mime.startsWith("text/")) return "text";
-    if (mime.includes("word") || mime.includes("document")) return "document";
-    return "other";
-};
+const toPreview = (a: Attachment): PreviewFile => ({ id: a.id, name: a.document.filename, mimetype: a.document.mimetype, size: a.document.size });
 
 /** Uploads files to the task: shared by the button, drag-and-drop and paste. */
 function useUploader(taskId: string, canEdit: boolean) {
@@ -68,7 +58,7 @@ export function useTaskFileDrop(taskId: string, canEdit: boolean) {
 }
 
 function Thumb({ taskId, att }: { taskId: string; att: Attachment }) {
-    const group = typeGroup(att.document.mimetype);
+    const group = fileTypeGroup(att.document.mimetype, att.document.filename);
     const [src, setSrc] = useState<string | null>(null);
     useEffect(() => {
         if (group !== "image") return;
@@ -79,17 +69,20 @@ function Thumb({ taskId, att }: { taskId: string; att: Attachment }) {
     return src ? <img src={src} alt={att.document.filename} loading="lazy" className="size-full object-cover" /> : <FileIcon type={group} className="size-8" />;
 }
 
-async function open(taskId: string, attId: string, disposition: "inline" | "attachment") {
+const inlineUrl = async (taskId: string, attId: string) => apiUrl((await service.getAttachmentUrl({ id: taskId, attId, disposition: "inline" })).url);
+
+async function download(taskId: string, attId: string) {
     try {
-        const u = await service.getAttachmentUrl({ id: taskId, attId, disposition });
-        window.open(apiUrl(u.url), disposition === "inline" ? "_blank" : "_self", "noopener");
+        const u = await service.getAttachmentUrl({ id: taskId, attId, disposition: "attachment" });
+        window.open(apiUrl(u.url), "_self", "noopener");
     } catch (e) {
         toast({ variant: "destructive", title: "Could not open the file", description: getApiErrorMessage(e) });
     }
 }
 
 /**
- * Files uploaded to the task, Linear style: thumbnail tiles under the description, an attach button, drag-and-drop and paste.
+ * Files uploaded to the task, Linear style: thumbnail tiles, an attach button, drag-and-drop and paste. Clicking a tile
+ * previews it in the shared FilePreviewDialog (download is a secondary action there and on the tile).
  * @perm upload / remove tasks.tasks.update · view tasks.tasks.read
  * @api POST /tasks/:key/attachments (multipart "file") · GET /tasks/:key/attachments/:id/url · DELETE /tasks/:key/attachments/:id
  */
@@ -99,9 +92,11 @@ export function TaskAttachments({ task: t, canEdit }: { task: TaskDetail; canEdi
     const uploading = useUploadingCount(t.id);
     const input = useRef<HTMLInputElement>(null);
     const [removing, setRemoving] = useState<Attachment | null>(null);
+    const [previewing, setPreviewing] = useState<number | null>(null);
     if (!t.attachments.length && !uploading && !canEdit) return null;
     return (
         <section aria-label="Files" className="space-y-2">
+            <h2 className="text-[13px] font-medium text-foreground">Files {t.attachments.length > 0 && <span className="ml-1 text-xs font-normal text-muted-foreground tabular">{t.attachments.length}</span>}</h2>
             {(t.attachments.length > 0 || uploading > 0) && (
                 <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
                     {Array.from({ length: uploading }, (_, i) => (
@@ -109,9 +104,9 @@ export function TaskAttachments({ task: t, canEdit }: { task: TaskDetail; canEdi
                             <Loader2 className="size-5 animate-spin" aria-label="Uploading" />
                         </li>
                     ))}
-                    {t.attachments.map((a) => (
+                    {t.attachments.map((a, i) => (
                         <li key={a.id} className="group relative overflow-hidden rounded-lg border border-border bg-card">
-                            <button type="button" onClick={() => open(t.id, a.id, "inline")} className="flex h-20 w-full items-center justify-center overflow-hidden bg-muted/40" aria-label={`Open ${a.document.filename}`}>
+                            <button type="button" onClick={() => setPreviewing(i)} className="flex h-20 w-full items-center justify-center overflow-hidden bg-muted/40" aria-label={`Preview ${a.document.filename}`}>
                                 <Thumb taskId={t.id} att={a} />
                             </button>
                             <div className="px-2 py-1.5">
@@ -119,7 +114,7 @@ export function TaskAttachments({ task: t, canEdit }: { task: TaskDetail; canEdi
                                 <p className="text-[11px] text-muted-foreground">{formatBytes(a.document.size)}</p>
                             </div>
                             <div className="absolute right-1 top-1 flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
-                                <Button variant="secondary" size="icon-sm" aria-label={`Download ${a.document.filename}`} onClick={() => open(t.id, a.id, "attachment")}><Download /></Button>
+                                <Button variant="secondary" size="icon-sm" aria-label={`Download ${a.document.filename}`} onClick={() => void download(t.id, a.id)}><Download /></Button>
                                 {canEdit && <Button variant="secondary" size="icon-sm" aria-label={`Remove ${a.document.filename}`} onClick={() => setRemoving(a)}><Trash2 /></Button>}
                             </div>
                         </li>
@@ -132,6 +127,13 @@ export function TaskAttachments({ task: t, canEdit }: { task: TaskDetail; canEdi
                     <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => input.current?.click()}><Paperclip /> Attach files</Button>
                 </>
             )}
+            <FilePreviewDialog
+                files={t.attachments.map(toPreview)}
+                index={previewing}
+                onIndexChange={setPreviewing}
+                getUrl={(f) => inlineUrl(t.id, f.id)}
+                onDownload={(f) => void download(t.id, f.id)}
+            />
             <ConfirmationDialog
                 isOpen={!!removing}
                 onClose={() => setRemoving(null)}

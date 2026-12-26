@@ -46,6 +46,7 @@ export const bulkTasks = async (dto: { task_ids: string[]; patch?: Params; actio
 
 export const createComment = async ({ id, ...dto }: { id: string; body: string; visibility?: string; mentions?: string[] }): Promise<TaskComment> => (await axiosInstance.post(R.comments(id), dto)).data;
 export const deleteComment = async ({ id, commentId }: { id: string; commentId: string }) => (await axiosInstance.delete(R.comment(id, commentId))).data;
+export const updateComment = async ({ id, commentId, body }: { id: string; commentId: string; body: string }): Promise<TaskComment> => (await axiosInstance.patch(R.comment(id, commentId), { body })).data;
 export const addChecklistItem = async ({ id, title }: { id: string; title: string }) => (await axiosInstance.post(R.checklist(id), { title })).data;
 export const updateChecklistItem = async ({ id, itemId, ...dto }: { id: string; itemId: string; title?: string; is_completed?: boolean }) =>
     (await axiosInstance.patch(R.checklistItem(id, itemId), dto)).data;

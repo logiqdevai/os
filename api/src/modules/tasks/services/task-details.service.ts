@@ -30,8 +30,10 @@ export class TaskDetailsService {
             where: {
                 task_id: task.id,
                 deleted_at: null,
-                // INTERNAL comments need tasks.comments.internal.read (customer-visible ones are always readable).
-                ...(!ctx.can(INTERNAL_READ) && { visibility: TaskCommentVisibility.CUSTOMER_VISIBLE }),
+                // INTERNAL comments need tasks.comments.internal.read (customer-visible ones and your own are always readable).
+                ...(!ctx.can(INTERNAL_READ) && {
+                    OR: [{ visibility: TaskCommentVisibility.CUSTOMER_VISIBLE }, ...(ctx.membership_id ? [{ author_membership_id: ctx.membership_id }] : [])],
+                }),
             },
             orderBy: { created_at: 'asc' },
             include: { author: { select: MEMBER_SELECT } },

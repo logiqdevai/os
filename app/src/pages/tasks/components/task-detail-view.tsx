@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { actorWithChannel } from "@/components/ui/channel-badge";
 import { Link, useNavigate } from "react-router-dom";
-import { Archive, Bell, BellOff, Link2, MoreHorizontal, Plus, Tag, Trash2, X } from "lucide-react";
+import { Archive, Bell, BellOff, Link2, MoreHorizontal, Pencil, Plus, Tag, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -35,6 +35,7 @@ import {
     useTaskLabels,
     useTaskLookup,
     useUpdateChecklistItem,
+    useUpdateComment,
     useUpdateTask,
 } from "@/features/tasks/hooks/use-tasks";
 import type { MemberRef, TaskCommentVisibility, TaskDependencyType, TaskDetail, UpdateTaskDto } from "@/features/tasks/interfaces/tasks.interfaces";
@@ -52,7 +53,7 @@ import { TaskAttachments, useTaskFileDrop } from "./task-attachments";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 /**
- * Task detail (full page and side sheet): description, uploaded files, sub-tasks, checklist, links, comments, activity, properties.
+ * Task detail (full page and side sheet): description, time, checklist, sub-tasks, links, uploaded files, comments, activity, properties.
  * @perm VIEW tasks.tasks.read · edit tasks.tasks.update · assign tasks.tasks.assign · delete tasks.tasks.delete · internal comments tasks.comments.internal.read
  * @api GET/PATCH /tasks/:key · /comments · /checklist · /dependencies · /attachments · /watchers · /activity
  */
@@ -113,12 +114,11 @@ function TaskDetailBody({ task: t, compact, onDeleted }: { task: TaskDetail; com
                     <MarkdownField rich value={t.description} canEdit={canEdit} onSave={(next) => update.mutateAsync({ id: t.id, description: next })} />
                 </section>
 
-                <TaskAttachments task={t} canEdit={canEdit} />
-
                 <TaskTimeSection task={t} />
-                <SubtasksSection task={t} canEdit={canEdit} />
                 <ChecklistSection task={t} canEdit={canEdit} />
+                <SubtasksSection task={t} canEdit={canEdit} />
                 <LinksSection task={t} canEdit={canEdit} />
+                <TaskAttachments task={t} canEdit={canEdit} />
                 <CommentsSection task={t} me={me} meRef={session?.active_organization ? { id: session.active_organization.membership_id, job_title: null, user: session.user } : null} />
                 <ActivitySection taskId={t.id} />
             </div>
@@ -374,6 +374,15 @@ function CommentsSection({ task: t, me, meRef }: { task: TaskDetail; me?: string
     const comments = useTaskComments(t.id);
     const create = useCreateComment();
     const remove = useDeleteComment();
+    const edit = useUpdateComment();
+    const [editing, setEditing] = useState<{ id: string; body: string } | null>(null);
+    const saveEdit = () => {
+        if (!editing) return;
+        const body = editing.body.trim();
+        const before = comments.data?.find((c) => c.id === editing.id)?.body;
+        if (body && body !== before) edit.mutate({ id: t.id, commentId: editing.id, body });
+        setEditing(null);
+    };
     const canInternal = p.can("tasks.comments.internal.read");
     const canWrite = p.canAny("tasks.tasks.update", "tasks.tasks.create");
     const [body, setBody] = useState("");
@@ -398,11 +407,38 @@ function CommentsSection({ task: t, me, meRef }: { task: TaskDetail; me?: string
                                 <span>{formatRelative(c.created_at)}</span>
                                 {c.visibility === "CUSTOMER_VISIBLE" && <Badge variant="info">Customer can see</Badge>}
                                 {c.edited_at && <span>(edited)</span>}
-                                {!isTempId(c.id) && (c.author_membership_id === me || p.can("tasks.tasks.delete")) && (
-                                    <Button variant="ghost" size="icon-sm" className="ml-auto size-6" aria-label="Delete comment" onClick={() => remove.mutate({ id: t.id, commentId: c.id })}><Trash2 className="size-3.5" /></Button>
+                                {!isTempId(c.id) && editing?.id !== c.id && (
+                                    <span className="ml-auto flex items-center gap-0.5">
+                                        {canWrite && c.author_membership_id === me && (
+                                            <Button variant="ghost" size="icon-sm" className="size-6" aria-label="Edit comment" onClick={() => setEditing({ id: c.id, body: c.body })}><Pencil className="size-3.5" /></Button>
+                                        )}
+                                        {(c.author_membership_id === me || p.can("tasks.tasks.delete")) && (
+                                            <Button variant="ghost" size="icon-sm" className="size-6" aria-label="Delete comment" onClick={() => remove.mutate({ id: t.id, commentId: c.id })}><Trash2 className="size-3.5" /></Button>
+                                        )}
+                                    </span>
                                 )}
                             </div>
-                            <p className="whitespace-pre-wrap text-[13px] text-foreground">{c.body}</p>
+                            {editing?.id === c.id ? (
+                                <div className="space-y-2">
+                                    <Textarea
+                                        autoFocus
+                                        rows={3}
+                                        value={editing.body}
+                                        aria-label="Edit comment"
+                                        onChange={(e) => setEditing({ id: c.id, body: e.target.value })}
+                                        onKeyDown={(e) => {
+                                            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveEdit(); }
+                                            if (e.key === "Escape") { e.stopPropagation(); setEditing(null); }
+                                        }}
+                                    />
+                                    <div className="flex justify-end gap-2">
+                                        <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button>
+                                        <Button size="sm" disabled={!editing.body.trim()} onClick={saveEdit}>Save</Button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <p className="whitespace-pre-wrap text-[13px] text-foreground">{c.body}</p>
+                            )}
                         </li>
                     ))}
                 </ul>

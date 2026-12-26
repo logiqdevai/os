@@ -166,6 +166,10 @@ export const useCreateComment = () =>
         true,
         THREAD,
     );
+/** Edit my comment: the new text shows at once (marked edited); rolled back if refused. */
+export const useUpdateComment = () =>
+    useTaskOptimistic(service.updateComment, "Could not edit comment", (qc, { commentId, body }) =>
+        patchEntity(qc, TASKS_KEY, commentId, { body, edited_at: new Date().toISOString() }), true, THREAD);
 export const useDeleteComment = () =>
     useTaskOptimistic(service.deleteComment, "Could not delete comment", (qc, { commentId }) => removeEntity(qc, TASKS_KEY, commentId), true, THREAD);
 
@@ -191,15 +195,21 @@ export const useRemoveDependency = () =>
     );
 export const useSetWatching = () =>
     useTaskOptimistic(service.setWatching, "Could not update subscription", (qc, { id, watching }) => patchEntity(qc, TASKS_KEY, id, { is_watching: watching }));
-/** Uploading creates a document on the server, so it is not optimistic; the file shows once the upload completes. */
+/**
+ * Uploading creates a document on the server, so it is not optimistic: a placeholder tile shows while it uploads and the
+ * returned attachment is added to the open detail at once (the detail is cached by key, e.g. DEV-1, not by id, so it is
+ * patched by task id and the detail / activity roots are refreshed).
+ */
 export const useAddAttachment = () => {
     const qc = useQueryClient();
     return useMutation({
         mutationKey: ["task-upload"],
         mutationFn: service.addAttachment,
         meta: { errorTitle: "Could not upload file", errorToast: true },
-        onSettled: (_r, _e, v) => {
-            for (const queryKey of [taskKeys.part("detail", v.id), taskKeys.part("activity", v.id)]) qc.invalidateQueries({ queryKey });
+        onSuccess: (att: TaskDetail["attachments"][number], v) =>
+            patchTaskDetail(qc, v.id, (t) => (t.attachments.some((a) => a.id === att.id) ? t : { ...t, attachments: [...t.attachments, att] })),
+        onSettled: () => {
+            for (const queryKey of [taskKeys.part("detail"), taskKeys.part("activity")]) qc.invalidateQueries({ queryKey });
         },
     });
 };
