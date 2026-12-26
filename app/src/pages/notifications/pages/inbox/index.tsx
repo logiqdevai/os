@@ -33,8 +33,8 @@ const EMPTY: Record<NotificationState, { title: string; description: string }> =
  */
 export default function InboxPage() {
     const navigate = useNavigate();
-    const { params, setPage, search, setSearch, filters, setFilter } = useListParams({ limit: 30 });
-    const state = (filters.state as NotificationState) ?? "unread";
+    const { params, setPage, search, setSearch, filters, setFilter } = useListParams({ limit: 30, filters: { state: "unread" } });
+    const state = filters.state as NotificationState;
     const list = useNotifications({ ...params, state });
     const counts = useNotificationCounts();
     const update = useUpdateNotification();
@@ -74,7 +74,7 @@ export default function InboxPage() {
                 }
             />
             <div className="mb-3 overflow-x-auto">
-                <Tabs value={state} onValueChange={(v) => setFilter("state", v === "unread" ? null : v)}>
+                <Tabs value={state} onValueChange={(v) => setFilter("state", v)}>
                     <TabsList>
                         {NotificationStateOptions.map((o) => (
                             <TabsTrigger key={o.id} value={o.id} className="gap-1.5">
