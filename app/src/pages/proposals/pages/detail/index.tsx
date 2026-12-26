@@ -128,7 +128,7 @@ export default function ProposalDetailPage() {
                             <span className="font-mono text-[13px] text-muted-foreground">{proposal.number}</span>
                             <h1 className="min-w-0 truncate text-xl font-medium text-foreground">
                                 {/* Click to rename; saves on blur / Enter (optimistic). */}
-                                <InlineText value={proposal.title} aria-label="Proposal title" disabled={closed || !p.can("proposals.proposals.update")} onSave={(title) => update.mutate({ id: proposal.id, title })} />
+                                <InlineText value={proposal.title} aria-label="Proposal title" className="mx-0 w-auto max-w-full [field-sizing:content]" disabled={closed || !p.can("proposals.proposals.update")} onSave={(title) => update.mutate({ id: proposal.id, title })} />
                             </h1>
                             <ProposalStatusBadge status={proposal.status} />
                         </div>
