@@ -9,6 +9,20 @@ export interface OrganizationBranding {
     apply_to_portal?: boolean;
 }
 
+/** Postal address of the organization; the country is OrganizationProfile.country. */
+export interface OrganizationAddress {
+    line1?: string;
+    line2?: string;
+    postal_code?: string;
+    city?: string;
+    region?: string;
+}
+
+export interface OrganizationTaxIdentifiers {
+    vat_number?: string;
+    registration_number?: string;
+}
+
 export interface OrganizationProfile {
     id: string;
     legal_name: string;
@@ -22,6 +36,8 @@ export interface OrganizationProfile {
     country: string | null;
     contact_email: string | null;
     contact_phone: string | null;
+    address: OrganizationAddress | null;
+    tax_identifiers: OrganizationTaxIdentifiers | null;
     status: string;
     default_currency: string;
     default_timezone: string;
@@ -40,6 +56,9 @@ export interface UpdateOrganizationDto {
     country?: string;
     contact_email?: string;
     contact_phone?: string;
+    /** Blank lines are dropped; null or all blank clears it. */
+    address?: OrganizationAddress | null;
+    tax_identifiers?: OrganizationTaxIdentifiers | null;
     default_currency?: string;
     default_timezone?: string;
     default_language?: string;

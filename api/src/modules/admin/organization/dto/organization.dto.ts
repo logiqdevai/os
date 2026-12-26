@@ -1,6 +1,22 @@
 import { ApiProperty, PartialType } from '@nestjs/swagger';
-import { IsBoolean, IsEmail, IsInt, IsOptional, IsString, IsUrl, Matches, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsBoolean, IsEmail, IsInt, IsOptional, IsString, IsUrl, Matches, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested } from 'class-validator';
 import { z } from 'zod';
+
+/** Postal address of the organization (the country is the separate `country` field). Empty strings clear a line. */
+export class OrganizationAddressDto {
+    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(200) line1?: string;
+    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(200) line2?: string;
+    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(40) postal_code?: string;
+    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(120) city?: string;
+    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(120) region?: string;
+}
+
+/** Tax and company registration numbers shown on documents and in the client portal. */
+export class OrganizationTaxIdentifiersDto {
+    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(40) vat_number?: string;
+    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(60) registration_number?: string;
+}
 
 class OrganizationFieldsDto {
     @ApiProperty() @IsString() @MinLength(2) @MaxLength(200) legal_name: string;
@@ -20,6 +36,8 @@ class OrganizationFieldsDto {
     contact_email: string;
 
     @ApiProperty() @IsString() @MaxLength(40) contact_phone: string;
+    @ApiProperty({ type: OrganizationAddressDto, nullable: true }) @ValidateIf((_, v) => v !== null) @ValidateNested() @Type(() => OrganizationAddressDto) address: OrganizationAddressDto | null;
+    @ApiProperty({ type: OrganizationTaxIdentifiersDto, nullable: true }) @ValidateIf((_, v) => v !== null) @ValidateNested() @Type(() => OrganizationTaxIdentifiersDto) tax_identifiers: OrganizationTaxIdentifiersDto | null;
     @ApiProperty({ example: 'EUR' }) @Matches(/^[A-Z]{3}$/, { message: 'default_currency must be a 3-letter ISO code' }) default_currency: string;
     @ApiProperty({ example: 'Europe/Athens' }) @IsString() @MaxLength(64) default_timezone: string;
     @ApiProperty({ example: 'en' }) @IsString() @MaxLength(16) default_language: string;
@@ -65,6 +83,9 @@ export const UpdateOrganizationSchema = z.object({
     legal_name: z.string().min(2).max(200).optional(),
     website: z.string().url().optional(),
     contact_email: z.string().email().optional(),
+    contact_phone: z.string().max(40).optional(),
+    address: z.object({ line1: z.string().max(200), line2: z.string().max(200), postal_code: z.string().max(40), city: z.string().max(120), region: z.string().max(120) }).partial().nullable().optional(),
+    tax_identifiers: z.object({ vat_number: z.string().max(40), registration_number: z.string().max(60) }).partial().nullable().optional(),
     default_currency: z.string().regex(/^[A-Z]{3}$/).optional(),
     default_timezone: z.string().max(64).optional(),
 });

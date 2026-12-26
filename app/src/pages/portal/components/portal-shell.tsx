@@ -8,6 +8,7 @@ import { MemberAvatar } from "@/components/ui/member-avatar";
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/ui/states";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { useBrandColorOverride, useTheme } from "@/hooks/use-theme";
 import { getApiErrorStatus } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import { personName } from "@/lib/format";
@@ -15,31 +16,11 @@ import { isLoggedIn, useAuthStore } from "@/stores/auth";
 import { usePortalStore } from "@/stores/portal";
 import { useLogout, useSession } from "@/features/session/hooks/use-session";
 import { usePortalMemberships, usePortalSession } from "@/features/portal/hooks/use-portal";
-import type { PortalFeature, PortalMembershipOption, PortalSession } from "@/features/portal/interfaces/portal.interfaces";
+import type { PortalMembershipOption, PortalSession } from "@/features/portal/interfaces/portal.interfaces";
 import { PortalSessionContext } from "./portal-context";
+import { PortalFooter } from "./portal-footer";
 import { PORTAL_PATHS } from "../portal-paths";
-
-interface NavEntry {
-    label: string;
-    to: string;
-    perms?: string[];
-    feature?: PortalFeature;
-    end?: boolean;
-}
-
-const NAV: NavEntry[] = [
-    { label: "Dashboard", to: PORTAL_PATHS.home, end: true },
-    { label: "Projects", to: PORTAL_PATHS.projects, perms: ["portal.projects.read"], feature: "projects" },
-    { label: "Approvals", to: PORTAL_PATHS.approvals, perms: ["portal.deliverables.approve"], feature: "projects" },
-    { label: "Requests", to: PORTAL_PATHS.requests, perms: ["portal.requests.read", "portal.requests.create"], feature: "requests" },
-    { label: "Messages", to: PORTAL_PATHS.messages, perms: ["portal.conversations.participate"], feature: "conversations" },
-    { label: "Documents", to: PORTAL_PATHS.documents, perms: ["portal.documents.read"], feature: "documents" },
-    { label: "Agreements", to: PORTAL_PATHS.agreements, perms: ["portal.proposals.read", "portal.contracts.read"] },
-    { label: "Billing", to: PORTAL_PATHS.billing, perms: ["portal.invoices.read"], feature: "billing" },
-    { label: "Help", to: PORTAL_PATHS.help, feature: "knowledge" },
-];
-
-const visible = (s: PortalSession, n: NavEntry) => (!n.feature || s.features[n.feature] !== false) && (!n.perms || n.perms.some((p) => s.permissions.includes(p)));
+import { isPortalNavVisible, PORTAL_NAV } from "../portal-nav";
 
 /**
  * Customer portal shell — /portal/* (07). Its own top navigation with the agency's branding, light/dark,
@@ -102,9 +83,13 @@ function PortalChrome({ session, memberships, onSwitch, children }: { session: P
     const location = useLocation();
     useEffect(() => setMenuOpen(false), [location.pathname]);
     const logout = useLogout();
-    const nav = NAV.filter((n) => visible(session, n));
-    const portalName = (session.branding.portal_name as string | undefined) || session.organization?.display_name || "Client portal";
-    const logo = session.organization?.logo_url;
+    const nav = PORTAL_NAV.filter((n) => isPortalNavVisible(session, n));
+    const { resolved } = useTheme();
+    // The agency's brand (/admin/branding, "Use in the client portal"): primary colour for buttons and focus, logo per theme.
+    useBrandColorOverride(session.branding.primary_color);
+    const portalName = session.branding.portal_name || session.organization?.display_name || "Client portal";
+    const logo = resolved === "dark" ? session.branding.logo_dark_url ?? session.branding.logo_url : session.branding.logo_url;
+    const accent = session.branding.accent_color ?? session.branding.primary_color;
 
     const links = (mobile: boolean) =>
         nav.map((n) => (
@@ -125,10 +110,11 @@ function PortalChrome({ session, memberships, onSwitch, children }: { session: P
     return (
         <div className="flex min-h-dvh flex-col bg-background text-foreground">
             <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
+                {accent && <div aria-hidden className="h-0.5" style={{ backgroundColor: accent }} />}
                 <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
                     <Button variant="ghost" size="icon-sm" className="lg:hidden" aria-label="Open menu" onClick={() => setMenuOpen(true)}><Menu /></Button>
                     <Link to={PORTAL_PATHS.home} className="flex min-w-0 items-center gap-2">
-                        {logo ? <img src={logo} alt="" className="size-7 rounded-md object-contain" /> : <span className="grid size-7 place-items-center rounded-md bg-primary text-xs font-semibold text-primary-foreground">{portalName.slice(0, 1)}</span>}
+                        {logo ? <img src={logo} alt="" className="h-7 max-w-28 object-contain" /> : <span className="grid size-7 place-items-center rounded-md bg-primary text-xs font-semibold text-primary-foreground">{portalName.slice(0, 1)}</span>}
                         <span className="truncate text-[14px] font-medium">{portalName}</span>
                     </Link>
                     <nav className="ml-4 hidden items-center gap-0.5 lg:flex" aria-label="Portal">{links(false)}</nav>
@@ -165,9 +151,7 @@ function PortalChrome({ session, memberships, onSwitch, children }: { session: P
                 </SheetContent>
             </Sheet>
             <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 md:py-8">{children}</main>
-            <footer className="border-t border-border py-4 text-center text-xs text-muted-foreground">
-                {session.organization?.display_name}{session.support_email ? <> · <a className="hover:underline" href={`mailto:${session.support_email}`}>{session.support_email}</a></> : null}
-            </footer>
+            <PortalFooter session={session} />
         </div>
     );
 }

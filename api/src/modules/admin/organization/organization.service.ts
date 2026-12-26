@@ -12,6 +12,12 @@ const MODULE = ModuleKey.ADMINISTRATION;
 /** Modules that can never be switched off (the admin area itself). */
 const ALWAYS_ON: ModuleKey[] = [ModuleKey.ADMINISTRATION];
 
+/** Address / tax-id objects: blank lines are dropped; nothing left (or null) clears the column. */
+const compactJson = (v: object | null) => {
+    const kept = Object.entries(v ?? {}).filter((e): e is [string, string] => typeof e[1] === 'string' && !!e[1].trim()).map(([k, x]) => [k, x.trim()]);
+    return kept.length ? (Object.fromEntries(kept) as Prisma.InputJsonValue) : Prisma.DbNull;
+};
+
 /** Organization profile, branding (01 §8–15) and module enablement (01 §56). */
 @Injectable()
 export class OrganizationService {
@@ -28,7 +34,7 @@ export class OrganizationService {
             where: { id: ctx.organization_id },
             select: {
                 id: true, legal_name: true, display_name: true, short_name: true, slug: true, logo_key: true, logo_dark_key: true, website: true, country: true,
-                contact_email: true, contact_phone: true, address: true, status: true, default_currency: true, default_timezone: true,
+                contact_email: true, contact_phone: true, address: true, tax_identifiers: true, status: true, default_currency: true, default_timezone: true,
                 default_language: true, default_locale: true, date_format: true, number_format: true, week_start: true, branding: true, created_at: true,
             },
         });
@@ -36,7 +42,13 @@ export class OrganizationService {
 
     async update(ctx: OrgContext, dto: UpdateOrganizationDto) {
         const before = await this.get(ctx);
-        const data = { ...dto, ...(dto.website !== undefined && { website: dto.website || null }), ...(dto.contact_email !== undefined && { contact_email: dto.contact_email || null }) };
+        const data = {
+            ...dto,
+            ...(dto.website !== undefined && { website: dto.website || null }),
+            ...(dto.contact_email !== undefined && { contact_email: dto.contact_email || null }),
+            ...(dto.address !== undefined && { address: compactJson(dto.address) }),
+            ...(dto.tax_identifiers !== undefined && { tax_identifiers: compactJson(dto.tax_identifiers) }),
+        };
         await this.prisma.organization.update({ where: { id: ctx.organization_id }, data });
         const changed = Object.keys(dto).filter((k) => (before as Record<string, unknown>)[k] !== (dto as Record<string, unknown>)[k]);
         await this.audit.record(ctx, 'organization.updated', {

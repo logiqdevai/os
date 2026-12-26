@@ -36,13 +36,21 @@ export default function OrganizationProfilePage() {
         loaded.current = true;
         form.reset({
             display_name: o.display_name, legal_name: o.legal_name, short_name: o.short_name ?? "", website: o.website ?? "", contact_email: o.contact_email ?? "",
-            contact_phone: o.contact_phone ?? "", country: o.country ?? NONE, default_currency: o.default_currency, default_timezone: o.default_timezone,
+            contact_phone: o.contact_phone ?? "", country: o.country ?? NONE,
+            address_line1: o.address?.line1 ?? "", address_line2: o.address?.line2 ?? "", postal_code: o.address?.postal_code ?? "", city: o.address?.city ?? "", region: o.address?.region ?? "",
+            vat_number: o.tax_identifiers?.vat_number ?? "", registration_number: o.tax_identifiers?.registration_number ?? "", default_currency: o.default_currency, default_timezone: o.default_timezone,
             default_language: o.default_language, date_format: o.date_format ?? "", week_start: String(o.week_start) as OrganizationProfileFormValues["week_start"],
         });
     }, [org.data, form]);
 
     /** Autosave (no Save button): valid changes are saved after a short pause; failures show in <SaveStatus />. */
-    const autosave = useFormAutosave(form, (v) => update.mutateAsync({ ...v, country: v.country === NONE ? "" : v.country, week_start: Number(v.week_start) }), { enabled: !!org.data });
+    const autosave = useFormAutosave(form, ({ address_line1, address_line2, postal_code, city, region, vat_number, registration_number, ...v }) => update.mutateAsync({
+        ...v,
+        country: v.country === NONE ? "" : v.country,
+        week_start: Number(v.week_start),
+        address: { line1: address_line1, line2: address_line2, postal_code, city, region },
+        tax_identifiers: { vat_number, registration_number },
+    }), { enabled: !!org.data });
 
     if (org.isPending) return <PageSkeleton />;
     if (org.error) return <Page><PageHeader title="Organization profile" /><ErrorState error={org.error} onRetry={() => org.refetch()} /></Page>;
@@ -73,6 +81,17 @@ export default function OrganizationProfilePage() {
                                     <FormControl><CountrySelect value={field.value} onChange={field.onChange} emptyLabel="Not set" emptyValue={NONE} /></FormControl>
                                 </FormItem>
                             )} />
+                        </div>
+                    </Section>
+                    <Section title="Address & registration" description="Shown in the client portal footer and on documents.">
+                        <div className="grid gap-4 rounded-lg border border-border bg-card p-4 sm:grid-cols-2">
+                            {text("address_line1", "Address", { placeholder: "Street and number", autoComplete: "address-line1" })}
+                            {text("address_line2", "Address line 2", { autoComplete: "address-line2" })}
+                            {text("postal_code", "Postal code", { autoComplete: "postal-code" })}
+                            {text("city", "City", { autoComplete: "address-level2" })}
+                            {text("region", "Region / state", { autoComplete: "address-level1" })}
+                            {text("vat_number", "VAT number")}
+                            {text("registration_number", "Registration number")}
                         </div>
                     </Section>
                     <Section title="Defaults">

@@ -59,6 +59,12 @@ function ensureFont(font: FontOption) {
     font.load().catch(() => loadedFonts.delete(font.id));
 }
 
+/**
+ * A primary color that wins over the person's own (e.g. the agency's brand color inside the client portal).
+ * Set with `useBrandColorOverride`; null = the appearance decides.
+ */
+let brandOverride: string | null = null;
+
 /** Write the appearance onto <html>: `dark` class, `data-theme`, and the custom primary color as inline tokens. */
 function apply(a: Appearance) {
     const root = document.documentElement;
@@ -67,9 +73,10 @@ function apply(a: Appearance) {
     root.classList.add(dark ? "dark" : "light");
     if (a.theme === "DEFAULT") root.removeAttribute("data-theme");
     else root.setAttribute("data-theme", a.theme.toLowerCase());
-    if (a.primary_color && HEX.test(a.primary_color)) {
-        root.style.setProperty("--brand", a.primary_color);
-        root.style.setProperty("--brand-foreground", readableOn(a.primary_color));
+    const primary = brandOverride ?? a.primary_color;
+    if (primary && HEX.test(primary)) {
+        root.style.setProperty("--brand", primary);
+        root.style.setProperty("--brand-foreground", readableOn(primary));
         if (a.theme === "DEFAULT") root.style.setProperty("--tint", dark ? "8%" : "6%");
         else root.style.removeProperty("--tint");
     } else {
@@ -135,3 +142,18 @@ export const useTheme = () => {
 
     return { appearance, resolved, setAppearance, toggleTheme };
 };
+
+/**
+ * While the calling component is mounted, use this #rrggbb color as the primary color whatever the person's own
+ * appearance says (the client portal shows the agency's brand). Invalid or null leaves the appearance in charge.
+ */
+export function useBrandColorOverride(color: string | null | undefined) {
+    useEffect(() => {
+        brandOverride = color && HEX.test(color) ? color : null;
+        apply(current);
+        return () => {
+            brandOverride = null;
+            apply(current);
+        };
+    }, [color]);
+}
