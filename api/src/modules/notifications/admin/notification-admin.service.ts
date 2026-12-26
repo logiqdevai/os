@@ -84,7 +84,7 @@ export class NotificationAdminService {
         if (!t) throw NOT_FOUND('Event type', 'event_type_not_found');
         const since = new Date(Date.now() - 30 * 86_400_000);
         const [templates, orgDefault, recent, rules, sent] = await Promise.all([
-            this.prisma.notificationTemplate.findMany({ where: { event_type_id: id, OR: [{ organization_id: null }, { organization_id: ctx.organization_id }] }, orderBy: [{ channel: 'asc' }, { locale: 'asc' }] }),
+            this.prisma.notificationTemplate.findMany({ where: { event_type_id: id, organization_id: ctx.organization_id }, orderBy: [{ channel: 'asc' }, { locale: 'asc' }] }),
             this.prisma.notificationOrgDefault.findFirst({ where: { organization_id: ctx.organization_id, event_type_id: id } }),
             this.prisma.notificationEvent.findMany({ where: { organization_id: ctx.organization_id, event_type_id: id }, orderBy: { received_at: 'desc' }, take: 20, select: { id: true, status: true, entity_type: true, entity_label: true, notification_count: true, idempotency_key: true, received_at: true, error: true } }),
             this.prisma.notificationDeliveryRule.findMany({ where: { organization_id: ctx.organization_id, event_type_id: id } }),
@@ -136,7 +136,7 @@ export class NotificationAdminService {
     async listTemplates(ctx: OrgContext, q: TemplateQuery) {
         const where: Prisma.NotificationTemplateWhereInput = {
             AND: [
-                q.scope === 'platform' ? { organization_id: null } : q.scope === 'organization' ? { organization_id: ctx.organization_id } : { OR: [{ organization_id: null }, { organization_id: ctx.organization_id }] },
+                { organization_id: ctx.organization_id },
                 { event_type: this.visibleType(ctx) },
                 ...(q.event_type_id ? [{ event_type_id: q.event_type_id }] : []),
                 ...(q.channel ? [{ channel: q.channel }] : []),
@@ -147,19 +147,19 @@ export class NotificationAdminService {
             this.prisma.notificationTemplate.findMany({ where, ...skipTake(q), orderBy: orderBy(q, ['updated_at', 'created_at'], 'updated_at'), include: { event_type: { select: { id: true, key: true, name: true, module: true } } } }),
             this.prisma.notificationTemplate.count({ where }),
         ]);
-        return paginate(rows.map((t) => ({ ...t, scope: t.organization_id ? 'organization' : 'platform', editable: !!t.organization_id })), total, q);
+        return paginate(rows, total, q);
     }
 
     async getTemplate(ctx: OrgContext, id: string) {
         const t = await this.prisma.notificationTemplate.findFirst({
-            where: { id, OR: [{ organization_id: null }, { organization_id: ctx.organization_id }] },
+            where: { id, organization_id: ctx.organization_id },
             include: { event_type: { select: { id: true, key: true, name: true, module: true, payload_schema: true } }, versions: { orderBy: { version: 'desc' }, take: 30 } },
         });
         if (!t) throw NOT_FOUND('Template', 'template_not_found');
-        return { ...t, scope: t.organization_id ? 'organization' : 'platform', editable: !!t.organization_id };
+        return t;
     }
 
-    /** Organization template (a new one, or a customized copy of a platform default: same event type, channel and locale). */
+    /** Templates are owned by the organization (starter set created with the organization; 14 §10). One per event type, channel and locale. */
     async createTemplate(ctx: OrgContext, dto: CreateTemplateInput) {
         const type = await this.prisma.notificationEventType.findFirst({ where: { id: dto.event_type_id, ...this.visibleType(ctx) }, select: { id: true, key: true } });
         if (!type) throw NOT_FOUND('Event type', 'event_type_not_found');
@@ -172,9 +172,8 @@ export class NotificationAdminService {
     }
 
     private async ownTemplate(ctx: OrgContext, id: string) {
-        const t = await this.prisma.notificationTemplate.findFirst({ where: { id, OR: [{ organization_id: null }, { organization_id: ctx.organization_id }] } });
+        const t = await this.prisma.notificationTemplate.findFirst({ where: { id, organization_id: ctx.organization_id } });
         if (!t) throw NOT_FOUND('Template', 'template_not_found');
-        if (!t.organization_id) throw new ForbiddenException({ message: 'Platform templates are read-only; customize to create an organization copy', code: 'platform_template_read_only' });
         return t;
     }
 

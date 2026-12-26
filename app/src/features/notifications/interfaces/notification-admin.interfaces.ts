@@ -58,8 +58,6 @@ export interface TemplateRow {
     version: number;
     is_active: boolean;
     updated_at: string;
-    scope: Scope;
-    editable: boolean;
     event_type?: { id: string; key: string; name: string; module: string };
 }
 

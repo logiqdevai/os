@@ -54,7 +54,6 @@ export const TemplateQuerySchema = BaseListQuerySchema.extend({
     limit: z.coerce.number().int().min(1).max(200).optional().default(50),
     event_type_id: z.string().uuid().optional(),
     channel: z.nativeEnum(NotificationChannel).optional(),
-    scope: z.enum(['platform', 'organization']).optional(),
 });
 export type TemplateQuery = z.infer<typeof TemplateQuerySchema>;
 

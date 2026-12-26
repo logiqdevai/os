@@ -48,7 +48,6 @@ export default function EventTypeDetailPage() {
         { key: "channel", header: "Channel", cell: (r) => getDropdownOptionLabel(NotificationChannelOptions, r.channel) },
         { key: "title", header: "Title", cell: (r) => <span className="truncate">{r.title}</span> },
         { key: "locale", header: "Language", cell: (r) => r.locale ?? "Any", hideBelow: "sm" },
-        { key: "scope", header: "Scope", cell: (r) => <ScopeBadge scope={r.organization_id ? "organization" : "platform"} />, hideBelow: "md" },
         { key: "version", header: "Version", cell: (r) => `v${r.version}`, hideBelow: "md" },
     ];
 
@@ -95,7 +94,7 @@ export default function EventTypeDetailPage() {
                             columns={templateColumns}
                             data={t.templates}
                             rowKey={(r) => r.id}
-                            onRowClick={canTemplates ? (r) => setTemplate(r.organization_id ? { mode: "edit", template: { ...r, scope: "organization", editable: true } } : { mode: "customize", template: { ...r, scope: "platform", editable: false, event_type: { id: t.id, key: t.key, name: t.name, module: t.module } } }) : undefined}
+                            onRowClick={canTemplates ? (r) => setTemplate({ mode: "edit", template: { ...r, event_type: { id: t.id, key: t.key, name: t.name, module: t.module } } }) : undefined}
                             empty={{ title: "No templates", description: "The event's own title and text are used." }}
                         />
                     </Section>

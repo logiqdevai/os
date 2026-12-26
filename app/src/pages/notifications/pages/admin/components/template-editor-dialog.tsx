@@ -23,14 +23,12 @@ const VARIABLES = ["title", "body", "entity_label", "url", "actor.name", "recipi
 
 export type TemplateEditorTarget =
     | { mode: "create"; event_type_id?: string }
-    | { mode: "edit"; template: TemplateRow }
-    /** Platform default → organization copy. */
-    | { mode: "customize"; template: TemplateRow };
+    | { mode: "edit"; template: TemplateRow };
 
 /**
  * Template editor (14 §10): subject / title / body with {{variables}}, CTA, live preview with sample data, version history.
- * Editing an organization template autosaves (each save is a new version, so the pause before saving is longer);
- * a new template or a customized copy of a platform default is created with an explicit button.
+ * Templates belong to the organization (a starter set is created with it). Editing autosaves (each save is a new version,
+ * so the pause before saving is longer); a new template is created with an explicit button.
  * @perm notifications.templates.manage · @api POST/PATCH /notification-templates · POST /notification-templates/preview · POST /:id/versions/:v/restore
  */
 export function TemplateEditorDialog({ target, onClose }: { target: TemplateEditorTarget | null; onClose: () => void }) {
@@ -76,7 +74,7 @@ export function TemplateEditorDialog({ target, onClose }: { target: TemplateEdit
                 <Form {...form}>
                     <form onSubmit={submit} className="space-y-4">
                         <DialogHeader>
-                            <DialogTitle>{editing ? `Edit template · v${editing.version}` : source ? "Customize platform template" : "New template"}</DialogTitle>
+                            <DialogTitle>{editing ? `Edit template · v${editing.version}` : "New template"}</DialogTitle>
                             <DialogDescription>
                                 {source?.event_type ? <code className="text-xs">{source.event_type.key}</code> : "Wording of one event on one channel and language."} Variables use {"{{name}}"}; unknown ones render empty.
                             </DialogDescription>

@@ -72,7 +72,7 @@ export class NotificationTemplatesController {
 
     @Get()
     @RequirePermission('notifications.templates.manage')
-    @ApiOperation({ summary: 'Templates (platform defaults and organization overrides)' })
+    @ApiOperation({ summary: "The organization's notification templates" })
     list(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(TemplateQuerySchema)) q: TemplateQuery) {
         return this.admin.listTemplates(ctx, q);
     }
@@ -93,14 +93,14 @@ export class NotificationTemplatesController {
 
     @Post()
     @RequirePermission('notifications.templates.manage')
-    @ApiOperation({ summary: 'Create an organization template (or customize a platform default)' })
+    @ApiOperation({ summary: 'Create a notification template' })
     create(@CurrentOrg() ctx: OrgContext, @Body(new ZodBodyPipe(CreateTemplateSchema)) dto: CreateTemplateInput) {
         return this.admin.createTemplate(ctx, dto);
     }
 
     @Patch(':id')
     @RequirePermission('notifications.templates.manage')
-    @ApiOperation({ summary: 'Save a new version of an organization template' })
+    @ApiOperation({ summary: 'Save a new version of a template' })
     update(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodBodyPipe(UpdateTemplateSchema)) dto: UpdateTemplateInput) {
         return this.admin.updateTemplate(ctx, id, dto);
     }
@@ -114,7 +114,7 @@ export class NotificationTemplatesController {
 
     @Delete(':id')
     @RequirePermission('notifications.templates.manage')
-    @ApiOperation({ summary: 'Delete an organization template (the platform default applies again)' })
+    @ApiOperation({ summary: "Delete a template (the event's own title and text are used again)" })
     remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.admin.deleteTemplate(ctx, id);
     }

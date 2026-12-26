@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FileText, MoreHorizontal, Pencil, Plus, Trash2, Wand2 } from "lucide-react";
+import { FileText, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
@@ -10,18 +10,17 @@ import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { useListParams } from "@/hooks/use-list-params";
 import { formatDate } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { EventScopeFilterOptions, NotificationChannelOptions } from "@/config/constants/dropdowns/notifications/notification.options";
+import { NotificationChannelOptions } from "@/config/constants/dropdowns/notifications/notification.options";
 import { useAdminTemplates, useDeleteTemplate } from "@/features/notifications/hooks/use-notification-admin";
 import type { TemplateRow } from "@/features/notifications/interfaces/notification-admin.interfaces";
-import { ScopeBadge } from "../components/admin-ui";
 import { TemplateEditorDialog, type TemplateEditorTarget } from "../components/template-editor-dialog";
 
 const CHANNEL_FILTER = [{ id: "all", label: "All channels" }, ...NotificationChannelOptions.filter((o) => o.id === "IN_APP" || o.id === "EMAIL")];
 
 /**
  * /notifications/admin/templates — wording per event, channel and language (14 §10).
- * @perm notifications.templates.manage · platform defaults are read-only ("Customize" creates an organization copy)
- * @api GET /notification-templates?event_type_id&channel&scope&search · POST/PATCH/DELETE /notification-templates
+ * @perm notifications.templates.manage · every template belongs to the organization (starter set created with it): edit / delete freely
+ * @api GET /notification-templates?event_type_id&channel&search · POST/PATCH/DELETE /notification-templates
  */
 export default function TemplatesPage() {
     const { params, setPage, search, setSearch, filters, setFilter } = useListParams({ limit: 25 });
@@ -43,7 +42,6 @@ export default function TemplatesPage() {
         },
         { key: "channel", header: "Channel", cell: (t) => <Badge variant={t.channel === "EMAIL" ? "info" : "neutral"}>{getDropdownOptionLabel(NotificationChannelOptions, t.channel)}</Badge>, hideBelow: "sm" },
         { key: "locale", header: "Language", cell: (t) => t.locale ?? <span className="text-muted-foreground">Any</span>, hideBelow: "md" },
-        { key: "scope", header: "Scope", cell: (t) => <ScopeBadge scope={t.scope} />, hideBelow: "md" },
         { key: "version", header: "Version", cell: (t) => <span className="tabular">v{t.version}</span>, hideBelow: "lg" },
         { key: "active", header: "State", cell: (t) => (t.is_active ? <Badge variant="success">Active</Badge> : <Badge variant="neutral">Off</Badge>), hideBelow: "sm" },
         { key: "updated", header: "Updated", cell: (t) => formatDate(t.updated_at), hideBelow: "xl" },
@@ -55,14 +53,8 @@ export default function TemplatesPage() {
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${t.title}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                        {t.editable ? (
-                            <>
-                                <DropdownMenuItem onSelect={() => setEditor({ mode: "edit", template: t })}><Pencil /> Edit</DropdownMenuItem>
-                                <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDeleting(t)}><Trash2 /> Delete</DropdownMenuItem>
-                            </>
-                        ) : (
-                            <DropdownMenuItem onSelect={() => setEditor({ mode: "customize", template: t })}><Wand2 /> Customize</DropdownMenuItem>
-                        )}
+                        <DropdownMenuItem onSelect={() => setEditor({ mode: "edit", template: t })}><Pencil /> Edit</DropdownMenuItem>
+                        <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDeleting(t)}><Trash2 /> Delete</DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
             ),
@@ -81,10 +73,6 @@ export default function TemplatesPage() {
                     <SelectTrigger className="h-8 w-full sm:w-36" aria-label="Filter by channel"><SelectValue /></SelectTrigger>
                     <SelectContent>{CHANNEL_FILTER.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
-                <Select value={filters.scope ?? "all"} onValueChange={(v) => setFilter("scope", v)}>
-                    <SelectTrigger className="h-8 w-full sm:w-44" aria-label="Filter by scope"><SelectValue /></SelectTrigger>
-                    <SelectContent>{EventScopeFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.id === "all" ? "All templates" : o.label}</SelectItem>)}</SelectContent>
-                </Select>
             </TableToolbar>
             <DataTable
                 columns={columns}
@@ -95,7 +83,7 @@ export default function TemplatesPage() {
                 onRetry={() => list.refetch()}
                 pagination={list.data?.pagination}
                 onPageChange={setPage}
-                onRowClick={(t) => setEditor(t.editable ? { mode: "edit", template: t } : { mode: "customize", template: t })}
+                onRowClick={(t) => setEditor({ mode: "edit", template: t })}
                 empty={{
                     icon: FileText,
                     title: search ? "No templates match" : "No templates yet",
@@ -108,7 +96,7 @@ export default function TemplatesPage() {
                 isOpen={!!deleting}
                 onClose={() => setDeleting(null)}
                 title="Delete this template?"
-                description="The platform default (or the event's own text) is used again."
+                description="The event's own title and text are used again."
                 confirmText="Delete"
                 variant="destructive"
                 onConfirm={() => { if (deleting) remove.mutate(deleting.id); setDeleting(null); }}

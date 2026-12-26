@@ -346,17 +346,17 @@ export class NotificationDeliveryService {
         });
     }
 
-    /** Template of the delivery's channel: organization override → platform default (recipient language → any) → built-in layout. */
+    /** Template of the delivery's channel: the organization's template (recipient language → any) → built-in layout. */
     private async render(d: DeliveryWithContext) {
         const n = d.notification;
         const user = n.recipient_membership?.user;
         const lang = user?.language?.slice(0, 2) ?? null;
         const [templates, settings, orgSettings] = await Promise.all([
-            this.prisma.notificationTemplate.findMany({ where: { event_type_id: n.event_type_id, channel: d.channel, is_active: true, OR: [{ organization_id: d.organization_id }, { organization_id: null }] } }),
+            this.prisma.notificationTemplate.findMany({ where: { event_type_id: n.event_type_id, channel: d.channel, is_active: true, organization_id: d.organization_id } }),
             n.recipient_membership_id ? this.prisma.notificationRecipientSettings.findUnique({ where: { membership_id: n.recipient_membership_id }, select: { show_previews: true } }) : null,
             this.prisma.notificationOrgSettings.findUnique({ where: { organization_id: d.organization_id }, select: { hide_previews_by_default: true } }),
         ]);
-        const rank = (t: { organization_id: string | null; locale: string | null }) => (t.organization_id ? 0 : 2) + (t.locale && t.locale === lang ? 0 : t.locale ? 9 : 1);
+        const rank = (t: { locale: string | null }) => (t.locale && t.locale === lang ? 0 : t.locale ? 9 : 1);
         const template = templates.filter((t) => !t.locale || t.locale === lang).sort((a, b) => rank(a) - rank(b))[0] ?? null;
         const previewHidden = settings ? !settings.show_previews : !!orgSettings?.hide_previews_by_default;
         const url = this.appUrl(n.action_url ?? `/notifications/${n.id}`);

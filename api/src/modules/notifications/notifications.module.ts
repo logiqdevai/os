@@ -23,6 +23,7 @@ import { PushDevicesService } from './push/push-devices.service';
 import { MyNotificationDigestsController, NotificationDevicesController } from './push/push-devices.controller';
 import { NotificationRetentionService } from './retention/notification-retention.service';
 import { NotificationsRealtime } from './realtime/notifications-realtime.service';
+import { NotificationsStarterData } from './notifications.starter-data';
 
 /**
  * 14 Notifications & Activity Center. Other modules import this module and call `NotificationsService.notify()`,
@@ -38,7 +39,7 @@ import { NotificationsRealtime } from './realtime/notifications-realtime.service
     ],
     providers: [
         NotificationsRealtime, NotificationsService, NotificationPreferencesService, ActivityService, AnnouncementsService, InboxActionsService, NotificationsFanout, NotificationsMcp,
-        NotificationRulesService, NotificationDeliveryService, NotificationAdminService, NotificationLogService, NotificationAdminMcp,
+        NotificationRulesService, NotificationDeliveryService, NotificationAdminService, NotificationLogService, NotificationAdminMcp, NotificationsStarterData,
         NotificationWebhookEvents, WebPushKeysService, WebPushSender, PushDevicesService, NotificationRetentionService,
     ],
     exports: [NotificationsService, ActivityService],
