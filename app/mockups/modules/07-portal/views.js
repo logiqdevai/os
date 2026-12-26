@@ -111,6 +111,7 @@
      @states loading skeleton cards · portal disabled (CustomerPortalSettings.enabled = false: banner + Enable button) · no clients yet (empty with "Enable portal for a client") · error · no-access
      @audit  none for reads; enabling/disabling the portal writes portal.settings_changed
      @note   Nothing here is stored: it is aggregated from the owning modules. "Waiting on customer" = deliverables SUBMITTED and tickets PENDING_CUSTOMER; "Waiting on us" = profile changes PENDING and tickets NEW/OPEN.
+     @note   Recent portal activity rows open the record they refer to (row `link` from the API: client page for clients / invitations / portal users, request, conversation, document, project deliverables tab, profile-change queue, settings); rows without a page, or pointing at a record the viewer cannot open, stay plain.
      ===================================================================================================================== */
   function dashboard() {
     return '<div class="a-page">' + head("Client portal", "Everything customers see and do, and what needs your team.", btn("Preview as customer", "globe") + btn("Invite portal user", "plus", "primary")) +
@@ -517,7 +518,7 @@
      @ui     Table with filter bar and saved views, Popover for metadata JSON, DropdownMenu for export
      @states loading · empty · no results · error · no-access
      @audit  reading is not audited; exports are
-     @note   Spec §17 audits login, approvals, signatures, payments, sensitive-category document downloads and user management by customer users. Rows are immutable. IP and user agent are shown only to users with the audit permission.
+     @note   Spec §17 audits login, approvals, signatures, payments, sensitive-category document downloads and user management by customer users. Rows are immutable. IP and user agent are shown only to users with the audit permission. Rows open the record they refer to (same `link` as the overview); rows without a page stay plain.
      ===================================================================================================================== */
   function activity() {
     const R = [["2 h ago", "LK", "Acme Corp", "deliverable.accepted", "ProjectDeliverable", "Homepage wireframes", "84.x.x.x"], ["Yesterday 16:42", "TB", "Acme Corp", "invoice.paid", "Invoice", "INV-2026-0112 · € 4,200", "84.x.x.x"], ["Yesterday 11:02", "DH", "Globex", "user.login", "User", "Password + MFA", "62.x.x.x"], ["Nov 9", "PN", "Northwind Traders", "portal.profile_change_requested", "CustomerPortalProfileChangeRequest", "2 fields", "81.x.x.x"], ["Nov 8", "RO", "Acme Corp", "contract.signed", "Contract", "MSA renewal 2026", "84.x.x.x"], ["Nov 2", "RO", "Acme Corp", "document.downloaded", "Document", "MSA 2024.pdf (sensitive)", "84.x.x.x"], ["Oct 30", "AM", "Acme Corp", "membership.suspended", "CustomerPortalMembership", "Dan Hughes", "agency"]];

@@ -13,7 +13,7 @@ import type { PortalActivityRow } from "@/features/client-portal/interfaces/clie
 
 /**
  * Portal activity — /client-portal/activity (mockup 07-portal `activity`): what portal users did, from the audit log.
- * @perm portal.activity.read
+ * @perm portal.activity.read · rows open the record they refer to (`link`), rows without a page stay plain
  */
 export default function PortalActivityPage() {
     const { params, setPage } = useListParams({ limit: 50 });
@@ -28,7 +28,7 @@ export default function PortalActivityPage() {
     return (
         <Page>
             <PageHeader title="Portal activity" description="Sign-ins, requests, approvals and changes made by client users, and portal administration." />
-            <DataTable columns={columns} data={activity.data?.data} rowKey={(a) => a.id} loading={activity.isFetching} error={activity.error} onRetry={() => activity.refetch()} pagination={activity.data?.pagination} onPageChange={setPage} empty={{ icon: Activity, title: "No portal activity yet" }} />
+            <DataTable columns={columns} data={activity.data?.data} rowKey={(a) => a.id} rowHref={(a) => a.link} loading={activity.isFetching} error={activity.error} onRetry={() => activity.refetch()} pagination={activity.data?.pagination} onPageChange={setPage} empty={{ icon: Activity, title: "No portal activity yet" }} />
         </Page>
     );
 }

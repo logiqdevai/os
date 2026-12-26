@@ -9,6 +9,7 @@ import { PortalInvitationsService } from '../common/portal-invitations.service';
 import { applyChangeSet } from '../common/profile-changes.utils';
 import { PORTAL_FEATURES } from '../common/portal-context';
 import { organizationLogoUrl } from '@/shared/media/media-urls';
+import { portalActivityLink } from './portal-activity-links';
 import {
     CreatePortalInvitationDto,
     EnableClientDto,
@@ -410,15 +411,34 @@ export class PortalAdminService {
             OR: [{ actor_user_id: { in: userIds } }, ...(q.company_id ? [] : [{ event_type: { startsWith: 'portal.' } }])],
         };
         const [rows, total] = await Promise.all([
-            this.prisma.auditEvent.findMany({ where, ...skipTake(q), orderBy: { created_at: 'desc' }, select: { id: true, event_type: true, resource_type: true, resource_id: true, outcome: true, created_at: true, actor_user_id: true, actor_type: true } }),
+            this.prisma.auditEvent.findMany({ where, ...skipTake(q), orderBy: { created_at: 'desc' }, select: { id: true, event_type: true, resource_type: true, resource_id: true, outcome: true, created_at: true, actor_user_id: true, actor_type: true, metadata: true } }),
             this.prisma.auditEvent.count({ where }),
         ]);
-        const users = await this.prisma.user.findMany({ where: { id: { in: [...new Set(rows.map((r) => r.actor_user_id).filter(Boolean) as string[])] } }, select: USER_SELECT });
-        const companies = await this.prisma.crmCompany.findMany({ where: { id: { in: [...new Set(members.map((m) => m.customer_id))] } }, select: { id: true, name: true } });
+        const idsOf = (type: string) => [...new Set(rows.filter((r) => r.resource_type === type && r.resource_id).map((r) => r.resource_id as string))];
+        const [users, companies, invitations, memberships] = await Promise.all([
+            this.prisma.user.findMany({ where: { id: { in: [...new Set(rows.map((r) => r.actor_user_id).filter(Boolean) as string[])] } }, select: USER_SELECT }),
+            this.prisma.crmCompany.findMany({ where: { id: { in: [...new Set(members.map((m) => m.customer_id))] } }, select: { id: true, name: true } }),
+            this.prisma.invitation.findMany({ where: { organization_id: ctx.organization_id, id: { in: idsOf('invitation') } }, select: { id: true, customer_id: true } }),
+            this.prisma.customerPortalMembership.findMany({
+                where: { organization_id: ctx.organization_id, id: { in: [...idsOf('customer_portal_membership'), ...idsOf('notification_recipient_settings')] } },
+                select: { id: true, customer_id: true },
+            }),
+        ]);
+        const lookups = {
+            invitationCustomer: new Map(invitations.map((i) => [i.id, i.customer_id])),
+            membershipCustomer: new Map(memberships.map((m) => [m.id, m.customer_id])),
+        };
         return paginate(
-            rows.map((r) => {
+            rows.map(({ metadata, ...r }) => {
                 const m = members.find((x) => x.user_id === r.actor_user_id);
-                return { ...r, actor: users.find((u) => u.id === r.actor_user_id) ?? null, is_portal_user: !!m, company: m ? companies.find((c) => c.id === m.customer_id) ?? null : null };
+                return {
+                    ...r,
+                    actor: users.find((u) => u.id === r.actor_user_id) ?? null,
+                    is_portal_user: !!m,
+                    company: m ? companies.find((c) => c.id === m.customer_id) ?? null : null,
+                    // In-app page of the record the row refers to (null: no page, or the viewer cannot open it).
+                    link: portalActivityLink(ctx, { resource_type: r.resource_type, resource_id: r.resource_id, metadata }, lookups),
+                };
             }),
             total,
             q,

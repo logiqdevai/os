@@ -8,6 +8,7 @@ import { MemberAvatar } from "@/components/ui/member-avatar";
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/ui/states";
 import { Can } from "@/components/access/can";
 import { formatRelative } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { eventLabel } from "@/lib/event-label";
 import { usePortalOverview } from "@/features/client-portal/hooks/use-client-portal";
 import { CLIENT_PORTAL_PATHS } from "../../client-portal-paths";
@@ -15,6 +16,7 @@ import { CLIENT_PORTAL_PATHS } from "../../client-portal-paths";
 /**
  * Client portal overview — /client-portal (mockup 07-portal `dashboard`).
  * @perm portal.users.read | portal.users.manage | portal.settings.manage | portal.activity.read
+ * Recent activity rows link to the record they refer to (`link` from the API: client page, request, document, project…).
  */
 export default function PortalOverviewPage() {
     const overview = usePortalOverview();
@@ -47,14 +49,27 @@ export default function PortalOverviewPage() {
                     <div className="rounded-lg border border-border bg-card">
                         {o.recent_activity.length ? (
                             <ul className="divide-y divide-border-soft">
-                                {o.recent_activity.map((a) => (
-                                    <li key={a.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5 text-[13px]">
-                                        <MemberAvatar person={a.actor} size="xs" showName />
-                                        <span className="text-muted-foreground">{eventLabel(a.event_type)}</span>
-                                        {a.company && <Badge variant="neutral">{a.company.name}</Badge>}
-                                        <span className="ml-auto text-xs text-muted-foreground">{formatRelative(a.created_at)}</span>
-                                    </li>
-                                ))}
+                                {o.recent_activity.map((a) => {
+                                    const row = (
+                                        <>
+                                            <MemberAvatar person={a.actor} size="xs" showName />
+                                            <span className="text-muted-foreground">{eventLabel(a.event_type)}</span>
+                                            {a.company && <Badge variant="neutral">{a.company.name}</Badge>}
+                                            <span className="ml-auto text-xs text-muted-foreground">{formatRelative(a.created_at)}</span>
+                                        </>
+                                    );
+                                    const cls = "flex flex-wrap items-center gap-2 px-4 py-2.5 text-[13px]";
+                                    // Rows open the record they refer to; rows without a page stay plain.
+                                    return (
+                                        <li key={a.id}>
+                                            {a.link ? (
+                                                <Link to={a.link} className={cn(cls, "transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none")}>{row}</Link>
+                                            ) : (
+                                                <div className={cls}>{row}</div>
+                                            )}
+                                        </li>
+                                    );
+                                })}
                             </ul>
                         ) : (
                             <EmptyState compact title="No portal activity yet" description="Invite your first client." />

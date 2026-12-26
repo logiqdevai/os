@@ -35,7 +35,8 @@ interface DataTableProps<T> {
     pagination?: PaginationMeta;
     onPageChange?: (page: number) => void;
     /** Whole-row navigation target. */
-    rowHref?: (row: T) => string;
+    /** Page a row opens; return null for rows without a page (they stay plain). */
+    rowHref?: (row: T) => string | null | undefined;
     onRowClick?: (row: T) => void;
     empty?: { icon?: LucideIcon; title: string; description?: ReactNode; action?: ReactNode };
     className?: string;
@@ -51,7 +52,6 @@ const hideClass = { sm: "hidden sm:table-cell", md: "hidden md:table-cell", lg: 
  */
 export function DataTable<T>({ columns, data, rowKey, loading, error, onRetry, pagination, onPageChange, rowHref, onRowClick, empty, className, bare }: DataTableProps<T>) {
     const navigate = useNavigate();
-    const clickable = !!rowHref || !!onRowClick;
 
     let body: ReactNode;
     if (loading && !data) body = <ListSkeleton />;
@@ -70,23 +70,26 @@ export function DataTable<T>({ columns, data, rowKey, loading, error, onRetry, p
                     </TableRow>
                 </TableHeader>
                 <TableBody className={cn(loading && "opacity-60")}>
-                    {data.map((row) => (
-                        <TableRow
-                            key={rowKey(row)}
-                            className={cn("border-border-soft", clickable && "cursor-pointer")}
-                            onClick={(e) => {
-                                if ((e.target as HTMLElement).closest("button,a,[role=menuitem],[role=checkbox],input")) return;
-                                if (onRowClick) onRowClick(row);
-                                else if (rowHref) navigate(rowHref(row));
-                            }}
-                        >
-                            {columns.map((c) => (
-                                <TableCell key={c.key} className={cn("py-3.5 text-[13px]", c.hideBelow && hideClass[c.hideBelow], c.className)}>
-                                    {c.cell(row)}
-                                </TableCell>
-                            ))}
-                        </TableRow>
-                    ))}
+                    {data.map((row) => {
+                        const href = rowHref?.(row);
+                        return (
+                            <TableRow
+                                key={rowKey(row)}
+                                className={cn("border-border-soft", (onRowClick || href) && "cursor-pointer")}
+                                onClick={(e) => {
+                                    if ((e.target as HTMLElement).closest("button,a,[role=menuitem],[role=checkbox],input")) return;
+                                    if (onRowClick) onRowClick(row);
+                                    else if (href) navigate(href);
+                                }}
+                            >
+                                {columns.map((c) => (
+                                    <TableCell key={c.key} className={cn("py-3.5 text-[13px]", c.hideBelow && hideClass[c.hideBelow], c.className)}>
+                                        {c.cell(row)}
+                                    </TableCell>
+                                ))}
+                            </TableRow>
+                        );
+                    })}
                 </TableBody>
             </Table>
         );

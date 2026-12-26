@@ -150,6 +150,8 @@ export interface PortalActivityRow {
     actor: PortalUserRef | null;
     is_portal_user: boolean;
     company: { id: string; name: string } | null;
+    /** In-app page of the record the row refers to; null when it has no page or the viewer cannot open it. */
+    link: string | null;
 }
 
 export interface PortalApprovalRow {
