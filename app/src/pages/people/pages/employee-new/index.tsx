@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -23,7 +23,8 @@ const NONE = "__none";
 
 /**
  * /people/new?membership= — create an HR record for an existing member (pre-selected from the member page) or a new hire
- * (pending member, invite from Admin).
+ * (pending member, invite from Admin). Picking a member prefills the work email (their sign-in email) and work phone
+ * (their phone, when set) unless the field was typed in.
  * @perm employees.employees.create · @api POST /people/employees · GET /people/employees/candidates
  */
 export default function NewEmployeePage() {
@@ -43,6 +44,21 @@ export default function NewEmployeePage() {
         },
     });
     const source = form.watch("source");
+    const membershipId = form.watch("membership_id");
+
+    // Prefill work contact from the picked member. A field is only replaced while it is empty or still holds the
+    // previous member's prefill, so anything the person typed is kept.
+    const prefilled = useRef<{ work_email: string; work_phone: string }>({ work_email: "", work_phone: "" });
+    const picked = source === "member" ? candidates.data?.find((m) => m.id === membershipId) : undefined;
+    useEffect(() => {
+        if (!picked) return;
+        const next = { work_email: picked.user.email ?? "", work_phone: picked.user.phone ?? "" };
+        for (const field of ["work_email", "work_phone"] as const) {
+            const current = form.getValues(field) ?? "";
+            if (!current || current === prefilled.current[field]) form.setValue(field, next[field], { shouldDirty: true });
+        }
+        prefilled.current = next;
+    }, [picked, form]);
 
     const submit = form.handleSubmit((v) => {
         const opt = (s?: string) => (s && s !== NONE ? s : undefined);

@@ -145,7 +145,7 @@ export class EmployeesService {
         }));
     }
 
-    /** Members of the organization without an HR record (picker for "Add employee"). */
+    /** Members of the organization without an HR record (picker for "Add employee"; the user's email and phone prefill the work contact). */
     async candidates(ctx: OrgContext, search?: string) {
         const rows = await this.prisma.membership.findMany({
             where: {
@@ -154,7 +154,7 @@ export class EmployeesService {
                 employee: null,
                 ...(search && { user: { OR: [{ email: { contains: search, mode: 'insensitive' } }, { first_name: { contains: search, mode: 'insensitive' } }, { last_name: { contains: search, mode: 'insensitive' } }, { display_name: { contains: search, mode: 'insensitive' } }] } }),
             },
-            select: { id: true, status: true, job_title: true, default_branch_id: true, default_team_id: true, user: { select: userSelect } },
+            select: { id: true, status: true, job_title: true, default_branch_id: true, default_team_id: true, user: { select: { ...userSelect, phone: true } } },
             take: 50,
             orderBy: { created_at: 'asc' },
         });

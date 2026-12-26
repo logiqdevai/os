@@ -237,7 +237,8 @@ export interface MemberCandidate {
     id: string;
     status: string;
     job_title: string | null;
-    user: PersonUser;
+    /** The user's own phone (prefills the work phone on "Add employee"). */
+    user: PersonUser & { phone: string | null };
 }
 
 export interface ChangeRequest {
