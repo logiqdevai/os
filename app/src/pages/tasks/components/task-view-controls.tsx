@@ -14,7 +14,15 @@ import { useTaskLabels, useTaskPeople, useWorkflows } from "@/features/tasks/hoo
 import { TaskDueFilterOptions, TaskGroupByOptions, TaskPriorityFormOptions, TaskStatusCategoryFormOptions } from "@/config/constants/dropdowns/tasks/task-form.options";
 import { personName } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import type { TaskPriority, TaskStatusCategory } from "@/features/tasks/interfaces/tasks.interfaces";
 import type { TaskGroupBy } from "./task-list";
+import { LabelDot, PriorityGlyph, StatusIcon } from "./task-badges";
+
+type FilterItem = { id: string; label: string; icon?: ReactNode };
+
+/** Status / priority filter values carry the same glyphs as the task rows and the detail pickers. */
+const statusItems = (): FilterItem[] => TaskStatusCategoryFormOptions.map((o) => ({ id: o.id, label: o.label, icon: <StatusIcon category={o.id as TaskStatusCategory} /> }));
+const priorityItems = (): FilterItem[] => TaskPriorityFormOptions.map((o) => ({ id: o.id, label: o.label, icon: <PriorityGlyph priority={o.id as TaskPriority} /> }));
 
 export type TaskLayout = "list" | "board";
 
@@ -101,13 +109,15 @@ export function TaskFilterMenu({ view }: { view: TaskViewState }) {
     const labels = useTaskLabels();
     const people = useTaskPeople("");
     const teams = (workflows.data ?? []).filter((w) => w.team).map((w) => w.team!);
-    const multi = (key: string, title: string, items: { id: string; label: string }[]) => (
+    const multi = (key: string, title: string, items: FilterItem[]) => (
         <DropdownMenuSub>
             <DropdownMenuSubTrigger>{title}{view.list(key).length > 0 && <span className="ml-auto pr-1 text-xs text-muted-foreground">{view.list(key).length}</span>}</DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="max-h-72 overflow-y-auto">
                 {items.length === 0 && <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Nothing to filter by</DropdownMenuLabel>}
                 {items.map((i) => (
-                    <DropdownMenuCheckboxItem key={i.id} checked={view.list(key).includes(i.id)} onSelect={(e) => e.preventDefault()} onCheckedChange={() => view.toggleIn(key, i.id)}>{i.label}</DropdownMenuCheckboxItem>
+                    <DropdownMenuCheckboxItem key={i.id} checked={view.list(key).includes(i.id)} onSelect={(e) => e.preventDefault()} onCheckedChange={() => view.toggleIn(key, i.id)}>
+                        <span className="flex items-center gap-2">{i.icon}{i.label}</span>
+                    </DropdownMenuCheckboxItem>
                 ))}
             </DropdownMenuSubContent>
         </DropdownMenuSub>
@@ -128,11 +138,11 @@ export function TaskFilterMenu({ view }: { view: TaskViewState }) {
                 <Button variant="ghost" size="sm" className="h-7 text-muted-foreground" aria-label="Filter"><Filter /> Filter{view.activeFilters.length > 0 && <span className="rounded bg-accent px-1 text-xs tabular">{view.activeFilters.length}</span>}</Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-52">
-                {multi("status_category", "Status", TaskStatusCategoryFormOptions.map((o) => ({ id: o.id, label: o.label })))}
-                {multi("priority", "Priority", TaskPriorityFormOptions.map((o) => ({ id: o.id, label: o.label })))}
+                {multi("status_category", "Status", statusItems())}
+                {multi("priority", "Priority", priorityItems())}
                 {single("assignee", "Assignee", [{ id: "me", label: "Assigned to me" }, { id: "none", label: "Unassigned" }, ...(people.data ?? []).map((m) => ({ id: m.id, label: personName(m.user) }))])}
                 {single("team_id", "Team", [...teams.map((t) => ({ id: t.id, label: t.name })), { id: "none", label: "No team" }])}
-                {multi("label_id", "Labels", (labels.data ?? []).filter((l) => !l.archived_at).map((l) => ({ id: l.id, label: l.name })))}
+                {multi("label_id", "Labels", (labels.data ?? []).filter((l) => !l.archived_at).map((l) => ({ id: l.id, label: l.name, icon: <LabelDot color={l.color} /> })))}
                 {single("due", "Due date", TaskDueFilterOptions.filter((o) => o.id !== "all").map((o) => ({ id: o.id, label: o.label })))}
                 {view.activeFilters.length > 0 && (
                     <>
@@ -168,6 +178,11 @@ export function TaskFilterChips({ view, projectName }: { view: TaskViewState; pr
                 <span key={k} className="inline-flex h-6 items-center gap-1 rounded-md border border-border bg-secondary pl-2 pr-0.5 text-xs">
                     <span className="text-muted-foreground">{names[k]}</span>
                     <span className="text-muted-foreground">is</span>
+                    {(k === "status_category" || k === "priority") && (
+                        <span className="flex items-center" aria-hidden>
+                            {view.list(k).slice(0, 3).map((id) => (k === "status_category" ? <StatusIcon key={id} category={id as TaskStatusCategory} className="size-3.5" /> : <PriorityGlyph key={id} priority={id as TaskPriority} />))}
+                        </span>
+                    )}
                     <span className="max-w-48 truncate font-medium text-foreground">{view.list(k).map((id) => label(k, id)).join(", ")}</span>
                     <button
                         type="button"
