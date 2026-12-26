@@ -12,6 +12,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useTaskLabels, useTaskPeople, useWorkflows } from "@/features/tasks/hooks/use-tasks";
 import { TaskDueFilterOptions, TaskGroupByOptions, TaskPriorityFormOptions, TaskStatusCategoryFormOptions } from "@/config/constants/dropdowns/tasks/task-form.options";
+import { PersonAvatarImage } from "@/components/ui/member-avatar";
 import { personName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { TaskPriority, TaskStatusCategory } from "@/features/tasks/interfaces/tasks.interfaces";
@@ -122,12 +123,12 @@ export function TaskFilterMenu({ view }: { view: TaskViewState }) {
             </DropdownMenuSubContent>
         </DropdownMenuSub>
     );
-    const single = (key: string, title: string, items: { id: string; label: string }[]) => (
+    const single = (key: string, title: string, items: FilterItem[]) => (
         <DropdownMenuSub>
             <DropdownMenuSubTrigger>{title}</DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="max-h-72 overflow-y-auto">
                 <DropdownMenuRadioGroup value={view.sp.get(key) ?? ""} onValueChange={(v) => view.setParam(key, v === view.sp.get(key) ? null : v)}>
-                    {items.map((i) => <DropdownMenuRadioItem key={i.id} value={i.id}>{i.label}</DropdownMenuRadioItem>)}
+                    {items.map((i) => <DropdownMenuRadioItem key={i.id} value={i.id}><span className="flex min-w-0 items-center gap-2">{i.icon}<span className="truncate">{i.label}</span></span></DropdownMenuRadioItem>)}
                 </DropdownMenuRadioGroup>
             </DropdownMenuSubContent>
         </DropdownMenuSub>
@@ -140,7 +141,7 @@ export function TaskFilterMenu({ view }: { view: TaskViewState }) {
             <DropdownMenuContent align="start" className="w-52">
                 {multi("status_category", "Status", statusItems())}
                 {multi("priority", "Priority", priorityItems())}
-                {single("assignee", "Assignee", [{ id: "me", label: "Assigned to me" }, { id: "none", label: "Unassigned" }, ...(people.data ?? []).map((m) => ({ id: m.id, label: personName(m.user) }))])}
+                {single("assignee", "Assignee", [{ id: "me", label: "Assigned to me" }, { id: "none", label: "Unassigned" }, ...(people.data ?? []).map((m) => ({ id: m.id, label: personName(m.user), icon: <PersonAvatarImage person={m.user} size="xs" /> }))])}
                 {single("team_id", "Team", [...teams.map((t) => ({ id: t.id, label: t.name })), { id: "none", label: "No team" }])}
                 {multi("label_id", "Labels", (labels.data ?? []).filter((l) => !l.archived_at).map((l) => ({ id: l.id, label: l.name, icon: <LabelDot color={l.color} /> })))}
                 {single("due", "Due date", TaskDueFilterOptions.filter((o) => o.id !== "all").map((o) => ({ id: o.id, label: o.label })))}
