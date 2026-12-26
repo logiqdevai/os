@@ -44,6 +44,8 @@ export const NotificationsApiRoutes = {
         settings: "/notification-settings",
     },
     activity: "/activity",
+    activityActors: "/activity/actors",
+    activityUndo: (id: string) => `/activity/${id}/undo`,
     myActivity: "/activity/mine",
     announcements: {
         list: "/announcements",

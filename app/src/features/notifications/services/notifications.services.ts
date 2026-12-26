@@ -1,7 +1,7 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
 import type {
-    ActivityItem, Announcement, AnnouncementAudienceOptions, AnnouncementDetail, AnnouncementDto, EventPreferenceRow, MyDigest, NotificationChannel, NotificationCounts, NotificationItem, Paginated,
+    ActivityActor, ActivityItem, Announcement, AnnouncementAudienceOptions, AnnouncementDetail, AnnouncementDto, EventPreferenceRow, MyDigest, NotificationChannel, NotificationCounts, NotificationItem, Paginated,
     PushConfig, PushDevice, PushTestResult, RecipientSettings, RegisterPushDeviceDto, UpdateRecipientSettingsDto,
 } from "../interfaces/notifications.interfaces";
 
@@ -36,6 +36,8 @@ export const testPushDevice = async (id: string): Promise<PushTestResult> => (aw
 export const getMyDigests = async (params: Params): Promise<Paginated<MyDigest>> => (await axiosInstance.get(R.digests, { params })).data;
 
 export const getActivity = async (params: Params): Promise<Paginated<ActivityItem>> => (await axiosInstance.get(R.activity, { params })).data;
+export const getActivityActors = async (search?: string): Promise<ActivityActor[]> => (await axiosInstance.get(R.activityActors, { params: search ? { search } : {} })).data;
+export const undoActivity = async (id: string): Promise<{ id: string; undone: boolean }> => (await axiosInstance.post(R.activityUndo(id))).data;
 export const getMyActivity = async (params: Params): Promise<Paginated<ActivityItem>> => (await axiosInstance.get(R.myActivity, { params })).data;
 
 export const getAnnouncements = async (params: Params): Promise<Paginated<Announcement>> => (await axiosInstance.get(R.announcements.list, { params })).data;

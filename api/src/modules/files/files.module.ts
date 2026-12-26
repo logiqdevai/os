@@ -20,6 +20,7 @@ import { FileSettingsService } from './services/file-settings.service';
 import { StorageService, isGcsConfigured } from './storage/storage.service';
 import { FilesMcp } from './files.mcp';
 import { FilesStarterData } from './files.starter-data';
+import { FilesActivityUndo } from './files.activity-undo';
 
 /**
  * 17 Documents & File Management + credential vault.
@@ -29,7 +30,7 @@ import { FilesStarterData } from './files.starter-data';
 @Module({
     imports: [...(isGcsConfigured() ? [GcsIntegrationModule] : [])],
     controllers: [PublicFilesController, DocumentsController, FoldersController, SharesController, ApprovalsController, RetentionController, VaultController, FileSettingsController, FileTemplatesController],
-    providers: [StorageService, FileSettingsService, DocumentsService, FoldersService, SharesService, ApprovalsService, RetentionService, VaultService, FileTemplatesService, FilesMcp, FilesStarterData],
+    providers: [StorageService, FileSettingsService, DocumentsService, FoldersService, SharesService, ApprovalsService, RetentionService, VaultService, FileTemplatesService, FilesMcp, FilesStarterData, FilesActivityUndo],
     exports: [DocumentsService, StorageService, FoldersService],
 })
 export class FilesModule { }

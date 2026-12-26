@@ -167,6 +167,15 @@ export interface ActivityItem {
     service_account: { id: string; name: string } | null;
     api_key: { id: string; name: string; key_prefix: string } | null;
     confirmed_by: { id: string; user: MemberUser } | null;
+    /** Set when the caller may undo this row now (registered inverse, permission held, record unchanged since). */
+    undo: { label: string } | null;
+}
+
+/** GET /activity/actors — members to filter the feed by. */
+export interface ActivityActor {
+    id: string;
+    status: string;
+    user: MemberUser;
 }
 
 export interface AnnouncementAudience {

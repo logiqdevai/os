@@ -8,7 +8,7 @@ import { ActivityService } from './activity.service';
 import { AnnouncementsService } from './announcements.service';
 import { NotificationQuerySchema, ReadAllNotificationsSchema, UpdateNotificationSchema } from './dto/notification.dto';
 import { UpdateRecipientSettingsSchema } from './dto/notification-preference.dto';
-import { ActivityQuerySchema } from './dto/activity-query.schema';
+import { ActivityQuerySchema, UndoActivitySchema } from './dto/activity-query.schema';
 import { CreateAnnouncementSchema } from './dto/announcement.dto';
 import { MyDigestQuerySchema } from './dto/notification-device.dto';
 import { PushDevicesService } from './push/push-devices.service';
@@ -93,6 +93,15 @@ export class NotificationsMcp implements OnModuleInit {
                 resource_type: 'activity_event',
                 input: ActivityQuerySchema,
                 handler: (ctx, args) => this.activity.findAll(ctx, args),
+            },
+            {
+                name: 'notifications_activity_undo',
+                description: 'Undo an activity feed row whose `undo` is set (archive → restore, deal stage move → previous stage). Runs the owning module\'s inverse action and needs its permission too.',
+                permission: 'notifications.activity.read',
+                module: ModuleKey.NOTIFICATIONS,
+                resource_type: 'activity_event',
+                input: UndoActivitySchema,
+                handler: (ctx, args) => this.activity.undo(ctx, args.id),
             },
             {
                 name: 'notifications_announcements_create',

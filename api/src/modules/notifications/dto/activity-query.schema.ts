@@ -23,3 +23,10 @@ export const MyActivityQuerySchema = BaseListQuerySchema.extend({
     module: z.nativeEnum(ModuleKey).optional(),
 });
 export type MyActivityQuery = z.infer<typeof MyActivityQuerySchema>;
+
+/** GET /activity/actors — members to filter the feed by. */
+export const ActivityActorsQuerySchema = z.object({ search: z.string().trim().max(100).optional() });
+export type ActivityActorsQuery = z.infer<typeof ActivityActorsQuerySchema>;
+
+/** POST /activity/:id/undo (and the MCP tool). */
+export const UndoActivitySchema = z.object({ id: z.string().uuid() });

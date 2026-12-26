@@ -12,7 +12,7 @@ import { AnnouncementsService } from './announcements.service';
 import { InboxActionsService } from './inbox-actions.service';
 import { BulkNotificationDto, NotificationActionDto, NotificationQuery, NotificationQuerySchema, ReadAllNotificationsDto, UpdateNotificationDto } from './dto/notification.dto';
 import { SetEventPreferenceDto, SetSubscriptionDto, UpdateRecipientSettingsDto } from './dto/notification-preference.dto';
-import { ActivityQuery, ActivityQuerySchema, MyActivityQuery, MyActivityQuerySchema } from './dto/activity-query.schema';
+import { ActivityActorsQuery, ActivityActorsQuerySchema, ActivityQuery, ActivityQuerySchema, MyActivityQuery, MyActivityQuerySchema } from './dto/activity-query.schema';
 import { AnnouncementQuery, AnnouncementQuerySchema, CreateAnnouncementDto, UpdateAnnouncementDto } from './dto/announcement.dto';
 
 const PREFS = 'notifications.preferences.manage_own';
@@ -181,6 +181,21 @@ export class ActivityController {
     @ApiOperation({ summary: 'My own recent actions (Home → Recent)' })
     mine(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(MyActivityQuerySchema)) query: MyActivityQuery) {
         return this.activity.mine(ctx, query);
+    }
+
+    @Get('actors')
+    @RequirePermission('notifications.activity.read')
+    @ApiOperation({ summary: 'Members to filter the activity feed by (actor picker)' })
+    actors(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(ActivityActorsQuerySchema)) query: ActivityActorsQuery) {
+        return this.activity.actors(ctx, query.search);
+    }
+
+    /** Gated twice: reading the feed here, and the inverse action's own permission inside (e.g. crm.companies.archive). */
+    @Post(':id/undo')
+    @RequirePermission('notifications.activity.read')
+    @ApiOperation({ summary: 'Undo an activity (archive → restore, stage move → previous stage) through the owning module' })
+    undo(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.activity.undo(ctx, id);
     }
 }
 

@@ -14,6 +14,7 @@ import { TaskReportsService } from './services/task-reports.service';
 import { ReleaseNotesController } from './controllers/release-notes.controller';
 import { ReleaseNotesService } from './services/release-notes.service';
 import { TasksStarterData } from './tasks.starter-data';
+import { TasksActivityUndo } from './tasks.activity-undo';
 
 /**
  * 06 Task Management. Other modules import this module and use `TasksService.lookup / assertAccess / scopeWhere / create`.
@@ -21,7 +22,7 @@ import { TasksStarterData } from './tasks.starter-data';
 @Module({
     imports: [AiIntegrationModule, FilesModule],
     controllers: [TaskConfigController, CyclesController, ReleasesController, ReleaseNotesController, TaskReportsController, TasksController],
-    providers: [TasksService, TaskDetailsService, TaskConfigService, CyclesService, ReleasesService, TaskReportsService, ReleaseNotesService, TasksMcp, TasksStarterData],
+    providers: [TasksService, TaskDetailsService, TaskConfigService, CyclesService, ReleasesService, TaskReportsService, ReleaseNotesService, TasksMcp, TasksStarterData, TasksActivityUndo],
     exports: [TasksService, TaskDetailsService, TaskConfigService],
 })
 export class TasksModule { }

@@ -1,15 +1,18 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Activity } from "lucide-react";
-import { format, isToday, isYesterday, parseISO } from "date-fns";
+import { Activity, Undo2 } from "lucide-react";
+import { endOfDay, format, isToday, isYesterday, parseISO, startOfDay } from "date-fns";
 import { Page, PageHeader } from "@/components/ui/page";
 import { TableToolbar } from "@/components/ui/data-table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { PersonAvatarImage } from "@/components/ui/member-avatar";
+import { PersonAvatarImage, memberPickerItem } from "@/components/ui/member-avatar";
+import { EntityPicker } from "@/components/ui/entity-picker";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
+import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/ui/pagination";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
 import { useListParams } from "@/hooks/use-list-params";
-import { useActivity } from "@/features/notifications/hooks/use-notifications";
+import { useActivity, useActivityActors, useUndoActivity } from "@/features/notifications/hooks/use-notifications";
 import type { ActivityItem } from "@/features/notifications/interfaces/notifications.interfaces";
 import { personName } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
@@ -26,11 +29,31 @@ const dayLabel = (iso: string) => {
 /**
  * /notifications/activity — organization activity feed (14 §7), scope-limited by the API.
  * @perm notifications.activity.read
- * @api GET /activity?module=&channel=&search=&project_id=&company_id=
+ * @api GET /activity?module=&channel=&actor_membership_id=&from=&to=&search= · GET /activity/actors?search= · POST /activity/:id/undo
+ * @mcp notifications_activity_read (same filters) · notifications_activity_undo
+ * @ui Undo shows only on rows the API marks `undo` (registered inverse, caller holds its permission, record unchanged since).
  */
 export default function ActivityPage() {
-    const { params, setPage, search, setSearch, filters, setFilter } = useListParams({ limit: 50 });
-    const feed = useActivity(params);
+    const { params, setPage, search, setSearch, filters, setFilter, setFilters } = useListParams({ limit: 50 });
+    const [actorSearch, setActorSearch] = useState("");
+    const actors = useActivityActors(actorSearch);
+    const undo = useUndoActivity();
+
+    // URL keeps plain days and the member id; the API takes an inclusive local-day range as timestamps.
+    const query = useMemo(() => {
+        const { from, to, actor, ...rest } = params;
+        const day = (v: unknown) => (typeof v === "string" ? parseISO(v) : undefined);
+        const fromDay = day(from);
+        const toDay = day(to);
+        return {
+            ...rest,
+            ...(actor && { actor_membership_id: actor }),
+            ...(fromDay && { from: startOfDay(fromDay).toISOString() }),
+            ...(toDay && { to: endOfDay(toDay).toISOString() }),
+        };
+    }, [params]);
+    const feed = useActivity(query);
+    const actorItems = (actors.data ?? []).map((m) => memberPickerItem(m.id, m.user, m.status !== "ACTIVE" ? "Former" : ""));
 
     const groups = useMemo(() => {
         const out: { day: string; rows: ActivityItem[] }[] = [];
@@ -57,6 +80,26 @@ export default function ActivityPage() {
                     <SelectTrigger className="h-8 w-full sm:w-36" aria-label="Filter by channel"><SelectValue /></SelectTrigger>
                     <SelectContent>{AccessChannelFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
+                <EntityPicker
+                    items={actorItems}
+                    value={filters.actor ?? null}
+                    onChange={(id) => setFilter("actor", id)}
+                    onSearch={setActorSearch}
+                    loading={actors.isFetching}
+                    placeholder="All members"
+                    noneLabel="All members"
+                    searchPlaceholder="Search members…"
+                    emptyText="No members found"
+                    ariaLabel="Filter by member"
+                    className="w-full sm:w-48"
+                />
+                <DateRangePicker
+                    value={{ from: filters.from, to: filters.to }}
+                    onChange={(r) => setFilters({ from: r.from, to: r.to })}
+                    max={format(new Date(), "yyyy-MM-dd")}
+                    className="w-full sm:w-60"
+                    align="end"
+                />
             </TableToolbar>
             <div className="overflow-hidden rounded-lg border border-border bg-card">
                 {feed.isLoading ? (
@@ -88,6 +131,19 @@ export default function ActivityPage() {
                                                 {r.entity_label && (href ? <Link to={href} className="truncate underline-offset-2 hover:text-foreground hover:underline">· {r.entity_label}</Link> : <span className="truncate">· {r.entity_label}</span>)}
                                             </div>
                                         </div>
+                                        {r.undo && (
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                className="shrink-0 self-center"
+                                                loading={undo.isPending && undo.variables === r.id}
+                                                disabled={undo.isPending}
+                                                onClick={() => undo.mutate(r.id)}
+                                                aria-label={`${r.undo.label}: ${r.summary}`}
+                                            >
+                                                {!(undo.isPending && undo.variables === r.id) && <Undo2 />} {r.undo.label}
+                                            </Button>
+                                        )}
                                     </div>
                                 );
                             })}

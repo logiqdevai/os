@@ -11,15 +11,16 @@ import { JwtGuard } from './guards/jwt.guard';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
 import { StarterDataRegistry } from './starter-data/starter-data.registry';
 import { StarterDataService } from './starter-data/starter-data.service';
+import { ActivityUndoRegistry } from './activity-undo/activity-undo.registry';
 
 /**
  * Cross-cutting platform services available to every feature module without importing:
- * authorization (01 §136), credentials, audit, event bus, MCP registry, organization starter data, and the guards.
+ * authorization (01 §136), credentials, audit, event bus, MCP registry, organization starter data, undoable activity, and the guards.
  */
 @Global()
 @Module({
     imports: [PrismaModule, JwtModule.register({})],
-    providers: [AuthorizationService, CredentialsService, MfaRequirementService, PermissionsGuard, JwtGuard, AuditService, EventsService, McpRegistry, StarterDataRegistry, StarterDataService],
-    exports: [PrismaModule, JwtModule, AuthorizationService, CredentialsService, MfaRequirementService, PermissionsGuard, JwtGuard, AuditService, EventsService, McpRegistry, StarterDataRegistry, StarterDataService],
+    providers: [AuthorizationService, CredentialsService, MfaRequirementService, PermissionsGuard, JwtGuard, AuditService, EventsService, McpRegistry, StarterDataRegistry, StarterDataService, ActivityUndoRegistry],
+    exports: [PrismaModule, JwtModule, AuthorizationService, CredentialsService, MfaRequirementService, PermissionsGuard, JwtGuard, AuditService, EventsService, McpRegistry, StarterDataRegistry, StarterDataService, ActivityUndoRegistry],
 })
 export class PlatformModule { }

@@ -229,6 +229,21 @@ export const useMyDigests = (params: Params) =>
 
 export const useActivity = (params: Params, enabled = true) =>
     useQuery({ queryKey: ["activity", "feed", params], queryFn: () => service.getActivity(params), placeholderData: keepPreviousData, enabled });
+/** Members for the feed's actor filter (server search). */
+export const useActivityActors = (search: string, enabled = true) =>
+    useQuery({ queryKey: ["activity", "actors", search], queryFn: () => service.getActivityActors(search || undefined), placeholderData: keepPreviousData, enabled, staleTime: 60_000 });
+/**
+ * Undo a feed row through the owning module. The feed refetches (the row loses its Undo, the inverse action appears on
+ * top); every other cached query refetches too, since the restored record can show on any page.
+ */
+export const useUndoActivity = () => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: service.undoActivity,
+        meta: { errorTitle: "Could not undo" },
+        onSettled: () => qc.invalidateQueries(),
+    });
+};
 export const useMyActivity = (params: Params, enabled = true) =>
     useQuery({ queryKey: ["activity", "mine", params], queryFn: () => service.getMyActivity(params), placeholderData: keepPreviousData, enabled });
 

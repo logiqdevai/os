@@ -646,6 +646,7 @@ export class DocumentsService {
         if (before.status !== DocumentStatus.ARCHIVED) throw new ConflictException({ message: 'The document is not archived', code: 'document_not_archived' });
         const doc = await this.prisma.document.update({ where: { id }, data: { status: before.approval_status === DocumentApprovalStatus.APPROVED ? DocumentStatus.APPROVED : DocumentStatus.ACTIVE, archived_at: null } });
         await this.audit.record(ctx, 'document.unarchived', { resource_type: 'document', resource_id: id, branch_id: doc.branch_id });
+        this.events.publish(ctx, { event_key: 'documents.document.unarchived', module: ModuleKey.DOCUMENTS, entity_type: RecordEntityType.DOCUMENT, entity_id: id, payload: { title: doc.title } });
         return doc;
     }
 
