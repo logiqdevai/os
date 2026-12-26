@@ -55,7 +55,7 @@ export class UpdatePortalSettingsDto {
     @IsObject()
     branding?: Record<string, string>;
 
-    @ApiProperty({ required: false, example: 'customer-viewer' })
+    @ApiProperty({ required: false, example: 'customer-administrator' })
     @IsOptional()
     @IsString()
     @MaxLength(80)

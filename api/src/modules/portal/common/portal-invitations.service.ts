@@ -71,7 +71,7 @@ export class PortalInvitationsService {
             if (!role) throw new NotFoundException({ message: 'Customer role not found', code: 'customer_role_not_found' });
             return role;
         }
-        const slug = fallbackSlug ?? 'customer-viewer';
+        const slug = fallbackSlug ?? 'customer-administrator';
         const role =
             (await this.prisma.role.findFirst({ where: { slug, type: 'CUSTOMER_PORTAL', organization_id: organizationId }, select: { id: true, name: true, slug: true } })) ??
             (await this.prisma.role.findFirst({ where: { slug, type: 'CUSTOMER_PORTAL', organization_id: null }, select: { id: true, name: true, slug: true } }));

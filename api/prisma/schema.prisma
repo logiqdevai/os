@@ -7338,8 +7338,8 @@ model CustomerPortalSettings {
   branding                         Json?
   /// Feature toggles: { projects, requests, conversations, documents, proposals, contracts, billing, calendar, vault, ai }.
   features                         Json?
-  /// Default customer role slug assigned to invited portal users (01 §79).
-  default_role_slug                String   @default("customer-viewer")
+  /// Default customer role slug assigned to invited portal users (01 §79); Customer Administrator unless the organization changes it.
+  default_role_slug                String   @default("customer-administrator")
   /// 07 §2 — agency approval policy for customer profile edits; false = changes apply immediately (PortalProfileChangeStatus.AUTO_APPLIED).
   profile_changes_require_approval Boolean  @default(true)
   /// Embedded widget configuration (support chat, request form) for customer sites (13 §5).
