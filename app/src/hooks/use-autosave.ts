@@ -17,6 +17,11 @@ export interface AutosaveState {
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/**
+ * Detached copy for the baseline: react-hook-form's `watch()` shares nested objects/arrays with its live values and
+ * mutates them in place, so a stored reference would silently follow later edits and they would never be saved.
+ */
+const snapshot = <T,>(v: T): T => (v === undefined ? v : (JSON.parse(JSON.stringify(v)) as T));
 
 /**
  * Linear-style autosave: every change is saved after `delay` ms of quiet, one request at a time; edits made while a
@@ -34,7 +39,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 export function useAutosave<T>({ value, save, delay = 700, enabled = true, blocked = false }: { value: T; save: (value: T) => Promise<unknown>; delay?: number; enabled?: boolean; blocked?: boolean }): AutosaveState {
     const [status, setStatus] = useState<AutosaveStatus>("idle");
     const [error, setError] = useState<string | null>(null);
-    const saved = useRef<T>(value); // last value the server has (or the initial value)
+    const saved = useRef<T>(snapshot(value)); // detached copy of the last value the server has (or the initial value)
     const latest = useRef<T>(value);
     const running = useRef(false);
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -50,10 +55,11 @@ export function useAutosave<T>({ value, save, delay = 700, enabled = true, block
         if (running.current || blockedRef.current || same(latest.current, saved.current)) return;
         running.current = true;
         const sending = latest.current;
+        const sent = snapshot(sending);
         setStatus("saving");
         try {
             await saveRef.current(sending);
-            saved.current = sending;
+            saved.current = sent;
             setError(null);
             failed.current = false;
             running.current = false;
@@ -77,7 +83,7 @@ export function useAutosave<T>({ value, save, delay = 700, enabled = true, block
             if (!running.current) setStatus((st) => (st === "pending" ? "idle" : st));
             return;
         }
-        if (!enabled) { if (!running.current && !failed.current) saved.current = value; return; } // a failed save keeps its Retry
+        if (!enabled) { if (!running.current && !failed.current) saved.current = snapshot(value); return; } // a failed save keeps its Retry
         if (blocked) { if (timer.current) { clearTimeout(timer.current); timer.current = null; } setStatus((s) => (s === "saving" || s === "error" ? s : "pending")); return; }
         setStatus((s) => (s === "saving" ? s : "pending"));
         if (timer.current) clearTimeout(timer.current);
