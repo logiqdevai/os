@@ -16,6 +16,7 @@ import { MFA_CHALLENGE_TTL_SECONDS, MfaFactorInput, MfaService } from '../mfa/mf
 import { AuthRateLimitService } from '../mfa/auth-rate-limit.service';
 import { AccountAppearanceService } from './account-appearance.service';
 import { AccountPreferencesService } from './account-preferences.service';
+import { profilePhotoUrl } from '@/shared/media/media-urls';
 
 export interface ClientMeta {
     ip_address?: string | null;
@@ -25,10 +26,14 @@ export interface ClientMeta {
 /** bcrypt hash of a random value: compared against when the email has no account, so timing does not leak it. */
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync(randomBytes(16).toString('hex'), 10);
 
-/** Strips secrets and storage internals before a User leaves the API. */
+/**
+ * Strips secrets before a User leaves the API and turns the stored photo key into its public URL (the key itself is
+ * never sent). Dropping the key without the URL left the session without `profile_photo_url`, so an uploaded photo
+ * never showed in the profile preview or the shell.
+ */
 const publicUser = <T extends { password?: string | null; profile_photo_key?: string | null }>(user: T) => {
     const { password, profile_photo_key, ...rest } = user;
-    return rest;
+    return { ...rest, profile_photo_url: profilePhotoUrl(profile_photo_key) };
 };
 
 @Injectable()
