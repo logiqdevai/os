@@ -625,7 +625,6 @@ model Organization {
   security_policy         OrganizationSecurityPolicy?
   domains                 OrganizationDomain[]
   modules                 OrganizationModule[]
-  starter_data_runs       OrganizationStarterDataRun[]
   branches                Branch[]
   teams                   Team[]
   memberships             Membership[]
@@ -1088,21 +1087,6 @@ model OrganizationPlanInvoice {
   @@unique([organization_id, number])
   @@index([organization_id, issued_at])
   @@map("organization_plan_invoices")
-}
-
-/// Starter data applied to an organization: one row per provider (api/src/shared/starter-data). A provider runs once
-/// per organization, so starter rows the organization edits or deletes are never created again. Providers that need
-/// something the organization has not set yet (e.g. tax rates need the country) write no row and run on the next apply.
-model OrganizationStarterDataRun {
-  organization_id String
-  /// Provider key, e.g. `people.skills`, `billing.tax_rates`.
-  provider_key    String
-  applied_at      DateTime @default(now())
-
-  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
-
-  @@id([organization_id, provider_key])
-  @@map("organization_starter_data_runs")
 }
 
 /// 01 §56 — which products are enabled for the organization.
@@ -2265,8 +2249,6 @@ model ApiCall {
   actor_membership_id        String?
   /// MCP client name (OAuth client name, or the self-reported X-MCP-Client header) or the REST User-Agent.
   client_name                String?
-  /// McpOAuthGrant (the MCP connection) the call was made through; plain id.
-  oauth_grant_id             String?
   resource_type              String?
   resource_id                String?
   status                     ApiCallStatus  @default(SUCCEEDED)
@@ -2279,19 +2261,19 @@ model ApiCall {
   input_summary              Json?
   error_code                 String?
   duration_ms                Int?
-  ip_address                 String?
   /// AuditEvent written for the underlying action; id only.
   audit_event_id             String?
   /// 20 AutomationRun when an automation step invoked the tool; id only.
   automation_run_id          String?
   created_at                 DateTime       @default(now())
+  /// McpOAuthGrant (the MCP connection) the call was made through; plain id.
+  oauth_grant_id             String?
 
   organization    Organization    @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   api_key         ApiKey?         @relation(fields: [api_key_id], references: [id], onDelete: SetNull)
   service_account ServiceAccount? @relation(fields: [service_account_id], references: [id], onDelete: SetNull)
 
   @@index([organization_id, created_at])
-  @@index([organization_id, channel, created_at])
   @@index([organization_id, status, created_at])
   @@index([organization_id, operation, created_at])
   @@index([api_key_id])
@@ -2326,6 +2308,7 @@ model McpOAuthClient {
   grants McpOAuthGrant[]
 
   @@map("mcp_oauth_clients")
+  ip_address                 String?
 }
 
 /// 01 §75 — an MCP connection: a member allowed an MCP client to act as them in one organization (consent screen in
@@ -2382,6 +2365,7 @@ enum ApiCallStatus {
   REJECTED
   EXPIRED
 }
+  @@index([organization_id, channel, created_at])
 
 /// 01 §75 — daily usage of one API key (requests, rejections, source IPs) for the key detail view and new-IP alerts.
 /// Written only by the API gateway; rows are never edited.
@@ -2476,25 +2460,25 @@ enum AuditOutcome {
 /// other modules append their own event types using the same table (06 §3, 07 §17, 09 "Audit Trail",
 /// 12 §51, 14 §13, 15 §9, 17 §15, 18 §12, 19 §11, 20 §11).
 model AuditEvent {
-  id                         String         @id @default(uuid())
-  organization_id            String?
-  actor_type                 AuditActorType @default(USER)
-  actor_user_id              String?
-  actor_service_account_id   String?
+  id                       String         @id @default(uuid())
+  organization_id          String?
+  actor_type               AuditActorType @default(USER)
+  actor_user_id            String?
+  actor_service_account_id String?
   /// Stable key, e.g. `membership.role_assigned`, `user.login`, `sso.configuration_changed`.
-  event_type                 String
-  resource_type              String?
-  resource_id                String?
+  event_type               String
+  resource_type            String?
+  resource_id              String?
   /// Branch the event applies to (plain id, no relation: audit rows must survive branch deletion). Null = organization-wide.
-  branch_id                  String?
+  branch_id                String?
   /// Before/after values or event-specific payload.
-  metadata                   Json?
-  ip_address                 String?
-  user_agent                 String?
+  metadata                 Json?
+  ip_address               String?
+  user_agent               String?
   /// Channel the action came from (filter "channel" in the audit log).
-  channel                    AccessChannel  @default(SYSTEM)
+  channel                  AccessChannel  @default(SYSTEM)
   /// Membership that acted (member, API key owner); plain id so rows survive member removal.
-  actor_membership_id        String?
+  actor_membership_id      String?
   /// API key or service account key used; plain id so rows survive key deletion.
   api_key_id                 String?
   /// MCP tool, client name and ApiCall row when channel = MCP.
@@ -2503,7 +2487,7 @@ model AuditEvent {
   mcp_tool_call_id           String?
   /// Member who confirmed a sensitive MCP call; the action itself ran as the original caller.
   confirmed_by_membership_id String?
-  created_at                 DateTime       @default(now())
+  created_at               DateTime       @default(now())
 
   organization Organization? @relation(fields: [organization_id], references: [id], onDelete: SetNull)
   actor_user   User?         @relation("AuditActorUser", fields: [actor_user_id], references: [id], onDelete: SetNull)
@@ -2541,8 +2525,6 @@ enum RecordEntityType {
   CONTRACT
   CONTRACT_OBLIGATION
   PROPOSAL
-  /// Comment on a proposal (03): origin of tasks created from review comments (TaskLink).
-  PROPOSAL_COMMENT
   TICKET
   DOCUMENT
   FINANCIAL_RECORD
@@ -9761,11 +9743,9 @@ model ExpenseClaim {
   id                       String             @id @default(uuid())
   organization_id          String
   number                   String
-  /// 01 Membership of the claimant; id only. Any member can file claims (finance.expense_claims.create_own).
-  membership_id            String
-  /// 10 Employee profile of the claimant when one exists; id only. Approval books a payroll REIMBURSEMENT only for employees.
-  employee_id              String?
-  claimant_name_snapshot   String?
+  /// 10 Employee; id only.
+  employee_id              String
+  employee_name_snapshot   String?
   title                    String
   status                   ExpenseClaimStatus @default(DRAFT)
   currency                 String
@@ -9788,7 +9768,7 @@ model ExpenseClaim {
   lines         ExpenseClaimLine[]
 
   @@unique([organization_id, number])
-  @@index([organization_id, membership_id, status])
+  @@index([organization_id, employee_id, status])
   @@index([organization_id, status])
   @@map("expense_claims")
 }
@@ -16823,36 +16803,36 @@ model AnnouncementAcknowledgement {
 /// security / compliance trail). Scopes: organization, project (project_id), customer (company_id + customer_visible:
 /// the only rows the portal preview and portal users may see).
 model ActivityEvent {
-  id                         String            @id @default(uuid())
-  organization_id            String
+  id                  String            @id @default(uuid())
+  organization_id     String
   /// Stable key, e.g. `task.completed`, `proposal.signed`, `ticket.resolved`.
-  event_key                  String
-  module                     ModuleKey
+  event_key           String
+  module              ModuleKey
   /// Human-readable one-line summary, e.g. "Anna completed Design homepage".
-  summary                    String
-  entity_type                RecordEntityType?
-  entity_id                  String?
-  entity_label               String?
+  summary             String
+  entity_type         RecordEntityType?
+  entity_id           String?
+  entity_label        String?
   /// Plain ids: feed rows outlive the actor and the records.
-  actor_membership_id        String?
-  actor_user_id              String?
-  project_id                 String?
-  company_id                 String?
-  branch_id                  String?
+  actor_membership_id String?
+  actor_user_id       String?
+  project_id          String?
+  company_id          String?
+  branch_id           String?
   /// Shown in the customer-scope feed and in the portal.
-  customer_visible           Boolean           @default(false)
-  data                       Json?
+  customer_visible    Boolean           @default(false)
+  data                Json?
   /// audit_events row written for the same action, when any.
-  audit_event_id             String?
+  audit_event_id      String?
   /// Channel and credential behind the change, so the feed can say "via API" / "via MCP (client)".
-  channel                    AccessChannel     @default(SYSTEM)
+  channel                    AccessChannel  @default(SYSTEM)
   api_key_id                 String?
   actor_service_account_id   String?
   mcp_client_name            String?
   mcp_tool_name              String?
   /// Member who confirmed a sensitive MCP call made by a service account.
   confirmed_by_membership_id String?
-  occurred_at                DateTime          @default(now())
+  occurred_at         DateTime          @default(now())
 
   organization Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
 

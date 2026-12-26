@@ -404,7 +404,7 @@
       cd("<b>Balance impact</b><span class='r muted'>LeaveBalance 2026</span>", kv("Available before", "9.0 d") + kv("This request", "-5.0 d") + kv("Available after", "<b>4.0 d</b>") + kv("Pending others", "2.0 d")) + sp +
       cd("<b>Conflicts</b><span class='r muted'>conflicts Json</span>", row("Team overlap 40%", "Design: 2 of 5 out (threshold 30%)", '<span class="badge yellow">Warn</span>') + row("Milestone", "Acme Rebrand: Launch Dec 17 (05)", '<span class="badge yellow">Warn</span>'), 1) + sp +
       cd("<b>Approval chain</b><span class='r muted'>MANAGER_THEN_HR</span>", '<div class="tl"><div class="ev"><b>Step 1 · ' + nm("AM") + "</b> " + E("PENDING", "blue") + "<small>Direct manager</small></div><div class=\"ev\"><b>Step 2 · " + nm("LN") + "</b> " + E("SKIPPED") + "<small>HR · skipped for requests under 6 days</small></div></div>" + '<div class="rowx" style="padding:0">' + btn("Approve", "check", "primary") + btn("Reject", "x") + btn("Ask for details", "chat") + "</div>") + "</div></div>" +
-      dm(["LeaveRequest · status, start_date, end_date, start_day_part, end_day_part, total_days, reason, covering_employee_id, current_approver_membership_id, has_conflicts, conflicts, decided_at, decision_note", "LeaveRequestApproval · step, approver_membership_id, decision, comment · LeaveRequestDay", "LeaveType · LeaveBalance · EmployeeHrSettings (leave_approver_strategy, leave_conflict_threshold_percent)", "CalendarEvent (19, read-only link)"], []) + "</div>";
+      dm(["LeaveRequest · status, start_date, end_date, start_day_part, end_day_part, total_days, reason, covering_employee_id, current_approver_membership_id, has_conflicts, conflicts, policy_warnings, decided_at, decision_note", "LeaveRequestApproval · step, approver_membership_id, decision, comment · LeaveRequestDay", "LeaveType · LeaveBalance · EmployeeHrSettings (leave_approver_strategy, leave_conflict_threshold_percent)", "CalendarEvent (19, read-only link)"], []) + "</div>";
   }
 
   /* =====================================================================================================================
@@ -417,7 +417,7 @@
      @data   LeaveRequest · LeaveRequestDay (one row per day, half days, hours) · LeaveType (requires_approval, requires_attachment, attachment_after_days, allows_half_day, deducts_balance, min_notice_days, max_consecutive_days) ·
              LeaveBalance · CompanyHoliday/BranchHoliday · EmployeeWorkSchedule (working days only) · Document (17)
      @ui     Form with live preview Card, Select (leave type), range DatePicker with holiday and conflict markers, ToggleGroup for day parts, Combobox for the covering colleague, file drop zone, Switch
-     @states validation inline (notice period, max consecutive, insufficient balance when negative not allowed, overlapping own request) · saving · submitted toast · error · no-access
+     @states policy warnings (short notice, max consecutive, insufficient balance) shown but never blocking — stored in LeaveRequest.policy_warnings and shown to approvers · overlapping own request blocks · saving · error · no-access
      @audit  LEAVE_REQUEST_SUBMITTED (or created as DRAFT)
      @note   total_days counts working days from the employee's EmployeeWorkSchedule minus company and branch holidays; half days count 0.5. The preview endpoint returns the days, the balance impact and the conflicts before
              submit. Types with requires_approval = false are approved on submit. "Save as draft" creates status DRAFT; "Withdraw" later sets WITHDRAWN.
@@ -431,7 +431,7 @@
       cd("<b>Day breakdown</b><span class='r muted'>LeaveRequestDay</span>", tbl(["Date", "Day part", ">Hours", "Note"], [["Tue, Dec 22", E("FULL_DAY"), "8", ""], ["Wed, Dec 23", E("FULL_DAY"), "8", ""], ["Thu, Dec 24", E("FULL_DAY"), "8", ""], ["Fri, Dec 25", muted("excluded"), "0", "Public holiday (Christmas)"], ["Sat–Sun", muted("excluded"), "0", "Not a working day"], ["Mon, Dec 28 – Thu, Dec 31", E("FULL_DAY"), "32", "4 days"], ["Fri, Jan 1", muted("excluded"), "0", "Public holiday"]]), 1) +
       "</div><div>" + cd("<b>Summary</b>", kv("Working days", "<b>8.0</b>") + kv("Hours", "64 h") + kv("Balance now", "11.0 d") + kv("After approval", "<b>3.0 d</b>") + kv("Approver", nm("JK") + " then " + nm("LN"))) + sp +
       cd("<b>Conflicts</b>", row("Team availability", "Engineering: 2 of 6 out that week (33%)", '<span class="badge yellow">Warn</span>') + row("Holidays", "Dec 25 and Jan 1 are not counted", '<span class="badge green">OK</span>') + row("Project milestones", "None in range", '<span class="badge green">OK</span>'), 1) + sp +
-      callout("shield", "Within the notice period? Requests shorter than <b>min_notice_days</b> are blocked or flagged depending on the policy.") + "</div></div>" +
+      callout("shield", "Policy warnings: requests inside <b>min_notice_days</b>, over <b>max_consecutive_days</b> or beyond the balance can still be submitted. The warnings are saved with the request (<b>policy_warnings</b>) and shown to approvers in the request and the notification.") + "</div></div>" +
       dm(["LeaveRequest · every column on create", "LeaveRequestDay · LeaveType rules · LeaveBalance · CompanyHoliday · BranchHoliday · EmployeeWorkSchedule(Day)"], []) + "</div>";
   }
 

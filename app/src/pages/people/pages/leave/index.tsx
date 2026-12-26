@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, CalendarPlus, Check, Plane, X } from "lucide-react";
+import { AlertTriangle, CalendarDays, CalendarPlus, Check, Plane, X } from "lucide-react";
 import { Page, PageHeader, KeyValueList } from "@/components/ui/page";
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
@@ -46,7 +46,15 @@ export default function LeaveRequestsPage() {
         { key: "type", header: "Type", cell: (r) => <span className="text-foreground">{r.leave_type.name}</span> },
         { key: "dates", header: "Dates", cell: (r) => <span className="tabular">{formatDate(r.start_date, "d MMM")} – {formatDate(r.end_date, "d MMM yyyy")}</span> },
         { key: "days", header: "Days", cell: (r) => <span className="tabular">{formatNumber(r.total_days, 1)}</span>, className: "text-right", headerClassName: "text-right", hideBelow: "sm" },
-        { key: "conflict", header: "Overlap", cell: (r) => (r.has_conflicts ? <Badge variant="warning">Team overlap</Badge> : null), hideBelow: "lg" },
+        {
+            key: "conflict", header: "Flags", hideBelow: "lg",
+            cell: (r) => (r.has_conflicts || r.policy_warnings?.length ? (
+                <span className="flex flex-wrap gap-1">
+                    {!!r.policy_warnings?.length && <Badge variant="warning" title={r.policy_warnings.map((w) => w.message).join("\n")}>{r.policy_warnings.length} policy warning{r.policy_warnings.length === 1 ? "" : "s"}</Badge>}
+                    {r.has_conflicts && <Badge variant="warning">Team overlap</Badge>}
+                </span>
+            ) : null),
+        },
         { key: "status", header: "Status", cell: (r) => <Badge variant={LeaveStatusTone[r.status]}>{getDropdownOptionLabel(LeaveStatusFormOptions, r.status)}</Badge> },
     ];
 
@@ -125,6 +133,14 @@ function LeaveRequestSheet({ id, onClose }: { id: string | null; onClose: () => 
                             { label: "Submitted", value: r.submitted_at ? formatDateTime(r.submitted_at) : null },
                             { label: "Covering", value: r.covering_employee?.name },
                         ]} />
+                        {!!r.policy_warnings?.length && (
+                            <div role="note" className="rounded-md border border-warning/40 bg-warning-soft p-3">
+                                <div className="text-xs font-medium text-warning">Policy warnings</div>
+                                <ul className="mt-1 space-y-0.5 text-[13px]">
+                                    {r.policy_warnings.map((w) => <li key={w.code} className="flex items-start gap-1.5 text-foreground"><AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning" />{w.message}</li>)}
+                                </ul>
+                            </div>
+                        )}
                         {r.reason && <div><div className="text-xs text-muted-foreground">Note</div><p className="mt-0.5 whitespace-pre-line text-[13px] text-foreground">{r.reason}</p></div>}
                         {!!r.conflicts?.length && (
                             <div>

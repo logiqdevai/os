@@ -24,6 +24,12 @@ export interface LeaveType {
     policies: { id: string; name: string; annual_entitlement_days: string; is_default: boolean; branch_id: string | null }[];
 }
 
+/** A leave-type rule the request breaks (short notice, too long, not enough balance). A warning, never a blocker — except leave_overlap in the preview. */
+export interface LeavePolicyWarning {
+    code: "leave_notice_too_short" | "leave_too_long" | "leave_insufficient_balance" | "leave_overlap";
+    message: string;
+}
+
 export interface LeaveRequest {
     id: string;
     status: LeaveRequestStatus;
@@ -38,6 +44,8 @@ export interface LeaveRequest {
     cancellation_reason: string | null;
     has_conflicts: boolean;
     conflicts: { employee_id: string; name: string; start_date: string; end_date: string; status: string }[] | null;
+    /** Recorded when the request was saved/submitted; shown to approvers. */
+    policy_warnings: LeavePolicyWarning[];
     submitted_at: string | null;
     decided_at: string | null;
     created_at: string;
@@ -71,7 +79,7 @@ export interface LeavePreview {
     balance: { available: number; after: number; period_start: string; period_end: string } | null;
     conflicts: { employee_id: string; name: string; start_date: string; end_date: string; status: string }[];
     overlaps: { date: string; leave_request_id: string }[];
-    warnings: string[];
+    warnings: LeavePolicyWarning[];
 }
 
 export interface LeaveBalance {

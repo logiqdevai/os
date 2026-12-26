@@ -29,6 +29,9 @@ const requestInclude = {
 
 export interface PreviewDay { date: string; day_part: LeaveDayPart; days: number; hours: number }
 
+/** A leave-type rule the request breaks. Recorded on the request (policy_warnings) and shown to the requester and approvers; never blocks. */
+export interface LeavePolicyWarning { code: 'leave_notice_too_short' | 'leave_too_long' | 'leave_insufficient_balance' | 'leave_overlap'; message: string }
+
 /**
  * 10 "Leave Management": requests with working-day calculation (schedule − holidays), overlap and balance checks,
  * the approval chain (EmployeeHrSettings.leave_approver_strategy), the balance ledger and the leave calendar.
@@ -86,12 +89,9 @@ export class LeaveService {
         const balance = type.deducts_balance ? await this.balanceFor(employee, type, toDay(dto.start_date)) : null;
         const overlaps = await this.overlaps(employee.id, calc.days.map((d) => d.date));
         const conflicts = await this.conflicts(employee, toDay(dto.start_date), toDay(dto.end_date));
-        const warnings: string[] = [];
-        const noticeDays = Math.round((toDay(dto.start_date).getTime() - today().getTime()) / DAY_MS);
-        if (type.min_notice_days && noticeDays < type.min_notice_days) warnings.push(`${type.name} needs ${type.min_notice_days} days notice`);
-        if (type.max_consecutive_days && calc.total_days > type.max_consecutive_days) warnings.push(`At most ${type.max_consecutive_days} days in one request`);
-        if (overlaps.length) warnings.push('Overlaps another request of yours');
-        if (balance && balance.available < calc.total_days && !balance.policy?.allow_negative_balance) warnings.push('Not enough balance');
+        const warnings = this.policyWarnings(type, toDay(dto.start_date), calc.total_days, balance, !this.access.isOwn(ctx, employee));
+        // Overlap is the one hard stop (the same day cannot be taken twice); listed here so the dialog can explain it.
+        if (overlaps.length) warnings.push({ code: 'leave_overlap', message: 'Overlaps another request of yours' });
         return {
             ...calc,
             balance: balance && { available: balance.available, after: round2(balance.available - calc.total_days), period_start: balance.row.period_start, period_end: balance.row.period_end },
@@ -110,25 +110,15 @@ export class LeaveService {
         const calc = await this.computeDays(employee, type, dto);
         const submit = dto.submit !== false;
 
-        if (!onBehalf && type.min_notice_days) {
-            const notice = Math.round((start.getTime() - today().getTime()) / DAY_MS);
-            if (notice < type.min_notice_days && type.category !== 'SICK') throw new BadRequestException({ message: `${type.name} needs at least ${type.min_notice_days} days notice`, code: 'leave_notice_too_short' });
-        }
-        if (type.max_consecutive_days && calc.total_days > type.max_consecutive_days) throw new BadRequestException({ message: `At most ${type.max_consecutive_days} days of ${type.name} in one request`, code: 'leave_too_long' });
         if (submit && type.requires_attachment && !dto.attachment_document_id && calc.total_days > (type.attachment_after_days ?? 0)) {
             throw new BadRequestException({ message: `${type.name} longer than ${type.attachment_after_days ?? 0} days needs an attachment`, code: 'leave_attachment_required' });
         }
         const overlaps = await this.overlaps(employee.id, calc.days.map((d) => d.date));
         if (overlaps.length) throw new ConflictException({ message: 'You already have leave on some of these days', code: 'leave_overlap', overlaps });
 
-        let balance: Awaited<ReturnType<LeaveService['balanceFor']>> | null = null;
-        if (type.deducts_balance) {
-            balance = await this.balanceFor(employee, type, start);
-            const floor = balance.policy?.allow_negative_balance ? -num(balance.policy.max_negative_days ?? 9999) : 0;
-            if (submit && balance.available - calc.total_days < floor) {
-                throw new BadRequestException({ message: `Not enough ${type.name} balance (${balance.available} days available)`, code: 'leave_insufficient_balance', available: balance.available });
-            }
-        }
+        // Short notice, too many days and not enough balance are warnings: the request goes through and approvers see them.
+        const balance = type.deducts_balance ? await this.balanceFor(employee, type, start) : null;
+        const policyWarnings = this.policyWarnings(type, start, calc.total_days, balance, onBehalf);
         if (dto.covering_employee_id && !(await this.prisma.employee.count({ where: { id: dto.covering_employee_id, organization_id: ctx.organization_id } }))) {
             throw new NotFoundException({ message: 'Covering employee not found', code: 'employee_not_found' });
         }
@@ -147,6 +137,7 @@ export class LeaveService {
                     attachment_document_id: dto.attachment_document_id, submitted_at: submit ? new Date() : null,
                     current_approver_membership_id: approvers[0] ?? null,
                     conflicts: conflicts as unknown as Prisma.InputJsonValue, has_conflicts: conflicts.length > 0,
+                    policy_warnings: policyWarnings as unknown as Prisma.InputJsonValue,
                     ...(autoApprove && { decided_at: new Date() }),
                     days: { create: calc.days.map((d) => ({ date: toDay(d.date), day_part: d.day_part, hours: d.hours })) },
                     approvals: { create: approvers.map((a) => ({ approver_membership_id: a, step: 1 })) },
@@ -166,7 +157,7 @@ export class LeaveService {
 
         await this.audit.record(ctx, submit ? 'leave_request.submitted' : 'leave_request.created', {
             resource_type: 'leave_request', resource_id: request.id, branch_id: employee.primary_branch_id,
-            metadata: { employee_id: employee.id, leave_type: type.code, days: calc.total_days, on_behalf: onBehalf, auto_approved: autoApprove },
+            metadata: { employee_id: employee.id, leave_type: type.code, days: calc.total_days, on_behalf: onBehalf, auto_approved: autoApprove, policy_warnings: policyWarnings.map((w) => w.code) },
         });
         if (submit) {
             this.events.publish(ctx, {
@@ -174,6 +165,8 @@ export class LeaveService {
                 payload: {
                     employee_id: employee.id, owner_membership_id: employee.membership_id, approver_membership_ids: approvers, leave_type: type.name,
                     start_date: dto.start_date, end_date: dto.end_date, total_days: calc.total_days, has_conflicts: conflicts.length > 0,
+                    policy_warnings: policyWarnings,
+                    ...(policyWarnings.length && { notification_body: `Policy warnings: ${policyWarnings.map((w) => w.message).join(' · ')}` }),
                 },
                 activity: { summary: `${personName(employee as any)} requested ${calc.total_days} day(s) of ${type.name}`, entity_label: type.name, branch_id: employee.primary_branch_id },
             });
@@ -282,6 +275,25 @@ export class LeaveService {
             payload: { employee_id: request.employee_id, owner_membership_id: request.employee.membership_id, approver_membership_ids: request.current_approver_membership_id ? [request.current_approver_membership_id] : [], was: request.status },
         });
         return this.findOne(ctx, id);
+    }
+
+    /** Leave-type rules the request breaks (notice, length, balance). Sick leave and requests entered on someone's behalf skip the notice rule. */
+    private policyWarnings(type: LeaveType, start: Date, totalDays: number, balance: Awaited<ReturnType<LeaveService['balanceFor']>> | null, onBehalf: boolean): LeavePolicyWarning[] {
+        const warnings: LeavePolicyWarning[] = [];
+        const notice = Math.round((start.getTime() - today().getTime()) / DAY_MS);
+        if (!onBehalf && type.min_notice_days && type.category !== 'SICK' && notice < type.min_notice_days) {
+            warnings.push({ code: 'leave_notice_too_short', message: `${type.name} needs at least ${type.min_notice_days} days notice (${Math.max(notice, 0)} given)` });
+        }
+        if (type.max_consecutive_days && totalDays > type.max_consecutive_days) {
+            warnings.push({ code: 'leave_too_long', message: `At most ${type.max_consecutive_days} days of ${type.name} in one request (${totalDays} requested)` });
+        }
+        if (balance) {
+            const floor = balance.policy?.allow_negative_balance ? -num(balance.policy.max_negative_days ?? 9999) : 0;
+            if (balance.available - totalDays < floor) {
+                warnings.push({ code: 'leave_insufficient_balance', message: `Not enough ${type.name} balance (${balance.available} days available, ${totalDays} requested)` });
+            }
+        }
+        return warnings;
     }
 
     // ================================================================ balances

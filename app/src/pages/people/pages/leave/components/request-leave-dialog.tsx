@@ -24,6 +24,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 /**
  * Request leave — previews working days (schedule − holidays), balance after and team conflicts before submitting.
+ * Policy rules (notice, length, balance) are warnings: the request can still be submitted and approvers see them.
  * @perm employees.leave.request_own (own) · @api POST /people/leave-requests/preview · POST /people/leave-requests
  */
 export function RequestLeaveDialog({ open, onOpenChange, employeeId }: Props) {
@@ -105,7 +106,8 @@ export function RequestLeaveDialog({ open, onOpenChange, employeeId }: Props) {
                             <div className="flex items-center gap-2 text-foreground"><CalendarCheck className="size-4 text-info" /><b className="tabular">{formatNumber(preview.data.total_days, 1)}</b> working day(s){preview.data.holidays.length ? <span className="text-muted-foreground"> · {preview.data.holidays.length} holiday(s) skipped</span> : null}</div>
                             {preview.data.balance && <div className="text-muted-foreground tabular">Balance {formatNumber(preview.data.balance.available, 1)} → <span className={preview.data.balance.after < 0 ? "text-danger" : "text-foreground"}>{formatNumber(preview.data.balance.after, 1)}</span> days</div>}
                             {!!preview.data.conflicts.length && <div className="text-warning">Also away: {preview.data.conflicts.map((c) => c.name).join(", ")}</div>}
-                            {preview.data.warnings.map((w) => <div key={w} className="flex items-start gap-1.5 text-warning"><AlertTriangle className="mt-0.5 size-3.5 shrink-0" />{w}</div>)}
+                            {preview.data.warnings.map((w) => <div key={w.code} className={`flex items-start gap-1.5 ${w.code === "leave_overlap" ? "text-danger" : "text-warning"}`}><AlertTriangle className="mt-0.5 size-3.5 shrink-0" />{w.message}</div>)}
+                            {preview.data.warnings.some((w) => w.code !== "leave_overlap") && <div className="text-muted-foreground">You can still submit; your approver sees these warnings.</div>}
                         </div>
                     ) : null}
                 </div>
