@@ -14,7 +14,7 @@ import { InviteLinkNotice } from "../../components/invite-link";
 import { formatDate, formatRelative } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { InvitationStatusOptions, InvitationStatusTone, PortalClientStatusOptions, PortalClientStatusTone, PortalMembershipStatusOptions, PortalMembershipStatusTone } from "@/config/constants/dropdowns/portal/portal.options";
-import { useCancelPortalInvitation, useCustomerRoles, useDisablePortalClient, useEnablePortalClient, usePortalClient, useResendPortalInvitation, useUpdatePortalUser } from "@/features/client-portal/hooks/use-client-portal";
+import { useCancelPortalInvitation, useCustomerRoles, useDisablePortalClient, useEnablePortalClient, usePortalClient, useResendPortalInvitation, useResendingPortalInvitationIds, useUpdatePortalUser } from "@/features/client-portal/hooks/use-client-portal";
 import { InviteDialog } from "../../components/invite-dialog";
 import { CLIENT_PORTAL_PATHS } from "../../client-portal-paths";
 
@@ -30,6 +30,7 @@ export default function PortalClientPage() {
     const disable = useDisablePortalClient();
     const updateUser = useUpdatePortalUser();
     const resend = useResendPortalInvitation();
+    const resending = useResendingPortalInvitationIds();
     const cancel = useCancelPortalInvitation();
     const canManageUsers = usePermission("portal.users.manage");
     const [inviteOpen, setInviteOpen] = useState(false);
@@ -111,7 +112,7 @@ export default function PortalClientPage() {
                                         <Badge variant={InvitationStatusTone[i.status]}>{getDropdownOptionLabel(InvitationStatusOptions, i.status)}</Badge>
                                         {canManageUsers && (i.status === "PENDING" || i.status === "EXPIRED") && (
                                             <>
-                                                <Button size="icon-sm" variant="ghost" aria-label={`Resend to ${i.email}`} onClick={() => resend.mutate(i.id, { onSuccess: (r) => setNewLink(!r.email_sent && r.invite_url ? { email: i.email, url: r.invite_url } : null) })}><RotateCw /></Button>
+                                                <Button size="icon-sm" variant="ghost" aria-label={`Resend to ${i.email}`} loading={resending.has(i.id)} onClick={() => resend.mutate(i.id, { onSuccess: (r) => setNewLink(!r.email_sent && r.invite_url ? { email: i.email, url: r.invite_url } : null) })}><RotateCw /></Button>
                                                 <Button size="icon-sm" variant="ghost" aria-label={`Cancel invitation for ${i.email}`} onClick={() => cancel.mutate(i.id)}><X /></Button>
                                             </>
                                         )}

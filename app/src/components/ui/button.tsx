@@ -40,10 +40,12 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(({ className, va
     return <Slot className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} />;
   }
 
+  // Icon-only buttons swap their icon for the spinner (two icons would not fit); others show it before the label.
+  const iconOnly = size === "icon" || size === "icon-sm";
   return (
-    <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} disabled={loading || props.disabled}>
+    <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} disabled={loading || props.disabled} aria-busy={loading || undefined}>
       {loading && <Loader className="animate-spin" />}
-      {props.children}
+      {loading && iconOnly ? null : props.children}
     </Comp>
   );
 });

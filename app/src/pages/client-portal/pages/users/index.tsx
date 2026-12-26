@@ -16,7 +16,7 @@ import { InviteLinkNotice } from "../../components/invite-link";
 import { formatDate, formatRelative } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { InvitationStatusFilterOptions, InvitationStatusOptions, InvitationStatusTone, PortalMembershipStatusFilterOptions, PortalMembershipStatusOptions, PortalMembershipStatusTone } from "@/config/constants/dropdowns/portal/portal.options";
-import { useCancelPortalInvitation, useCustomerRoles, usePortalInvitations, usePortalUsers, useResendPortalInvitation, useUpdatePortalUser } from "@/features/client-portal/hooks/use-client-portal";
+import { useCancelPortalInvitation, useCustomerRoles, usePortalInvitations, usePortalUsers, useResendPortalInvitation, useResendingPortalInvitationIds, useUpdatePortalUser } from "@/features/client-portal/hooks/use-client-portal";
 import type { PortalInvitationRow, PortalMembershipRow } from "@/features/client-portal/interfaces/client-portal.interfaces";
 import { InviteDialog } from "../../components/invite-dialog";
 import { CLIENT_PORTAL_PATHS } from "../../client-portal-paths";
@@ -129,6 +129,7 @@ function UsersTable({ params, search, setSearch, filters, setFilter, setPage }: 
 function InvitationsTable({ params, search, setSearch, filters, setFilter, setPage }: TableProps) {
     const invitations = usePortalInvitations(params);
     const resend = useResendPortalInvitation();
+    const resending = useResendingPortalInvitationIds();
     const cancel = useCancelPortalInvitation();
     const canManage = usePermission("portal.users.manage");
     const [newLink, setNewLink] = useState<{ email: string; url: string } | null>(null);
@@ -145,7 +146,7 @@ function InvitationsTable({ params, search, setSearch, filters, setFilter, setPa
             cell: (i) =>
                 canManage && (i.status === "PENDING" || i.status === "EXPIRED") && (
                     <DropdownMenu>
-                        <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${i.email}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
+                        <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${i.email}`} loading={resending.has(i.id)}><MoreHorizontal /></Button></DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                             <DropdownMenuItem onSelect={() => resend.mutate(i.id, { onSuccess: (r) => setNewLink(!r.email_sent && r.invite_url ? { email: i.email, url: r.invite_url } : null) })}>Resend</DropdownMenuItem>
                             <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => cancel.mutate(i.id)}>Cancel invitation</DropdownMenuItem>

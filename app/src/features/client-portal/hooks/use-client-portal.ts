@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClie
 import * as s from "../services/client-portal.services";
 import { patchEntity, useEntityUpdate, useOptimisticMutation } from "@/lib/query/optimistic";
 import { STALE } from "@/lib/query/stale";
+import { usePendingIds } from "@/lib/query/pending";
 import { CRM_KEY } from "@/features/crm/common/hooks/use-crm-invalidate";
 import type { PortalClientDetail, PortalClientStatus } from "../interfaces/client-portal.interfaces";
 
@@ -45,8 +46,17 @@ export const useCustomerRoles = (enabled = true) => useQuery({ queryKey: k("role
 export const usePortalInvitations = (params: Record<string, unknown>) => useQuery({ queryKey: k("invitations", params), queryFn: () => s.getPortalInvitations(params), placeholderData: keepPreviousData });
 /** Sending invitations is an explicit action; the dialog shows the per-email results. */
 export const useInvitePortalUsers = () => useAdminMutation(s.invitePortalUsers, { errorTitle: "Could not send the invitations" });
+const RESEND_INVITATION_KEY = k("resend-invitation");
 export const useResendPortalInvitation = () =>
-    useAdminPatch(s.resendPortalInvitation, (id) => id, () => ({ status: "PENDING", last_sent_at: new Date().toISOString() }), { errorTitle: "Could not resend the invitation" });
+    useOptimisticMutation({
+        mutationKey: RESEND_INVITATION_KEY,
+        roots: [KEY],
+        meta: { errorTitle: "Could not resend the invitation" },
+        mutationFn: s.resendPortalInvitation,
+        apply: (qc, id: string) => patchEntity(qc, KEY, id, { status: "PENDING", last_sent_at: new Date().toISOString() }),
+    });
+/** Invitation ids whose resend is still running: their row shows a spinner. */
+export const useResendingPortalInvitationIds = () => usePendingIds(RESEND_INVITATION_KEY);
 export const useCancelPortalInvitation = () => useAdminPatch(s.cancelPortalInvitation, (id) => id, () => ({ status: "CANCELLED" }), { errorTitle: "Could not cancel the invitation" });
 export const useProfileChanges = (params: Record<string, unknown>) => useQuery({ queryKey: k("profile-changes", params), queryFn: () => s.getProfileChanges(params), placeholderData: keepPreviousData });
 export const useApproveProfileChange = () => useAdminPatch(s.approveProfileChange, (v) => v.id, () => ({ status: "APPROVED" }), { errorTitle: "Could not approve the change" }, [CRM_KEY]); // the change is written to the CRM company / contact

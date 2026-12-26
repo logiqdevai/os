@@ -11,7 +11,7 @@ import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { Can } from "@/components/access/can";
 import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
-import { useCancelInvitation, useInvitations, useResendInvitation } from "@/features/admin/invitations/hooks/use-invitations";
+import { useCancelInvitation, useInvitations, useResendInvitation, useResendingInvitationIds } from "@/features/admin/invitations/hooks/use-invitations";
 import type { Invitation, InvitationSendResult } from "@/features/admin/invitations/interfaces/invitations.interfaces";
 import { InvitationStatusFilterOptions } from "@/config/constants/dropdowns/admin/access-form.options";
 import { MembershipTypeFormOptions } from "@/config/constants/dropdowns/admin/membership-form.options";
@@ -32,6 +32,7 @@ export default function InvitationsPage({ openInvite = false }: { openInvite?: b
     const invitations = useInvitations(params);
     const canInvite = usePermission("users.members.invite");
     const resend = useResendInvitation();
+    const resending = useResendingInvitationIds();
     const cancel = useCancelInvitation();
     const [inviteOpen, setInviteOpen] = useState(openInvite);
     const [cancelling, setCancelling] = useState<Invitation | null>(null);
@@ -73,7 +74,7 @@ export default function InvitationsPage({ openInvite = false }: { openInvite?: b
                 canInvite && (i.status === "PENDING" || i.status === "EXPIRED") && (
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${i.email}`}><MoreHorizontal /></Button>
+                            <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${i.email}`} loading={resending.has(i.id)}><MoreHorizontal /></Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                             <DropdownMenuItem onSelect={() => doResend(i)}><Send /> Resend with a new link</DropdownMenuItem>
