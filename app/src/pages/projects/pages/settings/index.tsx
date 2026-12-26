@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SaveStatus } from "@/components/ui/save-status";
+import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { useAutosave } from "@/hooks/use-autosave";
 import {
     useArchiveProjectStatus,
@@ -63,6 +64,7 @@ function StatusesSection() {
     const archive = useArchiveProjectStatus();
     const [editing, setEditing] = useState<ProjectStatus | null>(null);
     const [open, setOpen] = useState(false);
+    const [removing, setRemoving] = useState<ProjectStatus | null>(null);
     const columns: DataTableColumn<ProjectStatus>[] = [
         { key: "name", header: "Status", cell: (s) => <div className="flex items-center gap-2"><ProjectStatusBadge status={s} />{s.is_default && <span className="text-xs text-muted-foreground">Default</span>}</div> },
         { key: "category", header: "Category", hideBelow: "sm", cell: (s) => getDropdownOptionLabel(ProjectStatusCategoryFormOptions, s.category) },
@@ -73,7 +75,7 @@ function StatusesSection() {
             cell: (s) => (
                 <div className="flex justify-end gap-1">
                     <Button variant="ghost" size="icon-sm" aria-label={`Edit ${s.name}`} onClick={() => { setEditing(s); setOpen(true); }}><Pencil /></Button>
-                    <Button variant="ghost" size="icon-sm" aria-label={`Archive ${s.name}`} disabled={s.is_default} onClick={() => archive.mutate(s.id)}><Archive /></Button>
+                    <Button variant="ghost" size="icon-sm" aria-label={`Archive ${s.name}`} disabled={s.is_default} onClick={() => setRemoving(s)}><Archive /></Button>
                 </div>
             ),
         },
@@ -83,6 +85,15 @@ function StatusesSection() {
             <div className="flex justify-end"><Button size="sm" onClick={() => { setEditing(null); setOpen(true); }}><Plus /> Add status</Button></div>
             <DataTable columns={columns} data={statuses.data} rowKey={(s) => s.id} loading={statuses.isFetching} error={statuses.error} onRetry={() => statuses.refetch()} empty={{ title: "No statuses" }} />
             <StatusDialog open={open} onOpenChange={setOpen} status={editing} all={statuses.data ?? []} />
+            <ConfirmationDialog
+                isOpen={!!removing}
+                onClose={() => setRemoving(null)}
+                title={`Archive status ${removing?.name}?`}
+                description={removing?._count?.projects ? `${removing._count.projects} project${removing._count.projects === 1 ? " uses" : "s use"} it and keep it; it can no longer be picked for other projects.` : "It can no longer be picked for projects."}
+                confirmText="Archive"
+                variant="destructive"
+                onConfirm={() => { if (removing) archive.mutate(removing.id); setRemoving(null); }}
+            />
         </div>
     );
 }
@@ -181,6 +192,7 @@ function TypesSection() {
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
     const [dirty, setDirty] = useState(false);
+    const [removing, setRemoving] = useState<ProjectType | null>(null);
     const openDialog = (t: ProjectType | null) => { setEditing(t); setName(t?.name ?? ""); setDescription(t?.description ?? ""); setDirty(false); setOpen(true); };
     const columns: DataTableColumn<ProjectType>[] = [
         { key: "name", header: "Type", cell: (t) => <div className="min-w-0"><div className="font-medium text-foreground">{t.name} {t.is_default && <span className="text-xs font-normal text-muted-foreground">· Default</span>}</div>{t.description && <div className="truncate text-xs text-muted-foreground">{t.description}</div>}</div> },
@@ -190,7 +202,7 @@ function TypesSection() {
             cell: (t) => (
                 <div className="flex justify-end gap-1">
                     <Button variant="ghost" size="icon-sm" aria-label={`Edit ${t.name}`} onClick={() => openDialog(t)}><Pencil /></Button>
-                    <Button variant="ghost" size="icon-sm" aria-label={`Archive ${t.name}`} onClick={() => archive.mutate(t.id)}>{t.archived_at ? <RotateCcw /> : <Archive />}</Button>
+                    <Button variant="ghost" size="icon-sm" aria-label={`${t.archived_at ? "Restore" : "Archive"} ${t.name}`} onClick={() => (t.archived_at ? archive.mutate(t.id) : setRemoving(t))}>{t.archived_at ? <RotateCcw /> : <Archive />}</Button>
                 </div>
             ),
         },
@@ -231,6 +243,15 @@ function TypesSection() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            <ConfirmationDialog
+                isOpen={!!removing}
+                onClose={() => setRemoving(null)}
+                title={`Archive type ${removing?.name}?`}
+                description={removing?._count?.projects ? `${removing._count.projects} project${removing._count.projects === 1 ? " keeps" : "s keep"} this type. You can restore it later.` : "It can no longer be picked for new projects. You can restore it later."}
+                confirmText="Archive"
+                variant="destructive"
+                onConfirm={() => { if (removing) archive.mutate(removing.id); setRemoving(null); }}
+            />
         </div>
     );
 }
@@ -260,13 +281,14 @@ function TemplatesSection() {
     const [milestones, setMilestones] = useState("Kickoff | 0\nDesign sign-off | 14\nLaunch | 42");
     const [tasks, setTasks] = useState("");
     const [checklist, setChecklist] = useState("");
+    const [removing, setRemoving] = useState<ProjectTemplate | null>(null);
     const columns: DataTableColumn<ProjectTemplate>[] = [
         { key: "name", header: "Template", cell: (t) => <div className="min-w-0"><div className="font-medium text-foreground">{t.name}</div>{t.description && <div className="truncate text-xs text-muted-foreground">{t.description}</div>}</div> },
         { key: "type", header: "Type", hideBelow: "md", cell: (t) => t.type?.name ?? "—" },
         { key: "content", header: "Content", hideBelow: "sm", cell: (t) => `${t.current_version?.structure.milestones?.length ?? 0} milestones · ${t.current_version?.structure.tasks?.length ?? 0} tasks` },
         { key: "version", header: "Version", className: "tabular", cell: (t) => `v${t.current_version?.version_number ?? 1}` },
         { key: "used", header: "Projects", className: "tabular text-right", headerClassName: "text-right", cell: (t) => t._count?.projects ?? 0 },
-        { key: "actions", header: <span className="sr-only">Actions</span>, className: "w-10", cell: (t) => <Button variant="ghost" size="icon-sm" aria-label={`Deactivate ${t.name}`} onClick={() => update.mutate({ id: t.id, is_active: false })}><Archive /></Button> },
+        { key: "actions", header: <span className="sr-only">Actions</span>, className: "w-10", cell: (t) => <Button variant="ghost" size="icon-sm" aria-label={`Deactivate ${t.name}`} onClick={() => setRemoving(t)}><Archive /></Button> },
     ];
     return (
         <div className="space-y-3">
@@ -308,6 +330,15 @@ function TemplatesSection() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            <ConfirmationDialog
+                isOpen={!!removing}
+                onClose={() => setRemoving(null)}
+                title={`Deactivate template ${removing?.name}?`}
+                description="It can no longer be picked for new projects. Projects already created from it are not changed."
+                confirmText="Deactivate"
+                variant="destructive"
+                onConfirm={() => { if (removing) update.mutate({ id: removing.id, is_active: false }); setRemoving(null); }}
+            />
         </div>
     );
 }
