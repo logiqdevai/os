@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Memory-safe typecheck for parallel agents: only one tsc at a time across the repo (each api tsc run needs ~2-3 GB).
+# Memory-safe typecheck for parallel agents: only one tsc at a time across the repo (the api tsc needs more than 6 GB; it gets 11 GB).
 # Usage: bash scripts/typecheck.sh api|app
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -15,7 +15,7 @@ done
 trap 'rmdir "$LOCK" 2>/dev/null' EXIT
 cd "$ROOT/$TARGET"
 if [ "$TARGET" = "api" ]; then
-  NODE_OPTIONS=--max-old-space-size=6144 npx tsc --noEmit -p tsconfig.json
+  NODE_OPTIONS=--max-old-space-size=11264 npx tsc --noEmit -p tsconfig.json
 else
   npx tsc -b
 fi
