@@ -9,7 +9,6 @@ export const notificationsApp: AppDefinition = {
     basePath: "/notifications",
     module: "NOTIFICATIONS",
     viewPermissions: [],
-    newAction: { label: "Preferences", to: "/notifications/preferences", permission: "notifications.preferences.manage_own" },
     nav: [
         { items: [
             { label: "Inbox", to: "/notifications", icon: Inbox, end: true },
