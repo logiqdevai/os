@@ -16,8 +16,6 @@ import { useOrganization, useRemoveLogo, useUpdateBranding, useUploadLogo } from
 import type { LogoVariant } from "@/features/admin/organization/interfaces/organization.interfaces";
 import { brandingSchema, type BrandingFormValues } from "@/features/admin/organization/validation-schemas/organization.schema";
 
-const HEX = /^#[0-9a-fA-F]{6}$/;
-
 const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const LOGO_MAX_BYTES = 5 * 1024 * 1024;
 
@@ -60,7 +58,6 @@ export default function BrandingPage() {
     const org = useOrganization();
     const update = useUpdateBranding();
     const form = useForm<BrandingFormValues>({ resolver: zodResolver(brandingSchema), defaultValues: { primary_color: "", accent_color: "", email_footer: "", apply_to_portal: true } });
-    const v = form.watch();
 
     // Loaded once; afterwards the form is the source of truth (a refresh after an autosave never overwrites typing).
     const loaded = useRef(false);
@@ -78,55 +75,39 @@ export default function BrandingPage() {
     if (org.error) return <Page><PageHeader title="Branding" /><ErrorState error={org.error} onRetry={() => org.refetch()} /></Page>;
 
     const submit = (e: React.FormEvent) => { e.preventDefault(); autosave.flush(); };
-    const primary = HEX.test(v.primary_color) ? v.primary_color : undefined;
 
     return (
-        <Page width="wide">
+        <Page width="narrow">
             <PageHeader title="Branding" description="Logo and colors used on proposals, invoices, emails and the client portal." actions={<SaveStatus state={autosave} />} />
             <Form {...form}>
-                <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[1fr_360px]">
-                    <div className="space-y-6">
-                        <Section title="Logo">
-                            <div className="grid gap-4 rounded-lg border border-border bg-card p-4 sm:grid-cols-2">
-                                <LogoUpload variant="light" label="Logo" hint="For light backgrounds." url={org.data?.logo_url} />
-                                <LogoUpload variant="dark" label="Logo (dark)" hint="Optional, for dark backgrounds." url={org.data?.logo_dark_url} dark />
-                            </div>
-                        </Section>
-                        <Section title="Colors">
-                            <div className="grid gap-4 rounded-lg border border-border bg-card p-4 sm:grid-cols-2">
-                                <FormField control={form.control} name="primary_color" render={({ field }) => (
-                                    <FormItem><FormLabel>Primary color</FormLabel><FormControl><ColorPicker label="Primary color" value={field.value} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>
-                                )} />
-                                <FormField control={form.control} name="accent_color" render={({ field }) => (
-                                    <FormItem><FormLabel>Accent color</FormLabel><FormControl><ColorPicker label="Accent color" value={field.value} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>
-                                )} />
-                            </div>
-                        </Section>
-                        <Section title="Documents & emails">
-                            <div className="space-y-4 rounded-lg border border-border bg-card p-4">
-                                <FormField control={form.control} name="email_footer" render={({ field }) => (
-                                    <FormItem><FormLabel>Footer text</FormLabel><FormControl><Textarea rows={2} placeholder="Logiqdev Ltd · VAT EL123456789 · Athens" {...field} /></FormControl><FormMessage /></FormItem>
-                                )} />
-                                <FormField control={form.control} name="apply_to_portal" render={({ field }) => (
-                                    <FormItem className="flex items-center justify-between gap-3">
-                                        <div><FormLabel>Use in the client portal</FormLabel><FormDescription>Clients see your logo and colors when they sign in.</FormDescription></div>
-                                        <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} aria-label="Use in the client portal" /></FormControl>
-                                    </FormItem>
-                                )} />
-                            </div>
-                        </Section>
-                    </div>
-                    <Section title="Preview">
-                        <div className="overflow-hidden rounded-lg border border-border bg-card">
-                            <div className="flex h-16 items-center border-b border-border px-4">
-                                {org.data?.logo_url ? <img src={org.data.logo_url} alt="Logo preview" className="max-h-9 max-w-[180px] object-contain" /> : <span className="flex items-center gap-2 text-[13px] text-muted-foreground"><ImageOff className="size-4" /> No logo</span>}
-                            </div>
-                            <div className="space-y-3 p-4">
-                                <p className="text-[15px] font-medium text-foreground">Proposal for Acme Ltd</p>
-                                <p className="text-[13px] text-muted-foreground">Website redesign · 3 milestones</p>
-                                <span className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground" style={primary ? { backgroundColor: primary, color: "#fff" } : undefined}>Accept proposal</span>
-                                {v.email_footer && <p className="border-t border-border pt-3 text-xs text-muted-foreground">{v.email_footer}</p>}
-                            </div>
+                <form onSubmit={submit} className="space-y-6">
+                    <Section title="Logo">
+                        <div className="grid gap-4 rounded-lg border border-border bg-card p-4 sm:grid-cols-2">
+                            <LogoUpload variant="light" label="Logo" hint="For light backgrounds." url={org.data?.logo_url} />
+                            <LogoUpload variant="dark" label="Logo (dark)" hint="Optional, for dark backgrounds." url={org.data?.logo_dark_url} dark />
+                        </div>
+                    </Section>
+                    <Section title="Colors">
+                        <div className="grid gap-4 rounded-lg border border-border bg-card p-4 sm:grid-cols-2">
+                            <FormField control={form.control} name="primary_color" render={({ field }) => (
+                                <FormItem><FormLabel>Primary color</FormLabel><FormControl><ColorPicker label="Primary color" value={field.value} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                            <FormField control={form.control} name="accent_color" render={({ field }) => (
+                                <FormItem><FormLabel>Accent color</FormLabel><FormControl><ColorPicker label="Accent color" value={field.value} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                        </div>
+                    </Section>
+                    <Section title="Documents & emails">
+                        <div className="space-y-4 rounded-lg border border-border bg-card p-4">
+                            <FormField control={form.control} name="email_footer" render={({ field }) => (
+                                <FormItem><FormLabel>Footer text</FormLabel><FormControl><Textarea rows={2} placeholder="Logiqdev Ltd · VAT EL123456789 · Athens" {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                            <FormField control={form.control} name="apply_to_portal" render={({ field }) => (
+                                <FormItem className="flex items-center justify-between gap-3">
+                                    <div><FormLabel>Use in the client portal</FormLabel><FormDescription>Clients see your logo and colors when they sign in.</FormDescription></div>
+                                    <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} aria-label="Use in the client portal" /></FormControl>
+                                </FormItem>
+                            )} />
                         </div>
                     </Section>
                 </form>
