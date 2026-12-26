@@ -221,9 +221,10 @@ export function EventFormDialog({ open, onOpenChange, eventId, initialStart, occ
                                     <FormLabel className="font-normal">All day</FormLabel>
                                 </FormItem>
                             )} />
-                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                            {/* Start and end on their own rows: date + time side by side. */}
+                            <div className="grid grid-cols-2 gap-3">
                                 <FormField control={form.control} name="date" render={({ field }) => (
-                                    <FormItem className="col-span-1">
+                                    <FormItem className={allDay ? "col-span-2" : undefined}>
                                         <FormLabel>Starts</FormLabel>
                                         <FormControl><Input type="date" {...field} onChange={(e) => { field.onChange(e); if (form.getValues("end_date") < e.target.value) form.setValue("end_date", e.target.value); }} /></FormControl>
                                         <FormMessage />
@@ -238,8 +239,10 @@ export function EventFormDialog({ open, onOpenChange, eventId, initialStart, occ
                                         </FormItem>
                                     )} />
                                 )}
+                            </div>
+                            <div className="grid grid-cols-2 gap-3">
                                 <FormField control={form.control} name="end_date" render={({ field }) => (
-                                    <FormItem>
+                                    <FormItem className={allDay ? "col-span-2" : undefined}>
                                         <FormLabel>Ends</FormLabel>
                                         <FormControl><Input type="date" {...field} /></FormControl>
                                         <FormMessage />
