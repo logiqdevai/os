@@ -26,7 +26,7 @@ const crud = (module: ModuleKey, prefix: string, resource: string, extra: string
     is_sensitive: sensitive.includes(action) || action === 'export' || action === 'delete',
   }));
 
-export const PERMISSION_CATALOG: PermissionSeed[] = [
+const CATALOG_ENTRIES: PermissionSeed[] = [
   // --- Administration (01 §105) -------------------------------------------------
   { key: 'organizations.settings.manage', module: ModuleKey.ADMINISTRATION, resource: 'settings', action: 'manage', is_sensitive: true },
   { key: 'organizations.branding.manage', module: ModuleKey.ADMINISTRATION, resource: 'branding', action: 'manage' },
@@ -405,6 +405,191 @@ export const PERMISSION_CATALOG: PermissionSeed[] = [
   { key: 'automation.approval_policies.manage', module: ModuleKey.AUTOMATION, resource: 'approval_policies', action: 'manage', is_sensitive: true },
   { key: 'projects.members.manage', module: ModuleKey.PROJECTS, resource: 'members', action: 'manage' },
 ];
+
+// --- Descriptions ------------------------------------------------------------------------------------------------
+// Every permission has a short description (shown in Admin → Roles and the permission catalog; served by GET /permissions).
+// An entry's own `description` wins; otherwise it is built from the action and resource below, so new keys are never
+// left without one. Write an explicit description whenever the generated sentence is not precise enough.
+
+const MODULE_LABELS: Record<ModuleKey, string> = {
+  CRM: 'CRM', PROPOSALS: 'proposal', CONTRACTS: 'contract', PROJECTS: 'project', TASKS: 'task', CUSTOMER_PORTAL: 'client portal',
+  FINANCE: 'billing', INCOME_EXPENSE: 'income & expense', EMPLOYEES: 'People', COMMUNICATION: 'campaign', MESSAGING: 'messaging',
+  SUPPORT: 'support', NOTIFICATIONS: 'notification', BUSINESS_DOCS: 'docs', DOCUMENTS: 'file', TIME_TRACKING: 'time tracking',
+  CALENDAR: 'calendar', AUTOMATION: 'automation', ADMINISTRATION: 'organization',
+};
+
+/** Resources whose name only makes sense with the module in front ("CRM settings", "proposal templates"). */
+const GENERIC_RESOURCES = new Set(['settings', 'templates', 'reports', 'dashboards', 'analytics', 'ai', 'records', 'categories', 'types', 'approval_rules', 'bulk', 'knowledge', 'workflows', 'fields', 'statuses', 'labels', 'tags', 'activity', 'preview', 'requests', 'users', 'finance', 'retention', 'integrations', 'audit', 'defaults', 'rules', 'moderation', 'automation']);
+const QUALIFIERS = new Set(['private', 'internal', 'own', 'shared', 'all', 'team']);
+
+const ACRONYMS: Record<string, string> = { ai: 'AI', sla: 'SLA', hr: 'HR', vat: 'VAT', sso: 'SSO', api: 'API', mcp: 'MCP' };
+const humanize = (s: string) => s.split('_').map((w) => ACRONYMS[w] ?? w).join(' ').trim();
+const singular = (word: string) => (/ies$/.test(word) ? word.replace(/ies$/, 'y') : /(ch|sh|x|ss)es$/.test(word) ? word.replace(/es$/, '') : /s$/.test(word) && !/ss$/.test(word) ? word.slice(0, -1) : word);
+
+/** "notes.private" → "private notes", "branches.members" → "branch members", "settings" (CRM) → "CRM settings". */
+function resourcePhrase(module: ModuleKey, resource: string) {
+  const parts = resource.split('.').map(humanize);
+  let phrase: string;
+  if (parts.length === 1) phrase = parts[0];
+  else if (QUALIFIERS.has(parts[parts.length - 1])) phrase = `${parts[parts.length - 1]} ${parts.slice(0, -1).join(' ')}`;
+  else phrase = [...parts.slice(0, -1).map(singular), parts[parts.length - 1]].join(' ');
+  return GENERIC_RESOURCES.has(resource.split('.')[0]) ? `${MODULE_LABELS[module]} ${phrase}` : phrase;
+}
+
+const ACTION_PHRASES: Record<string, (r: string) => string> = {
+  read: (r) => `View ${r}`,
+  read_own: (r) => `View their own ${r}`,
+  read_team: (r) => `View the ${r} of their team`,
+  read_all: (r) => `View everyone's ${r}`,
+  admin_read: (r) => `View all ${r} as an administrator`,
+  create: (r) => `Create ${r}`,
+  create_own: (r) => `Create their own ${r}`,
+  create_team: (r) => `Create ${r} for their team`,
+  update: (r) => `Edit ${r}`,
+  update_own: (r) => `Edit their own ${r}`,
+  update_team: (r) => `Edit the ${r} of their team`,
+  delete: (r) => `Delete ${r} permanently`,
+  delete_own: (r) => `Delete their own ${r}`,
+  delete_any: (r) => `Delete anyone's ${r}`,
+  archive: (r) => `Archive and restore ${r}`,
+  restore: (r) => `Restore ${r}`,
+  export: (r) => `Export ${r} to files`,
+  import: (r) => `Import ${r} from files`,
+  manage: (r) => `Manage ${r}`,
+  manage_own: (r) => `Manage their own ${r}`,
+  manage_shared: (r) => `Manage ${r} shared with everyone`,
+  manage_members: (r) => `Add and remove members of ${r}`,
+  manage_budgets: (r) => `Set and change budgets of ${r}`,
+  manage_policies: (r) => `Manage ${r} policies`,
+  manage_balances: (r) => `Adjust ${r} balances`,
+  approve: (r) => `Approve or reject ${r}`,
+  approve_discount: (r) => `Approve discounts above the member's limit on ${r}`,
+  assign: (r) => `Assign ${r} to people`,
+  merge: (r) => `Merge duplicate ${r}`,
+  convert: (r) => `Convert ${r}`,
+  convert_to_task: (r) => `Turn ${r} into tasks`,
+  change_stage: (r) => `Move ${r} between pipeline stages`,
+  send: (r) => `Send ${r}`,
+  publish: (r) => `Publish ${r}`,
+  review: (r) => `Review ${r}`,
+  use: (r) => `Use ${r}`,
+  invite: (r) => `Invite new ${r}`,
+  offboard: (r) => `Offboard ${r} and remove their access`,
+  grant: (r) => `Grant or deny individual ${r}`,
+  revoke: (r) => `Revoke ${r}`,
+  simulate: (r) => `Simulate what someone's ${r} allow`,
+  complete: (r) => `Mark ${r} as completed`,
+  reopen: (r) => `Reopen completed ${r}`,
+  cancel: (r) => `Cancel ${r}`,
+  void: (r) => `Void issued ${r}`,
+  amend: (r) => `Amend signed ${r}`,
+  renew: (r) => `Renew ${r}`,
+  terminate: (r) => `Terminate ${r}`,
+  sign: (r) => `Sign ${r}`,
+  accept: (r) => `Accept ${r}`,
+  pay: (r) => `Pay ${r}`,
+  refund: (r) => `Refund ${r}`,
+  record: (r) => `Record ${r}`,
+  record_own: (r) => `Record their own ${r}`,
+  submit_own: (r) => `Submit their own ${r}`,
+  request_own: (r) => `Request ${r} for themselves`,
+  upload: (r) => `Upload ${r}`,
+  share: (r) => `Share ${r}`,
+  reply: (r) => `Reply to ${r}`,
+  close: (r) => `Close ${r}`,
+  escalate: (r) => `Escalate ${r}`,
+  schedule: (r) => `Schedule ${r}`,
+  run: (r) => `Run ${r}`,
+  retry: (r) => `Retry failed ${r}`,
+  execute: (r) => `Run ${r} actions`,
+  generate: (r) => `Generate content with ${r}`,
+  search: (r) => `Search ${r}`,
+  query: (r) => `Query ${r}`,
+  decide: (r) => `Decide on ${r}`,
+  participate: (r) => `Take part in ${r}`,
+  configure: (r) => `Configure ${r}`,
+  enable: (r) => `Turn ${r} on or off`,
+  reveal: (r) => `Reveal hidden ${r}`,
+  unlock: (r) => `Unlock locked ${r}`,
+  start: (r) => `Start ${r}`,
+  post: (r) => `Post ${r}`,
+  pin: (r) => `Pin ${r}`,
+  transfer_ownership: () => 'Transfer ownership of the organization to another member',
+  accept_on_behalf: (r) => `Record a client's acceptance of ${r} on their behalf`,
+  share_customers: (r) => `Share ${r} with clients`,
+};
+
+/** Hand-written descriptions where the generated sentence would be vague (administration and client portal keys). */
+const DESCRIPTIONS: Record<string, string> = {
+  'organizations.settings.manage': 'Change the organization profile, defaults, numbering and regional settings.',
+  'organizations.branding.manage': 'Change the logo, colors and footer used on documents, emails and the client portal.',
+  'organizations.security.manage': 'Change sign-in rules: password policy, two-step verification, sessions and allowed IPs.',
+  'organizations.billing.manage': 'Manage the subscription, plan and payment method of the organization.',
+  'organizations.integrations.read': 'See connected integrations, their status and usage (never their secrets).',
+  'organizations.integrations.manage': 'Connect, rotate, disable and disconnect integrations and choose defaults.',
+  'organizations.modules.manage': 'Turn product modules on or off for the whole organization.',
+  'organizations.organization.delete': 'Request deletion of the whole organization and all its data.',
+  'organizations.domains.manage': 'Add and verify email domains of the organization.',
+  'organizations.sso.manage': 'Configure single sign-on (SAML / OIDC) and SCIM provisioning.',
+  'organizations.api_keys.manage': 'Create, rotate and revoke API keys.',
+  'organizations.service_accounts.manage': 'Create and manage service accounts for integrations and AI agents.',
+  'organizations.audit.read': 'Read the audit log of everything that happened in the organization.',
+  'organizations.access_reviews.read': 'See access reviews and their decisions.',
+  'organizations.access_reviews.manage': 'Create, start, cancel and complete access reviews.',
+  'organizations.access_reviews.decide': 'Certify or revoke the access of the people assigned to you in a review.',
+  'organizations.retention.manage': 'Set data retention periods and legal holds.',
+  'organizations.branches.read': 'See branches, their members and teams.',
+  'organizations.branches.manage': 'Create, edit, archive and restore branches.',
+  'organizations.branches.members.manage': 'Add members to branches and remove them.',
+  'organizations.branches.settings.manage': 'Change the settings of a branch (timezone, currency, contact details).',
+  'organizations.teams.read': 'See teams and their members.',
+  'organizations.teams.manage': 'Create, edit and archive teams.',
+  'organizations.teams.members.manage': 'Add members to teams and remove them.',
+  'users.members.read': 'See the members of the organization and their roles.',
+  'users.members.invite': 'Invite new people to the organization.',
+  'users.members.manage': 'Edit members, their modules and status (suspend, reactivate).',
+  'users.external_collaborators.manage': 'Invite and manage external collaborators and guests.',
+  'users.sessions.read': "See members' active sign-in sessions and devices.",
+  'users.sessions.revoke': "Sign members out by revoking their sessions.",
+  'users.roles.read': 'See roles and the permissions they include.',
+  'users.roles.manage': 'Create, edit, publish and deprecate roles, and adjust system roles.',
+  'users.roles.assign': 'Give roles to members and service accounts, and remove them.',
+  'users.permissions.read': "See the permission catalog and anyone's effective permissions.",
+  'users.permissions.grant': 'Allow or deny single permissions for a member, on top of their roles.',
+  'users.delegations.manage': "Let someone act with another member's permissions for a limited time.",
+  'portal.users.manage': 'Invite client portal users and change their portal roles.',
+  'portal.users.read': 'See client portal users and their roles.',
+  'portal.activity.read': 'See what clients did in the portal.',
+  'portal.profile_changes.review': 'Approve or reject profile changes that clients request in the portal.',
+  'portal.preview.use': 'Open the client portal as a specific client would see it.',
+  'portal.projects.read': 'Client: see their projects and progress in the portal.',
+  'portal.deliverables.approve': 'Client: approve or reject deliverables in the portal.',
+  'portal.requests.create': 'Client: open support requests from the portal.',
+  'portal.requests.read': "Client: see their company's support requests and replies.",
+  'portal.documents.read': 'Client: see documents shared with them.',
+  'portal.documents.upload': 'Client: upload documents in the portal.',
+  'portal.proposals.read': 'Client: see proposals sent to them.',
+  'portal.proposals.accept': 'Client: accept or decline proposals.',
+  'portal.contracts.read': 'Client: see their contracts.',
+  'portal.contracts.sign': 'Client: sign contracts in the portal.',
+  'portal.invoices.read': 'Client: see their invoices.',
+  'portal.invoices.pay': 'Client: pay invoices online.',
+  'portal.subscriptions.manage': 'Client: change or cancel their subscriptions.',
+  'portal.conversations.participate': 'Client: chat with your team in the portal.',
+  'portal.settings.manage': 'Change what clients can see and do in the portal.',
+  'contracts.signatures.send': 'Send contracts out for e-signature.',
+  'contracts.signatures.cancel': 'Cancel a pending e-signature request.',
+  'contracts.signatures.read': 'See e-signature requests and their status.',
+};
+
+export function describePermission(p: Pick<PermissionSeed, 'key' | 'module' | 'resource' | 'action'>): string {
+  if (DESCRIPTIONS[p.key]) return DESCRIPTIONS[p.key];
+  const resource = resourcePhrase(p.module, p.resource);
+  const phrase = ACTION_PHRASES[p.action]?.(resource) ?? `${humanize(p.action)} ${resource}`;
+  return phrase.charAt(0).toUpperCase() + phrase.slice(1) + '.';
+}
+
+export const PERMISSION_CATALOG: PermissionSeed[] = CATALOG_ENTRIES.map((p) => ({ ...p, description: p.description ?? describePermission(p) }));
 
 /**
  * Renamed permission keys: old key → new key. The seed renames the existing row in place so grants on

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
@@ -27,6 +27,13 @@ export class RolesController {
     @ApiOperation({ summary: 'Role with permissions and published versions' })
     findOne(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.roles.findOne(ctx, id);
+    }
+
+    @Get(':id/versions/:version')
+    @RequirePermission('users.roles.read')
+    @ApiOperation({ summary: 'One published version of a role (its permissions as published)' })
+    findVersion(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('version', ParseIntPipe) version: number) {
+        return this.roles.findVersion(ctx, id, version);
     }
 
     @Post()

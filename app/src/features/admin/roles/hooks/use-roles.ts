@@ -19,6 +19,10 @@ export const useAssignableRoles = (enabled = true) =>
 
 export const useRole = (id: string | undefined) => useQuery({ queryKey: [...KEY, "detail", id], queryFn: () => service.getRole(id as string), enabled: !!id });
 
+/** One published version (permissions as they were published); versions never change, so it is cached for good. */
+export const useRoleVersion = (id: string | undefined, version: number | null) =>
+    useQuery({ queryKey: [...KEY, "detail", id, "version", version], queryFn: () => service.getRoleVersion(id as string, version as number), enabled: !!id && !!version, staleTime: Infinity });
+
 function useInvalidate() {
     const qc = useQueryClient();
     return () => {

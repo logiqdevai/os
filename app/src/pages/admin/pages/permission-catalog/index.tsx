@@ -28,7 +28,7 @@ export default function PermissionCatalogPage() {
                         <code className="truncate text-[12.5px] text-foreground">{p.key}</code>
                         {p.is_sensitive && <Lock className="size-3 flex-none text-warning" aria-label="Sensitive" />}
                     </div>
-                    {p.description && <div className="truncate text-xs text-muted-foreground">{p.description}</div>}
+                    {p.description && <div className="text-xs text-muted-foreground">{p.description}</div>}
                 </div>
             ),
         },

@@ -107,7 +107,7 @@ export function PermissionMatrix({ value, onChange, readOnly, original }: Permis
                                                     {p.is_sensitive && <Badge variant="warning" className="h-4 px-1 text-[10.5px]">Sensitive</Badge>}
                                                     {effect === "DENY" && <Badge variant="danger" className="h-4 px-1 text-[10.5px]">Denied</Badge>}
                                                 </div>
-                                                {p.description && <div className="truncate text-xs text-muted-foreground">{p.description}</div>}
+                                                {p.description && <div className="text-xs text-muted-foreground">{p.description}</div>}
                                             </div>
                                             {isLocked && !readOnly ? (
                                                 <Tooltip>

@@ -39,6 +39,21 @@ export interface RoleDetail extends Omit<Role, "_count"> {
     _count: { assignments: number; permissions?: number };
 }
 
+/** A published snapshot of a role (01 §112 RoleVersion). */
+export interface RoleVersionDetail {
+    id: string;
+    role_id: string;
+    version: number;
+    name: string;
+    description: string | null;
+    default_scope: ScopeType;
+    modules: ModuleKey[];
+    permissions: { permission_key: string; effect: PermissionEffect }[];
+    note: string | null;
+    published_at: string;
+    published_by: { id: string; user: { display_name: string | null; email: string } } | null;
+}
+
 export interface RolePermissionInput {
     key: string;
     effect?: PermissionEffect;

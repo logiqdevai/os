@@ -27,6 +27,7 @@ import { formatDateTime } from "@/lib/format";
 import { RoleStatusBadge } from "../../components/status-badges";
 import { CreateRoleDialog } from "../roles/components/create-role-dialog";
 import { PermissionMatrix } from "./components/permission-matrix";
+import { RoleVersionDialog } from "./components/role-version-dialog";
 
 /**
  * Role detail / editor — /admin/roles/:id
@@ -45,6 +46,7 @@ export default function RoleDetailPage() {
     const [note, setNote] = useState("");
     const [deprecating, setDeprecating] = useState(false);
     const [cloneOpen, setCloneOpen] = useState(false);
+    const [viewVersion, setViewVersion] = useState<number | null>(null);
     const form = useForm<RoleDetailsFormValues>({ resolver: zodResolver(roleDetailsSchema), defaultValues: { name: "", description: "", default_scope: "ORGANIZATION" } });
 
     const original = useMemo(() => new Map((role.data?.permissions ?? []).map((p) => [p.permission.key, p.effect] as const)), [role.data]);
@@ -128,13 +130,15 @@ export default function RoleDetailPage() {
                         </Form>
                     </Section>
                     {r.versions.length > 0 && (
-                        <Section title="Published versions">
+                        <Section title="Published versions" description="Open a version to see the permissions it granted.">
                             <ol className="divide-y divide-border-soft rounded-lg border border-border bg-card">
                                 {r.versions.map((v) => (
-                                    <li key={v.id} className="px-4 py-2.5 text-[13px]">
-                                        <div className="flex items-center justify-between gap-2"><span className="font-medium text-foreground">Version {v.version}</span><span className="text-xs text-muted-foreground">{formatDateTime(v.published_at)}</span></div>
-                                        {v.note && <p className="text-xs text-muted-foreground">{v.note}</p>}
-                                        {v.published_by && <p className="text-xs text-ash">by {v.published_by.user.display_name ?? v.published_by.user.email}</p>}
+                                    <li key={v.id}>
+                                        <button type="button" onClick={() => setViewVersion(v.version)} className="w-full px-4 py-2.5 text-left text-[13px] transition-colors hover:bg-border-soft focus-visible:bg-border-soft focus-visible:outline-none" aria-label={`View the permissions of version ${v.version}`}>
+                                            <div className="flex items-center justify-between gap-2"><span className="font-medium text-foreground">Version {v.version}</span><span className="text-xs text-muted-foreground">{formatDateTime(v.published_at)}</span></div>
+                                            {v.note && <p className="text-xs text-muted-foreground">{v.note}</p>}
+                                            {v.published_by && <p className="text-xs text-ash">by {v.published_by.user.display_name ?? v.published_by.user.email}</p>}
+                                        </button>
                                     </li>
                                 ))}
                             </ol>
@@ -170,6 +174,7 @@ export default function RoleDetailPage() {
                 onConfirm={() => deprecate.mutate(r.id, { onSuccess: () => setDeprecating(false) })}
             />
             <CreateRoleDialog open={cloneOpen} onOpenChange={setCloneOpen} templateId={r.id} />
+            <RoleVersionDialog roleId={r.id} version={viewVersion} onClose={() => setViewVersion(null)} />
         </Page>
     );
 }

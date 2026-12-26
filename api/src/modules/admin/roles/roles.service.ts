@@ -70,6 +70,18 @@ export class RolesService {
         return { ...role, is_template: role.organization_id === null, template };
     }
 
+    /** One published version of a role: the snapshot of its name, scope and permissions at publish time. */
+    async findVersion(ctx: OrgContext, id: string, version: number) {
+        const role = await this.prisma.role.findFirst({ where: { id, OR: [{ organization_id: null }, { organization_id: ctx.organization_id }] }, select: { id: true } });
+        if (!role) throw new NotFoundException({ message: 'Role not found', code: 'role_not_found' });
+        const snapshot = await this.prisma.roleVersion.findUnique({
+            where: { role_id_version: { role_id: id, version } },
+            select: { id: true, role_id: true, version: true, name: true, description: true, default_scope: true, modules: true, permissions: true, note: true, published_at: true, published_by: { select: { id: true, user: { select: { display_name: true, email: true } } } } },
+        });
+        if (!snapshot) throw new NotFoundException({ message: 'Role version not found', code: 'role_version_not_found' });
+        return snapshot;
+    }
+
     async create(ctx: OrgContext, dto: CreateRoleDto) {
         let permissions: RolePermissionInput[] = dto.permissions ?? [];
         let template: Awaited<ReturnType<RolesService['findOne']>> | null = null;
