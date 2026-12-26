@@ -55,7 +55,7 @@ export default function TeamTimesheetsPage() {
                 }
             />
             {q.isLoading ? <ListSkeleton /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !q.data?.rows.length ? (
-                <EmptyState icon={Users} title="No timesheets for this period" description="Members of the teams you lead appear here." />
+                <EmptyState card icon={Users} title="No timesheets for this period" description="Members of the teams you lead appear here." />
             ) : (
                 <div className="space-y-4">
                     <StatGrid>

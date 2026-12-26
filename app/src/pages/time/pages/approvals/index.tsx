@@ -46,7 +46,7 @@ export default function ApprovalsPage() {
                 )}
             />
             {q.isLoading ? <ListSkeleton /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !rows.length ? (
-                <EmptyState icon={CheckCheck} title="Nothing waiting for you" description="Submitted timesheets you approve will appear here." />
+                <EmptyState card icon={CheckCheck} title="Nothing waiting for you" description="Submitted timesheets you approve will appear here." />
             ) : (
                 <div className="space-y-3">
                     <label className="flex items-center gap-2 px-1 text-xs text-muted-foreground">

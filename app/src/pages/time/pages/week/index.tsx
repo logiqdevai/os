@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ErrorState, ListSkeleton } from "@/components/ui/states";
+import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
 import { usePermissions } from "@/hooks/use-permission";
 import { useWeek, useSubmitTimesheet } from "@/features/time/timesheets/hooks/use-timesheets";
 import { useSaveWeekGrid } from "@/features/time/entries/hooks/use-time-entries";
@@ -162,7 +162,7 @@ export default function MyWeekPage() {
                                     </thead>
                                     <tbody>
                                         {!rows.length && (
-                                            <tr><td colSpan={9} className="px-3 py-10 text-center text-muted-foreground">Nothing logged this week. Start the timer, log time or add a row.</td></tr>
+                                            <tr><td colSpan={9}><EmptyState compact title="Nothing logged this week" description="Start the timer, log time or add a row." /></td></tr>
                                         )}
                                         {rows.map((r) => {
                                             const total = days.reduce((s, day) => s + cellMinutes(r, day), 0);

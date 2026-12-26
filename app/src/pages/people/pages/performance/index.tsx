@@ -116,7 +116,7 @@ function CyclesTab() {
         <>
             {p.can("employees.performance.manage") && <div className="mb-3 flex justify-end"><Button onClick={() => setCreating(true)}><Plus /> New cycle</Button></div>}
             <DataTable columns={columns} data={q.data?.data} rowKey={(c) => c.id} loading={q.isFetching} error={q.error} onRetry={() => q.refetch()} pagination={q.data?.pagination} onPageChange={setPage}
-                empty={{ icon: Star, title: "No review cycles", description: "Create a cycle, then launch it to create one review per employee." }} />
+                empty={{ icon: Star, title: "No review cycles", description: "Create a cycle, then launch it to create one review per employee.", action: p.can("employees.performance.manage") && <Button size="sm" onClick={() => setCreating(true)}><Plus /> New cycle</Button> }} />
             <CycleDialog open={creating} onOpenChange={setCreating} />
         </>
     );
@@ -163,7 +163,7 @@ function GoalsTab() {
         <div className="space-y-3">
             {canCreate && <div className="flex justify-end"><Button onClick={() => setCreating(true)}><Plus /> New goal</Button></div>}
             {q.isLoading ? <ListSkeleton /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !q.data?.data.length ? (
-                <EmptyState icon={Target} title="No goals yet" description="Set goals and key results and track progress with check-ins." />
+                <EmptyState card icon={Target} title="No goals yet" description="Set goals and key results and track progress with check-ins." action={canCreate && <Button size="sm" onClick={() => setCreating(true)}><Plus /> New goal</Button>} />
             ) : (
                 <div className="grid gap-3 md:grid-cols-2">
                     {q.data.data.map((g) => (
@@ -250,7 +250,7 @@ function FeedbackTab() {
         <div className="space-y-3">
             <div className="flex justify-end"><Button onClick={() => setOpen(true)}><Award /> Give feedback</Button></div>
             {q.isLoading ? <ListSkeleton /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !q.data?.data.length ? (
-                <EmptyState icon={Award} title="No feedback yet" description="Recognize a colleague or share peer feedback." />
+                <EmptyState card icon={Award} title="No feedback yet" description="Recognize a colleague or share peer feedback." action={<Button size="sm" onClick={() => setOpen(true)}><Award /> Give feedback</Button>} />
             ) : (
                 <ul className="space-y-3">
                     {q.data.data.map((f) => (

@@ -5,7 +5,7 @@ import { Page, PageHeader, KeyValueList } from "@/components/ui/page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
-import { ErrorState, PageSkeleton } from "@/components/ui/states";
+import { EmptyState, ErrorState, PageSkeleton } from "@/components/ui/states";
 import { usePermissions } from "@/hooks/use-permission";
 import { useApproveTimesheet, useRejectTimesheet, useReopenTimesheet, useTimesheet, useUnlockTimesheet } from "@/features/time/timesheets/hooks/use-timesheets";
 import type { TimeEntry } from "@/features/time/entries/interfaces/time-entries.interfaces";
@@ -67,7 +67,7 @@ export default function TimesheetDetailPage() {
                         ]} />
                     </Panel>
                     <Panel title="History">
-                        {!t.actions.length ? <p className="text-[13px] text-muted-foreground">No actions yet.</p> : (
+                        {!t.actions.length ? <EmptyState compact title="No actions yet" /> : (
                             <ol className="space-y-2 text-[13px]">
                                 {t.actions.map((a) => (
                                     <li key={a.id} className="border-l-2 border-border pl-3">

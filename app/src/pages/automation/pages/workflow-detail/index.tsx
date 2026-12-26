@@ -221,7 +221,7 @@ export default function WorkflowDetailPage() {
 
                 <TabsContent value="versions">
                     {versions.isPending ? <PageSkeleton /> : versions.error ? <ErrorState error={versions.error} /> : !versions.data?.length ? (
-                        <EmptyState icon={History} title="Not published yet" description="Every publish creates an immutable version here." />
+                        <EmptyState card icon={History} title="Not published yet" description="Every publish creates an immutable version here." />
                     ) : (
                         <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
                             {versions.data.map((v) => (
