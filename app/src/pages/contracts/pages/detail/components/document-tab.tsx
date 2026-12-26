@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Check, CheckCircle2, Download, Eye, Lock, Pencil, P
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
@@ -123,7 +124,7 @@ function SectionsEditor({ contract, version, editable }: { contract: ContractDet
                                 <Button variant="ghost" size="icon-sm" aria-label="Remove section" onClick={() => setSections((all) => all.filter((x) => x.uid !== s.uid))}><Trash2 /></Button>
                             </div>
                             {s.clause_version_id && <p className="text-xs text-muted-foreground">From the clause library. Editing the text makes it a custom clause.</p>}
-                            <Textarea aria-label="Section text" rows={6} className="font-mono text-[13px]" value={s.body ?? ""} onChange={(e) => set(s.uid, { body: e.target.value, clause_version_id: undefined })} />
+                            <RichTextEditor aria-label="Section text" rows={6} value={s.body ?? ""} onChange={(body) => set(s.uid, { body, clause_version_id: undefined })} />
                             <label className="flex items-center gap-2 text-xs text-muted-foreground"><Switch checked={!!s.is_appendix} onCheckedChange={(v) => set(s.uid, { is_appendix: v })} /> Appendix</label>
                         </div>
                     ))}

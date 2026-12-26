@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -127,7 +128,7 @@ export function TemplateDialog({ open, onOpenChange, template }: { open: boolean
                                             <SelectContent>{ProposalSectionTypeFormOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                                         </Select>
                                     </div>
-                                    <Textarea aria-label="Section text" rows={8} className="font-mono text-[13px]" value={cur.body_template ?? ""} onChange={(e) => setSection(active, { body_template: e.target.value })} placeholder="Markdown with {{variables}}" />
+                                    <RichTextEditor aria-label="Section text" rows={8} value={cur.body_template ?? ""} onChange={(body_template) => setSection(active, { body_template })} placeholder="Section text with {{variables}}" />
                                     <div className="flex gap-1">
                                         <Button type="button" size="sm" variant="ghost" disabled={active === 0} onClick={() => move(active, -1)}><ArrowUp /> Up</Button>
                                         <Button type="button" size="sm" variant="ghost" disabled={active === sections.length - 1} onClick={() => move(active, 1)}><ArrowDown /> Down</Button>

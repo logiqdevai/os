@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ApprovalRuleFieldOptions, ApprovalRuleOperatorOptions, ContractClauseCategoryOptions } from "@/config/constants/dropdowns/contracts/contract-library.options";
@@ -57,7 +57,7 @@ export function ClauseDialog({ open, onOpenChange, clause }: { open: boolean; on
                         <div className="space-y-1.5"><Label>Category</Label><Select value={category} onValueChange={setCategory}><SelectTrigger aria-label="Category"><SelectValue /></SelectTrigger><SelectContent>{ContractClauseCategoryOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent></Select></div>
                     </div>
                     <div className="space-y-1.5"><Label htmlFor="cl-desc">When to use it</Label><Input id="cl-desc" value={description} onChange={(e) => setDescription(e.target.value)} /></div>
-                    <div className="space-y-1.5"><Label htmlFor="cl-text">Text</Label><Textarea id="cl-text" rows={10} className="font-mono text-[13px]" value={text} onChange={(e) => setText(e.target.value)} /></div>
+                    <div className="space-y-1.5"><Label htmlFor="cl-text">Text</Label><RichTextEditor id="cl-text" aria-label="Text" rows={10} value={text} onChange={setText} /></div>
                     {clause && text !== (clause.current_version?.text ?? "") && <div className="space-y-1.5"><Label htmlFor="cl-sum">What changed</Label><Input id="cl-sum" value={summary} onChange={(e) => setSummary(e.target.value)} /></div>}
                 </div>
                 <DialogFooter>

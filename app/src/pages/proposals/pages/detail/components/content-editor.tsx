@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Eye, EyeOff, Lock, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -141,7 +141,7 @@ export function ContentEditor({ proposal, editable, onDirtyChange }: ContentEdit
                                         <SelectContent>{ProposalSectionTypeFormOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                                     </Select>
                                 </div>
-                                <Textarea aria-label="Section text" rows={14} className="font-mono text-[13px] leading-relaxed" value={active.body ?? ""} onChange={(e) => update({ body: e.target.value })} placeholder="Write in markdown: # heading, **bold**, - bullet list…" />
+                                <RichTextEditor aria-label="Section text" rows={14} value={active.body ?? ""} onChange={(body) => update({ body })} placeholder="Write the section… (type # for a heading, - for a list)" />
                                 <div className="flex flex-wrap gap-1.5">
                                     <span className="text-xs text-muted-foreground">Insert:</span>
                                     {ProposalVariableOptions.map((v) => (

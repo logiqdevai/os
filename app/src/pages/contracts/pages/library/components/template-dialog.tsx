@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -98,7 +98,7 @@ export function ContractTemplateDialog({ open, onOpenChange, templateId }: { ope
                                         <Button variant="ghost" size="icon-sm" aria-label="Remove section" onClick={() => setSections((all) => all.filter((_, j) => j !== i))}><Trash2 /></Button>
                                     </div>
                                     {s.clause_key ? <p className="text-xs text-muted-foreground">Uses the current text of the library clause when a contract is generated.</p> : (
-                                        <Textarea aria-label="Section text" rows={4} className="font-mono text-[13px]" value={s.body ?? ""} onChange={(e) => set(i, { body: e.target.value })} placeholder="Markdown with {{variables}}" />
+                                        <RichTextEditor aria-label="Section text" rows={4} value={s.body ?? ""} onChange={(body) => set(i, { body })} placeholder="Section text with {{variables}}" />
                                     )}
                                     <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
                                         <label className="flex items-center gap-1.5"><Switch checked={!!s.is_optional} onCheckedChange={(v) => set(i, { is_optional: v })} /> Optional</label>
