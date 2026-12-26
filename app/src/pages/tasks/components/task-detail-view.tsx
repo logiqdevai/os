@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { actorWithChannel } from "@/components/ui/channel-badge";
 import { Link, useNavigate } from "react-router-dom";
-import { Archive, Bell, BellOff, Link2, MoreHorizontal, Pencil, Plus, Tag, Trash2, X } from "lucide-react";
+import { Bell, BellOff, Link2, Pencil, Plus, Tag, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
@@ -13,21 +13,17 @@ import { Label } from "@/components/ui/label";
 import { MemberAvatar, MemberAvatarStack } from "@/components/ui/member-avatar";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { ErrorState, PageSkeleton } from "@/components/ui/states";
 import { usePermissions } from "@/hooks/use-permission";
 import {
     useAddChecklistItem,
     useAddDependency,
-    useArchiveTask,
     useCreateComment,
     useCreateSubtask,
     isTempId,
     useCycles,
     useDeleteChecklistItem,
     useDeleteComment,
-    useDeleteTask,
     useRemoveDependency,
     useSetWatching,
     useTask,
@@ -52,6 +48,7 @@ import { AssigneesPicker, LabelsPicker, PriorityPicker, ProjectPicker, StatusPic
 import { LabelChip, StatusIcon } from "./task-badges";
 import { TaskTimeSection } from "./task-time-section";
 import { TaskAttachments, useTaskFileDrop } from "./task-attachments";
+import { TaskActionsMenu } from "./task-actions-menu";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 /**
@@ -83,12 +80,9 @@ function TaskDetailBody({ task: t, compact, onDeleted }: { task: TaskDetail; com
     const session = useSessionData();
     const me = session?.active_organization?.membership_id;
     const update = useUpdateTask();
-    const archive = useArchiveTask();
-    const remove = useDeleteTask();
     const watch = useSetWatching();
     const labels = useTaskLabels();
     const cycles = useCycles({ team_id: t.team_id ?? undefined, status: "PLANNED,ACTIVE", limit: 20 });
-    const [deleting, setDeleting] = useState(false);
     const drop = useTaskFileDrop(t.id, canEdit);
 
     // Optimistic: the panel, lists and boards change at once; `optimistic` carries display objects for id fields.
@@ -106,6 +100,8 @@ function TaskDetailBody({ task: t, compact, onDeleted }: { task: TaskDetail; com
                         {t.parent && <><span>·</span><span>Sub-task of</span><Link to={`/tasks/${t.parent.identifier}`} className="text-foreground hover:underline">{t.parent.identifier} {t.parent.title}</Link></>}
                         {t.archived_at && <Badge variant="warning">Archived</Badge>}
                         {t.blocked && <Badge variant="danger">Blocked</Badge>}
+                        <span className="ml-auto" />
+                        <TaskActionsMenu task={{ id: t.id, identifier: t.identifier, archived_at: t.archived_at, subtask_count: t.subtasks.length }} onDeleted={onDeleted ?? (() => navigate("/tasks"))} />
                     </div>
                     <h1 className="text-xl font-medium text-foreground">
                         <InlineText value={t.title} aria-label="Title" disabled={!canEdit} onSave={(next) => patch({ title: next })} />
@@ -212,32 +208,9 @@ function TaskDetailBody({ task: t, compact, onDeleted }: { task: TaskDetail; com
                         <Button variant="outline" size="sm" className="flex-1" onClick={() => watch.mutate({ id: t.id, watching: !t.is_watching })}>
                             {t.is_watching ? <><BellOff /> Unsubscribe</> : <><Bell /> Subscribe</>}
                         </Button>
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label="More actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                <DropdownMenuItem onSelect={() => { void navigator.clipboard?.writeText(`${window.location.origin}/tasks/${t.identifier}`); }}><Link2 /> Copy link</DropdownMenuItem>
-                                {p.can("tasks.tasks.archive") && !t.archived_at && <DropdownMenuItem onSelect={() => archive.mutate(t.id)}><Archive /> Archive</DropdownMenuItem>}
-                                {p.can("tasks.tasks.delete") && (
-                                    <>
-                                        <DropdownMenuSeparator />
-                                        <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDeleting(true)}><Trash2 /> Delete</DropdownMenuItem>
-                                    </>
-                                )}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
                     </div>
                 </div>
             </aside>
-
-            <ConfirmationDialog
-                isOpen={deleting}
-                onClose={() => setDeleting(false)}
-                title={`Delete ${t.identifier}?`}
-                description="Comments, checklist and links are deleted. Sub-tasks are kept. This cannot be undone."
-                confirmText="Delete task"
-                variant="destructive"
-                onConfirm={() => { remove.mutate(t.id); setDeleting(false); if (onDeleted) onDeleted(); else navigate("/tasks"); }}
-            />
         </div>
     );
 }

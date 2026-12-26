@@ -1,10 +1,10 @@
 import { useState, type DragEvent } from "react";
-import { MoreHorizontal, Plus } from "lucide-react";
+import { MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MemberAvatarStack } from "@/components/ui/member-avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/states";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { usePermission } from "@/hooks/use-permission";
 import { useBoard, useMoveTask } from "@/features/tasks/hooks/use-tasks";
 import type { Task, TaskStatus } from "@/features/tasks/interfaces/tasks.interfaces";
@@ -12,6 +12,7 @@ import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { LabelChip, PriorityIcon, StatusIcon } from "./task-badges";
 import { TaskSheet } from "./task-sheet";
+import { TaskDeleteDialog, type TaskActionTarget } from "./task-actions-menu";
 import { useQuickCreate } from "./quick-create";
 
 export const NO_TEAM = "none";
@@ -25,6 +26,8 @@ export function TaskBoard({ team, query, projectId, hidden }: { team: string; qu
     const board = useBoard({ ...query, team_id: team, archived: false });
     const move = useMoveTask();
     const canMove = usePermission("tasks.tasks.update");
+    const canDelete = usePermission("tasks.tasks.delete");
+    const [deleting, setDeleting] = useState<TaskActionTarget | null>(null);
     const quick = useQuickCreate();
     const [dragging, setDragging] = useState<string | null>(null);
     const [over, setOver] = useState<{ status: string; index: number } | null>(null);
@@ -106,14 +109,24 @@ export function TaskBoard({ team, query, projectId, hidden }: { team: string; qu
                                         <div className="mb-1 flex items-center gap-2">
                                             {show("id") && <span className="text-xs text-muted-foreground tabular">{t.identifier}</span>}
                                             <span className="ml-auto" />
-                                            {canMove && (
+                                            {(canMove || canDelete) && (
                                                 <DropdownMenu>
-                                                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" className="size-6 sm:opacity-0 sm:group-hover:opacity-100" aria-label={`Move ${t.identifier}`}><MoreHorizontal className="size-3.5" /></Button></DropdownMenuTrigger>
+                                                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" className="size-6 sm:opacity-0 sm:group-hover:opacity-100" aria-label={`Actions for ${t.identifier}`}><MoreHorizontal className="size-3.5" /></Button></DropdownMenuTrigger>
                                                     <DropdownMenuContent align="end">
-                                                        <DropdownMenuLabel>Move to</DropdownMenuLabel>
-                                                        {(board.data?.statuses ?? []).filter((s) => s.id !== t.status_id).map((s) => (
-                                                            <DropdownMenuItem key={s.id} onSelect={() => moveTo(t, s)}><StatusIcon category={s.category} color={s.color} /> {s.name}</DropdownMenuItem>
-                                                        ))}
+                                                        {canMove && (
+                                                            <>
+                                                                <DropdownMenuLabel>Move to</DropdownMenuLabel>
+                                                                {(board.data?.statuses ?? []).filter((s) => s.id !== t.status_id).map((s) => (
+                                                                    <DropdownMenuItem key={s.id} onSelect={() => moveTo(t, s)}><StatusIcon category={s.category} color={s.color} /> {s.name}</DropdownMenuItem>
+                                                                ))}
+                                                            </>
+                                                        )}
+                                                        {canDelete && (
+                                                            <>
+                                                                {canMove && <DropdownMenuSeparator />}
+                                                                <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDeleting({ id: t.id, identifier: t.identifier, subtask_count: t._count.subtasks })}><Trash2 /> Delete</DropdownMenuItem>
+                                                            </>
+                                                        )}
                                                     </DropdownMenuContent>
                                                 </DropdownMenu>
                                             )}
@@ -135,6 +148,7 @@ export function TaskBoard({ team, query, projectId, hidden }: { team: string; qu
                     ))}
             </div>
             <TaskSheet taskKey={peek} onClose={() => setPeek(null)} />
+            {deleting && <TaskDeleteDialog task={deleting} open onClose={() => setDeleting(null)} />}
         </>
     );
 }
