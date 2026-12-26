@@ -2,6 +2,7 @@ import React from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { IconAlertTriangle, IconRefresh } from "@tabler/icons-react";
+import { isChunkLoadError, reloadForNewVersion } from "@/lib/chunk-reload";
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -24,6 +25,8 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    // A lazy route chunk from an older deploy is gone: reload to get the current version (lib/chunk-reload.ts).
+    if (isChunkLoadError(error) && reloadForNewVersion()) return;
     console.error("ErrorBoundary caught an error:", error, errorInfo);
   }
 
@@ -36,6 +39,26 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
       if (this.props.fallback) {
         const FallbackComponent = this.props.fallback;
         return <FallbackComponent error={this.state.error} resetError={this.resetError} />;
+      }
+
+      if (isChunkLoadError(this.state.error)) {
+        return (
+          <Card className="w-full">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <IconRefresh className="h-5 w-5" />
+                A new version is available
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-muted-foreground">The app was updated since this page was opened. Reload to continue.</p>
+              <Button onClick={() => window.location.reload()} className="flex items-center gap-2">
+                <IconRefresh className="h-4 w-4" />
+                Reload
+              </Button>
+            </CardContent>
+          </Card>
+        );
       }
 
       return (
