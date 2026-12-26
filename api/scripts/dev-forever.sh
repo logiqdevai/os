@@ -17,9 +17,12 @@ build_and_start() {
   echo "[dev] building $(date +%T)"
   touch .dev-stamp
   if npx nest build >/tmp/lq-build.log 2>&1; then
+    # Run from a snapshot of dist/: the next rebuild wipes dist/ while the API is still loading its modules.
+    SLOT=$([ "$SLOT" = ".dev-run-a" ] && echo ".dev-run-b" || echo ".dev-run-a")
+    rm -rf "$SLOT" && cp -r dist "$SLOT"
     free_port
     [ -n "$PID" ] && kill "$PID" 2>/dev/null
-    npx dotenv run -f .env.staging -- node dist/main.js 2>&1 | grep --line-buffered -E "ERROR|Error|started|EADDRINUSE|Exception" &
+    npx dotenv run -f .env.staging -- node "$SLOT/main.js" 2>&1 | grep --line-buffered -E "ERROR|Error|started|EADDRINUSE|Exception" &
     PID=$!
     echo "[dev] started $(date +%T)"
   else
