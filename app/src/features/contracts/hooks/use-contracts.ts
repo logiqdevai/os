@@ -112,7 +112,7 @@ export const useResolveComment = () =>
         apply: (qc, { commentId, resolved }) => patchEntity(qc, [...KEY, "comments"], commentId, { resolved_at: resolved ? now() : null }),
     });
 export const useSendForSignature = () => useInvalidating(s.sendForSignature, { errorTitle: "Could not send for signature" }, LINKED);
-export const useRemindSignature = () => useInvalidating(s.remindSignature, { errorTitle: "Could not send the reminder" });
+export const useResendSignature = () => useInvalidating(s.resendSignature, { errorTitle: "Could not resend the contract" });
 export const useReissueLink = () => useInvalidating(s.reissueLink, { errorTitle: "Could not create a new link" });
 /** Optimistic: the request shows Cancelled at once. */
 export const useCancelSignature = () =>

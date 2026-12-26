@@ -23,6 +23,17 @@ export class CreateSignatureRequestDto {
     @ApiProperty({ required: false, description: '{ frequency_days, max_reminders }' }) @IsOptional() @IsObject() reminder_settings?: Record<string, unknown>;
 }
 
+export class ResendSignatureRequestDto {
+    @ApiProperty({ required: false, type: [String], description: 'Signers to resend to (default: every signer whose turn it is). Only unfinished signers whose turn it is can receive it.' })
+    @IsOptional() @IsArray() @ArrayMaxSize(20) @IsUUID('all', { each: true }) signer_ids?: string[];
+    @ApiProperty({ required: false, description: 'Message added to the email' }) @IsOptional() @IsString() @MaxLength(4000) message?: string;
+}
+export const ResendSignatureSchema = z.object({
+    id: z.string().uuid(),
+    signer_ids: z.array(z.string().uuid()).max(20).optional(),
+    message: z.string().max(4000).optional(),
+});
+
 export class CancelSignatureRequestDto {
     @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(1000) reason?: string;
 }

@@ -17,7 +17,7 @@ import { ContractVersionsService } from '../versions/versions.service';
 import { ContractMailerService } from '../shared/contract-mailer.service';
 import { ContractPdfService } from '../shared/contract-pdf.service';
 import { addDays, assertNoUnresolvedVariables, maskEmail, maskPhone, newCode, newToken, publicContext, sectionsHash, sha256, today } from '../shared/contracts.utils';
-import { CancelSignatureRequestDto, CreateSignatureRequestDto, DeclineDto, SignDto, SignatureRequestQuery, VerifyCodeDto } from './dto/signature.dto';
+import { CancelSignatureRequestDto, ResendSignatureRequestDto, CreateSignatureRequestDto, DeclineDto, SignDto, SignatureRequestQuery, VerifyCodeDto } from './dto/signature.dto';
 import { organizationLogoUrl } from '@/shared/media/media-urls';
 
 const ACTIVE_REQUEST: SignatureRequestStatus[] = [SignatureRequestStatus.NOT_SENT, SignatureRequestStatus.SENT, SignatureRequestStatus.DELIVERED, SignatureRequestStatus.VIEWED, SignatureRequestStatus.PARTIALLY_SIGNED];
@@ -209,15 +209,28 @@ export class SignaturesService {
 
     /** Re-send invitations to the signers whose turn it is (rotates their link, so old links stop working). */
     async remind(ctx: OrgContext, id: string) {
+        return this.resend(ctx, id, {}, 'contract.signature_reminded');
+    }
+
+    /**
+     * Resend the contract to signers (all whose turn it is, or the chosen ones among them), with an optional message.
+     * Each gets a new single-use link (old links stop working); later signers in a sequential order wait their turn.
+     */
+    async resend(ctx: OrgContext, id: string, dto: ResendSignatureRequestDto, auditType = 'contract.signature_resent') {
         const r = await this.findOne(ctx, id);
         if (!ACTIVE_REQUEST.includes(r.status)) throw new ConflictException({ message: 'This request is no longer in progress', code: 'signature_request_closed' });
         const pending = r.signers.filter((s) => s.status !== SignerStatus.SIGNED && s.status !== SignerStatus.DECLINED);
         const turn = Math.min(...pending.map((s) => s.order));
+        const eligible = pending.filter((p) => p.order === turn);
+        const targets = dto.signer_ids?.length ? eligible.filter((s) => dto.signer_ids!.includes(s.id)) : eligible;
+        if (dto.signer_ids?.length && targets.length !== new Set(dto.signer_ids).size) {
+            throw new ConflictException({ message: 'Only unfinished signers whose turn it is can receive the contract now', code: 'signer_not_eligible' });
+        }
         const links = [];
-        for (const s of pending.filter((p) => p.order === turn)) links.push(await this.rotate(ctx.organization_id, r.id, s.id, s.name, s.email, r.contract.title, r.contract.number, true));
+        for (const s of targets) links.push(await this.rotate(ctx.organization_id, r.id, s.id, s.name, s.email, r.contract.title, r.contract.number, true, dto.message));
         await this.prisma.signatureRequest.update({ where: { id }, data: { reminders_sent: { increment: 1 } } });
-        await this.prisma.signatureEvent.createMany({ data: links.map((l) => ({ request_id: id, signer_id: l.signer_id, type: SignatureEventType.REMINDER_SENT, ip_address: ctx.ip_address ?? null })) });
-        await this.audit.record(ctx, 'contract.signature_reminded', { resource_type: 'contract', resource_id: r.contract.id, metadata: { request_id: id, signers: links.map((l) => l.email) } });
+        await this.prisma.signatureEvent.createMany({ data: links.map((l) => ({ request_id: id, signer_id: l.signer_id, type: SignatureEventType.REMINDER_SENT, ip_address: ctx.ip_address ?? null, payload: { manual: true, resend: auditType === 'contract.signature_resent', message: !!dto.message } })) });
+        await this.audit.record(ctx, auditType, { resource_type: 'contract', resource_id: r.contract.id, metadata: { request_id: id, signers: links.map((l) => l.email), message: !!dto.message } });
         return { links, email_sent: links.some((l) => l.emailed), mail_configured: await this.mailer.configured(ctx.organization_id) };
     }
 
@@ -576,11 +589,11 @@ export class SignaturesService {
         }
     }
 
-    private async rotate(organizationId: string, requestId: string, signerId: string, name: string, email: string, title: string, number: string, sendEmail: boolean) {
+    private async rotate(organizationId: string, requestId: string, signerId: string, name: string, email: string, title: string, number: string, sendEmail: boolean, message?: string | null) {
         const token = newToken();
         await this.prisma.signer.update({ where: { id: signerId }, data: { access_token_hash: sha256(token) } });
         const url = this.signUrl(token);
-        const emailed = sendEmail ? await this.emailInvite(organizationId, title, number, name, email, url) : false;
+        const emailed = sendEmail ? await this.emailInvite(organizationId, title, number, name, email, url, message) : false;
         return { signer_id: signerId, name, email, url, emailed, request_id: requestId };
     }
 

@@ -8,7 +8,7 @@ import { CurrentOrg, Public, RequirePermission } from '@/shared/authorization/de
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
 import { SignaturesService } from './signatures.service';
-import { CancelSignatureRequestDto, CreateSignatureRequestDto, DeclineDto, SendCodeDto, SignDto, SignatureRequestQuery, SignatureRequestQuerySchema, VerifyCodeDto } from './dto/signature.dto';
+import { CancelSignatureRequestDto, ResendSignatureRequestDto, CreateSignatureRequestDto, DeclineDto, SendCodeDto, SignDto, SignatureRequestQuery, SignatureRequestQuerySchema, VerifyCodeDto } from './dto/signature.dto';
 
 const READ = 'contracts.signatures.read';
 
@@ -39,6 +39,9 @@ export class SignaturesController {
 
     @Post('signature-requests/:id/remind') @RequirePermission('contracts.signatures.send') @ApiOperation({ summary: 'Remind the signers whose turn it is' })
     remind(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) { return this.signatures.remind(ctx, id); }
+
+    @Post('signature-requests/:id/resend') @RequirePermission('contracts.signatures.send') @ApiOperation({ summary: 'Resend the contract to the signers whose turn it is (or the chosen ones), with an optional message; links are renewed' })
+    resend(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ResendSignatureRequestDto) { return this.signatures.resend(ctx, id, dto); }
 
     @Post('signature-requests/:id/signers/:signerId/link') @RequirePermission('contracts.signatures.send') @ApiOperation({ summary: 'Issue a new signing link for one signer' })
     link(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('signerId', ParseUUIDPipe) signerId: string) { return this.signatures.resendLink(ctx, id, signerId); }

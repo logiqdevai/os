@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Archive, Check, Copy, Download, Eye, FileSignature, GitBranch, Link2, Lock, MoreHorizontal, Pencil, Send, Sparkles, ThumbsDown, Users, XCircle } from "lucide-react";
+import { Archive, Check, Copy, Download, Eye, FileSignature, GitBranch, Link2, Lock, MoreHorizontal, Pencil, RotateCw, Send, Sparkles, ThumbsDown, Users, XCircle } from "lucide-react";
 import { Page } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -110,6 +110,8 @@ export default function ProposalDetailPage() {
         if (currentStatus === "DRAFT" && p.can("proposals.proposals.update")) out.push(<Button key="review" variant="outline" disabled={anyDirty} onClick={() => setDialog("review")}><Users /> Request approval</Button>);
         if ((currentStatus === "DRAFT" || currentStatus === "APPROVED") && p.can("proposals.proposals.send")) out.push(<Button key="send" disabled={anyDirty} onClick={() => setDialog("send")}><Send /> Send</Button>);
         if (currentStatus === "SENT" && live) {
+            // Resend: emails the sent version again (same send dialog, "Send again"); the customer keeps the same content.
+            if (p.can("proposals.proposals.send")) out.push(<Button key="resend" variant="outline" disabled={anyDirty} onClick={() => setDialog("send")}><RotateCw /> Resend</Button>);
             if (p.can("proposals.proposals.send")) out.push(<Button key="link" variant="outline" loading={rotate.isPending} onClick={newLink}>{linkCopied ? <><Check /> New link copied</> : <><Link2 /> New customer link</>}</Button>);
             if (p.can("proposals.proposals.update")) out.push(<Button key="rev" loading={createVersion.isPending} onClick={newRevision}><GitBranch /> Create revision</Button>);
         }

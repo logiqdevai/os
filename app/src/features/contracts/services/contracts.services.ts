@@ -67,7 +67,7 @@ export const getSignatureRequest = (id: string) => get<SignatureRequest>(R.signa
 export const getCertificate = (id: string) => get<Certificate>(R.signature_requests.certificate(id));
 export const downloadCertificatePdf = (id: string) => downloadFile(R.signature_requests.certificate_pdf(id), { fallbackName: "certificate.pdf" });
 export const downloadContractVersionPdf = ({ id, versionId }: { id: string; versionId: string }) => downloadFile(R.contracts.version_pdf(id, versionId), { fallbackName: "contract.pdf" });
-export const remindSignature = (id: string) => post<{ links: SigningLink[]; email_sent: boolean; mail_configured: boolean }>(R.signature_requests.remind(id));
+export const resendSignature = ({ id, ...body }: { id: string; signer_ids?: string[]; message?: string }) => post<{ links: SigningLink[]; email_sent: boolean; mail_configured: boolean }>(R.signature_requests.resend(id), body);
 export const reissueLink = ({ id, signerId }: { id: string; signerId: string }) => post<SigningLink & { emailed: boolean; mail_configured: boolean }>(R.signature_requests.link(id, signerId));
 export const cancelSignature = ({ id, reason }: { id: string; reason?: string }) => post<SignatureRequest>(R.signature_requests.cancel(id), { reason });
 

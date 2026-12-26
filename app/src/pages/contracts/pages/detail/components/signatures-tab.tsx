@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { BellRing, Check, Copy, Download, FileCheck2, Link2, Send, XCircle } from "lucide-react";
+import { Check, Copy, Download, FileCheck2, Link2, RotateCw, Send, XCircle } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,7 +17,7 @@ import { toast } from "@/hooks/use-toast";
 import { formatDateTime } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { SignatureEventTypeOptions, SigningOrderOptions } from "@/config/constants/dropdowns/contracts/signature.options";
-import { useCancelSignature, useDownloadCertificatePdf, useReissueLink, useRemindSignature, useSendForSignature, useSignatureCertificate, useSignatureRequests } from "@/features/contracts/hooks/use-contracts";
+import { useCancelSignature, useDownloadCertificatePdf, useReissueLink, useResendSignature, useSendForSignature, useSignatureCertificate, useSignatureRequests } from "@/features/contracts/hooks/use-contracts";
 import type { ContractDetail, ContractVersionDetail, SignatureRequest, SigningLink, SigningOrder } from "@/features/contracts/interfaces/contracts.interfaces";
 import { SignatureStatusBadge, SignerStatusBadge } from "../../../components/contract-badges";
 
@@ -49,14 +50,14 @@ export function LinksList({ links }: { links: SigningLink[] }) {
 export function SignaturesTab({ contract, version }: { contract: ContractDetail; version: ContractVersionDetail | undefined }) {
     const p = usePermissions();
     const list = useSignatureRequests({ contract_id: contract.id, limit: 50 });
-    const remind = useRemindSignature();
     const reissue = useReissueLink();
     const cancel = useCancelSignature();
     const [sendOpen, setSendOpen] = useState(false);
     const [links, setLinks] = useState<{ title: string; links: SigningLink[]; note?: string } | null>(null);
     const [cancelling, setCancelling] = useState<SignatureRequest | null>(null);
     const [certificate, setCertificate] = useState<string | null>(null);
-    const [reminded, setReminded] = useState<Set<string>>(new Set()); // "Reminded" on the button instead of a toast
+    const [resending, setResending] = useState<SignatureRequest | null>(null);
+    const [resent, setResent] = useState<Set<string>>(new Set()); // "Sent" on the button instead of a toast
     const canSend = p.can("contracts.signatures.send") && !!version && version.id === contract.current_version_id && version.status === "APPROVED";
     const active = list.data?.data.some((r) => ACTIVE.includes(r.status));
     const [sp, setSp] = useSearchParams();
@@ -91,7 +92,7 @@ export function SignaturesTab({ contract, version }: { contract: ContractDetail;
                             <div className="ml-auto flex flex-wrap gap-1">
                                 {r.status === "FULLY_SIGNED" && <Button size="sm" variant="ghost" onClick={() => setCertificate(r.id)}><FileCheck2 /> Certificate</Button>}
                                 {ACTIVE.includes(r.status) && p.can("contracts.signatures.send") && (
-                                    <Button size="sm" variant="ghost" loading={remind.isPending && remind.variables === r.id} disabled={reminded.has(r.id)} onClick={() => remind.mutate(r.id, { onSuccess: (res) => { if (res.email_sent) setReminded((all) => new Set(all).add(r.id)); else setLinks({ title: "Share these links", links: res.links, note: "Email is not configured; share the links yourself." }); } })}>{reminded.has(r.id) ? <><Check /> Reminded</> : <><BellRing /> Remind</>}</Button>
+                                    <Button size="sm" variant="ghost" onClick={() => setResending(r)}>{resent.has(r.id) ? <><Check /> Sent again</> : <><RotateCw /> Resend</>}</Button>
                                 )}
                                 {ACTIVE.includes(r.status) && p.can("contracts.signatures.cancel") && <Button size="sm" variant="ghost" onClick={() => setCancelling(r)}><XCircle /> Cancel</Button>}
                             </div>
@@ -120,6 +121,14 @@ export function SignaturesTab({ contract, version }: { contract: ContractDetail;
                     <DialogFooter><Button onClick={() => setLinks(null)}>Done</Button></DialogFooter>
                 </DialogContent>
             </Dialog>
+            <ResendDialog
+                request={resending}
+                onClose={() => setResending(null)}
+                onSent={(r, res) => {
+                    if (res.email_sent) setResent((all) => new Set(all).add(r.id));
+                    else setLinks({ title: "Share these links", links: res.links, note: "Email is not configured; share the new links yourself. Earlier links no longer work." });
+                }}
+            />
             <ConfirmationDialog
                 isOpen={!!cancelling}
                 onClose={() => setCancelling(null)}
@@ -131,6 +140,59 @@ export function SignaturesTab({ contract, version }: { contract: ContractDetail;
             />
             <CertificateSheet requestId={certificate} onClose={() => setCertificate(null)} />
         </div>
+    );
+}
+
+/**
+ * Resend the contract to signers (04 §37): the unfinished signers whose turn it is can be picked; each gets a new
+ * single-use link by email (earlier links stop working), with an optional message.
+ * @perm contracts.signatures.send · @api POST /signature-requests/:id/resend · @audit contract.signature_resent
+ */
+function ResendDialog({ request, onClose, onSent }: { request: SignatureRequest | null; onClose: () => void; onSent: (r: SignatureRequest, res: { links: SigningLink[]; email_sent: boolean }) => void }) {
+    const resend = useResendSignature();
+    const pending = (request?.signers ?? []).filter((s) => !["SIGNED", "DECLINED"].includes(s.status));
+    const turn = Math.min(...pending.map((s) => s.order ?? 1));
+    const [picked, setPicked] = useState<string[]>([]);
+    const [message, setMessage] = useState("");
+    const requestId = request?.id;
+    useEffect(() => {
+        if (!requestId) return;
+        setPicked(pending.filter((s) => (s.order ?? 1) === turn).map((s) => s.id));
+        setMessage("");
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [requestId]);
+    return (
+        <Dialog open={!!request} onOpenChange={(o) => !o && !resend.isPending && onClose()}>
+            <DialogContent className="sm:max-w-lg">
+                <DialogHeader><DialogTitle>Resend for signature</DialogTitle><DialogDescription>The chosen signers get a new signing link by email. Their earlier links stop working.</DialogDescription></DialogHeader>
+                <div className="space-y-3">
+                    <ul className="space-y-1 rounded-md border border-border p-2">
+                        {pending.map((s) => {
+                            const now = (s.order ?? 1) === turn;
+                            return (
+                                <li key={s.id}>
+                                    <label className="flex items-center gap-2 py-1 text-[13px]">
+                                        <Checkbox checked={picked.includes(s.id)} disabled={!now} onCheckedChange={(c) => setPicked((all) => (c === true ? [...all, s.id] : all.filter((x) => x !== s.id)))} />
+                                        <span className="min-w-0 flex-1 truncate text-foreground">{s.name} <span className="text-xs text-muted-foreground">{s.email}{!now ? " · waits for earlier signers" : ""}</span></span>
+                                    </label>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                    <div className="space-y-1.5"><Label htmlFor="resend-message">Message to signers (optional)</Label><Textarea id="resend-message" rows={3} value={message} onChange={(e) => setMessage(e.target.value)} /></div>
+                </div>
+                <DialogFooter>
+                    <Button variant="ghost" onClick={onClose} disabled={resend.isPending}>Cancel</Button>
+                    <Button
+                        loading={resend.isPending}
+                        disabled={!picked.length}
+                        onClick={() => request && resend.mutate({ id: request.id, signer_ids: picked, message: message.trim() || undefined }, { onSuccess: (res) => { onClose(); onSent(request, res); } })}
+                    >
+                        <Send /> Resend
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     );
 }
 

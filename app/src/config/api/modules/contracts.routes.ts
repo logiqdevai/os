@@ -43,7 +43,7 @@ export const ContractsApiRoutes = {
         detail: (id: string) => `/signature-requests/${id}`,
         certificate: (id: string) => `/signature-requests/${id}/certificate`,
         certificate_pdf: (id: string) => `/signature-requests/${id}/certificate/pdf`,
-        remind: (id: string) => `/signature-requests/${id}/remind`,
+        resend: (id: string) => `/signature-requests/${id}/resend`,
         link: (id: string, signerId: string) => `/signature-requests/${id}/signers/${signerId}/link`,
         cancel: (id: string) => `/signature-requests/${id}/cancel`,
     },
