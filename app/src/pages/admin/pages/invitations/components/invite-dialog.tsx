@@ -22,6 +22,7 @@ import type { ScopeType } from "@/config/constants/dropdowns/admin/scope-type-fo
 import { toast } from "@/hooks/use-toast";
 import { CopyField } from "../../../components/copy-field";
 import { ScopeFields, scopeComplete } from "../../../components/scope-fields";
+import { InviteEmployeeRecords } from "./invite-employee-records";
 
 const NONE = "__none";
 
@@ -71,6 +72,9 @@ export function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChan
     });
 
     const external = !p.can("users.external_collaborators.manage");
+    // Next step after sending: create the People (HR) records of the people just invited.
+    const canCreateEmployees = p.can("employees.employees.create") && p.moduleEnabled("EMPLOYEES");
+    const invited = (results ?? []).filter((r) => r.status === "invited").map((r) => r.email);
 
     return (
         <Dialog open={open} onOpenChange={(o) => !create.isPending && onOpenChange(o)}>
@@ -96,6 +100,7 @@ export function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                                 </li>
                             ))}
                         </ul>
+                        {canCreateEmployees && invited.length > 0 && <InviteEmployeeRecords emails={invited} />}
                         <DialogFooter>
                             <Button variant="ghost" onClick={() => setResults(null)}>Invite more</Button>
                             <Button onClick={() => onOpenChange(false)}>Done</Button>

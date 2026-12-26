@@ -92,6 +92,8 @@ export class MembersService {
             where: { id, organization_id: ctx.organization_id, ...this.scopeWhere(ctx) },
             include: {
                 user: { select: { ...USER_SELECT, status: true, mfa_enabled: true, last_login_at: true, timezone: true, locale: true, password_changed_at: true, password: true } },
+                // The linked HR record (05/09 Employee), shown as a link on the member page.
+                employee: { select: { id: true } },
                 branches: { where: { ended_at: null }, include: { branch: { select: { id: true, name: true, is_headquarters: true } } }, orderBy: { started_at: 'asc' } },
                 teams: { where: { ended_at: null }, include: { team: { select: { id: true, name: true, kind: true } } }, orderBy: { started_at: 'asc' } },
                 role_assignments: {

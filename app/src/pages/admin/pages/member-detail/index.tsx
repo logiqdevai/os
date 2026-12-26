@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
-import { Crown, Pause, Play, UserMinus } from "lucide-react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Contact, Crown, Pause, Play, UserMinus, UserPlus } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { ErrorState, PageSkeleton } from "@/components/ui/states";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +17,7 @@ import { MemberAccessTab } from "./components/member-access-tab";
 import { MemberModulesTab } from "./components/member-modules-tab";
 import { MemberPermissionsTab } from "./components/member-permissions-tab";
 import { MemberProfileTab } from "./components/member-profile-tab";
+import { PeoplePaths } from "@/pages/people/paths";
 
 type Action = "suspend" | "reactivate" | "offboard" | null;
 
@@ -63,7 +64,18 @@ export default function MemberDetailPage() {
                     </>
                 }
                 actions={
-                    !m.is_self && (
+                    <>
+                        {/* The linked HR record in the People app (or create one for this member). */}
+                        {m.employee ? (
+                            p.canAny("employees.employees.read", "employees.directory.read") && p.moduleEnabled("EMPLOYEES") && (
+                                <Button asChild variant="outline"><Link to={PeoplePaths.employee(m.employee.id)}><Contact /> View employee</Link></Button>
+                            )
+                        ) : (
+                            p.can("employees.employees.create") && p.moduleEnabled("EMPLOYEES") && m.status !== "DEACTIVATED" && (
+                                <Button asChild variant="outline"><Link to={PeoplePaths.createForMember(m.id)}><UserPlus /> Create employee</Link></Button>
+                            )
+                        )}
+                        {!m.is_self && (
                         <>
                             <Can permission="users.members.manage">
                                 {m.status === "ACTIVE" && <Button variant="outline" onClick={() => setAction("suspend")}><Pause /> Suspend</Button>}
@@ -73,7 +85,8 @@ export default function MemberDetailPage() {
                                 {m.status !== "DEACTIVATED" && <Button variant="destructive" onClick={() => setAction("offboard")}><UserMinus /> Offboard</Button>}
                             </Can>
                         </>
-                    )
+                        )}
+                    </>
                 }
             />
 

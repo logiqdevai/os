@@ -53,6 +53,8 @@ export interface MemberDetail {
     suspended_at: string | null;
     deactivated_at: string | null;
     offboarding: Record<string, unknown> | null;
+    /** Linked HR record (People app), if any. */
+    employee: { id: string } | null;
     user: UserSummary & {
         status: string;
         mfa_enabled: boolean;

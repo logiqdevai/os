@@ -5,6 +5,8 @@ export const PeoplePaths = {
     directory: "/people/directory",
     orgChart: "/people/org-chart",
     create: "/people/new",
+    /** New employee record linked to an existing member (pre-selects the member). */
+    createForMember: (membershipId: string) => `/people/new?membership=${membershipId}`,
     employee: (id: string, tab?: string) => `/people/employees/${id}${tab ? `?tab=${tab}` : ""}`,
     me: "/people/me",
     changes: "/people/changes",

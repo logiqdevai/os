@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Page, PageHeader } from "@/components/ui/page";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -22,12 +22,14 @@ import { PeoplePaths } from "../../paths";
 const NONE = "__none";
 
 /**
- * /people/new — create an HR record for an existing member or a new hire (pending member, invite from Admin).
+ * /people/new?membership= — create an HR record for an existing member (pre-selected from the member page) or a new hire
+ * (pending member, invite from Admin).
  * @perm employees.employees.create · @api POST /people/employees · GET /people/employees/candidates
  */
 export default function NewEmployeePage() {
     const navigate = useNavigate();
     const session = useSessionData();
+    const [params] = useSearchParams();
     const [memberSearch] = useState("");
     const candidates = useCandidates(memberSearch);
     const managers = useEmployees({ limit: 200, status: "ACTIVE,ONBOARDING,ON_LEAVE", order_by: "employee_number", order_direction: "asc" });
@@ -35,7 +37,7 @@ export default function NewEmployeePage() {
     const form = useForm<EmployeeFormValues>({
         resolver: zodResolver(employeeFormSchema),
         defaultValues: {
-            source: "member", membership_id: "", email: "", first_name: "", last_name: "", job_title: "", seniority_level: NONE, employment_type: "FULL_TIME",
+            source: "member", membership_id: params.get("membership") ?? "", email: "", first_name: "", last_name: "", job_title: "", seniority_level: NONE, employment_type: "FULL_TIME",
             employment_status: "ONBOARDING", work_location: "OFFICE", hire_date: new Date().toISOString().slice(0, 10), probation_end_date: "", manager_employee_id: NONE,
             primary_branch_id: session?.active_organization?.default_branch_id ?? NONE, work_email: "", work_phone: "", weekly_capacity_hours: "40",
         },
