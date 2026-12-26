@@ -77,7 +77,7 @@ export default function ApiKeysPage() {
         <Page>
             <PageHeader
                 title="API keys"
-                description="Keys for scripts, integrations and AI agents. Use them as Bearer tokens or in the X-Api-Key header, also for the MCP endpoint."
+                description="Keys for scripts and integrations calling the REST API, as Bearer tokens or in the X-Api-Key header. AI agents connect to MCP by signing in (OAuth) instead."
                 actions={<Button onClick={() => setFormOpen(true)}><Plus /> New key</Button>}
             />
             <TableToolbar search={search} onSearch={setSearch} placeholder="Search name or prefix…">
@@ -95,7 +95,7 @@ export default function ApiKeysPage() {
                 onRetry={() => keys.refetch()}
                 pagination={keys.data?.pagination}
                 onPageChange={setPage}
-                empty={{ icon: KeyRound, title: "No API keys", description: "Create a key to call the API or the MCP endpoint from scripts and agents.", action: <Button size="sm" onClick={() => setFormOpen(true)}><Plus /> New key</Button> }}
+                empty={{ icon: KeyRound, title: "No API keys", description: "Create a key to call the REST API from scripts and integrations.", action: <Button size="sm" onClick={() => setFormOpen(true)}><Plus /> New key</Button> }}
             />
             <ApiKeyFormDialog open={formOpen} onOpenChange={setFormOpen} onCreated={setSecret} />
             <SecretOnceDialog secret={secret} title="Your new API key" onClose={() => setSecret(null)} />
