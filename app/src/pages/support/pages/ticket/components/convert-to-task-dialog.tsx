@@ -9,9 +9,8 @@ import { usePermission } from "@/hooks/use-permission";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { personName } from "@/lib/format";
 import { useAgents, useConvertTicketToTask } from "@/features/support/hooks/use-support";
-import { useProjectLookup } from "@/features/projects/hooks/use-projects";
 import type { TicketDetail } from "@/features/support/interfaces/support.interfaces";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { TicketProjectPicker } from "../../../components/support-pickers";
 
 interface Props {
     open: boolean;
@@ -24,9 +23,6 @@ export function ConvertToTaskDialog({ open, onOpenChange, ticket }: Props) {
     const convert = useConvertTicketToTask();
     const canCreateTask = usePermission("tasks.tasks.create");
     const agents = useAgents(open);
-    const [projectSearch, setProjectSearch] = useState("");
-    const debouncedProjectSearch = useDebouncedValue(projectSearch);
-    const projects = useProjectLookup({ search: debouncedProjectSearch || undefined, limit: 20, ...(ticket.company ? { company_id: ticket.company.id } : {}) }, open);
     const [title, setTitle] = useState(ticket.subject);
     const [projectId, setProjectId] = useState<string | null>(ticket.project?.id ?? null);
     const [assignee, setAssignee] = useState<string | null>(null);
@@ -51,9 +47,6 @@ export function ConvertToTaskDialog({ open, onOpenChange, ticket }: Props) {
             { onSuccess: () => onOpenChange(false) },
         );
 
-    const projectItems = (projects.data ?? []).map((p) => ({ id: p.id, label: p.name, hint: p.code ?? undefined }));
-    if (ticket.project && !projectItems.some((p) => p.id === ticket.project?.id)) projectItems.unshift({ id: ticket.project.id, label: ticket.project.name, hint: ticket.project.code ?? undefined });
-
     return (
         <Dialog open={open} onOpenChange={(o) => !convert.isPending && onOpenChange(o)}>
             <DialogContent className="sm:max-w-md">
@@ -71,7 +64,7 @@ export function ConvertToTaskDialog({ open, onOpenChange, ticket }: Props) {
                         </div>
                         <div className="space-y-1.5">
                             <Label>Project</Label>
-                            <EntityPicker items={projectItems} value={projectId} onChange={setProjectId} onSearch={setProjectSearch} loading={projects.isFetching} noneLabel="No project" placeholder="No project" ariaLabel="Project" />
+                            <TicketProjectPicker companyId={ticket.company?.id} known={ticket.project} value={projectId} onChange={setProjectId} enabled={open} />
                         </div>
                         <div className="space-y-1.5">
                             <Label>Assignee</Label>

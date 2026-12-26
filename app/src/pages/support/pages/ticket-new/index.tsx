@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -16,8 +15,7 @@ import { personName } from "@/lib/format";
 import { TicketPriorityFormOptions, TicketTypeFormOptions } from "@/config/constants/dropdowns/support/support.options";
 import { useAgents, useCreateTicket, useInboxes, useTicketCategories } from "@/features/support/hooks/use-support";
 import { ticketFormSchema, type TicketFormValues } from "@/features/support/validation-schemas/support.schema";
-import { useCompanyLookup } from "@/features/crm/companies/hooks/use-companies";
-import { useProjectLookup } from "@/features/projects/hooks/use-projects";
+import { TicketCustomerPicker, TicketProjectPicker } from "../../components/support-pickers";
 import { SUPPORT_PATHS } from "../../support-paths";
 
 const NONE = "__none";
@@ -35,15 +33,11 @@ export default function NewTicketPage() {
     const inboxes = useInboxes();
     const categories = useTicketCategories();
     const agents = useAgents();
-    const [companySearch, setCompanySearch] = useState("");
-    const [projectSearch, setProjectSearch] = useState("");
-    const companies = useCompanyLookup(companySearch, !conversationId);
     const form = useForm<TicketFormValues>({
         resolver: zodResolver(ticketFormSchema),
         defaultValues: { subject: "", description: "", type: "QUESTION", priority: "NORMAL", category_id: NONE, inbox_id: NONE, assignee_membership_id: null, company_id: null, project_id: null, requester_email: "", requester_name: "" },
     });
     const companyId = form.watch("company_id");
-    const projects = useProjectLookup({ search: projectSearch || undefined, limit: 20, ...(companyId ? { company_id: companyId } : {}) });
 
     const submit = form.handleSubmit((v) => {
         create.mutate(
@@ -114,13 +108,13 @@ export default function NewTicketPage() {
                         {!conversationId && (
                             <FormField control={form.control} name="company_id" render={({ field }) => (
                                 <FormItem><FormLabel>Customer</FormLabel>
-                                    <EntityPicker items={(companies.data ?? []).map((c) => ({ id: c.id, label: c.name }))} value={field.value ?? null} onChange={(v) => { field.onChange(v); form.setValue("project_id", null); }} onSearch={setCompanySearch} loading={companies.isFetching} noneLabel="No customer" placeholder="No customer" ariaLabel="Customer" />
+                                    <TicketCustomerPicker value={field.value ?? null} onChange={(v) => { field.onChange(v); form.setValue("project_id", null); }} />
                                     <FormMessage /></FormItem>
                             )} />
                         )}
                         <FormField control={form.control} name="project_id" render={({ field }) => (
                             <FormItem><FormLabel>Project</FormLabel>
-                                <EntityPicker items={(projects.data ?? []).map((p) => ({ id: p.id, label: p.name, hint: p.code ?? undefined }))} value={field.value ?? null} onChange={field.onChange} onSearch={setProjectSearch} loading={projects.isFetching} noneLabel="No project" placeholder="No project" ariaLabel="Project" />
+                                <TicketProjectPicker companyId={companyId} value={field.value ?? null} onChange={field.onChange} />
                                 <FormMessage /></FormItem>
                         )} />
                     </div>
