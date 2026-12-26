@@ -53,7 +53,7 @@ export const getThreadsInbox = async (): Promise<{ data: ThreadInboxItem[] }> =>
 export const getMentions = async (): Promise<{ data: MentionItem[] }> => (await axiosInstance.get(R().mentions)).data;
 export const markMentionsRead = async () => (await axiosInstance.post(R().mentions_read)).data;
 export const getSaved = async (): Promise<{ data: SavedItem[] }> => (await axiosInstance.get(R().saved)).data;
-export const getDirectory = async (search?: string): Promise<{ data: DirectoryMember[] }> => (await axiosInstance.get(R().directory, { params: { search, limit: 100 } })).data;
+export const getDirectory = async (search?: string): Promise<{ data: DirectoryMember[] }> => (await axiosInstance.get(R().directory, { params: { search, limit: 500 } })).data;
 export const getOnlinePresence = async (): Promise<{ data: Presence[] }> => (await axiosInstance.get(R().presence)).data;
 export const updateMyPresence = async (dto: { manual_state?: string | null; status_text?: string | null; status_emoji?: string | null; status_expires_at?: string | null }): Promise<Presence> =>
     (await axiosInstance.put(R().presence_me, dto)).data;

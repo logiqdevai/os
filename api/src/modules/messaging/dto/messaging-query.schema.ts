@@ -24,7 +24,8 @@ export type SearchMessagesQuery = z.infer<typeof SearchMessagesQuerySchema>;
 
 export const DirectoryQuerySchema = z.object({
     search: z.string().trim().max(100).optional(),
-    limit: z.coerce.number().int().min(1).max(100).optional().default(50),
+    /** The Messages sidebar lists every member (direct messages), so the cap is high. */
+    limit: z.coerce.number().int().min(1).max(500).optional().default(50),
 });
 export type DirectoryQuery = z.infer<typeof DirectoryQuerySchema>;
 
