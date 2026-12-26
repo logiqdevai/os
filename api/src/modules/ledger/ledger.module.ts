@@ -10,6 +10,7 @@ import { ExpenseClaimsService } from './services/expense-claims.service';
 import { LedgerReportsService } from './services/ledger-reports.service';
 import { LedgerPlanningService } from './services/ledger-planning.service';
 import { LedgerMcp } from './ledger.mcp';
+import { LedgerStarterData } from './ledger.starter-data';
 
 /**
  * 09 Income & Expense Management (docs/features/09-income-expense-management.md). Owns the ledger; 08 Billing calls
@@ -18,7 +19,7 @@ import { LedgerMcp } from './ledger.mcp';
 @Module({
     imports: [FinanceSharedModule],
     controllers: [LedgerRecordsController, LedgerSetupController, LedgerRecurringController, LedgerReportsController],
-    providers: [LedgerConfigService, LedgerRecordsService, LedgerSyncService, LedgerSuppliersService, RecurringExpensesService, ExpenseClaimsService, LedgerReportsService, LedgerPlanningService, LedgerMcp],
+    providers: [LedgerConfigService, LedgerRecordsService, LedgerSyncService, LedgerSuppliersService, RecurringExpensesService, ExpenseClaimsService, LedgerReportsService, LedgerPlanningService, LedgerMcp, LedgerStarterData],
     exports: [LedgerConfigService, LedgerRecordsService, LedgerSyncService, LedgerReportsService],
 })
 export class LedgerModule { }

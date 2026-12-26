@@ -16,6 +16,7 @@ import { MFA_CHALLENGE_TTL_SECONDS, MfaFactorInput, MfaService } from '../mfa/mf
 import { AuthRateLimitService } from '../mfa/auth-rate-limit.service';
 import { AccountAppearanceService } from './account-appearance.service';
 import { AccountPreferencesService } from './account-preferences.service';
+import { StarterDataService } from '@/shared/starter-data/starter-data.service';
 import { profilePhotoUrl } from '@/shared/media/media-urls';
 
 export interface ClientMeta {
@@ -51,6 +52,7 @@ export class EmailAuthService {
         private readonly rateLimit: AuthRateLimitService,
         private readonly appearance: AccountAppearanceService,
         private readonly preferences: AccountPreferencesService,
+        private readonly starterData: StarterDataService,
     ) { }
 
     async registerWithEmail(dto: RegisterEmailDto, meta: ClientMeta) {
@@ -88,6 +90,9 @@ export class EmailAuthService {
             await tx.user.update({ where: { id: user.id }, data: { default_organization_id: organizationId } });
             return { user, organizationId };
         });
+
+        // Org-owned starter data (skills, labels, tags, categories, tax rates, ...) once the organization is committed.
+        if (organizationId) await this.starterData.apply(organizationId);
 
         let activeOrg = organizationId;
         if (dto.invitation_token) {
@@ -258,6 +263,7 @@ export class EmailAuthService {
             await tx.user.update({ where: { id: userId }, data: { default_organization_id: result.organization.id } });
             return result;
         });
+        await this.starterData.apply(organization.id);
         await this.audit.record(null, 'organization.created', { resource_type: 'organization', resource_id: organization.id });
         return this.me(userId, organization.id);
     }

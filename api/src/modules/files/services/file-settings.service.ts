@@ -56,14 +56,18 @@ export class FileSettingsService {
         return after;
     }
 
+    /** The default document categories, created when the organization has none (organization starter data, lazy fallback). */
+    async ensureCategories(organizationId: string) {
+        const count = await this.prisma.documentCategory.count({ where: { organization_id: organizationId } });
+        if (count) return;
+        await this.prisma.documentCategory.createMany({
+            data: SYSTEM_CATEGORIES.map((c, i) => ({ organization_id: organizationId, name: c.name, slug: slugify(c.name), color: c.color, is_sensitive: !!c.is_sensitive, is_system: true, sort_order: i })),
+            skipDuplicates: true,
+        });
+    }
+
     async listCategories(ctx: OrgContext, includeArchived = false) {
-        const count = await this.prisma.documentCategory.count({ where: { organization_id: ctx.organization_id } });
-        if (!count) {
-            await this.prisma.documentCategory.createMany({
-                data: SYSTEM_CATEGORIES.map((c, i) => ({ organization_id: ctx.organization_id, name: c.name, slug: slugify(c.name), color: c.color, is_sensitive: !!c.is_sensitive, is_system: true, sort_order: i })),
-                skipDuplicates: true,
-            });
-        }
+        await this.ensureCategories(ctx.organization_id);
         return this.prisma.documentCategory.findMany({
             where: { organization_id: ctx.organization_id, ...(includeArchived ? {} : { archived_at: null }) },
             orderBy: [{ sort_order: 'asc' }, { name: 'asc' }],

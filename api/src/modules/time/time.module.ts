@@ -23,6 +23,7 @@ import { TimeImportController } from './imports/time-import.controller';
 import { TimeImportService } from './imports/time-import.service';
 import { TimeReportSchedulesController } from './schedules/time-report-schedules.controller';
 import { TimeReportSchedulesService } from './schedules/time-report-schedules.service';
+import { TimeStarterData } from './time.starter-data';
 
 /** 18 Time Tracking — docs/features/18-time-tracking.md. */
 @Module({
@@ -32,7 +33,7 @@ import { TimeReportSchedulesService } from './schedules/time-report-schedules.se
         TimeReportSchedulesController, TimeEntriesController,
     ],
     providers: [TimeAccessService, TimeLedgerService, TimeLookupsService, TimeSettingsService, TimeEntriesService, TimersService, TimesheetsService, BillingRatesService, TimeReportsService,
-        TimeSuggestionsService, TimeImportService, TimeReportSchedulesService, TimeMcp,
+        TimeSuggestionsService, TimeImportService, TimeReportSchedulesService, TimeMcp, TimeStarterData,
     ],
     exports: [TimeAccessService, TimeEntriesService, TimeReportsService],
 })

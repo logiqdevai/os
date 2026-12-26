@@ -31,6 +31,7 @@ import { SavedViewsService } from './saved-views/saved-views.service';
 import { CrmMiscMcp } from './crm-misc.mcp';
 
 import { FilesModule } from '@/modules/files/files.module';
+import { BillingModule } from '@/modules/billing/billing.module';
 import { CrmCustomFieldValuesService } from './custom-fields/custom-field-values.service';
 import { CrmCustomFieldsService } from './custom-fields/custom-fields.service';
 import { CrmCustomFieldsController } from './custom-fields/custom-fields.controller';
@@ -52,6 +53,7 @@ import { CrmBulkMcp } from './bulk/bulk.mcp';
 import { CrmReportsService } from './reports/reports.service';
 import { CrmReportsController } from './reports/reports.controller';
 import { CrmReportsMcp } from './reports/reports.mcp';
+import { CrmStarterData } from './crm.starter-data';
 
 /** Extensions (02 §22–33): custom fields, rules & targets, import, merge & duplicates, bulk actions, reports. */
 const FEATURE_CONTROLLERS = [CrmCustomFieldsController, CrmRulesController, CrmImportsController, CrmMergeController, CrmBulkController, CrmReportsController];
@@ -62,14 +64,14 @@ const FEATURE_PROVIDERS = [CrmCustomFieldValuesService, CrmCustomFieldsService, 
  * Other modules import this module for `CrmCompaniesService.search` / `CrmContactsService.search` (customer pickers).
  */
 @Module({
-    imports: [FilesModule],
+    imports: [FilesModule, BillingModule],
     controllers: [
         CrmCompaniesController, CrmContactsController, CrmLeadsController, CrmDealsController, CrmPipelinesController,
         CrmActivitiesController, CrmNotesController, CrmSettingsController, CrmInsightsController, TagsController, SavedViewsController,
         ...FEATURE_CONTROLLERS,
     ],
     providers: [
-        CrmDefaultsService, CrmRefsService,
+        CrmDefaultsService, CrmRefsService, CrmStarterData,
         CrmCompaniesService, CrmContactsService, CrmLeadsService, CrmDealsService, CrmPipelinesService,
         CrmActivitiesService, CrmNotesService, CrmSettingsService, CrmInsightsService, TagsService, SavedViewsService,
         CrmCompaniesMcp, CrmContactsMcp, CrmLeadsMcp, CrmDealsMcp, CrmActivitiesMcp, CrmMiscMcp,

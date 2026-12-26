@@ -14,6 +14,7 @@ import { ProjectTimelineService } from './services/project-timeline.service';
 import { ProjectGovernanceService } from './services/project-governance.service';
 import { ProjectAiService } from './services/project-ai.service';
 import { ProjectsMcp } from './projects.mcp';
+import { ProjectsStarterData } from './projects.starter-data';
 
 /**
  * 05 Project Management. Other modules (tasks, time, billing, support, home) import this module and use
@@ -23,7 +24,7 @@ import { ProjectsMcp } from './projects.mcp';
 @Module({
     imports: [TasksModule, AiIntegrationModule],
     controllers: [ProjectSettingsController, ProjectTimelineController, ProjectsController, ProjectAiController, ProjectItemsController, ProjectGovernanceController],
-    providers: [ProjectsService, ProjectItemsService, ProjectSettingsService, ProjectTimelineService, ProjectGovernanceService, ProjectAiService, ProjectsMcp],
+    providers: [ProjectsService, ProjectItemsService, ProjectSettingsService, ProjectTimelineService, ProjectGovernanceService, ProjectAiService, ProjectsMcp, ProjectsStarterData],
     exports: [ProjectsService, ProjectItemsService, ProjectSettingsService, ProjectGovernanceService],
 })
 export class ProjectsModule { }

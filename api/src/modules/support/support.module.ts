@@ -36,6 +36,7 @@ import { CommunicationsModule } from '@/modules/communications/communications.mo
 import { AiIntegrationModule } from '@/integrations/ai/ai.module';
 import { SupportEmailService } from './email/support-email.service';
 import { SupportEmailInboundController, SupportEmailSetupController } from './email/support-email.controller';
+import { SupportStarterData } from './support.starter-data';
 
 /** 13 Customer Support & Communication Hub (docs/features/13-customer-support-communication-hub.md). */
 @Module({
@@ -59,7 +60,7 @@ import { SupportEmailInboundController, SupportEmailSetupController } from './em
         SupportEmailInboundController,
     ],
     providers: [
-        SupportSetupService,
+        SupportSetupService, SupportStarterData,
         SlaService,
         SlaPoliciesService,
         SupportSettingsService,

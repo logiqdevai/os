@@ -16,6 +16,7 @@ import { BookingLinksService } from './booking-links.service';
 import { PublicBookingService } from './public-booking.service';
 import { CalendarRemindersService } from './calendar-reminders.service';
 import { CalendarMcp } from './calendar.mcp';
+import { CalendarStarterData } from './calendar.starter-data';
 
 /** 19 Calendar — events, calendars, availability, resources, booking links (+ public page), reminders. */
 @Module({
@@ -23,7 +24,7 @@ import { CalendarMcp } from './calendar.mcp';
     imports: [NotificationsModule, ProjectsModule, TasksModule, PeopleModule],
     controllers: [CalendarEventsController, CalendarsController, AvailabilityController, ResourcesController, BookingLinksController, PublicBookingController, CalendarFeedController],
     providers: [
-        CalendarAccessService, CalendarEventsService, CalendarsService, AvailabilityService, ResourcesService, BookingSlotsService,
+        CalendarAccessService, CalendarEventsService, CalendarStarterData, CalendarsService, AvailabilityService, ResourcesService, BookingSlotsService,
         BookingLinksService, PublicBookingService, CalendarRemindersService, CalendarFeedService, CalendarProjectedService, CalendarMcp,
     ],
     exports: [CalendarEventsService, CalendarAccessService, AvailabilityService],
