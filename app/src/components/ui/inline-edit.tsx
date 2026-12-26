@@ -6,12 +6,14 @@ import { cn } from "@/lib/utils";
 /**
  * Click-to-edit single-line text (titles, names). Looks like text; saves on blur or Enter, Esc reverts. Empty values
  * are refused when `required`. The save is optimistic in the caller's mutation — no button, no toast.
+ * `fit` sizes the field to its text (page-header titles) instead of the browser's default input width, which cut longer
+ * titles off even with free space next to them; a title wider than the space is cut at the available width.
  */
 export function InlineText({
-    value, onSave, placeholder = "Untitled", required = true, maxLength = 200, disabled, className, inputClassName, "aria-label": ariaLabel,
+    value, onSave, placeholder = "Untitled", required = true, maxLength = 200, disabled, fit, className, inputClassName, "aria-label": ariaLabel,
 }: {
     value: string; onSave: (next: string) => void; placeholder?: string; required?: boolean; maxLength?: number; disabled?: boolean;
-    className?: string; inputClassName?: string; "aria-label"?: string;
+    fit?: boolean; className?: string; inputClassName?: string; "aria-label"?: string;
 }) {
     const [draft, setDraft] = useState(value);
     const editing = useRef(false);
@@ -26,23 +28,34 @@ export function InlineText({
         if (e.key === "Enter") { e.preventDefault(); (e.target as HTMLInputElement).blur(); }
         if (e.key === "Escape") { editing.current = false; setDraft(value); (e.target as HTMLInputElement).blur(); }
     };
-    return (
+    const base = "rounded-md border border-transparent bg-transparent px-1 outline-none transition-colors placeholder:text-muted-foreground";
+    const input = (
         <input
             aria-label={ariaLabel ?? placeholder}
             value={draft}
             disabled={disabled}
             maxLength={maxLength}
             placeholder={placeholder}
+            size={1}
             onFocus={() => { editing.current = true; }}
             onChange={(e) => setDraft(e.target.value)}
             onBlur={commit}
             onKeyDown={onKey}
             className={cn(
-                "w-full min-w-0 rounded-md border border-transparent bg-transparent px-1 -mx-1 outline-none transition-colors placeholder:text-muted-foreground",
+                base, "w-full min-w-0",
+                fit ? "col-start-1 row-start-1" : "-mx-1",
                 !disabled && "hover:border-border focus:border-border-strong focus:bg-background",
-                className, inputClassName,
+                !fit && className, inputClassName,
             )}
         />
+    );
+    if (!fit) return input;
+    // A hidden copy of the text (same font, padding and border) gives the box its width; the input fills that cell.
+    return (
+        <span className={cn("-mx-1 inline-grid min-w-0 max-w-[calc(100%+0.5rem)] align-top", className)}>
+            <span aria-hidden className={cn(base, "invisible col-start-1 row-start-1 overflow-hidden whitespace-pre", inputClassName)}>{draft || placeholder}</span>
+            {input}
+        </span>
     );
 }
 

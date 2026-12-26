@@ -84,7 +84,7 @@ export default function CompanyDetailPage() {
         <Page width="wide">
             <PageHeader
                 back={{ to: CrmPaths.companies, label: "Companies" }}
-                title={<InlineText value={c.name} aria-label="Company name" disabled={!canEdit} onSave={(name) => update.mutate({ id: c.id, name })} />}
+                title={<InlineText value={c.name} aria-label="Company name" fit disabled={!canEdit} onSave={(name) => update.mutate({ id: c.id, name })} />}
                 documentTitle={c.name}
                 meta={<><Badge variant={c.type === "CUSTOMER" ? "success" : c.type === "PROSPECT" ? "info" : "neutral"}>{getDropdownOptionLabel(CompanyTypeFormOptions, c.type)}</Badge>{c.lifecycle_stage && <Badge>{c.lifecycle_stage.name}</Badge>}{c.archived_at && <Badge variant="warning">Archived</Badge>}</>}
                 description={[c.website, c.industry && getDropdownOptionLabel(IndustryOptions, c.industry), c.country].filter(Boolean).join(" · ") || undefined}

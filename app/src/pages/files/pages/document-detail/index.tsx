@@ -59,7 +59,7 @@ export default function DocumentDetailPage() {
                 {d.breadcrumbs.map((b) => <span key={b.id} className="flex items-center gap-1"><ChevronRight className="size-3" /><Link to={`/files?folder=${b.id}`} className="hover:text-foreground">{b.name}</Link></span>)}
             </nav>
             <PageHeader
-                title={<span className="flex min-w-0 items-center gap-2"><FileIcon type={d.type_group} className="size-5" />{canRename ? <InlineText value={d.title} aria-label="File title" maxLength={255} onSave={(title) => update.mutate({ id, title })} /> : <span className="truncate">{d.title}</span>}</span>}
+                title={<span className="flex min-w-0 items-center gap-2"><FileIcon type={d.type_group} className="size-5" />{canRename ? <InlineText value={d.title} aria-label="File title" fit maxLength={255} onSave={(title) => update.mutate({ id, title })} /> : <span className="truncate">{d.title}</span>}</span>}
                 documentTitle={d.title}
                 meta={<>{d.status !== "ACTIVE" && <FilesStatusBadge status={d.deleted_at ? "DELETED" : d.status} />}{d.effective_legal_hold && <Badge variant="danger"><Lock className="size-3" /> Legal hold</Badge>}{d.is_sensitive && <Badge variant="warning">Sensitive</Badge>}</>}
                 actions={

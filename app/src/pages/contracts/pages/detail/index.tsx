@@ -77,7 +77,7 @@ export default function ContractDetailPage() {
                             <span className="font-mono text-[13px] text-muted-foreground">{c.number}</span>
                             <h1 className="min-w-0 truncate text-xl font-medium text-foreground">
                                 {/* Click to rename; saves on blur / Enter (optimistic). */}
-                                <InlineText value={c.title} aria-label="Contract title" className="mx-0 w-auto max-w-full [field-sizing:content]" disabled={terminal || !p.can("contracts.contracts.update")} onSave={(title) => update.mutate({ id: c.id, title })} />
+                                <InlineText value={c.title} aria-label="Contract title" fit className="mx-0" disabled={terminal || !p.can("contracts.contracts.update")} onSave={(title) => update.mutate({ id: c.id, title })} />
                             </h1>
                             <ContractStatusBadge status={c.status} />
                             {c.relation_kind !== "STANDALONE" && <Badge variant="outline">{getDropdownOptionLabel(ContractRelationKindOptions, c.relation_kind)}</Badge>}

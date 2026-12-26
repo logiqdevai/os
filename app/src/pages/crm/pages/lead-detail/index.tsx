@@ -82,7 +82,7 @@ export default function LeadDetailPage() {
         <Page width="wide">
             <PageHeader
                 back={{ to: CrmPaths.leads, label: "Leads" }}
-                title={<InlineText value={l.name} aria-label="Lead name" disabled={!canEdit} onSave={(name) => update.mutate({ id: l.id, name })} />}
+                title={<InlineText value={l.name} aria-label="Lead name" fit disabled={!canEdit} onSave={(name) => update.mutate({ id: l.id, name })} />}
                 documentTitle={l.name}
                 meta={l.status && <ToneBadge tone={l.status.color}>{l.status.name}</ToneBadge>}
                 description={[l.company?.name ?? l.company_name, l.contact?.first_name ? contactName(l.contact) : l.contact_name].filter(Boolean).join(" · ") || undefined}

@@ -75,7 +75,7 @@ export default function DealDetailPage() {
         <Page width="wide">
             <PageHeader
                 back={{ to: CrmPaths.deals, label: "Deals" }}
-                title={<InlineText value={d.name} aria-label="Deal name" disabled={!canEdit} onSave={(name) => update.mutate({ id: d.id, name })} />}
+                title={<InlineText value={d.name} aria-label="Deal name" fit disabled={!canEdit} onSave={(name) => update.mutate({ id: d.id, name })} />}
                 documentTitle={d.name}
                 meta={<><DealStatusBadge status={d.status} />{d.archived_at && <span className="text-xs text-muted-foreground">Archived</span>}</>}
                 description={<>{d.company ? <RecordLink to={CrmPaths.company(d.company.id)} className="text-muted-foreground">{d.company.name}</RecordLink> : "No company"} · {d.pipeline.name}</>}
