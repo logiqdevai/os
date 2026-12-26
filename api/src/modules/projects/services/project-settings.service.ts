@@ -14,6 +14,7 @@ import {
     UpdateProjectTemplateDto,
     UpdateProjectTypeDto,
 } from '../dto/project-settings.dto';
+import { parseTemplateStructure } from '../utils/template-structure';
 
 /** Default lifecycle created lazily for every organization (05 §4). Codes rely on the category, not the name. */
 const DEFAULT_STATUSES: { name: string; slug: string; category: ProjectStatusCategory; color: string; is_default?: boolean }[] = [
@@ -34,30 +35,6 @@ const DEFAULT_TYPES = [
     { name: 'Internal', slug: 'internal' },
 ];
 
-/** Starter template so "create from template" works on day one (05 §36). */
-const DEFAULT_TEMPLATE_STRUCTURE = {
-    milestones: [
-        { key: 'kickoff', name: 'Kickoff', offset_days: 0, customer_visible: true },
-        { key: 'design', name: 'Design sign-off', offset_days: 14, customer_visible: true, is_billing_milestone: true },
-        { key: 'build', name: 'Development complete', offset_days: 35, customer_visible: true },
-        { key: 'launch', name: 'Launch', offset_days: 42, customer_visible: true, is_billing_milestone: true },
-    ],
-    workstreams: [{ name: 'Design' }, { name: 'Development' }, { name: 'QA' }],
-    deliverables: [
-        { name: 'Sitemap & wireframes', milestone_key: 'design', customer_visible: true },
-        { name: 'Visual design', milestone_key: 'design', customer_visible: true },
-        { name: 'Production website', milestone_key: 'launch', customer_visible: true },
-    ],
-    tasks: [
-        { title: 'Kickoff meeting with the customer', milestone_key: 'kickoff', priority: 'HIGH' },
-        { title: 'Collect content and brand assets', milestone_key: 'design', priority: 'MEDIUM' },
-        { title: 'Wireframes for key pages', milestone_key: 'design', priority: 'MEDIUM', estimate_points: 3 },
-        { title: 'Set up repository and CI', milestone_key: 'build', priority: 'MEDIUM', estimate_points: 2 },
-        { title: 'Cross-browser QA', milestone_key: 'launch', priority: 'HIGH', estimate_points: 3 },
-    ],
-    checklists: [{ name: 'Launch checklist', phase: 'launch', items: ['DNS and SSL ready', 'Analytics installed', 'Backups configured', 'Customer sign-off received'] }],
-};
-
 /** Project types, statuses and templates (05 §2, §4, §36–37). Permission: projects.settings.manage. */
 @Injectable()
 export class ProjectSettingsService {
@@ -67,12 +44,11 @@ export class ProjectSettingsService {
         private readonly events: EventsService,
     ) { }
 
-    /** Create the default statuses, types and starter template the first time an organization uses Projects. */
+    /** Create the default statuses and types the first time an organization uses Projects. Templates start empty: the organization builds its own. */
     async ensureDefaults(organizationId: string) {
-        const [statusCount, typeCount, templateCount] = await Promise.all([
+        const [statusCount, typeCount] = await Promise.all([
             this.prisma.projectStatus.count({ where: { organization_id: organizationId } }),
             this.prisma.projectType.count({ where: { organization_id: organizationId } }),
-            this.prisma.projectTemplate.count({ where: { organization_id: organizationId } }),
         ]);
         if (!statusCount) {
             await this.prisma.projectStatus.createMany({
@@ -85,21 +61,6 @@ export class ProjectSettingsService {
                 data: DEFAULT_TYPES.map((t, i) => ({ ...t, organization_id: organizationId, sort_order: i, is_default: !!t.is_default })),
                 skipDuplicates: true,
             });
-        }
-        if (!templateCount) {
-            try {
-                await this.prisma.$transaction(async (tx) => {
-                    const template = await tx.projectTemplate.create({
-                        data: { organization_id: organizationId, name: 'Website build (6 weeks)', slug: 'website-build', description: 'Kickoff, design, build and launch with customer sign-offs.' },
-                    });
-                    const version = await tx.projectTemplateVersion.create({
-                        data: { template_id: template.id, version_number: 1, structure: DEFAULT_TEMPLATE_STRUCTURE, change_summary: 'Starter template' },
-                    });
-                    await tx.projectTemplate.update({ where: { id: template.id }, data: { current_version_id: version.id } });
-                });
-            } catch (error) {
-                if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) throw error;
-            }
         }
     }
 
@@ -218,13 +179,14 @@ export class ProjectSettingsService {
 
     async createTemplate(ctx: OrgContext, dto: CreateProjectTemplateDto) {
         if (dto.type_id) await this.assertType(ctx, dto.type_id);
+        const structure = parseTemplateStructure(dto.structure);
         const slug = await this.uniqueSlug('projectTemplate', ctx.organization_id, dto.name);
         const template = await this.prisma.$transaction(async (tx) => {
             const t = await tx.projectTemplate.create({
                 data: { organization_id: ctx.organization_id, name: dto.name, slug, description: dto.description, type_id: dto.type_id, created_by_user_id: ctx.user_id },
             });
             const v = await tx.projectTemplateVersion.create({
-                data: { template_id: t.id, version_number: 1, structure: (dto.structure ?? {}) as Prisma.InputJsonValue, created_by_user_id: ctx.user_id, change_summary: 'Initial version' },
+                data: { template_id: t.id, version_number: 1, structure: structure as Prisma.InputJsonValue, created_by_user_id: ctx.user_id, change_summary: 'Initial version' },
             });
             return tx.projectTemplate.update({ where: { id: t.id }, data: { current_version_id: v.id } });
         });
@@ -247,10 +209,11 @@ export class ProjectSettingsService {
     /** Publishing creates a new immutable version; existing projects keep the version they were created from. */
     async publishVersion(ctx: OrgContext, id: string, dto: PublishTemplateVersionDto) {
         await this.getTemplate(ctx, id);
+        const structure = parseTemplateStructure(dto.structure);
         const version = await this.prisma.$transaction(async (tx) => {
             const last = await tx.projectTemplateVersion.aggregate({ where: { template_id: id }, _max: { version_number: true } });
             const v = await tx.projectTemplateVersion.create({
-                data: { template_id: id, version_number: (last._max.version_number ?? 0) + 1, structure: dto.structure as Prisma.InputJsonValue, change_summary: dto.change_summary, created_by_user_id: ctx.user_id },
+                data: { template_id: id, version_number: (last._max.version_number ?? 0) + 1, structure: structure as Prisma.InputJsonValue, change_summary: dto.change_summary, created_by_user_id: ctx.user_id },
             });
             await tx.projectTemplate.update({ where: { id }, data: { current_version_id: v.id } });
             return v;
