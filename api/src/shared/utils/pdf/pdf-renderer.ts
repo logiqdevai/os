@@ -1,4 +1,5 @@
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
+import { Logger } from '@nestjs/common';
 import { join } from 'path';
 import fontkit from '@pdf-lib/fontkit';
 import { PDFDocument, PDFFont, PDFImage, PDFPage, RGB, StandardFonts, rgb } from 'pdf-lib';
@@ -12,16 +13,21 @@ import { PdfBlock, PdfDocumentModel, PdfTableColumn } from './pdf-document.inter
  * the renderer falls back to the standard Helvetica fonts with the WinAnsi-only sanitizer (`pdfSafe`).
  */
 
-/** Bundled Unicode fonts, read once (dist/assets/fonts at runtime, copied by nest-cli assets). */
-const FONT_DIR = join(__dirname, '..', '..', '..', 'assets', 'fonts');
+/**
+ * Bundled Unicode fonts, read once. nest-cli copies `src/assets` relative to the tsconfig root (the project root,
+ * because root files such as prisma.config.ts are compiled too), so they land in dist/src/assets while this file runs
+ * from dist/shared/utils/pdf; dist/assets is checked as well, and src/assets when running from source (tests).
+ */
+const FONT_DIRS = [
+    join(__dirname, '..', '..', '..', 'src', 'assets', 'fonts'),
+    join(__dirname, '..', '..', '..', 'assets', 'fonts'),
+];
 let fontCache: { regular: Buffer; bold: Buffer } | null | undefined;
 function unicodeFonts(): { regular: Buffer; bold: Buffer } | null {
     if (fontCache === undefined) {
-        try {
-            fontCache = { regular: readFileSync(join(FONT_DIR, 'NotoSans-Regular.ttf')), bold: readFileSync(join(FONT_DIR, 'NotoSans-Bold.ttf')) };
-        } catch {
-            fontCache = null;
-        }
+        const dir = FONT_DIRS.find((d) => existsSync(join(d, 'NotoSans-Regular.ttf')) && existsSync(join(d, 'NotoSans-Bold.ttf')));
+        fontCache = dir ? { regular: readFileSync(join(dir, 'NotoSans-Regular.ttf')), bold: readFileSync(join(dir, 'NotoSans-Bold.ttf')) } : null;
+        if (!fontCache) new Logger('PdfRenderer').warn(`Unicode fonts not found in ${FONT_DIRS.join(', ')}; PDFs fall back to Helvetica and transliterate non-Latin text`);
     }
     return fontCache;
 }
