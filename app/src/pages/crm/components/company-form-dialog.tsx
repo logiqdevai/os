@@ -20,6 +20,9 @@ import { CrmPaths } from "../crm-paths";
 import { MemberSelect } from "./crm-pickers";
 import { DuplicateNotice, getDuplicates, type DuplicateMatch } from "./crm-actions";
 import { CustomFieldInputs, useCustomFieldValues } from "./custom-fields";
+import { IndustrySelect } from "@/components/ui/industry-select";
+import { FromLeadField, useFromLead } from "./from-lead-field";
+import type { Lead } from "@/features/crm/leads/interfaces/leads.interfaces";
 
 const NONE = "__none";
 
@@ -49,6 +52,22 @@ export function CompanyFormDialog({ open, onOpenChange, company, defaultType = "
     const [formError, setFormError] = useState<string | null>(null);
     const form = useForm<CompanyFormValues>({ resolver: zodResolver(companyFormSchema), defaultValues: { name: "", type: defaultType } });
     const cf = useCustomFieldValues("CRM_COMPANY", open, company);
+    const fromLead = useFromLead(open);
+    /** Prefill from the picked lead: only fields the lead has, the rest stays as typed. */
+    const pickLead = (lead: Lead | null) => {
+        fromLead.setLead(lead);
+        if (!lead) return;
+        const set = (k: keyof CompanyFormValues, v: string | null | undefined) => { if (v) form.setValue(k, v, { shouldDirty: true }); };
+        set("name", lead.company_name ?? lead.name);
+        set("website", lead.website);
+        set("email", lead.email);
+        set("phone", lead.phone);
+        set("industry", lead.industry);
+        set("company_size", lead.estimated_company_size);
+        set("lead_source_id", lead.lead_source_id);
+        if (canAssign) set("owner_membership_id", lead.owner_membership_id);
+        set("description", lead.description);
+    };
 
     useEffect(() => {
         if (!open) return;
@@ -105,6 +124,7 @@ export function CompanyFormDialog({ open, onOpenChange, company, defaultType = "
             } else {
                 create.mutate({ ...dto, allow_duplicate }, {
                     onSuccess: (c) => {
+                        fromLead.link("company_id", c.id);
                         onOpenChange(false);
                         if (onCreated) onCreated(c);
                         else navigate(CrmPaths.company(c.id));
@@ -123,6 +143,7 @@ export function CompanyFormDialog({ open, onOpenChange, company, defaultType = "
                             <DialogTitle>{company ? "Edit company" : "New company"}</DialogTitle>
                             <DialogDescription>Prospects, customers, partners and vendors share one company record.</DialogDescription>
                         </DialogHeader>
+                        {!company && fromLead.canRead && <FromLeadField lead={fromLead.lead} onPick={pickLead} description="Fills in the company from the lead and links the lead to the new company." />}
                         <div className="grid gap-4 sm:grid-cols-2">
                             <FormField control={form.control} name="name" render={({ field }) => (
                                 <FormItem className="sm:col-span-2"><FormLabel>Name</FormLabel><FormControl><Input autoFocus placeholder="Acme Digital" {...field} /></FormControl><FormMessage /></FormItem>
@@ -159,7 +180,7 @@ export function CompanyFormDialog({ open, onOpenChange, company, defaultType = "
                                 <FormItem><FormLabel>Phone</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
                             <FormField control={form.control} name="industry" render={({ field }) => (
-                                <FormItem><FormLabel>Industry</FormLabel><FormControl><Input placeholder="Hospitality" {...field} /></FormControl><FormMessage /></FormItem>
+                                <FormItem><FormLabel>Industry</FormLabel><FormControl><IndustrySelect value={field.value} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>
                             )} />
                             <FormField control={form.control} name="company_size" render={({ field }) => (
                                 <FormItem><FormLabel>Company size</FormLabel><FormControl><Input placeholder="11-50" {...field} /></FormControl><FormMessage /></FormItem>

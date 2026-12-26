@@ -21,6 +21,8 @@ import { CrmPaths } from "../crm-paths";
 import { CustomFieldInputs, useCustomFieldValues } from "./custom-fields";
 import { CompanyPicker, MemberSelect } from "./crm-pickers";
 import { DuplicateNotice, getDuplicates, type DuplicateMatch } from "./crm-actions";
+import { FromLeadField, splitContactName, useFromLead } from "./from-lead-field";
+import type { Lead } from "@/features/crm/leads/interfaces/leads.interfaces";
 
 const NONE = "__none";
 
@@ -49,6 +51,22 @@ export function ContactFormDialog({ open, onOpenChange, contact, company, onCrea
     const [formError, setFormError] = useState<string | null>(null);
     const form = useForm<ContactFormValues>({ resolver: zodResolver(contactFormSchema), defaultValues: { first_name: "", roles: [], email_consent: false } });
     const cf = useCustomFieldValues("CRM_CONTACT", open, contact);
+    const fromLead = useFromLead(open);
+    /** Prefill from the picked lead: only fields the lead has, the rest stays as typed. */
+    const pickLead = (lead: Lead | null) => {
+        fromLead.setLead(lead);
+        if (!lead) return;
+        const name = splitContactName(lead.contact_name);
+        const set = (k: keyof ContactFormValues, v: string | null | undefined) => { if (v) form.setValue(k, v, { shouldDirty: true }); };
+        set("first_name", name.first_name);
+        set("last_name", name.last_name);
+        set("email", lead.email);
+        set("phone", lead.phone);
+        set("company_id", lead.company_id);
+        set("company_label", lead.company?.name ?? lead.company_name);
+        if (canAssign) set("owner_membership_id", lead.owner_membership_id);
+        set("description", lead.description);
+    };
 
     useEffect(() => {
         if (!open) return;
@@ -104,6 +122,7 @@ export function ContactFormDialog({ open, onOpenChange, contact, company, onCrea
             } else {
                 create.mutate({ ...dto, allow_duplicate }, {
                     onSuccess: (c) => {
+                        fromLead.link("contact_id", c.id);
                         onOpenChange(false);
                         if (onCreated) onCreated(c);
                         else navigate(CrmPaths.contact(c.id));
@@ -122,6 +141,7 @@ export function ContactFormDialog({ open, onOpenChange, contact, company, onCrea
                             <DialogTitle>{contact ? "Edit contact" : "New contact"}</DialogTitle>
                             <DialogDescription>A person at a customer, prospect, partner or vendor.</DialogDescription>
                         </DialogHeader>
+                        {!contact && fromLead.canRead && <FromLeadField lead={fromLead.lead} onPick={pickLead} description="Fills in the contact from the lead and links the lead to the new contact." />}
                         <div className="grid gap-4 sm:grid-cols-2">
                             <FormField control={form.control} name="first_name" render={({ field }) => (
                                 <FormItem><FormLabel>First name</FormLabel><FormControl><Input autoFocus {...field} /></FormControl><FormMessage /></FormItem>

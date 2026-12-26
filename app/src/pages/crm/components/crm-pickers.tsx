@@ -9,6 +9,8 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useCrmMembers } from "@/features/crm/settings/hooks/use-crm-settings";
 import { useCompanyLookup } from "@/features/crm/companies/hooks/use-companies";
 import { useContactLookup } from "@/features/crm/contacts/hooks/use-contacts";
+import { useLeadLookup } from "@/features/crm/leads/hooks/use-leads";
+import type { Lead } from "@/features/crm/leads/interfaces/leads.interfaces";
 import { contactName, type MemberRef } from "@/features/crm/common/interfaces/crm-common.interfaces";
 import { memberLabel } from "./crm-ui";
 
@@ -100,4 +102,21 @@ export function ContactPicker({ companyId, ...props }: ComboProps & { companyId?
     const q = useContactLookup(useDebouncedValue(search), companyId ?? undefined, open || (!!props.value && !props.valueLabel));
     const items = (q.data ?? []).map((c) => ({ id: c.id, label: contactName(c), hint: [c.email, c.company?.name].filter(Boolean).join(" · ") }));
     return <Combo {...props} label="Contact" placeholder={props.placeholder ?? "Choose a contact"} items={items} loading={q.isFetching} search={search} setSearch={setSearch} open={open} setOpen={setOpen} />;
+}
+
+/**
+ * Searchable lead picker (GET /crm/leads?search=). `onPick` receives the whole lead (e.g. to prefill a new contact
+ * or company from it).
+ */
+export function LeadPicker({ onPick, ...props }: ComboProps & { onPick?: (lead: Lead | null) => void }) {
+    const [open, setOpen] = useState(false);
+    const [search, setSearch] = useState("");
+    const q = useLeadLookup(useDebouncedValue(search), open || (!!props.value && !props.valueLabel));
+    const leads = q.data ?? [];
+    const items = leads.map((l) => ({ id: l.id, label: l.name, hint: [l.contact_name, l.company_name, l.email].filter(Boolean).join(" · ") }));
+    const onChange = (id: string | undefined, label?: string) => {
+        props.onChange(id, label);
+        onPick?.(id ? leads.find((l) => l.id === id) ?? null : null);
+    };
+    return <Combo {...props} onChange={onChange} label="Lead" placeholder={props.placeholder ?? "Choose a lead"} items={items} loading={q.isFetching} search={search} setSearch={setSearch} open={open} setOpen={setOpen} />;
 }

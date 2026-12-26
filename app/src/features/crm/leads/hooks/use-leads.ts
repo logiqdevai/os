@@ -8,6 +8,9 @@ const KEY = crmKeys.leads;
 
 export const useLeads = (params: Record<string, unknown>) =>
     useQuery({ queryKey: [...KEY, "list", params], queryFn: () => service.getLeads(params), placeholderData: keepPreviousData });
+/** Lead search for pickers (open leads first, 20 results); runs only while `enabled`. */
+export const useLeadLookup = (search: string, enabled: boolean) =>
+    useQuery({ queryKey: [...KEY, "lookup", search], queryFn: () => service.getLeads({ search: search || undefined, limit: 20 }), enabled, placeholderData: keepPreviousData, select: (r) => r.data });
 export const useLead = (id: string | undefined) => useQuery({ queryKey: [...KEY, "detail", id], queryFn: () => service.getLead(id as string), enabled: !!id });
 export const useConvertPreview = (id: string | undefined, enabled: boolean) =>
     useQuery({ queryKey: [...KEY, "convert-preview", id], queryFn: () => service.getConvertPreview(id as string), enabled: !!id && enabled, staleTime: 0 });
