@@ -141,7 +141,8 @@ export class MessagingModerationService {
                     this.prisma.channelPin.deleteMany({ where: { message_id: m.id } }),
                     ...(m.parent_message_id ? [this.prisma.message.update({ where: { id: m.parent_message_id }, data: { reply_count: { decrement: 1 } } })] : []),
                 ]);
-                this.realtime.toChannel(m.channel_id, 'message.deleted', { channel_id: m.channel_id, message_id: m.id, parent_message_id: m.parent_message_id, has_replies: m.reply_count > 0 });
+                const { show_deleted_placeholder } = await this.access.settings(ctx.organization_id);
+                this.realtime.toChannel(m.channel_id, 'message.deleted', { channel_id: m.channel_id, message_id: m.id, parent_message_id: m.parent_message_id, has_replies: m.reply_count > 0, placeholder: show_deleted_placeholder || m.reply_count > 0 });
             }
         }
         if ((dto.action === 'mute' || dto.action === 'ban') && m.author_membership_id) {

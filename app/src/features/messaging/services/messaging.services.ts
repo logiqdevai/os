@@ -29,7 +29,8 @@ export const getMessages = async (channelId: string, params: { before?: string; 
     (await axiosInstance.get(R().channels.messages(channelId), { params })).data;
 export const postMessage = async ({ channelId, ...dto }: PostMessageDto & { channelId: string }): Promise<Message> => (await axiosInstance.post(R().channels.messages(channelId), dto)).data;
 export const editMessage = async ({ id, body }: { id: string; body: string }): Promise<Message> => (await axiosInstance.patch(R().messages.detail(id), { body })).data;
-export const deleteMessage = async (id: string) => (await axiosInstance.delete(R().messages.detail(id))).data;
+/** `placeholder`: the message stays as "This message was deleted" (organization setting, or it has replies). */
+export const deleteMessage = async (id: string): Promise<{ success: boolean; placeholder: boolean }> => (await axiosInstance.delete(R().messages.detail(id))).data;
 export const getThread = async (id: string): Promise<ThreadResponse> => (await axiosInstance.get(R().messages.thread(id))).data;
 export const markThreadRead = async (id: string) => (await axiosInstance.post(R().messages.thread_read(id))).data;
 export const setThreadFollow = async ({ id, follow }: { id: string; follow: boolean }) =>

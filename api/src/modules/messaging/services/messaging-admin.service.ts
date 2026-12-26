@@ -27,6 +27,7 @@ export const MessagingSettingsSchema = z.object({
     allow_admin_delete_messages: z.boolean(),
     edit_time_limit_minutes: z.number().int().min(1).max(525_600).nullable(),
     preserve_edit_history: z.boolean(),
+    show_deleted_placeholder: z.boolean(),
     allowed_reactions: z.array(z.string().min(1).max(64)).max(100),
     read_receipts_direct: z.boolean(),
     read_receipts_group: z.boolean(),

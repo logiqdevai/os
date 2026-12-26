@@ -54,7 +54,7 @@ function SettingsForm({ s }: { s: MessagingSettings }) {
     const payload = useMemo(() => {
         const d = draft;
         return {
-            allow_delete_own_messages: d.allow_delete_own_messages, delete_own_time_limit_minutes: d.delete_own_time_limit_minutes ?? null, allow_admin_delete_messages: d.allow_admin_delete_messages,
+            allow_delete_own_messages: d.allow_delete_own_messages, delete_own_time_limit_minutes: d.delete_own_time_limit_minutes ?? null, show_deleted_placeholder: d.show_deleted_placeholder, allow_admin_delete_messages: d.allow_admin_delete_messages,
             edit_time_limit_minutes: d.edit_time_limit_minutes ?? null, preserve_edit_history: d.preserve_edit_history, read_receipts_direct: d.read_receipts_direct, read_receipts_group: d.read_receipts_group,
             external_access_enabled: d.external_access_enabled, guest_access_enabled: d.guest_access_enabled, guest_default_expiry_days: d.guest_default_expiry_days ?? null,
             broadcast_mention_policy: d.broadcast_mention_policy, announcement_policy: d.announcement_policy, calls_enabled: d.calls_enabled, call_provider: d.call_provider ?? "internal",
@@ -77,6 +77,7 @@ function SettingsForm({ s }: { s: MessagingSettings }) {
                     <div className="divide-y divide-border-soft rounded-lg border border-border bg-card">
                         <Row label="People can delete their own messages">{sw("allow_delete_own_messages", "People can delete their own messages")}</Row>
                         <Row label="Delete window (minutes)" hint="Empty = any time"><NumberSetting value={draft.delete_own_time_limit_minutes} onChange={(v) => set("delete_own_time_limit_minutes", v)} placeholder="Any time" label="Delete window in minutes" disabled={!canEdit} /></Row>
+                        <Row label="Show “This message was deleted”" hint="Deleted messages leave a placeholder in the conversation instead of disappearing">{sw("show_deleted_placeholder", "Show a placeholder for deleted messages")}</Row>
                         <Row label="Edit window (minutes)" hint="Empty = any time"><NumberSetting value={draft.edit_time_limit_minutes} onChange={(v) => set("edit_time_limit_minutes", v)} placeholder="Any time" label="Edit window in minutes" disabled={!canEdit} /></Row>
                         <Row label="Keep edit history">{sw("preserve_edit_history", "Keep edit history")}</Row>
                         <Row label="Admins can delete any message" hint="Needs messaging.messages.delete_any">{sw("allow_admin_delete_messages", "Admins can delete any message")}</Row>

@@ -92,13 +92,22 @@ export class MessagesService {
     // Reads
     // ------------------------------------------------------------------------------------------------
 
+    /**
+     * Which deleted messages stay visible as a "This message was deleted" placeholder: all of them when the organization
+     * turned on `show_deleted_placeholder`, otherwise only thread roots that still have replies (so threads stay readable).
+     */
+    private async deletedVisibility(organizationId: string): Promise<Prisma.MessageWhereInput> {
+        const settings = await this.access.settings(organizationId);
+        return settings.show_deleted_placeholder ? {} : { OR: [{ deleted_at: null }, { reply_count: { gt: 0 } }] };
+    }
+
     async list(ctx: OrgContext, channelId: string, query: MessageListQuery) {
         await this.access.channelForRead(ctx, channelId);
         const where: Prisma.MessageWhereInput = {
             channel_id: channelId,
             parent_message_id: null,
             status: { not: 'SCHEDULED' },
-            OR: [{ deleted_at: null }, { reply_count: { gt: 0 } }],
+            ...(await this.deletedVisibility(ctx.organization_id)),
         };
         const cursorId = query.before ?? query.after;
         if (cursorId) {
@@ -123,7 +132,7 @@ export class MessagesService {
         const root = await this.messageForRead(ctx, messageId);
         if (root.parent_message_id) throw new BadRequestException({ message: 'Not a thread root', code: 'not_thread_root' });
         const replies = await this.prisma.message.findMany({
-            where: { parent_message_id: root.id, status: { not: 'SCHEDULED' } },
+            where: { parent_message_id: root.id, status: { not: 'SCHEDULED' }, ...(await this.deletedVisibility(ctx.organization_id)) },
             include: MESSAGE_INCLUDE,
             orderBy: { created_at: 'asc' },
             take: 500,
@@ -383,8 +392,10 @@ export class MessagesService {
         });
         await this.audit.record(ctx, 'message.deleted', { resource_type: 'message', resource_id: m.id, metadata: { channel_id: m.channel_id, reason, author_membership_id: m.author_membership_id } });
         this.events.publish(ctx, { event_key: 'messaging.message.deleted', module: ModuleKey.MESSAGING, entity_type: RecordEntityType.MESSAGE, entity_id: m.id, payload: { channel_id: m.channel_id, reason } });
-        this.realtime.toChannel(m.channel_id, 'message.deleted', { channel_id: m.channel_id, message_id: m.id, parent_message_id: m.parent_message_id, has_replies: m.reply_count > 0 });
-        return { success: true };
+        // `placeholder`: clients keep a "This message was deleted" row instead of removing the message.
+        const placeholder = settings.show_deleted_placeholder || m.reply_count > 0;
+        this.realtime.toChannel(m.channel_id, 'message.deleted', { channel_id: m.channel_id, message_id: m.id, parent_message_id: m.parent_message_id, has_replies: m.reply_count > 0, placeholder });
+        return { success: true, placeholder };
     }
 
     async toggleReaction(ctx: OrgContext, messageId: string, emoji: string) {

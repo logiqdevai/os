@@ -257,6 +257,8 @@ export interface MessagingSettings {
     allow_admin_delete_messages: boolean;
     edit_time_limit_minutes: number | null;
     preserve_edit_history: boolean;
+    /** Deleted messages stay as a "This message was deleted" placeholder instead of disappearing. */
+    show_deleted_placeholder: boolean;
     allowed_reactions: string[];
     read_receipts_direct: boolean;
     read_receipts_group: boolean;

@@ -260,13 +260,18 @@ export const useEditMessage = () =>
         apply: (qc, v) => patchMessageEverywhere(qc, v.channel_id, v.id, (m) => ({ ...m, body: v.body, is_edited: true, edited_at: new Date().toISOString() })),
         onDone: (qc, m) => patchMessageEverywhere(qc, m.channel_id, m.id, (old) => ({ ...old, ...m, is_saved: old.is_saved })),
     });
-/** The message disappears at once (or becomes "deleted" when it has replies). */
+/** Turn a message into the "This message was deleted" placeholder (`keep`) or drop it from every cache. */
+export function markMessageDeleted(qc: QueryClient, channelId: string, id: string, keep: boolean) {
+    patchMessageEverywhere(qc, channelId, id, (m) => (keep ? { ...m, deleted_at: m.deleted_at ?? new Date().toISOString(), body: "", body_plain: "", reactions: [], attachments: [] } : null));
+}
+/** The message becomes "deleted" at once; when the server says no placeholder is kept, it then disappears. */
 export const useDeleteMessage = () =>
     useMessagingOptimistic({
         mutationFn: ({ id }: { id: string; channel_id: string }) => service.deleteMessage(id),
         meta: { errorTitle: "Could not delete the message" },
         roots: (v) => messageRoots(v.channel_id),
-        apply: (qc, v) => patchMessageEverywhere(qc, v.channel_id, v.id, (m) => (m.reply_count > 0 ? { ...m, deleted_at: new Date().toISOString(), body: "", reactions: [], attachments: [] } : null)),
+        apply: (qc, v) => markMessageDeleted(qc, v.channel_id, v.id, true),
+        onDone: (qc, res, v) => { if (!res.placeholder) markMessageDeleted(qc, v.channel_id, v.id, false); },
     });
 
 /** Add / remove my reaction locally (the server's groups replace it when the request returns). */

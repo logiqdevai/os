@@ -21,6 +21,7 @@ const DEFAULT_SETTINGS = {
     allow_admin_delete_messages: true,
     edit_time_limit_minutes: null,
     preserve_edit_history: true,
+    show_deleted_placeholder: false,
     broadcast_mention_policy: 'admins',
     calls_enabled: true,
     call_provider: 'internal',

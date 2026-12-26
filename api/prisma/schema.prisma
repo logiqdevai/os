@@ -13239,6 +13239,8 @@ model MessagingSettings {
   /// 12 §13 — minutes after sending during which the author may delete; null = any time.
   delete_own_time_limit_minutes        Int?
   allow_admin_delete_messages          Boolean                  @default(true)
+  /// 12 §13 — deleted messages stay in the conversation as a "This message was deleted" placeholder (Messenger-style) instead of disappearing.
+  show_deleted_placeholder             Boolean                  @default(false)
   /// 12 §13 — edit window in minutes; null = unlimited.
   edit_time_limit_minutes              Int?
   /// 12 §13 — keep message_versions on edit.
