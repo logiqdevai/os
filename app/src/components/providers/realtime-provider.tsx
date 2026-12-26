@@ -36,16 +36,18 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     const [state, setState] = useState<Pick<RealtimeContextValue, "status" | "ready">>({ status: "closed", ready: null });
 
     const client = useMemo(() => {
-        if (!signedIn || !organizationId) return null;
+        // No organization in the store (e.g. the account had no default yet at sign-in) means the API's default
+        // organization, exactly as for REST calls: the stream still opens.
+        if (!signedIn) return null;
         const options: RealtimeClientOptions = {
             url: environments.API_URL.replace(/\/+$/, "") + ApiRoutes.realtime.stream,
             headers: () => {
                 const auth = getAuthStoreState();
-                if (!auth.access_token || !isLoggedIn(auth) || !auth.organization_id) return null;
-                return { Authorization: `Bearer ${auth.access_token}`, "X-Organization-Id": auth.organization_id, "X-Lq-Client": "web-app" };
+                if (!auth.access_token || !isLoggedIn(auth)) return null;
+                return { Authorization: `Bearer ${auth.access_token}`, ...(auth.organization_id && { "X-Organization-Id": auth.organization_id }), "X-Lq-Client": "web-app" };
             },
         };
-        return SharedRealtimeSource.supported() ? new SharedRealtimeSource(`${userId ?? "me"}:${organizationId}`, options) : new RealtimeClient(options);
+        return SharedRealtimeSource.supported() ? new SharedRealtimeSource(`${userId ?? "me"}:${organizationId ?? "default"}`, options) : new RealtimeClient(options);
     }, [signedIn, userId, organizationId]);
 
     useEffect(() => {
