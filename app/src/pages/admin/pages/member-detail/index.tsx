@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
-import { Contact, Crown, Pause, Play, UserMinus, UserPlus } from "lucide-react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Contact, Crown, Pause, Play, UserMinus, UserPlus, UserX } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { ErrorState, PageSkeleton } from "@/components/ui/states";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,7 @@ import { useMember, useOffboardMember, useReactivateMember, useSuspendMember } f
 import { personName } from "@/lib/format";
 import { PersonCell } from "../../components/person-cell";
 import { MemberStatusBadge } from "../../components/status-badges";
+import { RemoveMemberDialog } from "../../components/remove-member-dialog";
 import { MemberAccessTab } from "./components/member-access-tab";
 import { MemberModulesTab } from "./components/member-modules-tab";
 import { MemberPermissionsTab } from "./components/member-permissions-tab";
@@ -24,7 +25,7 @@ type Action = "suspend" | "reactivate" | "offboard" | null;
 /**
  * Member detail — /admin/members/:id?tab=access|modules|permissions|profile
  * @perm VIEW users.members.read · roles users.roles.assign · branches organizations.branches.members.manage · teams organizations.teams.members.manage ·
- *       modules + suspend users.members.manage · offboard users.members.offboard · grants users.permissions.grant · effective users.permissions.read
+ *       modules + suspend users.members.manage · offboard users.members.offboard · remove users.members.remove · grants users.permissions.grant · effective users.permissions.read
  */
 export default function MemberDetailPage() {
     const { id } = useParams();
@@ -36,6 +37,8 @@ export default function MemberDetailPage() {
     const reactivate = useReactivateMember();
     const offboard = useOffboardMember();
     const [action, setAction] = useState<Action>(null);
+    const [removing, setRemoving] = useState(false);
+    const navigate = useNavigate();
 
     if (member.isPending) return <PageSkeleton />;
     if (member.error) return <Page><PageHeader title="Member" back={{ to: "/admin/members", label: "Members" }} /><ErrorState error={member.error} onRetry={() => member.refetch()} /></Page>;
@@ -84,6 +87,9 @@ export default function MemberDetailPage() {
                             <Can permission="users.members.offboard">
                                 {m.status !== "DEACTIVATED" && <Button variant="destructive" onClick={() => setAction("offboard")}><UserMinus /> Offboard</Button>}
                             </Can>
+                            <Can permission="users.members.remove">
+                                <Button variant="outline" className="text-danger hover:text-danger" onClick={() => setRemoving(true)}><UserX /> Remove</Button>
+                            </Can>
                         </>
                         )}
                     </>
@@ -118,6 +124,7 @@ export default function MemberDetailPage() {
                 variant={action === "reactivate" ? "default" : "destructive"}
                 onConfirm={run}
             />
+            <RemoveMemberDialog member={removing ? m : null} onClose={() => setRemoving(false)} onRemoved={() => navigate("/admin/members", { replace: true })} />
         </Page>
     );
 }

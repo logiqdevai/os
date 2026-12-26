@@ -1,7 +1,7 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
 import type { Paginated } from "@/features/admin/teams/interfaces/teams.interfaces";
-import type { AssignRoleDto, EffectivePermissions, MemberBranchDto, MemberDetail, MemberListItem, UpdateMemberDto } from "../interfaces/members.interfaces";
+import type { AssignRoleDto, EffectivePermissions, MemberBranchDto, MemberDetail, MemberListItem, MemberRemovalPreview, UpdateMemberDto } from "../interfaces/members.interfaces";
 
 const R = ApiRoutes.admin.members;
 
@@ -13,6 +13,8 @@ export const suspendMember = async (id: string) => (await axiosInstance.post(R.s
 export const reactivateMember = async (id: string) => (await axiosInstance.post(R.reactivate(id))).data;
 export const resetMemberMfa = async (id: string): Promise<{ success: true; mfa_enabled: false }> => (await axiosInstance.post(R.mfa_reset(id))).data;
 export const offboardMember = async ({ id, reason }: { id: string; reason?: string }) => (await axiosInstance.post(R.offboard(id), { reason })).data;
+export const getMemberRemovalPreview = async (id: string): Promise<MemberRemovalPreview> => (await axiosInstance.get(R.removal_preview(id))).data;
+export const removeMember = async (id: string): Promise<{ success: true }> => (await axiosInstance.delete(R.detail(id))).data;
 export const assignRole = async ({ id, ...dto }: AssignRoleDto & { id: string }) => (await axiosInstance.post(R.roles(id), dto)).data;
 export const removeRole = async ({ id, assignment_id }: { id: string; assignment_id: string }) => (await axiosInstance.delete(R.role(id, assignment_id))).data;
 export const addMemberBranch = async ({ id, ...dto }: MemberBranchDto & { id: string }) => (await axiosInstance.post(R.branches(id), dto)).data;

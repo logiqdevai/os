@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { MoreHorizontal, Pause, Play, Plus, UserMinus, Users } from "lucide-react";
+import { MoreHorizontal, Pause, Play, Plus, UserMinus, Users, UserX } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { Can } from "@/components/access/can";
 import { useListParams } from "@/hooks/use-list-params";
@@ -20,13 +20,14 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatRelative, personName } from "@/lib/format";
 import { PersonCell } from "../../components/person-cell";
 import { MemberStatusBadge } from "../../components/status-badges";
+import { RemoveMemberDialog } from "../../components/remove-member-dialog";
 
 type PendingAction = { kind: "suspend" | "reactivate" | "offboard"; member: MemberListItem } | null;
 
 /**
  * Members — /admin/members?q=&status=&type=&branch_id=&role_id=
- * @perm VIEW users.members.read · suspend/reactivate users.members.manage · offboard users.members.offboard · invite users.members.invite
- * @api GET /members · POST /members/:id/suspend|reactivate|offboard
+ * @perm VIEW users.members.read · suspend/reactivate users.members.manage · offboard users.members.offboard · remove users.members.remove · invite users.members.invite
+ * @api GET /members · POST /members/:id/suspend|reactivate|offboard · DELETE /members/:id
  */
 export default function MembersPage() {
     const { params, setPage, search, setSearch, filters, setFilter } = useListParams();
@@ -38,6 +39,7 @@ export default function MembersPage() {
     const reactivate = useReactivateMember();
     const offboard = useOffboardMember();
     const [pending, setPending] = useState<PendingAction>(null);
+    const [removing, setRemoving] = useState<MemberListItem | null>(null);
 
     const runAction = () => {
         if (!pending) return;
@@ -73,7 +75,7 @@ export default function MembersPage() {
             header: <span className="sr-only">Actions</span>,
             className: "w-10",
             cell: (m) =>
-                (p.can("users.members.manage") || p.can("users.members.offboard")) && m.id !== session?.active_organization?.membership_id ? (
+                (p.can("users.members.manage") || p.can("users.members.offboard") || p.can("users.members.remove")) && m.id !== session?.active_organization?.membership_id ? (
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${personName(m.user)}`}><MoreHorizontal /></Button>
@@ -82,6 +84,12 @@ export default function MembersPage() {
                             {p.can("users.members.manage") && m.status === "ACTIVE" && <DropdownMenuItem onSelect={() => setPending({ kind: "suspend", member: m })}><Pause /> Suspend</DropdownMenuItem>}
                             {p.can("users.members.manage") && (m.status === "SUSPENDED" || m.status === "DEACTIVATED") && <DropdownMenuItem onSelect={() => setPending({ kind: "reactivate", member: m })}><Play /> Reactivate</DropdownMenuItem>}
                             {p.can("users.members.offboard") && m.status !== "DEACTIVATED" && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setPending({ kind: "offboard", member: m })}><UserMinus /> Offboard</DropdownMenuItem>}
+                            {p.can("users.members.remove") && (
+                                <>
+                                    {(p.can("users.members.manage") || p.can("users.members.offboard")) && <DropdownMenuSeparator />}
+                                    <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setRemoving(m)}><UserX /> Remove from organization</DropdownMenuItem>
+                                </>
+                            )}
                         </DropdownMenuContent>
                     </DropdownMenu>
                 ) : null,
@@ -154,6 +162,7 @@ export default function MembersPage() {
                 variant={pending?.kind === "reactivate" ? "default" : "destructive"}
                 onConfirm={runAction}
             />
+            <RemoveMemberDialog member={removing} onClose={() => setRemoving(null)} />
         </Page>
     );
 }

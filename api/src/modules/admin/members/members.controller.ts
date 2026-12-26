@@ -77,6 +77,20 @@ export class MembersController {
         return this.members.offboard(ctx, id, dto);
     }
 
+    @Get(':id/removal-preview')
+    @RequirePermission('users.members.remove')
+    @ApiOperation({ summary: 'What removing the member deletes and keeps, and why it cannot run (if so)' })
+    removalPreview(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.members.removalPreview(ctx, id);
+    }
+
+    @Delete(':id')
+    @RequirePermission('users.members.remove')
+    @ApiOperation({ summary: 'Remove a member from the organization permanently (the user account stays; records they created stay)' })
+    remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.members.remove(ctx, id);
+    }
+
     @Post(':id/role-assignments')
     @RequirePermission('users.roles.assign')
     @ApiOperation({ summary: 'Assign a role with a scope and optional expiry' })

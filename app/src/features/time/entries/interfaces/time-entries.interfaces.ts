@@ -7,7 +7,8 @@ export type TimeScope = "mine" | "team" | "all";
 
 export interface TimeEntry {
     id: string;
-    membership_id: string;
+    /** Null once the member was removed from the organization (the entry stays). */
+    membership_id: string | null;
     date: string;
     start_at: string | null;
     end_at: string | null;
@@ -37,7 +38,7 @@ export interface TimeEntry {
     unlock_reason: string | null;
     created_at: string;
     updated_at: string;
-    membership: TimeMember;
+    membership: TimeMember | null;
     project: { id: string; name: string; code: string | null; color: string | null; company: { id: string; name: string } | null } | null;
     task: { id: string; number: number; title: string; team: { task_key: string | null } | null } | null;
     activity_type: { id: string; name: string; color: string | null } | null;

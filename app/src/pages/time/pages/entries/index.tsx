@@ -42,7 +42,7 @@ export default function EntriesPage() {
 
     const columns: DataTableColumn<TimeEntry>[] = [
         { key: "date", header: "Date", cell: (e) => <span className="tabular">{formatDate(e.date, "EEE d MMM")}</span> },
-        ...(scope !== "mine" ? [{ key: "member", header: "Person", cell: (e: TimeEntry) => <MemberAvatar person={e.membership.user} size="xs" showName />, hideBelow: "md" as const }] : []),
+        ...(scope !== "mine" ? [{ key: "member", header: "Person", cell: (e: TimeEntry) => (e.membership ? <MemberAvatar person={e.membership.user} size="xs" showName /> : <span className="text-muted-foreground">Removed member</span>), hideBelow: "md" as const }] : []),
         {
             key: "work", header: "Work", cell: (e) => (
                 <div className="min-w-0">

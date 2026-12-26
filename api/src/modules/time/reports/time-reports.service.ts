@@ -10,7 +10,7 @@ import { TimeReportQuery, UnbilledQuery } from './dto/time-report.dto';
 import { toCsv } from '@/shared/utils/csv/csv.utils';
 
 type Member = Prisma.MembershipGetPayload<{ select: typeof MEMBER_SELECT }>;
-const memberName = (m: Member | null | undefined) => (m ? m.user.display_name || [m.user.first_name, m.user.last_name].filter(Boolean).join(' ') || m.user.email : 'Unknown');
+const memberName = (m: Member | null | undefined) => (m ? m.user.display_name || [m.user.first_name, m.user.last_name].filter(Boolean).join(' ') || m.user.email : 'Removed member');
 
 const REPORT_SELECT = {
     id: true, date: true, membership_id: true, duration_minutes: true, billable_minutes: true, is_billable: true, non_billable_category: true, status: true,
@@ -62,7 +62,7 @@ export class TimeReportsService {
         const money = ctx.can(TIME_RATES_READ);
         const keyOf = (e: ReportEntry): [string, string, string | null] => {
             switch (q.group_by) {
-                case 'member': return [e.membership_id, memberName(e.membership), e.membership.job_title];
+                case 'member': return [e.membership_id ?? 'removed', memberName(e.membership), e.membership?.job_title ?? null];
                 case 'customer': return [e.project?.company?.id ?? 'none', e.project?.company?.name ?? (e.project ? 'No customer' : 'Internal'), null];
                 case 'activity': return [e.activity_type?.id ?? 'none', e.activity_type?.name ?? 'No activity', null];
                 case 'day': return [isoDate(e.date), isoDate(e.date), null];
@@ -162,7 +162,7 @@ export class TimeReportsService {
         const money = ctx.can(TIME_RATES_READ);
         const header = ['Date', 'Member', 'Email', 'Customer', 'Project', 'Task', 'Activity', 'Description', 'Start', 'End', 'Hours', 'Billable', 'Billable hours', 'Non-billable category', 'Status', ...(money ? ['Rate', 'Amount', 'Currency', 'Cost'] : [])];
         const lines = rows.map((e) => [
-            isoDate(e.date), memberName(e.membership), e.membership.user.email, e.project?.company?.name ?? '', e.project?.name ?? '',
+            isoDate(e.date), memberName(e.membership), e.membership?.user.email ?? '', e.project?.company?.name ?? '', e.project?.name ?? '',
             e.task ? `${e.task.team?.task_key ? `${e.task.team.task_key}-` : '#'}${e.task.number} ${e.task.title}` : '', e.activity_type?.name ?? '', e.description ?? '',
             e.start_at?.toISOString() ?? '', e.end_at?.toISOString() ?? '', round2(e.duration_minutes / 60), e.is_billable ? 'yes' : 'no', round2(e.billable_minutes / 60), e.non_billable_category ?? '', e.status,
             ...(money ? [e.billing_rate_amount?.toString() ?? '', e.billable_amount?.toString() ?? '', e.billing_currency ?? '', e.cost_amount?.toString() ?? ''] : []),

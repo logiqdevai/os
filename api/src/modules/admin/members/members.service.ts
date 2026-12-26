@@ -204,6 +204,90 @@ export class MembersService {
         return result;
     }
 
+    /**
+     * What "Remove from organization" deletes and what stays, plus the reasons it cannot run (shown in the confirmation
+     * dialog before the member is removed). Counts come from the membership's relations in one query.
+     */
+    async removalPreview(ctx: OrgContext, id: string) {
+        const member = await this.findOne(ctx, id);
+        const counts = await this.prisma.membership.findUniqueOrThrow({
+            where: { id },
+            select: {
+                _count: {
+                    select: {
+                        role_assignments: { where: { revoked_at: null } }, permission_grants: true, api_keys: { where: { revoked_at: null } },
+                        branches: { where: { ended_at: null } }, teams: { where: { ended_at: null } }, project_memberships: true,
+                        task_assignments: true, channel_memberships: true, notifications: true, owned_calendars: true,
+                        time_entries: true, owned_companies: true, owned_deals: true, reported_tasks: true, owned_documents: true, messages: true,
+                    },
+                },
+            },
+        });
+        const c = counts._count;
+        const employee = member.employee ? await this.prisma.employee.findUnique({ where: { id: member.employee.id }, select: { id: true, employee_number: true } }) : null;
+        return {
+            membership_id: id,
+            user: { id: member.user.id, email: member.user.email, display_name: member.user.display_name, first_name: member.user.first_name, last_name: member.user.last_name },
+            blockers: await this.removalBlockers(ctx, member),
+            employee,
+            deleted: {
+                role_assignments: c.role_assignments, permission_grants: c.permission_grants, api_keys: c.api_keys, branches: c.branches, teams: c.teams,
+                project_memberships: c.project_memberships, task_assignments: c.task_assignments, channel_memberships: c.channel_memberships,
+                notifications: c.notifications, calendars: c.owned_calendars,
+            },
+            kept: { time_entries: c.time_entries, companies: c.owned_companies, deals: c.owned_deals, tasks: c.reported_tasks, documents: c.owned_documents, messages: c.messages },
+        };
+    }
+
+    /** Reasons the member cannot be removed by this caller (empty = allowed). */
+    private async removalBlockers(ctx: OrgContext, member: Awaited<ReturnType<MembersService['findOne']>>) {
+        const blockers: { code: string; message: string }[] = [];
+        if (member.is_self) blockers.push({ code: 'cannot_remove_self', message: 'You cannot remove yourself. Ask another administrator to do it.' });
+        if (member.is_owner) {
+            const owners = await this.access.ownerMembershipIds(ctx.organization_id);
+            if (owners.length <= 1) blockers.push({ code: 'last_owner', message: 'The organization needs at least one owner. Make someone else an owner first.' });
+            else if (!ctx.membership_id || !owners.includes(ctx.membership_id)) blockers.push({ code: 'owner_removal_forbidden', message: 'Only an owner can remove another owner.' });
+        }
+        if (member.employee && !ctx.can('employees.employees.delete')) {
+            blockers.push({ code: 'employee_record_requires_permission', message: 'This member has an HR record, which is deleted with them. Removing them needs permission to delete employee records.' });
+        }
+        return blockers;
+    }
+
+    /**
+     * 01 §131 "Remove from organization" — permanent, unlike offboarding. Deletes the membership and everything that only
+     * exists through it (role assignments, grants, branch / team / project links, module access, API keys, personal
+     * settings, notifications, the HR record). Records the member created or owns stay: their owner / author becomes
+     * empty (FKs are ON DELETE SET NULL); time entries stay unassigned. The user account stays (other organizations).
+     */
+    async remove(ctx: OrgContext, id: string) {
+        const member = await this.findOne(ctx, id);
+        const blockers = await this.removalBlockers(ctx, member);
+        if (blockers.length) {
+            const b = blockers[0];
+            const Err = b.code === 'cannot_remove_self' ? BadRequestException : b.code === 'last_owner' ? ConflictException : ForbiddenException;
+            throw new Err({ message: b.message, code: b.code });
+        }
+        const metadata = {
+            user_id: member.user_id,
+            email: member.user.email,
+            name: [member.user.first_name, member.user.last_name].filter(Boolean).join(' ') || member.user.display_name || member.user.email,
+            status: member.status,
+            roles: member.role_assignments.map((a) => a.role.name),
+            employee_id: member.employee?.id ?? null,
+        };
+        await this.prisma.$transaction(async (tx) => {
+            await tx.membership.delete({ where: { id } });
+            // The user stays; only stop pointing their defaults and open sessions at this organization.
+            await tx.user.updateMany({ where: { id: member.user_id, default_organization_id: ctx.organization_id }, data: { default_organization_id: null } });
+            await tx.userSession.updateMany({ where: { user_id: member.user_id, active_organization_id: ctx.organization_id }, data: { active_organization_id: null } });
+            await this.audit.record(ctx, 'membership.removed', { resource_type: 'membership', resource_id: id, metadata }, tx);
+        });
+        await this.authorization.invalidate(ctx.organization_id);
+        this.events.publish(ctx, { event_key: 'users.member.removed', module: MODULE, entity_type: 'MEMBERSHIP', entity_id: id, payload: { user_id: member.user_id, email: member.user.email } });
+        return { success: true };
+    }
+
     // ---------------------------------------------------------------------------------------------
     // Role assignments (scope + expiry)
     // ---------------------------------------------------------------------------------------------

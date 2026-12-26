@@ -75,6 +75,7 @@ export const AUDIT_EVENT_TYPES = {
     'membership.suspended': t('membership', 'Member suspended', { sensitive: true }),
     'membership.reactivated': t('membership', 'Member reactivated'),
     'membership.offboarded': t('membership', 'Member offboarded', { sensitive: true }),
+    'membership.removed': t('membership', 'Member removed from the organization', { sensitive: true, notifyAdmins: true }),
     'membership.ownership_transferred': t('membership', 'Organization ownership transferred', { sensitive: true, notifyAdmins: true }),
     'membership.role_assigned': t('role_assignment', 'Role assigned', { sensitive: true }),
     'membership.role_removed': t('role_assignment', 'Role removed', { sensitive: true }),

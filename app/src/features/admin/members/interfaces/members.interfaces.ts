@@ -121,3 +121,16 @@ export interface MemberBranchDto {
     is_primary?: boolean;
     include_children?: boolean;
 }
+
+/** GET /members/:id/removal-preview — what "Remove from organization" deletes and keeps, and why it cannot run. */
+export interface MemberRemovalPreview {
+    membership_id: string;
+    user: { id: string; email: string; display_name: string | null; first_name: string | null; last_name: string | null };
+    blockers: { code: string; message: string }[];
+    employee: { id: string; employee_number: string } | null;
+    deleted: {
+        role_assignments: number; permission_grants: number; api_keys: number; branches: number; teams: number;
+        project_memberships: number; task_assignments: number; channel_memberships: number; notifications: number; calendars: number;
+    };
+    kept: { time_entries: number; companies: number; deals: number; tasks: number; documents: number; messages: number };
+}

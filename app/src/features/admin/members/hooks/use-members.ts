@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { patchEntity, useOptimisticMutation } from "@/lib/query/optimistic";
+import { patchEntity, removeEntity, useOptimisticMutation } from "@/lib/query/optimistic";
 import { SESSION_QUERY_KEY } from "@/features/session/hooks/use-session";
 import { PEOPLE_KEY } from "@/features/people/employees/hooks/use-employees";
 import * as service from "../services/members.services";
@@ -64,6 +64,11 @@ export const useUpdateMember = (errorToast = true) =>
 export const useSuspendMember = optimistic(service.suspendMember, "Could not suspend the member", setStatus("SUSPENDED"));
 export const useReactivateMember = optimistic(service.reactivateMember, "Could not reactivate the member", setStatus("ACTIVE"));
 export const useOffboardMember = optimistic(service.offboardMember, "Could not offboard the member", (qc, { id }) => setStatus("DEACTIVATED")(qc, id));
+export const useMemberRemovalPreview = (id: string | undefined) =>
+    useQuery({ queryKey: [...KEY, "removal-preview", id], queryFn: () => service.getMemberRemovalPreview(id as string), enabled: !!id, staleTime: 0, gcTime: 0 });
+/** Optimistic: the member leaves every cached list at once (the detail page navigates away on success). */
+export const useRemoveMember = () =>
+    useOptimisticMutation<unknown, string>({ roots: [KEY], alsoInvalidate: [...ALSO], mutationFn: service.removeMember, meta: { errorTitle: "Could not remove the member" }, apply: (qc, id) => removeEntity(qc, KEY, id) });
 export const useResetMemberMfa = mutation(service.resetMemberMfa, "Could not reset two-step verification");
 export const useAssignRole = mutation(service.assignRole, "Could not assign the role");
 /** Optimistic: the role assignment disappears at once. */

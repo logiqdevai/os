@@ -16,6 +16,7 @@ export const AdminApiRoutes = {
         suspend: (id: string) => `/members/${id}/suspend`,
         reactivate: (id: string) => `/members/${id}/reactivate`,
         offboard: (id: string) => `/members/${id}/offboard`,
+        removal_preview: (id: string) => `/members/${id}/removal-preview`,
         mfa_reset: (id: string) => `/members/${id}/mfa/reset`,
         roles: (id: string) => `/members/${id}/role-assignments`,
         role: (id: string, assignmentId: string) => `/members/${id}/role-assignments/${assignmentId}`,
