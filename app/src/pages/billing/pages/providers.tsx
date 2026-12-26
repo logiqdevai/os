@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plug, Plus, RefreshCw, Unplug } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Plug, Plus, RefreshCw, Settings2, Unplug } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -21,7 +22,7 @@ import { CopyButton } from "@/components/ui/copy-button";
 
 /**
  * /billing/providers — payment provider connections (BYOK: the organization's own Stripe keys, stored encrypted, never shown again).
- * @perm finance.payment_providers.manage (whole screen)
+ * @perm finance.payment_providers.manage (whole screen) · "All integrations" link: organizations.integrations.read
  * @api GET/POST /finance/payment-providers · POST /:id/verify · POST /:id/disconnect
  */
 export default function ProvidersPage() {
@@ -31,7 +32,13 @@ export default function ProvidersPage() {
     const [disconnecting, setDisconnecting] = useState<ProviderConnection | null>(null);
     return (
         <Page width="wide">
-            <PageHeader title="Payment providers" description="Collect card payments with your own Stripe account. Several accounts can be routed by currency." actions={<Can permission="finance.payment_providers.manage"><Button onClick={() => setConnecting(true)}><Plus /> Connect Stripe</Button></Can>} />
+            <PageHeader title="Payment providers" description="Collect card payments with your own Stripe account. Several accounts can be routed by currency." actions={
+                    <>
+                        {/* Every provider key of the organization (AI, email, SMS, payments) lives in Admin → Integrations; open it on Payments. */}
+                        <Can permission="organizations.integrations.read"><Button variant="outline" asChild><Link to="/admin/integrations?category=PAYMENTS"><Settings2 /> Manage in Integrations</Link></Button></Can>
+                        <Can permission="finance.payment_providers.manage"><Button onClick={() => setConnecting(true)}><Plus /> Connect Stripe</Button></Can>
+                    </>
+                } />
             {list.isPending ? <ListSkeleton /> : list.error ? <ErrorState error={list.error} onRetry={() => list.refetch()} /> : !list.data?.length ? (
                 <EmptyState icon={Plug} title="No payment provider connected" description="Without a provider, customers pay by bank transfer and you record payments by hand." action={<Button size="sm" onClick={() => setConnecting(true)}><Plus /> Connect Stripe</Button>} />
             ) : (
