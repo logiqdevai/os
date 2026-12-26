@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
-import { Ban, ChevronDown, Lock, Search } from "lucide-react";
+import { Ban, Lock, Search } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { CollapsibleGroup } from "@/components/ui/collapsible-group";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
 import { useCatalog } from "@/features/admin/permissions/hooks/use-permissions-admin";
 import type { CatalogPermission } from "@/features/admin/permissions/interfaces/permissions.interfaces";
@@ -82,19 +82,15 @@ export function PermissionMatrix({ value, onChange, readOnly, original }: Permis
                 const editable = perms.filter((p) => !locked(p));
                 const all = editable.length > 0 && editable.every((p) => value.get(p.key) === "ALLOW");
                 return (
-                    <Collapsible key={module} defaultOpen={!!search || onlySelected || selected > 0} className="rounded-lg border border-border bg-card">
-                        <div className="flex items-center gap-2 px-3 py-2">
-                            {!readOnly && (
-                                <Checkbox checked={all ? true : selected > 0 ? "indeterminate" : false} disabled={!editable.length} onCheckedChange={(c) => setModule(perms, c === true)} aria-label={`Allow everything in ${module}`} />
-                            )}
-                            <CollapsibleTrigger className="group flex flex-1 items-center gap-2 text-left">
-                                <span className="text-[13px] font-medium text-foreground">{getDropdownOptionLabel(ModuleKeyOptions, module)}</span>
-                                <span className="text-xs text-muted-foreground tabular">{selected}/{perms.length}</span>
-                                <ChevronDown className="ml-auto size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
-                            </CollapsibleTrigger>
-                        </div>
-                        <CollapsibleContent>
-                            <div className="divide-y divide-border-soft border-t border-border">
+                    <CollapsibleGroup
+                        key={module}
+                        defaultOpen={!!search || onlySelected || selected > 0}
+                        title={getDropdownOptionLabel(ModuleKeyOptions, module)}
+                        count={`${selected}/${perms.length}`}
+                        leading={!readOnly && (
+                            <Checkbox checked={all ? true : selected > 0 ? "indeterminate" : false} disabled={!editable.length} onCheckedChange={(c) => setModule(perms, c === true)} aria-label={`Allow everything in ${module}`} />
+                        )}
+                    >
                                 {perms.map((p) => {
                                     const effect = value.get(p.key);
                                     const isLocked = locked(p);
@@ -125,9 +121,7 @@ export function PermissionMatrix({ value, onChange, readOnly, original }: Permis
                                         </div>
                                     );
                                 })}
-                            </div>
-                        </CollapsibleContent>
-                    </Collapsible>
+                    </CollapsibleGroup>
                 );
             })}
         </div>

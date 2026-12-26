@@ -1,28 +1,28 @@
 import { useMemo, useState } from "react";
-import { Lock, Plug, Sparkles, Unplug } from "lucide-react";
+import { ChevronsDownUp, ChevronsUpDown, Lock, Plug, Sparkles, Unplug } from "lucide-react";
 import { Section, KeyValueList } from "@/components/ui/page";
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
-import { Input } from "@/components/ui/input";
+import { CollapsibleGroup } from "@/components/ui/collapsible-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MemberAvatar } from "@/components/ui/member-avatar";
-import { ErrorState, ListSkeleton } from "@/components/ui/states";
+import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
 import { useMcpConnections, useMcpServer, useRevokeMcpConnection } from "@/features/admin/mcp-connections/hooks/use-mcp-connections";
 import type { McpConnection, McpTool } from "@/features/admin/mcp-connections/interfaces/mcp-connections.interfaces";
-import { McpConnectionScopeOptions, McpConnectionStatusOptions } from "@/config/constants/dropdowns/admin/developer-form.options";
+import { McpConnectionScopeOptions, McpConnectionStatusOptions, McpToolKindFilterOptions } from "@/config/constants/dropdowns/admin/developer-form.options";
 import { ModuleKeyOptions } from "@/config/constants/dropdowns/admin/module-key.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDateTime, formatRelative } from "@/lib/format";
 
 /**
  * MCP overview, shared by Admin → MCP (/admin/mcp) and Settings → MCP clients (/settings/mcp, `personal`).
- * URL state: ?tab=connections|tools&scope=all|mine&status=active|revoked&q=
+ * URL state: ?tab=connections|tools&scope=all|mine&status=active|revoked&q= · tools tab: &kind=all|read|write|sensitive (grouped by module)
  * How to connect an MCP client (OAuth 2.1 only — API keys are not accepted by /mcp), the MCP connections (OAuth grants:
  * client, member, sessions, last use) and the tools the signed-in member can call. Every member sees and disconnects
  * their own connections; everyone's needs organizations.mcp_connections.read, disconnecting anyone's .manage.
@@ -72,7 +72,7 @@ export function McpOverview({ personal }: { personal?: boolean }) {
                     </TabsList>
                 </Tabs>
                 {tab === "tools" ? (
-                    <ToolsList tools={server.data?.tools} loading={server.isPending} />
+                    <ToolsList tools={server.data?.tools} loading={server.isPending} error={server.error} onRetry={() => server.refetch()} search={search} setSearch={setSearch} kind={filters.kind ?? "all"} setKind={(v) => setFilter("kind", v)} />
                 ) : (
                     <Connections params={params} setPage={setPage} search={search} setSearch={setSearch} filters={filters} setFilter={setFilter} canReadAll={canReadAll} />
                 )}
@@ -84,7 +84,7 @@ function Connections({ params, setPage, search, setSearch, filters, setFilter, c
     params: Record<string, unknown>; setPage: (p: number) => void; search: string; setSearch: (s: string) => void;
     filters: Record<string, string>; setFilter: (k: string, v: string) => void; canReadAll: boolean;
 }) {
-    const { tab: _tab, scope: scopeParam, ...rest } = params as Record<string, string>;
+    const { tab: _tab, scope: scopeParam, kind: _kind, ...rest } = params as Record<string, string>;
     // Without organizations.mcp_connections.read (or on the personal page) only the caller's own connections exist.
     const scope = canReadAll ? scopeParam ?? "all" : "mine";
     const connections = useMcpConnections({ ...rest, mine: scope === "mine" });
@@ -165,34 +165,101 @@ function Connections({ params, setPage, search, setSearch, filters, setFilter, c
     );
 }
 
-function ToolsList({ tools, loading }: { tools: McpTool[] | undefined; loading: boolean }) {
-    const [q, setQ] = useState("");
-    const rows = useMemo(() => {
-        const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-        return (tools ?? []).filter((t) => words.every((w) => `${t.name} ${t.description} ${t.permission}`.toLowerCase().includes(w)));
-    }, [tools, q]);
-    const columns: DataTableColumn<McpTool>[] = [
-        {
-            key: "name",
-            header: "Tool",
-            cell: (t) => (
-                <div className="min-w-0">
-                    <div className="flex min-w-0 items-center gap-1.5">
-                        <code className="truncate text-[12.5px] text-foreground">{t.name}</code>
-                        {t.sensitive && <Lock className="size-3 flex-none text-warning" aria-label="Sensitive" />}
-                    </div>
-                    <div className="line-clamp-2 text-xs text-muted-foreground">{t.description}</div>
-                </div>
-            ),
-        },
-        { key: "module", header: "Module", hideBelow: "md", cell: (t) => <Badge variant="neutral">{getDropdownOptionLabel(ModuleKeyOptions, t.module)}</Badge> },
-        { key: "permission", header: "Permission", hideBelow: "lg", cell: (t) => <code className="text-xs text-muted-foreground">{t.permission}</code> },
-    ];
+function ToolsList({ tools, loading, error, onRetry, search, setSearch, kind, setKind }: {
+    tools: McpTool[] | undefined; loading: boolean; error: unknown; onRetry: () => void; search: string; setSearch: (s: string) => void; kind: string; setKind: (k: string) => void;
+}) {
+    const [expanded, setExpanded] = useState<Set<string>>(new Set());
+    const words = useMemo(() => search.trim().toLowerCase().split(/\s+/).filter(Boolean), [search]);
+    const groups = useMemo(() => {
+        const match = (t: McpTool) =>
+            (kind === "read" ? t.read_only : kind === "write" ? !t.read_only : kind === "sensitive" ? t.sensitive : true) &&
+            words.every((w) => `${t.name} ${t.description} ${t.permission}`.toLowerCase().includes(w));
+        const map = new Map<string, McpTool[]>();
+        for (const t of tools ?? []) {
+            if (!match(t)) continue;
+            const list = map.get(t.module) ?? [];
+            list.push(t);
+            map.set(t.module, list);
+        }
+        return [...map.entries()]
+            .map(([module, list]) => ({ module, label: getDropdownOptionLabel(ModuleKeyOptions, module), tools: list.sort((a, b) => a.name.localeCompare(b.name)) }))
+            .sort((a, b) => a.label.localeCompare(b.label));
+    }, [tools, words, kind]);
+    const shown = groups.reduce((n, g) => n + g.tools.length, 0);
+    // While searching or filtering every matching group is open; otherwise the groups the member opened.
+    const filtering = words.length > 0 || kind !== "all";
+    const allOpen = groups.length > 0 && groups.every((g) => expanded.has(g.module));
+    const toggle = (module: string, open: boolean) => setExpanded((prev) => {
+        const next = new Set(prev);
+        if (open) next.add(module);
+        else next.delete(module);
+        return next;
+    });
+
     return (
         <div className="space-y-3">
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search tools…" className="h-8 sm:max-w-xs" aria-label="Search tools" />
-            <DataTable columns={columns} data={loading ? undefined : rows} rowKey={(t) => t.name} loading={loading} empty={{ icon: Sparkles, title: "No tools match" }} />
-            <p className="text-xs text-muted-foreground">Tools follow your permissions and the modules enabled for the organization. Sensitive tools (lock icon) ask the MCP client to confirm before they run.</p>
+            <TableToolbar search={search} onSearch={setSearch} placeholder="Search tools, descriptions or permissions…">
+                <Select value={kind} onValueChange={setKind}>
+                    <SelectTrigger className="h-8 w-full sm:w-40" aria-label="Filter tools"><SelectValue /></SelectTrigger>
+                    <SelectContent>{McpToolKindFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                </Select>
+                {!filtering && groups.length > 0 && (
+                    <Button variant="ghost" size="sm" className="sm:ml-auto" onClick={() => setExpanded(allOpen ? new Set() : new Set(groups.map((g) => g.module)))}>
+                        {allOpen ? <ChevronsDownUp /> : <ChevronsUpDown />} {allOpen ? "Collapse all" : "Expand all"}
+                    </Button>
+                )}
+            </TableToolbar>
+            {loading ? (
+                <ListSkeleton rows={8} />
+            ) : error ? (
+                <ErrorState card error={error} onRetry={onRetry} />
+            ) : groups.length === 0 ? (
+                <EmptyState card icon={Sparkles} title="No tools match" description={filtering ? "Try another word or filter." : "Your permissions do not give you any MCP tools."} />
+            ) : (
+                <>
+                    <p className="text-xs text-muted-foreground tabular">
+                        {filtering ? `${shown} of ${tools?.length ?? 0} tools` : `${shown} tools`} in {groups.length} {groups.length === 1 ? "module" : "modules"}
+                    </p>
+                    {groups.map((g) => {
+                        const reads = g.tools.filter((t) => t.read_only).length;
+                        const sensitive = g.tools.filter((t) => t.sensitive).length;
+                        return (
+                            <CollapsibleGroup
+                                key={g.module}
+                                title={g.label}
+                                count={g.tools.length}
+                                open={filtering || expanded.has(g.module)}
+                                onOpenChange={(open) => !filtering && toggle(g.module, open)}
+                                meta={
+                                    <span className="truncate text-xs text-muted-foreground">
+                                        {[reads && `${reads} read`, g.tools.length - reads && `${g.tools.length - reads} change`, sensitive && `${sensitive} sensitive`].filter(Boolean).join(" · ")}
+                                    </span>
+                                }
+                            >
+                                {g.tools.map((t) => <ToolRow key={t.name} tool={t} />)}
+                            </CollapsibleGroup>
+                        );
+                    })}
+                </>
+            )}
+            <p className="text-xs text-muted-foreground">Tools follow your permissions and the modules enabled for the organization. Sensitive tools ask the MCP client to confirm before they run.</p>
+        </div>
+    );
+}
+
+/** One tool: name, what it does (read / change / sensitive), full description and the permission it needs. */
+function ToolRow({ tool: t }: { tool: McpTool }) {
+    return (
+        <div className="flex flex-col gap-1 px-3 py-2 sm:flex-row sm:items-start sm:gap-4">
+            <div className="min-w-0 flex-1">
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                    <code className="truncate text-[12.5px] text-foreground">{t.name}</code>
+                    {t.read_only ? <Badge variant="neutral" className="h-4 px-1 text-[10.5px]">Read</Badge> : <Badge variant="info" className="h-4 px-1 text-[10.5px]">Change</Badge>}
+                    {t.sensitive && <Badge variant="warning" className="h-4 gap-0.5 px-1 text-[10.5px]"><Lock className="size-2.5" /> Sensitive</Badge>}
+                </div>
+                <p className="mt-0.5 text-xs text-muted-foreground">{t.description}</p>
+            </div>
+            <code className="flex-none text-[11.5px] text-muted-foreground sm:max-w-[40%] sm:truncate sm:pt-0.5 sm:text-right" title="Required permission">{t.permission}</code>
         </div>
     );
 }

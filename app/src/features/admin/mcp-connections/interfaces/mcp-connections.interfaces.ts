@@ -33,7 +33,10 @@ export interface McpTool {
     description: string;
     permission: string;
     module: string;
+    /** Deletes, sends, payments, approvals: the MCP client asks for confirmation before it runs. */
     sensitive: boolean;
+    /** Only reads data (MCP readOnlyHint). */
+    read_only: boolean;
 }
 
 /** How to connect an MCP client (GET /mcp-connections/server). */

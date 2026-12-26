@@ -7,7 +7,7 @@ import { RedisService } from '@/core/databases/redis/redis.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { McpCallContext, OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { AuditService } from '@/shared/audit/audit.service';
-import { McpRegistry } from './mcp.registry';
+import { isReadOnlyTool, McpRegistry } from './mcp.registry';
 import { withMediaUrls } from '@/shared/media/media-urls';
 import { summarizeInput } from '@/core/api-calls/api-call.utils';
 
@@ -90,7 +90,7 @@ export class McpService {
                         name: t.name,
                         description: t.description + (t.sensitive ? ' (Sensitive: requires human confirmation when called by an agent.)' : ''),
                         inputSchema: this.registry.jsonSchema(t),
-                        annotations: { destructiveHint: !!t.sensitive },
+                        annotations: { readOnlyHint: isReadOnlyTool(t), destructiveHint: !!t.sensitive },
                     })),
                 };
             case 'tools/call':

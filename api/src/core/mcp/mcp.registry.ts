@@ -16,7 +16,25 @@ export interface McpTool<S extends z.ZodTypeAny = z.ZodTypeAny> {
     sensitive?: boolean;
     /** Resource type for the call log (e.g. `crm_deal`). */
     resource_type?: string;
+    /** Only reads data. Derived from the tool name's verb when omitted (see `isReadOnlyTool`); set it to override. */
+    read_only?: boolean;
     handler: (ctx: OrgContext, args: z.infer<S>) => Promise<unknown>;
+}
+
+/** Last name segments (`<module>_<resource>_<verb>`) of tools that only read data. */
+const READ_VERBS = new Set([
+    'list', 'get', 'read', 'search', 'lookup', 'preview', 'preflight', 'stats', 'summary', 'counts', 'overview', 'browse', 'tree',
+    'board', 'current', 'week', 'utilization', 'fields', 'activity', 'usage', 'url', 'resolve', 'suggest', 'simulate', 'thread',
+    'approvals', 'requests', 'reports', 'setup',
+]);
+/** Second-to-last segments that turn a read verb into a write (`…_mark_read`). */
+const WRITE_QUALIFIERS = new Set(['mark']);
+
+/** Whether a tool only reads data (MCP `readOnlyHint`, the read / write filter in Admin → MCP). */
+export function isReadOnlyTool(tool: Pick<McpTool, 'name' | 'read_only'>): boolean {
+    if (tool.read_only !== undefined) return tool.read_only;
+    const parts = tool.name.split('_');
+    return READ_VERBS.has(parts[parts.length - 1]) && !WRITE_QUALIFIERS.has(parts[parts.length - 2]);
 }
 
 /**

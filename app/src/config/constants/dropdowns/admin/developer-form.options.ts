@@ -116,3 +116,11 @@ export const McpConnectionStatusOptions: DropdownOption<"active" | "revoked">[] 
     { id: "active", label: "Connected" },
     { id: "revoked", label: "Disconnected" },
 ];
+
+/** Admin → MCP → Tools filter: what a tool does (`read_only`, `sensitive` on GET /mcp-connections/server tools). */
+export const McpToolKindFilterOptions: DropdownOption<"all" | "read" | "write" | "sensitive">[] = [
+    { id: "all", label: "All tools" },
+    { id: "read", label: "Read only" },
+    { id: "write", label: "Makes changes" },
+    { id: "sensitive", label: "Sensitive" },
+];

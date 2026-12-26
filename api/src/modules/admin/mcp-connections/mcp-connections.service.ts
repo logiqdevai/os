@@ -1,7 +1,7 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ModuleKey, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
-import { McpRegistry } from '@/core/mcp/mcp.registry';
+import { isReadOnlyTool, McpRegistry } from '@/core/mcp/mcp.registry';
 import { McpOAuthProvider } from '@/core/mcp/oauth/mcp-oauth.provider';
 import { MCP_OAUTH } from '@/core/mcp/oauth/mcp-oauth.constants';
 import { AuditService } from '@/shared/audit/audit.service';
@@ -39,7 +39,7 @@ export class McpConnectionsService {
             scopes: [MCP_OAUTH.SCOPE],
             access_token_ttl_seconds: MCP_OAUTH.ACCESS_TOKEN_TTL_SECONDS,
             refresh_token_ttl_days: MCP_OAUTH.REFRESH_TOKEN_TTL_SECONDS / 86400,
-            tools: this.registry.listFor(ctx).map((t) => ({ name: t.name, description: t.description, permission: t.permission, module: t.module, sensitive: !!t.sensitive })),
+            tools: this.registry.listFor(ctx).map((t) => ({ name: t.name, description: t.description, permission: t.permission, module: t.module, sensitive: !!t.sensitive, read_only: isReadOnlyTool(t) })),
         };
     }
 
