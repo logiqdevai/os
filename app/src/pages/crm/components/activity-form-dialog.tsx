@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
@@ -13,7 +13,9 @@ import { ActivityDirectionFormOptions, ActivityTypeFormOptions, PriorityFormOpti
 import { activityFormSchema, type ActivityFormValues } from "@/features/crm/activities/validation-schemas/activities.schema";
 import { useCreateActivity, useUpdateActivity } from "@/features/crm/activities/hooks/use-activities";
 import type { Activity, ActivityType, CreateActivityDto, CrmRecordLink } from "@/features/crm/activities/interfaces/activities.interfaces";
-import { MemberSelect } from "./crm-pickers";
+import { ContactPicker, LeadPicker, MemberSelect } from "./crm-pickers";
+import { usePermission } from "@/hooks/use-permission";
+import { ActivityRelatedKindOptions } from "@/config/constants/dropdowns/crm/activity-form.options";
 
 const defaultStart = () => {
     const d = new Date(Date.now() + 86400_000);
@@ -39,9 +41,15 @@ export function ActivityFormDialog({ open, onOpenChange, link, activity, default
     const create = useCreateActivity();
     const update = useUpdateActivity();
     const form = useForm<ActivityFormValues>({ resolver: zodResolver(activityFormSchema), defaultValues: { type: defaultType, mode: "schedule", title: "", priority: "NORMAL" } });
+    // Without a record context (the Activities page) the user picks what the activity is about: a contact or a lead.
+    const canLeads = usePermission("crm.leads.read");
+    const canContacts = usePermission("crm.contacts.read");
+    const pickRelated = !link && !activity && (canLeads || canContacts);
+    const [related, setRelated] = useState<{ kind: "contact" | "lead"; id?: string; label?: string }>({ kind: "contact" });
 
     useEffect(() => {
         if (!open) return;
+        setRelated({ kind: canContacts ? "contact" : "lead" });
         form.reset({
             type: activity?.type ?? defaultType,
             mode: activity ? (activity.status === "COMPLETED" ? "log" : "schedule") : "schedule",
@@ -56,7 +64,7 @@ export function ActivityFormDialog({ open, onOpenChange, link, activity, default
             description: activity?.description ?? "",
             outcome: activity?.outcome ?? "",
         });
-    }, [open, activity, defaultType, form]);
+    }, [open, activity, defaultType, form, canContacts]);
 
     const type = form.watch("type");
     const mode = form.watch("mode");
@@ -77,8 +85,9 @@ export function ActivityFormDialog({ open, onOpenChange, link, activity, default
             outcome: v.outcome || undefined,
         };
         // Edit is optimistic (the row changes at once), so the dialog closes immediately; a refused save rolls back and toasts.
-        if (activity) { update.mutate({ id: activity.id, ...dto }); onOpenChange(false); }
-        else create.mutate({ ...dto, ...link, status: v.mode === "log" ? "COMPLETED" : "PLANNED" }, { onSuccess: () => onOpenChange(false) });
+        if (activity) { update.mutate({ id: activity.id, ...dto }); onOpenChange(false); return; }
+        const picked: CrmRecordLink | undefined = pickRelated && related.id ? (related.kind === "lead" ? { lead_id: related.id } : { contact_id: related.id }) : undefined;
+        create.mutate({ ...dto, ...(link ?? picked), status: v.mode === "log" ? "COMPLETED" : "PLANNED" }, { onSuccess: () => onOpenChange(false) });
     });
 
     return (
@@ -117,6 +126,22 @@ export function ActivityFormDialog({ open, onOpenChange, link, activity, default
                                     </Select>
                                 </FormItem>
                             )} />
+                            {pickRelated && (
+                                <div className="space-y-2 sm:col-span-2">
+                                    <span className="text-sm font-medium">Related to <span className="font-normal text-muted-foreground">(optional)</span></span>
+                                    <div className="grid gap-2 sm:grid-cols-[9rem_minmax(0,1fr)]">
+                                        <Select value={related.kind} onValueChange={(k) => setRelated({ kind: k as "contact" | "lead" })}>
+                                            <SelectTrigger className="h-8" aria-label="Related record type"><SelectValue /></SelectTrigger>
+                                            <SelectContent>
+                                                {ActivityRelatedKindOptions.filter((o) => (o.id === "lead" ? canLeads : canContacts)).map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                        {related.kind === "lead"
+                                            ? <LeadPicker value={related.id} valueLabel={related.label} onChange={(id, label) => setRelated({ kind: "lead", id, label })} />
+                                            : <ContactPicker value={related.id} valueLabel={related.label} onChange={(id, label) => setRelated({ kind: "contact", id, label })} />}
+                                    </div>
+                                </div>
+                            )}
                             <FormField control={form.control} name="title" render={({ field }) => (
                                 <FormItem className="sm:col-span-2"><FormLabel>Title</FormLabel><FormControl><Input autoFocus placeholder="Discovery call" {...field} /></FormControl><FormMessage /></FormItem>
                             )} />

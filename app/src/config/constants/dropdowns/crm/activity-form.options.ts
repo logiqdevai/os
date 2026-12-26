@@ -42,3 +42,9 @@ export const ActivityDueFilterOptions: DropdownOption<"open" | "overdue" | "toda
     { id: "completed", label: "Completed" },
     { id: "all", label: "All" },
 ];
+
+/** What a new activity is about when it is created outside a record (Activities page). */
+export const ActivityRelatedKindOptions: DropdownOption<"contact" | "lead">[] = [
+    { id: "contact", label: "Contact" },
+    { id: "lead", label: "Lead" },
+];
