@@ -11,7 +11,7 @@ import { Public } from '@/shared/authorization/decorators/require-permission.dec
 import type { IncomingFile } from '@/modules/files/services/documents.service';
 import { PROFILE_PHOTO_MAX_BYTES, ProfilePhotoService } from '../services/profile-photo.service';
 import { AccountAppearanceService } from '../services/account-appearance.service';
-import { AccountPreferencesService, NAV_FAVORITES_MAX } from '../services/account-preferences.service';
+import { AccountPreferencesService, NAV_FAVORITES_MAX, APP_FAVORITES_MAX } from '../services/account-preferences.service';
 
 class UpdateAppearanceDto {
     @ApiProperty({ enum: AppColorMode, required: false }) @IsOptional() @IsEnum(AppColorMode) color_mode?: AppColorMode;
@@ -26,6 +26,11 @@ class UpdatePreferencesDto {
     @IsOptional() @IsArray() @ArrayMaxSize(NAV_FAVORITES_MAX) @IsString({ each: true }) @MaxLength(200, { each: true })
     @Matches(/^\/[^\s]*$/, { each: true, message: 'Each favorite must be an in-app path starting with /' })
     nav_favorites?: string[];
+
+    /** Ordered app ids of the main rail's favorites (e.g. "crm", "tasks"); replaces the whole list. */
+    @ApiProperty({ required: false, type: [String], example: ['crm', 'tasks'] })
+    @IsOptional() @IsArray() @ArrayMaxSize(APP_FAVORITES_MAX) @IsString({ each: true }) @Matches(/^[a-z][a-z0-9-]{0,39}$/, { each: true, message: 'Each favorite app must be an app id like "crm"' })
+    app_favorites?: string[];
 }
 
 /**

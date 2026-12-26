@@ -66,6 +66,8 @@ export interface Session {
 export interface UserPreferences {
     /** Sidebar favorites: ordered in-app paths of context-panel nav items (e.g. "/crm/deals"). */
     nav_favorites: string[];
+    /** Favorite apps of the main rail: ordered app ids (e.g. "crm"), shown in a Favorites group at the top of the rail. */
+    app_favorites: string[];
 }
 
 export interface AuthResponse {

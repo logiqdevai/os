@@ -543,6 +543,9 @@ model UserPreference {
   /// Sidebar favorites: in-app paths of context-panel nav items (e.g. "/crm/deals"), in the user's order. Follows the user
   /// across devices and organizations; items the active organization does not offer are hidden, not removed.
   nav_favorites           String[] @default([])
+  /// Favorite apps of the main rail (app ids such as "crm", "tasks"), in the user's order. Shown in a Favorites group at
+  /// the top of the rail; the rail's own app order is unchanged.
+  app_favorites           String[] @default([])
   updated_at              DateTime @updatedAt
 
   user User @relation(fields: [user_id], references: [id], onDelete: Cascade)

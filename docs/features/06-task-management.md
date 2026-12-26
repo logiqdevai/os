@@ -25,24 +25,24 @@
 | Model | Table | Schema line | Purpose |
 | -- | -- | -- | -- |
 | **Configuration** | | | |
-| `TaskStatus` | `task_statuses` | [L6899](../../api/prisma/schema.prisma#L6899) | 06 §3 — configurable statuses with workflow transitions. Scoped to a Team when team_id is set, otherwise organization-wide. |
-| `TaskType` | `task_types` | [L6930](../../api/prisma/schema.prisma#L6930) | 06 §3 — task types (task, bug, feature, improvement, chore, follow-up …). |
-| `TaskLabel` | `task_labels` | [L6952](../../api/prisma/schema.prisma#L6952) | 06 §3 — Linear-style labels. Platform tags (02 §36) also apply to tasks. |
-| `Cycle` | `cycles` | [L6973](../../api/prisma/schema.prisma#L6973) | 06 §4 — cycles / sprints, per team or project. |
+| `TaskStatus` | `task_statuses` | [L6902](../../api/prisma/schema.prisma#L6902) | 06 §3 — configurable statuses with workflow transitions. Scoped to a Team when team_id is set, otherwise organization-wide. |
+| `TaskType` | `task_types` | [L6933](../../api/prisma/schema.prisma#L6933) | 06 §3 — task types (task, bug, feature, improvement, chore, follow-up …). |
+| `TaskLabel` | `task_labels` | [L6955](../../api/prisma/schema.prisma#L6955) | 06 §3 — Linear-style labels. Platform tags (02 §36) also apply to tasks. |
+| `Cycle` | `cycles` | [L6976](../../api/prisma/schema.prisma#L6976) | 06 §4 — cycles / sprints, per team or project. |
 | **Task** | | | |
-| `Task` | `tasks` | [L7002](../../api/prisma/schema.prisma#L7002) | 06 §1, §3, §6, §12 — the Task record (full-text search over title/description, inline editing). Work hierarchy: Organization → Team → Project → Workstream/Mi… |
-| `TaskAssignee` | `task_assignees` | [L7107](../../api/prisma/schema.prisma#L7107) | 06 §3 — assignees of a task (any number); the only source of truth for who a task is assigned to. |
-| `TaskLabelAssignment` | `task_label_assignments` | [L7120](../../api/prisma/schema.prisma#L7120) |  |
-| `TaskDependency` | `task_dependencies` | [L7133](../../api/prisma/schema.prisma#L7133) | 06 §3 — blocks / related / duplicates between tasks, including cross-project links. |
-| `TaskChecklistItem` | `task_checklist_items` | [L7150](../../api/prisma/schema.prisma#L7150) | 06 §3 — checklists inside a task. |
-| `TaskComment` | `task_comments` | [L7166](../../api/prisma/schema.prisma#L7166) | 06 §7 — comments with threads, mentions and reactions. Customer-visible comments surface in 07. |
-| `TaskAttachment` | `task_attachments` | [L7195](../../api/prisma/schema.prisma#L7195) | 06 §8 — attachments are Documents (17 §2). |
-| `TaskLink` | `task_links` | [L7212](../../api/prisma/schema.prisma#L7212) | 06 §13 — polymorphic link from a task to the record it originated from or serves: CRM records (02 §14), tickets (13 §4), project change requests (05), custom… |
-| `TaskStatusHistory` | `task_status_history` | [L7231](../../api/prisma/schema.prisma#L7231) | 06 §4, §11 — status transition log per task; source for lead time, cycle time, throughput and time-in-status metrics. Full field-level history stays in audit… |
-| `TaskWatcher` | `task_watchers` | [L7253](../../api/prisma/schema.prisma#L7253) | Members following a task for notifications (14). |
+| `Task` | `tasks` | [L7005](../../api/prisma/schema.prisma#L7005) | 06 §1, §3, §6, §12 — the Task record (full-text search over title/description, inline editing). Work hierarchy: Organization → Team → Project → Workstream/Mi… |
+| `TaskAssignee` | `task_assignees` | [L7110](../../api/prisma/schema.prisma#L7110) | 06 §3 — assignees of a task (any number); the only source of truth for who a task is assigned to. |
+| `TaskLabelAssignment` | `task_label_assignments` | [L7123](../../api/prisma/schema.prisma#L7123) |  |
+| `TaskDependency` | `task_dependencies` | [L7136](../../api/prisma/schema.prisma#L7136) | 06 §3 — blocks / related / duplicates between tasks, including cross-project links. |
+| `TaskChecklistItem` | `task_checklist_items` | [L7153](../../api/prisma/schema.prisma#L7153) | 06 §3 — checklists inside a task. |
+| `TaskComment` | `task_comments` | [L7169](../../api/prisma/schema.prisma#L7169) | 06 §7 — comments with threads, mentions and reactions. Customer-visible comments surface in 07. |
+| `TaskAttachment` | `task_attachments` | [L7198](../../api/prisma/schema.prisma#L7198) | 06 §8 — attachments are Documents (17 §2). |
+| `TaskLink` | `task_links` | [L7215](../../api/prisma/schema.prisma#L7215) | 06 §13 — polymorphic link from a task to the record it originated from or serves: CRM records (02 §14), tickets (13 §4), project change requests (05), custom… |
+| `TaskStatusHistory` | `task_status_history` | [L7234](../../api/prisma/schema.prisma#L7234) | 06 §4, §11 — status transition log per task; source for lead time, cycle time, throughput and time-in-status metrics. Full field-level history stays in audit… |
+| `TaskWatcher` | `task_watchers` | [L7256](../../api/prisma/schema.prisma#L7256) | Members following a task for notifications (14). |
 | **Releases** | | | |
-| `Release` | `releases` | [L7269](../../api/prisma/schema.prisma#L7269) | 06 §9 — a shippable set of tasks. A Release may map to a Project Milestone (05). |
-| `ReleaseDeployment` | `release_deployments` | [L7306](../../api/prisma/schema.prisma#L7306) | 06 §9 — deployment status per environment. |
+| `Release` | `releases` | [L7272](../../api/prisma/schema.prisma#L7272) | 06 §9 — a shippable set of tasks. A Release may map to a Project Milestone (05). |
+| `ReleaseDeployment` | `release_deployments` | [L7309](../../api/prisma/schema.prisma#L7309) | 06 §9 — deployment status per environment. |
 
 **Owned enums (7):** `TaskStatusCategory`, `TaskPriority`, `TaskDependencyType`, `CycleStatus`, `ReleaseStatus`, `DeploymentStatus`, `TaskCommentVisibility`
 
@@ -74,16 +74,16 @@
 
 Columns in other modules that point at this module by plain string id or JSON (no Prisma relation). Keep them consistent when changing this module.
 
-- `Team.task_key` ([01](./01-users-organizations-permissions.md), [L1305](../../api/prisma/schema.prisma#L1305)) — 06 §3 — short key that prefixes task identifiers of this team (e.g. WEB gives WEB-142). Unique per organization; null = the team has no task key yet.
-- `ContractObligation.project_id` ([04](./04-contracts.md), [L5565](../../api/prisma/schema.prisma#L5565)) — Related Project (05) and Task (06); ids only.
-- `ProjectChecklistItem.task_id` ([05](./05-project-management.md), [L6631](../../api/prisma/schema.prisma#L6631)) — Task created from this item (06).
-- `Employee.onboarding_completed_at` ([10](./10-employee-management-system.md), [L10279](../../api/prisma/schema.prisma#L10279)) — Onboarding tasks are Tasks linked via TaskLink(EMPLOYEE) (06 §13); workflows in 20.
-- `SupportSettings.default_task_type_id` ([13](./13-customer-support-communication-hub.md), [L14851](../../api/prisma/schema.prisma#L14851)) — 13 §4 — default project / task type used when converting tickets (06 TaskType id).
-- `Ticket.release_id` ([13](./13-customer-support-communication-hub.md), [L15287](../../api/prisma/schema.prisma#L15287)) — 06 Release that shipped the fix (notified to the customer, §4); id only.
-- `SupportIncident.project_id` ([13](./13-customer-support-communication-hub.md), [L15589](../../api/prisma/schema.prisma#L15589)) — 05 Project / 06 Task the incident is tracked in; ids only.
-- `KnowledgeArticle.release_id` ([13](./13-customer-support-communication-hub.md), [L15722](../../api/prisma/schema.prisma#L15722)) — 06 Release whose notes this article publishes, when applicable; id only.
-- `WikiChecklistItem.task_type_id` ([15](./15-notion-business-docs.md), [L17555](../../api/prisma/schema.prisma#L17555)) — Task type (06 §3) for the generated Task; id only.
-- `CustomForm.opens_at` ([15](./15-notion-business-docs.md), [L17648](../../api/prisma/schema.prisma#L17648)) — Automatic 06 Task / 13 Ticket creation is configured in 20 rules; this is the default hint shown there.
+- `Team.task_key` ([01](./01-users-organizations-permissions.md), [L1308](../../api/prisma/schema.prisma#L1308)) — 06 §3 — short key that prefixes task identifiers of this team (e.g. WEB gives WEB-142). Unique per organization; null = the team has no task key yet.
+- `ContractObligation.project_id` ([04](./04-contracts.md), [L5568](../../api/prisma/schema.prisma#L5568)) — Related Project (05) and Task (06); ids only.
+- `ProjectChecklistItem.task_id` ([05](./05-project-management.md), [L6634](../../api/prisma/schema.prisma#L6634)) — Task created from this item (06).
+- `Employee.onboarding_completed_at` ([10](./10-employee-management-system.md), [L10282](../../api/prisma/schema.prisma#L10282)) — Onboarding tasks are Tasks linked via TaskLink(EMPLOYEE) (06 §13); workflows in 20.
+- `SupportSettings.default_task_type_id` ([13](./13-customer-support-communication-hub.md), [L14854](../../api/prisma/schema.prisma#L14854)) — 13 §4 — default project / task type used when converting tickets (06 TaskType id).
+- `Ticket.release_id` ([13](./13-customer-support-communication-hub.md), [L15290](../../api/prisma/schema.prisma#L15290)) — 06 Release that shipped the fix (notified to the customer, §4); id only.
+- `SupportIncident.project_id` ([13](./13-customer-support-communication-hub.md), [L15592](../../api/prisma/schema.prisma#L15592)) — 05 Project / 06 Task the incident is tracked in; ids only.
+- `KnowledgeArticle.release_id` ([13](./13-customer-support-communication-hub.md), [L15725](../../api/prisma/schema.prisma#L15725)) — 06 Release whose notes this article publishes, when applicable; id only.
+- `WikiChecklistItem.task_type_id` ([15](./15-notion-business-docs.md), [L17558](../../api/prisma/schema.prisma#L17558)) — Task type (06 §3) for the generated Task; id only.
+- `CustomForm.opens_at` ([15](./15-notion-business-docs.md), [L17651](../../api/prisma/schema.prisma#L17651)) — Automatic 06 Task / 13 Ticket creation is configured in 20 rules; this is the default hint shown there.
 
 <!-- schema-refs:end -->
 
@@ -122,7 +122,7 @@ Definition of done for each resource of this module: permission keys in the cata
 ## 1. Overview
 
 <!-- schema-section:start -->
-> **Schema:** `Task` ([tasks](../../api/prisma/schema.prisma#L7002))
+> **Schema:** `Task` ([tasks](../../api/prisma/schema.prisma#L7005))
 <!-- schema-section:end -->
 
 Develop a **Linear-inspired task management system** that provides a fast and highly responsive experience for planning, tracking and delivering work. The module covers the lifecycle of a work item from backlog to release.
@@ -136,7 +136,7 @@ Organization and Team come from 01. Project, Workstream and Milestone come from 
 ## 2. Project Context
 
 <!-- schema-section:start -->
-> **Schema:** `Task` ([tasks](../../api/prisma/schema.prisma#L7002)): `project_id`
+> **Schema:** `Task` ([tasks](../../api/prisma/schema.prisma#L7005)): `project_id`
 <!-- schema-section:end -->
 
 > Defined by → [05 Project Management](./05-project-management.md) · Linear LOG-405.
@@ -146,7 +146,7 @@ Project overview, health, objectives, templates, duplication, archive, documenta
 ## 3. Task Record
 
 <!-- schema-section:start -->
-> **Schema:** `Task` ([tasks](../../api/prisma/schema.prisma#L7002)): `actual_hours`, `blocked_reason`, `cloned_from_task_id`, `duplicate_of_task_id` · `TaskAssignee` ([task_assignees](../../api/prisma/schema.prisma#L7107)) · `TaskChecklistItem` ([task_checklist_items](../../api/prisma/schema.prisma#L7150)) · `TaskDependency` ([task_dependencies](../../api/prisma/schema.prisma#L7133)) · `TaskLabel` ([task_labels](../../api/prisma/schema.prisma#L6952)) · `TaskStatus` ([task_statuses](../../api/prisma/schema.prisma#L6899)): `project_type_id` · `TaskType` ([task_types](../../api/prisma/schema.prisma#L6930)): `template` · enum `TaskDependencyType` ([L6859](../../api/prisma/schema.prisma#L6859)) · enum `TaskPriority` ([L6850](../../api/prisma/schema.prisma#L6850)) · enum `TaskStatusCategory` ([L6839](../../api/prisma/schema.prisma#L6839)) — other modules: `AuditEvent` ([audit_events](../../api/prisma/schema.prisma#L2479)) ([01](./01-users-organizations-permissions.md)) · `Team` ([teams](../../api/prisma/schema.prisma#L1305)): `task_key` ([01](./01-users-organizations-permissions.md)) · `WikiChecklistItem` ([wiki_checklist_items](../../api/prisma/schema.prisma#L17555)): `task_type_id` ([15](./15-notion-business-docs.md))
+> **Schema:** `Task` ([tasks](../../api/prisma/schema.prisma#L7005)): `actual_hours`, `blocked_reason`, `cloned_from_task_id`, `duplicate_of_task_id` · `TaskAssignee` ([task_assignees](../../api/prisma/schema.prisma#L7110)) · `TaskChecklistItem` ([task_checklist_items](../../api/prisma/schema.prisma#L7153)) · `TaskDependency` ([task_dependencies](../../api/prisma/schema.prisma#L7136)) · `TaskLabel` ([task_labels](../../api/prisma/schema.prisma#L6955)) · `TaskStatus` ([task_statuses](../../api/prisma/schema.prisma#L6902)): `project_type_id` · `TaskType` ([task_types](../../api/prisma/schema.prisma#L6933)): `template` · enum `TaskDependencyType` ([L6862](../../api/prisma/schema.prisma#L6862)) · enum `TaskPriority` ([L6853](../../api/prisma/schema.prisma#L6853)) · enum `TaskStatusCategory` ([L6842](../../api/prisma/schema.prisma#L6842)) — other modules: `AuditEvent` ([audit_events](../../api/prisma/schema.prisma#L2482)) ([01](./01-users-organizations-permissions.md)) · `Team` ([teams](../../api/prisma/schema.prisma#L1308)): `task_key` ([01](./01-users-organizations-permissions.md)) · `WikiChecklistItem` ([wiki_checklist_items](../../api/prisma/schema.prisma#L17558)): `task_type_id` ([15](./15-notion-business-docs.md))
 <!-- schema-section:end -->
 
 Tasks should include:
@@ -184,7 +184,7 @@ Tasks should support:
 ## 4. Planning & Agile
 
 <!-- schema-section:start -->
-> **Schema:** `Cycle` ([cycles](../../api/prisma/schema.prisma#L6973)) · `TaskStatusHistory` ([task_status_history](../../api/prisma/schema.prisma#L7231)) · enum `CycleStatus` ([L6866](../../api/prisma/schema.prisma#L6866))
+> **Schema:** `Cycle` ([cycles](../../api/prisma/schema.prisma#L6976)) · `TaskStatusHistory` ([task_status_history](../../api/prisma/schema.prisma#L7234)) · enum `CycleStatus` ([L6869](../../api/prisma/schema.prisma#L6869))
 <!-- schema-section:end -->
 
 Support Agile and traditional methodologies:
@@ -199,7 +199,7 @@ Support Agile and traditional methodologies:
 ## 5. Views
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `SavedView` ([saved_views](../../api/prisma/schema.prisma#L2726)) ([02](./02-crm-sales-management.md))
+> **Schema:** other modules: `SavedView` ([saved_views](../../api/prisma/schema.prisma#L2729)) ([02](./02-crm-sales-management.md))
 <!-- schema-section:end -->
 
 Provide multiple synchronized views:
@@ -219,7 +219,7 @@ Users can save custom views, group, filter, sort and customize visible columns. 
 ## 6. Search & Filtering
 
 <!-- schema-section:start -->
-> **Schema:** `Task` ([tasks](../../api/prisma/schema.prisma#L7002)): `search_vector`
+> **Schema:** `Task` ([tasks](../../api/prisma/schema.prisma#L7005)): `search_vector`
 <!-- schema-section:end -->
 
 Full-text search across all tasks in the organization, filtered by assignee, team, project, milestone, label, priority, status, due date, tag, custom field and related record. Task search feeds the platform global search.
@@ -227,7 +227,7 @@ Full-text search across all tasks in the organization, filtered by assignee, tea
 ## 7. Collaboration
 
 <!-- schema-section:start -->
-> **Schema:** `TaskComment` ([task_comments](../../api/prisma/schema.prisma#L7166)) · enum `TaskCommentVisibility` ([L6890](../../api/prisma/schema.prisma#L6890))
+> **Schema:** `TaskComment` ([task_comments](../../api/prisma/schema.prisma#L7169)) · enum `TaskCommentVisibility` ([L6893](../../api/prisma/schema.prisma#L6893))
 <!-- schema-section:end -->
 
 * Comments with mentions, reactions and threads
@@ -239,7 +239,7 @@ Full-text search across all tasks in the organization, filtered by assignee, tea
 ## 8. Attachments & Files
 
 <!-- schema-section:start -->
-> **Schema:** `TaskAttachment` ([task_attachments](../../api/prisma/schema.prisma#L7195))
+> **Schema:** `TaskAttachment` ([task_attachments](../../api/prisma/schema.prisma#L7198))
 <!-- schema-section:end -->
 
 > Defined by → [17 Documents & File Management](./17-documents-file-management.md) · Linear LOG-407.
@@ -249,7 +249,7 @@ Tasks attach Documents. Folder organization, versions, previews, deliverable fil
 ## 9. Releases
 
 <!-- schema-section:start -->
-> **Schema:** `Release` ([releases](../../api/prisma/schema.prisma#L7269)) · `ReleaseDeployment` ([release_deployments](../../api/prisma/schema.prisma#L7306)) · enum `ReleaseStatus` ([L6874](../../api/prisma/schema.prisma#L6874))
+> **Schema:** `Release` ([releases](../../api/prisma/schema.prisma#L7272)) · `ReleaseDeployment` ([release_deployments](../../api/prisma/schema.prisma#L7309)) · enum `ReleaseStatus` ([L6877](../../api/prisma/schema.prisma#L6877))
 <!-- schema-section:end -->
 
 Task Management owns Releases:
@@ -265,7 +265,7 @@ Milestones are project checkpoints owned by 05; a Release may map to a Milestone
 ## 10. Workload
 
 <!-- schema-section:start -->
-> **Schema:** `Task` ([tasks](../../api/prisma/schema.prisma#L7002)): `blocked_reason`
+> **Schema:** `Task` ([tasks](../../api/prisma/schema.prisma#L7005)): `blocked_reason`
 <!-- schema-section:end -->
 
 Task Management provides the **task distribution** view: open tasks, estimates and due dates per assignee and team, plus bottleneck detection on blocked and overdue work.
@@ -275,7 +275,7 @@ Capacity, availability and utilization are defined by [10 Employees](./10-employ
 ## 11. Reporting & Analytics
 
 <!-- schema-section:start -->
-> **Schema:** `Task` ([tasks](../../api/prisma/schema.prisma#L7002)): `actual_hours` · `TaskStatusHistory` ([task_status_history](../../api/prisma/schema.prisma#L7231))
+> **Schema:** `Task` ([tasks](../../api/prisma/schema.prisma#L7005)): `actual_hours` · `TaskStatusHistory` ([task_status_history](../../api/prisma/schema.prisma#L7234))
 <!-- schema-section:end -->
 
 Dashboards and reports for:
@@ -292,7 +292,7 @@ Project-level progress, health and milestone reporting are in 05 §40–41.
 ## 12. Productivity
 
 <!-- schema-section:start -->
-> **Schema:** `Task` ([tasks](../../api/prisma/schema.prisma#L7002))
+> **Schema:** `Task` ([tasks](../../api/prisma/schema.prisma#L7005))
 <!-- schema-section:end -->
 
 * Drag-and-drop, inline editing, optimistic UI, instant search
@@ -302,7 +302,7 @@ Project-level progress, health and milestone reporting are in 05 §40–41.
 ## 13. Linked Work from Other Modules
 
 <!-- schema-section:start -->
-> **Schema:** `TaskLink` ([task_links](../../api/prisma/schema.prisma#L7212)) — other modules: `Employee` ([employees](../../api/prisma/schema.prisma#L10279)): `onboarding_completed_at` ([10](./10-employee-management-system.md)) · `TicketTaskLink` ([ticket_task_links](../../api/prisma/schema.prisma#L15527)) ([13](./13-customer-support-communication-hub.md))
+> **Schema:** `TaskLink` ([task_links](../../api/prisma/schema.prisma#L7215)) — other modules: `Employee` ([employees](../../api/prisma/schema.prisma#L10282)): `onboarding_completed_at` ([10](./10-employee-management-system.md)) · `TicketTaskLink` ([ticket_task_links](../../api/prisma/schema.prisma#L15530)) ([13](./13-customer-support-communication-hub.md))
 <!-- schema-section:end -->
 
 | Source | Relationship |
@@ -338,7 +338,7 @@ AI output is editable and reviewable (`docs/Product_Specification.md` §4.9).
 ## 15. Permissions
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `Permission` ([permissions](../../api/prisma/schema.prisma#L1700)) ([01](./01-users-organizations-permissions.md))
+> **Schema:** other modules: `Permission` ([permissions](../../api/prisma/schema.prisma#L1703)) ([01](./01-users-organizations-permissions.md))
 <!-- schema-section:end -->
 
 Keys follow 01 §46:
@@ -354,7 +354,7 @@ Project roles (05 §10) and customer visibility flags determine which tasks a Me
 ## 16. API & Webhooks
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22151)) ([20](./20-automation-engine.md))
+> **Schema:** other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22154)) ([20](./20-automation-engine.md))
 <!-- schema-section:end -->
 
 API: CRUD tasks and subtasks, transitions, assignment, comments, links to records, bulk operations, saved views, releases.

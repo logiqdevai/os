@@ -23,32 +23,32 @@
 | Model | Table | Schema line | Purpose |
 | -- | -- | -- | -- |
 | **Event catalog** | | | |
-| `NotificationEventType` | `notification_event_types` | [L16122](../../api/prisma/schema.prisma#L16122) | 14 §4, §10, §14 — the event catalog. Platform entries have organization_id = null; organizations may register additional event types (admin API, 14 §14). The… |
+| `NotificationEventType` | `notification_event_types` | [L16125](../../api/prisma/schema.prisma#L16125) | 14 §4, §10, §14 — the event catalog. Platform entries have organization_id = null; organizations may register additional event types (admin API, 14 §14). The… |
 | **Events (ingestion)** | | | |
-| `NotificationEvent` | `notification_events` | [L16177](../../api/prisma/schema.prisma#L16177) | 14 §2, §9, §14 — an event published by a module or the Automation Engine (20). Idempotent on (organization_id, idempotency_key): redelivered events never cre… |
+| `NotificationEvent` | `notification_events` | [L16180](../../api/prisma/schema.prisma#L16180) | 14 §2, §9, §14 — an event published by a module or the Automation Engine (20). Idempotent on (organization_id, idempotency_key): redelivered events never cre… |
 | **Notifications (inbox)** | | | |
-| `Notification` | `notifications` | [L16238](../../api/prisma/schema.prisma#L16238) | 14 §2, §7, §9, 12 §16, §18 — a message produced from an event for one recipient (a Membership or a Customer Portal User). The in-app record is always stored … |
-| `NotificationDelivery` | `notification_deliveries` | [L16320](../../api/prisma/schema.prisma#L16320) | 14 §5, §9 — one delivery attempt record per channel of a notification. Email/SMS are sent through 11 (comm_message_id); push through NotificationPushDevice; … |
+| `Notification` | `notifications` | [L16241](../../api/prisma/schema.prisma#L16241) | 14 §2, §7, §9, 12 §16, §18 — a message produced from an event for one recipient (a Membership or a Customer Portal User). The in-app record is always stored … |
+| `NotificationDelivery` | `notification_deliveries` | [L16323](../../api/prisma/schema.prisma#L16323) | 14 §5, §9 — one delivery attempt record per channel of a notification. Email/SMS are sent through 11 (comm_message_id); push through NotificationPushDevice; … |
 | **Templates & localization** | | | |
-| `NotificationTemplate` | `notification_templates` | [L16381](../../api/prisma/schema.prisma#L16381) | 14 §10 — notification template per event type, channel and locale, owned by the organization (a starter set is created with the organization; it edits or del… |
+| `NotificationTemplate` | `notification_templates` | [L16384](../../api/prisma/schema.prisma#L16384) | 14 §10 — notification template per event type, channel and locale, owned by the organization (a starter set is created with the organization; it edits or del… |
 | **Organization configuration** | | | |
-| `NotificationOrgSettings` | `notification_org_settings` | [L16420](../../api/prisma/schema.prisma#L16420) | 14 §5, §6, §8, §11 — organization-wide notification settings (one row per organization). |
-| `NotificationOrgDefault` | `notification_org_defaults` | [L16454](../../api/prisma/schema.prisma#L16454) | 14 §6 — organization defaults per module or per event type (preference layer 4) and the list of mandatory events administrators configure. Exactly one of mod… |
+| `NotificationOrgSettings` | `notification_org_settings` | [L16423](../../api/prisma/schema.prisma#L16423) | 14 §5, §6, §8, §11 — organization-wide notification settings (one row per organization). |
+| `NotificationOrgDefault` | `notification_org_defaults` | [L16457](../../api/prisma/schema.prisma#L16457) | 14 §6 — organization defaults per module or per event type (preference layer 4) and the list of mandatory events administrators configure. Exactly one of mod… |
 | **Recipient settings & preferences** | | | |
-| `NotificationRecipientSettings` | `notification_recipient_settings` | [L16485](../../api/prisma/schema.prisma#L16485) | 14 §6 — per-recipient global settings (preference layer 3): level, Do Not Disturb / quiet hours, digest mode, preview privacy (12 §87) and channel master swi… |
-| `NotificationPreference` | `notification_preferences` | [L16542](../../api/prisma/schema.prisma#L16542) | 14 §6 — per-recipient preference rows for layers 1–2, reusable by 12 §17 and §32 for channel / conversation mute. Scope is exactly one of: event_type_id (per… |
-| `NotificationKeyword` | `notification_keywords` | [L16586](../../api/prisma/schema.prisma#L16586) | 14 §6, §16 — keyword subscriptions (12 §32): the member is notified when the term appears in an authorized conversation. Phase 2. |
+| `NotificationRecipientSettings` | `notification_recipient_settings` | [L16488](../../api/prisma/schema.prisma#L16488) | 14 §6 — per-recipient global settings (preference layer 3): level, Do Not Disturb / quiet hours, digest mode, preview privacy (12 §87) and channel master swi… |
+| `NotificationPreference` | `notification_preferences` | [L16545](../../api/prisma/schema.prisma#L16545) | 14 §6 — per-recipient preference rows for layers 1–2, reusable by 12 §17 and §32 for channel / conversation mute. Scope is exactly one of: event_type_id (per… |
+| `NotificationKeyword` | `notification_keywords` | [L16589](../../api/prisma/schema.prisma#L16589) | 14 §6, §16 — keyword subscriptions (12 §32): the member is notified when the term appears in an authorized conversation. Phase 2. |
 | **Digests** | | | |
-| `NotificationDigest` | `notification_digests` | [L16614](../../api/prisma/schema.prisma#L16614) | 14 §8 — a batch of notifications for one recipient and period, per module or per record (12 Messaging channel digest). Deliveries held for the digest point a… |
+| `NotificationDigest` | `notification_digests` | [L16617](../../api/prisma/schema.prisma#L16617) | 14 §8 — a batch of notifications for one recipient and period, per module or per record (12 Messaging channel digest). Deliveries held for the digest point a… |
 | **Push devices** | | | |
-| `NotificationPushDevice` | `notification_push_devices` | [L16661](../../api/prisma/schema.prisma#L16661) | 14 §5 — registered push targets (mobile, browser, desktop) per platform User. User-level because a device is not tenant-specific; the active membership at re… |
-| `PlatformWebPushKey` | `platform_web_push_keys` | [L16694](../../api/prisma/schema.prisma#L16694) | 14 §5 — the deployment's Web Push (VAPID) key pair. Platform-level, not per organization: push devices belong to a User and a browser holds one subscription … |
+| `NotificationPushDevice` | `notification_push_devices` | [L16664](../../api/prisma/schema.prisma#L16664) | 14 §5 — registered push targets (mobile, browser, desktop) per platform User. User-level because a device is not tenant-specific; the active membership at re… |
+| `PlatformWebPushKey` | `platform_web_push_keys` | [L16697](../../api/prisma/schema.prisma#L16697) | 14 §5 — the deployment's Web Push (VAPID) key pair. Platform-level, not per organization: push devices belong to a User and a browser holds one subscription … |
 | **Delivery rules** | | | |
-| `NotificationDeliveryRule` | `notification_delivery_rules` | [L16711](../../api/prisma/schema.prisma#L16711) | 14 §9, §16 — organization-level dedup / coalesce / throttle / suppress rules evaluated before delivery. A rule applies to the matching event type (or module,… |
-| `NotificationTemplateVersion` | `notification_template_versions` | [L16743](../../api/prisma/schema.prisma#L16743) | 14 §10 — immutable snapshot of a template before each change, for history and rollback. |
-| `Announcement` | `announcements` | [L16769](../../api/prisma/schema.prisma#L16769) | 14 §4, §7 — system announcement (maintenance, policy change, outage notice). Publishing fans out Notification rows (category ANNOUNCEMENT, event `announcemen… |
-| `AnnouncementAcknowledgement` | `announcement_acknowledgements` | [L16804](../../api/prisma/schema.prisma#L16804) | 14 §7 — who acknowledged an announcement that requires it (a member or a Customer Portal user). |
-| `ActivityEvent` | `activity_events` | [L16826](../../api/prisma/schema.prisma#L16826) | 14 §2, §7 — activity feed read model written by the owning modules next to audit_events (which stays the security / compliance trail). Scopes: organization, … |
+| `NotificationDeliveryRule` | `notification_delivery_rules` | [L16714](../../api/prisma/schema.prisma#L16714) | 14 §9, §16 — organization-level dedup / coalesce / throttle / suppress rules evaluated before delivery. A rule applies to the matching event type (or module,… |
+| `NotificationTemplateVersion` | `notification_template_versions` | [L16746](../../api/prisma/schema.prisma#L16746) | 14 §10 — immutable snapshot of a template before each change, for history and rollback. |
+| `Announcement` | `announcements` | [L16772](../../api/prisma/schema.prisma#L16772) | 14 §4, §7 — system announcement (maintenance, policy change, outage notice). Publishing fans out Notification rows (category ANNOUNCEMENT, event `announcemen… |
+| `AnnouncementAcknowledgement` | `announcement_acknowledgements` | [L16807](../../api/prisma/schema.prisma#L16807) | 14 §7 — who acknowledged an announcement that requires it (a member or a Customer Portal user). |
+| `ActivityEvent` | `activity_events` | [L16829](../../api/prisma/schema.prisma#L16829) | 14 §2, §7 — activity feed read model written by the owning modules next to audit_events (which stays the security / compliance trail). Scopes: organization, … |
 
 **Owned enums (15):** `NotificationChannel`, `NotificationRecipientType`, `NotificationCategory`, `NotificationPriority`, `NotificationLevel`, `NotificationDeliveryMode`, `NotificationDigestFrequency`, `NotificationEventStatus`, `NotificationDeliveryStatus`, `NotificationSkipReason`, `NotificationDigestStatus`, `NotificationPushPlatform`, `NotificationDeliveryRuleKind`, `NotificationCoalesceKey`, `AnnouncementStatus`
 
@@ -72,15 +72,15 @@
 
 Columns in other modules that point at this module by plain string id or JSON (no Prisma relation). Keep them consistent when changing this module.
 
-- `OrganizationEntitlement.enforcement` ([01](./01-users-organizations-permissions.md), [L1130](../../api/prisma/schema.prisma#L1130)) — HARD blocks the action at the limit; SOFT only warns and raises a notification (14).
-- `RecurringExpense.reminder_days_before` ([09](./09-income-expense-management.md), [L9266](../../api/prisma/schema.prisma#L9266)) — Days before the occurrence to send an upcoming-expense reminder (14); null = organization default.
-- `CommTemplate.notification_event_type_id` ([11](./11-communication-center.md), [L12103](../../api/prisma/schema.prisma#L12103)) — 14 NotificationEventType key this template renders (kind NOTIFICATION); id only.
-- `CommMessage.notification_id` ([11](./11-communication-center.md), [L12253](../../api/prisma/schema.prisma#L12253)) — 14 Notification / NotificationDelivery this message delivers (kind NOTIFICATION); ids only.
-- `MessageReminder.notification_id` ([12](./12-messaging-team-communication.md), [L14113](../../api/prisma/schema.prisma#L14113)) — 14 Notification id emitted when triggered; id only.
-- `AutomationSettings.dead_letter_alerts_enabled` ([20](./20-automation-engine.md), [L21338](../../api/prisma/schema.prisma#L21338)) — 20 §6 — dead-letter alerting through 14 Notifications.
-- `AutomationTriggerDefinition.notifiable` ([20](./20-automation-engine.md), [L21385](../../api/prisma/schema.prisma#L21385)) — Also mirrored to 14 Notifications and outbound webhooks (20 §2).
-- `PlatformEvent.notifications_processed_at` ([20](./20-automation-engine.md), [L21659](../../api/prisma/schema.prisma#L21659)) — 14 Notifications fan-out done.
-- `AutomationApproval.notification_id` ([20](./20-automation-engine.md), [L21890](../../api/prisma/schema.prisma#L21890)) — 14 Notification id sent for this request; id only.
+- `OrganizationEntitlement.enforcement` ([01](./01-users-organizations-permissions.md), [L1133](../../api/prisma/schema.prisma#L1133)) — HARD blocks the action at the limit; SOFT only warns and raises a notification (14).
+- `RecurringExpense.reminder_days_before` ([09](./09-income-expense-management.md), [L9269](../../api/prisma/schema.prisma#L9269)) — Days before the occurrence to send an upcoming-expense reminder (14); null = organization default.
+- `CommTemplate.notification_event_type_id` ([11](./11-communication-center.md), [L12106](../../api/prisma/schema.prisma#L12106)) — 14 NotificationEventType key this template renders (kind NOTIFICATION); id only.
+- `CommMessage.notification_id` ([11](./11-communication-center.md), [L12256](../../api/prisma/schema.prisma#L12256)) — 14 Notification / NotificationDelivery this message delivers (kind NOTIFICATION); ids only.
+- `MessageReminder.notification_id` ([12](./12-messaging-team-communication.md), [L14116](../../api/prisma/schema.prisma#L14116)) — 14 Notification id emitted when triggered; id only.
+- `AutomationSettings.dead_letter_alerts_enabled` ([20](./20-automation-engine.md), [L21341](../../api/prisma/schema.prisma#L21341)) — 20 §6 — dead-letter alerting through 14 Notifications.
+- `AutomationTriggerDefinition.notifiable` ([20](./20-automation-engine.md), [L21388](../../api/prisma/schema.prisma#L21388)) — Also mirrored to 14 Notifications and outbound webhooks (20 §2).
+- `PlatformEvent.notifications_processed_at` ([20](./20-automation-engine.md), [L21662](../../api/prisma/schema.prisma#L21662)) — 14 Notifications fan-out done.
+- `AutomationApproval.notification_id` ([20](./20-automation-engine.md), [L21893](../../api/prisma/schema.prisma#L21893)) — 14 Notification id sent for this request; id only.
 
 <!-- schema-refs:end -->
 
@@ -134,7 +134,7 @@ Core rule:
 ## 2. Core Concepts
 
 <!-- schema-section:start -->
-> **Schema:** `ActivityEvent` ([activity_events](../../api/prisma/schema.prisma#L16826)) · `Notification` ([notifications](../../api/prisma/schema.prisma#L16238)) · `NotificationEvent` ([notification_events](../../api/prisma/schema.prisma#L16177))
+> **Schema:** `ActivityEvent` ([activity_events](../../api/prisma/schema.prisma#L16829)) · `Notification` ([notifications](../../api/prisma/schema.prisma#L16241)) · `NotificationEvent` ([notification_events](../../api/prisma/schema.prisma#L16180))
 <!-- schema-section:end -->
 
 ### Event
@@ -164,7 +164,7 @@ The recipient's list of notifications across all modules, with read state and ac
 ## 3. Recipients
 
 <!-- schema-section:start -->
-> **Schema:** `Announcement` ([announcements](../../api/prisma/schema.prisma#L16769)): `audience` · `Notification` ([notifications](../../api/prisma/schema.prisma#L16238)): `audience_reason` · `NotificationEvent` ([notification_events](../../api/prisma/schema.prisma#L16177)): `targets` · enum `NotificationRecipientType` ([L15972](../../api/prisma/schema.prisma#L15972))
+> **Schema:** `Announcement` ([announcements](../../api/prisma/schema.prisma#L16772)): `audience` · `Notification` ([notifications](../../api/prisma/schema.prisma#L16241)): `audience_reason` · `NotificationEvent` ([notification_events](../../api/prisma/schema.prisma#L16180)): `targets` · enum `NotificationRecipientType` ([L15975](../../api/prisma/schema.prisma#L15975))
 <!-- schema-section:end -->
 
 Recipients can be:
@@ -180,7 +180,7 @@ Recipient resolution always respects organization isolation and the permission l
 ## 4. Event Catalog
 
 <!-- schema-section:start -->
-> **Schema:** `Announcement` ([announcements](../../api/prisma/schema.prisma#L16769)) · `NotificationEventType` ([notification_event_types](../../api/prisma/schema.prisma#L16122)): `key` · enum `AnnouncementStatus` ([L16110](../../api/prisma/schema.prisma#L16110)) · enum `NotificationCategory` ([L15979](../../api/prisma/schema.prisma#L15979))
+> **Schema:** `Announcement` ([announcements](../../api/prisma/schema.prisma#L16772)) · `NotificationEventType` ([notification_event_types](../../api/prisma/schema.prisma#L16125)): `key` · enum `AnnouncementStatus` ([L16113](../../api/prisma/schema.prisma#L16113)) · enum `NotificationCategory` ([L15982](../../api/prisma/schema.prisma#L15982))
 <!-- schema-section:end -->
 
 Each module declares its events in its own spec. The catalog below is the aggregated list of events the engine must support at MVP. The owning module is the source of truth for the event's meaning.
@@ -210,7 +210,7 @@ Modules may add events. New events must be registered in the catalog with a stab
 ## 5. Channels
 
 <!-- schema-section:start -->
-> **Schema:** `Notification` ([notifications](../../api/prisma/schema.prisma#L16238)) · `NotificationDelivery` ([notification_deliveries](../../api/prisma/schema.prisma#L16320)) · `NotificationEventType` ([notification_event_types](../../api/prisma/schema.prisma#L16122)): `customer_visible` · `NotificationOrgSettings` ([notification_org_settings](../../api/prisma/schema.prisma#L16420)) · `NotificationPushDevice` ([notification_push_devices](../../api/prisma/schema.prisma#L16661)) · `PlatformWebPushKey` ([platform_web_push_keys](../../api/prisma/schema.prisma#L16694)) · enum `NotificationChannel` ([L15963](../../api/prisma/schema.prisma#L15963)) · enum `NotificationPushPlatform` ([L16086](../../api/prisma/schema.prisma#L16086))
+> **Schema:** `Notification` ([notifications](../../api/prisma/schema.prisma#L16241)) · `NotificationDelivery` ([notification_deliveries](../../api/prisma/schema.prisma#L16323)) · `NotificationEventType` ([notification_event_types](../../api/prisma/schema.prisma#L16125)): `customer_visible` · `NotificationOrgSettings` ([notification_org_settings](../../api/prisma/schema.prisma#L16423)) · `NotificationPushDevice` ([notification_push_devices](../../api/prisma/schema.prisma#L16664)) · `PlatformWebPushKey` ([platform_web_push_keys](../../api/prisma/schema.prisma#L16697)) · enum `NotificationChannel` ([L15966](../../api/prisma/schema.prisma#L15966)) · enum `NotificationPushPlatform` ([L16089](../../api/prisma/schema.prisma#L16089))
 <!-- schema-section:end -->
 
 Supported channels:
@@ -232,7 +232,7 @@ Email and SMS notifications are notifications, not communications. Campaigns, te
 ## 6. Preferences
 
 <!-- schema-section:start -->
-> **Schema:** `Notification` ([notifications](../../api/prisma/schema.prisma#L16238)): `is_mandatory` · `NotificationEventType` ([notification_event_types](../../api/prisma/schema.prisma#L16122)): `mandatory_by_default` · `NotificationKeyword` ([notification_keywords](../../api/prisma/schema.prisma#L16586)) · `NotificationOrgDefault` ([notification_org_defaults](../../api/prisma/schema.prisma#L16454)): `is_mandatory` · `NotificationOrgSettings` ([notification_org_settings](../../api/prisma/schema.prisma#L16420)) · `NotificationPreference` ([notification_preferences](../../api/prisma/schema.prisma#L16542)): `enabled` · `NotificationRecipientSettings` ([notification_recipient_settings](../../api/prisma/schema.prisma#L16485)): `dnd_allow_critical`, `show_previews` · enum `NotificationDeliveryMode` ([L16017](../../api/prisma/schema.prisma#L16017)) · enum `NotificationLevel` ([L16009](../../api/prisma/schema.prisma#L16009)) · enum `NotificationPriority` ([L16000](../../api/prisma/schema.prisma#L16000)) · enum `NotificationSkipReason` ([L16057](../../api/prisma/schema.prisma#L16057)) — other modules: `ChannelNotificationSetting` ([channel_notification_settings](../../api/prisma/schema.prisma#L13690)) ([12](./12-messaging-team-communication.md)) · `MessagingMemberSettings` ([messaging_member_settings](../../api/prisma/schema.prisma#L14258)) ([12](./12-messaging-team-communication.md)) · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13388)) ([12](./12-messaging-team-communication.md)) · enum `ChannelNotificationLevel` ([L13197](../../api/prisma/schema.prisma#L13197)) ([12](./12-messaging-team-communication.md))
+> **Schema:** `Notification` ([notifications](../../api/prisma/schema.prisma#L16241)): `is_mandatory` · `NotificationEventType` ([notification_event_types](../../api/prisma/schema.prisma#L16125)): `mandatory_by_default` · `NotificationKeyword` ([notification_keywords](../../api/prisma/schema.prisma#L16589)) · `NotificationOrgDefault` ([notification_org_defaults](../../api/prisma/schema.prisma#L16457)): `is_mandatory` · `NotificationOrgSettings` ([notification_org_settings](../../api/prisma/schema.prisma#L16423)) · `NotificationPreference` ([notification_preferences](../../api/prisma/schema.prisma#L16545)): `enabled` · `NotificationRecipientSettings` ([notification_recipient_settings](../../api/prisma/schema.prisma#L16488)): `dnd_allow_critical`, `show_previews` · enum `NotificationDeliveryMode` ([L16020](../../api/prisma/schema.prisma#L16020)) · enum `NotificationLevel` ([L16012](../../api/prisma/schema.prisma#L16012)) · enum `NotificationPriority` ([L16003](../../api/prisma/schema.prisma#L16003)) · enum `NotificationSkipReason` ([L16060](../../api/prisma/schema.prisma#L16060)) — other modules: `ChannelNotificationSetting` ([channel_notification_settings](../../api/prisma/schema.prisma#L13693)) ([12](./12-messaging-team-communication.md)) · `MessagingMemberSettings` ([messaging_member_settings](../../api/prisma/schema.prisma#L14261)) ([12](./12-messaging-team-communication.md)) · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13391)) ([12](./12-messaging-team-communication.md)) · enum `ChannelNotificationLevel` ([L13200](../../api/prisma/schema.prisma#L13200)) ([12](./12-messaging-team-communication.md))
 <!-- schema-section:end -->
 
 Preference layers, evaluated from most specific to least:
@@ -257,7 +257,7 @@ Some events are mandatory and cannot be muted, for example security alerts, SLA 
 ## 7. Inbox / Activity Center
 
 <!-- schema-section:start -->
-> **Schema:** `ActivityEvent` ([activity_events](../../api/prisma/schema.prisma#L16826)) · `Announcement` ([announcements](../../api/prisma/schema.prisma#L16769)) · `AnnouncementAcknowledgement` ([announcement_acknowledgements](../../api/prisma/schema.prisma#L16804)) · `Notification` ([notifications](../../api/prisma/schema.prisma#L16238)): `actions`, `context_project_id`, `recipient_user_id`, `requires_action`, `seen_at` · `NotificationEvent` ([notification_events](../../api/prisma/schema.prisma#L16177)): `context_project_id` · `NotificationEventType` ([notification_event_types](../../api/prisma/schema.prisma#L16122)): `available_actions` · enum `AnnouncementStatus` ([L16110](../../api/prisma/schema.prisma#L16110)) · enum `NotificationCategory` ([L15979](../../api/prisma/schema.prisma#L15979)) · enum `NotificationChannel` ([L15963](../../api/prisma/schema.prisma#L15963))
+> **Schema:** `ActivityEvent` ([activity_events](../../api/prisma/schema.prisma#L16829)) · `Announcement` ([announcements](../../api/prisma/schema.prisma#L16772)) · `AnnouncementAcknowledgement` ([announcement_acknowledgements](../../api/prisma/schema.prisma#L16807)) · `Notification` ([notifications](../../api/prisma/schema.prisma#L16241)): `actions`, `context_project_id`, `recipient_user_id`, `requires_action`, `seen_at` · `NotificationEvent` ([notification_events](../../api/prisma/schema.prisma#L16180)): `context_project_id` · `NotificationEventType` ([notification_event_types](../../api/prisma/schema.prisma#L16125)): `available_actions` · enum `AnnouncementStatus` ([L16113](../../api/prisma/schema.prisma#L16113)) · enum `NotificationCategory` ([L15982](../../api/prisma/schema.prisma#L15982)) · enum `NotificationChannel` ([L15966](../../api/prisma/schema.prisma#L15966))
 <!-- schema-section:end -->
 
 The Activity Center is the unified inbox for the user.
@@ -278,7 +278,7 @@ The Customer Portal exposes a customer-scoped inbox built on the same engine.
 ## 8. Digests
 
 <!-- schema-section:start -->
-> **Schema:** `Notification` ([notifications](../../api/prisma/schema.prisma#L16238)): `action_url` · `NotificationDelivery` ([notification_deliveries](../../api/prisma/schema.prisma#L16320)): `digest_id` · `NotificationDigest` ([notification_digests](../../api/prisma/schema.prisma#L16614)) · `NotificationEventType` ([notification_event_types](../../api/prisma/schema.prisma#L16122)): `supports_digest` · `NotificationOrgSettings` ([notification_org_settings](../../api/prisma/schema.prisma#L16420)) · enum `NotificationDeliveryMode` ([L16017](../../api/prisma/schema.prisma#L16017)) · enum `NotificationDigestFrequency` ([L16024](../../api/prisma/schema.prisma#L16024)) · enum `NotificationDigestStatus` ([L16075](../../api/prisma/schema.prisma#L16075))
+> **Schema:** `Notification` ([notifications](../../api/prisma/schema.prisma#L16241)): `action_url` · `NotificationDelivery` ([notification_deliveries](../../api/prisma/schema.prisma#L16323)): `digest_id` · `NotificationDigest` ([notification_digests](../../api/prisma/schema.prisma#L16617)) · `NotificationEventType` ([notification_event_types](../../api/prisma/schema.prisma#L16125)): `supports_digest` · `NotificationOrgSettings` ([notification_org_settings](../../api/prisma/schema.prisma#L16423)) · enum `NotificationDeliveryMode` ([L16020](../../api/prisma/schema.prisma#L16020)) · enum `NotificationDigestFrequency` ([L16027](../../api/prisma/schema.prisma#L16027)) · enum `NotificationDigestStatus` ([L16078](../../api/prisma/schema.prisma#L16078))
 <!-- schema-section:end -->
 
 Users can receive digests instead of immediate notifications for selected event types.
@@ -290,7 +290,7 @@ Users can receive digests instead of immediate notifications for selected event 
 ## 9. Delivery Rules
 
 <!-- schema-section:start -->
-> **Schema:** `Notification` ([notifications](../../api/prisma/schema.prisma#L16238)): `expires_at`, `group_key` · `NotificationDelivery` ([notification_deliveries](../../api/prisma/schema.prisma#L16320)): `attempt_count` · `NotificationDeliveryRule` ([notification_delivery_rules](../../api/prisma/schema.prisma#L16711)) · `NotificationEvent` ([notification_events](../../api/prisma/schema.prisma#L16177)): `expires_at`, `group_key`, `idempotency_key` · `NotificationEventType` ([notification_event_types](../../api/prisma/schema.prisma#L16122)): `can_coalesce`, `default_expiry_minutes` · `NotificationOrgSettings` ([notification_org_settings](../../api/prisma/schema.prisma#L16420)): `max_delivery_attempts` · enum `NotificationCoalesceKey` ([L16102](../../api/prisma/schema.prisma#L16102)) · enum `NotificationDeliveryRuleKind` ([L16094](../../api/prisma/schema.prisma#L16094)) · enum `NotificationDeliveryStatus` ([L16042](../../api/prisma/schema.prisma#L16042)) · enum `NotificationEventStatus` ([L16032](../../api/prisma/schema.prisma#L16032)) · enum `NotificationSkipReason` ([L16057](../../api/prisma/schema.prisma#L16057))
+> **Schema:** `Notification` ([notifications](../../api/prisma/schema.prisma#L16241)): `expires_at`, `group_key` · `NotificationDelivery` ([notification_deliveries](../../api/prisma/schema.prisma#L16323)): `attempt_count` · `NotificationDeliveryRule` ([notification_delivery_rules](../../api/prisma/schema.prisma#L16714)) · `NotificationEvent` ([notification_events](../../api/prisma/schema.prisma#L16180)): `expires_at`, `group_key`, `idempotency_key` · `NotificationEventType` ([notification_event_types](../../api/prisma/schema.prisma#L16125)): `can_coalesce`, `default_expiry_minutes` · `NotificationOrgSettings` ([notification_org_settings](../../api/prisma/schema.prisma#L16423)): `max_delivery_attempts` · enum `NotificationCoalesceKey` ([L16105](../../api/prisma/schema.prisma#L16105)) · enum `NotificationDeliveryRuleKind` ([L16097](../../api/prisma/schema.prisma#L16097)) · enum `NotificationDeliveryStatus` ([L16045](../../api/prisma/schema.prisma#L16045)) · enum `NotificationEventStatus` ([L16035](../../api/prisma/schema.prisma#L16035)) · enum `NotificationSkipReason` ([L16060](../../api/prisma/schema.prisma#L16060))
 <!-- schema-section:end -->
 
 * Deduplicate: the same event never produces two notifications for one recipient on one channel.
@@ -303,7 +303,7 @@ Users can receive digests instead of immediate notifications for selected event 
 ## 10. Templates & Localization
 
 <!-- schema-section:start -->
-> **Schema:** `NotificationDelivery` ([notification_deliveries](../../api/prisma/schema.prisma#L16320)): `template_id` · `NotificationEventType` ([notification_event_types](../../api/prisma/schema.prisma#L16122)): `payload_schema` · `NotificationTemplate` ([notification_templates](../../api/prisma/schema.prisma#L16381)) · `NotificationTemplateVersion` ([notification_template_versions](../../api/prisma/schema.prisma#L16743))
+> **Schema:** `NotificationDelivery` ([notification_deliveries](../../api/prisma/schema.prisma#L16323)): `template_id` · `NotificationEventType` ([notification_event_types](../../api/prisma/schema.prisma#L16125)): `payload_schema` · `NotificationTemplate` ([notification_templates](../../api/prisma/schema.prisma#L16384)) · `NotificationTemplateVersion` ([notification_template_versions](../../api/prisma/schema.prisma#L16746))
 <!-- schema-section:end -->
 
 Each event type has a notification template per channel with variables from the event payload.
@@ -315,7 +315,7 @@ Templates support the recipient's language and time zone (01 §127). Organizatio
 ## 11. Privacy & Security
 
 <!-- schema-section:start -->
-> **Schema:** `Notification` ([notifications](../../api/prisma/schema.prisma#L16238)): `body` · `NotificationDelivery` ([notification_deliveries](../../api/prisma/schema.prisma#L16320)): `destination` · `NotificationEventType` ([notification_event_types](../../api/prisma/schema.prisma#L16122)): `customer_visible` · `NotificationOrgSettings` ([notification_org_settings](../../api/prisma/schema.prisma#L16420)): `hide_previews_by_default` · `NotificationRecipientSettings` ([notification_recipient_settings](../../api/prisma/schema.prisma#L16485)): `show_previews` · enum `NotificationSkipReason` ([L16057](../../api/prisma/schema.prisma#L16057))
+> **Schema:** `Notification` ([notifications](../../api/prisma/schema.prisma#L16241)): `body` · `NotificationDelivery` ([notification_deliveries](../../api/prisma/schema.prisma#L16323)): `destination` · `NotificationEventType` ([notification_event_types](../../api/prisma/schema.prisma#L16125)): `customer_visible` · `NotificationOrgSettings` ([notification_org_settings](../../api/prisma/schema.prisma#L16423)): `hide_previews_by_default` · `NotificationRecipientSettings` ([notification_recipient_settings](../../api/prisma/schema.prisma#L16488)): `show_previews` · enum `NotificationSkipReason` ([L16060](../../api/prisma/schema.prisma#L16060))
 <!-- schema-section:end -->
 
 * Recipient resolution enforces organization isolation and record permissions.
@@ -326,7 +326,7 @@ Templates support the recipient's language and time zone (01 §127). Organizatio
 ## 12. Permissions
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `Permission` ([permissions](../../api/prisma/schema.prisma#L1700)) ([01](./01-users-organizations-permissions.md))
+> **Schema:** other modules: `Permission` ([permissions](../../api/prisma/schema.prisma#L1703)) ([01](./01-users-organizations-permissions.md))
 <!-- schema-section:end -->
 
 * `notifications.preferences.manage_own`
@@ -339,7 +339,7 @@ Permission keys follow the naming convention in 01 §46.
 ## 13. Audit
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `AuditEvent` ([audit_events](../../api/prisma/schema.prisma#L2479)) ([01](./01-users-organizations-permissions.md))
+> **Schema:** other modules: `AuditEvent` ([audit_events](../../api/prisma/schema.prisma#L2482)) ([01](./01-users-organizations-permissions.md))
 <!-- schema-section:end -->
 
 Audit the delivery of mandatory and security notifications, template changes and organization default changes.
@@ -347,7 +347,7 @@ Audit the delivery of mandatory and security notifications, template changes and
 ## 14. API & Webhooks
 
 <!-- schema-section:start -->
-> **Schema:** `NotificationEvent` ([notification_events](../../api/prisma/schema.prisma#L16177)) · `NotificationEventType` ([notification_event_types](../../api/prisma/schema.prisma#L16122)) · `NotificationOrgSettings` ([notification_org_settings](../../api/prisma/schema.prisma#L16420)): `webhook_events_enabled` · enum `NotificationEventStatus` ([L16032](../../api/prisma/schema.prisma#L16032)) — other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22151)) ([20](./20-automation-engine.md))
+> **Schema:** `NotificationEvent` ([notification_events](../../api/prisma/schema.prisma#L16180)) · `NotificationEventType` ([notification_event_types](../../api/prisma/schema.prisma#L16125)) · `NotificationOrgSettings` ([notification_org_settings](../../api/prisma/schema.prisma#L16423)): `webhook_events_enabled` · enum `NotificationEventStatus` ([L16035](../../api/prisma/schema.prisma#L16035)) — other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22154)) ([20](./20-automation-engine.md))
 <!-- schema-section:end -->
 
 API:
@@ -386,7 +386,7 @@ Delivery principles follow the platform standard in `docs/Product_Specification.
 ## 16. Phase 2
 
 <!-- schema-section:start -->
-> **Schema:** `NotificationDelivery` ([notification_deliveries](../../api/prisma/schema.prisma#L16320)): `opened_at` · `NotificationDeliveryRule` ([notification_delivery_rules](../../api/prisma/schema.prisma#L16711)): `conditions` · `NotificationEvent` ([notification_events](../../api/prisma/schema.prisma#L16177)): `automation_rule_id` · `NotificationKeyword` ([notification_keywords](../../api/prisma/schema.prisma#L16586)) · enum `NotificationDeliveryRuleKind` ([L16094](../../api/prisma/schema.prisma#L16094))
+> **Schema:** `NotificationDelivery` ([notification_deliveries](../../api/prisma/schema.prisma#L16323)): `opened_at` · `NotificationDeliveryRule` ([notification_delivery_rules](../../api/prisma/schema.prisma#L16714)): `conditions` · `NotificationEvent` ([notification_events](../../api/prisma/schema.prisma#L16180)): `automation_rule_id` · `NotificationKeyword` ([notification_keywords](../../api/prisma/schema.prisma#L16589)) · enum `NotificationDeliveryRuleKind` ([L16097](../../api/prisma/schema.prisma#L16097))
 <!-- schema-section:end -->
 
 * SMS and push channels

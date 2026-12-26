@@ -6,6 +6,7 @@ import { useDragReorder } from "@/hooks/use-drag-reorder";
 import { cn } from "@/lib/utils";
 import { useVisibleApps } from "./use-visible-apps";
 import { useNavFavorites } from "./use-nav-favorites";
+import { useAppFavorites } from "./use-app-favorites";
 
 const SECTION_LABEL = "px-3 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-ash";
 
@@ -109,6 +110,25 @@ export function ContextPanelNav({ app, onNavigate }: { app: AppDefinition; onNav
     );
 }
 
+/** Star next to an app's name: adds the app to (or removes it from) the Favorites group of the main rail. */
+export function AppFavoriteButton({ app }: { app: AppDefinition }) {
+    const { isFavorite, toggle } = useAppFavorites();
+    const on = isFavorite(app.id);
+    return (
+        <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => toggle(app.id)}
+            aria-pressed={on}
+            aria-label={on ? `Remove ${app.label} from favorite apps` : `Add ${app.label} to favorite apps`}
+            title={on ? "Remove from favorite apps" : "Add to favorite apps"}
+            className="text-ash hover:text-foreground"
+        >
+            <Star className={cn(on && "fill-current text-warning")} />
+        </Button>
+    );
+}
+
 /**
  * Desktop context panel. `overlay` = the hover preview shown while the panel is collapsed: it floats over the page
  * (no backdrop, the content keeps its width) and its header button pins the panel open again.
@@ -123,7 +143,9 @@ export function ContextPanel({ app, onCollapse, overlay, onPin }: { app: AppDefi
             )}
         >
             <div className="flex h-16 flex-none items-center gap-1 pl-5 pr-3">
-                <b className="flex-1 truncate text-base font-semibold text-foreground">{app.label}</b>
+                <b className="min-w-0 truncate text-base font-semibold text-foreground">{app.label}</b>
+                <AppFavoriteButton app={app} />
+                <div className="flex-1" />
                 {overlay ? (
                     <Button variant="ghost" size="icon-sm" onClick={onPin} aria-label="Keep panel open">
                         <PanelLeftOpen />

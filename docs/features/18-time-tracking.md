@@ -23,24 +23,24 @@
 | Model | Table | Schema line | Purpose |
 | -- | -- | -- | -- |
 | **Configuration** | | | |
-| `TimeTrackingSettings` | `time_tracking_settings` | [L19430](../../api/prisma/schema.prisma#L19430) | 18 §4, §5, §6, §9 — organization-wide time tracking settings (one row per organization). |
-| `TimeActivityType` | `time_activity_types` | [L19500](../../api/prisma/schema.prisma#L19500) | 18 §3 — configurable activity types (development, design, meeting, support, admin …). |
-| `TimeProjectSettings` | `time_project_settings` | [L19533](../../api/prisma/schema.prisma#L19533) | 18 §6, §8 — per-project time tracking overrides. Billing model and T&M hourly rate stay in ProjectBillingSettings (08); this row carries default billability … |
+| `TimeTrackingSettings` | `time_tracking_settings` | [L19433](../../api/prisma/schema.prisma#L19433) | 18 §4, §5, §6, §9 — organization-wide time tracking settings (one row per organization). |
+| `TimeActivityType` | `time_activity_types` | [L19503](../../api/prisma/schema.prisma#L19503) | 18 §3 — configurable activity types (development, design, meeting, support, admin …). |
+| `TimeProjectSettings` | `time_project_settings` | [L19536](../../api/prisma/schema.prisma#L19536) | 18 §6, §8 — per-project time tracking overrides. Billing model and T&M hourly rate stay in ProjectBillingSettings (08); this row carries default billability … |
 | **Rates** | | | |
-| `BillingRate` | `billing_rates` | [L19569](../../api/prisma/schema.prisma#L19569) | 18 §2, §6 — rate cards with effective dates. BILLING rates (customer price per hour) resolve by scope: organization default, product/service (08), project ov… |
+| `BillingRate` | `billing_rates` | [L19572](../../api/prisma/schema.prisma#L19572) | 18 §2, §6 — rate cards with effective dates. BILLING rates (customer price per hour) resolve by scope: organization default, product/service (08), project ov… |
 | **Time entries** | | | |
-| `TimeEntry` | `time_entries` | [L19616](../../api/prisma/schema.prisma#L19616) | 18 §3 — a unit of recorded work. Project is optional for internal time (admin, training, leave); task and ticket are optional. Rate snapshots (18 §3) are cop… |
-| `Timer` | `timers` | [L19741](../../api/prisma/schema.prisma#L19741) | 18 §2, §4 — a running timer started from a task, ticket or project. At most one running timer per member (enforced by the service: stopped_at IS NULL). Stopp… |
-| `TimeImportJob` | `time_import_jobs` | [L19790](../../api/prisma/schema.prisma#L19790) | 18 §4 — bulk/CSV/external imports producing IMPORTED entries. |
-| `TimeSuggestion` | `time_suggestions` | [L19823](../../api/prisma/schema.prisma#L19823) | 18 §4 — suggested entries from calendar events (19), commits, task activity (06), attendance (10) or AI. Review is always required: accepting creates a TimeE… |
-| `TimeEntryAdjustment` | `time_entry_adjustments` | [L19872](../../api/prisma/schema.prisma#L19872) | 18 §6 — write-off / write-up / write-down applied at invoicing time. The entry itself is never edited: the adjustment records the delta between the snapshott… |
+| `TimeEntry` | `time_entries` | [L19619](../../api/prisma/schema.prisma#L19619) | 18 §3 — a unit of recorded work. Project is optional for internal time (admin, training, leave); task and ticket are optional. Rate snapshots (18 §3) are cop… |
+| `Timer` | `timers` | [L19744](../../api/prisma/schema.prisma#L19744) | 18 §2, §4 — a running timer started from a task, ticket or project. At most one running timer per member (enforced by the service: stopped_at IS NULL). Stopp… |
+| `TimeImportJob` | `time_import_jobs` | [L19793](../../api/prisma/schema.prisma#L19793) | 18 §4 — bulk/CSV/external imports producing IMPORTED entries. |
+| `TimeSuggestion` | `time_suggestions` | [L19826](../../api/prisma/schema.prisma#L19826) | 18 §4 — suggested entries from calendar events (19), commits, task activity (06), attendance (10) or AI. Review is always required: accepting creates a TimeE… |
+| `TimeEntryAdjustment` | `time_entry_adjustments` | [L19875](../../api/prisma/schema.prisma#L19875) | 18 §6 — write-off / write-up / write-down applied at invoicing time. The entry itself is never edited: the adjustment records the delta between the snapshott… |
 | **Timesheets** | | | |
-| `Timesheet` | `timesheets` | [L19905](../../api/prisma/schema.prisma#L19905) | 18 §2, §5 — a periodic collection of one member's entries submitted for approval. Created lazily when the first entry of a period is logged or on submission.… |
-| `TimesheetAction` | `timesheet_actions` | [L19964](../../api/prisma/schema.prisma#L19964) | 18 §5, §12 — submit/approve/reject/reopen/lock/unlock history with comments. Mirrors audit_events but is kept queryable for compliance reporting (18 §10). |
+| `Timesheet` | `timesheets` | [L19908](../../api/prisma/schema.prisma#L19908) | 18 §2, §5 — a periodic collection of one member's entries submitted for approval. Created lazily when the first entry of a period is logged or on submission.… |
+| `TimesheetAction` | `timesheet_actions` | [L19967](../../api/prisma/schema.prisma#L19967) | 18 §5, §12 — submit/approve/reject/reopen/lock/unlock history with comments. Mirrors audit_events but is kept queryable for compliance reporting (18 §10). |
 | **Reporting** | | | |
-| `TimeUtilizationPeriod` | `time_utilization_periods` | [L19987](../../api/prisma/schema.prisma#L19987) | 18 §9, §10 — per-member, per-period utilization snapshot. Utilization = logged / expected hours; computed here (expected capacity from 10 and 01 §121–122), d… |
-| `TimeReportSchedule` | `time_report_schedules` | [L20016](../../api/prisma/schema.prisma#L20016) | 18 §10 — a saved report delivered on a schedule (the "Schedule" button). Hosted by the 20 engine job `time.report_schedules.tick`, which writes a TimeExport … |
-| `TimeExport` | `time_exports` | [L20057](../../api/prisma/schema.prisma#L20057) | 18 §10, §13 — export log: who exported which report with which filters, row count and the file (a 17 Document). Manual exports and scheduled runs both write … |
+| `TimeUtilizationPeriod` | `time_utilization_periods` | [L19990](../../api/prisma/schema.prisma#L19990) | 18 §9, §10 — per-member, per-period utilization snapshot. Utilization = logged / expected hours; computed here (expected capacity from 10 and 01 §121–122), d… |
+| `TimeReportSchedule` | `time_report_schedules` | [L20019](../../api/prisma/schema.prisma#L20019) | 18 §10 — a saved report delivered on a schedule (the "Schedule" button). Hosted by the 20 engine job `time.report_schedules.tick`, which writes a TimeExport … |
+| `TimeExport` | `time_exports` | [L20060](../../api/prisma/schema.prisma#L20060) | 18 §10, §13 — export log: who exported which report with which filters, row count and the file (a 17 Document). Manual exports and scheduled runs both write … |
 
 **Owned enums (17):** `TimeEntryStatus`, `TimeEntrySource`, `TimeNonBillableCategory`, `TimesheetStatus`, `TimesheetPeriodType`, `TimesheetApproverPolicy`, `TimesheetActionType`, `TimeRateKind`, `BillingRateScope`, `TimeSuggestionSource`, `TimeSuggestionStatus`, `TimeAdjustmentType`, `TimeRoundingMode`, `TimeImportStatus`, `TimeReportFormat`, `TimeReportFrequency`, `TimeExportStatus`
 
@@ -69,15 +69,15 @@
 
 Columns in other modules that point at this module by plain string id or JSON (no Prisma relation). Keep them consistent when changing this module.
 
-- `Contract.billing_model` ([04](./04-contracts.md), [L4993](../../api/prisma/schema.prisma#L4993)) — 04 §54, 18 §6 — billing model agreed in the contract (08 BillingModel); seeds ProjectBillingSettings on project creation.
-- `Contract.default_time_billable` ([04](./04-contracts.md), [L4993](../../api/prisma/schema.prisma#L4993)) — 18 §6 — contract-level default billability for time logged under this contract; null = project type / organization default.
-- `ProjectType.default_time_billable` ([05](./05-project-management.md), [L5850](../../api/prisma/schema.prisma#L5850)) — 18 §6 — default billability for time entries on projects of this type; null = organization default (TimeTrackingSettings). Copied into TimeProjectSettings wh…
-- `ProjectType.default_time_non_billable_category` ([05](./05-project-management.md), [L5850](../../api/prisma/schema.prisma#L5850)) — 18 §6 — non-billable category applied when default_time_billable = false.
-- `Task.actual_hours` ([06](./06-task-management.md), [L7002](../../api/prisma/schema.prisma#L7002)) — 06 §3, §11 — cached actual effort rolled up from approved time entries (18 §8); 18 is the source of truth.
-- `EmployeeHrSettings.prefill_time_entries_from_attendance` ([10](./10-employee-management-system.md), [L10235](../../api/prisma/schema.prisma#L10235)) — Pre-fill 18 Time Tracking daily total from attendance (never replaces time entries).
-- `EmployeeCompensation.cost_rate_hourly` ([10](./10-employee-management-system.md), [L10462](../../api/prisma/schema.prisma#L10462)) — Hourly cost rate for project costing (18 §7 snapshots this).
-- `AttendanceRecord.prefilled_time_entry_id` ([10](./10-employee-management-system.md), [L10996](../../api/prisma/schema.prisma#L10996)) — 18 TimeEntry pre-filled from this record, if enabled.
-- `EmployeeCapacityPeriod.logged_hours` ([10](./10-employee-management-system.md), [L11106](../../api/prisma/schema.prisma#L11106)) — Snapshot from 18 TimeEntry actuals.
+- `Contract.billing_model` ([04](./04-contracts.md), [L4996](../../api/prisma/schema.prisma#L4996)) — 04 §54, 18 §6 — billing model agreed in the contract (08 BillingModel); seeds ProjectBillingSettings on project creation.
+- `Contract.default_time_billable` ([04](./04-contracts.md), [L4996](../../api/prisma/schema.prisma#L4996)) — 18 §6 — contract-level default billability for time logged under this contract; null = project type / organization default.
+- `ProjectType.default_time_billable` ([05](./05-project-management.md), [L5853](../../api/prisma/schema.prisma#L5853)) — 18 §6 — default billability for time entries on projects of this type; null = organization default (TimeTrackingSettings). Copied into TimeProjectSettings wh…
+- `ProjectType.default_time_non_billable_category` ([05](./05-project-management.md), [L5853](../../api/prisma/schema.prisma#L5853)) — 18 §6 — non-billable category applied when default_time_billable = false.
+- `Task.actual_hours` ([06](./06-task-management.md), [L7005](../../api/prisma/schema.prisma#L7005)) — 06 §3, §11 — cached actual effort rolled up from approved time entries (18 §8); 18 is the source of truth.
+- `EmployeeHrSettings.prefill_time_entries_from_attendance` ([10](./10-employee-management-system.md), [L10238](../../api/prisma/schema.prisma#L10238)) — Pre-fill 18 Time Tracking daily total from attendance (never replaces time entries).
+- `EmployeeCompensation.cost_rate_hourly` ([10](./10-employee-management-system.md), [L10465](../../api/prisma/schema.prisma#L10465)) — Hourly cost rate for project costing (18 §7 snapshots this).
+- `AttendanceRecord.prefilled_time_entry_id` ([10](./10-employee-management-system.md), [L10999](../../api/prisma/schema.prisma#L10999)) — 18 TimeEntry pre-filled from this record, if enabled.
+- `EmployeeCapacityPeriod.logged_hours` ([10](./10-employee-management-system.md), [L11109](../../api/prisma/schema.prisma#L11109)) — Snapshot from 18 TimeEntry actuals.
 
 <!-- schema-refs:end -->
 
@@ -127,7 +127,7 @@ Core rule:
 ## 2. Core Concepts
 
 <!-- schema-section:start -->
-> **Schema:** `BillingRate` ([billing_rates](../../api/prisma/schema.prisma#L19569)) · `Timer` ([timers](../../api/prisma/schema.prisma#L19741)) · `Timesheet` ([timesheets](../../api/prisma/schema.prisma#L19905)) · enum `BillingRateScope` ([L19356](../../api/prisma/schema.prisma#L19356)) · enum `TimeRateKind` ([L19349](../../api/prisma/schema.prisma#L19349)) · enum `TimesheetPeriodType` ([L19322](../../api/prisma/schema.prisma#L19322)) · enum `TimesheetStatus` ([L19313](../../api/prisma/schema.prisma#L19313))
+> **Schema:** `BillingRate` ([billing_rates](../../api/prisma/schema.prisma#L19572)) · `Timer` ([timers](../../api/prisma/schema.prisma#L19744)) · `Timesheet` ([timesheets](../../api/prisma/schema.prisma#L19908)) · enum `BillingRateScope` ([L19359](../../api/prisma/schema.prisma#L19359)) · enum `TimeRateKind` ([L19352](../../api/prisma/schema.prisma#L19352)) · enum `TimesheetPeriodType` ([L19325](../../api/prisma/schema.prisma#L19325)) · enum `TimesheetStatus` ([L19316](../../api/prisma/schema.prisma#L19316))
 <!-- schema-section:end -->
 
 ### Time Entry
@@ -149,7 +149,7 @@ A billing rate (what the customer is charged) and a cost rate (what the employee
 ## 3. Time Entry Model
 
 <!-- schema-section:start -->
-> **Schema:** `TimeActivityType` ([time_activity_types](../../api/prisma/schema.prisma#L19500)) · `TimeEntry` ([time_entries](../../api/prisma/schema.prisma#L19616)) · enum `TimeEntrySource` ([L19293](../../api/prisma/schema.prisma#L19293)) · enum `TimeEntryStatus` ([L19283](../../api/prisma/schema.prisma#L19283))
+> **Schema:** `TimeActivityType` ([time_activity_types](../../api/prisma/schema.prisma#L19503)) · `TimeEntry` ([time_entries](../../api/prisma/schema.prisma#L19619)) · enum `TimeEntrySource` ([L19296](../../api/prisma/schema.prisma#L19296)) · enum `TimeEntryStatus` ([L19286](../../api/prisma/schema.prisma#L19286))
 <!-- schema-section:end -->
 
 * Entry ID
@@ -172,7 +172,7 @@ Rate snapshots are stored at approval time so later rate changes do not alter hi
 ## 4. Capture
 
 <!-- schema-section:start -->
-> **Schema:** `TimeEntry` ([time_entries](../../api/prisma/schema.prisma#L19616)): `billable_minutes`, `timer_id` · `TimeImportJob` ([time_import_jobs](../../api/prisma/schema.prisma#L19790)) · `TimeSuggestion` ([time_suggestions](../../api/prisma/schema.prisma#L19823)) · `TimeTrackingSettings` ([time_tracking_settings](../../api/prisma/schema.prisma#L19430)): `idle_timeout_minutes` · `Timer` ([timers](../../api/prisma/schema.prisma#L19741)): `last_heartbeat_at` · enum `TimeEntrySource` ([L19293](../../api/prisma/schema.prisma#L19293)) · enum `TimeImportStatus` ([L19397](../../api/prisma/schema.prisma#L19397)) · enum `TimeRoundingMode` ([L19389](../../api/prisma/schema.prisma#L19389)) · enum `TimeSuggestionSource` ([L19365](../../api/prisma/schema.prisma#L19365)) · enum `TimeSuggestionStatus` ([L19374](../../api/prisma/schema.prisma#L19374))
+> **Schema:** `TimeEntry` ([time_entries](../../api/prisma/schema.prisma#L19619)): `billable_minutes`, `timer_id` · `TimeImportJob` ([time_import_jobs](../../api/prisma/schema.prisma#L19793)) · `TimeSuggestion` ([time_suggestions](../../api/prisma/schema.prisma#L19826)) · `TimeTrackingSettings` ([time_tracking_settings](../../api/prisma/schema.prisma#L19433)): `idle_timeout_minutes` · `Timer` ([timers](../../api/prisma/schema.prisma#L19744)): `last_heartbeat_at` · enum `TimeEntrySource` ([L19296](../../api/prisma/schema.prisma#L19296)) · enum `TimeImportStatus` ([L19400](../../api/prisma/schema.prisma#L19400)) · enum `TimeRoundingMode` ([L19392](../../api/prisma/schema.prisma#L19392)) · enum `TimeSuggestionSource` ([L19368](../../api/prisma/schema.prisma#L19368)) · enum `TimeSuggestionStatus` ([L19377](../../api/prisma/schema.prisma#L19377))
 <!-- schema-section:end -->
 
 * Start/stop timer from a task, ticket or project
@@ -186,7 +186,7 @@ Rate snapshots are stored at approval time so later rate changes do not alter hi
 ## 5. Timesheets & Approval
 
 <!-- schema-section:start -->
-> **Schema:** `TimeProjectSettings` ([time_project_settings](../../api/prisma/schema.prisma#L19533)): `approver_membership_id` · `TimeTrackingSettings` ([time_tracking_settings](../../api/prisma/schema.prisma#L19430)): `lock_on_approval`, `locked_before_date` · `Timesheet` ([timesheets](../../api/prisma/schema.prisma#L19905)) · `TimesheetAction` ([timesheet_actions](../../api/prisma/schema.prisma#L19964)) · enum `TimesheetActionType` ([L19339](../../api/prisma/schema.prisma#L19339)) · enum `TimesheetApproverPolicy` ([L19331](../../api/prisma/schema.prisma#L19331)) · enum `TimesheetPeriodType` ([L19322](../../api/prisma/schema.prisma#L19322)) · enum `TimesheetStatus` ([L19313](../../api/prisma/schema.prisma#L19313))
+> **Schema:** `TimeProjectSettings` ([time_project_settings](../../api/prisma/schema.prisma#L19536)): `approver_membership_id` · `TimeTrackingSettings` ([time_tracking_settings](../../api/prisma/schema.prisma#L19433)): `lock_on_approval`, `locked_before_date` · `Timesheet` ([timesheets](../../api/prisma/schema.prisma#L19908)) · `TimesheetAction` ([timesheet_actions](../../api/prisma/schema.prisma#L19967)) · enum `TimesheetActionType` ([L19342](../../api/prisma/schema.prisma#L19342)) · enum `TimesheetApproverPolicy` ([L19334](../../api/prisma/schema.prisma#L19334)) · enum `TimesheetPeriodType` ([L19325](../../api/prisma/schema.prisma#L19325)) · enum `TimesheetStatus` ([L19316](../../api/prisma/schema.prisma#L19316))
 <!-- schema-section:end -->
 
 * Weekly timesheet per employee
@@ -201,7 +201,7 @@ Approval permissions follow 01 §95.
 ## 6. Billable Classification
 
 <!-- schema-section:start -->
-> **Schema:** `BillingRate` ([billing_rates](../../api/prisma/schema.prisma#L19569)) · `TimeActivityType` ([time_activity_types](../../api/prisma/schema.prisma#L19500)): `default_billable` · `TimeEntry` ([time_entries](../../api/prisma/schema.prisma#L19616)): `billable_overridden` · `TimeEntryAdjustment` ([time_entry_adjustments](../../api/prisma/schema.prisma#L19872)) · `TimeProjectSettings` ([time_project_settings](../../api/prisma/schema.prisma#L19533)) · `TimeTrackingSettings` ([time_tracking_settings](../../api/prisma/schema.prisma#L19430)) · enum `BillingRateScope` ([L19356](../../api/prisma/schema.prisma#L19356)) · enum `TimeAdjustmentType` ([L19382](../../api/prisma/schema.prisma#L19382)) · enum `TimeNonBillableCategory` ([L19302](../../api/prisma/schema.prisma#L19302)) — other modules: `Contract` ([contracts](../../api/prisma/schema.prisma#L4993)): `default_time_billable` ([04](./04-contracts.md)) · `ProjectType` ([project_types](../../api/prisma/schema.prisma#L5850)): `default_time_billable` ([05](./05-project-management.md))
+> **Schema:** `BillingRate` ([billing_rates](../../api/prisma/schema.prisma#L19572)) · `TimeActivityType` ([time_activity_types](../../api/prisma/schema.prisma#L19503)): `default_billable` · `TimeEntry` ([time_entries](../../api/prisma/schema.prisma#L19619)): `billable_overridden` · `TimeEntryAdjustment` ([time_entry_adjustments](../../api/prisma/schema.prisma#L19875)) · `TimeProjectSettings` ([time_project_settings](../../api/prisma/schema.prisma#L19536)) · `TimeTrackingSettings` ([time_tracking_settings](../../api/prisma/schema.prisma#L19433)) · enum `BillingRateScope` ([L19359](../../api/prisma/schema.prisma#L19359)) · enum `TimeAdjustmentType` ([L19385](../../api/prisma/schema.prisma#L19385)) · enum `TimeNonBillableCategory` ([L19305](../../api/prisma/schema.prisma#L19305)) — other modules: `Contract` ([contracts](../../api/prisma/schema.prisma#L4996)): `default_time_billable` ([04](./04-contracts.md)) · `ProjectType` ([project_types](../../api/prisma/schema.prisma#L5853)): `default_time_billable` ([05](./05-project-management.md))
 <!-- schema-section:end -->
 
 * Default billability from project type and contract (04 §54 billing context)
@@ -212,7 +212,7 @@ Approval permissions follow 01 §95.
 ## 7. Integration with Finance
 
 <!-- schema-section:start -->
-> **Schema:** `TimeEntry` ([time_entries](../../api/prisma/schema.prisma#L19616)): `cost_amount` — other modules: `EmployeeCompensation` ([employee_compensations](../../api/prisma/schema.prisma#L10462)): `cost_rate_hourly` ([10](./10-employee-management-system.md)) · `InvoiceLineItem` ([invoice_line_items](../../api/prisma/schema.prisma#L7919)) ([08](./08-financial-management-stripe-integration.md)) · `LedgerProfitabilitySnapshot` ([ledger_profitability_snapshots](../../api/prisma/schema.prisma#L9546)) ([09](./09-income-expense-management.md))
+> **Schema:** `TimeEntry` ([time_entries](../../api/prisma/schema.prisma#L19619)): `cost_amount` — other modules: `EmployeeCompensation` ([employee_compensations](../../api/prisma/schema.prisma#L10465)): `cost_rate_hourly` ([10](./10-employee-management-system.md)) · `InvoiceLineItem` ([invoice_line_items](../../api/prisma/schema.prisma#L7922)) ([08](./08-financial-management-stripe-integration.md)) · `LedgerProfitabilitySnapshot` ([ledger_profitability_snapshots](../../api/prisma/schema.prisma#L9549)) ([09](./09-income-expense-management.md))
 <!-- schema-section:end -->
 
 * 08 Finance pulls approved, uninvoiced billable entries to create time and materials invoices.
@@ -224,7 +224,7 @@ Time Tracking never creates invoices or financial records.
 ## 8. Integration with Projects & Tasks
 
 <!-- schema-section:start -->
-> **Schema:** `TimeProjectSettings` ([time_project_settings](../../api/prisma/schema.prisma#L19533)) — other modules: `Task` ([tasks](../../api/prisma/schema.prisma#L7002)): `actual_hours` ([06](./06-task-management.md))
+> **Schema:** `TimeProjectSettings` ([time_project_settings](../../api/prisma/schema.prisma#L19536)) — other modules: `Task` ([tasks](../../api/prisma/schema.prisma#L7005)): `actual_hours` ([06](./06-task-management.md))
 <!-- schema-section:end -->
 
 * 05 shows planned vs logged, billable vs non-billable, hours by employee, workstream and milestone.
@@ -234,7 +234,7 @@ Time Tracking never creates invoices or financial records.
 ## 9. Integration with Employees
 
 <!-- schema-section:start -->
-> **Schema:** `TimeTrackingSettings` ([time_tracking_settings](../../api/prisma/schema.prisma#L19430)): `attendance_prefill_enabled` · `TimeUtilizationPeriod` ([time_utilization_periods](../../api/prisma/schema.prisma#L19987))
+> **Schema:** `TimeTrackingSettings` ([time_tracking_settings](../../api/prisma/schema.prisma#L19433)): `attendance_prefill_enabled` · `TimeUtilizationPeriod` ([time_utilization_periods](../../api/prisma/schema.prisma#L19990))
 <!-- schema-section:end -->
 
 * Working hours, leave and holidays from 10 and 01 §121–122 define expected capacity.
@@ -244,7 +244,7 @@ Time Tracking never creates invoices or financial records.
 ## 10. Reporting
 
 <!-- schema-section:start -->
-> **Schema:** `TimeExport` ([time_exports](../../api/prisma/schema.prisma#L20057)) · `TimeReportSchedule` ([time_report_schedules](../../api/prisma/schema.prisma#L20016)) · `TimeUtilizationPeriod` ([time_utilization_periods](../../api/prisma/schema.prisma#L19987)) · `Timesheet` ([timesheets](../../api/prisma/schema.prisma#L19905)) · `TimesheetAction` ([timesheet_actions](../../api/prisma/schema.prisma#L19964)) · enum `TimeExportStatus` ([L19420](../../api/prisma/schema.prisma#L19420)) · enum `TimeReportFormat` ([L19406](../../api/prisma/schema.prisma#L19406)) · enum `TimeReportFrequency` ([L19413](../../api/prisma/schema.prisma#L19413))
+> **Schema:** `TimeExport` ([time_exports](../../api/prisma/schema.prisma#L20060)) · `TimeReportSchedule` ([time_report_schedules](../../api/prisma/schema.prisma#L20019)) · `TimeUtilizationPeriod` ([time_utilization_periods](../../api/prisma/schema.prisma#L19990)) · `Timesheet` ([timesheets](../../api/prisma/schema.prisma#L19908)) · `TimesheetAction` ([timesheet_actions](../../api/prisma/schema.prisma#L19967)) · enum `TimeExportStatus` ([L19423](../../api/prisma/schema.prisma#L19423)) · enum `TimeReportFormat` ([L19409](../../api/prisma/schema.prisma#L19409)) · enum `TimeReportFrequency` ([L19416](../../api/prisma/schema.prisma#L19416))
 <!-- schema-section:end -->
 
 * Hours by project, customer, employee, team, branch, activity type
@@ -261,7 +261,7 @@ Reports can be exported (`time.entries.export`; every export is logged in `TimeE
 ## 11. Permissions
 
 <!-- schema-section:start -->
-> **Schema:** `BillingRate` ([billing_rates](../../api/prisma/schema.prisma#L19569)) — other modules: `Permission` ([permissions](../../api/prisma/schema.prisma#L1700)) ([01](./01-users-organizations-permissions.md))
+> **Schema:** `BillingRate` ([billing_rates](../../api/prisma/schema.prisma#L19572)) — other modules: `Permission` ([permissions](../../api/prisma/schema.prisma#L1703)) ([01](./01-users-organizations-permissions.md))
 <!-- schema-section:end -->
 
 * `time.entries.create_own / read_own / update_own`
@@ -279,7 +279,7 @@ Cost rates are a sensitive field (01 §60).
 ## 12. Audit
 
 <!-- schema-section:start -->
-> **Schema:** `BillingRate` ([billing_rates](../../api/prisma/schema.prisma#L19569)) · `TimesheetAction` ([timesheet_actions](../../api/prisma/schema.prisma#L19964)) · enum `TimesheetActionType` ([L19339](../../api/prisma/schema.prisma#L19339)) — other modules: `AuditEvent` ([audit_events](../../api/prisma/schema.prisma#L2479)) ([01](./01-users-organizations-permissions.md))
+> **Schema:** `BillingRate` ([billing_rates](../../api/prisma/schema.prisma#L19572)) · `TimesheetAction` ([timesheet_actions](../../api/prisma/schema.prisma#L19967)) · enum `TimesheetActionType` ([L19342](../../api/prisma/schema.prisma#L19342)) — other modules: `AuditEvent` ([audit_events](../../api/prisma/schema.prisma#L2482)) ([01](./01-users-organizations-permissions.md))
 <!-- schema-section:end -->
 
 Audit creation, edit, approval, rejection, unlock, rate changes and invoicing state changes.
@@ -287,7 +287,7 @@ Audit creation, edit, approval, rejection, unlock, rate changes and invoicing st
 ## 13. API & Webhooks
 
 <!-- schema-section:start -->
-> **Schema:** `TimeExport` ([time_exports](../../api/prisma/schema.prisma#L20057)) — other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22151)) ([20](./20-automation-engine.md))
+> **Schema:** `TimeExport` ([time_exports](../../api/prisma/schema.prisma#L20060)) — other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22154)) ([20](./20-automation-engine.md))
 <!-- schema-section:end -->
 
 API: create/update/delete entry, start/stop timer, list entries, submit timesheet, approve/reject, list uninvoiced billable entries, mark invoiced.

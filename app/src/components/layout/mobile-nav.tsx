@@ -2,7 +2,7 @@ import { NavLink } from "react-router-dom";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { AppDefinition } from "@/config/apps/app.types";
 import { cn } from "@/lib/utils";
-import { ContextPanelNav } from "./context-panel";
+import { AppFavoriteButton, ContextPanelNav } from "./context-panel";
 import { useVisibleApps } from "./use-visible-apps";
 import { BrandMark } from "./brand-mark";
 
@@ -40,6 +40,12 @@ export function MobileNav({ open, onOpenChange, app }: { open: boolean; onOpenCh
                     </div>
                     {app && (
                         <div className="p-3">
+                            {!app.ownSidebar && app.nav.length > 0 && (
+                                <div className="mb-2 flex items-center gap-1 px-3">
+                                    <b className="min-w-0 truncate text-base font-semibold text-foreground">{app.label}</b>
+                                    <AppFavoriteButton app={app} />
+                                </div>
+                            )}
                             <ContextPanelNav app={app} onNavigate={close} />
                         </div>
                     )}

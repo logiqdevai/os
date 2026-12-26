@@ -2,9 +2,11 @@ import { Fragment, useEffect, useRef, useState, type FocusEvent } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { Settings, Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useDragReorder } from "@/hooks/use-drag-reorder";
 import { useSessionData } from "@/features/session/hooks/use-session";
 import { personName } from "@/lib/format";
 import { useActiveApp, useVisibleApps } from "./use-visible-apps";
+import { useAppFavorites } from "./use-app-favorites";
 import { UserMenu } from "./user-menu";
 import { BrandMark } from "./brand-mark";
 
@@ -51,6 +53,7 @@ function RailSeparator({ expanded }: { expanded: boolean }) {
  * Main app rail (mockups core/shell.css `.rail`). Hidden below md; the mobile sheet replaces it.
  * At rest it is a 72px column of icons; hovering it (or moving keyboard focus into it) expands it over the page with
  * each app's name next to its icon, so people can tell the apps apart. The page never changes width.
+ * The person's favorite apps (starred from an app's panel title) sit in their own group on top; drag to reorder them.
  */
 export function Rail() {
     const { visible } = useVisibleApps();
@@ -59,6 +62,9 @@ export function Rail() {
     const location = useLocation();
     const admin = visible.find((a) => a.id === "admin");
     const apps = visible.filter((a) => !a.hidden && a.id !== "notifications");
+    const favorites = useAppFavorites();
+    const favs = favorites.favorites.filter((a) => a.id !== "notifications");
+    const drag = useDragReorder({ ids: favs.map((a) => a.id), onReorder: favorites.reorder });
 
     const [expanded, setExpanded] = useState(false);
     const timer = useRef<number | undefined>(undefined);
@@ -103,10 +109,28 @@ export function Rail() {
                     <span className={cn("truncate pr-3 text-sm font-semibold text-white transition-opacity duration-150", expanded ? "opacity-100" : "opacity-0")}>{org?.display_name}</span>
                 </Link>
                 <div className="-mx-[18px] flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overflow-x-hidden px-[18px] py-1.5 scrollbar-none">
+                    {favs.length > 0 && (
+                        <>
+                            <div role="group" aria-label="Favorite apps" className="flex flex-col gap-2.5">
+                                {favs.map((app) => (
+                                    <div
+                                        key={app.id}
+                                        {...drag.itemProps(app.id)}
+                                        className={cn("rounded-[10px]", drag.overId === app.id && drag.draggingId !== app.id && "ring-1 ring-white/60", drag.draggingId === app.id && "opacity-50")}
+                                    >
+                                        <RailButton to={app.basePath} label={app.label} active={active?.id === app.id} expanded={expanded}>
+                                            <app.icon />
+                                        </RailButton>
+                                    </div>
+                                ))}
+                            </div>
+                            <RailSeparator expanded={expanded} />
+                        </>
+                    )}
                     {apps.map((app) => (
                         <Fragment key={app.id}>
                             {app.separatorBefore && <RailSeparator expanded={expanded} />}
-                            <RailButton to={app.basePath} label={app.label} active={active?.id === app.id} expanded={expanded}>
+                            <RailButton to={app.basePath} label={app.label} active={active?.id === app.id && !favorites.isFavorite(app.id)} expanded={expanded}>
                                 <app.icon />
                             </RailButton>
                         </Fragment>
