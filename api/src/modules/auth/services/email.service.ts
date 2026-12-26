@@ -187,7 +187,7 @@ export class EmailAuthService {
             where: { user_id: userId, organization: { deleted_at: null } },
             select: {
                 id: true, status: true, job_title: true, organization_id: true, default_branch_id: true,
-                organization: { select: { id: true, display_name: true, slug: true, logo_key: true, branding: true, default_currency: true, default_timezone: true } },
+                organization: { select: { id: true, display_name: true, slug: true, logo_key: true, logo_dark_key: true, branding: true, default_currency: true, default_timezone: true } },
             },
             orderBy: { joined_at: 'asc' },
         });

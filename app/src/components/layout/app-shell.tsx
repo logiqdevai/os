@@ -87,7 +87,7 @@ export default function AppShell() {
     return (
         <TooltipProvider delayDuration={300}>
             <div className="flex h-dvh overflow-hidden bg-background">
-                <Rail unread={unread} />
+                <Rail />
                 {showPanel && <ContextPanel app={app} onCollapse={() => setCollapsed(true)} />}
                 <div className="flex min-w-0 flex-1 flex-col">
                     <AppBar
@@ -96,6 +96,7 @@ export default function AppShell() {
                         onExpandPanel={() => setCollapsed(false)}
                         onOpenMobileNav={() => setMobileOpen(true)}
                         onOpenSearch={() => setSearchOpen(true)}
+                        unread={unread}
                     />
                     <main
                         className={cn(

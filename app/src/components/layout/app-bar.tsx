@@ -7,6 +7,8 @@ import { usePermissions } from "@/hooks/use-permission";
 import { useSessionData } from "@/features/session/hooks/use-session";
 import { UserMenu } from "./user-menu";
 import { ThemeToggle } from "./theme-toggle";
+import { NotificationsButton } from "./notifications-button";
+import { useVisibleApps } from "./use-visible-apps";
 
 interface AppBarProps {
     app: AppDefinition | null;
@@ -14,11 +16,15 @@ interface AppBarProps {
     onExpandPanel: () => void;
     onOpenMobileNav: () => void;
     onOpenSearch: () => void;
+    /** Unseen notifications (badge on the bell). */
+    unread?: number;
 }
 
-/** 52px top bar: navigation toggle, breadcrumb, search, primary action (gated), account. */
-export function AppBar({ app, panelCollapsed, onExpandPanel, onOpenMobileNav, onOpenSearch }: AppBarProps) {
+/** Top bar: navigation toggle, breadcrumb, search, notifications, primary action (gated), account. */
+export function AppBar({ app, panelCollapsed, onExpandPanel, onOpenMobileNav, onOpenSearch, unread }: AppBarProps) {
     const p = usePermissions();
+    const { visible } = useVisibleApps();
+    const showNotifications = visible.some((a) => a.id === "notifications");
     const session = useSessionData();
     const action = app?.newAction && (!app.newAction.permission || p.can(app.newAction.permission)) ? app.newAction : null;
 
@@ -61,6 +67,7 @@ export function AppBar({ app, panelCollapsed, onExpandPanel, onOpenMobileNav, on
             <Button variant="ghost" size="icon" className="md:hidden" onClick={onOpenSearch} aria-label="Search">
                 <Search />
             </Button>
+            {showNotifications && <NotificationsButton unread={unread} active={app?.id === "notifications"} />}
             {action && (
                 <Button asChild size="sm" className="h-10 rounded-full px-4">
                     <Link to={action.to}>

@@ -33,6 +33,8 @@ export interface SessionOrganization {
     display_name: string;
     slug: string;
     logo_url: string | null;
+    /** Logo for dark backgrounds (falls back to `logo_url`). */
+    logo_dark_url: string | null;
     default_currency: string;
     default_timezone: string;
     membership_id: string;
