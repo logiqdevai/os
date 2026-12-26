@@ -102,7 +102,10 @@ export default function AppShell() {
         <RealtimeProvider>
         <NotificationsRealtime />
         <TooltipProvider delayDuration={300}>
-            <div className="flex h-dvh overflow-hidden bg-background">
+            {/* `relative` on the shell and on <main> makes them the containing block of absolutely positioned helpers
+                (sr-only labels, Radix hidden inputs): otherwise those are placed against <body> and a long page makes the whole
+                document scroll past the shell, leaving a blank area under it. */}
+            <div className="relative flex h-dvh overflow-hidden bg-background">
                 <div
                     className="relative flex h-full flex-none"
                     onMouseEnter={canPeek ? () => schedulePeek(true) : undefined}
@@ -134,7 +137,7 @@ export default function AppShell() {
                     />
                     <main
                         className={cn(
-                            "min-h-0 flex-1 bg-[color:var(--shell-content)] bg-[image:radial-gradient(44rem_24rem_at_100%_0%,color-mix(in_oklab,var(--brand)_10%,transparent),transparent)]",
+                            "relative min-h-0 flex-1 bg-[color:var(--shell-content)] bg-[image:radial-gradient(44rem_24rem_at_100%_0%,color-mix(in_oklab,var(--brand)_10%,transparent),transparent)]",
                             app?.fill ? "overflow-hidden" : "overflow-y-auto"
                         )}
                     >
