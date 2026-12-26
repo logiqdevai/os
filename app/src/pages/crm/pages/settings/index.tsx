@@ -206,6 +206,8 @@ function OptionDialog({ kind, open, option, onOpenChange }: { kind: SettingKind;
 /** Tags (mockup `tags`). @perm platform.tags.manage · @api GET/POST/PATCH/DELETE /tags */
 function TagsManager() {
     const tags = useTags();
+    // Tags limited to other modules (e.g. project tags) are managed there.
+    const crmTags = (tags.data ?? []).filter((t) => !t.entity_types.length || t.entity_types.some((e) => e.startsWith("CRM_")));
     const create = useCreateTag();
     const update = useUpdateTag();
     const del = useDeleteTag();
@@ -229,9 +231,9 @@ function TagsManager() {
                 <Button size="sm" onClick={() => setCreating(true)}><Plus /> New tag</Button>
             </div>
             <div className="rounded-lg border border-border bg-card">
-                {tags.isPending ? <ListSkeleton /> : tags.error ? <ErrorState error={tags.error} onRetry={() => tags.refetch()} /> : !tags.data.length ? <EmptyState compact icon={Tags} title="No tags yet" /> : (
+                {tags.isPending ? <ListSkeleton /> : tags.error ? <ErrorState error={tags.error} onRetry={() => tags.refetch()} /> : !crmTags.length ? <EmptyState compact icon={Tags} title="No tags yet" /> : (
                     <ul className="divide-y divide-border-soft">
-                        {tags.data.map((t) => (
+                        {crmTags.map((t) => (
                             <li key={t.id} className="flex items-center gap-2 px-3 py-2">
                                 <div className="flex flex-1 items-center gap-2"><ToneBadge tone={t.color}>{t.name}</ToneBadge><span className="text-xs text-muted-foreground">{t.usage} record{t.usage === 1 ? "" : "s"}</span></div>
                                 <Button variant="ghost" size="icon-sm" aria-label={`Edit ${t.name}`} onClick={() => setEditing(t)}><Pencil /></Button>
