@@ -96,6 +96,8 @@ export const AUDIT_EVENT_TYPES = {
     'role.updated': t('role', 'Role draft edited'),
     'role.published': t('role_version', 'Role published (new RoleVersion)', { sensitive: true, notifyAdmins: true }),
     'role.deprecated': t('role', 'Role deprecated'),
+    'role.template_customized': t('role', 'System role permissions changed for the organization', { sensitive: true, notifyAdmins: true }),
+    'role.template_reset': t('role', 'System role reset to its default permissions', { sensitive: true }),
 
     // --- Structure (01 §16-22, §40-43, §104) ---
     'branch.created': t('branch', 'Branch created'),

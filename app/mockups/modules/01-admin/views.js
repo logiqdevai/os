@@ -255,8 +255,8 @@
      @data   Role (name, slug, type, status, default_scope, modules, is_system, template_role_id, version, published_at) · RoleAssignment (count per role)
      @ui     Table, ToggleGroup (type filter), Badge, DropdownMenu (Clone, Deprecate), Dialog ("Browse templates" lists platform templates = Role rows with organization_id null)
      @states loading · empty (only templates) · error · no-access
-     @note   SYSTEM (Owner) and platform templates are READ-ONLY: "Edit" becomes "Clone". Customizing = clone into the organization (sets template_role_id), edit the clone as DRAFT,
-             then publish. CUSTOMER_PORTAL roles are listed separately in the UI filter and are only assignable to CustomerPortalMembership.
+     @note   Platform templates: name/scope are fixed, but an organization can change their PERMISSIONS for itself (RoleTemplateOverride, badge "Customized", reset to default);
+             the Owner role (SYSTEM) is fully read-only. Or clone into the organization (sets template_role_id), edit the clone as DRAFT, then publish. CUSTOMER_PORTAL roles are listed separately in the UI filter and are only assignable to CustomerPortalMembership.
      ===================================================================================================================== */
   /* name, RoleType, default_scope, #modules, RoleStatus, origin, assignments, version */
   const R = [
@@ -304,8 +304,10 @@
              Permission (key, module, resource, action, is_sensitive, is_field_level) · RoleVersion (snapshot per publish) · RoleAssignment (assigned count)
      @ui     Accordion (one item per ModuleKey), Checkbox (group = indeterminate), toggle chips per action (ToggleGroup type multiple, 3rd state = DENY), Form (react-hook-form + zod),
              AlertDialog on publish ("N members will receive these permissions"), Sheet for version history diff
-     @states loading · not found · error · no-access · conflict (409 when the role changed since it was loaded: show a reload prompt) · read-only for SYSTEM/template roles
-     @audit  role.created | role.updated | role.published | role.deprecated
+     @states loading · not found · error · no-access · conflict (409 when the role changed since it was loaded: show a reload prompt) · read-only Owner role ·
+             system role: only permissions editable, autosaved + applied at once (RoleTemplateOverride), "Reset to default" (POST /roles/:id/reset) when customized ·
+             version history rows open the published snapshot (GET /roles/:id/versions/:version · MCP users_roles_version_get)
+     @audit  role.created | role.updated | role.published | role.deprecated | role.template_customized | role.template_reset
      @note   Editing a PUBLISHED role does not change what members have until you publish again: work on the draft, publish creates RoleVersion (version + 1, published_at set) and the
              authorization cache is invalidated (§135). `modules` on the role is the set of ModuleKeys granted when the role is assigned (it does NOT bypass OrganizationModule).
              Role.restrictions is a JSON object with a FIXED set of keys defined by the API (e.g. require_mfa, hide_rates): validate it with zod on both sides.

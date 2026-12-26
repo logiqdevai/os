@@ -25,6 +25,12 @@ export const NON_DELEGABLE_PERMISSIONS = [
 ];
 const LOCAL_TTL_MS = 15_000;
 
+/** One permission of a system role as edited by an organization (RoleTemplateOverride). */
+export interface TemplateOverridePermission {
+    effect: PermissionEffect;
+    permission: { id: string; key: string; module: ModuleKey };
+}
+
 const emptyScope = (): PermissionScope => ({
     organization: false,
     branch_ids: [],
@@ -203,6 +209,21 @@ export class AuthorizationService {
         return this.compute(input, false);
     }
 
+    /**
+     * 01 §111 — the permission sets of system role templates that this organization edited (RoleTemplateOverride), by
+     * role id. Templates the organization did not change are absent: they use their own RolePermission rows. Every place
+     * that reads what a role grants (this service, delegations, assignment checks, explanations, the portal guard) uses
+     * this, so an edited system role behaves the same everywhere. Callers `invalidate(orgId)` after changing an override.
+     */
+    async templateOverrides(organizationId: string, roleIds: string[]): Promise<Map<string, TemplateOverridePermission[]>> {
+        if (!roleIds.length) return new Map();
+        const rows = await this.prisma.roleTemplateOverride.findMany({
+            where: { organization_id: organizationId, role_id: { in: [...new Set(roleIds)] } },
+            select: { role_id: true, permissions: { select: { effect: true, permission: { select: { id: true, key: true, module: true } } } } },
+        });
+        return new Map(rows.map((r) => [r.role_id, r.permissions]));
+    }
+
     private async compute(
         input: { organization_id: string; membership_id?: string | null; service_account_id?: string | null },
         withDelegations = true,
@@ -223,6 +244,8 @@ export class AuthorizationService {
                     scope_id: true,
                     role: {
                         select: {
+                            id: true,
+                            organization_id: true,
                             status: true,
                             permissions: { select: { effect: true, max_scope_type: true, permission: { select: { key: true, module: true } } } },
                         },
@@ -258,9 +281,10 @@ export class AuthorizationService {
             map.set(key, list);
         };
 
+        const overrides = await this.templateOverrides(input.organization_id, assignments.filter((a) => a.role.organization_id === null).map((a) => a.role.id));
         for (const a of assignments) {
             if (a.role.status === 'DRAFT') continue;
-            for (const rp of a.role.permissions) {
+            for (const rp of overrides.get(a.role.id) ?? a.role.permissions) {
                 if (disabled.has(rp.permission.module)) continue;
                 const src = { scope_type: a.scope_type, scope_id: a.scope_id };
                 push(rp.effect === PermissionEffect.DENY ? deny : allow, rp.permission.key, src);
@@ -309,11 +333,15 @@ export class AuthorizationService {
         if (!delegations.length) return [];
 
         const roleIds = [...new Set(delegations.flatMap((d) => d.role_ids))];
+        const overrides = await this.templateOverrides(organizationId, roleIds);
         const roleKeys = roleIds.length
-            ? await this.prisma.rolePermission.findMany({
-                where: { role_id: { in: roleIds }, effect: PermissionEffect.ALLOW, role: { OR: [{ organization_id: null }, { organization_id: organizationId }] } },
-                select: { role_id: true, permission: { select: { key: true } } },
-            })
+            ? [
+                ...(await this.prisma.rolePermission.findMany({
+                    where: { role_id: { in: roleIds.filter((id) => !overrides.has(id)) }, effect: PermissionEffect.ALLOW, role: { OR: [{ organization_id: null }, { organization_id: organizationId }] } },
+                    select: { role_id: true, permission: { select: { key: true } } },
+                })),
+                ...[...overrides].flatMap(([role_id, perms]) => perms.filter((p) => p.effect === PermissionEffect.ALLOW).map((p) => ({ role_id, permission: { key: p.permission.key } }))),
+            ]
             : [];
         const allKeys = [...new Set([...delegations.flatMap((d) => d.permission_keys), ...roleKeys.map((r) => r.permission.key)])];
         const modules = new Map((await this.prisma.permission.findMany({ where: { key: { in: allKeys } }, select: { key: true, module: true } })).map((p) => [p.key, p.module as string]));

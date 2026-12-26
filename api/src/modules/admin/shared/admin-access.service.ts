@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { MembershipStatus, Prisma, RoleType, ScopeType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { AuthorizationService } from '@/shared/authorization/authorization.service';
 
 /**
  * Who counts as an owner: holders of the ownership permission at organization scope. We never compare role slugs
@@ -24,7 +25,10 @@ const activeWindow = () => {
  */
 @Injectable()
 export class AdminAccessService {
-    constructor(private readonly prisma: PrismaService) { }
+    constructor(
+        private readonly prisma: PrismaService,
+        private readonly authorization: AuthorizationService,
+    ) { }
 
     /** Throw 403 unless the caller holds every key they try to hand out (role permissions, grants, API key scopes). */
     assertHoldsAll(ctx: OrgContext, keys: string[]) {
@@ -38,14 +42,20 @@ export class AdminAccessService {
         }
     }
 
-    /** Role visible to the organization (a template or the organization's own role). */
+    /** Role visible to the organization (a template or the organization's own role), with the permissions it grants here. */
     async findRole(ctx: OrgContext, roleId: string) {
         const role = await this.prisma.role.findFirst({
             where: { id: roleId, OR: [{ organization_id: null }, { organization_id: ctx.organization_id }] },
             include: { permissions: { include: { permission: { select: { key: true } } } } },
         });
         if (!role) throw new NotFoundException({ message: 'Role not found', code: 'role_not_found' });
-        return role;
+        // A system role edited by this organization grants the edited set (01 §111).
+        const override = role.organization_id === null ? (await this.authorization.templateOverrides(ctx.organization_id, [role.id])).get(role.id) : undefined;
+        if (!override) return role;
+        return {
+            ...role,
+            permissions: override.map((p) => ({ role_id: role.id, permission_id: p.permission.id, effect: p.effect, conditions: null, max_scope_type: null, permission: { key: p.permission.key } })),
+        };
     }
 
     /** A role may be assigned to members / service accounts only when published, not a portal role, and not wider than the caller. */

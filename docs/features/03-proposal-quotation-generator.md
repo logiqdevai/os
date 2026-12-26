@@ -25,25 +25,25 @@
 | Model | Table | Schema line | Purpose |
 | -- | -- | -- | -- |
 | **platform shared** | | | |
-| `NumberSequence` | `number_sequences` | [L3730](../../api/prisma/schema.prisma#L3730) | Per-organization numbering sequences, e.g. PRO-2026-0001 / CTR-2026-0001 / INV-2026-0001. Services increment `next_number` inside a transaction; numbers are … |
+| `NumberSequence` | `number_sequences` | [L3878](../../api/prisma/schema.prisma#L3878) | Per-organization numbering sequences, e.g. PRO-2026-0001 / CTR-2026-0001 / INV-2026-0001. Services increment `next_number` inside a transaction; numbers are … |
 | **Templates** | | | |
-| `ProposalTemplate` | `proposal_templates` | [L3911](../../api/prisma/schema.prisma#L3911) | 03 "Reusable Templates" — branded, versioned template per work type. Organization-owned. |
-| `ProposalTemplateVersion` | `proposal_template_versions` | [L3950](../../api/prisma/schema.prisma#L3950) | 03 "Reusable Templates" — immutable snapshot of a template, written on every save that changes content. ProposalTemplate holds the working copy; `ProposalTem… |
+| `ProposalTemplate` | `proposal_templates` | [L4059](../../api/prisma/schema.prisma#L4059) | 03 "Reusable Templates" — branded, versioned template per work type. Organization-owned. |
+| `ProposalTemplateVersion` | `proposal_template_versions` | [L4098](../../api/prisma/schema.prisma#L4098) | 03 "Reusable Templates" — immutable snapshot of a template, written on every save that changes content. ProposalTemplate holds the working copy; `ProposalTem… |
 | **Proposal** | | | |
-| `Proposal` | `proposals` | [L3974](../../api/prisma/schema.prisma#L3974) | 03 "Proposal Creation" — the proposal record. Content lives in versions; this row carries identity, relationships, status and snapshots of the current versio… |
-| `ProposalVersion` | `proposal_versions` | [L4067](../../api/prisma/schema.prisma#L4067) | 03 "Proposal Versions" — every revision. A version that was sent is immutable; acceptance is always bound to the exact version sent. |
-| `ProposalSection` | `proposal_sections` | [L4132](../../api/prisma/schema.prisma#L4132) | Addressable content blocks of a version (03 "AI Proposal Generation" output structure). |
-| `ProposalLineItem` | `proposal_line_items` | [L4156](../../api/prisma/schema.prisma#L4156) | 03 "Pricing & Quotation Builder" — line items of a version. product_id references the Finance catalog (08); no FK until 08 exists. |
-| `ProposalPaymentScheduleItem` | `proposal_payment_schedule_items` | [L4192](../../api/prisma/schema.prisma#L4192) | 03 "Pricing & Quotation Builder" — deposits, milestone payments, custom schedules. |
+| `Proposal` | `proposals` | [L4122](../../api/prisma/schema.prisma#L4122) | 03 "Proposal Creation" — the proposal record. Content lives in versions; this row carries identity, relationships, status and snapshots of the current versio… |
+| `ProposalVersion` | `proposal_versions` | [L4215](../../api/prisma/schema.prisma#L4215) | 03 "Proposal Versions" — every revision. A version that was sent is immutable; acceptance is always bound to the exact version sent. |
+| `ProposalSection` | `proposal_sections` | [L4280](../../api/prisma/schema.prisma#L4280) | Addressable content blocks of a version (03 "AI Proposal Generation" output structure). |
+| `ProposalLineItem` | `proposal_line_items` | [L4304](../../api/prisma/schema.prisma#L4304) | 03 "Pricing & Quotation Builder" — line items of a version. product_id references the Finance catalog (08); no FK until 08 exists. |
+| `ProposalPaymentScheduleItem` | `proposal_payment_schedule_items` | [L4340](../../api/prisma/schema.prisma#L4340) | 03 "Pricing & Quotation Builder" — deposits, milestone payments, custom schedules. |
 | **Review, delivery, tracking, acceptance** | | | |
-| `ProposalApproval` | `proposal_approvals` | [L4217](../../api/prisma/schema.prisma#L4217) | 03 "Proposal Review" — internal approval bound to an exact version (approval rights: 01 §95). |
-| `ProposalApprovalRule` | `proposal_approval_rules` | [L4241](../../api/prisma/schema.prisma#L4241) | 03 "Proposal Review" — approval rule: when the conditions match a proposal version (value, discount, margin, customer, type ...), the steps are requested in … |
-| `ProposalComment` | `proposal_comments` | [L4262](../../api/prisma/schema.prisma#L4262) | Internal and customer comments on a proposal or a section. Customer authors are Customer Portal Users (01 §79) or the addressed contact; internal comments ar… |
-| `ProposalDelivery` | `proposal_deliveries` | [L4294](../../api/prisma/schema.prisma#L4294) | 03 "Customer Delivery" — each send of a version through a channel. Emails go through 11. |
-| `ProposalAccessToken` | `proposal_access_tokens` | [L4323](../../api/prisma/schema.prisma#L4323) | 03 "Customer Delivery" — one public link per delivery (send, reminder, portal, rotation). Only the sha256 of the token is stored. Every live token opens the … |
-| `ProposalEvent` | `proposal_events` | [L4352](../../api/prisma/schema.prisma#L4352) | 03 "Proposal Tracking" — append-only event log of customer activity and lifecycle changes. |
-| `ProposalAcceptance` | `proposal_acceptances` | [L4375](../../api/prisma/schema.prisma#L4375) | 03 "Customer Approval" — the customer's decision on an exact version, with the evidence collected (name, contact, terms confirmation, selected optional items… |
-| `ProposalAiFinding` | `proposal_ai_findings` | [L4408](../../api/prisma/schema.prisma#L4408) | 03 "AI Assistance" — one finding of an AI proposal review, pointing at a section. A recommendation only: it never edits the proposal. Mirrors ContractAiFindi… |
+| `ProposalApproval` | `proposal_approvals` | [L4365](../../api/prisma/schema.prisma#L4365) | 03 "Proposal Review" — internal approval bound to an exact version (approval rights: 01 §95). |
+| `ProposalApprovalRule` | `proposal_approval_rules` | [L4389](../../api/prisma/schema.prisma#L4389) | 03 "Proposal Review" — approval rule: when the conditions match a proposal version (value, discount, margin, customer, type ...), the steps are requested in … |
+| `ProposalComment` | `proposal_comments` | [L4410](../../api/prisma/schema.prisma#L4410) | Internal and customer comments on a proposal or a section. Customer authors are Customer Portal Users (01 §79) or the addressed contact; internal comments ar… |
+| `ProposalDelivery` | `proposal_deliveries` | [L4442](../../api/prisma/schema.prisma#L4442) | 03 "Customer Delivery" — each send of a version through a channel. Emails go through 11. |
+| `ProposalAccessToken` | `proposal_access_tokens` | [L4471](../../api/prisma/schema.prisma#L4471) | 03 "Customer Delivery" — one public link per delivery (send, reminder, portal, rotation). Only the sha256 of the token is stored. Every live token opens the … |
+| `ProposalEvent` | `proposal_events` | [L4500](../../api/prisma/schema.prisma#L4500) | 03 "Proposal Tracking" — append-only event log of customer activity and lifecycle changes. |
+| `ProposalAcceptance` | `proposal_acceptances` | [L4523](../../api/prisma/schema.prisma#L4523) | 03 "Customer Approval" — the customer's decision on an exact version, with the evidence collected (name, contact, terms confirmation, selected optional items… |
+| `ProposalAiFinding` | `proposal_ai_findings` | [L4556](../../api/prisma/schema.prisma#L4556) | 03 "AI Assistance" — one finding of an AI proposal review, pointing at a section. A recommendation only: it never edits the proposal. Mirrors ContractAiFindi… |
 
 **Owned enums (15):** `ProposalStatus`, `ProposalLostReason`, `ProposalLinkAccessMode`, `ProposalAiFindingKind`, `ProposalAiFindingSeverity`, `ProposalAiFindingStatus`, `ProposalVersionStatus`, `ProposalApprovalDecision`, `ProposalCustomerDecision`, `ProposalDeliveryChannel`, `ProposalDeliveryStatus`, `ProposalEventType`, `ProposalSectionType`, `ProposalPaymentTrigger`, `ProposalAccessTokenSource`
 
@@ -76,14 +76,14 @@
 
 Columns in other modules that point at this module by plain string id or JSON (no Prisma relation). Keep them consistent when changing this module.
 
-- `Contract.proposal_id` ([04](./04-contracts.md), [L4845](../../api/prisma/schema.prisma#L4845)) — 04 §7, §55 — source proposal and exact version (03).
-- `Project.proposal_id` ([05](./05-project-management.md), [L5808](../../api/prisma/schema.prisma#L5808)) — Source proposal and exact version (03), set when created from an accepted proposal (05 §57).
-- `ProjectMilestone.proposal_milestone_key` ([05](./05-project-management.md), [L6079](../../api/prisma/schema.prisma#L6079)) — Proposal milestone this was created from (03), stored as the proposal's milestone key.
-- `ProjectDeliverable.proposal_reference` ([05](./05-project-management.md), [L6128](../../api/prisma/schema.prisma#L6128)) — Proposal line item / section reference (03) for commercial scope traceability.
-- `Invoice.proposal_version_id` ([08](./08-financial-management-stripe-integration.md), [L7662](../../api/prisma/schema.prisma#L7662)) — 08 "Proposals & Quotations" — accepted proposal version (03) this invoice was generated from; permanent link.
-- `Subscription.proposal_version_id` ([08](./08-financial-management-stripe-integration.md), [L7960](../../api/prisma/schema.prisma#L7960)) — 08 "Proposals & Quotations" — accepted proposal version (03) that created this subscription; permanent link.
-- `SupportSettings.ticket_prefix` ([13](./13-customer-support-communication-hub.md), [L14696](../../api/prisma/schema.prisma#L14696)) — Prefix for ticket references (e.g. "SUP"); the counter is number_sequences (03) with key "ticket".
-- `Ticket.number` ([13](./13-customer-support-communication-hub.md), [L15132](../../api/prisma/schema.prisma#L15132)) — 13 §2 — sequential per organization via number_sequences (03); `reference` = prefix + number (SUP-1042).
+- `Contract.proposal_id` ([04](./04-contracts.md), [L4993](../../api/prisma/schema.prisma#L4993)) — 04 §7, §55 — source proposal and exact version (03).
+- `Project.proposal_id` ([05](./05-project-management.md), [L5956](../../api/prisma/schema.prisma#L5956)) — Source proposal and exact version (03), set when created from an accepted proposal (05 §57).
+- `ProjectMilestone.proposal_milestone_key` ([05](./05-project-management.md), [L6227](../../api/prisma/schema.prisma#L6227)) — Proposal milestone this was created from (03), stored as the proposal's milestone key.
+- `ProjectDeliverable.proposal_reference` ([05](./05-project-management.md), [L6276](../../api/prisma/schema.prisma#L6276)) — Proposal line item / section reference (03) for commercial scope traceability.
+- `Invoice.proposal_version_id` ([08](./08-financial-management-stripe-integration.md), [L7810](../../api/prisma/schema.prisma#L7810)) — 08 "Proposals & Quotations" — accepted proposal version (03) this invoice was generated from; permanent link.
+- `Subscription.proposal_version_id` ([08](./08-financial-management-stripe-integration.md), [L8108](../../api/prisma/schema.prisma#L8108)) — 08 "Proposals & Quotations" — accepted proposal version (03) that created this subscription; permanent link.
+- `SupportSettings.ticket_prefix` ([13](./13-customer-support-communication-hub.md), [L14851](../../api/prisma/schema.prisma#L14851)) — Prefix for ticket references (e.g. "SUP"); the counter is number_sequences (03) with key "ticket".
+- `Ticket.number` ([13](./13-customer-support-communication-hub.md), [L15287](../../api/prisma/schema.prisma#L15287)) — 13 §2 — sequential per organization via number_sequences (03); `reference` = prefix + number (SUP-1042).
 
 <!-- schema-refs:end -->
 
@@ -133,7 +133,7 @@ The system should combine structured quotation management, reusable document tem
 ## Proposal Creation
 
 <!-- schema-section:start -->
-> **Schema:** `Proposal` ([proposals](../../api/prisma/schema.prisma#L3974))
+> **Schema:** `Proposal` ([proposals](../../api/prisma/schema.prisma#L4122))
 <!-- schema-section:end -->
 
 Allow users to create proposals and quotations manually or generate them with AI.
@@ -181,7 +181,7 @@ A proposal should support:
 ## AI Proposal Generation
 
 <!-- schema-section:start -->
-> **Schema:** `ProposalSection` ([proposal_sections](../../api/prisma/schema.prisma#L4132))
+> **Schema:** `ProposalSection` ([proposal_sections](../../api/prisma/schema.prisma#L4280))
 <!-- schema-section:end -->
 
 AI should be able to generate a complete proposal based on existing information within the platform.
@@ -215,7 +215,7 @@ The generated proposal should always remain editable and require user review bef
 ## Reusable Templates
 
 <!-- schema-section:start -->
-> **Schema:** `ProposalTemplate` ([proposal_templates](../../api/prisma/schema.prisma#L3911)) · `ProposalTemplateVersion` ([proposal_template_versions](../../api/prisma/schema.prisma#L3950)) · enum `ProposalSectionType` ([L3874](../../api/prisma/schema.prisma#L3874))
+> **Schema:** `ProposalTemplate` ([proposal_templates](../../api/prisma/schema.prisma#L4059)) · `ProposalTemplateVersion` ([proposal_template_versions](../../api/prisma/schema.prisma#L4098)) · enum `ProposalSectionType` ([L4022](../../api/prisma/schema.prisma#L4022))
 <!-- schema-section:end -->
 
 Provide a flexible template system for creating and managing multiple proposal templates.
@@ -259,7 +259,7 @@ Every content-changing save of a template writes an immutable `ProposalTemplateV
 ## Dynamic Proposal Content
 
 <!-- schema-section:start -->
-> **Schema:** `ProposalTemplate` ([proposal_templates](../../api/prisma/schema.prisma#L3911)): `variables` · `ProposalVersion` ([proposal_versions](../../api/prisma/schema.prisma#L4067)): `variables`
+> **Schema:** `ProposalTemplate` ([proposal_templates](../../api/prisma/schema.prisma#L4059)): `variables` · `ProposalVersion` ([proposal_versions](../../api/prisma/schema.prisma#L4215)): `variables`
 <!-- schema-section:end -->
 
 Templates should support dynamic data that is automatically populated when a proposal is generated.
@@ -289,7 +289,7 @@ This should allow the same template to be reused across many customers without m
 ## Pricing & Quotation Builder
 
 <!-- schema-section:start -->
-> **Schema:** `ProposalLineItem` ([proposal_line_items](../../api/prisma/schema.prisma#L4156)) · `ProposalPaymentScheduleItem` ([proposal_payment_schedule_items](../../api/prisma/schema.prisma#L4192)) · enum `ProposalPaymentTrigger` ([L3899](../../api/prisma/schema.prisma#L3899))
+> **Schema:** `ProposalLineItem` ([proposal_line_items](../../api/prisma/schema.prisma#L4304)) · `ProposalPaymentScheduleItem` ([proposal_payment_schedule_items](../../api/prisma/schema.prisma#L4340)) · enum `ProposalPaymentTrigger` ([L4047](../../api/prisma/schema.prisma#L4047))
 <!-- schema-section:end -->
 
 Provide a dedicated quotation builder for constructing project pricing.
@@ -328,7 +328,7 @@ Services, packages, unit prices, tax rates and currencies come from the products
 ## Proposal Versions
 
 <!-- schema-section:start -->
-> **Schema:** `ProposalVersion` ([proposal_versions](../../api/prisma/schema.prisma#L4067)) · enum `ProposalVersionStatus` ([L3815](../../api/prisma/schema.prisma#L3815))
+> **Schema:** `ProposalVersion` ([proposal_versions](../../api/prisma/schema.prisma#L4215)) · enum `ProposalVersionStatus` ([L3963](../../api/prisma/schema.prisma#L3963))
 <!-- schema-section:end -->
 
 Maintain a complete proposal version history.
@@ -350,7 +350,7 @@ Every proposal sent to a customer should remain associated with the exact versio
 ## Proposal Review
 
 <!-- schema-section:start -->
-> **Schema:** `ProposalApproval` ([proposal_approvals](../../api/prisma/schema.prisma#L4217)): `due_at`, `rule_id` · `ProposalApprovalRule` ([proposal_approval_rules](../../api/prisma/schema.prisma#L4241)) · enum `ProposalApprovalDecision` ([L3824](../../api/prisma/schema.prisma#L3824))
+> **Schema:** `ProposalApproval` ([proposal_approvals](../../api/prisma/schema.prisma#L4365)): `due_at`, `rule_id` · `ProposalApprovalRule` ([proposal_approval_rules](../../api/prisma/schema.prisma#L4389)) · enum `ProposalApprovalDecision` ([L3972](../../api/prisma/schema.prisma#L3972))
 <!-- schema-section:end -->
 
 Approval can be rule-driven. A `ProposalApprovalRule` (conditions such as discount, value or customer, and ordered steps) decides which approvals are requested when a version is submitted for review, and each requested step records its rule on `ProposalApproval.rule_id`. Rules are managed with `proposals.approval_rules.manage`; approvals can still be requested manually.
@@ -403,7 +403,7 @@ The generated PDF should be suitable for sending directly to customers and downl
 ## Customer Delivery
 
 <!-- schema-section:start -->
-> **Schema:** `ProposalAccessToken` ([proposal_access_tokens](../../api/prisma/schema.prisma#L4323)) · `ProposalDelivery` ([proposal_deliveries](../../api/prisma/schema.prisma#L4294)) · enum `ProposalDeliveryChannel` ([L3839](../../api/prisma/schema.prisma#L3839)) · enum `ProposalLinkAccessMode` ([L3785](../../api/prisma/schema.prisma#L3785))
+> **Schema:** `ProposalAccessToken` ([proposal_access_tokens](../../api/prisma/schema.prisma#L4471)) · `ProposalDelivery` ([proposal_deliveries](../../api/prisma/schema.prisma#L4442)) · enum `ProposalDeliveryChannel` ([L3987](../../api/prisma/schema.prisma#L3987)) · enum `ProposalLinkAccessMode` ([L3933](../../api/prisma/schema.prisma#L3933))
 <!-- schema-section:end -->
 
 Allow proposals to be delivered directly to customers through:
@@ -423,7 +423,7 @@ The public link has an access mode (`link_access_mode`: anyone with the link, or
 ## Customer Approval
 
 <!-- schema-section:start -->
-> **Schema:** `ProposalAcceptance` ([proposal_acceptances](../../api/prisma/schema.prisma#L4375)) · enum `ProposalCustomerDecision` ([L3832](../../api/prisma/schema.prisma#L3832))
+> **Schema:** `ProposalAcceptance` ([proposal_acceptances](../../api/prisma/schema.prisma#L4523)) · enum `ProposalCustomerDecision` ([L3980](../../api/prisma/schema.prisma#L3980))
 <!-- schema-section:end -->
 
 Support a complete proposal approval workflow.
@@ -449,7 +449,7 @@ Record the complete approval history and timestamp. Every acceptance is bound to
 ## Proposal Status
 
 <!-- schema-section:start -->
-> **Schema:** enum `ProposalStatus` ([L3760](../../api/prisma/schema.prisma#L3760))
+> **Schema:** enum `ProposalStatus` ([L3908](../../api/prisma/schema.prisma#L3908))
 <!-- schema-section:end -->
 
 Support proposal statuses such as:
@@ -472,7 +472,7 @@ Track the full lifecycle of every proposal.
 ## Proposal Tracking
 
 <!-- schema-section:start -->
-> **Schema:** `Proposal` ([proposals](../../api/prisma/schema.prisma#L3974)): `reminder_days` · `ProposalEvent` ([proposal_events](../../api/prisma/schema.prisma#L4352)) · enum `ProposalEventType` ([L3854](../../api/prisma/schema.prisma#L3854))
+> **Schema:** `Proposal` ([proposals](../../api/prisma/schema.prisma#L4122)): `reminder_days` · `ProposalEvent` ([proposal_events](../../api/prisma/schema.prisma#L4500)) · enum `ProposalEventType` ([L4002](../../api/prisma/schema.prisma#L4002))
 <!-- schema-section:end -->
 
 Provide visibility into proposal performance and customer activity.
@@ -497,7 +497,7 @@ Track:
 ## Conversion to Project
 
 <!-- schema-section:start -->
-> **Schema:** `Proposal` ([proposals](../../api/prisma/schema.prisma#L3974)): `requires_contract`
+> **Schema:** `Proposal` ([proposals](../../api/prisma/schema.prisma#L4122)): `requires_contract`
 <!-- schema-section:end -->
 
 Once a proposal is accepted, allow the agency to convert it into operational work without re-entering information.
@@ -522,7 +522,7 @@ The accepted proposal version remains permanently linked to the resulting contra
 ## AI Assistance
 
 <!-- schema-section:start -->
-> **Schema:** `ProposalAiFinding` ([proposal_ai_findings](../../api/prisma/schema.prisma#L4408)) · `ProposalVersion` ([proposal_versions](../../api/prisma/schema.prisma#L4067)): `ai_metadata` · enum `ProposalAiFindingKind` ([L3791](../../api/prisma/schema.prisma#L3791)) · enum `ProposalAiFindingStatus` ([L3808](../../api/prisma/schema.prisma#L3808))
+> **Schema:** `ProposalAiFinding` ([proposal_ai_findings](../../api/prisma/schema.prisma#L4556)) · `ProposalVersion` ([proposal_versions](../../api/prisma/schema.prisma#L4215)): `ai_metadata` · enum `ProposalAiFindingKind` ([L3939](../../api/prisma/schema.prisma#L3939)) · enum `ProposalAiFindingStatus` ([L3956](../../api/prisma/schema.prisma#L3956))
 <!-- schema-section:end -->
 
 AI should be available throughout the proposal creation and editing process.
@@ -558,7 +558,7 @@ AI review findings are stored as `ProposalAiFinding` rows (kind, severity, statu
 ## Proposal Analytics
 
 <!-- schema-section:start -->
-> **Schema:** enum `ProposalLostReason` ([L3775](../../api/prisma/schema.prisma#L3775))
+> **Schema:** enum `ProposalLostReason` ([L3923](../../api/prisma/schema.prisma#L3923))
 <!-- schema-section:end -->
 
 Provide management dashboards showing:

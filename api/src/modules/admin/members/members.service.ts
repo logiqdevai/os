@@ -92,8 +92,6 @@ export class MembersService {
             where: { id, organization_id: ctx.organization_id, ...this.scopeWhere(ctx) },
             include: {
                 user: { select: { ...USER_SELECT, status: true, mfa_enabled: true, last_login_at: true, timezone: true, locale: true, password_changed_at: true, password: true } },
-                // The linked HR record (05/09 Employee), shown as a link on the member page.
-                employee: { select: { id: true } },
                 branches: { where: { ended_at: null }, include: { branch: { select: { id: true, name: true, is_headquarters: true } } }, orderBy: { started_at: 'asc' } },
                 teams: { where: { ended_at: null }, include: { team: { select: { id: true, name: true, kind: true } } }, orderBy: { started_at: 'asc' } },
                 role_assignments: {
@@ -103,6 +101,8 @@ export class MembersService {
                 },
                 module_access: { orderBy: { module: 'asc' } },
                 managed_branches: { include: { branch: { select: { id: true, name: true } } } },
+                // The linked HR record (05/09 Employee), shown as a link on the member page.
+                employee: { select: { id: true } },
             },
         });
         if (!member) throw new NotFoundException({ message: 'Member not found', code: 'membership_not_found' });
@@ -320,10 +320,15 @@ export class MembersService {
             include: { permission: { select: { key: true } } },
         });
         const assignments = member.role_assignments.filter((a) => !a.valid_until || a.valid_until > new Date());
-        const rolePerms = await this.prisma.rolePermission.findMany({
-            where: { role_id: { in: assignments.map((a) => a.role_id) } },
-            select: { role_id: true, effect: true, permission: { select: { key: true } } },
-        });
+        // System roles this organization edited grant their edited set (01 §111).
+        const overrides = await this.authorization.templateOverrides(ctx.organization_id, assignments.map((a) => a.role_id));
+        const rolePerms = [
+            ...(await this.prisma.rolePermission.findMany({
+                where: { role_id: { in: assignments.map((a) => a.role_id).filter((rid) => !overrides.has(rid)) } },
+                select: { role_id: true, effect: true, permission: { select: { key: true } } },
+            })),
+            ...[...overrides].flatMap(([role_id, perms]) => perms.map((p) => ({ role_id, effect: p.effect, permission: { key: p.permission.key } }))),
+        ];
         const roleName = new Map(assignments.map((a) => [a.role_id, a.role.name]));
         const sources = new Map<string, { kind: 'role' | 'grant'; name: string; effect: string; scope_type: string; scope_id: string | null }[]>();
         const push = (key: string, src: { kind: 'role' | 'grant'; name: string; effect: string; scope_type: string; scope_id: string | null }) => {

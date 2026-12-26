@@ -58,6 +58,14 @@ export class RolesController {
         return this.roles.publish(ctx, id, dto.note);
     }
 
+    @Post(':id/reset')
+    @HttpCode(200)
+    @RequirePermission('users.roles.manage')
+    @ApiOperation({ summary: "Reset a system role to the platform's default permissions (drops this organization's changes)" })
+    reset(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.roles.resetTemplate(ctx, id);
+    }
+
     @Post(':id/deprecate')
     @HttpCode(200)
     @RequirePermission('users.roles.manage')

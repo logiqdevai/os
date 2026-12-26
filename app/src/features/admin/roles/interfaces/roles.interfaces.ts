@@ -22,6 +22,8 @@ export interface Role {
     created_at: string;
     updated_at: string;
     is_template: boolean;
+    /** A system role whose permissions this organization changed. */
+    is_customized?: boolean;
     _count?: { permissions: number; assignments: number };
 }
 
@@ -36,6 +38,11 @@ export interface RoleDetail extends Omit<Role, "_count"> {
     permissions: RolePermissionRow[];
     versions: { id: string; version: number; note: string | null; published_at: string; published_by: { id: string; user: { display_name: string | null; email: string } } | null }[];
     template: { id: string; name: string } | null;
+    /** False only for the Owner role (always every permission). System roles are editable: permissions only, per organization. */
+    is_editable: boolean;
+    /** A system role whose permissions this organization changed (01 §111 RoleTemplateOverride). */
+    is_customized: boolean;
+    customized_at: string | null;
     _count: { assignments: number; permissions?: number };
 }
 

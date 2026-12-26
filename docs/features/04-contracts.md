@@ -25,36 +25,36 @@
 | Model | Table | Schema line | Purpose |
 | -- | -- | -- | -- |
 | **Configuration: types, templates, clauses, approval rules** | | | |
-| `ContractType` | `contract_types` | [L4682](../../api/prisma/schema.prisma#L4682) | 04 §2 — configurable contract types with defaults. |
-| `ContractTemplate` | `contract_templates` | [L4717](../../api/prisma/schema.prisma#L4717) | 04 §8, §77 — reusable contractual structure. Content is versioned in ContractTemplateVersion; changing a template never modifies existing contracts. |
-| `ContractTemplateVersion` | `contract_template_versions` | [L4747](../../api/prisma/schema.prisma#L4747) | 04 §8–10, §14 — one immutable template version: sections, variables, conditional clause rules, signature blocks, required fields, appendices. |
-| `ContractClause` | `contract_clauses` | [L4774](../../api/prisma/schema.prisma#L4774) | 04 §11 — clause library entry. Text lives in ContractClauseVersion (04 §12). |
-| `ContractClauseVersion` | `contract_clause_versions` | [L4802](../../api/prisma/schema.prisma#L4802) | 04 §12 — a generated contract keeps the exact clause version used. |
-| `ContractApprovalRule` | `contract_approval_rules` | [L4823](../../api/prisma/schema.prisma#L4823) | 04 §28 — approval requirements by value, type, liability, discount, payment terms, duration, customer category, risk, custom fields. |
+| `ContractType` | `contract_types` | [L4830](../../api/prisma/schema.prisma#L4830) | 04 §2 — configurable contract types with defaults. |
+| `ContractTemplate` | `contract_templates` | [L4865](../../api/prisma/schema.prisma#L4865) | 04 §8, §77 — reusable contractual structure. Content is versioned in ContractTemplateVersion; changing a template never modifies existing contracts. |
+| `ContractTemplateVersion` | `contract_template_versions` | [L4895](../../api/prisma/schema.prisma#L4895) | 04 §8–10, §14 — one immutable template version: sections, variables, conditional clause rules, signature blocks, required fields, appendices. |
+| `ContractClause` | `contract_clauses` | [L4922](../../api/prisma/schema.prisma#L4922) | 04 §11 — clause library entry. Text lives in ContractClauseVersion (04 §12). |
+| `ContractClauseVersion` | `contract_clause_versions` | [L4950](../../api/prisma/schema.prisma#L4950) | 04 §12 — a generated contract keeps the exact clause version used. |
+| `ContractApprovalRule` | `contract_approval_rules` | [L4971](../../api/prisma/schema.prisma#L4971) | 04 §28 — approval requirements by value, type, liability, discount, payment terms, duration, customer category, risk, custom fields. |
 | **Contract record** | | | |
-| `Contract` | `contracts` | [L4845](../../api/prisma/schema.prisma#L4845) | 04 §3 — the structured business record. Document content lives in versions. |
-| `ContractParty` | `contract_parties` | [L4958](../../api/prisma/schema.prisma#L4958) | 04 §4 — a party to the contract. References a CRM Company (02) without duplicating it; the agency itself is a party of type AGENCY. |
-| `ContractSignatory` | `contract_signatories` | [L4981](../../api/prisma/schema.prisma#L4981) | 04 §4, §31 — a signatory for a party; a party may have several. Internal signatories are Members, external ones are CRM Contacts or free-text. |
-| `ContractProject` | `contract_projects` | [L5005](../../api/prisma/schema.prisma#L5005) | 04 §56 — a contract can reference many projects (05). |
+| `Contract` | `contracts` | [L4993](../../api/prisma/schema.prisma#L4993) | 04 §3 — the structured business record. Document content lives in versions. |
+| `ContractParty` | `contract_parties` | [L5106](../../api/prisma/schema.prisma#L5106) | 04 §4 — a party to the contract. References a CRM Company (02) without duplicating it; the agency itself is a party of type AGENCY. |
+| `ContractSignatory` | `contract_signatories` | [L5129](../../api/prisma/schema.prisma#L5129) | 04 §4, §31 — a signatory for a party; a party may have several. Internal signatories are Members, external ones are CRM Contacts or free-text. |
+| `ContractProject` | `contract_projects` | [L5153](../../api/prisma/schema.prisma#L5153) | 04 §56 — a contract can reference many projects (05). |
 | **Versions** | | | |
-| `ContractVersion` | `contract_versions` | [L5023](../../api/prisma/schema.prisma#L5023) | 04 §19–20 — every material draft change creates a version. Signed versions are immutable (04 §39). |
-| `ContractSection` | `contract_sections` | [L5077](../../api/prisma/schema.prisma#L5077) | 04 §14 — addressable section of a version; may embed an exact clause version (04 §12). |
+| `ContractVersion` | `contract_versions` | [L5171](../../api/prisma/schema.prisma#L5171) | 04 §19–20 — every material draft change creates a version. Signed versions are immutable (04 §39). |
+| `ContractSection` | `contract_sections` | [L5225](../../api/prisma/schema.prisma#L5225) | 04 §14 — addressable section of a version; may embed an exact clause version (04 §12). |
 | **Review, comments, change requests, approval** | | | |
-| `ContractReview` | `contract_reviews` | [L5108](../../api/prisma/schema.prisma#L5108) | 04 §23–24 — a review request references one exact version. Internal reviewers are Members; customer reviewers are Customer Portal Users (id only) or contacts. |
-| `ContractComment` | `contract_comments` | [L5134](../../api/prisma/schema.prisma#L5134) | 04 §13, §23–24 — comments on a version or section; internal comments never reach the portal. |
-| `ContractAiFinding` | `contract_ai_findings` | [L5164](../../api/prisma/schema.prisma#L5164) | 04 §73 — one finding of an AI contract review. Always an AI-generated recommendation pointing at a section; it never edits the contract text. |
-| `ContractChangeRequest` | `contract_change_requests` | [L5192](../../api/prisma/schema.prisma#L5192) | 04 §26 — Contract Change Request: a request to change contract language. Never mutates the current version; an accepted request produces a new version or an … |
-| `ContractApproval` | `contract_approvals` | [L5224](../../api/prisma/schema.prisma#L5224) | 04 §27–29 — business approval bound to an exact version. Approval of v1.0 does not approve v1.1. |
+| `ContractReview` | `contract_reviews` | [L5256](../../api/prisma/schema.prisma#L5256) | 04 §23–24 — a review request references one exact version. Internal reviewers are Members; customer reviewers are Customer Portal Users (id only) or contacts. |
+| `ContractComment` | `contract_comments` | [L5282](../../api/prisma/schema.prisma#L5282) | 04 §13, §23–24 — comments on a version or section; internal comments never reach the portal. |
+| `ContractAiFinding` | `contract_ai_findings` | [L5312](../../api/prisma/schema.prisma#L5312) | 04 §73 — one finding of an AI contract review. Always an AI-generated recommendation pointing at a section; it never edits the contract text. |
+| `ContractChangeRequest` | `contract_change_requests` | [L5340](../../api/prisma/schema.prisma#L5340) | 04 §26 — Contract Change Request: a request to change contract language. Never mutates the current version; an accepted request produces a new version or an … |
+| `ContractApproval` | `contract_approvals` | [L5372](../../api/prisma/schema.prisma#L5372) | 04 §27–29 — business approval bound to an exact version. Approval of v1.0 does not approve v1.1. |
 | **E-signature (in-house signing service) (04 §30–42, §71, §78–79)** | | | |
-| `SignatureRequest` | `signature_requests` | [L5249](../../api/prisma/schema.prisma#L5249) | 04 §34 — a signature request bound immutably to one subject version (contract or proposal). Provider-specific data stays in provider_* fields and metadata, n… |
-| `Signer` | `signers` | [L5297](../../api/prisma/schema.prisma#L5297) | 04 §31–32, §36 — a signer on a request with mapped fields and signing position. |
-| `SignatureEvent` | `signature_events` | [L5342](../../api/prisma/schema.prisma#L5342) | 04 §38, §71 — provider and internal events; (provider, provider_event_id) is unique so duplicate callbacks are ignored. |
-| `SignatureConsentText` | `signature_consent_texts` | [L5361](../../api/prisma/schema.prisma#L5361) | 04 §36 — versioned e-signature consent text per organization and locale. A signer records the exact text row it accepted; texts are retired (retired_at), nev… |
-| `VerificationCode` | `verification_codes` | [L5384](../../api/prisma/schema.prisma#L5384) | 04 §36 — one-time code the platform sends to prove identity: a signer before signing (SIGNER_IDENTITY) or a proposal recipient before opening an EMAIL_VERIFI… |
+| `SignatureRequest` | `signature_requests` | [L5397](../../api/prisma/schema.prisma#L5397) | 04 §34 — a signature request bound immutably to one subject version (contract or proposal). Provider-specific data stays in provider_* fields and metadata, n… |
+| `Signer` | `signers` | [L5445](../../api/prisma/schema.prisma#L5445) | 04 §31–32, §36 — a signer on a request with mapped fields and signing position. |
+| `SignatureEvent` | `signature_events` | [L5490](../../api/prisma/schema.prisma#L5490) | 04 §38, §71 — provider and internal events; (provider, provider_event_id) is unique so duplicate callbacks are ignored. |
+| `SignatureConsentText` | `signature_consent_texts` | [L5509](../../api/prisma/schema.prisma#L5509) | 04 §36 — versioned e-signature consent text per organization and locale. A signer records the exact text row it accepted; texts are retired (retired_at), nev… |
+| `VerificationCode` | `verification_codes` | [L5532](../../api/prisma/schema.prisma#L5532) | 04 §36 — one-time code the platform sends to prove identity: a signer before signing (SIGNER_IDENTITY) or a proposal recipient before opening an EMAIL_VERIFI… |
 | **Obligations & termination** | | | |
-| `ContractObligation` | `contract_obligations` | [L5417](../../api/prisma/schema.prisma#L5417) | 04 §49–50, §75 — operational obligations linked to a contract section; execution may create a Task (06) rather than duplicating task functionality. |
-| `ContractTermination` | `contract_terminations` | [L5453](../../api/prisma/schema.prisma#L5453) | 04 §53 — termination record. Never alters the signed document. |
-| `ContractRenewalDecision` | `contract_renewal_decisions` | [L5478](../../api/prisma/schema.prisma#L5478) | 04 §46 — the renew / do-not-renew decision taken before a renewal contract exists. History is kept (a decision can be revised); the latest row is the effecti… |
+| `ContractObligation` | `contract_obligations` | [L5565](../../api/prisma/schema.prisma#L5565) | 04 §49–50, §75 — operational obligations linked to a contract section; execution may create a Task (06) rather than duplicating task functionality. |
+| `ContractTermination` | `contract_terminations` | [L5601](../../api/prisma/schema.prisma#L5601) | 04 §53 — termination record. Never alters the signed document. |
+| `ContractRenewalDecision` | `contract_renewal_decisions` | [L5626](../../api/prisma/schema.prisma#L5626) | 04 §46 — the renew / do-not-renew decision taken before a renewal contract exists. History is kept (a decision can be revised); the latest row is the effecti… |
 
 **Owned enums (26):** `ContractStatus`, `ContractVersionStatus`, `ContractRelationKind`, `ContractRenewalType`, `ContractPartyType`, `ContractTemplateStatus`, `ContractClauseStatus`, `ContractReviewDecision`, `ContractApprovalDecision`, `ContractChangeRequestStatus`, `ContractObligationType`, `ContractObligationStatus`, `ExtractionReviewState`, `ContractTerminationType`, `ContractRiskLevel`, `ContractAiFindingKind`, `ContractAiFindingStatus`, `SignatureSubjectType`, `SigningOrder`, `SignatureType`, `SignatureRequestStatus`, `SignerStatus`, `SignatureEventType`, `VerificationPurpose`, `VerificationChannel`, `ContractRenewalDecisionType`
 
@@ -86,12 +86,12 @@
 
 Columns in other modules that point at this module by plain string id or JSON (no Prisma relation). Keep them consistent when changing this module.
 
-- `ProposalVersion.contracts` ([03](./03-proposal-quotation-generator.md), [L4067](../../api/prisma/schema.prisma#L4067)) — Contracts generated from this exact proposal version (04 §7, §55).
-- `ProposalAcceptance.signature_request_id` ([03](./03-proposal-quotation-generator.md), [L4375](../../api/prisma/schema.prisma#L4375)) — Signature request id from the in-house e-signature service (04 §33–38); id only.
-- `ProjectChangeRequest.proposal_id` ([05](./05-project-management.md), [L6337](../../api/prisma/schema.prisma#L6337)) — Commercial links (03, 04) and the contract change request this originated (04 §26, §43).
-- `DocumentRetentionPolicy.enforced_by_module` ([17](./17-documents-file-management.md), [L18249](../../api/prisma/schema.prisma#L18249)) — Module that mandates this policy (e.g. CONTRACTS for 04 §84); null for organization policies.
-- `DocumentVersion.checksum_sha256` ([17](./17-documents-file-management.md), [L18543](../../api/prisma/schema.prisma#L18543)) — SHA-256 of the stored bytes (integrity, dedupe, 04 §17 hashes).
-- `TimeProjectSettings.contract_id` ([18](./18-time-tracking.md), [L19377](../../api/prisma/schema.prisma#L19377)) — Contract that defines the billing context (04 §54).
+- `ProposalVersion.contracts` ([03](./03-proposal-quotation-generator.md), [L4215](../../api/prisma/schema.prisma#L4215)) — Contracts generated from this exact proposal version (04 §7, §55).
+- `ProposalAcceptance.signature_request_id` ([03](./03-proposal-quotation-generator.md), [L4523](../../api/prisma/schema.prisma#L4523)) — Signature request id from the in-house e-signature service (04 §33–38); id only.
+- `ProjectChangeRequest.proposal_id` ([05](./05-project-management.md), [L6485](../../api/prisma/schema.prisma#L6485)) — Commercial links (03, 04) and the contract change request this originated (04 §26, §43).
+- `DocumentRetentionPolicy.enforced_by_module` ([17](./17-documents-file-management.md), [L18404](../../api/prisma/schema.prisma#L18404)) — Module that mandates this policy (e.g. CONTRACTS for 04 §84); null for organization policies.
+- `DocumentVersion.checksum_sha256` ([17](./17-documents-file-management.md), [L18698](../../api/prisma/schema.prisma#L18698)) — SHA-256 of the stored bytes (integrity, dedupe, 04 §17 hashes).
+- `TimeProjectSettings.contract_id` ([18](./18-time-tracking.md), [L19533](../../api/prisma/schema.prisma#L19533)) — Contract that defines the billing context (04 §54).
 
 <!-- schema-refs:end -->
 
@@ -169,7 +169,7 @@ modules without recreating their domain logic.
 ## 2. Contract Types
 
 <!-- schema-section:start -->
-> **Schema:** `ContractType` ([contract_types](../../api/prisma/schema.prisma#L4682))
+> **Schema:** `ContractType` ([contract_types](../../api/prisma/schema.prisma#L4830))
 <!-- schema-section:end -->
 
 Configurable types should include:
@@ -205,7 +205,7 @@ relationships.
 ## 3. Contract Record
 
 <!-- schema-section:start -->
-> **Schema:** `Contract` ([contracts](../../api/prisma/schema.prisma#L4845)): `language` · enum `ContractRenewalType` ([L4482](../../api/prisma/schema.prisma#L4482))
+> **Schema:** `Contract` ([contracts](../../api/prisma/schema.prisma#L4993)): `language` · enum `ContractRenewalType` ([L4630](../../api/prisma/schema.prisma#L4630))
 <!-- schema-section:end -->
 
 A contract is a structured business record plus one or more document
@@ -246,7 +246,7 @@ artifact.
 ## 4. Parties
 
 <!-- schema-section:start -->
-> **Schema:** `Contract` ([contracts](../../api/prisma/schema.prisma#L4845)): `primary_company_id` · `ContractParty` ([contract_parties](../../api/prisma/schema.prisma#L4958)) · `ContractSignatory` ([contract_signatories](../../api/prisma/schema.prisma#L4981)) · enum `ContractPartyType` ([L4490](../../api/prisma/schema.prisma#L4490))
+> **Schema:** `Contract` ([contracts](../../api/prisma/schema.prisma#L4993)): `primary_company_id` · `ContractParty` ([contract_parties](../../api/prisma/schema.prisma#L5106)) · `ContractSignatory` ([contract_signatories](../../api/prisma/schema.prisma#L5129)) · enum `ContractPartyType` ([L4638](../../api/prisma/schema.prisma#L4638))
 <!-- schema-section:end -->
 
 Contracts support multiple parties.
@@ -271,7 +271,7 @@ A contract may have multiple signatories for the same party.
 ## 5. Contract Lifecycle States
 
 <!-- schema-section:start -->
-> **Schema:** enum `ContractStatus` ([L4443](../../api/prisma/schema.prisma#L4443))
+> **Schema:** enum `ContractStatus` ([L4591](../../api/prisma/schema.prisma#L4591))
 <!-- schema-section:end -->
 
 Recommended states:
@@ -312,7 +312,7 @@ Contract numbers should be stable and auditable.
 ## 7. Generation Sources
 
 <!-- schema-section:start -->
-> **Schema:** `Contract` ([contracts](../../api/prisma/schema.prisma#L4845)): `proposal_id`
+> **Schema:** `Contract` ([contracts](../../api/prisma/schema.prisma#L4993)): `proposal_id`
 <!-- schema-section:end -->
 
 A contract can be created from:
@@ -339,7 +339,7 @@ generation.
 ## 8. Template System
 
 <!-- schema-section:start -->
-> **Schema:** `ContractTemplate` ([contract_templates](../../api/prisma/schema.prisma#L4717)) · `ContractTemplateVersion` ([contract_template_versions](../../api/prisma/schema.prisma#L4747)) · enum `ContractTemplateStatus` ([L4501](../../api/prisma/schema.prisma#L4501))
+> **Schema:** `ContractTemplate` ([contract_templates](../../api/prisma/schema.prisma#L4865)) · `ContractTemplateVersion` ([contract_template_versions](../../api/prisma/schema.prisma#L4895)) · enum `ContractTemplateStatus` ([L4649](../../api/prisma/schema.prisma#L4649))
 <!-- schema-section:end -->
 
 Templates are reusable contractual structures containing:
@@ -362,7 +362,7 @@ modifies existing contracts.
 ## 9. Template Variables
 
 <!-- schema-section:start -->
-> **Schema:** `ContractTemplateVersion` ([contract_template_versions](../../api/prisma/schema.prisma#L4747)): `variables` · `ContractVersion` ([contract_versions](../../api/prisma/schema.prisma#L5023)): `variables`
+> **Schema:** `ContractTemplateVersion` ([contract_template_versions](../../api/prisma/schema.prisma#L4895)): `variables` · `ContractVersion` ([contract_versions](../../api/prisma/schema.prisma#L5171)): `variables`
 <!-- schema-section:end -->
 
 Variables populate contractual data from platform records.
@@ -387,7 +387,7 @@ Required unresolved variables prevent final generation.
 ## 10. Conditional Clauses
 
 <!-- schema-section:start -->
-> **Schema:** `Contract` ([contracts](../../api/prisma/schema.prisma#L4845)): `processes_personal_data` · `ContractTemplateVersion` ([contract_template_versions](../../api/prisma/schema.prisma#L4747)): `conditional_rules`
+> **Schema:** `Contract` ([contracts](../../api/prisma/schema.prisma#L4993)): `processes_personal_data` · `ContractTemplateVersion` ([contract_template_versions](../../api/prisma/schema.prisma#L4895)): `conditional_rules`
 <!-- schema-section:end -->
 
 Templates can conditionally include clauses based on structured contract
@@ -408,7 +408,7 @@ Rules must be deterministic, reviewable and versioned.
 ## 11. Clause Library
 
 <!-- schema-section:start -->
-> **Schema:** `ContractClause` ([contract_clauses](../../api/prisma/schema.prisma#L4774)): `usage_restrictions` · enum `ContractClauseStatus` ([L4508](../../api/prisma/schema.prisma#L4508))
+> **Schema:** `ContractClause` ([contract_clauses](../../api/prisma/schema.prisma#L4922)): `usage_restrictions` · enum `ContractClauseStatus` ([L4656](../../api/prisma/schema.prisma#L4656))
 <!-- schema-section:end -->
 
 Reusable clauses should have:
@@ -433,7 +433,7 @@ warranty, termination, renewal, SLA, security and governing law.
 ## 12. Clause Versioning
 
 <!-- schema-section:start -->
-> **Schema:** `ContractClause` ([contract_clauses](../../api/prisma/schema.prisma#L4774)) · `ContractClauseVersion` ([contract_clause_versions](../../api/prisma/schema.prisma#L4802)) · `ContractSection` ([contract_sections](../../api/prisma/schema.prisma#L5077)) · enum `ContractClauseStatus` ([L4508](../../api/prisma/schema.prisma#L4508))
+> **Schema:** `ContractClause` ([contract_clauses](../../api/prisma/schema.prisma#L4922)) · `ContractClauseVersion` ([contract_clause_versions](../../api/prisma/schema.prisma#L4950)) · `ContractSection` ([contract_sections](../../api/prisma/schema.prisma#L5225)) · enum `ContractClauseStatus` ([L4656](../../api/prisma/schema.prisma#L4656))
 <!-- schema-section:end -->
 
 A clause change creates a new clause version.
@@ -448,7 +448,7 @@ No historical contract should silently inherit a newer clause.
 ## 13. Contract Editor
 
 <!-- schema-section:start -->
-> **Schema:** `ContractComment` ([contract_comments](../../api/prisma/schema.prisma#L5134))
+> **Schema:** `ContractComment` ([contract_comments](../../api/prisma/schema.prisma#L5282))
 <!-- schema-section:end -->
 
 Authorized users can edit draft versions using a rich document editor
@@ -475,7 +475,7 @@ Signed documents cannot be edited.
 ## 14. Structured Sections
 
 <!-- schema-section:start -->
-> **Schema:** `ContractSection` ([contract_sections](../../api/prisma/schema.prisma#L5077)) · `ContractTemplateVersion` ([contract_template_versions](../../api/prisma/schema.prisma#L4747))
+> **Schema:** `ContractSection` ([contract_sections](../../api/prisma/schema.prisma#L5225)) · `ContractTemplateVersion` ([contract_template_versions](../../api/prisma/schema.prisma#L4895))
 <!-- schema-section:end -->
 
 Sections should be addressable individually so the system can support
@@ -532,7 +532,7 @@ Typical sections:
 ## 16. Generation Validation
 
 <!-- schema-section:start -->
-> **Schema:** `ContractType` ([contract_types](../../api/prisma/schema.prisma#L4682)): `required_metadata`
+> **Schema:** `ContractType` ([contract_types](../../api/prisma/schema.prisma#L4830)): `required_metadata`
 <!-- schema-section:end -->
 
 Before generation validate:
@@ -554,7 +554,7 @@ Errors should identify the exact missing input.
 ## 17. Rendered Document
 
 <!-- schema-section:start -->
-> **Schema:** `ContractVersion` ([contract_versions](../../api/prisma/schema.prisma#L5023)): `content_hash`, `variables` — other modules: `DocumentVersion` ([document_versions](../../api/prisma/schema.prisma#L18543)): `checksum_sha256` ([17](./17-documents-file-management.md))
+> **Schema:** `ContractVersion` ([contract_versions](../../api/prisma/schema.prisma#L5171)): `content_hash`, `variables` — other modules: `DocumentVersion` ([document_versions](../../api/prisma/schema.prisma#L18698)): `checksum_sha256` ([17](./17-documents-file-management.md))
 <!-- schema-section:end -->
 
 Every finalized generation creates a document artifact containing:
@@ -588,7 +588,7 @@ The exact rendering engine is an implementation detail.
 ## 19. Version Model
 
 <!-- schema-section:start -->
-> **Schema:** `ContractVersion` ([contract_versions](../../api/prisma/schema.prisma#L5023)): `label` · enum `ContractVersionStatus` ([L4462](../../api/prisma/schema.prisma#L4462))
+> **Schema:** `ContractVersion` ([contract_versions](../../api/prisma/schema.prisma#L5171)): `label` · enum `ContractVersionStatus` ([L4610](../../api/prisma/schema.prisma#L4610))
 <!-- schema-section:end -->
 
 Every material draft change creates a version.
@@ -610,7 +610,7 @@ Version numbering can be configurable.
 ## 20. Version Record
 
 <!-- schema-section:start -->
-> **Schema:** `ContractVersion` ([contract_versions](../../api/prisma/schema.prisma#L5023)) · enum `ContractVersionStatus` ([L4462](../../api/prisma/schema.prisma#L4462))
+> **Schema:** `ContractVersion` ([contract_versions](../../api/prisma/schema.prisma#L5171)) · enum `ContractVersionStatus` ([L4610](../../api/prisma/schema.prisma#L4610))
 <!-- schema-section:end -->
 
 Each version stores:
@@ -670,7 +670,7 @@ Example:
 ## 23. Review Workflow
 
 <!-- schema-section:start -->
-> **Schema:** `ContractComment` ([contract_comments](../../api/prisma/schema.prisma#L5134)) · `ContractReview` ([contract_reviews](../../api/prisma/schema.prisma#L5108)) · enum `ContractReviewDecision` ([L4515](../../api/prisma/schema.prisma#L4515))
+> **Schema:** `ContractComment` ([contract_comments](../../api/prisma/schema.prisma#L5282)) · `ContractReview` ([contract_reviews](../../api/prisma/schema.prisma#L5256)) · enum `ContractReviewDecision` ([L4663](../../api/prisma/schema.prisma#L4663))
 <!-- schema-section:end -->
 
 A review request references one exact version.
@@ -692,7 +692,7 @@ Old review history remains attached to the old version.
 ## 24. Internal vs External Review
 
 <!-- schema-section:start -->
-> **Schema:** `ContractComment` ([contract_comments](../../api/prisma/schema.prisma#L5134)) · `ContractReview` ([contract_reviews](../../api/prisma/schema.prisma#L5108)): `reviewer_contact_id` · `ContractVersion` ([contract_versions](../../api/prisma/schema.prisma#L5023)): `customer_visible`
+> **Schema:** `ContractComment` ([contract_comments](../../api/prisma/schema.prisma#L5282)) · `ContractReview` ([contract_reviews](../../api/prisma/schema.prisma#L5256)): `reviewer_contact_id` · `ContractVersion` ([contract_versions](../../api/prisma/schema.prisma#L5171)): `customer_visible`
 <!-- schema-section:end -->
 
 Comments and review requests must distinguish:
@@ -724,7 +724,7 @@ Every negotiation round remains traceable.
 ## 26. Contract Change Requests
 
 <!-- schema-section:start -->
-> **Schema:** `ContractChangeRequest` ([contract_change_requests](../../api/prisma/schema.prisma#L5192)): `decision_note` · enum `ContractChangeRequestStatus` ([L4530](../../api/prisma/schema.prisma#L4530)) — other modules: `ProjectChangeRequest` ([project_change_requests](../../api/prisma/schema.prisma#L6337)): `proposal_id` ([05](./05-project-management.md)) · enum `ProjectChangeRequestStatus` ([L5637](../../api/prisma/schema.prisma#L5637)) ([05](./05-project-management.md))
+> **Schema:** `ContractChangeRequest` ([contract_change_requests](../../api/prisma/schema.prisma#L5340)): `decision_note` · enum `ContractChangeRequestStatus` ([L4678](../../api/prisma/schema.prisma#L4678)) — other modules: `ProjectChangeRequest` ([project_change_requests](../../api/prisma/schema.prisma#L6485)): `proposal_id` ([05](./05-project-management.md)) · enum `ProjectChangeRequestStatus` ([L5785](../../api/prisma/schema.prisma#L5785)) ([05](./05-project-management.md))
 <!-- schema-section:end -->
 
 A Contract Change Request asks for a change to contract language or terms. It is distinct from a Project Change Request (05 §45), which changes delivery scope; an approved Project Change Request may originate a Contract Change Request and an Amendment (§43).
@@ -749,7 +749,7 @@ Accepting or rejecting a request stores `decision_note`. Comments support replie
 ## 27. Approval Workflow
 
 <!-- schema-section:start -->
-> **Schema:** `ContractApproval` ([contract_approvals](../../api/prisma/schema.prisma#L5224)) · `ContractType` ([contract_types](../../api/prisma/schema.prisma#L4682)): `approval_workflow` · enum `ContractApprovalDecision` ([L4523](../../api/prisma/schema.prisma#L4523))
+> **Schema:** `ContractApproval` ([contract_approvals](../../api/prisma/schema.prisma#L5372)) · `ContractType` ([contract_types](../../api/prisma/schema.prisma#L4830)): `approval_workflow` · enum `ContractApprovalDecision` ([L4671](../../api/prisma/schema.prisma#L4671))
 <!-- schema-section:end -->
 
 Signature approval is separate from internal business approval.
@@ -769,7 +769,7 @@ Each approval is bound to an exact contract version.
 ## 28. Approval Rules
 
 <!-- schema-section:start -->
-> **Schema:** `ContractApproval` ([contract_approvals](../../api/prisma/schema.prisma#L5224)) · `ContractApprovalRule` ([contract_approval_rules](../../api/prisma/schema.prisma#L4823)) · enum `ContractApprovalDecision` ([L4523](../../api/prisma/schema.prisma#L4523)) — other modules: `ProposalApprovalRule` ([proposal_approval_rules](../../api/prisma/schema.prisma#L4241)) ([03](./03-proposal-quotation-generator.md))
+> **Schema:** `ContractApproval` ([contract_approvals](../../api/prisma/schema.prisma#L5372)) · `ContractApprovalRule` ([contract_approval_rules](../../api/prisma/schema.prisma#L4971)) · enum `ContractApprovalDecision` ([L4671](../../api/prisma/schema.prisma#L4671)) — other modules: `ProposalApprovalRule` ([proposal_approval_rules](../../api/prisma/schema.prisma#L4389)) ([03](./03-proposal-quotation-generator.md))
 <!-- schema-section:end -->
 
 Approval requirements can depend on:
@@ -793,7 +793,7 @@ Example:
 ## 29. Approval Audit
 
 <!-- schema-section:start -->
-> **Schema:** `ContractApproval` ([contract_approvals](../../api/prisma/schema.prisma#L5224)) · enum `ContractApprovalDecision` ([L4523](../../api/prisma/schema.prisma#L4523))
+> **Schema:** `ContractApproval` ([contract_approvals](../../api/prisma/schema.prisma#L5372)) · enum `ContractApprovalDecision` ([L4671](../../api/prisma/schema.prisma#L4671))
 <!-- schema-section:end -->
 
 Record:
@@ -812,7 +812,7 @@ Approval of v1.0 does not approve v1.1.
 ## 30. Signature Preparation
 
 <!-- schema-section:start -->
-> **Schema:** `ContractComment` ([contract_comments](../../api/prisma/schema.prisma#L5134)): `is_blocking`
+> **Schema:** `ContractComment` ([contract_comments](../../api/prisma/schema.prisma#L5282)): `is_blocking`
 <!-- schema-section:end -->
 
 Before sending for signature validate:
@@ -831,7 +831,7 @@ Before sending for signature validate:
 ## 31. Signature Blocks
 
 <!-- schema-section:start -->
-> **Schema:** `ContractSignatory` ([contract_signatories](../../api/prisma/schema.prisma#L4981)) · `ContractTemplateVersion` ([contract_template_versions](../../api/prisma/schema.prisma#L4747)): `signature_blocks` · `Signer` ([signers](../../api/prisma/schema.prisma#L5297)): `fields`
+> **Schema:** `ContractSignatory` ([contract_signatories](../../api/prisma/schema.prisma#L5129)) · `ContractTemplateVersion` ([contract_template_versions](../../api/prisma/schema.prisma#L4895)): `signature_blocks` · `Signer` ([signers](../../api/prisma/schema.prisma#L5445)): `fields`
 <!-- schema-section:end -->
 
 Support:
@@ -852,7 +852,7 @@ Each field is mapped to a specific signer.
 ## 32. Signature Workflow
 
 <!-- schema-section:start -->
-> **Schema:** `Signer` ([signers](../../api/prisma/schema.prisma#L5297)) · enum `SigningOrder` ([L4610](../../api/prisma/schema.prisma#L4610))
+> **Schema:** `Signer` ([signers](../../api/prisma/schema.prisma#L5445)) · enum `SigningOrder` ([L4758](../../api/prisma/schema.prisma#L4758))
 <!-- schema-section:end -->
 
 Support:
@@ -870,7 +870,7 @@ Support:
 ## 33. Signature Service (built in-house)
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `ProposalAcceptance` ([proposal_acceptances](../../api/prisma/schema.prisma#L4375)): `signature_request_id` ([03](./03-proposal-quotation-generator.md))
+> **Schema:** other modules: `ProposalAcceptance` ([proposal_acceptances](../../api/prisma/schema.prisma#L4523)): `signature_request_id` ([03](./03-proposal-quotation-generator.md))
 <!-- schema-section:end -->
 
 Electronic signature is built into the platform. There is no third-party signature provider and no provider credentials to configure.
@@ -889,7 +889,7 @@ The same service signs proposals (03). Signature evidence stays separate from co
 ## 34. Signature Request
 
 <!-- schema-section:start -->
-> **Schema:** `SignatureRequest` ([signature_requests](../../api/prisma/schema.prisma#L5249)) · enum `SignatureSubjectType` ([L4604](../../api/prisma/schema.prisma#L4604)) — other modules: `ProposalAcceptance` ([proposal_acceptances](../../api/prisma/schema.prisma#L4375)): `signature_request_id` ([03](./03-proposal-quotation-generator.md))
+> **Schema:** `SignatureRequest` ([signature_requests](../../api/prisma/schema.prisma#L5397)) · enum `SignatureSubjectType` ([L4752](../../api/prisma/schema.prisma#L4752)) — other modules: `ProposalAcceptance` ([proposal_acceptances](../../api/prisma/schema.prisma#L4523)): `signature_request_id` ([03](./03-proposal-quotation-generator.md))
 <!-- schema-section:end -->
 
 A signature request contains:
@@ -911,7 +911,7 @@ The version relationship is immutable.
 ## 35. Signature States
 
 <!-- schema-section:start -->
-> **Schema:** enum `SignatureRequestStatus` ([L4623](../../api/prisma/schema.prisma#L4623)) — other modules: `ProposalAcceptance` ([proposal_acceptances](../../api/prisma/schema.prisma#L4375)): `signature_request_id` ([03](./03-proposal-quotation-generator.md))
+> **Schema:** enum `SignatureRequestStatus` ([L4771](../../api/prisma/schema.prisma#L4771)) — other modules: `ProposalAcceptance` ([proposal_acceptances](../../api/prisma/schema.prisma#L4523)): `signature_request_id` ([03](./03-proposal-quotation-generator.md))
 <!-- schema-section:end -->
 
 Support:
@@ -932,7 +932,7 @@ Support:
 ## 36. Signer Experience
 
 <!-- schema-section:start -->
-> **Schema:** `ContractSignatory` ([contract_signatories](../../api/prisma/schema.prisma#L4981)): `phone` · `SignatureConsentText` ([signature_consent_texts](../../api/prisma/schema.prisma#L5361)) · `Signer` ([signers](../../api/prisma/schema.prisma#L5297)): `phone` · `VerificationCode` ([verification_codes](../../api/prisma/schema.prisma#L5384)) · enum `SignatureType` ([L4616](../../api/prisma/schema.prisma#L4616)) · enum `VerificationChannel` ([L4668](../../api/prisma/schema.prisma#L4668)) · enum `VerificationPurpose` ([L4662](../../api/prisma/schema.prisma#L4662)) — other modules: `ProposalAcceptance` ([proposal_acceptances](../../api/prisma/schema.prisma#L4375)): `signature_request_id` ([03](./03-proposal-quotation-generator.md))
+> **Schema:** `ContractSignatory` ([contract_signatories](../../api/prisma/schema.prisma#L5129)): `phone` · `SignatureConsentText` ([signature_consent_texts](../../api/prisma/schema.prisma#L5509)) · `Signer` ([signers](../../api/prisma/schema.prisma#L5445)): `phone` · `VerificationCode` ([verification_codes](../../api/prisma/schema.prisma#L5532)) · enum `SignatureType` ([L4764](../../api/prisma/schema.prisma#L4764)) · enum `VerificationChannel` ([L4816](../../api/prisma/schema.prisma#L4816)) · enum `VerificationPurpose` ([L4810](../../api/prisma/schema.prisma#L4810)) — other modules: `ProposalAcceptance` ([proposal_acceptances](../../api/prisma/schema.prisma#L4523)): `signature_request_id` ([03](./03-proposal-quotation-generator.md))
 <!-- schema-section:end -->
 
 The signer sees:
@@ -954,7 +954,7 @@ The signing page is part of the platform: a public single-use link, no account n
 ## 37. Signature Reminders
 
 <!-- schema-section:start -->
-> **Schema:** `SignatureRequest` ([signature_requests](../../api/prisma/schema.prisma#L5249)): `reminder_settings` — other modules: `ProposalAcceptance` ([proposal_acceptances](../../api/prisma/schema.prisma#L4375)): `signature_request_id` ([03](./03-proposal-quotation-generator.md))
+> **Schema:** `SignatureRequest` ([signature_requests](../../api/prisma/schema.prisma#L5397)): `reminder_settings` — other modules: `ProposalAcceptance` ([proposal_acceptances](../../api/prisma/schema.prisma#L4523)): `signature_request_id` ([03](./03-proposal-quotation-generator.md))
 <!-- schema-section:end -->
 
 Support configurable reminder frequency, maximum reminders and
@@ -967,7 +967,7 @@ Reminder delivery uses [14 Notifications](./14-notifications-activity-center.md)
 ## 38. Signature Audit Trail
 
 <!-- schema-section:start -->
-> **Schema:** `SignatureEvent` ([signature_events](../../api/prisma/schema.prisma#L5342)) · enum `SignatureEventType` ([L4647](../../api/prisma/schema.prisma#L4647)) — other modules: `ProposalAcceptance` ([proposal_acceptances](../../api/prisma/schema.prisma#L4375)): `signature_request_id` ([03](./03-proposal-quotation-generator.md))
+> **Schema:** `SignatureEvent` ([signature_events](../../api/prisma/schema.prisma#L5490)) · enum `SignatureEventType` ([L4795](../../api/prisma/schema.prisma#L4795)) — other modules: `ProposalAcceptance` ([proposal_acceptances](../../api/prisma/schema.prisma#L4523)): `signature_request_id` ([03](./03-proposal-quotation-generator.md))
 <!-- schema-section:end -->
 
 Record signing events including:
@@ -990,7 +990,7 @@ method (one-time code), consent text version and the audit certificate reference
 ## 39. Signed Artifact Immutability
 
 <!-- schema-section:start -->
-> **Schema:** `ContractVersion` ([contract_versions](../../api/prisma/schema.prisma#L5023))
+> **Schema:** `ContractVersion` ([contract_versions](../../api/prisma/schema.prisma#L5171))
 <!-- schema-section:end -->
 
 After full signature:
@@ -1006,7 +1006,7 @@ After full signature:
 ## 40. Signed Artifact Integrity
 
 <!-- schema-section:start -->
-> **Schema:** `ContractVersion` ([contract_versions](../../api/prisma/schema.prisma#L5023)): `content_hash`
+> **Schema:** `ContractVersion` ([contract_versions](../../api/prisma/schema.prisma#L5171)): `content_hash`
 <!-- schema-section:end -->
 
 Store an integrity hash/fingerprint of the finalized signed artifact
@@ -1020,7 +1020,7 @@ changed.
 ## 41. Signature Completion
 
 <!-- schema-section:start -->
-> **Schema:** `ContractVersion` ([contract_versions](../../api/prisma/schema.prisma#L5023)): `signed_document_id`
+> **Schema:** `ContractVersion` ([contract_versions](../../api/prisma/schema.prisma#L5171)): `signed_document_id`
 <!-- schema-section:end -->
 
 When all required signatures are completed:
@@ -1056,7 +1056,7 @@ If content changes, create a new version first.
 ## 43. Amendments
 
 <!-- schema-section:start -->
-> **Schema:** `Contract` ([contracts](../../api/prisma/schema.prisma#L4845)): `parent_contract_id`, `project_change_request_id` · enum `ContractRelationKind` ([L4472](../../api/prisma/schema.prisma#L4472)) — other modules: `ProjectChangeRequest` ([project_change_requests](../../api/prisma/schema.prisma#L6337)): `proposal_id` ([05](./05-project-management.md))
+> **Schema:** `Contract` ([contracts](../../api/prisma/schema.prisma#L4993)): `parent_contract_id`, `project_change_request_id` · enum `ContractRelationKind` ([L4620](../../api/prisma/schema.prisma#L4620)) — other modules: `ProjectChangeRequest` ([project_change_requests](../../api/prisma/schema.prisma#L6485)): `proposal_id` ([05](./05-project-management.md))
 <!-- schema-section:end -->
 
 An amendment is a first-class record linked to the original signed
@@ -1082,7 +1082,7 @@ Fields:
 ## 44. Amendment Generation
 
 <!-- schema-section:start -->
-> **Schema:** `Contract` ([contracts](../../api/prisma/schema.prisma#L4845)): `parent_contract_id`
+> **Schema:** `Contract` ([contracts](../../api/prisma/schema.prisma#L4993)): `parent_contract_id`
 <!-- schema-section:end -->
 
 Workflow:
@@ -1106,7 +1106,7 @@ The original contract remains unchanged.
 ## 45. Amendment Document
 
 <!-- schema-section:start -->
-> **Schema:** `Contract` ([contracts](../../api/prisma/schema.prisma#L4845)): `parent_contract_id`
+> **Schema:** `Contract` ([contracts](../../api/prisma/schema.prisma#L4993)): `parent_contract_id`
 <!-- schema-section:end -->
 
 The amendment should clearly identify:
@@ -1124,7 +1124,7 @@ The amendment should clearly identify:
 ## 46. Renewal
 
 <!-- schema-section:start -->
-> **Schema:** `Contract` ([contracts](../../api/prisma/schema.prisma#L4845)): `parent_contract_id` · `ContractRenewalDecision` ([contract_renewal_decisions](../../api/prisma/schema.prisma#L5478)) · enum `ContractRelationKind` ([L4472](../../api/prisma/schema.prisma#L4472)) · enum `ContractRenewalDecisionType` ([L4674](../../api/prisma/schema.prisma#L4674))
+> **Schema:** `Contract` ([contracts](../../api/prisma/schema.prisma#L4993)): `parent_contract_id` · `ContractRenewalDecision` ([contract_renewal_decisions](../../api/prisma/schema.prisma#L5626)) · enum `ContractRelationKind` ([L4620](../../api/prisma/schema.prisma#L4620)) · enum `ContractRenewalDecisionType` ([L4822](../../api/prisma/schema.prisma#L4822))
 <!-- schema-section:end -->
 
 Renewals should preserve lineage:
@@ -1146,7 +1146,7 @@ The renew / do-not-renew decision is stored as `ContractRenewalDecision` before 
 ## 47. Superseding Contract
 
 <!-- schema-section:start -->
-> **Schema:** `Contract` ([contracts](../../api/prisma/schema.prisma#L4845)): `parent_contract_id`, `superseded_by_contract_id` · enum `ContractRelationKind` ([L4472](../../api/prisma/schema.prisma#L4472))
+> **Schema:** `Contract` ([contracts](../../api/prisma/schema.prisma#L4993)): `parent_contract_id`, `superseded_by_contract_id` · enum `ContractRelationKind` ([L4620](../../api/prisma/schema.prisma#L4620))
 <!-- schema-section:end -->
 
 A new contract can supersede an existing contract.
@@ -1162,7 +1162,7 @@ The old contract remains historically accessible.
 ## 48. Master Agreement / SOW Structure
 
 <!-- schema-section:start -->
-> **Schema:** `Contract` ([contracts](../../api/prisma/schema.prisma#L4845)): `parent_contract_id` · enum `ContractRelationKind` ([L4472](../../api/prisma/schema.prisma#L4472))
+> **Schema:** `Contract` ([contracts](../../api/prisma/schema.prisma#L4993)): `parent_contract_id` · enum `ContractRelationKind` ([L4620](../../api/prisma/schema.prisma#L4620))
 <!-- schema-section:end -->
 
 Support structures such as:
@@ -1179,7 +1179,7 @@ Each SOW may link to a Project.
 ## 49. Contract Obligations
 
 <!-- schema-section:start -->
-> **Schema:** `ContractObligation` ([contract_obligations](../../api/prisma/schema.prisma#L5417)) · enum `ContractObligationType` ([L4540](../../api/prisma/schema.prisma#L4540)) — other modules: `TaskLink` ([task_links](../../api/prisma/schema.prisma#L7064)) ([06](./06-task-management.md))
+> **Schema:** `ContractObligation` ([contract_obligations](../../api/prisma/schema.prisma#L5565)) · enum `ContractObligationType` ([L4688](../../api/prisma/schema.prisma#L4688)) — other modules: `TaskLink` ([task_links](../../api/prisma/schema.prisma#L7212)) ([06](./06-task-management.md))
 <!-- schema-section:end -->
 
 Authorized users may track operational obligations such as:
@@ -1202,7 +1202,7 @@ of duplicating task functionality.
 ## 50. Obligation Tracking
 
 <!-- schema-section:start -->
-> **Schema:** `ContractObligation` ([contract_obligations](../../api/prisma/schema.prisma#L5417)) · enum `ContractObligationType` ([L4540](../../api/prisma/schema.prisma#L4540))
+> **Schema:** `ContractObligation` ([contract_obligations](../../api/prisma/schema.prisma#L5565)) · enum `ContractObligationType` ([L4688](../../api/prisma/schema.prisma#L4688))
 <!-- schema-section:end -->
 
 An obligation contains:
@@ -1246,7 +1246,7 @@ These dates should be independently addressable by automation.
 ## 52. Expiration / Renewal Monitoring
 
 <!-- schema-section:start -->
-> **Schema:** `ContractType` ([contract_types](../../api/prisma/schema.prisma#L4682)): `reminder_windows_days`
+> **Schema:** `ContractType` ([contract_types](../../api/prisma/schema.prisma#L4830)): `reminder_windows_days`
 <!-- schema-section:end -->
 
 The system should monitor upcoming expiration and notice dates.
@@ -1261,7 +1261,7 @@ The exact windows should be organization-configurable.
 ## 53. Termination
 
 <!-- schema-section:start -->
-> **Schema:** `ContractTermination` ([contract_terminations](../../api/prisma/schema.prisma#L5453)): `impact` · enum `ContractTerminationType` ([L4568](../../api/prisma/schema.prisma#L4568))
+> **Schema:** `ContractTermination` ([contract_terminations](../../api/prisma/schema.prisma#L5601)): `impact` · enum `ContractTerminationType` ([L4716](../../api/prisma/schema.prisma#L4716))
 <!-- schema-section:end -->
 
 Termination records:
@@ -1284,7 +1284,7 @@ The chosen impact handling (obligations, child contracts) is kept in `ContractTe
 ## 54. Contract Value / Payment Context
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `TimeProjectSettings` ([time_project_settings](../../api/prisma/schema.prisma#L19377)): `contract_id` ([18](./18-time-tracking.md))
+> **Schema:** other modules: `TimeProjectSettings` ([time_project_settings](../../api/prisma/schema.prisma#L19533)): `contract_id` ([18](./18-time-tracking.md))
 <!-- schema-section:end -->
 
 Contracts may store structured contractual context:
@@ -1304,7 +1304,7 @@ and accounting records.
 ## 55. Proposal Integration
 
 <!-- schema-section:start -->
-> **Schema:** `Contract` ([contracts](../../api/prisma/schema.prisma#L4845)): `proposal_id`
+> **Schema:** `Contract` ([contracts](../../api/prisma/schema.prisma#L4993)): `proposal_id`
 <!-- schema-section:end -->
 
 Contracts reference the Proposal and exact Proposal version that produced the
@@ -1328,7 +1328,7 @@ acceptance.
 ## 56. Project Integration
 
 <!-- schema-section:start -->
-> **Schema:** `ContractProject` ([contract_projects](../../api/prisma/schema.prisma#L5005))
+> **Schema:** `ContractProject` ([contract_projects](../../api/prisma/schema.prisma#L5153))
 <!-- schema-section:end -->
 
 Contracts can reference multiple Projects.
@@ -1423,7 +1423,7 @@ Documents owns storage, file metadata and document infrastructure.
 ## 61. Customer Portal Integration
 
 <!-- schema-section:start -->
-> **Schema:** `Contract` ([contracts](../../api/prisma/schema.prisma#L4845)): `customer_visible` · `ContractVersion` ([contract_versions](../../api/prisma/schema.prisma#L5023)): `customer_visible`
+> **Schema:** `Contract` ([contracts](../../api/prisma/schema.prisma#L4993)): `customer_visible` · `ContractVersion` ([contract_versions](../../api/prisma/schema.prisma#L5171)): `customer_visible`
 <!-- schema-section:end -->
 
 The Customer Portal can expose, when authorized:
@@ -1689,7 +1689,7 @@ Delivery follows the platform webhook standard in `docs/Product_Specification.md
 ## 71. Signature Event Processing
 
 <!-- schema-section:start -->
-> **Schema:** `SignatureEvent` ([signature_events](../../api/prisma/schema.prisma#L5342))
+> **Schema:** `SignatureEvent` ([signature_events](../../api/prisma/schema.prisma#L5490))
 <!-- schema-section:end -->
 
 Signing actions must be processed idempotently.
@@ -1730,7 +1730,7 @@ language.
 ## 73. AI Contract Review
 
 <!-- schema-section:start -->
-> **Schema:** `ContractAiFinding` ([contract_ai_findings](../../api/prisma/schema.prisma#L5164)) · enum `ContractAiFindingKind` ([L4585](../../api/prisma/schema.prisma#L4585)) · enum `ContractAiFindingStatus` ([L4597](../../api/prisma/schema.prisma#L4597)) — other modules: `ProposalAiFinding` ([proposal_ai_findings](../../api/prisma/schema.prisma#L4408)) ([03](./03-proposal-quotation-generator.md))
+> **Schema:** `ContractAiFinding` ([contract_ai_findings](../../api/prisma/schema.prisma#L5312)) · enum `ContractAiFindingKind` ([L4733](../../api/prisma/schema.prisma#L4733)) · enum `ContractAiFindingStatus` ([L4745](../../api/prisma/schema.prisma#L4745)) — other modules: `ProposalAiFinding` ([proposal_ai_findings](../../api/prisma/schema.prisma#L4556)) ([03](./03-proposal-quotation-generator.md))
 <!-- schema-section:end -->
 
 Each finding is stored (`ContractAiFinding`) with the section it points at, its kind, severity, the model that produced it and a status (open, accepted or dismissed) with who handled it and when.
@@ -1754,7 +1754,7 @@ is an AI-generated recommendation.
 ## 74. Contract Risk Scoring
 
 <!-- schema-section:start -->
-> **Schema:** enum `ContractRiskLevel` ([L4577](../../api/prisma/schema.prisma#L4577))
+> **Schema:** enum `ContractRiskLevel` ([L4725](../../api/prisma/schema.prisma#L4725))
 <!-- schema-section:end -->
 
 Optional configurable scoring may consider:
@@ -1776,7 +1776,7 @@ advice.
 ## 75. AI Obligation Extraction
 
 <!-- schema-section:start -->
-> **Schema:** `ContractObligation` ([contract_obligations](../../api/prisma/schema.prisma#L5417)): `is_ai_extracted` · enum `ExtractionReviewState` ([L4561](../../api/prisma/schema.prisma#L4561))
+> **Schema:** `ContractObligation` ([contract_obligations](../../api/prisma/schema.prisma#L5565)): `is_ai_extracted` · enum `ExtractionReviewState` ([L4709](../../api/prisma/schema.prisma#L4709))
 <!-- schema-section:end -->
 
 The system may extract obligations from the final contract:
@@ -1814,7 +1814,7 @@ historical language.
 ## 77. Contract Template Governance
 
 <!-- schema-section:start -->
-> **Schema:** `ContractTemplate` ([contract_templates](../../api/prisma/schema.prisma#L4717)) · enum `ContractTemplateStatus` ([L4501](../../api/prisma/schema.prisma#L4501))
+> **Schema:** `ContractTemplate` ([contract_templates](../../api/prisma/schema.prisma#L4865)) · enum `ContractTemplateStatus` ([L4649](../../api/prisma/schema.prisma#L4649))
 <!-- schema-section:end -->
 
 Templates require:
@@ -1833,7 +1833,7 @@ Only authorized users can publish templates.
 ## 78. Contract Package
 
 <!-- schema-section:start -->
-> **Schema:** `SignatureRequest` ([signature_requests](../../api/prisma/schema.prisma#L5249)): `package_documents`
+> **Schema:** `SignatureRequest` ([signature_requests](../../api/prisma/schema.prisma#L5397)): `package_documents`
 <!-- schema-section:end -->
 
 A signature package can contain multiple documents:
@@ -1870,7 +1870,7 @@ Before signature validate:
 ## 80. Version Locking Rules
 
 <!-- schema-section:start -->
-> **Schema:** enum `ContractVersionStatus` ([L4462](../../api/prisma/schema.prisma#L4462))
+> **Schema:** enum `ContractVersionStatus` ([L4610](../../api/prisma/schema.prisma#L4610))
 <!-- schema-section:end -->
 
 ### Review lock
@@ -1951,7 +1951,7 @@ When a contract expires or terminates:
 ## 84. Data Retention
 
 <!-- schema-section:start -->
-> **Schema:** `ContractType` ([contract_types](../../api/prisma/schema.prisma#L4682)): `retention_days` — other modules: `DocumentRetentionPolicy` ([document_retention_policies](../../api/prisma/schema.prisma#L18249)) ([17](./17-documents-file-management.md))
+> **Schema:** `ContractType` ([contract_types](../../api/prisma/schema.prisma#L4830)): `retention_days` — other modules: `DocumentRetentionPolicy` ([document_retention_policies](../../api/prisma/schema.prisma#L18404)) ([17](./17-documents-file-management.md))
 <!-- schema-section:end -->
 
 Retention policies should be configurable by organization and contract

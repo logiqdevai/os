@@ -88,3 +88,11 @@ export const CreateRoleSchema = z.object({
     default_scope: z.nativeEnum(ScopeType).optional(),
     permissions: z.array(z.object({ key: z.string(), effect: z.nativeEnum(PermissionEffect).optional() })).optional(),
 });
+
+export const UpdateRoleSchema = z.object({
+    id: z.string().uuid(),
+    name: z.string().min(2).max(80).optional(),
+    description: z.string().max(500).optional(),
+    default_scope: z.nativeEnum(ScopeType).optional(),
+    permissions: z.array(z.object({ key: z.string(), effect: z.nativeEnum(PermissionEffect).optional() })).optional(),
+});

@@ -11,4 +11,5 @@ export const getRoleVersion = async (id: string, version: number): Promise<RoleV
 export const createRole = async (dto: CreateRoleDto): Promise<RoleDetail> => (await axiosInstance.post(R.list, dto)).data;
 export const updateRole = async ({ id, ...dto }: UpdateRoleDto & { id: string }): Promise<RoleDetail> => (await axiosInstance.patch(R.detail(id), dto)).data;
 export const publishRole = async ({ id, note }: { id: string; note?: string }): Promise<RoleDetail> => (await axiosInstance.post(R.publish(id), { note })).data;
+export const resetRole = async (id: string): Promise<RoleDetail> => (await axiosInstance.post(R.reset(id))).data;
 export const deprecateRole = async (id: string): Promise<RoleDetail> => (await axiosInstance.post(R.deprecate(id))).data;

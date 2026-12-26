@@ -629,6 +629,7 @@ model Organization {
   teams                   Team[]
   memberships             Membership[]
   roles                   Role[]
+  role_template_overrides RoleTemplateOverride[]
   invitations             Invitation[]
   sso_configurations      SsoConfiguration[]
   service_accounts        ServiceAccount[]
@@ -1691,8 +1692,9 @@ model Permission {
   is_field_level Boolean   @default(false)
   created_at     DateTime  @default(now())
 
-  roles  RolePermission[]
-  grants PermissionGrant[]
+  roles          RolePermission[]
+  grants         PermissionGrant[]
+  role_overrides RoleTemplateOverridePermission[]
 
   @@index([module])
   @@map("permissions")
@@ -1736,10 +1738,46 @@ model Role {
 
   crm_dashboard_layouts CrmDashboardLayout[]
   crm_discount_policies CrmDiscountPolicy[]
+  template_overrides    RoleTemplateOverride[]
 
   @@unique([organization_id, slug])
   @@index([organization_id, type])
   @@map("roles")
+}
+
+/// 01 §111 — an organization's own permission set for a system role template. Templates (Role.organization_id null) are
+/// platform-wide and assigned directly; when an organization edits one, the edited set lives here and replaces the
+/// template's permissions for that organization only (authorization, simulation, delegation and assignment checks all
+/// read it). Deleting the row restores the template defaults. Name, description and scope stay the template's.
+model RoleTemplateOverride {
+  id                       String   @id @default(uuid())
+  organization_id          String
+  role_id                  String
+  updated_by_membership_id String?
+  created_at               DateTime @default(now())
+  updated_at               DateTime @updatedAt
+
+  organization Organization                     @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  role         Role                             @relation(fields: [role_id], references: [id], onDelete: Cascade)
+  permissions  RoleTemplateOverridePermission[]
+
+  @@unique([organization_id, role_id])
+  @@index([role_id])
+  @@map("role_template_overrides")
+}
+
+/// One permission of an organization's edited system role (RoleTemplateOverride).
+model RoleTemplateOverridePermission {
+  override_id   String
+  permission_id String
+  effect        PermissionEffect @default(ALLOW)
+
+  override   RoleTemplateOverride @relation(fields: [override_id], references: [id], onDelete: Cascade)
+  permission Permission           @relation(fields: [permission_id], references: [id], onDelete: Cascade)
+
+  @@id([override_id, permission_id])
+  @@index([permission_id])
+  @@map("role_template_override_permissions")
 }
 
 /// 01 §44, §53 — permissions bundled in a role, with optional explicit deny.

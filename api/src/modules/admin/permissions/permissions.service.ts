@@ -132,9 +132,9 @@ export class PermissionsService {
         const active = membership.status === 'ACTIVE';
         steps.push({ check: 'membership_active', passed: active, detail: `Membership is ${membership.status.toLowerCase()}` });
 
-        const [assignments, grants] = await Promise.all([
+        const [allAssignments, grants] = await Promise.all([
             this.prisma.roleAssignment.findMany({
-                where: { membership_id: membership.id, ...activeWindow(), role: { permissions: { some: { permission_id: permission.id } } } },
+                where: { membership_id: membership.id, ...activeWindow() },
                 select: {
                     id: true, scope_type: true, scope_id: true, valid_until: true,
                     role: { select: { id: true, name: true, status: true, permissions: { where: { permission_id: permission.id }, select: { effect: true } } } },
@@ -142,6 +142,14 @@ export class PermissionsService {
             }),
             this.prisma.permissionGrant.findMany({ where: { membership_id: membership.id, permission_id: permission.id, ...activeWindow() }, select: { id: true, effect: true, scope_type: true, scope_id: true, valid_until: true, reason: true } }),
         ]);
+        // A system role edited by this organization grants its edited set (01 §111), not the template's rows.
+        const overrides = await this.authorization.templateOverrides(ctx.organization_id, allAssignments.map((a) => a.role.id));
+        const assignments = allAssignments
+            .map((a) => {
+                const override = overrides.get(a.role.id);
+                return override ? { ...a, role: { ...a.role, permissions: override.filter((p) => p.permission.id === permission.id).map((p) => ({ effect: p.effect })) } } : a;
+            })
+            .filter((a) => a.role.permissions.length > 0);
         const sources = [
             ...assignments.map((a) => ({ kind: 'role' as const, id: a.id, name: a.role.name, effect: a.role.permissions[0]?.effect ?? 'ALLOW', scope_type: a.scope_type, scope_id: a.scope_id, valid_until: a.valid_until, draft: a.role.status === 'DRAFT' })),
             ...grants.map((g) => ({ kind: 'grant' as const, id: g.id, name: g.reason || 'Direct grant', effect: g.effect, scope_type: g.scope_type, scope_id: g.scope_id, valid_until: g.valid_until, draft: false })),

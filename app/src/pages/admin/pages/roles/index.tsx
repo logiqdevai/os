@@ -35,7 +35,7 @@ export default function RolesPage() {
                 <div className="min-w-0">
                     <div className="flex items-center gap-2">
                         <span className="truncate font-medium text-foreground">{r.name}</span>
-                        {r.is_template ? <Badge variant="secondary">Template</Badge> : <Badge variant="info">Custom</Badge>}
+                        {r.is_template ? <Badge variant="secondary">System</Badge> : <Badge variant="info">Custom</Badge>}{r.is_customized && <Badge variant="warning">Customized</Badge>}
                     </div>
                     {r.description && <div className="truncate text-xs text-muted-foreground">{r.description}</div>}
                 </div>

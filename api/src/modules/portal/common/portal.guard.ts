@@ -4,6 +4,7 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { OrgContext, RequestPrincipal } from '@/shared/authorization/interfaces/org-context.interface';
 import { MfaRequirementService } from '@/shared/authorization/mfa-requirement.service';
+import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { PORTAL_FEATURES, PORTAL_PERMISSIONS_METADATA, PortalContext, PortalFeature } from './portal-context';
 
 const toFeatures = (raw: unknown): Partial<Record<PortalFeature, boolean>> => {
@@ -30,6 +31,7 @@ export class PortalGuard implements CanActivate {
         private readonly prisma: PrismaService,
         private readonly audit: AuditService,
         private readonly mfa: MfaRequirementService,
+        private readonly authorization: AuthorizationService,
     ) { }
 
     async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -67,7 +69,9 @@ export class PortalGuard implements CanActivate {
         const allow = new Set<string>();
         const deny = new Set<string>();
         if (m.role && m.role.status !== 'DRAFT') {
-            for (const rp of m.role.permissions) {
+            // A system portal role this organization edited grants its edited set (01 §111).
+            const override = (await this.authorization.templateOverrides(m.organization_id, [m.role.id])).get(m.role.id);
+            for (const rp of override ?? m.role.permissions) {
                 if (!rp.permission.key.startsWith('portal.')) continue;
                 (rp.effect === 'DENY' ? deny : allow).add(rp.permission.key);
             }

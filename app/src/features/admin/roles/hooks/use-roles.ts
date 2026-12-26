@@ -46,6 +46,11 @@ export const usePublishRole = () => {
     const invalidate = useInvalidate();
     return useMutation({ mutationFn: service.publishRole, meta: { errorTitle: "Could not publish role" }, onSettled: invalidate });
 };
+/** Drop the organization's changes to a system role (back to the platform defaults). */
+export const useResetRole = () => {
+    const invalidate = useInvalidate();
+    return useMutation({ mutationFn: service.resetRole, meta: { errorTitle: "Could not reset the role" }, onSettled: invalidate });
+};
 export const useDeprecateRole = () => {
     const invalidate = useInvalidate();
     return useMutation({ mutationFn: service.deprecateRole, meta: { errorTitle: "Could not deprecate role" }, onSettled: invalidate });
