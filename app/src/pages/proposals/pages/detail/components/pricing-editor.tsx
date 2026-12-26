@@ -1,10 +1,10 @@
 import { useEffect } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { LineItemCard, LineItemField } from "@/components/ui/line-item-card";
 import { EmptyState } from "@/components/ui/states";
 import { SaveStatus } from "@/components/ui/save-status";
 import { formatMoney } from "@/lib/format";
@@ -100,49 +100,38 @@ export function PricingEditor({ proposal, editable, onDirtyChange }: { proposal:
                 {rows.length === 0 ? (
                     <EmptyState compact title="No line items" description="Add the work, products and recurring services you are quoting." action={editable ? <Button size="sm" onClick={add}><Plus /> Add line</Button> : undefined} />
                 ) : editable ? (
-                    <div className="overflow-x-auto">
-                        <Table className="min-w-[860px]">
-                            <TableHeader>
-                                <TableRow className="hover:bg-transparent">
-                                    <TableHead className="w-[30%] text-xs">Item</TableHead>
-                                    <TableHead className="w-20 text-right text-xs">Qty</TableHead>
-                                    <TableHead className="w-24 text-xs">Unit</TableHead>
-                                    <TableHead className="w-28 text-right text-xs">Unit price</TableHead>
-                                    <TableHead className="w-20 text-right text-xs">Disc. %</TableHead>
-                                    <TableHead className="w-20 text-right text-xs">Tax %</TableHead>
-                                    <TableHead className="w-40 text-xs">Options</TableHead>
-                                    <TableHead className="w-28 text-right text-xs">Net</TableHead>
-                                    <TableHead className="w-10" />
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {rows.map((r) => (
-                                    <TableRow key={r.key} className="align-top">
-                                        <TableCell className="space-y-1 py-2">
-                                            <Input aria-label="Item name" placeholder="Item" value={r.name} onChange={(e) => set(r.key, { name: e.target.value })} className="h-8" />
-                                            <Input aria-label="Group" placeholder="Group (optional)" value={r.group_name} onChange={(e) => set(r.key, { group_name: e.target.value })} className="h-7 text-xs" />
-                                        </TableCell>
-                                        <TableCell className="py-2"><Input aria-label="Quantity" inputMode="decimal" value={r.quantity} onChange={(e) => set(r.key, { quantity: e.target.value })} className="h-8 text-right" /></TableCell>
-                                        <TableCell className="py-2"><Input aria-label="Unit" placeholder="day" value={r.unit} onChange={(e) => set(r.key, { unit: e.target.value })} className="h-8" /></TableCell>
-                                        <TableCell className="py-2"><Input aria-label="Unit price" inputMode="decimal" value={r.unit_price} onChange={(e) => set(r.key, { unit_price: e.target.value })} className="h-8 text-right" /></TableCell>
-                                        <TableCell className="py-2"><Input aria-label="Discount percent" inputMode="decimal" placeholder="0" value={r.discount_percent} onChange={(e) => set(r.key, { discount_percent: e.target.value })} className="h-8 text-right" /></TableCell>
-                                        <TableCell className="py-2"><Input aria-label="Tax percent" inputMode="decimal" placeholder="0" value={r.tax_percent} onChange={(e) => set(r.key, { tax_percent: e.target.value })} className="h-8 text-right" /></TableCell>
-                                        <TableCell className="space-y-1.5 py-2 text-[12.5px]">
-                                            <label className="flex items-center gap-2"><Checkbox checked={r.is_optional} onCheckedChange={(c) => set(r.key, { is_optional: c === true })} /> Optional</label>
-                                            <label className="flex items-center gap-2"><Checkbox checked={r.is_recurring} onCheckedChange={(c) => set(r.key, { is_recurring: c === true })} /> Recurring</label>
-                                            {r.is_recurring && (
-                                                <Select value={r.billing_frequency} onValueChange={(f) => set(r.key, { billing_frequency: f as BillingFrequency })}>
-                                                    <SelectTrigger className="h-7" aria-label="Billing frequency"><SelectValue /></SelectTrigger>
-                                                    <SelectContent>{BillingFrequencyFormOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
-                                                </Select>
-                                            )}
-                                        </TableCell>
-                                        <TableCell className="py-3 text-right tabular text-[13px]">{formatMoney(lineNet(r), proposal.currency)}</TableCell>
-                                        <TableCell className="py-2"><Button variant="ghost" size="icon-sm" aria-label="Remove line" onClick={() => setRows((all) => all.filter((x) => x.key !== r.key))}><Trash2 /></Button></TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
+                    <div className="space-y-2 p-3">
+                        {rows.map((r) => (
+                            <LineItemCard
+                                key={r.key}
+                                onRemove={() => setRows((all) => all.filter((x) => x.key !== r.key))}
+                                title={
+                                    <>
+                                        <Input aria-label="Item name" placeholder="Item" value={r.name} onChange={(e) => set(r.key, { name: e.target.value })} />
+                                        <Input aria-label="Group" placeholder="Group (optional)" value={r.group_name} onChange={(e) => set(r.key, { group_name: e.target.value })} className="h-8 text-xs md:text-xs" />
+                                    </>
+                                }
+                                options={
+                                    <>
+                                        <label className="flex items-center gap-2"><Checkbox checked={r.is_optional} onCheckedChange={(c) => set(r.key, { is_optional: c === true })} /> Optional</label>
+                                        <label className="flex items-center gap-2"><Checkbox checked={r.is_recurring} onCheckedChange={(c) => set(r.key, { is_recurring: c === true })} /> Recurring</label>
+                                        {r.is_recurring && (
+                                            <Select value={r.billing_frequency} onValueChange={(f) => set(r.key, { billing_frequency: f as BillingFrequency })}>
+                                                <SelectTrigger className="h-8 w-36" aria-label="Billing frequency"><SelectValue /></SelectTrigger>
+                                                <SelectContent>{BillingFrequencyFormOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                                            </Select>
+                                        )}
+                                    </>
+                                }
+                                net={formatMoney(lineNet(r), proposal.currency)}
+                            >
+                                <LineItemField label="Qty"><Input inputMode="decimal" value={r.quantity} onChange={(e) => set(r.key, { quantity: e.target.value })} className="text-right" /></LineItemField>
+                                <LineItemField label="Unit"><Input placeholder="day" value={r.unit} onChange={(e) => set(r.key, { unit: e.target.value })} /></LineItemField>
+                                <LineItemField label="Unit price"><Input inputMode="decimal" value={r.unit_price} onChange={(e) => set(r.key, { unit_price: e.target.value })} className="text-right" /></LineItemField>
+                                <LineItemField label="Disc. %"><Input inputMode="decimal" placeholder="0" value={r.discount_percent} onChange={(e) => set(r.key, { discount_percent: e.target.value })} className="text-right" /></LineItemField>
+                                <LineItemField label="Tax %"><Input inputMode="decimal" placeholder="0" value={r.tax_percent} onChange={(e) => set(r.key, { tax_percent: e.target.value })} className="text-right" /></LineItemField>
+                            </LineItemCard>
+                        ))}
                     </div>
                 ) : (
                     <ul className="divide-y divide-border">
