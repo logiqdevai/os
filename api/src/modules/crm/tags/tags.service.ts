@@ -6,6 +6,7 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { slugify } from '@/modules/auth/services/organization-setup.service';
 import { companyScopeWhere, contactScopeWhere, dealScopeWhere, leadScopeWhere } from '../common/crm-scope.utils';
+import { projectScopeWhere } from '@/modules/projects/utils/projects.utils';
 import { CreateTagDto, SetTaggingsDto, TagQuery, UpdateTagDto } from './dto/tag.dto';
 
 /**
@@ -17,6 +18,7 @@ const TAGGABLE: Partial<Record<RecordEntityType, { key: string; exists: (prisma:
     CRM_CONTACT: { key: 'crm.contacts.update', exists: (p, ctx, id, key) => p.crmContact.findFirst({ where: { id, organization_id: ctx.organization_id, ...contactScopeWhere(ctx, key) }, select: { id: true } }) },
     CRM_LEAD: { key: 'crm.leads.update', exists: (p, ctx, id, key) => p.crmLead.findFirst({ where: { id, organization_id: ctx.organization_id, ...leadScopeWhere(ctx, key) }, select: { id: true } }) },
     CRM_DEAL: { key: 'crm.deals.update', exists: (p, ctx, id, key) => p.crmDeal.findFirst({ where: { id, organization_id: ctx.organization_id, ...dealScopeWhere(ctx, key) }, select: { id: true } }) },
+    PROJECT: { key: 'projects.projects.update', exists: (p, ctx, id, key) => p.project.findFirst({ where: { id, organization_id: ctx.organization_id, ...projectScopeWhere(ctx, key) }, select: { id: true } }) },
 };
 
 /** Platform tags (02 §28): organization vocabulary applied to any record through Tagging. */

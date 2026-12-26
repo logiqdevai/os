@@ -1,4 +1,4 @@
-import type { CrmEntityType } from "../../common/interfaces/crm-common.interfaces";
+import type { TaggableEntityType } from "../../common/interfaces/crm-common.interfaces";
 
 export interface Tag {
     id: string;
@@ -17,7 +17,7 @@ export interface CreateTagDto {
 }
 
 export interface SetTaggingsDto {
-    entity_type: CrmEntityType;
+    entity_type: TaggableEntityType;
     entity_id: string;
     tag_ids: string[];
 }

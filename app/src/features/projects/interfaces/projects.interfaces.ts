@@ -132,6 +132,8 @@ export interface ProjectMember {
 }
 
 export interface ProjectDetail extends ProjectListItem {
+    /** Platform tags on the project (02 §28). */
+    tags: { id: string; name: string; color: string | null }[];
     status_id: string | null;
     type_id: string | null;
     company_id: string | null;

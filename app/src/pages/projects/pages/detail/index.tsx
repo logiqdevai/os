@@ -22,6 +22,8 @@ import {
 import { ProjectTabOptions } from "@/config/constants/dropdowns/projects/project-form.options";
 import { cn } from "@/lib/utils";
 import { HealthBadge, ProjectDot } from "../../components/project-badges";
+import { TagEditor } from "@/pages/crm/components/tag-editor";
+import { PROJECTS_KEY } from "@/features/projects/hooks/query-keys";
 import { SaveAsTemplateDialog } from "./components/save-as-template-dialog";
 import { OverviewTab } from "./components/overview-tab";
 import { ProjectTasksTab } from "./components/tasks-tab";
@@ -84,6 +86,8 @@ export default function ProjectDetailPage() {
                                 ? <Link key={deal.id} to={`/crm/deals/${deal.id}`} className="text-xs text-muted-foreground hover:text-foreground hover:underline">Deal: {deal.name}</Link>
                                 : <span key={deal.id} className="text-xs text-muted-foreground">Deal: {deal.name}</span>
                         ))}
+                        {/* @api PUT /taggings (entity_type PROJECT) · @perm projects.projects.update to change, tags offered = project tags + tags for any record */}
+                        <TagEditor entityType="PROJECT" entityId={d.id} tags={d.tags} canEdit={canEdit} queryRoot={PROJECTS_KEY} />
                     </>
                 }
                 actions={

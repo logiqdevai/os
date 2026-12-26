@@ -24,7 +24,7 @@ import { LookupQuery, MilestoneQuery, ProjectQuery, RaidQuery, WorkloadQuery } f
 import { ProjectSettingsService } from './project-settings.service';
 import { PROJECT_TEMPLATE_SOURCE, structureFromProject, TemplateStructure } from '../utils/template-structure';
 import { SaveProjectAsTemplateDto } from '../dto/project-settings.dto';
-import { addDays, CLOSED_PROJECT_CATEGORIES, compact, listPeople, MEMBER_SELECT, PROJECT_READ, startOfDay, toDate, withDates } from '../utils/projects.utils';
+import { addDays, CLOSED_PROJECT_CATEGORIES, compact, listPeople, MEMBER_SELECT, PROJECT_READ, projectScopeWhere, startOfDay, toDate, withDates } from '../utils/projects.utils';
 
 const PROJECT_DATES = ['planned_start', 'actual_start', 'target_completion', 'internal_deadline', 'customer_deadline', 'review_date'] as const;
 const BUDGET_FIELDS = ['budget_hours', 'budget_amount', 'currency'] as const;
@@ -52,20 +52,7 @@ export class ProjectsService {
 
     /** Prisma filter of the projects the caller may reach with `key`. */
     scopeWhere(ctx: OrgContext, key = PROJECT_READ): Prisma.ProjectWhereInput {
-        const scope = ctx.scopeOf(key);
-        if (!scope) return { id: { in: [] } };
-        if (scope.organization) return {};
-        const or: Prisma.ProjectWhereInput[] = [
-            { id: { in: scope.project_ids } },
-            { branch_id: { in: scope.branch_ids } },
-            { branches: { some: { branch_id: { in: scope.branch_ids } } } },
-            { team_id: { in: scope.team_ids } },
-            { company_id: { in: scope.customer_ids } },
-        ];
-        if (ctx.membership_id) {
-            or.push({ owner_membership_id: ctx.membership_id }, { members: { some: { membership_id: ctx.membership_id, is_active: true } } });
-        }
-        return { OR: or };
+        return projectScopeWhere(ctx, key);
     }
 
     /** Project ids the caller may read (null = all, for organization-wide scope). Used by other modules' queries. */
@@ -243,8 +230,10 @@ export class ProjectsService {
         const nextMilestone = milestones.find((m) => OPEN_MILESTONE.includes(m.status) && m.planned_date) ?? null;
         const allowed = project.status?.allowed_transitions?.length ? statuses.filter((s) => project.status.allowed_transitions.includes(s.slug) || s.id === project.status_id) : statuses;
         const { favorites, ...rest } = project;
+        const tags = await this.prisma.tagging.findMany({ where: { entity_type: RecordEntityType.PROJECT, entity_id: id, tag: { organization_id: ctx.organization_id } }, select: { tag: { select: { id: true, name: true, color: true } } } });
         return this.stripFinance(ctx, {
             ...rest,
+            tags: tags.map((t) => t.tag),
             is_favorite: favorites.length > 0,
             allowed_statuses: allowed,
             summary: {

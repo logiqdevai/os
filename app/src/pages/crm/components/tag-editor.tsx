@@ -6,19 +6,20 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { usePermission } from "@/hooks/use-permission";
 import { cn } from "@/lib/utils";
 import { useCreateTag, useSetTaggings, useTags } from "@/features/crm/tags/hooks/use-tags";
-import type { CrmEntityType, TagRef } from "@/features/crm/common/interfaces/crm-common.interfaces";
+import type { TaggableEntityType, TagRef } from "@/features/crm/common/interfaces/crm-common.interfaces";
 import { TagList } from "./crm-ui";
 
 /**
- * Tags of a record (02 §28).
+ * Tags of a record (02 §28) — CRM records and projects. `queryRoot` = the query root holding the record, so its
+ * chips update optimistically (defaults to the CRM root).
  * @perm applying tags = the record's update key · creating a new tag platform.tags.manage
  * @api GET /tags?entity_type= · PUT /taggings · POST /tags
  */
-export function TagEditor({ entityType, entityId, tags, canEdit }: { entityType: CrmEntityType; entityId: string; tags: TagRef[] | undefined; canEdit: boolean }) {
+export function TagEditor({ entityType, entityId, tags, canEdit, queryRoot }: { entityType: TaggableEntityType; entityId: string; tags: TagRef[] | undefined; canEdit: boolean; queryRoot?: readonly unknown[] }) {
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
     const all = useTags(entityType, open);
-    const setTags = useSetTaggings();
+    const setTags = useSetTaggings(queryRoot);
     const createTag = useCreateTag();
     const canManage = usePermission("platform.tags.manage");
     const selected = new Set((tags ?? []).map((t) => t.id));
@@ -58,7 +59,7 @@ export function TagEditor({ entityType, entityId, tags, canEdit }: { entityType:
                                     {canManage && search.trim() && !exact && (
                                         <CommandItem
                                             value={`__create ${search}`}
-                                            onSelect={() => createTag.mutate({ name: search.trim() }, {
+                                            onSelect={() => createTag.mutate({ name: search.trim(), ...(entityType === "PROJECT" && { entity_types: ["PROJECT"] }) }, {
                                                 onSuccess: (t) => { apply([...selected, t.id], [t]); setSearch(""); },
                                             })}
                                         >

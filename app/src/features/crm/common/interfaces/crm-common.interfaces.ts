@@ -54,3 +54,5 @@ export const RecordEntityTypes = {
     CRM_ACTIVITY: "CRM_ACTIVITY",
 } as const;
 export type CrmEntityType = (typeof RecordEntityTypes)[keyof typeof RecordEntityTypes];
+/** Record types that carry platform tags (02 §28): the CRM records plus projects. */
+export type TaggableEntityType = Exclude<CrmEntityType, "CRM_ACTIVITY"> | "PROJECT";

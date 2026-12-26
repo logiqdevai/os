@@ -1,5 +1,6 @@
 import { MembershipStatus, Prisma, ProjectStatusCategory } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
+import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 
 /** Member (Membership + user) fields returned wherever a person is shown. */
 export const MEMBER_SELECT = {
@@ -9,6 +10,24 @@ export const MEMBER_SELECT = {
 } satisfies Prisma.MembershipSelect;
 
 export const PROJECT_READ = 'projects.projects.read';
+
+/** Projects the caller may act on with `key`: organization-wide, or by project/branch/team/customer scope, ownership or membership. */
+export function projectScopeWhere(ctx: OrgContext, key = PROJECT_READ): Prisma.ProjectWhereInput {
+    const scope = ctx.scopeOf(key);
+    if (!scope) return { id: { in: [] } };
+    if (scope.organization) return {};
+    const or: Prisma.ProjectWhereInput[] = [
+        { id: { in: scope.project_ids } },
+        { branch_id: { in: scope.branch_ids } },
+        { branches: { some: { branch_id: { in: scope.branch_ids } } } },
+        { team_id: { in: scope.team_ids } },
+        { company_id: { in: scope.customer_ids } },
+    ];
+    if (ctx.membership_id) {
+        or.push({ owner_membership_id: ctx.membership_id }, { members: { some: { membership_id: ctx.membership_id, is_active: true } } });
+    }
+    return { OR: or };
+}
 
 /** Status categories that mean the project is no longer in delivery. */
 export const CLOSED_PROJECT_CATEGORIES: ProjectStatusCategory[] = [ProjectStatusCategory.COMPLETED, ProjectStatusCategory.CANCELLED, ProjectStatusCategory.ARCHIVED];
