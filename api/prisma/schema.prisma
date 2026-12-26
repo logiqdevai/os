@@ -19432,7 +19432,8 @@ model TimeTrackingSettings {
   period_type                        TimesheetPeriodType     @default(WEEKLY)
   /// 1 = Monday … 7 = Sunday; falls back to Organization.week_start (01 §14).
   week_start                         Int?
-  require_approval                   Boolean                 @default(true)
+  /// Off by default: submitted timesheets are approved at once until the organization turns approval on.
+  require_approval                   Boolean                 @default(false)
   approver_policy                    TimesheetApproverPolicy @default(MANAGER)
   /// Approver when approver_policy = SPECIFIC_MEMBER.
   default_approver_membership_id     String?
