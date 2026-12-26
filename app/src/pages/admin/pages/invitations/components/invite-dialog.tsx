@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, Info, MailCheck } from "lucide-react";
-import { ListInput } from "@/components/ui/list-input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ListInput } from "@/components/ui/list-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSessionData } from "@/features/session/hooks/use-session";
@@ -20,7 +19,7 @@ import { MembershipTypeFormOptions } from "@/config/constants/dropdowns/admin/me
 import { InvitationExpiryOptions } from "@/config/constants/dropdowns/admin/access-form.options";
 import type { ScopeType } from "@/config/constants/dropdowns/admin/scope-type-form.options";
 import { toast } from "@/hooks/use-toast";
-import { CopyField } from "../../../components/copy-field";
+import { InviteResults } from "../../../components/invite-results";
 import { ScopeFields, scopeComplete } from "../../../components/scope-fields";
 import { InviteEmployeeRecords } from "./invite-employee-records";
 
@@ -85,21 +84,7 @@ export function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                             <DialogTitle>Invitations</DialogTitle>
                             <DialogDescription>Links are shown only now. Each link works once and only for its email address.</DialogDescription>
                         </DialogHeader>
-                        <ul className="space-y-3">
-                            {results.map((r) => (
-                                <li key={r.email} className="space-y-1.5">
-                                    <div className="flex items-center gap-2 text-[13px]">
-                                        {r.status === "invited" ? (r.email_sent ? <MailCheck className="size-4 text-success" /> : <CheckCircle2 className="size-4 text-info" />) : <Info className="size-4 text-muted-foreground" />}
-                                        <span className="font-medium text-foreground">{r.email}</span>
-                                        <span className="text-muted-foreground">
-                                            {r.status === "already_member" ? "is already a member" : r.status === "already_invited" ? "already has a pending invitation" : r.email_sent ? "email sent" : "copy the link and send it yourself"}
-                                        </span>
-                                    </div>
-                                    {r.status === "invited" && !r.email_sent && r.email_error && <p className="pl-6 text-xs text-muted-foreground">{r.email_error}</p>}
-                                    {r.invite_url && <CopyField value={r.invite_url} label={`invitation link for ${r.email}`} />}
-                                </li>
-                            ))}
-                        </ul>
+                        <InviteResults results={results} />
                         {canCreateEmployees && invited.length > 0 && <InviteEmployeeRecords emails={invited} />}
                         <DialogFooter>
                             <Button variant="ghost" onClick={() => setResults(null)}>Invite more</Button>
