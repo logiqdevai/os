@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Archive, CheckCircle2, FileStack, MoreHorizontal, RotateCcw, Star, Trash2 } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
@@ -75,7 +75,17 @@ export default function ProjectDetailPage() {
                 documentTitle={d.name}
                 title={<span className="flex items-center gap-2"><ProjectDot color={d.color} className="size-2.5" />{d.name}</span>}
                 description={[d.code, d.company?.name ?? "Internal project", d.type?.name].filter(Boolean).join(" · ")}
-                meta={<><HealthBadge health={d.health} />{d.archived_at && <span className="text-xs text-warning">Archived</span>}</>}
+                meta={
+                    <>
+                        <HealthBadge health={d.health} />
+                        {d.archived_at && <span className="text-xs text-warning">Archived</span>}
+                        {d.deals?.map((deal) => (
+                            p.can("crm.deals.read")
+                                ? <Link key={deal.id} to={`/crm/deals/${deal.id}`} className="text-xs text-muted-foreground hover:text-foreground hover:underline">Deal: {deal.name}</Link>
+                                : <span key={deal.id} className="text-xs text-muted-foreground">Deal: {deal.name}</span>
+                        ))}
+                    </>
+                }
                 actions={
                     <>
                         <Button variant="ghost" size="icon" aria-label={d.is_favorite ? "Unstar project" : "Star project"} onClick={() => favorite.mutate({ id: d.id, favorite: !d.is_favorite })}>

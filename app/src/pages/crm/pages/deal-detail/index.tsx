@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Archive, Check, MoreHorizontal, Pencil, RotateCcw, Trash2, UserPlus, X } from "lucide-react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Archive, Check, FolderPlus, MoreHorizontal, Pencil, RotateCcw, Trash2, UserPlus, X } from "lucide-react";
 import { Page, PageHeader, KeyValueList } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -144,6 +144,12 @@ export default function DealDetailPage() {
                                 ...(d.status === "LOST" ? [{ label: "Lost reason", value: [d.loss_reason?.name, d.lost_reason].filter(Boolean).join(" — ") || null }, { label: "Competitor", value: d.competitor }] : []),
                                 ...(d.status === "WON" && d.won_note ? [{ label: "Why we won", value: d.won_note }] : []),
                                 ...(d.converted_from_leads.length ? [{ label: "From lead", value: <RecordLink to={CrmPaths.lead(d.converted_from_leads[0].id)}>{d.converted_from_leads[0].name}</RecordLink> }] : []),
+                                // 02 → 05: the project delivering this deal, or create one prefilled from the deal.
+                                ...(d.project
+                                    ? [{ label: "Project", value: <RecordLink to={`/projects/${d.project.id}`}>{d.project.name}</RecordLink> }]
+                                    : p.can("projects.projects.create") && !d.archived_at
+                                        ? [{ label: "Project", value: <Button asChild variant="outline" size="sm" className="h-7"><Link to={`/projects/new?deal=${d.id}`}><FolderPlus /> Create project</Link></Button> }]
+                                        : []),
                             ]}
                         />
                         {(d.description || canEdit) && (

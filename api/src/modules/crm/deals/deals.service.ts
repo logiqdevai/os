@@ -27,6 +27,8 @@ const DETAIL_INCLUDE = {
     ...CARD_INCLUDE,
     secondary_owner: { select: MEMBER_SELECT },
     project_manager: { select: MEMBER_SELECT },
+    /** Project delivering this deal (05), created from the deal or linked when the project was created. */
+    project: { select: { id: true, name: true } },
     team: { select: { id: true, name: true } },
     branch: { select: { id: true, name: true } },
     lead_source: { select: { id: true, name: true } },

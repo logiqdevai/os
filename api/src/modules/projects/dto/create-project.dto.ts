@@ -57,6 +57,11 @@ export class CreateProjectDto {
     @IsUUID()
     template_id?: string;
 
+    @ApiProperty({ required: false, description: 'CRM deal this project delivers (02 → 05): the deal is linked to the new project; the customer defaults to the deal company. Needs crm.deals.read.' })
+    @IsOptional()
+    @IsUUID()
+    deal_id?: string;
+
     @ApiProperty({ enum: ProjectPriority, required: false })
     @IsOptional()
     @IsEnum(ProjectPriority)
@@ -235,6 +240,7 @@ export const CreateProjectSchema = z.object({
     team_id: z.string().uuid().optional(),
     branch_id: z.string().uuid().optional(),
     template_id: z.string().uuid().optional(),
+    deal_id: z.string().uuid().optional().describe('CRM deal this project delivers; linked to the project, customer defaults to the deal company'),
     priority: z.nativeEnum(ProjectPriority).optional(),
     visibility: z.nativeEnum(ProjectVisibility).optional(),
     health: z.nativeEnum(ProjectHealth).optional(),
@@ -249,4 +255,4 @@ export const CreateProjectSchema = z.object({
     member_ids: z.array(z.string().uuid()).max(100).optional(),
 });
 
-export const UpdateProjectSchema = CreateProjectSchema.partial().omit({ template_id: true }).extend({ id: z.string().uuid() });
+export const UpdateProjectSchema = CreateProjectSchema.partial().omit({ template_id: true, deal_id: true }).extend({ id: z.string().uuid() });

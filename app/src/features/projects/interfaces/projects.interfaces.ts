@@ -147,6 +147,8 @@ export interface ProjectDetail extends ProjectListItem {
     template: { id: string; name: string } | null;
     members: ProjectMember[];
     allowed_statuses: { id: string; name: string; slug: string; category: ProjectStatusCategory; color: string | null }[];
+    /** CRM deals this project delivers (02 → 05). */
+    deals?: { id: string; name: string }[];
     summary: {
         tasks: { total: number; done: number; in_progress: number; open: number; overdue: number };
         milestones: { total: number; completed: number; overdue: number; next: { id: string; name: string; planned_date: string | null } | null };
@@ -354,6 +356,8 @@ export interface CreateProjectDto {
     owner_membership_id?: string;
     team_id?: string;
     template_id?: string;
+    /** CRM deal this project delivers; linked on creation (customer defaults to the deal company). */
+    deal_id?: string;
     priority?: ProjectPriority;
     visibility?: ProjectVisibility;
     health?: ProjectHealth;
@@ -365,7 +369,7 @@ export interface CreateProjectDto {
     currency?: string;
     member_ids?: string[];
 }
-export type UpdateProjectDto = Partial<Omit<CreateProjectDto, "template_id">>;
+export type UpdateProjectDto = Partial<Omit<CreateProjectDto, "template_id" | "deal_id">>;
 
 /** Child kinds of a project (API path segment). */
 export type ProjectChildKind = "milestones" | "workstreams" | "deliverables" | "risks" | "issues" | "decisions" | "dependencies" | "status-updates" | "change-requests" | "allocations";

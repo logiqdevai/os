@@ -18,6 +18,7 @@ import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/paginatio
 import { slugify } from '@/modules/auth/services/organization-setup.service';
 import { defaultStatus, ensureTaskStatuses } from '@/modules/tasks/utils/task-defaults.utils';
 import { nextTaskNumber, rankBetween } from '@/modules/tasks/utils/task-number.utils';
+import { dealScopeWhere } from '@/modules/crm/common/crm-scope.utils';
 import { AddProjectMemberDto, CreateProjectDto, UpdateProjectDto, UpdateProjectMemberDto } from '../dto/create-project.dto';
 import { LookupQuery, MilestoneQuery, ProjectQuery, RaidQuery, WorkloadQuery } from '../dto/project-query.schema';
 import { ProjectSettingsService } from './project-settings.service';
@@ -203,6 +204,8 @@ export class ProjectsService {
                 template: { select: { id: true, name: true } },
                 template_version: { select: { id: true, version_number: true } },
                 parent: { select: { id: true, name: true } },
+                // CRM deals this project delivers (02 → 05); names only, shown to readers of the project.
+                deals: { where: { archived_at: null }, select: { id: true, name: true }, orderBy: { created_at: 'asc' } },
                 members: {
                     where: { is_active: true },
                     orderBy: { joined_at: 'asc' },
@@ -272,6 +275,8 @@ export class ProjectsService {
             throw new ForbiddenException({ message: 'Adding members needs projects.members.manage', code: 'permission_denied' });
         }
         await this.settings.ensureDefaults(ctx.organization_id);
+        const deal = dto.deal_id ? await this.dealForProject(ctx, dto.deal_id) : null;
+        if (deal && !dto.company_id && deal.company_id) dto = { ...dto, company_id: deal.company_id };
         await this.assertRefs(ctx, dto);
 
         const template = dto.template_id
@@ -288,7 +293,7 @@ export class ProjectsService {
         const owner = dto.owner_membership_id ?? ctx.membership_id ?? null;
         const memberIds = [...new Set([owner, ...(dto.member_ids ?? [])].filter(Boolean))] as string[];
         const slug = await this.uniqueSlug(ctx.organization_id, dto.name);
-        const { member_ids: _m, template_id: _t, ...fields } = dto;
+        const { member_ids: _m, template_id: _t, deal_id: _d, ...fields } = dto;
         const structure = (template?.current_version?.structure ?? null) as TemplateStructure | null;
         const taskStatuses = structure?.tasks?.length ? await ensureTaskStatuses(this.prisma, ctx.organization_id, dto.team_id ?? null) : [];
 
@@ -316,6 +321,11 @@ export class ProjectsService {
                     });
                 }
                 if (structure) await this.instantiateTemplate(tx, ctx, p, structure, taskStatuses);
+                if (deal) {
+                    // Link only if the deal is still unlinked (another request may have linked it meanwhile).
+                    const linked = await tx.crmDeal.updateMany({ where: { id: deal.id, project_id: null }, data: { project_id: p.id } });
+                    if (!linked.count) throw new ConflictException({ message: 'This deal already has a project', code: 'deal_has_project' });
+                }
                 return p;
             }, { timeout: 30_000 });
         } catch (error) {
@@ -324,14 +334,26 @@ export class ProjectsService {
 
         await this.audit.record(ctx, 'project.created', {
             resource_type: 'project', resource_id: project.id, branch_id: project.branch_id,
-            metadata: { after: { ...dto, budget_amount: undefined }, template_id: template?.id ?? null, template_version_id: template?.current_version_id ?? null },
+            metadata: { after: { ...dto, budget_amount: undefined }, template_id: template?.id ?? null, template_version_id: template?.current_version_id ?? null, deal_id: deal?.id ?? null },
         });
         this.events.publish(ctx, {
             event_key: 'projects.project.created', module: ModuleKey.PROJECTS, entity_type: RecordEntityType.PROJECT, entity_id: project.id,
-            payload: { name: project.name, company_id: project.company_id, owner_membership_id: owner, member_membership_ids: memberIds, template_id: template?.id ?? null },
+            payload: { name: project.name, company_id: project.company_id, owner_membership_id: owner, member_membership_ids: memberIds, template_id: template?.id ?? null, deal_id: deal?.id ?? null },
             activity: { summary: `created project ${project.name}`, entity_label: project.name, project_id: project.id, company_id: project.company_id, branch_id: project.branch_id },
         });
         return this.findOne(ctx, project.id);
+    }
+
+    /** The CRM deal a new project delivers: must be readable by the caller (deal scope) and not linked to a project yet. */
+    private async dealForProject(ctx: OrgContext, dealId: string) {
+        if (!ctx.can('crm.deals.read')) throw new ForbiddenException({ message: 'Creating a project from a deal needs crm.deals.read', code: 'permission_denied', permissions: ['crm.deals.read'] });
+        const deal = await this.prisma.crmDeal.findFirst({
+            where: { id: dealId, organization_id: ctx.organization_id, archived_at: null, ...dealScopeWhere(ctx, 'crm.deals.read') },
+            select: { id: true, name: true, company_id: true, project_id: true },
+        });
+        if (!deal) throw new NotFoundException({ message: 'Deal not found', code: 'deal_not_found' });
+        if (deal.project_id) throw new ConflictException({ message: 'This deal already has a project', code: 'deal_has_project', project_id: deal.project_id });
+        return deal;
     }
 
     /**
@@ -406,7 +428,7 @@ export class ProjectsService {
         this.assertBudgetPermission(ctx, dto);
         await this.assertRefs(ctx, dto);
         const before = await this.prisma.project.findUniqueOrThrow({ where: { id }, include: { status: true } });
-        const { member_ids: _m, template_id: _t, ...fields } = dto;
+        const { member_ids: _m, template_id: _t, deal_id: _d, ...fields } = dto;
         const data: Prisma.ProjectUncheckedUpdateInput = compact(withDates(fields, PROJECT_DATES)) as Prisma.ProjectUncheckedUpdateInput;
 
         let statusChange: { from: string | null; to: string; category: ProjectStatusCategory } | null = null;

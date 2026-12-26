@@ -30,6 +30,8 @@ export interface Deal {
     owner_membership_id: string | null;
     secondary_owner_membership_id: string | null;
     project_manager_membership_id: string | null;
+    /** Project delivering this deal (05). */
+    project_id: string | null;
     team_id: string | null;
     branch_id: string | null;
     status: DealStatus;
@@ -96,6 +98,7 @@ export interface DealStageHistory {
 export interface DealDetail extends Deal {
     secondary_owner?: MemberRef | null;
     project_manager?: MemberRef | null;
+    project?: { id: string; name: string } | null;
     team?: { id: string; name: string } | null;
     branch?: { id: string; name: string } | null;
     lead_source?: { id: string; name: string } | null;
