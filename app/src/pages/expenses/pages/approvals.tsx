@@ -48,7 +48,7 @@ export default function LedgerApprovalsPage() {
                                 {claims.map((c) => (
                                     <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                                         <Link to={`/expenses/claims/${c.id}`} className="min-w-0 hover:underline"><div className="text-[13px] text-foreground">{c.title}</div><div className="text-xs text-muted-foreground">{c.number} · {c.claimant_name_snapshot} · {formatDate(c.submitted_at)}</div></Link>
-                                        <div className="flex items-center gap-2"><span className="tabular text-[13px]">{formatMoney(c.total_amount, c.currency)}</span><Button size="sm" loading={claim.isPending && claim.variables?.id === c.id} onClick={() => claim.mutate({ id: c.id, action: "approve" })}>Approve</Button></div>
+                                        <div className="flex items-center gap-2"><span className="tabular text-[13px]">{formatMoney(c.total_amount, c.currency)}</span>{c.membership_id === me ? <span className="text-xs text-muted-foreground">Yours</span> : <Button size="sm" loading={claim.isPending && claim.variables?.id === c.id} onClick={() => claim.mutate({ id: c.id, action: "approve" })}>Approve</Button>}</div>
                                     </li>
                                 ))}
                             </ul>

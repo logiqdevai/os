@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErrorState, PageSkeleton } from "@/components/ui/states";
 import { usePermission } from "@/hooks/use-permission";
+import { useSessionData } from "@/features/session/hooks/use-session";
 import { useClaim, useClaimAction, usePaymentMethods } from "@/features/expenses/hooks/use-expenses";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
 import { ClaimStatusBadge } from "../components/ledger-ui";
@@ -26,6 +27,7 @@ export default function ClaimDetailPage() {
     const { id } = useParams();
     const q = useClaim(id);
     const canApprove = usePermission("finance.expense_claims.approve");
+    const myMembershipId = useSessionData()?.active_organization?.membership_id;
     const act = useClaimAction();
     const methods = usePaymentMethods(canApprove);
     const [dialog, setDialog] = useState<null | "reject" | "pay">(null);
@@ -34,6 +36,8 @@ export default function ClaimDetailPage() {
     if (q.isPending) return <PageSkeleton />;
     if (q.error || !q.data) return <Page><ErrorState error={q.error} onRetry={() => q.refetch()} /></Page>;
     const c = q.data;
+    // Separation of duties: nobody approves or rejects their own claim (the API refuses it too).
+    const canDecide = canApprove && c.membership_id !== myMembershipId;
     return (
         <Page width="wide">
             <PageHeader
@@ -44,7 +48,7 @@ export default function ClaimDetailPage() {
                 actions={
                     <>
                         {(c.status === "DRAFT" || c.status === "REJECTED") && <Button loading={act.isPending} onClick={() => act.mutate({ id: c.id, action: "submit" })}><Send /> Submit</Button>}
-                        {c.status === "SUBMITTED" && canApprove && (
+                        {c.status === "SUBMITTED" && canDecide && (
                             <>
                                 <Button loading={act.isPending} onClick={() => act.mutate({ id: c.id, action: "approve" })}><CheckCircle2 /> Approve</Button>
                                 <Button variant="outline" onClick={() => { setReason(""); setDialog("reject"); }}><XCircle /> Reject</Button>
