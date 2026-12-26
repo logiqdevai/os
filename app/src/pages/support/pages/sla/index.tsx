@@ -216,15 +216,21 @@ function SlaPolicyDialog({ open, onOpenChange, policy }: { open: boolean; onOpen
                                 </tbody>
                             </table>
                         </div>
-                        <div className="grid gap-4 sm:grid-cols-3">
-                            <FormField control={form.control} name="at_risk_threshold_percent" render={({ field }) => (
-                                <FormItem><FormLabel>At risk at (%)</FormLabel><FormControl><Input type="number" min={1} max={100} {...field} value={field.value as number | string} /></FormControl><FormMessage /></FormItem>
-                            )} />
+                        <FormField control={form.control} name="at_risk_threshold_percent" render={({ field }) => (
+                            <FormItem className="sm:max-w-48"><FormLabel>At risk at (%)</FormLabel><FormControl><Input type="number" min={1} max={100} {...field} value={field.value as number | string} /></FormControl><FormMessage /></FormItem>
+                        )} />
+                        <div className="grid gap-3 sm:grid-cols-2">
                             <FormField control={form.control} name="use_business_hours" render={({ field }) => (
-                                <FormItem><FormLabel>Business hours only</FormLabel><FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl><FormDescription>Uses the organization's hours.</FormDescription></FormItem>
+                                <FormItem className="flex items-start justify-between gap-3 space-y-0 rounded-md border border-border p-3">
+                                    <div className="min-w-0 space-y-1"><FormLabel>Business hours only</FormLabel><FormDescription>Uses the organization's hours.</FormDescription></div>
+                                    <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} className="shrink-0" /></FormControl>
+                                </FormItem>
                             )} />
                             <FormField control={form.control} name="is_default" render={({ field }) => (
-                                <FormItem><FormLabel>Default policy</FormLabel><FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl><FormDescription>Applies when nothing else matches.</FormDescription></FormItem>
+                                <FormItem className="flex items-start justify-between gap-3 space-y-0 rounded-md border border-border p-3">
+                                    <div className="min-w-0 space-y-1"><FormLabel>Default policy</FormLabel><FormDescription>Applies when nothing else matches.</FormDescription></div>
+                                    <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} className="shrink-0" /></FormControl>
+                                </FormItem>
                             )} />
                         </div>
                         {showError && <p role="alert" className="text-[13px] text-danger">{result.error}</p>}
