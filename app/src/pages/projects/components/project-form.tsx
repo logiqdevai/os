@@ -168,6 +168,12 @@ export function ProjectForm({ defaults, autosave, customerName, owner, pending, 
                                 <FormControl><SelectTrigger aria-label="Visibility"><SelectValue /></SelectTrigger></FormControl>
                                 <SelectContent>{ProjectVisibilityFormOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                             </Select>
+                            {/* 05 §60, 07 §4: the client portal lists only CUSTOMER_VISIBLE projects of the customer. */}
+                            <FormDescription>
+                                {field.value === "CUSTOMER_VISIBLE"
+                                    ? "Shown in the customer's client portal. Tasks, milestones and files appear there only when marked customer-visible."
+                                    : "Hidden from the client portal. Choose “Visible to the customer” to show it to the customer's portal users."}
+                            </FormDescription>
                         </FormItem>
                     )} />
                     <FormField control={form.control} name="planned_start" render={({ field }) => (
