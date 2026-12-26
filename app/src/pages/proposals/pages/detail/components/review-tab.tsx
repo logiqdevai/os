@@ -162,7 +162,7 @@ function CommentsPanel({ proposal }: { proposal: ProposalDetail }) {
                                         <li key={t.id}>
                                             <Link to={`/tasks/${t.identifier}`} className="inline-flex max-w-64 items-center gap-1.5 rounded-md border border-border bg-background px-1.5 py-0.5 text-xs text-foreground hover:bg-accent">
                                                 <StatusIcon category={t.status?.category as TaskStatusCategory | undefined} color={t.status?.color} className="size-3.5" />
-                                                <span className="font-mono text-muted-foreground">{t.identifier}</span>
+                                                <span className="shrink-0 whitespace-nowrap font-mono text-muted-foreground">{t.identifier}</span>
                                                 <span className="truncate">{t.title}</span>
                                             </Link>
                                         </li>
