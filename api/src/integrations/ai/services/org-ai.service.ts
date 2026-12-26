@@ -65,7 +65,7 @@ export class OrgAiService {
         return !!(await this.connection(organizationId));
     }
 
-    async generateText(organizationId: string, options: { system: string; prompt: string; temperature?: number; maxTokens?: number }): Promise<OrgAiTextResult> {
+    async generateText(organizationId: string, options: { system: string; prompt: string; maxTokens?: number }): Promise<OrgAiTextResult> {
         const conn = await this.connection(organizationId);
         if (!conn) return { available: false, reason: 'ai_not_configured', message: AI_NOT_CONFIGURED_MESSAGE };
         const started = Date.now();
@@ -75,7 +75,6 @@ export class OrgAiService {
                 model: openai(conn.model),
                 system: options.system,
                 prompt: options.prompt,
-                temperature: options.temperature ?? 0.2,
                 maxOutputTokens: options.maxTokens ?? 800,
             });
             const inputTokens = usage?.inputTokens ?? null;

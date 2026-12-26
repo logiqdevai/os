@@ -29,11 +29,7 @@ export class AiService {
                 prompt: options.prompt,
                 model: modelAdapter,
                 system: options?.system || 'You are a helpful assistant.',
-                temperature: options.temperature,
                 maxOutputTokens: options.maxTokens,
-                topP: options.topP,
-                frequencyPenalty: options.frequencyPenalty,
-                presencePenalty: options.presencePenalty,
             });
 
             const cost = calculateAiCost({
@@ -109,11 +105,7 @@ export class AiService {
                 model: modelAdapter,
                 system: options.system,
                 prompt: options.prompt,
-                temperature: options.temperature,
                 maxOutputTokens: options.maxTokens,
-                topP: options.topP,
-                frequencyPenalty: options.frequencyPenalty,
-                presencePenalty: options.presencePenalty,
             });
 
             let fullText = '';

@@ -118,7 +118,7 @@ export class ContractAiService {
             standardClauses.length ? `The organization's approved standard clauses: ${standardClauses.map((c) => `${c.name} (${c.category})`).join('; ')}` : '',
             `\n--- Contract text (version ${version.label}) ---\n${this.documentText(version.sections)}`,
         ].filter(Boolean).join('\n');
-        const result = await generateOrgAiObject(this.prisma, ctx.organization_id, { schema: ReviewOutputSchema, system, prompt, temperature: 0.1, maxTokens: 6000 });
+        const result = await generateOrgAiObject(this.prisma, ctx.organization_id, { schema: ReviewOutputSchema, system, prompt, maxTokens: 6000 });
         if (result.available === false) {
             await this.audit.record(ctx, 'contract.ai_review_failed', { resource_type: 'contract', resource_id: contractId, metadata: { version_id: versionId, reason: result.reason } });
             return { available: false as const, reason: result.reason, message: result.message };
@@ -189,7 +189,7 @@ export class ContractAiService {
             parties.length ? `Parties: ${parties.map((p) => `${p.party_type} = ${p.legal_name}`).join('; ')}` : '',
             `\n--- Contract text (version ${version.label}) ---\n${this.documentText(version.sections)}`,
         ].filter(Boolean).join('\n');
-        const result = await generateOrgAiObject(this.prisma, ctx.organization_id, { schema: ExtractOutputSchema, system, prompt, temperature: 0.1, maxTokens: 6000 });
+        const result = await generateOrgAiObject(this.prisma, ctx.organization_id, { schema: ExtractOutputSchema, system, prompt, maxTokens: 6000 });
         if (result.available === false) {
             await this.audit.record(ctx, 'contract.ai_extraction_failed', { resource_type: 'contract', resource_id: contractId, metadata: { version_id: versionId, reason: result.reason } });
             return { available: false as const, reason: result.reason, message: result.message };

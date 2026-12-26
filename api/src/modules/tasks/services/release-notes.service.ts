@@ -53,7 +53,6 @@ export class ReleaseNotesService {
                 'Write Markdown: a one-sentence intro, then "## New", "## Improved", "## Fixed" sections with "- " bullets (omit empty sections). Respond with the Markdown only.',
             ].join(' '),
             prompt: `Release: ${release.name}${release.version ? ` ${release.version}` : ''}\nTasks (JSON):\n${JSON.stringify(items, null, 1)}`,
-            temperature: 0.3,
             maxTokens: 1500,
         });
         if (result.available === false) return { available: false as const, reason: result.reason, message: result.message, fallback, task_count: items.length };

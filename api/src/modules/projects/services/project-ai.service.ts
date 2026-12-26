@@ -56,7 +56,6 @@ export class ProjectAiService {
                 'and health: one of HEALTHY, AT_RISK, BLOCKED, CRITICAL.',
             ].join(' '),
             prompt: `Project: ${project.name}\nPeriod: ${facts.period.start} to ${facts.period.end}\nSuggested health from rules: ${facts.suggested_health}\n\nFacts (JSON):\n${JSON.stringify(facts.prompt_facts, null, 1)}`,
-            temperature: 0.2,
             maxTokens: 1200,
         });
         if (result.available === false) {

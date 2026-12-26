@@ -23,7 +23,7 @@ export type OrgAiObjectResult<T> =
 export async function generateOrgAiObject<S extends z.ZodTypeAny>(
     prisma: PrismaService,
     organizationId: string,
-    options: { schema: S; system: string; prompt: string; temperature?: number; maxTokens?: number },
+    options: { schema: S; system: string; prompt: string; maxTokens?: number },
 ): Promise<OrgAiObjectResult<z.infer<S>>> {
     const conn = await prisma.integrationConnection.findFirst({
         where: { organization_id: organizationId, category: 'AI', provider: 'OPENAI', status: 'ACTIVE', disconnected_at: null },
@@ -48,7 +48,6 @@ export async function generateOrgAiObject<S extends z.ZodTypeAny>(
             schema: options.schema,
             system: options.system,
             prompt: options.prompt,
-            temperature: options.temperature ?? 0.2,
             maxOutputTokens: options.maxTokens ?? 4000,
             // OpenAI's strict mode (the SDK default) rejects any schema with optional fields; our zod schemas have them,
             // and the result is validated against the zod schema anyway.

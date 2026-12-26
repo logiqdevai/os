@@ -273,7 +273,6 @@ export class DocsAiService implements OnModuleInit, OnModuleDestroy {
             const res = await this.ai.generateText(ctx.organization_id, {
                 system: 'You answer questions for employees using only the company wiki excerpts provided. Cite the excerpts you used with their numbers in square brackets, e.g. [1] or [2][3]. If the excerpts do not contain the answer, say so plainly and suggest who or which page might help. Answer in the language of the question. Be concise.',
                 prompt: `Question: ${question}\n\nWiki excerpts:\n${context}`,
-                temperature: 0.1,
                 maxTokens: 600,
             });
             if (res.available) {

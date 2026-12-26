@@ -21,22 +21,6 @@ export class CreateAiDto {
 
     @IsOptional()
     @IsNumber()
-    temperature?: number;
-
-    @IsOptional()
-    @IsNumber()
     maxTokens?: number;
-
-    @IsOptional()
-    @IsNumber()
-    topP?: number;
-
-    @IsOptional()
-    @IsNumber()
-    frequencyPenalty?: number;
-
-    @IsOptional()
-    @IsNumber()
-    presencePenalty?: number;
 }
 

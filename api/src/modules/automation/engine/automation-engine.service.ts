@@ -610,7 +610,7 @@ export class AutomationEngineService implements OnModuleInit, OnModuleDestroy {
             DRAFT: 'You draft business text (emails, messages, notes) for a human to review before anything is sent. Match the language of the input. Return only the draft text.',
         };
         const prompt = `${instructions ? `Instructions: ${instructions}\n\n` : ''}Input:\n${text}`;
-        const result = await this.ai.generateText(run.organization_id, { system: systems[op], prompt, temperature: op === 'CLASSIFY' ? 0 : 0.3, maxTokens: op === 'CLASSIFY' ? 200 : 800 });
+        const result = await this.ai.generateText(run.organization_id, { system: systems[op], prompt, maxTokens: op === 'CLASSIFY' ? 200 : 800 });
 
         const base = { organization_id: run.organization_id, run_id: run.id, step_id: stepId, kind: op, prompt_template: instructions || null, input: { text: text.slice(0, 4000), labels } as Prisma.InputJsonValue };
         if (result.available === false) {

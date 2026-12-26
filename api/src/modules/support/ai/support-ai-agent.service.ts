@@ -182,7 +182,7 @@ export class SupportAiAgentService implements OnModuleInit, OnModuleDestroy {
         }
 
         this.typing(conversationId, true);
-        const res = await this.ai.generateText(organizationId, { system: systemPrompt(conv.organization.display_name), prompt: userPrompt(thread, articles), temperature: 0.1, maxTokens: 700 });
+        const res = await this.ai.generateText(organizationId, { system: systemPrompt(conv.organization.display_name), prompt: userPrompt(thread, articles), maxTokens: 700 });
         if (res.available === false) {
             await this.fail(ctx, conversationId, session.id, res.reason, res.message);
             return;
@@ -258,7 +258,7 @@ export class SupportAiAgentService implements OnModuleInit, OnModuleDestroy {
         const dup = await this.prisma.supportAiSuggestion.count({ where: { conversation_id: conv.id, source_message_id: last.id, kind: 'REPLY' } });
         if (dup) return;
         const articles = await this.groundingArticles(conv.organization_id, conv.organization.slug, `${conv.subject ?? ''} ${last.body}`);
-        const res = await this.ai.generateText(conv.organization_id, { system: systemPrompt(conv.organization.display_name), prompt: userPrompt(thread, articles), temperature: 0.2, maxTokens: 700 });
+        const res = await this.ai.generateText(conv.organization_id, { system: systemPrompt(conv.organization.display_name), prompt: userPrompt(thread, articles), maxTokens: 700 });
         if (res.available === false) {
             await this.fail(ctx, conv.id, null, res.reason, res.message);
             return;

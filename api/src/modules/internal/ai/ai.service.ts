@@ -14,9 +14,7 @@ export class InternalAiService {
         model: createAiDto.model,
         system: createAiDto.system,
         prompt: createAiDto.prompt,
-        temperature: createAiDto.temperature,
         maxTokens: createAiDto.maxTokens,
-        topP: createAiDto.topP,
       });
     } catch (error) {
       throw new BadRequestException(error.message);

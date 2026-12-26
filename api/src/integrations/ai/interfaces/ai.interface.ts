@@ -7,11 +7,8 @@ export interface AIGenerateOptions {
     prompt: string;
     schema?: z.ZodSchema;
     output?: 'json' | 'no-schema';
-    temperature?: number;
+    // No sampling parameters (temperature, top_p, penalties): reasoning models (gpt-5, o-series) reject them.
     maxTokens?: number;
-    topP?: number;
-    frequencyPenalty?: number;
-    presencePenalty?: number;
 }
 
 export interface AIGenerateTextResponse {
