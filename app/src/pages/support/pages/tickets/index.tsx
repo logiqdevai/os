@@ -51,7 +51,7 @@ function FilterSelect({ value, options, onChange, label, className }: { value: s
  * @api GET /support/tickets · GET /support/tickets/counts
  */
 export default function TicketsPage() {
-    const { params, setPage, search, setSearch, filters, setFilter } = useListParams();
+    const { params, setPage, search, setSearch, filters, setFilter, setFilters } = useListParams();
     const state = filters.state ?? "open";
     const tickets = useTickets({ ...params, state: state === "everything" ? "all" : state });
     const counts = useTicketCounts();
@@ -61,7 +61,7 @@ export default function TicketsPage() {
     const applyView = (id: string) => {
         const v = VIEWS.find((x) => x.id === id);
         if (!v) return;
-        Object.entries(v.filters).forEach(([k, val]) => setFilter(k, k === "state" && val === "open" ? null : val));
+        setFilters({ ...v.filters, state: v.filters.state === "open" ? null : v.filters.state });
     };
 
     const columns: DataTableColumn<TicketListItem>[] = [
