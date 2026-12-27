@@ -71,3 +71,7 @@ export const sendTyping = async ({ channel_id, thread_root_id }: { channel_id: s
 /** Preview an open channel you have not joined: its events reach this tab (`connection_id` from the realtime stream). */
 export const watchChannel = async ({ channel_id, connection_id, watching }: { channel_id: string; connection_id: string; watching: boolean }) =>
     (await axiosInstance.post(watching ? R().channels.watch(channel_id) : R().channels.unwatch(channel_id), { connection_id })).data;
+
+/** 12 — "Remind me about this message" (notified at the time, shown on my calendar, synced to my connected calendar). */
+export const remindMessage = async ({ id, ...body }: { id: string; preset?: "later_today" | "tomorrow" | "next_week"; remind_at?: string; note?: string }): Promise<{ id: string; remind_at: string }> =>
+    (await axiosInstance.post(ApiRoutes.messaging.messages.reminders(id), body)).data;

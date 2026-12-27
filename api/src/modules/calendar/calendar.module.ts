@@ -3,7 +3,7 @@ import { NotificationsModule } from '@/modules/notifications/notifications.modul
 import { ProjectsModule } from '@/modules/projects/projects.module';
 import { TasksModule } from '@/modules/tasks/tasks.module';
 import { PeopleModule } from '@/modules/people/people.module';
-import { CalendarProjectedService } from './calendar-projected.service';
+import { ComposioModule } from '@/integrations/composio/composio.module';
 import { AvailabilityController, BookingLinksController, CalendarEventsController, CalendarFeedController, CalendarsController, PublicBookingController, ResourcesController } from './calendar.controller';
 import { CalendarFeedService } from './calendar-feed.service';
 import { CalendarAccessService } from './calendar-access.service';
@@ -17,15 +17,32 @@ import { PublicBookingService } from './public-booking.service';
 import { CalendarRemindersService } from './calendar-reminders.service';
 import { CalendarMcp } from './calendar.mcp';
 import { CalendarStarterData } from './calendar.starter-data';
+import { CalendarSourcesService } from './sources/calendar-sources.service';
+import { ReminderSources } from './sources/reminder.sources';
+import { DateSources } from './sources/date.sources';
+import { GoogleCalendarAdapter } from './sync/providers/google-calendar.adapter';
+import { MicrosoftCalendarAdapter } from './sync/providers/microsoft-calendar.adapter';
+import { CalendarSyncService } from './sync/calendar-sync.service';
+import { CalendarConnectionsService } from './sync/calendar-connections.service';
+import { CalendarConnectionsController, ComposioWebhooksController } from './sync/calendar-connections.controller';
+import { CalendarSyncMcp } from './sync/calendar-sync.mcp';
 
-/** 19 Calendar — events, calendars, availability, resources, booking links (+ public page), reminders. */
+/**
+ * 19 Calendar — events, calendars, availability, resources, booking links (+ public page), reminders, calendar sources
+ * (reminders group + other modules' dates) and Google / Microsoft sync through Composio.
+ */
 @Module({
-    // Projects / Tasks / People are imported read-only for the projected-dates overlay (their scope helpers).
-    imports: [NotificationsModule, ProjectsModule, TasksModule, PeopleModule],
-    controllers: [CalendarEventsController, CalendarsController, AvailabilityController, ResourcesController, BookingLinksController, PublicBookingController, CalendarFeedController],
+    // Tasks / People are imported read-only for the date sources (their scope helpers).
+    imports: [NotificationsModule, ProjectsModule, TasksModule, PeopleModule, ComposioModule],
+    controllers: [
+        CalendarEventsController, CalendarsController, AvailabilityController, ResourcesController, BookingLinksController, PublicBookingController, CalendarFeedController,
+        CalendarConnectionsController, ComposioWebhooksController,
+    ],
     providers: [
         CalendarAccessService, CalendarEventsService, CalendarStarterData, CalendarsService, AvailabilityService, ResourcesService, BookingSlotsService,
-        BookingLinksService, PublicBookingService, CalendarRemindersService, CalendarFeedService, CalendarProjectedService, CalendarMcp,
+        BookingLinksService, PublicBookingService, CalendarRemindersService, CalendarFeedService, CalendarMcp,
+        CalendarSourcesService, ReminderSources, DateSources,
+        GoogleCalendarAdapter, MicrosoftCalendarAdapter, CalendarSyncService, CalendarConnectionsService, CalendarSyncMcp,
     ],
     exports: [CalendarEventsService, CalendarAccessService, AvailabilityService],
 })

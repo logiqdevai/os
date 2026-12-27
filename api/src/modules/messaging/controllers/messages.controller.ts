@@ -7,6 +7,8 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
 import { ChannelsService } from '../services/channels.service';
 import { MessagesService } from '../services/messages.service';
+import { MessageRemindersService } from '../services/message-reminders.service';
+import { CreateMessageReminderDto, ListMessageRemindersQuery, UpdateMessageReminderDto } from '../dto/message-reminder.dto';
 import { PresenceService } from '../services/presence.service';
 import { OpenDmDto } from '../dto/channel.dto';
 import { EditMessageDto, ReactionDto, SaveMessageDto, UpdatePresenceDto } from '../dto/message.dto';
@@ -24,6 +26,7 @@ export class MessagesController {
         private readonly channels: ChannelsService,
         private readonly messages: MessagesService,
         private readonly presence: PresenceService,
+        private readonly messageReminders: MessageRemindersService,
     ) { }
 
     @Post('dms')
@@ -192,6 +195,41 @@ export class MessagesController {
     @ApiOperation({ summary: 'Save for later' })
     save(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: SaveMessageDto) {
         return this.messages.save(ctx, id, dto, true);
+    }
+
+    @Get('message-reminders')
+    @RequirePermission('messaging.messages.read')
+    @ApiOperation({ summary: 'My message reminders' })
+    reminders(@CurrentOrg() ctx: OrgContext, @Query() query: ListMessageRemindersQuery) {
+        return this.messageReminders.list(ctx, query);
+    }
+
+    @Post('messages/:id/reminders')
+    @RequirePermission('messaging.messages.read')
+    @ApiOperation({ summary: 'Remind me about this message (preset or time); setting it again moves it' })
+    remind(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CreateMessageReminderDto) {
+        return this.messageReminders.create(ctx, id, dto);
+    }
+
+    @Patch('message-reminders/:id')
+    @RequirePermission('messaging.messages.read')
+    @ApiOperation({ summary: 'Move or edit a message reminder' })
+    updateReminder(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateMessageReminderDto) {
+        return this.messageReminders.update(ctx, id, dto);
+    }
+
+    @Post('message-reminders/:id/complete')
+    @RequirePermission('messaging.messages.read')
+    @ApiOperation({ summary: 'Mark a message reminder done' })
+    completeReminder(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.messageReminders.complete(ctx, id);
+    }
+
+    @Delete('message-reminders/:id')
+    @RequirePermission('messaging.messages.read')
+    @ApiOperation({ summary: 'Cancel a message reminder' })
+    deleteReminder(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.messageReminders.remove(ctx, id);
     }
 
     @Delete('messages/:id/save')

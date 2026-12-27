@@ -1,6 +1,8 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ModuleKey } from 'generated/prisma';
 import { z } from 'zod';
+import { MessageRemindersService } from './services/message-reminders.service';
+import { CreateMessageReminderSchema, ListMessageRemindersSchema } from './dto/message-reminder.dto';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
 import { ChannelsService } from './services/channels.service';
 import { MessagesService } from './services/messages.service';
@@ -29,11 +31,19 @@ export class MessagingMcp implements OnModuleInit {
         private readonly governance: MessagingGovernanceService,
         private readonly admin: MessagingAdminService,
         private readonly attachments: MessagingAttachmentsService,
+        private readonly reminders: MessageRemindersService,
     ) { }
 
     onModuleInit() {
         const m = ModuleKey.MESSAGING;
         this.registry.registerMany([
+            { name: 'messaging_reminders_list', description: 'My message reminders ("remind me about this message"): open, completed or all.', permission: 'messaging.messages.read', module: m, resource_type: 'message_reminder', input: ListMessageRemindersSchema, handler: (ctx, a) => this.reminders.list(ctx, a) },
+            {
+                name: 'messaging_reminders_create', description: 'Remind me about a message: preset later_today / tomorrow / next_week, or remind_at. Setting it again on the same message moves it.', permission: 'messaging.messages.read', module: m, resource_type: 'message_reminder',
+                input: CreateMessageReminderSchema, handler: (ctx, { message_id, ...dto }) => this.reminders.create(ctx, message_id, dto),
+            },
+            { name: 'messaging_reminders_complete', description: 'Mark a message reminder done.', permission: 'messaging.messages.read', module: m, resource_type: 'message_reminder', input: id, handler: (ctx, a) => this.reminders.complete(ctx, a.id) },
+            { name: 'messaging_reminders_delete', description: 'Cancel a message reminder.', permission: 'messaging.messages.read', module: m, resource_type: 'message_reminder', input: id, handler: (ctx, a) => this.reminders.remove(ctx, a.id) },
             { name: 'messaging_channels_list', description: 'List my channels and DMs with unread and mention counts.', permission: 'messaging.channels.read', module: m, resource_type: 'channel', input: z.object({}), handler: (ctx) => this.channels.mine(ctx) },
             { name: 'messaging_channels_browse', description: 'Browse public channels of the organization (search by name or topic).', permission: 'messaging.channels.read', module: m, resource_type: 'channel', input: BrowseChannelsQuerySchema, handler: (ctx, a) => this.channels.browse(ctx, a) },
             { name: 'messaging_channels_get', description: 'Get one channel.', permission: 'messaging.channels.read', module: m, resource_type: 'channel', input: id, handler: (ctx, a) => this.channels.findOne(ctx, a.id) },

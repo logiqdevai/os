@@ -20599,8 +20599,10 @@ model CalendarPreference {
   default_event_duration   Int      @default(30)
   /// Default reminders for events the member creates or is invited to: [{ method, minutes_before }].
   default_reminders        Json?
-  /// Modules whose projected dates are shown (§5 filter): ["projects","tasks","contracts","employees"].
-  projected_modules        String[] @default([])
+  /// 19 §5 — optional calendar sources the member added to their calendar (CalendarSourceRegistry keys, e.g.
+  /// "project_milestones", "task_due", "leave", "invoices_due"). Events and reminders (standalone reminders, message
+  /// reminders, CRM calls and follow-ups) are always on and cannot be turned off: they make the member busy.
+  calendar_sources         String[] @default([])
   /// Calendar ids overlaid by default (§5).
   overlay_calendar_ids     String[] @default([])
   /// Working-hours schedule used for free/busy and suggestions when set (§6).
@@ -20619,8 +20621,9 @@ model CalendarPreference {
 
 /// 19 §2, §5 — a named collection of events. Exactly one scope column is set according to kind:
 /// PERSONAL → owner_membership_id, TEAM → team_id, PROJECT → project_id, CUSTOMER → company_id,
-/// BRANCH → branch_id, RESOURCE → resource_id, EXTERNAL → connection_calendar (see
-/// CalendarConnectionCalendar.calendar_id), ORGANIZATION → none.
+/// BRANCH → branch_id, RESOURCE → resource_id, EXTERNAL → a calendar pulled from Google / Microsoft (see
+/// CalendarConnectionCalendar.calendar_id; owner_membership_id = the connection's member, null for organization
+/// connections), ORGANIZATION → none.
 model Calendar {
   id                    String                  @id @default(uuid())
   organization_id       String
@@ -20820,13 +20823,12 @@ model CalendarEvent {
   project         Project?           @relation(fields: [project_id], references: [id], onDelete: SetNull)
   branch          Branch?            @relation(fields: [branch_id], references: [id], onDelete: SetNull)
 
-  attendees     CalendarEventAttendee[]
-  resources     CalendarEventResource[]
-  reminders     CalendarEventReminder[]
-  links         CalendarEventLink[]
-  attachments   CalendarEventAttachment[]
-  sync_mappings CalendarEventSyncMapping[]
-  booking       CalendarBooking?
+  attendees   CalendarEventAttendee[]
+  resources   CalendarEventResource[]
+  reminders   CalendarEventReminder[]
+  links       CalendarEventLink[]
+  attachments CalendarEventAttachment[]
+  booking     CalendarBooking?
 
   // Back-links from other modules' records that reference this event
   crm_activities CrmActivity[]
@@ -21240,26 +21242,34 @@ model BookingLinkStatsDaily {
 
 // --- External sync -----------------------------------------------------------------
 
-/// 19 §7, §10 — an OAuth connection to Google Calendar or Microsoft 365. membership_id set = a Member's
-/// personal connection (calendar.sync.manage_own); null = organization-level connection for shared
-/// calendars. Tokens are stored encrypted by the API.
+/// 19 §7, §10 — a connection to Google Calendar or Microsoft 365 made through Composio (the platform's integration
+/// broker, COMPOSIO_API_KEY): Composio runs the OAuth flow and keeps the tokens, the API stores only the Composio
+/// connected-account id. membership_id set = a Member's personal connection (calendar.sync.manage_own; a member may
+/// connect several accounts); null = organization-level connection for shared calendars (calendar.sync.manage).
 model CalendarConnection {
   id                   String                   @id @default(uuid())
   organization_id      String
   membership_id        String?
   provider             CalendarProvider
   status               CalendarConnectionStatus @default(PENDING_AUTH)
-  /// Provider account identity (Google sub / Microsoft oid) and the mailbox address.
+  /// Composio connected account (ca_…); the OAuth tokens live in Composio, never here.
+  composio_account_id  String?                  @unique
+  /// Composio trigger instances (ti_…) that push provider changes to POST /webhooks/composio.
+  composio_trigger_ids String[]                 @default([])
+  /// Provider account identity (Google sub / Microsoft id) and the mailbox address.
   external_account_id  String?
   account_email        String?
-  /// Encrypted OAuth credentials: { access_token, refresh_token, expires_at, token_type }.
-  credentials          Json?
   scopes               String[]                 @default([])
+  /// Master switch chosen by the user (default on): off keeps the connection but stops pushing and pulling.
+  sync_enabled         Boolean                  @default(true)
+  /// Event reminders travel with events: app reminders become provider reminders and back (19 §9).
+  sync_reminders       Boolean                  @default(true)
+  /// App items pushed to the default target calendar besides the linked calendars' own events — CalendarSourceRegistry
+  /// keys with `sync` support: "attended_events" (events of other calendars the member organizes or attends),
+  /// "message_reminders", "crm_follow_ups", "crm_calls". Standalone reminders are events and follow their calendar.
+  push_sources         String[]                 @default(["attended_events", "message_reminders", "crm_follow_ups", "crm_calls"])
+  /// Direction given to newly discovered remote calendars.
   default_direction    CalendarSyncDirection    @default(TWO_WAY)
-  /// Provider push channel (Google watch / Microsoft subscription) for incremental sync.
-  watch_channel_id     String?
-  watch_resource_id    String?
-  watch_expires_at     DateTime?
   last_synced_at       DateTime?
   last_error           String?
   last_error_at        DateTime?
@@ -21273,37 +21283,39 @@ model CalendarConnection {
   calendars    CalendarConnectionCalendar[]
   sync_runs    CalendarSyncRun[]
 
-  @@unique([organization_id, membership_id, provider, external_account_id])
   @@index([organization_id, status])
   @@index([membership_id])
-  @@index([watch_expires_at])
   @@map("calendar_connections")
 }
 
-/// 19 §7 — a remote calendar discovered on a connection and its mapping to a local Calendar. Local
-/// events of calendar_id are pushed and remote events are pulled according to direction.
-/// free_busy_only enforces §7: pulled events expose only busy blocks to other Members.
+/// 19 §7 — a remote calendar discovered on a connection and its mapping to a local Calendar. Local events of
+/// calendar_id are pushed and remote events are pulled according to direction. free_busy_only enforces §7: pulled
+/// events expose only busy blocks to other Members. sync_enabled defaults to on for calendars the account owns or can
+/// write; read-only subscriptions (holidays, colleagues) start off.
 model CalendarConnectionCalendar {
-  id             String                @id @default(uuid())
-  connection_id  String
+  id                String                @id @default(uuid())
+  connection_id     String
   /// Provider calendar id.
-  external_id    String
-  name           String
-  color          String?
-  is_primary     Boolean               @default(false)
+  external_id       String
+  name              String
+  color             String?
+  is_primary        Boolean               @default(false)
   /// Remote access level (owner | writer | reader) as reported by the provider.
-  access_role    String?
-  sync_enabled   Boolean               @default(false)
-  direction      CalendarSyncDirection @default(TWO_WAY)
-  /// Local calendar receiving pulled events / providing pushed events; null until sync is enabled.
-  calendar_id    String?
-  free_busy_only Boolean               @default(true)
-  /// Incremental sync cursor (Google syncToken / Microsoft deltaLink).
-  sync_cursor    String?
-  last_synced_at DateTime?
-  last_error     String?
-  created_at     DateTime              @default(now())
-  updated_at     DateTime              @updatedAt
+  access_role       String?
+  sync_enabled      Boolean               @default(true)
+  direction         CalendarSyncDirection @default(TWO_WAY)
+  /// Local calendar receiving pulled events / providing pushed events; set when sync is enabled.
+  calendar_id       String?
+  free_busy_only    Boolean               @default(true)
+  /// The member's default target: app items that have no linked calendar of their own (events they attend on other
+  /// calendars, message reminders, CRM calls and follow-ups) are pushed here. At most one per member / organization.
+  is_default_target Boolean               @default(false)
+  /// Incremental sync cursor (Google nextSyncToken / Microsoft deltaLink + window, JSON).
+  sync_cursor       String?
+  last_synced_at    DateTime?
+  last_error        String?
+  created_at        DateTime              @default(now())
+  updated_at        DateTime              @updatedAt
 
   connection    CalendarConnection         @relation(fields: [connection_id], references: [id], onDelete: Cascade)
   calendar      Calendar?                  @relation(fields: [calendar_id], references: [id], onDelete: SetNull)
@@ -21314,20 +21326,25 @@ model CalendarConnectionCalendar {
   @@map("calendar_connection_calendars")
 }
 
-/// 19 §7 — one row per (event, connected calendar): the remote id, the provider's last-modified
-/// timestamp used to resolve conflicts, and the sync state. Overwritten local changes are also
-/// written to audit_events (`calendar.sync_overwritten`).
+/// 19 §7 — one row per (synced app item, connected calendar): the remote id, the provider's last-modified timestamp
+/// used to resolve conflicts and the sync state. The item is any CalendarSourceRegistry source with sync support
+/// (source "calendar_event" + CalendarEvent id, "message_reminder", "crm_activity" …), so new sources sync without a
+/// schema change. No foreign key on the item: a deleted item keeps its mapping until the remote copy is removed.
+/// Overwritten local changes are written to audit_events (`calendar.sync_overwritten`).
 model CalendarEventSyncMapping {
   id                     String                    @id @default(uuid())
-  event_id               String
   connection_calendar_id String
-  /// Provider event id; for recurring series the master id, with the instance id on exception rows.
+  /// CalendarSourceRegistry sync key: calendar_event | message_reminder | crm_activity.
+  source                 String
+  /// Id of the item in its owning table.
+  source_id              String
+  /// Provider event id (series master id for recurring events).
   external_id            String
   external_ical_uid      String?
   external_etag          String?
   /// Provider-side updated timestamp; conflicts are resolved by the newer timestamp (§7).
   external_updated_at    DateTime?
-  /// Local updated_at that was last pushed, to detect local-vs-remote divergence.
+  /// Local updated_at that was last pushed / pulled, to detect local-vs-remote divergence.
   local_synced_version   DateTime?
   status                 CalendarSyncMappingStatus @default(SYNCED)
   last_pulled_at         DateTime?
@@ -21338,11 +21355,11 @@ model CalendarEventSyncMapping {
   created_at             DateTime                  @default(now())
   updated_at             DateTime                  @updatedAt
 
-  event               CalendarEvent              @relation(fields: [event_id], references: [id], onDelete: Cascade)
   connection_calendar CalendarConnectionCalendar @relation(fields: [connection_calendar_id], references: [id], onDelete: Cascade)
 
   @@unique([connection_calendar_id, external_id])
-  @@unique([event_id, connection_calendar_id])
+  @@unique([connection_calendar_id, source, source_id])
+  @@index([source, source_id])
   @@index([status])
   @@map("calendar_event_sync_mappings")
 }

@@ -1,4 +1,4 @@
-import { Building2, Calendar, CalendarDays, Clock, Inbox, Layers, Link, Users } from "lucide-react";
+import { Building2, Calendar, CalendarDays, Clock, Inbox, Layers, Link, RefreshCw, Users } from "lucide-react";
 import type { AppDefinition } from "../app.types";
 
 /** 19 Calendar. Every key below exists in the permission catalog (api/prisma/seed/permission-catalog.ts). */
@@ -23,6 +23,7 @@ export const calendarApp: AppDefinition = {
         { label: "Resources", items: [
             { label: "Calendars", to: "/calendar/calendars", icon: Layers },
             { label: "Rooms & resources", to: "/calendar/resources", icon: Building2 },
+            { label: "Connected calendars", to: "/calendar/connections", icon: RefreshCw, permissions: ["calendar.sync.manage_own", "calendar.sync.manage"] },
         ] },
     ],
 };

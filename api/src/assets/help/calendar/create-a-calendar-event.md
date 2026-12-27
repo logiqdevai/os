@@ -23,7 +23,7 @@ Create an event to block time, plan a meeting with colleagues or invite people f
 6. To make it recurring, choose **Repeat**: **Every day**, **Every week** or **Every month**. Use **Number of times** to stop after a set count; leave it empty to repeat forever.
 7. Add colleagues under **People**, and outside guests under **Guests outside the organization** (email addresses separated by commas).
 8. Optionally book a room or equipment under **Rooms & resources**, and link the event to a **Project**, **Lead** or **Contact**.
-9. Add a **Location** and a **Meeting link** if needed.
+9. Add a **Location** and a **Meeting link** if needed. If you connected Google Calendar or Microsoft 365, turn on **Create a Google Meet link** (or **Create a Teams meeting**) instead: the link is created when you save and appears on the event. See [Connect Google Calendar or Microsoft 365](/guide/calendar/connect-google-calendar-or-microsoft-365).
 10. Choose a **Reminder** (from **At start** to **1 day before**, or **No reminder**) and the **Visibility**.
 11. Add **Notes** and click **Create event**. The event page opens.
 

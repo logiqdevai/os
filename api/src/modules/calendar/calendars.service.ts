@@ -7,6 +7,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { displayName, memberUserSelect } from '@/modules/notifications/utils/system-context';
 import { slugify } from '@/modules/auth/services/organization-setup.service';
 import { CalendarAccessService, atLeast } from './calendar-access.service';
+import { CalendarSourcesService } from './sources/calendar-sources.service';
 import {
     CalendarListQuery, CreateCalendarDto, CreateEventTypeDto, PeopleQuery, ShareCalendarDto, UpdateCalendarDto, UpdateCalendarPreferenceDto, UpdateEventTypeDto,
 } from './dto/calendar.dto';
@@ -21,6 +22,7 @@ export class CalendarsService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly access: CalendarAccessService,
+        private readonly sources: CalendarSourcesService,
     ) { }
 
     // ------------------------------------------------------------------ calendars
@@ -241,7 +243,7 @@ export class CalendarsService {
             default_view: row?.default_view ?? 'week', week_start: row?.week_start ?? 1, show_weekends: row?.show_weekends ?? true, show_declined_events: row?.show_declined_events ?? false,
             default_event_duration: row?.default_event_duration ?? 30, default_reminders: row?.default_reminders ?? [{ minutes_before: 10, method: 'NOTIFICATION' }],
             overlay_calendar_ids: row?.overlay_calendar_ids ?? [], availability_schedule_id: row?.availability_schedule_id ?? null,
-            projected_modules: row?.projected_modules ?? [],
+            calendar_sources: row?.calendar_sources ?? [],
         };
     }
 
@@ -254,6 +256,13 @@ export class CalendarsService {
         if (dto.timezone && !isValidZone(dto.timezone)) throw new BadRequestException({ message: 'Unknown time zone', code: 'invalid_timezone' });
         if (dto.availability_schedule_id && !(await this.prisma.calendarAvailabilitySchedule.findFirst({ where: { id: dto.availability_schedule_id, organization_id: ctx.organization_id, membership_id: me } }))) {
             throw new NotFoundException({ message: 'Schedule not found', code: 'schedule_not_found' });
+        }
+        if (dto.calendar_sources) {
+            // Only optional sources are stored: events and reminders are always on (19 §5).
+            const allowed = this.sources.optionalKeys();
+            const unknown = dto.calendar_sources.filter((k) => !allowed.includes(k));
+            if (unknown.length) throw new BadRequestException({ message: `Unknown calendar sources: ${unknown.join(', ')}`, code: 'invalid_calendar_source' });
+            dto.calendar_sources = [...new Set(dto.calendar_sources)];
         }
         const data = { ...dto, default_reminders: dto.default_reminders === undefined ? undefined : (dto.default_reminders as unknown as Prisma.InputJsonValue) };
         await this.prisma.calendarPreference.upsert({ where: { membership_id: me }, update: data, create: { ...data, membership_id: me } });

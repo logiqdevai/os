@@ -134,7 +134,9 @@ export class AvailabilityService {
                 busy: busy.get(m.id).map((b) => {
                     const own = m.id === ctx.membership_id || b.organizer_membership_id === ctx.membership_id;
                     const show = own || (details && b.visibility !== CalendarEventVisibility.PRIVATE);
-                    return { start: b.start, end: b.end, tentative: b.tentative, title: show ? b.title : null, event_id: show ? b.event_id : null };
+                    // Reminder blocks (message reminders, CRM calls / follow-ups) carry `source:id`, not an event id.
+                    const isEvent = !b.event_id.includes(':');
+                    return { start: b.start, end: b.end, tentative: b.tentative, title: show ? b.title : null, event_id: show && isEvent ? b.event_id : null, kind: isEvent ? 'event' : 'reminder' };
                 }).sort((a, b) => a.start.getTime() - b.start.getTime()),
             };
         }));

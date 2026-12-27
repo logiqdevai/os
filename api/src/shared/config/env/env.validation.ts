@@ -36,6 +36,11 @@ const EnvSchema = z.object({
     STRIPE_SECRET_KEY: z.string().optional(),
     STRIPE_WEBHOOK_SECRET: z.string().optional(),
     OPENAI_API_KEY: z.string().optional(),
+    /** Composio project API key: Google Calendar / Microsoft 365 connections (19 §7). */
+    COMPOSIO_API_KEY: z.string().optional(),
+    /** Secret of the Composio webhook subscription (POST /webhooks/composio); without it pushes are ignored and sync polls. */
+    COMPOSIO_WEBHOOK_SECRET: z.string().optional(),
+    /** Optional fixed Composio auth configs; when unset the API finds or creates a Composio-managed one per toolkit. */
     BULL_BOARD_USER: z.string().optional(),
     BULL_BOARD_PASSWORD: z.string().optional(),
     /** Production only: `true` exposes Swagger at /api (it is always on in other environments). */

@@ -236,7 +236,7 @@ The portal surfaces: invoices and status, online payment, payment history and re
 ## 11. Calendar
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `BookingLink` ([booking_links](../../api/prisma/schema.prisma#L21052)) ([19](./19-calendar.md)) · enum `CalendarEventVisibility` ([L20394](../../api/prisma/schema.prisma#L20394)) ([19](./19-calendar.md))
+> **Schema:** other modules: `BookingLink` ([booking_links](../../api/prisma/schema.prisma#L21054)) ([19](./19-calendar.md)) · enum `CalendarEventVisibility` ([L20394](../../api/prisma/schema.prisma#L20394)) ([19](./19-calendar.md))
 <!-- schema-section:end -->
 
 > Defined by → [19 Calendar](./19-calendar.md) §8.

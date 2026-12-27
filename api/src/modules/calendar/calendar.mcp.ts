@@ -1,5 +1,6 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import { CalendarAttendeeResponse, ModuleKey } from 'generated/prisma';
+import { CalendarAttendeeResponse, ConferencingProvider, ModuleKey } from 'generated/prisma';
+import { CalendarSyncService } from './sync/calendar-sync.service';
 import { z } from 'zod';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
 import { CalendarEventsService } from './calendar-events.service';
@@ -8,8 +9,8 @@ import { BookingLinksService } from './booking-links.service';
 import { CalendarEventQuerySchema, CreateCalendarEventSchema, UpdateOccurrenceSchema } from './dto/calendar-event.dto';
 import { FreeBusyQuerySchema, SuggestQuerySchema } from './dto/availability.dto';
 import { BookingQuerySchema } from './dto/booking.dto';
-import { ProjectedQuerySchema } from './dto/projected.dto';
-import { CalendarProjectedService } from './calendar-projected.service';
+import { CalendarItemsQuerySchema } from './dto/calendar-sources.dto';
+import { CalendarSourcesService } from './sources/calendar-sources.service';
 
 /** MCP adapter for 19 — same service methods and validation as REST; the organization comes from the credential. */
 @Injectable()
@@ -19,7 +20,8 @@ export class CalendarMcp implements OnModuleInit {
         private readonly events: CalendarEventsService,
         private readonly availability: AvailabilityService,
         private readonly links: BookingLinksService,
-        private readonly projected: CalendarProjectedService,
+        private readonly sources: CalendarSourcesService,
+        private readonly sync: CalendarSyncService,
     ) { }
 
     onModuleInit() {
@@ -44,14 +46,22 @@ export class CalendarMcp implements OnModuleInit {
                 description: 'Create a calendar event (attendees by membership_id or email are invited).',
                 permission: 'calendar.events.create', module: M, resource_type: 'calendar_event',
                 input: CreateCalendarEventSchema,
-                handler: (ctx, args) => this.events.create(ctx, args),
+                handler: async (ctx, args) => {
+                    const saved = await this.events.create(ctx, args);
+                    if (args.conferencing && !saved.meeting_url) await this.sync.createMeetingLink(ctx, saved.id, args.conferencing as ConferencingProvider);
+                    return args.conferencing ? this.events.findOne(ctx, saved.id) : saved;
+                },
             },
             {
                 name: 'calendar_events_update',
                 description: 'Update a calendar event I organize or can edit.',
                 permission: 'calendar.events.update_own', module: M, resource_type: 'calendar_event',
                 input: CreateCalendarEventSchema.omit({ for_membership_id: true }).partial().extend({ id: z.string().uuid() }),
-                handler: (ctx, { id, ...dto }) => this.events.update(ctx, id, dto),
+                handler: async (ctx, { id, ...dto }) => {
+                    const saved = await this.events.update(ctx, id, dto);
+                    if (dto.conferencing && !saved.meeting_url) await this.sync.createMeetingLink(ctx, id, dto.conferencing as ConferencingProvider);
+                    return dto.conferencing ? this.events.findOne(ctx, id) : saved;
+                },
             },
             {
                 name: 'calendar_events_update_occurrence',
@@ -75,11 +85,18 @@ export class CalendarMcp implements OnModuleInit {
                 handler: (ctx, { id, ...dto }) => this.events.cancel(ctx, id, dto),
             },
             {
-                name: 'calendar_projected_read',
-                description: 'Read-only dates from other modules between from and to (ISO): project milestones, my task due dates (tasks=all for every readable task), approved leave. Only modules the caller can read.',
-                permission: 'calendar.events.read_own', module: M, resource_type: 'calendar_projected',
-                input: ProjectedQuerySchema,
-                handler: (ctx, args) => this.projected.list(ctx, args),
+                name: 'calendar_items_read',
+                description: 'Items on my calendar besides events, between from and to (ISO): reminders (message reminders, CRM calls and follow-ups) and the dates I added from other apps (milestones, task due dates, leave, holidays, tickets, contracts, invoices, bills …). Optional sources=key,key (see calendar_sources_read).',
+                permission: 'calendar.events.read_own', module: M, resource_type: 'calendar_item',
+                input: CalendarItemsQuerySchema,
+                handler: (ctx, args) => this.sources.items(ctx, args),
+            },
+            {
+                name: 'calendar_sources_read',
+                description: 'The sources of my calendar: events and reminders (always on) and the optional dates from other apps I can add, with whether each is on.',
+                permission: 'calendar.events.read_own', module: M, resource_type: 'calendar_item',
+                input: z.object({}),
+                handler: (ctx) => this.sources.catalog(ctx),
             },
             {
                 name: 'calendar_availability_read',

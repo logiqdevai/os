@@ -9,7 +9,7 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { NumberingService } from '@/modules/numbering/numbering.service';
-import { CONTRACT_READ, MEMBER_SELECT, addDays, addMonths, resolveVariables, sectionsHash, stripConfidential, today } from '../shared/contracts.utils';
+import { CONTRACT_READ, MEMBER_SELECT, contractScopeWhere, addDays, addMonths, resolveVariables, sectionsHash, stripConfidential, today } from '../shared/contracts.utils';
 import {
     AmendContractDto, ContractQuery, CreateContractDto, LinkProjectDto, PartyDto, RenewContractDto, RenewalDecisionDto, RenewalsQuery, SetPartiesDto, TerminateContractDto, UpdateContractDto,
 } from './dto/contract.dto';
@@ -81,17 +81,9 @@ export class ContractsService {
         private readonly numbering: NumberingService,
     ) { }
 
-    /** Scope: organization-wide, or contracts in my branches / customers / projects / explicit resources, or owned by me. */
+    /** Scope: see contractScopeWhere (shared with the calendar's contract-dates source). */
     scopeWhere(ctx: OrgContext, key = CONTRACT_READ): Prisma.ContractWhereInput {
-        const scope = ctx.scopeOf(key);
-        if (!scope || scope.organization) return {};
-        const or: Prisma.ContractWhereInput[] = [];
-        if (scope.branch_ids.length) or.push({ branch_id: { in: scope.branch_ids } });
-        if (scope.customer_ids.length) or.push({ primary_company_id: { in: scope.customer_ids } });
-        if (scope.resource_ids.length) or.push({ id: { in: scope.resource_ids } });
-        if (scope.project_ids.length) or.push({ projects: { some: { project_id: { in: scope.project_ids } } } });
-        if (ctx.membership_id) or.push({ owner_membership_id: ctx.membership_id });
-        return or.length ? { OR: or } : { id: '00000000-0000-0000-0000-000000000000' };
+        return contractScopeWhere(ctx, key);
     }
 
     /** Loads a contract the caller may see (404 otherwise, so ids do not leak). */

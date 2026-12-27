@@ -343,6 +343,15 @@
           "label": "Rooms & resources",
           "to": "/calendar/resources",
           "permissions": []
+        },
+        {
+          "section": "Resources",
+          "label": "Connected calendars",
+          "to": "/calendar/connections",
+          "permissions": [
+            "calendar.sync.manage_own",
+            "calendar.sync.manage"
+          ]
         }
       ]
     },
@@ -2078,6 +2087,7 @@
     "/calendar/bookings",
     "/calendar/bookings/:id",
     "/calendar/calendars",
+    "/calendar/connections",
     "/calendar/events/:id",
     "/calendar/new",
     "/calendar/resources",

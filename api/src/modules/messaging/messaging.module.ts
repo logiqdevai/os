@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { FilesModule } from '@/modules/files/files.module';
+import { NotificationsModule } from '@/modules/notifications/notifications.module';
+import { MessageRemindersService } from './services/message-reminders.service';
 import { ChannelsController } from './controllers/channels.controller';
 import { MessagesController } from './controllers/messages.controller';
 import { MessagingWorkspaceController } from './controllers/workspace.controller';
@@ -23,11 +25,11 @@ import { MessagingMcp } from './messaging.mcp';
  * files (17 Documents), huddles / calls, moderation, retention + legal hold + exports, admin (overview, guests, settings, integrations).
  */
 @Module({
-    imports: [FilesModule],
+    imports: [FilesModule, NotificationsModule],
     controllers: [ChannelsController, MessagesController, MessagingWorkspaceController, MessagingAdminController, MessagingHooksController],
     providers: [
         MessagingAccessService, MessagingRealtimeService, MessagesService, ChannelsService, PresenceService, MessagingRealtimeLifecycle, CallMediaService, MessagingMcp,
-        MessagingAttachmentsService, ChannelCallsService, MessagingModerationService, MessagingGovernanceService, MessagingAdminService,
+        MessagingAttachmentsService, ChannelCallsService, MessagingModerationService, MessagingGovernanceService, MessagingAdminService, MessageRemindersService,
     ],
     exports: [MessagingAccessService, MessagesService, ChannelsService, MessagingRealtimeService],
 })

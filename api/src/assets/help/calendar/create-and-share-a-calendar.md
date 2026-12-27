@@ -4,7 +4,7 @@ summary: Add a personal, team or organization calendar and give people access to
 order: 90
 keywords: [new calendar, team calendar, shared calendar, share calendar, calendar permissions, archive calendar, free busy]
 permissions: [calendar.events.create, calendar.calendars.manage]
-related: [subscribe-to-a-calendar-from-google-apple-or-outlook, show-milestones-tasks-and-leave-on-the-calendar]
+related: [subscribe-to-a-calendar-from-google-apple-or-outlook, choose-what-shows-on-your-calendar]
 ---
 
 Calendars group events. Everyone has their own calendar; you can add more, for example a team calendar for a department, and share them with colleagues.

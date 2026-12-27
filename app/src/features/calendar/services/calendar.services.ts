@@ -2,7 +2,7 @@ import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
 import type {
     AttendeeResponse, AvailabilitySchedule, Booking, BookingLink, BookingLinkDto, CalendarDetail, CalendarDto, CalendarEventDetail, CalendarEventsResponse, CalendarPreferences,
-    CalendarFeedResult, CalendarRole, CalendarRow, EventDto, ProjectedResponse, EventType, FreeBusyRow, Paginated, Person, PublicBookingDto, PublicBookingPage, PublicBookingResult, Resource, ResourceDto, ResourceRequest,
+    CalendarFeedResult, CalendarRole, CalendarRow, EventDto, CalendarItemsResponse, CalendarSource, CalendarConnection, CalendarConnectionsResponse, ConferencingOptions, CalendarProviderKey, SyncDirection, EventType, FreeBusyRow, Paginated, Person, PublicBookingDto, PublicBookingPage, PublicBookingResult, Resource, ResourceDto, ResourceRequest,
     ScheduleDto, Slot,
 } from "../interfaces/calendar.interfaces";
 
@@ -31,7 +31,20 @@ export const unshareCalendar = async ({ id, shareId }: { id: string; shareId: st
 
 export const rotateCalendarFeed = async (id: string): Promise<CalendarFeedResult> => (await axiosInstance.post(R.calendarFeed(id))).data;
 export const revokeCalendarFeed = async (id: string): Promise<CalendarFeedResult> => (await axiosInstance.delete(R.calendarFeed(id))).data;
-export const getProjected = async (params: Params): Promise<ProjectedResponse> => (await axiosInstance.get(R.projected, { params })).data;
+export const getSources = async (): Promise<{ data: CalendarSource[] }> => (await axiosInstance.get(R.sources)).data;
+export const getItems = async (params: Params): Promise<CalendarItemsResponse> => (await axiosInstance.get(R.items, { params })).data;
+
+// 19 §7 connected calendars
+export const getConnections = async (): Promise<CalendarConnectionsResponse> => (await axiosInstance.get(R.connections)).data;
+export const getConnection = async (id: string): Promise<CalendarConnection> => (await axiosInstance.get(R.connection(id))).data;
+export const connectCalendar = async (body: { provider: CalendarProviderKey; scope: "personal" | "organization" }): Promise<{ id: string; redirect_url: string }> => (await axiosInstance.post(R.connections, body)).data;
+export const completeConnection = async (id: string): Promise<CalendarConnection & { pending?: boolean }> => (await axiosInstance.post(R.connectionComplete(id))).data;
+export const updateConnection = async (id: string, body: Partial<Pick<CalendarConnection, "sync_enabled" | "sync_reminders" | "push_sources" | "default_direction">>): Promise<CalendarConnection> => (await axiosInstance.patch(R.connection(id), body)).data;
+export const updateConnectionCalendar = async (id: string, calendarId: string, body: { sync_enabled?: boolean; direction?: SyncDirection; free_busy_only?: boolean; is_default_target?: boolean }): Promise<CalendarConnection> =>
+    (await axiosInstance.patch(R.connectionCalendar(id, calendarId), body)).data;
+export const syncConnection = async (id: string): Promise<CalendarConnection> => (await axiosInstance.post(R.connectionSync(id))).data;
+export const disconnectConnection = async (id: string): Promise<{ success: boolean }> => (await axiosInstance.delete(R.connection(id))).data;
+export const getConferencing = async (): Promise<ConferencingOptions> => (await axiosInstance.get(R.conferencing)).data;
 export const getEventTypes = async (): Promise<EventType[]> => (await axiosInstance.get(R.eventTypes)).data;
 export const getPreferences = async (): Promise<CalendarPreferences> => (await axiosInstance.get(R.preferences)).data;
 export const updatePreferences = async (dto: Partial<CalendarPreferences>): Promise<CalendarPreferences> => (await axiosInstance.put(R.preferences, dto)).data;

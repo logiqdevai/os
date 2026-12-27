@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { addDays } from "date-fns";
-import { ChevronLeft, ChevronRight, Layers, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Filter, Layers, Plus, Settings } from "lucide-react";
 import { PageHeader } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -12,25 +12,25 @@ import { Can } from "@/components/access/can";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { usePermission } from "@/hooks/use-permission";
 import { cn } from "@/lib/utils";
-import { useCalendarEvents, useCalendarPreferences, useProjectedDates, useUpdateCalendarPreferences } from "@/features/calendar/hooks/use-calendar";
-import type { CalendarEventItem, CalendarView, ProjectedModule } from "@/features/calendar/interfaces/calendar.interfaces";
+import { useCalendarEvents, useCalendarItems, useCalendarPreferences, useCalendarSources } from "@/features/calendar/hooks/use-calendar";
+import type { CalendarEventItem, CalendarView } from "@/features/calendar/interfaces/calendar.interfaces";
 import { CalendarViewOptions } from "@/config/constants/dropdowns/calendar/calendar.options";
 import { TimeGrid } from "../../components/time-grid";
 import { MonthGrid } from "../../components/month-grid";
 import { AgendaList } from "../../components/agenda-list";
 import { EventFormDialog } from "../../components/event-form-dialog";
 import { dotClass, dotStyle, parseDateParam, shiftDate, toDateParam, viewRange, viewTitle } from "../../utils/calendar.utils";
-import { projectedToEvents } from "../../utils/projected.utils";
-
-const PROJECTED_LABEL: Record<ProjectedModule, string> = { projects: "Project milestones", tasks: "My task due dates", leave: "Approved leave" };
+import { isStandaloneReminder, sourceItemsToEvents } from "../../utils/source-items.utils";
+import { CalendarSettingsDialog } from "../../components/calendar-settings-dialog";
 
 const VIEWS: CalendarView[] = ["day", "week", "month", "agenda"];
 
 /**
- * /calendar?view=day|week|month|agenda&date=YYYY-MM-DD&calendars=id,id — 19 §5. Phones default to agenda.
+ * /calendar?view=day|week|month|agenda&date=YYYY-MM-DD&calendars=id,id&hide=key,key — 19 §5. Phones default to agenda.
  * @perm calendar.events.read_own or calendar.events.read · create calendar.events.create
  * @api GET /calendar/events?from&to&calendar_ids (series expanded server-side) · GET /calendar/preferences/me
- *      GET /calendar/projected?from&to&modules (read-only milestones / task due dates / leave, scope-filtered) · PUT /calendar/preferences/me {projected_modules}
+ *      GET /calendar/sources (what may show; events + reminders always on) · GET /calendar/items?from&to (reminders, calls, follow-ups, other apps' dates)
+ * @ui Filter: show / hide events, reminders and each source enabled in Calendar settings (URL `hide`); default shows everything enabled.
  */
 export default function CalendarViewPage({ startCreate }: { startCreate?: boolean }) {
     const navigate = useNavigate();
@@ -45,13 +45,21 @@ export default function CalendarViewPage({ startCreate }: { startCreate?: boolea
     const selected = sp.get("calendars")?.split(",").filter(Boolean) ?? [];
     const events = useCalendarEvents({ from: from.toISOString(), to: to.toISOString(), ...(selected.length ? { calendar_ids: selected.join(",") } : {}) });
     const [create, setCreate] = useState<{ open: boolean; start: Date | null }>({ open: !!startCreate, start: null });
-    const savePrefs = useUpdateCalendarPreferences();
-    const shownModules = prefs.data?.projected_modules ?? [];
-    // `available` comes from the API (modules whose read key the caller holds); probe it once with an empty module list.
-    const projected = useProjectedDates({ from: from.toISOString(), to: to.toISOString(), modules: shownModules.join(",") }, !!prefs.data);
-    const available = projected.data?.available ?? [];
-    const toggleProjected = (m: ProjectedModule) =>
-        savePrefs.mutate({ projected_modules: shownModules.includes(m) ? shownModules.filter((x) => x !== m) : [...shownModules, m] });
+    const [settingsOpen, setSettingsOpen] = useState(false);
+    const sources = useCalendarSources();
+    const items = useCalendarItems({ from: from.toISOString(), to: to.toISOString() }, !!prefs.data);
+    // Filter rows: events, reminders, then each optional source I turned on in settings.
+    const filterRows = useMemo(() => {
+        const all = sources.data?.data ?? [];
+        const optional = all.filter((s) => !s.always_on && s.enabled && s.group === "dates");
+        const reminderSources = all.filter((s) => s.group === "reminders");
+        return [
+            { key: "events", label: "Events" },
+            ...(reminderSources.length ? [{ key: "reminders", label: "Reminders", hint: reminderSources.map((s) => s.label).join(", ") }] : []),
+            ...optional.map((s) => ({ key: s.key, label: s.label })),
+        ] as { key: string; label: string; hint?: string }[];
+    }, [sources.data]);
+    const hidden = sp.get("hide")?.split(",").filter(Boolean) ?? [];
 
     const set = (patch: Record<string, string | null>) =>
         setSp((prev) => {
@@ -70,12 +78,20 @@ export default function CalendarViewPage({ startCreate }: { startCreate?: boolea
     }, [view, date, from]);
 
     const list = useMemo(() => {
-        const own = events.data?.data ?? [];
-        const extra = shownModules.length && projected.data ? projectedToEvents(projected.data.data) : [];
+        const hide = new Set(hidden);
+        const own = (events.data?.data ?? []).filter((e) => (isStandaloneReminder(e) ? !hide.has("reminders") : !hide.has("events")));
+        const extra = items.data && sources.data
+            ? sourceItemsToEvents(items.data.data, sources.data.data).filter((e) => !hide.has(e.source_item?.group === "reminders" ? "reminders" : (e.source_item?.source as string)))
+            : [];
         return extra.length ? [...extra, ...own] : own;
-    }, [events.data, projected.data, shownModules.length]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [events.data, items.data, sources.data, hidden.join(",")]);
+    const toggleHidden = (key: string) => {
+        const next = hidden.includes(key) ? hidden.filter((k) => k !== key) : [...hidden, key];
+        set({ hide: next.join(",") || null });
+    };
     const calendars = events.data?.calendars ?? [];
-    const openEvent = (e: CalendarEventItem) => e.projected ? navigate(e.projected.link) : navigate(`/calendar/events/${e.id}${e.occurrence_start ? `?occurrence=${encodeURIComponent(e.occurrence_start)}` : ""}`);
+    const openEvent = (e: CalendarEventItem) => e.source_item ? (e.source_item.link ? navigate(e.source_item.link) : undefined) : navigate(`/calendar/events/${e.id}${e.occurrence_start ? `?occurrence=${encodeURIComponent(e.occurrence_start)}` : ""}`);
     const toggleCalendar = (id: string) => {
         const base = selected.length ? selected : calendars.filter((c) => c.subscribed).map((c) => c.id);
         const next = base.includes(id) ? base.filter((x) => x !== id) : [...base, id];
@@ -121,19 +137,35 @@ export default function CalendarViewPage({ startCreate }: { startCreate?: boolea
                                     })}
                                 </div>
                                 {selected.length > 0 && <Button variant="ghost" size="sm" className="mt-1 w-full" onClick={() => set({ calendars: null })}>Reset to my calendars</Button>}
-                                {available.length > 0 && (
-                                    <div className="mt-2 border-t border-border pt-2">
-                                        <p className="px-2 pb-1 text-xs text-muted-foreground">Show dates from other apps (read only)</p>
-                                        {available.map((m) => (
-                                            <label key={m} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] hover:bg-accent">
-                                                <Checkbox checked={shownModules.includes(m)} disabled={savePrefs.isPending} onCheckedChange={() => toggleProjected(m)} aria-label={PROJECTED_LABEL[m]} />
-                                                <span className="truncate">{PROJECTED_LABEL[m]}</span>
-                                            </label>
-                                        ))}
-                                    </div>
-                                )}
                             </PopoverContent>
                         </Popover>
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <Button variant="outline" size="sm" aria-label="Filter">
+                                    <Filter /> <span className="hidden sm:inline">Show</span>
+                                    {hidden.length > 0 && <span className="rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">{hidden.length}</span>}
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent align="end" className="w-64 p-2">
+                                <p className="px-2 pb-1 text-xs text-muted-foreground">Show on the calendar</p>
+                                <div className="max-h-72 space-y-0.5 overflow-y-auto">
+                                    {filterRows.map((r) => (
+                                        <label key={r.key} className="flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 text-[13px] hover:bg-accent">
+                                            <Checkbox className="mt-0.5" checked={!hidden.includes(r.key)} onCheckedChange={() => toggleHidden(r.key)} aria-label={r.label} />
+                                            <span className="min-w-0">
+                                                <span className="block truncate">{r.label}</span>
+                                                {r.hint && <span className="block truncate text-[11px] text-muted-foreground">{r.hint}</span>}
+                                            </span>
+                                        </label>
+                                    ))}
+                                </div>
+                                <div className="mt-1 flex gap-1 border-t border-border pt-1.5">
+                                    {hidden.length > 0 && <Button variant="ghost" size="sm" className="flex-1" onClick={() => set({ hide: null })}>Show all</Button>}
+                                    <Button variant="ghost" size="sm" className="flex-1" onClick={() => setSettingsOpen(true)}>More in settings</Button>
+                                </div>
+                            </PopoverContent>
+                        </Popover>
+                        <Button variant="outline" size="icon-sm" aria-label="Calendar settings" onClick={() => setSettingsOpen(true)}><Settings /></Button>
                         <Can permission="calendar.events.create">
                             <Button size="sm" onClick={() => setCreate({ open: true, start: null })}><Plus /> New event</Button>
                         </Can>
@@ -151,6 +183,7 @@ export default function CalendarViewPage({ startCreate }: { startCreate?: boolea
             ) : (
                 <TimeGrid days={days} events={list} onOpenEvent={openEvent} onSelectSlot={canCreate ? (start) => setCreate({ open: true, start }) : undefined} />
             )}
+            <CalendarSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
             <EventFormDialog open={create.open} onOpenChange={(o) => { setCreate((c) => ({ ...c, open: o })); if (!o && startCreate) navigate("/calendar", { replace: true }); }} initialStart={create.start} />
         </div>
     );

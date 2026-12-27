@@ -44,6 +44,8 @@ export class CreateCalendarEventDto {
     @ApiPropertyOptional() @IsOptional() @IsBoolean() shows_as_busy?: boolean;
     @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(500) location?: string;
     @ApiPropertyOptional() @IsOptional() @ValidateIf((_, v) => v !== '' && v !== null) @IsUrl({ require_protocol: true }) meeting_url?: string;
+    @ApiPropertyOptional({ enum: ['GOOGLE_MEET', 'MICROSOFT_TEAMS'], nullable: true, description: 'Create a Google Meet / Teams link through my connected calendar (GET /calendar/connections/conferencing); null removes the request' })
+    @IsOptional() @ValidateIf((_, v) => v !== null) @IsIn(['GOOGLE_MEET', 'MICROSOFT_TEAMS']) conferencing?: 'GOOGLE_MEET' | 'MICROSOFT_TEAMS' | null;
     @ApiPropertyOptional({ description: 'Token name: info, success, warning, danger, violet, neutral' }) @IsOptional() @IsString() @MaxLength(20) color?: string;
     @ApiPropertyOptional({ nullable: true }) @IsOptional() @IsUUID() project_id?: string | null;
     @ApiPropertyOptional() @IsOptional() @IsUUID() company_id?: string;
@@ -104,6 +106,7 @@ export const CreateCalendarEventSchema = z.object({
     visibility: z.nativeEnum(CalendarEventVisibility).optional(),
     location: z.string().max(500).optional(),
     meeting_url: z.string().url().optional(),
+    conferencing: z.enum(['GOOGLE_MEET', 'MICROSOFT_TEAMS']).nullable().optional().describe('Create a Google Meet / Teams link through my connected calendar'),
     project_id: z.string().uuid().optional(),
     company_id: z.string().uuid().optional(),
     lead_id: z.string().uuid().optional(),

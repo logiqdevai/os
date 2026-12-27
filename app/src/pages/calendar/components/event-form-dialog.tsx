@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MultiPicker } from "@/components/ui/multi-picker";
 import { getApiErrorMessage } from "@/lib/api-error";
-import { useCalendarEvent, useCalendarPreferences, useCalendars, useCreateEvent, useEditOccurrence, useEventTypes, useResources, useUpdateEvent } from "@/features/calendar/hooks/use-calendar";
+import { useCalendarEvent, useCalendarPreferences, useCalendars, useConferencingOptions, useCreateEvent, useEditOccurrence, useEventTypes, useResources, useUpdateEvent } from "@/features/calendar/hooks/use-calendar";
 import { eventFormSchema, type EventFormValues } from "@/features/calendar/validation-schemas/calendar.schema";
 import type { EventDto } from "@/features/calendar/interfaces/calendar.interfaces";
 import { EventVisibilityFormOptions, ReminderFormOptions, RepeatFormOptions, ResourceKindFormOptions } from "@/config/constants/dropdowns/calendar/calendar.options";
@@ -47,6 +47,7 @@ export function EventFormDialog({ open, onOpenChange, eventId, initialStart, occ
     const update = useUpdateEvent();
     const editOccurrence = useEditOccurrence();
     const resources = useResources({}, open);
+    const conferencingOptions = useConferencingOptions(open);
     const onlyOccurrence = !!(eventId && occurrenceStart);
     const writable = useMemo(() => (calendars.data ?? []).filter((c) => c.role === "WRITE" || c.role === "MANAGE"), [calendars.data]);
 
@@ -56,6 +57,8 @@ export function EventFormDialog({ open, onOpenChange, eventId, initialStart, occ
     });
     const allDay = useWatch({ control: form.control, name: "all_day" });
     const repeat = useWatch({ control: form.control, name: "repeat" });
+    const conferencing = useWatch({ control: form.control, name: "conferencing" });
+    const meetingUrl = useWatch({ control: form.control, name: "meeting_url" });
 
     useEffect(() => {
         if (!open) return;
@@ -78,6 +81,7 @@ export function EventFormDialog({ open, onOpenChange, eventId, initialStart, occ
                 visibility: e.visibility,
                 location: e.location ?? "",
                 meeting_url: e.meeting_url ?? "",
+                conferencing: "none",
                 description: e.description ?? "",
                 attendee_ids: (e.attendees ?? []).filter((a) => a.membership_id && !a.is_organizer).map((a) => a.membership_id as string),
                 project_id: e.project?.id,
@@ -104,6 +108,7 @@ export function EventFormDialog({ open, onOpenChange, eventId, initialStart, occ
                 visibility: "TEAM",
                 location: "",
                 meeting_url: "",
+                conferencing: "none",
                 description: "",
                 attendee_ids: [],
                 resource_ids: [],
@@ -133,7 +138,8 @@ export function EventFormDialog({ open, onOpenChange, eventId, initialStart, occ
             recurrence: v.repeat === "none" ? null : { freq: v.repeat, interval: 1, count: v.repeat_count ? Number(v.repeat_count) : null, ...(v.repeat === "WEEKLY" ? { byday: [starts.getDay()] } : {}) },
             visibility: v.visibility,
             location: v.location ?? "",
-            meeting_url: v.meeting_url ?? "",
+            meeting_url: v.conferencing && v.conferencing !== "none" ? "" : v.meeting_url ?? "",
+            ...(v.conferencing && v.conferencing !== "none" ? { conferencing: v.conferencing } : {}),
             attendees: [...v.attendee_ids.map((membership_id) => ({ membership_id })), ...guests.map((email) => ({ email }))],
             reminders: v.reminder === "none" ? [] : [{ minutes_before: Number(v.reminder) }],
             resource_ids: v.resource_ids,
@@ -346,13 +352,39 @@ export function EventFormDialog({ open, onOpenChange, eventId, initialStart, occ
                                         <FormControl><Input placeholder="Athens office · Room 2" {...field} /></FormControl>
                                     </FormItem>
                                 )} />
-                                <FormField control={form.control} name="meeting_url" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Meeting link</FormLabel>
-                                        <FormControl><Input placeholder="https://meet.google.com/…" {...field} /></FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )} />
+                                <FormField control={form.control} name="meeting_url" render={({ field }) => {
+                                    const auto = !!conferencing && conferencing !== "none";
+                                    const opts = conferencingOptions.data;
+                                    const choices = [
+                                        ...(opts?.google_meet ? [{ id: "GOOGLE_MEET" as const, label: "Create a Google Meet link" }] : []),
+                                        ...(opts?.microsoft_teams ? [{ id: "MICROSOFT_TEAMS" as const, label: "Create a Teams meeting" }] : []),
+                                    ];
+                                    return (
+                                        <FormItem>
+                                            <FormLabel>Meeting link</FormLabel>
+                                            <FormControl>
+                                                <Input
+                                                    placeholder={auto ? "Created when you save" : "https://meet.google.com/…"}
+                                                    disabled={auto}
+                                                    {...field}
+                                                    value={auto ? "" : field.value ?? ""}
+                                                />
+                                            </FormControl>
+                                            {/* @api GET /calendar/connections/conferencing — shown only with a connected Google / Microsoft calendar that receives my events */}
+                                            {!meetingUrl && choices.map((c) => (
+                                                <label key={c.id} className="flex cursor-pointer items-center gap-2 pt-1 text-[13px] text-muted-foreground">
+                                                    <Switch
+                                                        checked={conferencing === c.id}
+                                                        onCheckedChange={(on) => form.setValue("conferencing", on ? c.id : "none", { shouldDirty: true })}
+                                                        aria-label={c.label}
+                                                    />
+                                                    {c.label}
+                                                </label>
+                                            ))}
+                                            <FormMessage />
+                                        </FormItem>
+                                    );
+                                }} />
                             </div>
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <FormField control={form.control} name="reminder" render={({ field }) => (

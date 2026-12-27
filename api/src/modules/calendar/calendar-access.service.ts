@@ -5,6 +5,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { displayName, memberUserSelect } from '@/modules/notifications/utils/system-context';
 import { Interval, isValidZone } from './utils/availability.utils';
 import { expandOccurrences } from './utils/recurrence.utils';
+import { CalendarSourcesService } from './sources/calendar-sources.service';
 
 export type CalendarRole = 'FREE_BUSY' | 'READ' | 'WRITE' | 'MANAGE';
 const RANK: Record<CalendarRole, number> = { FREE_BUSY: 0, READ: 1, WRITE: 2, MANAGE: 3 };
@@ -22,6 +23,8 @@ const SYSTEM_EVENT_TYPES: Omit<Prisma.CalendarEventTypeCreateManyInput, 'organiz
     { slug: 'out-of-office', name: 'Out of office', color: 'neutral', default_visibility: CalendarEventVisibility.ORGANIZATION, sort_order: 6 },
     { slug: 'focus-time', name: 'Focus time', color: 'neutral', default_duration_minutes: 120, default_visibility: CalendarEventVisibility.PRIVATE, sort_order: 7 },
     { slug: 'booking', name: 'Booking', color: 'success', default_duration_minutes: 30, is_customer_facing: true, sort_order: 8 },
+    // Standalone reminders (19 §5): always on the member's calendar and busy, so nobody books over them.
+    { slug: 'reminder', name: 'Reminder', color: 'warning', default_duration_minutes: 15, default_visibility: CalendarEventVisibility.PRIVATE, default_reminders: [{ minutes_before: 0 }], sort_order: 9 },
 ];
 
 export interface AccessibleCalendar {
@@ -37,6 +40,8 @@ export interface AccessibleCalendar {
  *  - TEAM calendar of a team you are in: WRITE · ORGANIZATION: READ (WRITE with calendar.events.manage)
  *  - other members' PERSONAL calendars: READ with calendar.calendars.read_team or calendar.events.read, FREE_BUSY otherwise
  *    (and always FREE_BUSY when free_busy_only, unless shared explicitly); WRITE with calendar.events.manage (add events for them)
+ *  - EXTERNAL (synced from Google / Microsoft): a member's own synced calendar is treated like a PERSONAL one; an
+ *    organization connection's calendar like a shared one
  *  - non-personal calendars: MANAGE with calendar.calendars.manage
  * PRIVATE events of others are always masked to "Busy".
  */
@@ -44,7 +49,10 @@ export interface AccessibleCalendar {
 export class CalendarAccessService {
     private readonly seeded = new Set<string>();
 
-    constructor(private readonly prisma: PrismaService) { }
+    constructor(
+        private readonly prisma: PrismaService,
+        private readonly sources: CalendarSourcesService,
+    ) { }
 
     me(ctx: OrgContext) {
         if (!ctx.membership_id) throw new ForbiddenException({ message: 'Calendars belong to organization members', code: 'calendar_requires_membership' });
@@ -86,13 +94,10 @@ export class CalendarAccessService {
         });
     }
 
-    /** Seed the system event types for the organization once. */
+    /** Seed the system event types the organization does not have yet (new system types reach existing organizations). */
     async ensureEventTypes(organizationId: string) {
         if (this.seeded.has(organizationId)) return;
-        const count = await this.prisma.calendarEventType.count({ where: { organization_id: organizationId, is_system: true } });
-        if (!count) {
-            await this.prisma.calendarEventType.createMany({ data: SYSTEM_EVENT_TYPES.map((t) => ({ ...t, organization_id: organizationId, is_system: true })), skipDuplicates: true });
-        }
+        await this.prisma.calendarEventType.createMany({ data: SYSTEM_EVENT_TYPES.map((t) => ({ ...t, organization_id: organizationId, is_system: true })), skipDuplicates: true });
         this.seeded.add(organizationId);
     }
 
@@ -123,6 +128,13 @@ export class CalendarAccessService {
                 subscribed = true;
             }
             switch (c.kind) {
+                // A member's synced Google / Microsoft calendar is personal to them; an organization connection's is shared.
+                case CalendarKind.EXTERNAL:
+                    if (c.kind === CalendarKind.EXTERNAL && !c.owner_membership_id) {
+                        role = best(role, readOthers ? (manageEvents ? 'WRITE' : 'READ') : null);
+                        break;
+                    }
+                // falls through
                 case CalendarKind.PERSONAL:
                     if (c.owner_membership_id === me) {
                         role = 'MANAGE';
@@ -189,7 +201,7 @@ export class CalendarAccessService {
                         OR: [
                             { organizer_membership_id: { in: membershipIds } },
                             { attendees: { some: { membership_id: { in: membershipIds }, response: { not: 'DECLINED' } } } },
-                            { calendar: { kind: CalendarKind.PERSONAL, owner_membership_id: { in: membershipIds } } },
+                            { calendar: { kind: { in: [CalendarKind.PERSONAL, CalendarKind.EXTERNAL] }, owner_membership_id: { in: membershipIds } } },
                         ],
                     },
                 ],
@@ -211,6 +223,11 @@ export class CalendarAccessService {
                     result.get(m).push({ ...o, event_id: e.id, title: e.title, visibility: e.visibility, tentative, organizer_membership_id: e.organizer_membership_id, calendar_id: e.calendar_id });
                 }
             }
+        }
+        // Reminders (message reminders, CRM calls and follow-ups) make the member busy too (19 §5–6); never titled for others.
+        for (const b of await this.sources.busy(organizationId, membershipIds, from, to)) {
+            if (b.end <= from || b.start >= to) continue;
+            result.get(b.membership_id)?.push({ start: b.start, end: b.end, event_id: `${b.source}:${b.source_id}`, title: b.title, visibility: CalendarEventVisibility.PRIVATE, tentative: false, organizer_membership_id: b.membership_id, calendar_id: b.source });
         }
         return result;
     }

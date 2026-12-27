@@ -122,8 +122,8 @@ Columns in other modules that point at this module by plain string id or JSON (n
 - `BillingRate.source_compensation_id` ([18](./18-time-tracking.md), [L19825](../../api/prisma/schema.prisma#L19825)) — 10 Employee compensation record this COST rate was synced from; id only.
 - `TimeEntry.employee_id` ([18](./18-time-tracking.md), [L19872](../../api/prisma/schema.prisma#L19872)) — 10 Employee record of the member at the time of logging; id only.
 - `TimeEntry.attendance_record_id` ([18](./18-time-tracking.md), [L19872](../../api/prisma/schema.prisma#L19872)) — Attendance record (10) that pre-filled this entry; id only.
-- `CalendarAvailabilitySchedule.honor_holidays` ([19](./19-calendar.md), [L20986](../../api/prisma/schema.prisma#L20986)) — Respect branch holidays (01 §122) and approved leave (10) on top of the rules.
-- `AutomationApprovalPolicy.delegate_when_out_of_office` ([20](./20-automation-engine.md), [L22192](../../api/prisma/schema.prisma#L22192)) — Route to the next approver of the policy while one is on leave (10) or has an out-of-office event (19).
+- `CalendarAvailabilitySchedule.honor_holidays` ([19](./19-calendar.md), [L20988](../../api/prisma/schema.prisma#L20988)) — Respect branch holidays (01 §122) and approved leave (10) on top of the rules.
+- `AutomationApprovalPolicy.delegate_when_out_of_office` ([20](./20-automation-engine.md), [L22209](../../api/prisma/schema.prisma#L22209)) — Route to the next approver of the policy while one is on leave (10) or has an out-of-office event (19).
 
 <!-- schema-refs:end -->
 

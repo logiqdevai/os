@@ -6,15 +6,17 @@ import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guar
 import { CurrentOrg, Public, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ConferencingProvider } from 'generated/prisma';
 import { CalendarEventsService } from './calendar-events.service';
+import { CalendarSyncService } from './sync/calendar-sync.service';
 import { CalendarsService } from './calendars.service';
 import { AvailabilityService } from './availability.service';
 import { ResourcesService } from './resources.service';
 import { BookingLinksService } from './booking-links.service';
 import { PublicBookingService } from './public-booking.service';
 import { CalendarFeedService } from './calendar-feed.service';
-import { CalendarProjectedService } from './calendar-projected.service';
-import { ProjectedQuery, ProjectedQuerySchema } from './dto/projected.dto';
+import { CalendarSourcesService } from './sources/calendar-sources.service';
+import { CalendarItemsQuery, CalendarItemsQuerySchema } from './dto/calendar-sources.dto';
 import { CalendarEventQuery, CalendarEventQuerySchema, CancelCalendarEventDto, CreateCalendarEventDto, RespondCalendarEventDto, UpdateCalendarEventDto, UpdateOccurrenceDto } from './dto/calendar-event.dto';
 import {
     CalendarListQuery, CalendarListQuerySchema, CreateCalendarDto, CreateEventTypeDto, PeopleQuery, PeopleQuerySchema, ShareCalendarDto, UpdateCalendarDto, UpdateCalendarPreferenceDto, UpdateEventTypeDto,
@@ -34,7 +36,17 @@ type Range = z.infer<typeof RangeSchema>;
 @Controller('calendar/events')
 @UseGuards(JwtGuard, PermissionsGuard)
 export class CalendarEventsController {
-    constructor(private readonly events: CalendarEventsService) { }
+    constructor(
+        private readonly events: CalendarEventsService,
+        private readonly sync: CalendarSyncService,
+    ) { }
+
+    /** A requested Meet / Teams link is created right away through the organizer's connected calendar (19 §3, §7). */
+    private async withMeeting<T extends { id: string; meeting_url?: string | null }>(ctx: OrgContext, saved: T, conferencing: string | null | undefined): Promise<T> {
+        if (!conferencing || saved.meeting_url) return saved;
+        await this.sync.createMeetingLink(ctx, saved.id, conferencing as ConferencingProvider);
+        return (await this.events.findOne(ctx, saved.id)) as unknown as T;
+    }
 
     @Get()
     @RequireAnyPermission(...READ)
@@ -53,15 +65,15 @@ export class CalendarEventsController {
     @Post()
     @RequirePermission('calendar.events.create')
     @ApiOperation({ summary: 'Create an event (attendees are invited)' })
-    create(@CurrentOrg() ctx: OrgContext, @Body() dto: CreateCalendarEventDto) {
-        return this.events.create(ctx, dto);
+    async create(@CurrentOrg() ctx: OrgContext, @Body() dto: CreateCalendarEventDto) {
+        return this.withMeeting(ctx, await this.events.create(ctx, dto), dto.conferencing);
     }
 
     @Patch(':id')
     @RequireAnyPermission('calendar.events.update_own', 'calendar.events.manage')
     @ApiOperation({ summary: 'Update an event (whole series)' })
-    update(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateCalendarEventDto) {
-        return this.events.update(ctx, id, dto);
+    async update(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateCalendarEventDto) {
+        return this.withMeeting(ctx, await this.events.update(ctx, id, dto), dto.conferencing);
     }
 
     @Post(':id/occurrences')
@@ -102,14 +114,21 @@ export class CalendarsController {
     constructor(
         private readonly calendars: CalendarsService,
         private readonly feed: CalendarFeedService,
-        private readonly projected: CalendarProjectedService,
+        private readonly sources: CalendarSourcesService,
     ) { }
 
-    @Get('projected')
+    @Get('sources')
     @RequireAnyPermission(...READ)
-    @ApiOperation({ summary: 'Read-only overlay: project milestones, task due dates, approved leave I may see (modules=projects,tasks,leave)' })
-    projectedDates(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(ProjectedQuerySchema)) query: ProjectedQuery) {
-        return this.projected.list(ctx, query);
+    @ApiOperation({ summary: 'My calendar sources: events and reminders (always on) and the optional dates from other apps I may add' })
+    sourceCatalog(@CurrentOrg() ctx: OrgContext) {
+        return this.sources.catalog(ctx);
+    }
+
+    @Get('items')
+    @RequireAnyPermission(...READ)
+    @ApiOperation({ summary: 'Items of my calendar sources besides events in [from, to): reminders and the dates I added (sources=key,key)' })
+    items(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(CalendarItemsQuerySchema)) query: CalendarItemsQuery) {
+        return this.sources.items(ctx, query);
     }
 
     @Get('calendars')

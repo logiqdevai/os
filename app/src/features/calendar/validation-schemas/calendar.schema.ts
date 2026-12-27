@@ -17,6 +17,8 @@ export const eventFormSchema = z
         visibility: z.enum(["PRIVATE", "TEAM", "ORGANIZATION", "CUSTOMER_VISIBLE"]),
         location: z.string().trim().max(500).optional(),
         meeting_url: z.union([z.literal(""), z.string().trim().url("Enter a full link (https://…)")]).optional(),
+        /** Create a Google Meet / Teams link through my connected calendar when saving. */
+        conferencing: z.enum(["none", "GOOGLE_MEET", "MICROSOFT_TEAMS"]).optional(),
         description: z.string().max(20000).optional(),
         attendee_ids: z.array(z.string()),
         resource_ids: z.array(z.string()),

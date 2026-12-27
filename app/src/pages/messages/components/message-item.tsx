@@ -1,15 +1,16 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bookmark, BookmarkCheck, ChevronRight, Flag, MessageSquareReply, MoreHorizontal, Pencil, Pin, PinOff, SmilePlus, Trash2, X } from "lucide-react";
+import { AlarmClock, Bookmark, BookmarkCheck, ChevronRight, Flag, MessageSquareReply, MoreHorizontal, Pencil, Pin, PinOff, SmilePlus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { toast } from "@/hooks/use-toast";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { usePermissions } from "@/hooks/use-permission";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { patchMessageEverywhere, useDeleteMessage, useEditMessage, usePostMessage, useSetPinned, useSetSaved, useToggleReaction } from "@/features/messaging/hooks/use-messaging";
+import { patchMessageEverywhere, useDeleteMessage, useEditMessage, usePostMessage, useRemindMessage, useSetPinned, useSetSaved, useToggleReaction } from "@/features/messaging/hooks/use-messaging";
 import type { Message } from "@/features/messaging/interfaces/messaging.interfaces";
 import { EmojiPicker } from "@/components/ui/emoji-picker";
 import { textToTokens, tokensToText } from "../utils/message-body";
@@ -37,6 +38,7 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
     const edit = useEditMessage();
     const del = useDeleteMessage();
     const pin = useSetPinned();
+    const remind = useRemindMessage();
     const save = useSetSaved();
     const post = usePostMessage();
     const [editing, setEditing] = useState<{ text: string; mentions: Record<string, string> } | null>(null);
@@ -199,11 +201,22 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
                     <Button variant="ghost" size="icon-sm" aria-label={m.is_saved ? "Remove from saved" : "Save"} onClick={() => save.mutate({ id: m.id, saved: !m.is_saved, channel_id: m.channel_id })}>
                         {m.is_saved ? <BookmarkCheck className="text-primary" /> : <Bookmark />}
                     </Button>
-                    {(mine || canPin || canDelete || canReport) && (
+                    {(
                         <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
                             <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label="More actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
                             <DropdownMenuContent align="end" onCloseAutoFocus={(e) => { if (startEditAfterClose.current) { e.preventDefault(); startEditAfterClose.current = false; setEditing(tokensToText(m.body)); } }}>
                                 {mine && canPost && <DropdownMenuItem onSelect={() => { startEditAfterClose.current = true; }}><Pencil /> Edit</DropdownMenuItem>}
+                                {/* @api POST /messaging/messages/:id/reminders {preset} · @mcp messaging_reminders_create · @perm messaging.messages.read */}
+                                <DropdownMenuSub>
+                                    <DropdownMenuSubTrigger><AlarmClock /> Remind me</DropdownMenuSubTrigger>
+                                    <DropdownMenuPortal>
+                                    <DropdownMenuSubContent>
+                                        {([["later_today", "In 3 hours"], ["tomorrow", "Tomorrow at 9:00"], ["next_week", "Next week (Monday 9:00)"]] as const).map(([preset, label]) => (
+                                            <DropdownMenuItem key={preset} onSelect={() => remind.mutate({ id: m.id, preset }, { onSuccess: (r) => toast({ title: "Reminder set", description: `${formatDateTime(r.remind_at)} · also on your calendar` }) })}>{label}</DropdownMenuItem>
+                                        ))}
+                                    </DropdownMenuSubContent>
+                                    </DropdownMenuPortal>
+                                </DropdownMenuSub>
                                 {canPin && !m.parent_message_id && (
                                     <DropdownMenuItem onSelect={() => pin.mutate({ id: m.id, pinned: !m.pinned_at, channel_id: m.channel_id })}>
                                         {m.pinned_at ? <PinOff /> : <Pin />} {m.pinned_at ? "Unpin" : "Pin to channel"}

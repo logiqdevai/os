@@ -349,3 +349,9 @@ export const useSetThreadFollow = () =>
 export const useSaveDraft = () => useMutation({ mutationFn: service.saveDraft, meta: { errorToast: false } });
 export const useMarkMentionsRead = () => useInvalidating(service.markMentionsRead, { errorToast: false }, () => [messagingKeys.mentions]);
 export const useUpdateMyPresence = () => useInvalidating(service.updateMyPresence, { errorTitle: "Could not update your status" }, () => [messagingKeys.presence]);
+
+/** Remind me about a message: the calendar (reminders) refreshes; a toast confirms the time. */
+export const useRemindMessage = () => {
+    const qc = useQueryClient();
+    return useMutation({ mutationFn: service.remindMessage, meta: { errorTitle: "Could not set the reminder" }, onSuccess: () => qc.invalidateQueries({ queryKey: ["calendar"] }) });
+};

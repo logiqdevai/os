@@ -64,30 +64,45 @@ export interface CalendarEventItem {
     attendee_count: number;
     project_id: string | null;
     can_edit: boolean;
-    /** Read-only date projected from another module (milestone, task due date, leave); opens `link` there. */
-    projected?: { module: ProjectedModule; link: string };
+    /** Read-only item from a calendar source (message reminder, CRM call, milestone, due date …); opens `link` there. */
+    source_item?: { source: string; group: CalendarSourceGroup; link: string | null };
+    /** Video meeting requested on the event (created through a connected Google / Microsoft calendar). */
+    conferencing_provider?: ConferencingProvider | null;
 }
 
-export type ProjectedModule = "projects" | "tasks" | "leave";
+export type ConferencingProvider = "GOOGLE_MEET" | "MICROSOFT_TEAMS" | "ZOOM" | "CUSTOM";
+export type CalendarSourceGroup = "events" | "reminders" | "dates";
 
-export interface ProjectedItem {
+/** GET /calendar/sources — what can be shown on my calendar; always_on sources (events, reminders) cannot be hidden in settings. */
+export interface CalendarSource {
     key: string;
-    module: ProjectedModule;
-    kind: "milestone" | "task_due" | "leave";
+    label: string;
+    description: string;
+    group: CalendarSourceGroup;
+    always_on: boolean;
+    enabled: boolean;
+    syncable: boolean;
+}
+
+export interface CalendarItem {
+    key: string;
+    source: string;
+    source_id: string;
     title: string;
-    start_date: string;
-    end_date: string;
+    all_day: boolean;
+    starts_at: string | null;
+    ends_at: string | null;
+    start_date: string | null;
+    end_date: string | null;
     color: string;
-    link: string;
+    link: string | null;
     done: boolean;
     detail: string | null;
 }
 
-export interface ProjectedResponse {
-    data: ProjectedItem[];
-    modules: ProjectedModule[];
-    /** Modules the caller may overlay (holds the module's read key). */
-    available: ProjectedModule[];
+export interface CalendarItemsResponse {
+    data: CalendarItem[];
+    sources: string[];
 }
 
 export interface CalendarEventsResponse {
@@ -167,6 +182,8 @@ export interface EventDto {
     shows_as_busy?: boolean;
     location?: string;
     meeting_url?: string;
+    /** Create the meeting link through my connected Google / Microsoft calendar (GET /calendar/connections/conferencing). */
+    conferencing?: "GOOGLE_MEET" | "MICROSOFT_TEAMS" | null;
     attendees?: { membership_id?: string; email?: string; name?: string }[];
     reminders?: { minutes_before: number }[];
     resource_ids?: string[];
@@ -251,8 +268,8 @@ export interface CalendarPreferences {
     show_weekends: boolean;
     default_event_duration: number;
     default_reminders: { minutes_before: number }[];
-    /** Modules whose dates are overlaid on the grid. */
-    projected_modules: ProjectedModule[];
+    /** Optional calendar sources shown on my calendar (events and reminders are always shown). */
+    calendar_sources: string[];
 }
 
 export interface Person {
@@ -444,4 +461,72 @@ export interface PublicBookingResult {
     host_name: string;
     confirmation_message: string | null;
     redirect_url: string | null;
+}
+
+// ---------------------------------------------------------------- 19 §7 connected calendars (Google / Microsoft through Composio)
+
+export type CalendarProviderKey = "GOOGLE" | "MICROSOFT";
+export type SyncDirection = "TWO_WAY" | "PULL_ONLY" | "PUSH_ONLY";
+export type ConnectionStatus = "PENDING_AUTH" | "ACTIVE" | "PAUSED" | "ERROR" | "DISCONNECTED";
+
+export interface ConnectionCalendar {
+    id: string;
+    external_id: string;
+    name: string;
+    color: string | null;
+    is_primary: boolean;
+    access_role: string | null;
+    sync_enabled: boolean;
+    direction: SyncDirection;
+    free_busy_only: boolean;
+    is_default_target: boolean;
+    last_synced_at: string | null;
+    last_error: string | null;
+    writable: boolean;
+    calendar: { id: string; name: string; kind: CalendarKind } | null;
+}
+
+export interface SyncRun {
+    id: string;
+    status: "RUNNING" | "SUCCEEDED" | "PARTIAL" | "FAILED";
+    started_at: string;
+    finished_at: string | null;
+    events_pulled: number;
+    events_pushed: number;
+    events_deleted: number;
+    conflicts: number;
+    error: string | null;
+}
+
+export interface CalendarConnection {
+    id: string;
+    provider: CalendarProviderKey;
+    provider_label: string;
+    scope: "personal" | "organization";
+    status: ConnectionStatus;
+    account_email: string | null;
+    sync_enabled: boolean;
+    sync_reminders: boolean;
+    push_sources: string[];
+    default_direction: SyncDirection;
+    last_synced_at: string | null;
+    last_error: string | null;
+    last_error_at: string | null;
+    created_at: string;
+    last_run: SyncRun | null;
+    calendars: ConnectionCalendar[];
+    runs?: SyncRun[];
+}
+
+export interface CalendarConnectionsResponse {
+    configured: boolean;
+    can_manage_own: boolean;
+    can_manage_organization: boolean;
+    push_source_options: { key: string; label: string }[];
+    data: CalendarConnection[];
+}
+
+export interface ConferencingOptions {
+    google_meet: boolean;
+    microsoft_teams: boolean;
 }
