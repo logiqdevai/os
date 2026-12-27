@@ -205,13 +205,15 @@ export class AssistantService {
             }
 
             const cost = await this.ai.recordUsage({ id: conn.id, provider: conn.provider, organization_id: ctx.organization_id }, conn.model, result.usage);
+            // cost_micros starts null (NULL + x stays NULL in SQL): the first priced turn sets it, later ones add to it.
+            const costSoFar = cost === null ? null : (await this.prisma.assistantConversation.findUnique({ where: { id: conversationId }, select: { cost_micros: true } }))?.cost_micros ?? null;
             await this.prisma.assistantConversation.update({
                 where: { id: conversationId },
                 data: {
                     provider: PROVIDER_ENUM[conn.provider], model: conn.model, integration_connection_id: conn.id, last_message_at: new Date(),
                     input_tokens: { increment: result.usage.input_tokens + (result.usage.cache_read_tokens ?? 0) + (result.usage.cache_write_tokens ?? 0) },
                     output_tokens: { increment: result.usage.output_tokens },
-                    ...(cost !== null && { cost_micros: { increment: BigInt(cost) } }),
+                    ...(cost !== null && { cost_micros: costSoFar === null ? BigInt(cost) : { increment: BigInt(cost) } }),
                 },
             });
             const usageData = { input_tokens: result.usage.input_tokens, output_tokens: result.usage.output_tokens, cost_micros: cost === null ? null : BigInt(cost) };

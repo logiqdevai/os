@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { McpRegistry, McpTool, isReadOnlyTool } from '@/core/mcp/mcp.registry';
 import { McpService } from '@/core/mcp/mcp.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { Bm25Index } from '@/modules/help/help-content.utils';
+import { Bm25Index, tokenize } from '@/modules/help/help-content.utils';
 import { HelpService } from '@/modules/help/help.service';
 import { AssistantToolCallPart, AssistantToolDefinition } from './assistant.types';
 
@@ -145,9 +145,17 @@ export class AssistantToolsService {
             if (t && !picked.includes(t)) picked.push(t);
         }
         if (input.query?.trim()) {
-            for (const hit of this.toolSearch().search(input.query, 60)) {
-                const t = byName.get(hit.id);
-                if (t && !picked.includes(t)) picked.push(t);
+            // BM25 over name + description, then tools whose NAME holds more of the query's words first
+            // ("list tasks" → tasks_tasks_list before tasks_tasks_archive, whose description mentions listing).
+            const words = new Set(tokenize(input.query));
+            const nameHits = (name: string) => tokenize(name.replace(/_/g, ' ')).filter((w) => words.has(w)).length;
+            const ranked = this.toolSearch().search(input.query, 60)
+                .map((hit, i) => ({ tool: byName.get(hit.id), i }))
+                .filter((h): h is { tool: McpTool; i: number } => !!h.tool)
+                .map((h) => ({ ...h, n: nameHits(h.tool.name) }))
+                .sort((a, b) => b.n - a.n || a.i - b.i);
+            for (const { tool } of ranked) {
+                if (!picked.includes(tool)) picked.push(tool);
                 if (picked.length >= 8) break;
             }
         }
