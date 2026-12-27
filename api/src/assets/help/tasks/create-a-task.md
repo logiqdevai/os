@@ -1,11 +1,11 @@
 ---
 title: Create a task
-summary: Add a task from the Tasks app, a project or anywhere in Tasks with the C shortcut, and set its team, status, assignee and project.
+summary: Add a task from the Tasks app, a project or anywhere in Tasks with the C shortcut, and set its team, status, type, assignee and project.
 order: 10
-keywords: [new task, add task, to-do, todo, issue, ticket, quick create, shortcut]
+keywords: [new task, add task, to-do, todo, issue, ticket, quick create, shortcut, task type, bug, feature]
 permissions: [tasks.tasks.create, tasks.tasks.assign]
-mcp_tools: [tasks_tasks_create, tasks_workflows_read]
-related: [update-and-assign-a-task, subtasks-checklists-and-linked-tasks, task-list-and-board-views]
+mcp_tools: [tasks_tasks_create, tasks_workflows_read, tasks_types_list]
+related: [update-and-assign-a-task, subtasks-checklists-and-linked-tasks, task-list-and-board-views, repeat-a-task]
 ---
 
 A task is one piece of work with a status, an owner and an optional due date. Every task gets a short ID from its team (for example `WEB-142`) that you can search for and share.
@@ -21,6 +21,7 @@ A task is one piece of work with a status, an owner and an optional due date. Ev
 4. Set the properties in the row of pills under the description:
    - **Status** — starts at the team's default status.
    - **Priority** — Urgent, High, Medium, Low or No priority.
+   - **Type** — Task, Bug, Feature, Improvement, Chore or a type your organization added. It starts on the default type; choose **No type** to leave it empty.
    - **Assignees** — pick one or more people. If you can't assign others, click **Assign to me**.
    - **Project** — link the task to a project.
    - **Labels** — tag the task.
@@ -37,3 +38,5 @@ The dialog stays open with your properties kept, so you can type the next task r
 - On a board you can also click the **+** at the top of a status column to create a task straight into that status.
 - Tasks without a team use the organization's default workflow and show "No team".
 - Assigned tasks show up for that person under [My tasks](/tasks).
+- Types are managed in [Task setup](/tasks/settings). See [Set up task statuses, types and labels](/guide/tasks/set-up-task-workflows-and-labels).
+- To make a task come back every day, week or month, open it after creating it and set **Repeat**. See [Repeat a task](/guide/tasks/repeat-a-task).

@@ -13,6 +13,8 @@ import { defaultStatus, ensureTaskStatuses, ensureTaskTypes } from '../utils/tas
 import { DEFAULT_TASK_KEY, nextTaskNumber, parseTaskIdentifier, rankBetween, taskIdentifier } from '../utils/task-number.utils';
 import { serializeRef, serializeTask, TASK_LIST_INCLUDE, TASK_READ, TASK_REF_SELECT } from '../utils/task-serialize.utils';
 import { withServiceAccountNames } from '@/shared/audit/audit-actors.util';
+import { SchedulerService } from '@/modules/automation/jobs/scheduler.service';
+import { recurrenceJobKey } from '../utils/task-recurrence.utils';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CLOSED: TaskStatusCategory[] = [TaskStatusCategory.DONE, TaskStatusCategory.CANCELLED];
@@ -37,6 +39,7 @@ export class TasksService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly authorization: AuthorizationService,
+        private readonly scheduler: SchedulerService,
     ) { }
 
     // ---------------------------------------------------------------------------------------------
@@ -210,6 +213,7 @@ export class TasksService {
                 release: { select: { id: true, name: true, version: true } },
                 reporter: { select: MEMBER_SELECT },
                 parent: { select: TASK_REF_SELECT },
+                recurring_template: { select: TASK_REF_SELECT },
                 subtasks: { where: { archived_at: null }, select: TASK_REF_SELECT, orderBy: [{ rank: { sort: 'asc', nulls: 'last' } }, { created_at: 'asc' }] },
                 assignees: { include: { membership: { select: MEMBER_SELECT } } },
                 watchers: { include: { membership: { select: MEMBER_SELECT } } },
@@ -226,6 +230,7 @@ export class TasksService {
         return {
             ...serializeTask(task),
             parent: serializeRef(task.parent),
+            recurring_template: serializeRef(task.recurring_template),
             subtasks: task.subtasks.map(serializeRef),
             dependencies_from: task.dependencies_from.map((d) => ({ ...d, target: serializeRef(d.target) })),
             dependencies_to: task.dependencies_to.map((d) => ({ ...d, source: serializeRef(d.source) })),
@@ -287,8 +292,9 @@ export class TasksService {
     /**
      * Create a task. `options.links` (other modules only, never from a request body) records where the task came from
      * as TaskLink rows in the same transaction (e.g. a proposal comment); the caller has checked access to those records.
+     * `options.recurring_template_task_id` (TaskRecurrenceService only) links a copy made by a repeat rule to its original.
      */
-    async create(ctx: OrgContext, dto: CreateTaskDto, options: { links?: { entity_type: RecordEntityType; entity_id: string; relation?: string }[] } = {}) {
+    async create(ctx: OrgContext, dto: CreateTaskDto, options: { links?: { entity_type: RecordEntityType; entity_id: string; relation?: string }[]; recurring_template_task_id?: string } = {}) {
         const me = ctx.membership_id;
         if (dto.assignee_ids?.some((id) => id !== me) && !ctx.can('tasks.tasks.assign')) {
             throw new ForbiddenException({ message: 'Assigning someone else needs tasks.tasks.assign', code: 'permission_denied' });
@@ -306,10 +312,11 @@ export class TasksService {
             throw new BadRequestException({ message: `"${other.name}" belongs to another team's workflow`, code: 'task_status_other_workflow' });
         }
         status = status ?? null;
+        // type_id: an id, null = no type, omitted = the organization's default type.
         const type = dto.type_id
-            ? await this.prisma.taskType.findFirst({ where: { id: dto.type_id, organization_id: ctx.organization_id } })
-            : await this.prisma.taskType.findFirst({ where: { organization_id: ctx.organization_id, is_default: true, archived_at: null } });
-        if (dto.type_id && !type) throw new BadRequestException({ message: 'Task type not found', code: 'task_type_not_found' });
+            ? await this.prisma.taskType.findFirst({ where: { id: dto.type_id, organization_id: ctx.organization_id, archived_at: null } })
+            : dto.type_id === null ? null : await this.prisma.taskType.findFirst({ where: { organization_id: ctx.organization_id, is_default: true, archived_at: null } });
+        if (dto.type_id && !type) throw new BadRequestException({ message: 'Task type not found or archived', code: 'task_type_not_found' });
         const template = (type?.template ?? {}) as { priority?: string; checklist?: string[]; estimate_points?: number };
 
         const checklist = dto.checklist?.length ? dto.checklist : template.checklist ?? [];
@@ -344,6 +351,7 @@ export class TasksService {
                     blocked: dto.blocked ?? false,
                     blocked_reason: dto.blocked_reason,
                     rank: rankBetween(last?.rank ?? null, null),
+                    recurring_template_task_id: options.recurring_template_task_id ?? null,
                     created_by_user_id: ctx.user_id,
                     ...(status?.category === TaskStatusCategory.DONE && { completed_at: new Date() }),
                 },
@@ -520,6 +528,7 @@ export class TasksService {
     async remove(ctx: OrgContext, idOrKey: string) {
         const task = await this.load(ctx, idOrKey, 'tasks.tasks.delete');
         await this.prisma.task.delete({ where: { id: task.id } });
+        await this.deleteRecurrenceJob(ctx.organization_id, task.id);
         await this.recordDeleted(ctx, [task]);
         if (task.project_id) this.recomputeProjectProgress(task.project_id);
         return { success: true };
@@ -556,6 +565,7 @@ export class TasksService {
             try {
                 if (dto.action === 'delete') await this.remove(ctx, id);
                 else if (dto.action === 'archive') await this.archive(ctx, id);
+                else if (dto.action === 'restore') await this.archive(ctx, id, true);
                 else if (dto.action === 'add_labels' || dto.action === 'remove_labels') {
                     const task = await this.load(ctx, id, 'tasks.tasks.update');
                     const current = task.labels.map((l) => l.label_id);
@@ -624,6 +634,14 @@ export class TasksService {
         return {};
     }
 
+    /** A deleted task's repeat rule (20 ScheduledJob, see TaskRecurrenceService) goes with it; copies already made stay. */
+    private async deleteRecurrenceJob(organizationId: string, taskId: string) {
+        const job = await this.prisma.scheduledJob.findUnique({ where: { organization_id_module_key: { organization_id: organizationId, module: ModuleKey.TASKS, key: recurrenceJobKey(taskId) } }, select: { id: true } });
+        if (!job) return;
+        this.scheduler.unschedule(job.id);
+        await this.prisma.scheduledJob.delete({ where: { id: job.id } }).catch(() => undefined);
+    }
+
     async watcherIds(taskId: string, exclude?: string | null) {
         const rows = await this.prisma.taskWatcher.findMany({ where: { task_id: taskId }, select: { membership_id: true } });
         return rows.map((r) => r.membership_id).filter((id) => id !== exclude);
@@ -671,6 +689,10 @@ export class TasksService {
         if (people.length) {
             const count = await this.prisma.membership.count({ where: { id: { in: people }, organization_id: org } });
             if (count !== new Set(people).size) missing.push('assignee');
+        }
+        if (dto.type_id && selfId) {
+            const type = await this.prisma.taskType.findFirst({ where: { id: dto.type_id, organization_id: org, archived_at: null }, select: { id: true } });
+            if (!type) missing.push('task type');
         }
         if (dto.label_ids?.length) {
             const count = await this.prisma.taskLabel.count({ where: { id: { in: dto.label_ids }, organization_id: org } });

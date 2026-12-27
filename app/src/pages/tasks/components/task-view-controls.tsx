@@ -10,14 +10,14 @@ import {
     DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useTaskLabels, useTaskPeople, useWorkflows } from "@/features/tasks/hooks/use-tasks";
+import { useTaskLabels, useTaskPeople, useTaskTypes, useWorkflows } from "@/features/tasks/hooks/use-tasks";
 import { TaskDueFilterOptions, TaskGroupByOptions, TaskPriorityFormOptions, TaskStatusCategoryFormOptions } from "@/config/constants/dropdowns/tasks/task-form.options";
 import { PersonAvatarImage } from "@/components/ui/member-avatar";
 import { personName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { TaskPriority, TaskStatusCategory } from "@/features/tasks/interfaces/tasks.interfaces";
 import type { TaskGroupBy } from "./task-list";
-import { LabelDot, PriorityGlyph, StatusIcon } from "./task-badges";
+import { LabelDot, PriorityGlyph, StatusIcon, TaskTypeIcon } from "./task-badges";
 
 type FilterItem = { id: string; label: string; icon?: ReactNode };
 
@@ -32,6 +32,7 @@ export const TaskProperties = [
     { key: "priority", label: "Priority" },
     { key: "id", label: "ID" },
     { key: "status", label: "Status" },
+    { key: "type", label: "Type" },
     { key: "labels", label: "Labels" },
     { key: "project", label: "Project" },
     { key: "due", label: "Due date" },
@@ -50,10 +51,10 @@ export const TaskOrderOptions = [
 
 /** Filters that are multi-valued (comma separated in the URL) vs single-valued. */
 const MULTI = ["status_category", "priority", "label_id"] as const;
-const SINGLE = ["assignee", "team_id", "due", "project_id"] as const;
+const SINGLE = ["assignee", "team_id", "type_id", "due", "project_id"] as const;
 export const TASK_FILTER_KEYS: string[] = [...MULTI, ...SINGLE];
 /** URL params that are display settings or navigation, never sent to the API as filters. */
-export const TASK_DISPLAY_KEYS = ["layout", "group", "order", "dir", "hide", "closed", "sv", "project_name", "page", "q"];
+export const TASK_DISPLAY_KEYS = ["layout", "group", "order", "dir", "hide", "closed", "archived", "sv", "project_name", "page", "q"];
 
 /**
  * URL-backed view state of the unified Tasks page (Linear-style): layout, grouping, ordering, visible properties and filters.
@@ -66,6 +67,8 @@ export function useTaskViewState() {
     const order = sp.get("order") ?? "priority";
     const dir = sp.get("dir") === "asc" ? "asc" : "desc";
     const showClosed = sp.get("closed") === "1";
+    /** Archived view: archived tasks only (list layout), restored from the row menu or the bulk bar. */
+    const archived = sp.get("archived") === "1";
     const hiddenRaw = sp.get("hide") ?? "";
     const hidden = useMemo(() => new Set(hiddenRaw.split(",").filter(Boolean)), [hiddenRaw]);
     const setParam = useCallback((key: string, value: string | null) => setSp((prev) => {
@@ -100,7 +103,7 @@ export function useTaskViewState() {
         sp.forEach((v, k) => { if (TASK_FILTER_KEYS.includes(k) && v) q[k] = v; });
         return q;
     }, [sp]);
-    return { sp, layout, group, order, dir, showClosed, hidden, setParam, list, toggleIn, toggleHidden, clearFilters, activeFilters, filterQuery };
+    return { sp, layout, group, order, dir, showClosed, archived, hidden, setParam, list, toggleIn, toggleHidden, clearFilters, activeFilters, filterQuery };
 }
 export type TaskViewState = ReturnType<typeof useTaskViewState>;
 
@@ -108,6 +111,7 @@ export type TaskViewState = ReturnType<typeof useTaskViewState>;
 export function TaskFilterMenu({ view }: { view: TaskViewState }) {
     const workflows = useWorkflows();
     const labels = useTaskLabels();
+    const types = useTaskTypes();
     const people = useTaskPeople("");
     const teams = (workflows.data ?? []).filter((w) => w.team).map((w) => w.team!);
     const multi = (key: string, title: string, items: FilterItem[]) => (
@@ -143,6 +147,7 @@ export function TaskFilterMenu({ view }: { view: TaskViewState }) {
                 {multi("priority", "Priority", priorityItems())}
                 {single("assignee", "Assignee", [{ id: "me", label: "Assigned to me" }, { id: "none", label: "Unassigned" }, ...(people.data ?? []).map((m) => ({ id: m.id, label: personName(m.user), icon: <PersonAvatarImage person={m.user} size="xs" /> }))])}
                 {single("team_id", "Team", [...teams.map((t) => ({ id: t.id, label: t.name })), { id: "none", label: "No team" }])}
+                {single("type_id", "Type", (types.data ?? []).map((t) => ({ id: t.id, label: t.name, icon: <TaskTypeIcon type={t} /> })))}
                 {multi("label_id", "Labels", (labels.data ?? []).filter((l) => !l.archived_at).map((l) => ({ id: l.id, label: l.name, icon: <LabelDot color={l.color} /> })))}
                 {single("due", "Due date", TaskDueFilterOptions.filter((o) => o.id !== "all").map((o) => ({ id: o.id, label: o.label })))}
                 {view.activeFilters.length > 0 && (
@@ -160,18 +165,20 @@ export function TaskFilterMenu({ view }: { view: TaskViewState }) {
 export function TaskFilterChips({ view, projectName }: { view: TaskViewState; projectName?: string }) {
     const workflows = useWorkflows();
     const labels = useTaskLabels();
+    const types = useTaskTypes();
     const people = useTaskPeople("");
     const label = (key: string, id: string): string => {
         if (key === "status_category") return TaskStatusCategoryFormOptions.find((o) => o.id === id)?.label ?? id;
         if (key === "priority") return TaskPriorityFormOptions.find((o) => o.id === id)?.label ?? id;
         if (key === "label_id") return labels.data?.find((l) => l.id === id)?.name ?? "Label";
+        if (key === "type_id") return types.data?.find((t) => t.id === id)?.name ?? "Type";
         if (key === "team_id") return id === "none" ? "No team" : (workflows.data ?? []).find((w) => w.team?.id === id)?.team?.name ?? "Team";
         if (key === "assignee") return id === "me" ? "Me" : id === "none" ? "Unassigned" : (() => { const m = people.data?.find((x) => x.id === id); return m ? personName(m.user) : "Member"; })();
         if (key === "due") return TaskDueFilterOptions.find((o) => o.id === id)?.label ?? id;
         if (key === "project_id") return projectName ?? "Project";
         return id;
     };
-    const names: Record<string, string> = { status_category: "Status", priority: "Priority", label_id: "Labels", team_id: "Team", assignee: "Assignee", due: "Due", project_id: "Project" };
+    const names: Record<string, string> = { status_category: "Status", priority: "Priority", label_id: "Labels", type_id: "Type", team_id: "Team", assignee: "Assignee", due: "Due", project_id: "Project" };
     if (!view.activeFilters.length) return null;
     return (
         <div className="flex flex-wrap items-center gap-1.5 border-b border-border px-4 py-2 md:px-6" aria-label="Active filters">
@@ -256,6 +263,10 @@ export function TaskDisplayMenu({ view }: { view: TaskViewState }) {
                 <div className="flex items-center justify-between gap-2">
                     <Label htmlFor="show-closed" className="text-[13px] font-normal">Show completed tasks</Label>
                     <Switch id="show-closed" checked={view.showClosed} onCheckedChange={(v) => view.setParam("closed", v ? "1" : null)} />
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="show-archived" className="text-[13px] font-normal">Archived tasks only</Label>
+                    <Switch id="show-archived" checked={view.archived} onCheckedChange={(v) => view.setParam("archived", v ? "1" : null)} />
                 </div>
                 <div>
                     <div className="mb-1.5 text-xs text-muted-foreground">Properties</div>

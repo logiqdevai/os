@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
@@ -10,6 +10,8 @@ import type { IncomingFile } from '@/modules/files/services/documents.service';
 import { MAX_UPLOAD_BYTES } from '@/modules/files/utils/file-policy.utils';
 import { TasksService } from '../services/tasks.service';
 import { TaskDetailsService } from '../services/task-details.service';
+import { TaskRecurrenceService } from '../services/task-recurrence.service';
+import type { TaskRecurrenceRuleInput } from '../utils/task-recurrence.utils';
 import {
     AssignTaskDto,
     BulkTaskDto,
@@ -36,6 +38,7 @@ export class TasksController {
     constructor(
         private readonly tasks: TasksService,
         private readonly details: TaskDetailsService,
+        private readonly recurrence: TaskRecurrenceService,
     ) { }
 
     @Get()
@@ -121,6 +124,29 @@ export class TasksController {
     @ApiOperation({ summary: 'Restore an archived task' })
     restore(@CurrentOrg() ctx: OrgContext, @Param('id') id: string) {
         return this.tasks.archive(ctx, id, true);
+    }
+
+    // --- Repeat (06 §3 recurring tasks; schedule hosted by 20 Automation Engine) ---
+
+    @Get(':id/recurrence')
+    @RequirePermission('tasks.tasks.read')
+    @ApiOperation({ summary: 'Repeat rule of a task (or of its original when it is a copy), next due days and last run' })
+    getRecurrence(@CurrentOrg() ctx: OrgContext, @Param('id') id: string) {
+        return this.recurrence.get(ctx, id);
+    }
+
+    @Put(':id/recurrence')
+    @RequirePermission('tasks.tasks.update')
+    @ApiOperation({ summary: 'Set or replace the repeat rule (daily / weekly on days / monthly, every N, optional end). Also needs tasks.tasks.create' })
+    setRecurrence(@CurrentOrg() ctx: OrgContext, @Param('id') id: string, @Body() body: TaskRecurrenceRuleInput) {
+        return this.recurrence.set(ctx, id, body);
+    }
+
+    @Delete(':id/recurrence')
+    @RequirePermission('tasks.tasks.update')
+    @ApiOperation({ summary: 'Stop repeating a task (copies already created stay)' })
+    stopRecurrence(@CurrentOrg() ctx: OrgContext, @Param('id') id: string) {
+        return this.recurrence.stop(ctx, id);
     }
 
     @Post(':id/assign')

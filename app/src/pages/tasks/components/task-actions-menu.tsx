@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from "react";
-import { Archive, Check, Link2, MoreHorizontal, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Check, Link2, MoreHorizontal, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { useCopyFeedback } from "@/components/ui/copy-button";
 import { usePermissions } from "@/hooks/use-permission";
-import { useArchiveTask, useDeleteTask } from "@/features/tasks/hooks/use-tasks";
+import { useArchiveTask, useDeleteTask, useRestoreTask } from "@/features/tasks/hooks/use-tasks";
 
 export interface TaskActionTarget {
     id: string;
@@ -43,15 +43,18 @@ export function TaskDeleteDialog({ task, open, onClose, onDeleted }: { task: Tas
 }
 
 /**
- * "More actions" menu of a task: copy link, archive, delete (with confirmation). Items follow the caller's permissions.
- * @perm archive tasks.tasks.archive · delete tasks.tasks.delete
+ * "More actions" menu of a task: copy link, archive or restore, delete (with confirmation). Items follow the caller's permissions.
+ * @perm archive / restore tasks.tasks.archive · delete tasks.tasks.delete
+ * @api POST /tasks/:id/archive · POST /tasks/:id/restore · @mcp tasks_tasks_archive · tasks_tasks_restore · @audit task.archived · task.restored
  */
 export function TaskActionsMenu({ task, onDeleted, trigger, extra }: { task: TaskActionTarget; onDeleted?: () => void; trigger?: ReactNode; extra?: ReactNode }) {
     const p = usePermissions();
     const archive = useArchiveTask();
+    const restore = useRestoreTask();
     const { copied, copy } = useCopyFeedback();
     const [deleting, setDeleting] = useState(false);
     const canArchive = p.can("tasks.tasks.archive") && !task.archived_at;
+    const canRestore = p.can("tasks.tasks.archive") && !!task.archived_at;
     const canDelete = p.can("tasks.tasks.delete");
     return (
         <>
@@ -65,6 +68,7 @@ export function TaskActionsMenu({ task, onDeleted, trigger, extra }: { task: Tas
                         {copied ? <Check className="text-success" /> : <Link2 />} {copied ? "Copied" : "Copy link"}
                     </DropdownMenuItem>
                     {canArchive && <DropdownMenuItem onSelect={() => archive.mutate(task.id)}><Archive /> Archive</DropdownMenuItem>}
+                    {canRestore && <DropdownMenuItem onSelect={() => restore.mutate(task.id)}><ArchiveRestore /> Restore</DropdownMenuItem>}
                     {canDelete && (
                         <>
                             <DropdownMenuSeparator />

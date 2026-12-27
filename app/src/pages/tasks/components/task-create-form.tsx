@@ -12,10 +12,10 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { usePermission } from "@/hooks/use-permission";
 import { useSessionData } from "@/features/session/hooks/use-session";
-import { useCreateTask, useTaskLabels, useWorkflows } from "@/features/tasks/hooks/use-tasks";
+import { useCreateTask, useTaskLabels, useTaskTypes, useWorkflows } from "@/features/tasks/hooks/use-tasks";
 import { taskFormSchema, type TaskFormValues } from "@/features/tasks/validation-schemas/tasks.schema";
 import type { TaskDetail } from "@/features/tasks/interfaces/tasks.interfaces";
-import { AssigneesPicker, LabelsPicker, PriorityPicker, ProjectPicker, StatusPicker } from "./task-pickers";
+import { AssigneesPicker, LabelsPicker, PriorityPicker, ProjectPicker, StatusPicker, TypePicker } from "./task-pickers";
 import { LabelChip } from "./task-badges";
 
 const NO_TEAM = "__none";
@@ -52,6 +52,7 @@ export function TaskCreateForm({ defaults, onCreated, onCancel, allowCreateMore,
     const canAssign = usePermission("tasks.tasks.assign");
     const workflows = useWorkflows();
     const labels = useTaskLabels();
+    const types = useTaskTypes();
     const create = useCreateTask();
     const [createMore, setCreateMore] = useState(false);
 
@@ -72,6 +73,12 @@ export function TaskCreateForm({ defaults, onCreated, onCancel, allowCreateMore,
             form.setValue("status_id", (statuses.find((s) => s.is_default) ?? statuses.find((s) => s.category === "TODO") ?? statuses[0]).id);
         }
     }, [statuses, statusId, form]);
+    // The type starts on the organization's default type once the types load (null = the member chose "No type").
+    const typeId = form.watch("type_id");
+    const defaultTypeId = types.data?.find((t) => t.is_default)?.id;
+    useEffect(() => {
+        if (typeId === undefined && defaultTypeId) form.setValue("type_id", defaultTypeId);
+    }, [typeId, defaultTypeId, form]);
 
     const submit = form.handleSubmit((v) => {
         create.mutate(
@@ -80,6 +87,7 @@ export function TaskCreateForm({ defaults, onCreated, onCancel, allowCreateMore,
                 description: v.description || undefined,
                 team_id: v.team_id !== NO_TEAM ? v.team_id : undefined,
                 status_id: v.status_id,
+                type_id: v.type_id,
                 priority: v.priority,
                 assignee_ids: v.assignee_ids.length ? v.assignee_ids : undefined,
                 project_id: v.project_id ?? undefined,
@@ -146,6 +154,9 @@ export function TaskCreateForm({ defaults, onCreated, onCancel, allowCreateMore,
                         )} />
                         <FormField control={form.control} name="priority" render={({ field }) => (
                             <PriorityPicker className={pickerPill} value={field.value} onChange={field.onChange} />
+                        )} />
+                        <FormField control={form.control} name="type_id" render={({ field }) => (
+                            <TypePicker className={pickerPill} value={field.value} onChange={field.onChange} />
                         )} />
                         <FormField control={form.control} name="assignee_ids" render={({ field }) => (
                             canAssign
@@ -216,6 +227,9 @@ export function TaskCreateForm({ defaults, onCreated, onCancel, allowCreateMore,
                     )} />
                     <FormField control={form.control} name="priority" render={({ field }) => (
                         <PriorityPicker className="w-auto min-w-32" value={field.value} onChange={field.onChange} />
+                    )} />
+                    <FormField control={form.control} name="type_id" render={({ field }) => (
+                        <TypePicker className="w-auto min-w-28" value={field.value} onChange={field.onChange} />
                     )} />
                     <FormField control={form.control} name="assignee_ids" render={({ field }) => (
                         canAssign

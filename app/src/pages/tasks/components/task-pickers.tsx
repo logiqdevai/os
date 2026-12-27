@@ -6,13 +6,13 @@ import { MemberAvatar, MemberAvatarStack } from "@/components/ui/member-avatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { usePermission } from "@/hooks/use-permission";
-import { useTaskLabels, useTaskPeople } from "@/features/tasks/hooks/use-tasks";
+import { useTaskLabels, useTaskPeople, useTaskTypes } from "@/features/tasks/hooks/use-tasks";
 import { useProjectLookup } from "@/features/projects/hooks/use-projects";
 import type { MemberRef, TaskPriority, TaskStatus } from "@/features/tasks/interfaces/tasks.interfaces";
 import { TaskPriorityFormOptions } from "@/config/constants/dropdowns/tasks/task-form.options";
 import { personName } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { LabelDot, PriorityGlyph, StatusIcon } from "./task-badges";
+import { LabelDot, PriorityGlyph, StatusIcon, TaskTypeIcon } from "./task-badges";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 interface Common {
@@ -89,6 +89,29 @@ export function PriorityPicker({ value, onChange, ...rest }: Common & { value: T
             placeholder="Priority"
             searchPlaceholder="Set priority…"
             ariaLabel="Priority"
+        />
+    );
+}
+
+/**
+ * Task type picker (Task, Bug, Feature…; managed in Tasks › Setup › Types). Archived types are hidden unless current.
+ * @api GET /task-types
+ */
+export function TypePicker({ value, onChange, current, ...rest }: Common & { value: string | null | undefined; onChange: (id: string | null) => void; current?: { id: string; name: string; icon: string | null; color: string | null } | null }) {
+    const types = useTaskTypes();
+    const rows = (types.data ?? []).map((t) => ({ id: t.id, label: t.name, icon: <TaskTypeIcon type={t} /> }));
+    if (current && !rows.some((r) => r.id === current.id)) rows.push({ id: current.id, label: current.name, icon: <TaskTypeIcon type={current} /> });
+    return (
+        <EntityPicker
+            {...rest}
+            items={rows}
+            value={value}
+            onChange={onChange}
+            loading={types.isFetching}
+            placeholder="Type"
+            searchPlaceholder="Set type…"
+            noneLabel="No type"
+            ariaLabel="Type"
         />
     );
 }

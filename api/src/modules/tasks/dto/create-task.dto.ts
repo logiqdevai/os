@@ -58,10 +58,11 @@ export class CreateTaskDto {
     @IsUUID()
     release_id?: string | null;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, nullable: true, description: 'Task type (GET /task-types). Omitted = the default type; null = no type' })
     @IsOptional()
+    @ValidateIf((_, v) => v !== null)
     @IsUUID()
-    type_id?: string;
+    type_id?: string | null;
 
     @ApiProperty({ required: false, description: 'Defaults to the workflow default status' })
     @IsOptional()
@@ -224,10 +225,10 @@ export class BulkTaskDto {
     @Type(() => BulkTaskPatchDto)
     patch?: BulkTaskPatchDto;
 
-    @ApiProperty({ required: false, enum: ['archive', 'delete', 'add_labels', 'remove_labels'] })
+    @ApiProperty({ required: false, enum: ['archive', 'restore', 'delete', 'add_labels', 'remove_labels'] })
     @IsOptional()
-    @IsIn(['archive', 'delete', 'add_labels', 'remove_labels'])
-    action?: 'archive' | 'delete' | 'add_labels' | 'remove_labels';
+    @IsIn(['archive', 'restore', 'delete', 'add_labels', 'remove_labels'])
+    action?: 'archive' | 'restore' | 'delete' | 'add_labels' | 'remove_labels';
 
     @ApiProperty({ required: false, type: [String] })
     @IsOptional()
@@ -325,7 +326,7 @@ export const CreateTaskSchema = z.object({
     milestone_id: z.string().uuid().optional(),
     parent_task_id: z.string().uuid().optional(),
     cycle_id: z.string().uuid().optional(),
-    type_id: z.string().uuid().optional(),
+    type_id: z.string().uuid().optional().describe('Task type id (tasks_types_list); defaults to the default type'),
     status_id: z.string().uuid().optional(),
     priority: z.nativeEnum(TaskPriority).optional(),
     assignee_ids: z.array(z.string().uuid()).max(20).optional(),
@@ -341,6 +342,7 @@ export const UpdateTaskSchema = CreateTaskSchema.omit({ checklist: true }).parti
     project_id: z.string().uuid().nullable().optional(),
     cycle_id: z.string().uuid().nullable().optional(),
     milestone_id: z.string().uuid().nullable().optional(),
+    type_id: z.string().uuid().nullable().optional().describe('Task type id (tasks_types_list); null clears it'),
     blocked: z.boolean().optional(),
     blocked_reason: z.string().max(2000).optional(),
 });
@@ -364,6 +366,6 @@ export const BulkTaskSchema = z.object({
         project_id: z.string().uuid().nullable().optional(),
         due_date: date.nullable().optional(),
     }).optional(),
-    action: z.enum(['archive', 'delete', 'add_labels', 'remove_labels']).optional(),
+    action: z.enum(['archive', 'restore', 'delete', 'add_labels', 'remove_labels']).optional(),
     label_ids: z.array(z.string().uuid()).optional(),
 });

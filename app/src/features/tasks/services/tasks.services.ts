@@ -14,6 +14,8 @@ import type {
     TaskComment,
     TaskDetail,
     TaskLabel,
+    TaskRecurrence,
+    TaskRecurrenceRule,
     TaskStatus,
     TaskType,
     TaskReport,
@@ -41,6 +43,10 @@ export const moveTask = async ({ id, ...dto }: { id: string; status_id?: string;
     (await axiosInstance.post(R.move(id), dto)).data;
 export const deleteTask = async (id: string) => (await axiosInstance.delete(R.detail(id))).data;
 export const archiveTask = async (id: string) => (await axiosInstance.post(R.archive(id))).data;
+export const restoreTask = async (id: string) => (await axiosInstance.post(R.restore(id))).data;
+export const getTaskRecurrence = async (id: string): Promise<TaskRecurrence> => (await axiosInstance.get(R.recurrence(id))).data;
+export const setTaskRecurrence = async ({ id, rule }: { id: string; rule: TaskRecurrenceRule }): Promise<TaskRecurrence> => (await axiosInstance.put(R.recurrence(id), rule)).data;
+export const stopTaskRecurrence = async (id: string): Promise<TaskRecurrence> => (await axiosInstance.delete(R.recurrence(id))).data;
 export const bulkTasks = async (dto: { task_ids: string[]; patch?: Params; action?: string; label_ids?: string[] }): Promise<{ updated: number; failed: { id: string; error?: string }[] }> =>
     (await axiosInstance.post(R.bulk, dto)).data;
 

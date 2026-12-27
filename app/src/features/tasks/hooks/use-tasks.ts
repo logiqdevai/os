@@ -18,6 +18,8 @@ export const useTaskLookup = (params: Params, enabled = true) => useQuery({ quer
 export const useTaskPeople = (search: string, enabled = true) =>
     useQuery({ queryKey: memberOptionsKey("tasks", search), queryFn: () => service.getTaskPeople({ search: search || undefined }), enabled, staleTime: STALE.options });
 export const useTaskActivity = (id: string | undefined) => useQuery({ queryKey: [...TASKS_KEY, "activity", id], queryFn: () => service.getTaskActivity(id as string), enabled: !!id });
+/** Repeat rule of a task (or of its original when it is a copy). */
+export const useTaskRecurrence = (id: string | undefined) => useQuery({ queryKey: [...TASKS_KEY, "recurrence", id], queryFn: () => service.getTaskRecurrence(id as string), enabled: !!id });
 export const useTaskComments = (id: string | undefined) => useQuery({ queryKey: [...TASKS_KEY, "comments", id], queryFn: () => service.getTaskComments(id as string), enabled: !!id });
 export const useTaskWorkload = (params: Params) => useQuery({ queryKey: [...TASKS_KEY, "workload", params], queryFn: () => service.getTaskWorkload(params) });
 export const useTaskReport = (params: Params) =>
@@ -133,6 +135,15 @@ export const useMoveTask = () => {
 };
 export const useDeleteTask = () => useTaskOptimistic(service.deleteTask, "Could not delete task", (qc, id: string) => removeEntity(qc, TASKS_KEY, id));
 export const useArchiveTask = () => useTaskOptimistic(service.archiveTask, "Could not archive task", (qc, id: string) => removeEntity(qc, TASKS_KEY, id));
+/** Restore: the task leaves the archived list and its detail drops the Archived state at once; active lists refresh on settle. */
+export const useRestoreTask = () =>
+    useTaskOptimistic(service.restoreTask, "Could not restore task", (qc, id: string) => {
+        qc.setQueriesData<{ data?: { id: string }[] }>({ queryKey: [...TASKS_KEY, "list", { archived: true }] }, (d) => (d?.data ? { ...d, data: d.data.filter((t) => t.id !== id) } : d));
+        patchEntity(qc, TASKS_KEY, id, { archived_at: null });
+    });
+/** Set or stop the repeat rule: the rule shows when the server answers (it computes the next due days). */
+export const useSetTaskRecurrence = () => useTaskMutation(service.setTaskRecurrence, "Could not save the repeat rule", true, [taskKeys.part("recurrence"), taskKeys.part("activity")]);
+export const useStopTaskRecurrence = () => useTaskMutation(service.stopTaskRecurrence, "Could not stop repeating", true, [taskKeys.part("recurrence"), taskKeys.part("activity")]);
 /**
  * Bulk changes: optimistic (fields patched / archived rows removed at once). The server reports per-task failures;
  * the refresh on settle puts refused tasks back and the caller toasts the partial failure.
@@ -144,7 +155,7 @@ export const useBulkTasks = () =>
         "Bulk update failed",
         (qc, { task_ids, patch, action, optimistic }) => {
             for (const id of task_ids) {
-                if (action === "archive" || action === "delete") removeEntity(qc, TASKS_KEY, id);
+                if (action === "archive" || action === "delete" || action === "restore") removeEntity(qc, TASKS_KEY, id);
                 else if (patch || optimistic) patchEntity(qc, TASKS_KEY, id, { ...(patch ?? {}), ...(optimistic ?? {}) });
             }
         },

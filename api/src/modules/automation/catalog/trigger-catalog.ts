@@ -77,6 +77,7 @@ export const TRIGGER_CATALOG: TriggerCatalogEntry[] = [
     { key: 'tasks.task.status_changed', module: ModuleKey.TASKS, name: 'Task status changed', description: 'A task moved to another status.', kind: E, entity_type: RecordEntityType.TASK, required_permission: 'tasks.tasks.read', fields: [f('title', 'Title'), f('from', 'From status'), f('to', 'To status')] },
     { key: 'tasks.task.assigned', module: ModuleKey.TASKS, name: 'Task assigned', description: 'A task was assigned to a member.', kind: E, entity_type: RecordEntityType.TASK, required_permission: 'tasks.tasks.read', fields: [f('assignee_membership_ids', 'Assignees', 'id')] },
     { key: 'tasks.task.completed', module: ModuleKey.TASKS, name: 'Task completed', description: 'A task was completed.', kind: E, entity_type: RecordEntityType.TASK, required_permission: 'tasks.tasks.read' },
+    { key: 'tasks.task.recurrence_created', module: ModuleKey.TASKS, name: 'Repeating task created a copy', description: 'A repeating task created its next copy (06 §3 recurrence due).', kind: E, entity_type: RecordEntityType.TASK, required_permission: 'tasks.tasks.read', fields: [f('title', 'Title'), f('due_date', 'Due date'), f('recurring_template_task_id', 'Original task', 'id')] },
     { key: 'tasks.task.overdue', module: ModuleKey.TASKS, name: 'Task overdue', description: 'A task passed its due date while open.', kind: E, entity_type: RecordEntityType.TASK, required_permission: 'tasks.tasks.read' },
 
     // --- 08 Finance -----------------------------------------------------------------------------------

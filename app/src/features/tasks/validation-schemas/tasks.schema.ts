@@ -5,6 +5,8 @@ export const taskFormSchema = z.object({
     description: z.string().max(50000).optional(),
     team_id: z.string(),
     status_id: z.string().optional(),
+    /** Task type; starts on the organization's default type, null = no type. */
+    type_id: z.string().nullable().optional(),
     priority: z.enum(["NONE", "LOW", "MEDIUM", "HIGH", "URGENT"]),
     assignee_ids: z.array(z.string()),
     project_id: z.string().nullable(),

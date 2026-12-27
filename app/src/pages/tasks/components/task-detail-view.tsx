@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { actorWithChannel } from "@/components/ui/channel-badge";
 import { Link, useNavigate } from "react-router-dom";
-import { Bell, BellOff, Link2, Pencil, Plus, Tag, Trash2, X } from "lucide-react";
+import { ArchiveRestore, Bell, BellOff, Link2, Pencil, Plus, Repeat, Tag, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
@@ -34,6 +34,7 @@ import {
     useUpdateChecklistItem,
     useUpdateComment,
     useUpdateTask,
+    useRestoreTask,
 } from "@/features/tasks/hooks/use-tasks";
 import type { MemberRef, TaskCommentVisibility, TaskDependencyType, TaskDetail, UpdateTaskDto } from "@/features/tasks/interfaces/tasks.interfaces";
 import { TaskCommentVisibilityFormOptions, TaskDependencyTypeFormOptions, TaskLinkEntityOptions } from "@/config/constants/dropdowns/tasks/task-form.options";
@@ -44,7 +45,8 @@ import { useSessionData } from "@/features/session/hooks/use-session";
 import { cn } from "@/lib/utils";
 import { InlineText } from "@/components/ui/inline-edit";
 import { MarkdownField } from "@/components/ui/markdown-field";
-import { AssigneesPicker, LabelsPicker, PriorityPicker, ProjectPicker, StatusPicker } from "./task-pickers";
+import { AssigneesPicker, LabelsPicker, PriorityPicker, ProjectPicker, StatusPicker, TypePicker } from "./task-pickers";
+import { TaskRepeatProp } from "./task-repeat";
 import { LabelChip, StatusIcon } from "./task-badges";
 import { TaskTimeSection } from "./task-time-section";
 import { TaskAttachments, useTaskFileDrop } from "./task-attachments";
@@ -53,8 +55,8 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 /**
  * Task detail (full page and side sheet): description, time, checklist, sub-tasks, links, uploaded files, comments, activity, properties.
- * @perm VIEW tasks.tasks.read · edit tasks.tasks.update · assign tasks.tasks.assign · delete tasks.tasks.delete · internal comments tasks.comments.internal.read
- * @api GET/PATCH /tasks/:key · /comments · /checklist · /dependencies · /attachments · /watchers · /activity
+ * @perm VIEW tasks.tasks.read · edit tasks.tasks.update · assign tasks.tasks.assign · restore tasks.tasks.archive · repeat tasks.tasks.update + tasks.tasks.create · delete tasks.tasks.delete · internal comments tasks.comments.internal.read
+ * @api GET/PATCH /tasks/:key · /comments · /checklist · /dependencies · /attachments · /watchers · /activity · /recurrence · POST /tasks/:key/restore
  */
 export function TaskDetailView({ taskKey, compact, onDeleted }: { taskKey: string; compact?: boolean; onDeleted?: () => void }) {
     const task = useTask(taskKey);
@@ -80,6 +82,7 @@ function TaskDetailBody({ task: t, compact, onDeleted }: { task: TaskDetail; com
     const session = useSessionData();
     const me = session?.active_organization?.membership_id;
     const update = useUpdateTask();
+    const restore = useRestoreTask();
     const watch = useSetWatching();
     const labels = useTaskLabels();
     const cycles = useCycles({ team_id: t.team_id ?? undefined, status: "PLANNED,ACTIVE", limit: 20 });
@@ -98,11 +101,18 @@ function TaskDetailBody({ task: t, compact, onDeleted }: { task: TaskDetail; com
                     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         <span className="font-mono">{t.identifier}</span>
                         {t.parent && <><span>·</span><span>Sub-task of</span><Link to={`/tasks/${t.parent.identifier}`} className="text-foreground hover:underline">{t.parent.identifier} {t.parent.title}</Link></>}
+                        {t.recurring_template && <><span>·</span><Repeat className="size-3" aria-hidden /><span>Repeat of</span><Link to={`/tasks/${t.recurring_template.identifier}`} className="text-foreground hover:underline">{t.recurring_template.identifier}</Link></>}
                         {t.archived_at && <Badge variant="warning">Archived</Badge>}
                         {t.blocked && <Badge variant="danger">Blocked</Badge>}
                         <span className="ml-auto" />
                         <TaskActionsMenu task={{ id: t.id, identifier: t.identifier, archived_at: t.archived_at, subtask_count: t.subtasks.length }} onDeleted={onDeleted ?? (() => navigate("/tasks"))} />
                     </div>
+                    {t.archived_at && (
+                        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-warning/40 bg-warning-soft px-3 py-2 text-[13px] text-foreground" role="status">
+                            <span className="min-w-0 flex-1">Archived {formatDate(t.archived_at)}. It is hidden from lists and boards and cannot be edited.</span>
+                            {p.can("tasks.tasks.archive") && <Button size="sm" variant="outline" onClick={() => restore.mutate(t.id)} loading={restore.isPending}><ArchiveRestore /> Restore</Button>}
+                        </div>
+                    )}
                     <h1 className="text-xl font-medium text-foreground">
                         <InlineText value={t.title} aria-label="Title" disabled={!canEdit} onSave={(next) => patch({ title: next })} />
                     </h1>
@@ -127,6 +137,7 @@ function TaskDetailBody({ task: t, compact, onDeleted }: { task: TaskDetail; com
                         <StatusPicker statuses={t.workflow_statuses} value={t.status_id} onChange={(v) => v && patch({ status_id: v }, { status: t.workflow_statuses.find((x) => x.id === v) })} disabled={!canEdit} />
                     </Prop>
                     <Prop label="Priority"><PriorityPicker value={t.priority} onChange={(priority) => patch({ priority })} disabled={!canEdit} /></Prop>
+                    <Prop label="Type"><TypePicker value={t.type_id} current={t.type} onChange={(v) => patch({ type_id: v })} disabled={!canEdit} /></Prop>
                     <Prop label="Assignees">
                         {canEdit && canAssign ? (
                             <AssigneesPicker value={t.assignees.map((m) => m.id)} selected={t.assignees} onChange={(ids, members) => patch({ assignee_ids: ids }, { assignees: members })} />
@@ -164,6 +175,7 @@ function TaskDetailBody({ task: t, compact, onDeleted }: { task: TaskDetail; com
                     <Prop label="Due date">
                         <Input type="date" aria-label="Due date" className={cn("h-8", overdue && "text-danger")} disabled={!canEdit} value={t.due_date?.slice(0, 10) ?? ""} onChange={(e) => patch({ due_date: e.target.value || null })} />
                     </Prop>
+                    <Prop label="Repeat"><TaskRepeatProp task={t} /></Prop>
                     <Prop label="Estimate">
                         <Input
                             key={t.estimate_points ?? "none"}

@@ -10,6 +10,7 @@ export const TasksApiRoutes = {
     detail: (id: string) => `/tasks/${id}`,
     archive: (id: string) => `/tasks/${id}/archive`,
     restore: (id: string) => `/tasks/${id}/restore`,
+    recurrence: (id: string) => `/tasks/${id}/recurrence`,
     assign: (id: string) => `/tasks/${id}/assign`,
     move: (id: string) => `/tasks/${id}/move`,
     activity: (id: string) => `/tasks/${id}/activity`,

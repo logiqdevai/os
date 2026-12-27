@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
 import { AiIntegrationModule } from '@/integrations/ai/ai.module';
 import { FilesModule } from '@/modules/files/files.module';
+import { AutomationModule } from '@/modules/automation/automation.module';
 import { TasksController } from './controllers/tasks.controller';
 import { CyclesController, ReleasesController, TaskConfigController } from './controllers/task-planning.controller';
 import { TasksService } from './services/tasks.service';
 import { TaskDetailsService } from './services/task-details.service';
+import { TaskRecurrenceService } from './services/task-recurrence.service';
 import { TaskConfigService } from './services/task-config.service';
 import { CyclesService } from './services/cycles.service';
 import { ReleasesService } from './services/releases.service';
@@ -20,9 +22,9 @@ import { TasksActivityUndo } from './tasks.activity-undo';
  * 06 Task Management. Other modules import this module and use `TasksService.lookup / assertAccess / scopeWhere / create`.
  */
 @Module({
-    imports: [AiIntegrationModule, FilesModule],
+    imports: [AiIntegrationModule, FilesModule, AutomationModule],
     controllers: [TaskConfigController, CyclesController, ReleasesController, ReleaseNotesController, TaskReportsController, TasksController],
-    providers: [TasksService, TaskDetailsService, TaskConfigService, CyclesService, ReleasesService, TaskReportsService, ReleaseNotesService, TasksMcp, TasksStarterData, TasksActivityUndo],
+    providers: [TasksService, TaskDetailsService, TaskConfigService, CyclesService, ReleasesService, TaskReportsService, ReleaseNotesService, TaskRecurrenceService, TasksMcp, TasksStarterData, TasksActivityUndo],
     exports: [TasksService, TaskDetailsService, TaskConfigService],
 })
 export class TasksModule { }

@@ -1,4 +1,4 @@
-import type { CycleStatus, DeploymentStatus, ReleaseStatus, TaskCommentVisibility, TaskDependencyType, TaskPriority, TaskStatusCategory } from "@/features/tasks/interfaces/tasks.interfaces";
+import type { CycleStatus, DeploymentStatus, ReleaseStatus, TaskCommentVisibility, TaskDependencyType, TaskPriority, TaskRecurrenceFrequency, TaskStatusCategory } from "@/features/tasks/interfaces/tasks.interfaces";
 import type { DropdownOption } from "@/lib/dropdown-option-label.utils";
 
 /** Canonical labels for 06 Tasks enums. Filter lists spread these. */
@@ -102,4 +102,26 @@ export const TaskLinkEntityOptions: DropdownOption<string>[] = [
     { id: "CRM_LEAD", label: "Lead" },
     { id: "CONTRACT", label: "Contract" },
     { id: "PROJECT", label: "Project" },
+];
+
+/** Repeat rule (06 §3 recurring tasks). `unit` is the "every N …" word. */
+export const TaskRepeatFrequencyOptions: (DropdownOption<TaskRecurrenceFrequency> & { unit: string })[] = [
+    { id: "DAILY", label: "Daily", unit: "day" },
+    { id: "WEEKLY", label: "Weekly", unit: "week" },
+    { id: "MONTHLY", label: "Monthly", unit: "month" },
+];
+export const TaskRepeatEndOptions: DropdownOption<"never" | "on" | "after">[] = [
+    { id: "never", label: "Never" },
+    { id: "on", label: "On a date" },
+    { id: "after", label: "After a number of copies" },
+];
+/** Weekday chips, Monday first; `id` is the JS day number (0 = Sunday). */
+export const TaskRepeatWeekdayOptions: { id: number; short: string; label: string }[] = [
+    { id: 1, short: "Mo", label: "Monday" },
+    { id: 2, short: "Tu", label: "Tuesday" },
+    { id: 3, short: "We", label: "Wednesday" },
+    { id: 4, short: "Th", label: "Thursday" },
+    { id: 5, short: "Fr", label: "Friday" },
+    { id: 6, short: "Sa", label: "Saturday" },
+    { id: 0, short: "Su", label: "Sunday" },
 ];

@@ -2,10 +2,10 @@
 title: Use list and board views, filters and saved views
 summary: Switch between list and board, filter and group tasks, choose visible properties and save views to reuse or share.
 order: 50
-keywords: [board, kanban, list view, filter, group by, sort, saved view, my tasks, columns, drag and drop, show completed]
+keywords: [board, kanban, list view, filter, group by, sort, saved view, my tasks, columns, drag and drop, show completed, archived, task type]
 permissions: [tasks.tasks.read, tasks.tasks.update, platform.saved_views.manage_shared]
 mcp_tools: [tasks_tasks_list, tasks_tasks_lookup]
-related: [bulk-edit-tasks, create-a-task, update-and-assign-a-task]
+related: [bulk-edit-tasks, create-a-task, update-and-assign-a-task, archive-or-delete-a-task]
 ---
 
 [All tasks](/tasks/all) is the main place to browse work. It shows tasks as a **List** or a **Board**, and everything you set is kept in the page address, so you can bookmark or share it. [My tasks](/tasks) shows only what is assigned to you.
@@ -18,7 +18,7 @@ On the **Board**, each column is a status of one team's workflow. Pick the team 
 
 ## Filter tasks
 1. Type in the search box to find tasks by title or ID (for example `WEB-142`).
-2. Click **Filter** and choose a field: **Status**, **Priority**, **Assignee**, **Team**, **Labels** or **Due date**.
+2. Click **Filter** and choose a field: **Status**, **Priority**, **Assignee**, **Team**, **Type**, **Labels** or **Due date**.
 3. Use the project picker in the toolbar to show one project's tasks.
 
 Active filters show as chips under the toolbar. Click the **×** on a chip to remove it, or **Clear** to remove all.
@@ -28,7 +28,10 @@ Click **Display** to set:
 - **Grouping** (list only) — status, priority, project, assignee or no grouping.
 - **Ordering** (list only) — priority, last updated, created, due date, number or title, ascending or descending. On a board, cards are ordered by dragging.
 - **Show completed tasks** — done and canceled tasks are hidden by default.
-- **Properties** — click to hide or show priority, ID, status, labels, project, due date, sub-tasks and assignee.
+- **Archived tasks only** — show archived tasks instead (always as a list), so you can open and restore them.
+- **Properties** — click to hide or show priority, ID, status, type, labels, project, due date, sub-tasks and assignee.
+
+Copies made by a repeating task show a small repeat icon next to their title.
 
 ## Save a view
 1. Set up the filters and display you want.

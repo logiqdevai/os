@@ -1,4 +1,4 @@
-import { AlertOctagon, Circle, CircleCheck, CircleDashed, CircleDot, CircleSlash, Eye, Minus, SignalHigh, SignalLow, SignalMedium } from "lucide-react";
+import { AlertOctagon, Bug, Circle, CircleCheck, CircleDashed, CircleDot, CircleSlash, Eye, Minus, SignalHigh, SignalLow, SignalMedium, Sparkles, SquareCheck, Tag, TrendingUp, Wrench, type LucideIcon } from "lucide-react";
 import { ColorDot } from "@/components/ui/color-picker";
 import { cssColor } from "@/lib/color";
 import type { BadgeVariant } from "@/components/ui/badge";
@@ -39,6 +39,17 @@ export function PriorityIcon({ priority, className }: { priority: TaskPriority; 
 export function PriorityGlyph({ priority }: { priority: TaskPriority }) {
     const Icon = priorityIcon[priority];
     return <Icon aria-hidden className={cn("size-4 shrink-0", priorityTone[priority])} />;
+}
+
+/** Icons of the default task types (TaskType.icon, kebab-case lucide names); other types get a tag. */
+const typeIcons: Record<string, LucideIcon> = { "square-check": SquareCheck, bug: Bug, sparkles: Sparkles, "trending-up": TrendingUp, wrench: Wrench };
+
+/** Task type glyph: icon from TaskType.icon, tone from TaskType.color (theme token or hex). */
+export function TaskTypeIcon({ type, className }: { type: { icon: string | null; color: string | null } | null | undefined; className?: string }) {
+    if (!type) return null;
+    const Icon = (type.icon && typeIcons[type.icon]) || Tag;
+    const custom = type.color ? cssColor(type.color) : undefined;
+    return <Icon aria-hidden className={cn("size-4 shrink-0", !custom && "text-muted-foreground", className)} style={custom ? { color: custom } : undefined} />;
 }
 
 /** Small colored dot for labels. */

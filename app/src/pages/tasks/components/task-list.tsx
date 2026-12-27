@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Archive, ChevronDown, CircleDot, Plus, ListTodo, Trash2, UserRound, X } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronDown, CircleDot, Plus, ListTodo, Repeat, Trash2, UserRound, X } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { MemberAvatar, MemberAvatarStack } from "@/components/ui/member-avatar";
@@ -15,7 +15,7 @@ import { TaskPriorityFormOptions, TaskStatusCategoryFormOptions } from "@/config
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, personName } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { LabelChip, PriorityGlyph, PriorityIcon, StatusIcon } from "./task-badges";
+import { LabelChip, PriorityGlyph, PriorityIcon, StatusIcon, TaskTypeIcon } from "./task-badges";
 import { TaskSheet } from "./task-sheet";
 import { useQuickCreate } from "./quick-create";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -31,6 +31,8 @@ interface TaskListProps {
     hideProject?: boolean;
     /** Hidden row properties (keys of TaskProperties). */
     hidden?: Set<string>;
+    /** Rows are archived tasks: the bulk bar restores instead of archiving. */
+    archived?: boolean;
 }
 
 const CATEGORY_ORDER = ["IN_PROGRESS", "IN_REVIEW", "BLOCKED", "TODO", "BACKLOG", "DONE", "CANCELLED"];
@@ -39,9 +41,9 @@ const PRIORITY_ORDER: TaskPriority[] = ["URGENT", "HIGH", "MEDIUM", "LOW", "NONE
 /**
  * Linear-style task rows (div grid, not a table): grouping, multi-select with a bulk bar, side peek on click.
  * Rows collapse to two-line cards below `sm`.
- * @perm bulk tasks.bulk.execute
+ * @perm bulk tasks.bulk.execute · bulk archive / restore tasks.tasks.archive (checked per task)
  */
-export function TaskList({ query, groupBy = "status", onPageChange, empty, hideProject, hidden }: TaskListProps) {
+export function TaskList({ query, groupBy = "status", onPageChange, empty, hideProject, hidden, archived }: TaskListProps) {
     const show = (key: string) => !hidden?.has(key);
     const p = usePermissions();
     const canBulk = p.can("tasks.bulk.execute");
@@ -144,6 +146,8 @@ export function TaskList({ query, groupBy = "status", onPageChange, empty, hideP
                                         {show("priority") && <PriorityIcon priority={t.priority} />}
                                         {show("id") && <span className="w-16 shrink-0 text-[13px] text-muted-foreground tabular">{t.identifier}</span>}
                                         {show("status") && <StatusIcon category={t.status?.category} color={t.status?.color} />}
+                                        {show("type") && t.type && <span className="inline-flex" title={t.type.name}><TaskTypeIcon type={t.type} /><span className="sr-only">{t.type.name}</span></span>}
+                                        {t.recurring_template_task_id && <span className="inline-flex text-muted-foreground" title="Copy of a repeating task"><Repeat className="size-3.5" aria-hidden /><span className="sr-only">Repeating task copy</span></span>}
                                         <span className={cn("min-w-0 flex-1 basis-40 truncate text-[13px] text-foreground", t.status?.category === "DONE" && "text-muted-foreground")}>{t.title}</span>
                                         <span className="ml-auto hidden items-center gap-1 md:flex">{show("labels") && t.labels.slice(0, 2).map((l) => <LabelChip key={l.id} label={l} />)}</span>
                                         {!hideProject && show("project") && t.project && <span className="hidden max-w-36 truncate text-xs text-muted-foreground lg:inline">{t.project.name}</span>}
@@ -163,14 +167,14 @@ export function TaskList({ query, groupBy = "status", onPageChange, empty, hideP
                     <Pagination currentPage={pg.page} totalPages={pg.total_pages} onPageChange={onPageChange} />
                 </div>
             )}
-            {canBulk && selected.length > 0 && <BulkBar ids={selected} onDone={() => setSelected([])} />}
+            {canBulk && selected.length > 0 && <BulkBar ids={selected} archived={archived} onDone={() => setSelected([])} />}
             <TaskSheet taskKey={peek} onClose={() => setPeek(null)} />
         </div>
     );
 }
 
 /** Sticky bulk action bar. @api POST /tasks/bulk */
-function BulkBar({ ids, onDone }: { ids: string[]; onDone: () => void }) {
+function BulkBar({ ids, archived, onDone }: { ids: string[]; archived?: boolean; onDone: () => void }) {
     const bulk = useBulkTasks();
     const [search, setSearch] = useState("");
     const people = useTaskPeople(useDebouncedValue(search));
@@ -206,7 +210,9 @@ function BulkBar({ ids, onDone }: { ids: string[]; onDone: () => void }) {
                 trigger={<Button variant="outline" size="sm"><UserRound /> Assign</Button>}
                 ariaLabel="Assign"
             />
-            <Button variant="outline" size="sm" onClick={() => setArchiving(true)}><Archive /> Archive</Button>
+            {archived
+                ? <Button variant="outline" size="sm" onClick={() => run({ action: "restore" })}><ArchiveRestore /> Restore</Button>
+                : <Button variant="outline" size="sm" onClick={() => setArchiving(true)}><Archive /> Archive</Button>}
             {canDelete && <Button variant="outline" size="sm" className="text-danger hover:text-danger" onClick={() => setDeleting(true)}><Trash2 /> Delete</Button>}
             <Button variant="ghost" size="icon-sm" aria-label="Clear selection" onClick={onDone}><X /></Button>
             <ConfirmationDialog

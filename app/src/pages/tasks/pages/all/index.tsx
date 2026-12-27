@@ -1,4 +1,4 @@
-import { Columns3, List, Plus } from "lucide-react";
+import { Archive, Columns3, List, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { Page } from "@/components/ui/page";
@@ -17,10 +17,11 @@ import { SavedViewsMenu } from "@/pages/crm/components/saved-views-menu";
 
 /**
  * /tasks/all — the one Tasks page (Linear-style): list or board layout, filters, grouping, ordering and visible properties.
- * Everything lives in the URL (shareable): `layout`, `group`, `order`, `dir`, `hide`, `closed` and the filters. Saved views
+ * Everything lives in the URL (shareable): `layout`, `group`, `order`, `dir`, `hide`, `closed`, `archived` and the filters. Saved views
  * (SavedView entity TASK) store that URL query and are also listed in the Tasks context panel.
- * @perm VIEW tasks.tasks.read · bulk tasks.bulk.execute · move (board) tasks.tasks.update · share views platform.saved_views.manage_shared
- * @api GET /tasks · GET /tasks/board · POST /tasks/:id/move · GET/POST/PATCH/DELETE /saved-views?entity_type=TASK
+ * `archived=1` is the archived view (list only): archived tasks, restored from the row menu or the bulk bar (tasks.tasks.archive).
+ * @perm VIEW tasks.tasks.read · bulk tasks.bulk.execute · move (board) tasks.tasks.update · restore tasks.tasks.archive · share views platform.saved_views.manage_shared
+ * @api GET /tasks (archived=true) · GET /tasks/board · POST /tasks/:id/move · GET/POST/PATCH/DELETE /saved-views?entity_type=TASK
  * @states loading · empty-filtered (with clear filters) · error
  */
 export default function AllTasksPage() {
@@ -29,7 +30,7 @@ export default function AllTasksPage() {
     const view = useTaskViewState();
     const workflows = useWorkflows();
     const quick = useQuickCreate();
-    const board = view.layout === "board";
+    const board = view.layout === "board" && !view.archived;
     const teams = (workflows.data ?? []).filter((w) => w.team).map((w) => w.team!);
     const boardTeam = view.filterQuery.team_id ?? teams[0]?.id ?? NO_TEAM;
     const projectName = view.sp.get("project_name") ?? undefined;
@@ -37,7 +38,8 @@ export default function AllTasksPage() {
     // Filters + search go to the API; the closed-task default is a display setting.
     const base: Record<string, unknown> = { ...view.filterQuery };
     if (params.search) base.search = params.search;
-    if (!view.showClosed && !view.filterQuery.status_category) base.open = true;
+    if (view.archived) base.archived = true;
+    else if (!view.showClosed && !view.filterQuery.status_category) base.open = true;
     const listQuery = { ...base, page: params.page, limit: params.limit, order_by: view.order, order_direction: view.dir };
     const tasks = useTasks(listQuery, !board);
     const filtered = view.activeFilters.length > 0 || !!search;
@@ -46,6 +48,12 @@ export default function AllTasksPage() {
         <Page className={cn("max-w-none p-0 md:p-0", board && "flex h-full flex-col")}>
             <header className="flex h-12 items-center gap-3 border-b border-border px-4 md:px-6">
                 <h1 className="text-[13px] font-medium text-foreground">Tasks</h1>
+                {view.archived && (
+                    <span className="inline-flex h-6 items-center gap-1 rounded-md border border-border bg-secondary pl-2 pr-0.5 text-xs text-foreground">
+                        <Archive className="size-3.5 text-muted-foreground" aria-hidden /> Archived
+                        <button type="button" aria-label="Leave the archived view" className="grid size-5 place-items-center rounded text-muted-foreground hover:bg-accent hover:text-foreground" onClick={() => view.setParam("archived", null)}><X className="size-3" /></button>
+                    </span>
+                )}
                 <div className="flex items-center gap-0.5" role="tablist" aria-label="Layout">
                     {([["list", "List", List], ["board", "Board", Columns3]] as const).map(([id, name, Icon]) => (
                         <button
@@ -94,9 +102,10 @@ export default function AllTasksPage() {
                     query={tasks}
                     groupBy={view.group}
                     hidden={view.hidden}
+                    archived={view.archived}
                     onPageChange={setPage}
                     empty={{
-                        title: filtered ? "No tasks match these filters" : "No open tasks",
+                        title: filtered ? "No tasks match these filters" : view.archived ? "No archived tasks" : "No open tasks",
                         action: view.activeFilters.length ? <Button size="sm" variant="outline" onClick={view.clearFilters}>Clear filters</Button> : undefined,
                     }}
                 />

@@ -90,6 +90,8 @@ export interface Task {
     blocked: boolean;
     blocked_reason: string | null;
     rank: string | null;
+    /** Set on copies made by a repeat rule: the original task (06 §3 recurring tasks). */
+    recurring_template_task_id: string | null;
     archived_at: string | null;
     created_at: string;
     updated_at: string;
@@ -109,6 +111,8 @@ export interface TaskDetail extends Task {
     reporter: MemberRef | null;
     release: { id: string; name: string; version: string | null } | null;
     parent: TaskRef | null;
+    /** Original of a copy made by a repeat rule. */
+    recurring_template: TaskRef | null;
     subtasks: TaskRef[];
     watchers: { membership_id: string; membership: MemberRef }[];
     checklist_items: { id: string; title: string; is_completed: boolean; sort_order: number }[];
@@ -119,6 +123,40 @@ export interface TaskDetail extends Task {
     is_watching: boolean;
     /** Records the task came from or serves (TaskLink): proposal, proposal comment, ticket, deal… */
     links: { id: string; entity_type: string; entity_id: string; relation: string }[];
+}
+
+/** Repeat rule (06 §3 recurring tasks); the schedule is a 20 Automation Engine scheduled job. */
+export type TaskRecurrenceFrequency = "DAILY" | "WEEKLY" | "MONTHLY";
+export interface TaskRecurrenceRule {
+    frequency: TaskRecurrenceFrequency;
+    /** Every N days / weeks / months. */
+    interval: number;
+    /** WEEKLY: 0 = Sunday … 6 = Saturday. */
+    weekdays?: number[];
+    /** MONTHLY: 1–31 (29–31 fall on the last day of shorter months). */
+    month_day?: number;
+    starts_on: string;
+    ends_on?: string | null;
+    count?: number | null;
+    /** HH:MM the copy is created. */
+    time?: string;
+    timezone?: string;
+}
+/** GET /tasks/:id/recurrence — `rule` is null when the task does not repeat. */
+export interface TaskRecurrence {
+    task_id: string;
+    /** Set when the task is a copy: the original that holds the rule. */
+    template: TaskRef | null;
+    rule: (Required<Omit<TaskRecurrenceRule, "ends_on" | "count">> & { ends_on: string | null; count: number | null }) | null;
+    summary?: string;
+    status?: "ACTIVE" | "PAUSED" | "DISABLED" | "COMPLETED";
+    active?: boolean;
+    generated?: number;
+    copies?: number;
+    next_occurrences?: string[];
+    last_run_at?: string | null;
+    last_run_status?: string | null;
+    last_error?: string | null;
 }
 
 export interface TaskComment {
@@ -223,7 +261,7 @@ export interface CreateTaskDto {
     milestone_id?: string;
     parent_task_id?: string;
     cycle_id?: string;
-    type_id?: string;
+    type_id?: string | null;
     status_id?: string;
     priority?: TaskPriority;
     assignee_ids?: string[];

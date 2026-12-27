@@ -1,9 +1,9 @@
 ---
 title: Change many tasks at once
-summary: Select several tasks in a list to set their priority, assign them, archive them or delete them in one go.
+summary: Select several tasks in a list to set their priority, assign them, archive or restore them, or delete them in one go.
 order: 60
-keywords: [bulk edit, bulk update, multi select, select all, mass assign, bulk delete, bulk archive]
-permissions: [tasks.bulk.execute, tasks.tasks.delete]
+keywords: [bulk edit, bulk update, multi select, select all, mass assign, bulk delete, bulk archive, bulk restore]
+permissions: [tasks.bulk.execute, tasks.tasks.archive, tasks.tasks.delete]
 mcp_tools: [tasks_bulk_execute]
 related: [task-list-and-board-views, archive-or-delete-a-task]
 ---
@@ -11,7 +11,7 @@ related: [task-list-and-board-views, archive-or-delete-a-task]
 Bulk actions save time when you triage a backlog or hand work over to someone else.
 
 ## Before you start
-- You need permission to run bulk actions on tasks. Deleting in bulk also needs permission to delete tasks.
+- You need permission to run bulk actions on tasks. Archiving or restoring in bulk also needs permission to archive tasks, and deleting needs permission to delete tasks.
 - Bulk actions work in list layout, on [All tasks](/tasks/all) and [My tasks](/tasks).
 
 ## Steps
@@ -21,6 +21,7 @@ Bulk actions save time when you triage a backlog or hand work over to someone el
    - **Priority** — set one priority on all selected tasks.
    - **Assign** — give all selected tasks to one person, or choose **Unassign all**.
    - **Archive** — hide the tasks from lists and boards. Confirm with **Archive**.
+   - **Restore** — in the archived view (**Display** › **Archived tasks only**), bring the selected tasks back to lists and boards.
    - **Delete** — delete the tasks for good, with their comments, checklists and links. Confirm with **Delete**.
 4. Click the **×** in the bar to clear the selection without changing anything.
 

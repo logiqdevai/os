@@ -7,7 +7,7 @@ export const TASKS_KEY = ["tasks"] as const;
 /** Setup data that changes only through Tasks settings (long `staleTime`, refreshed by setup writes only). */
 const CONFIG_PARTS = ["statuses", "workflows", "types", "labels"] as const;
 /** Records and everything computed from them (refreshed by every task write). */
-const RECORD_PARTS = ["list", "board", "detail", "lookup", "activity", "comments", "workload", "report", "cycles", "cycle", "releases", "release"] as const;
+const RECORD_PARTS = ["list", "board", "detail", "lookup", "activity", "comments", "recurrence", "workload", "report", "cycles", "cycle", "releases", "release"] as const;
 
 export const taskKeys = {
     all: TASKS_KEY,
