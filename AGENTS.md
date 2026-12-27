@@ -42,7 +42,7 @@ This project is in **development with no real data**. Every database (local, sta
 - Never keep legacy columns, compatibility shims, dual-write code, "deprecated" fields, backfill scripts or data-preserving migration steps just to protect existing rows. Delete the old thing.
 - Destructive migrations are fine. Do not add guards for existing data unless the user asks. Resetting the database and re-seeding is an acceptable way to apply a change.
 - Do not add feature flags, fallbacks or "temporary" code paths to avoid a schema change. Change the schema.
-- Still keep the schema, migrations, generated client, seed (`api/prisma/seed/**`), feature specs and mockups consistent with each other in the same change.
+- Still keep the schema, migrations, generated client, seed (`api/prisma/seed/**`) and feature specs consistent with each other in the same change.
 - This stops applying once the user says the product has real customers or production data.
 
 ## UI mockups (`app/mockups/**`)
