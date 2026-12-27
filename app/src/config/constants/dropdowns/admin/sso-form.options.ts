@@ -15,3 +15,10 @@ export const SsoReadinessOptions: DropdownOption<SsoReadiness>[] = [
     { id: "untested", label: "Configured · not tested" },
     { id: "incomplete", label: "Incomplete" },
 ];
+
+/** Expiry of a new SCIM token (01 §68): `id` is the number of days, "never" = no expiry. */
+export const ScimTokenExpiryOptions: DropdownOption<string>[] = [
+    { id: "never", label: "Never" },
+    { id: "90", label: "In 90 days" },
+    { id: "365", label: "In 1 year" },
+];

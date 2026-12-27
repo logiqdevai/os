@@ -12,6 +12,7 @@ export const ssoProviderFormSchema = z
         sso_url: optionalUrl,
         certificate: z.string().trim().max(20000),
         metadata_url: optionalUrl,
+        slo_url: optionalUrl,
         issuer: optionalUrl,
         client_id: z.string().trim().max(500),
         discovery_url: optionalUrl,

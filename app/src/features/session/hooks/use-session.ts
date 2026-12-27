@@ -82,16 +82,21 @@ export function useResetPassword() {
     return useMutation({ mutationFn: service.resetPassword, meta: INLINE });
 }
 
-/** Signs out, then opens `redirectTo` (sign in by default; the invite page passes itself to continue with the invitation). */
+/**
+ * Signs out, then opens `redirectTo` (sign in by default; the invite page passes itself to continue with the invitation).
+ * A session signed in with SSO comes back with `sso_logout_url`: the browser goes to the identity provider so it ends
+ * its session too (single logout), and the provider returns to the sign-in page.
+ */
 export function useLogout(redirectTo = "/auth/sign-in") {
     const clear = useAuthStore((s) => s.clear);
     const navigate = useNavigate();
     return useMutation({
         mutationFn: service.logout,
         meta: { errorToast: false }, // signs out locally either way
-        onSettled: () => {
+        onSettled: (data) => {
             clear(); // empties the query cache (QueryProvider)
-            navigate(redirectTo, { replace: true });
+            if (data?.sso_logout_url) window.location.assign(data.sso_logout_url);
+            else navigate(redirectTo, { replace: true });
         },
     });
 }

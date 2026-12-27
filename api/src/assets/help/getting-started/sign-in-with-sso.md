@@ -18,4 +18,5 @@ If your organization uses single sign-on (SSO), you sign in with your work accou
 - If your organization requires SSO, signing in with a password shows a message and takes you to the SSO step.
 - "Single sign-on is not set up for this email domain" means your company has not turned SSO on. Sign in with your password.
 - "You don't have access to this organization yet" means your administrator has to invite you or turn on automatic access.
-- Signing out of Logiqdev OS does not sign you out of your identity provider.
+- Signing out of Logiqdev OS also signs you out of your identity provider when your organization has set that up. You then see "You are signed out of Logiqdev OS and your identity provider."
+- Signing out at your identity provider can also end your Logiqdev OS session.

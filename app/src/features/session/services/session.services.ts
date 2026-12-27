@@ -14,7 +14,8 @@ export const signUp = async (dto: SignUpDto): Promise<AuthResponse> => (await ax
 export const forgotPassword = async (email: string) => (await axiosInstance.post(ApiRoutes.auth.forgot_password, { email })).data;
 export const resetPassword = async (dto: { token: string; password: string }) => (await axiosInstance.post(ApiRoutes.auth.reset_password, dto)).data;
 export const getSession = async (): Promise<Session> => (await axiosInstance.get(ApiRoutes.auth.me)).data;
-export const logout = async () => (await axiosInstance.post(ApiRoutes.auth.logout)).data;
+/** `sso_logout_url`: the identity provider's logout URL when the session was signed in with SSO (single logout). */
+export const logout = async (): Promise<{ success: boolean; sso_logout_url: string | null }> => (await axiosInstance.post(ApiRoutes.auth.logout)).data;
 export const switchOrganization = async (id: string): Promise<Session> => (await axiosInstance.post(ApiRoutes.auth.switch_organization(id))).data;
 export const createOrganization = async (dto: CreateOrganizationDto): Promise<Session> => (await axiosInstance.post(ApiRoutes.auth.organizations, { ...dto, timezone: getBrowserTimezone(countryTimezone(dto.country)) })).data;
 export const getInvitation = async (token: string): Promise<InvitationPreview> => (await axiosInstance.get(ApiRoutes.auth.invitation(token))).data;

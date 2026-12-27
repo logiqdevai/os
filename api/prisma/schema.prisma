@@ -505,11 +505,21 @@ model UserSession {
   revoked_at             DateTime?
   revoked_reason         String?
   created_at             DateTime  @default(now())
+  /// 01 §69 single logout — the identity provider the session was signed in with (null = password sign-in) and what
+  /// the provider needs to end its own session: SAML NameID (+ format) and SessionIndex, or the OIDC subject, `sid` and
+  /// the ID token (encrypted with secret-box, sent back as id_token_hint). Never returned by the API.
+  sso_configuration_id   String?
+  sso_subject            String?
+  sso_session_index      String?
+  sso_name_id_format     String?
+  sso_id_token_encrypted String?
 
-  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  user              User              @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  sso_configuration SsoConfiguration? @relation(fields: [sso_configuration_id], references: [id], onDelete: SetNull)
 
   @@index([user_id])
   @@index([expires_at])
+  @@index([sso_configuration_id, sso_subject])
   @@map("user_sessions")
 }
 
@@ -1451,6 +1461,8 @@ model Membership {
   delegations_given               Delegation[]             @relation("DelegationDelegator")
   delegations_received            Delegation[]             @relation("DelegationDelegate")
   owned_service_accounts          ServiceAccount[]
+  /// 01 §68 — SCIM groups the identity provider pushed this member into.
+  scim_groups                     ScimGroupMember[]
 
   // 02 CRM ownership (02 §20)
   owned_companies                     CrmCompany[]                     @relation("CrmCompanyOwner")
@@ -2144,31 +2156,37 @@ model Invitation {
 
 /// 01 §69 — identity provider configuration per organization.
 model SsoConfiguration {
-  id                  String      @id @default(uuid())
-  organization_id     String
-  name                String
-  protocol            SsoProtocol
-  enabled             Boolean     @default(false)
+  id                       String      @id @default(uuid())
+  organization_id          String
+  name                     String
+  protocol                 SsoProtocol
+  enabled                  Boolean     @default(false)
   /// Issuer, entity id, metadata URL, client id, certificates, attribute mapping. Secrets are stored encrypted.
-  config              Json
-  auto_provision      Boolean     @default(false)
-  /// 01 §67–68 — SCIM provisioning token hash and settings, when enabled.
-  scim_enabled        Boolean     @default(false)
-  scim_token_hash     String?
-  scim_last_synced_at DateTime?
+  config                   Json
+  auto_provision           Boolean     @default(false)
+  /// 01 §68 — last create / update / deactivate received on the SCIM endpoint (tokens: ScimToken).
+  scim_last_synced_at      DateTime?
+  /// SAML only — the service provider's own signing certificate (public, in the SP metadata) and its private key
+  /// (secret-box encrypted, never returned). Generated with the provider; signs single-logout requests and responses.
+  sp_certificate           String?
+  sp_private_key_encrypted String?
   /// Last successful test sign-in (admin "Test sign-in"). Required before the provider can be enabled; cleared when the
   /// IdP settings change.
-  tested_at           DateTime?
+  tested_at                DateTime?
   /// Outcome of the last test sign-in: { ok, at, email, name, groups, warnings, error }. Never tokens or assertions.
-  last_test           Json?
-  last_sign_in_at     DateTime?
-  created_at          DateTime    @default(now())
-  updated_at          DateTime    @updatedAt
+  last_test                Json?
+  last_sign_in_at          DateTime?
+  created_at               DateTime    @default(now())
+  updated_at               DateTime    @updatedAt
 
   organization     Organization      @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   group_mappings   SsoGroupMapping[]
   /// Role assignments granted by this provider's group mappings; reconciled at every SSO sign-in (01 §71).
   role_assignments RoleAssignment[]
+  scim_tokens      ScimToken[]
+  scim_groups      ScimGroup[]
+  /// Sessions signed in through this provider (single logout).
+  sessions         UserSession[]
 
   @@index([organization_id])
   @@map("sso_configurations")
@@ -2192,6 +2210,66 @@ model SsoGroupMapping {
 
   @@unique([sso_configuration_id, external_group])
   @@map("sso_group_mappings")
+}
+
+/// 01 §68 — bearer token an identity provider uses on the SCIM 2.0 endpoint (/scim/v2). Belongs to one provider: its
+/// group mappings turn SCIM groups into roles / teams / branches / modules. Only the SHA-256 hash is stored; the token is
+/// shown once. organization_id is the tenant every SCIM request is scoped to (copied from the provider).
+model ScimToken {
+  id                       String    @id @default(uuid())
+  organization_id          String
+  sso_configuration_id     String
+  name                     String
+  /// First characters shown to admins for identification.
+  token_prefix             String
+  token_hash               String    @unique
+  created_by_membership_id String?
+  expires_at               DateTime?
+  last_used_at             DateTime?
+  last_used_ip             String?
+  /// The token this one replaced (rotation).
+  rotated_from_id          String?
+  revoked_at               DateTime?
+  created_at               DateTime  @default(now())
+
+  sso_configuration SsoConfiguration @relation(fields: [sso_configuration_id], references: [id], onDelete: Cascade)
+
+  @@index([organization_id])
+  @@index([sso_configuration_id])
+  @@map("scim_tokens")
+}
+
+/// 01 §68, §71 — group pushed by the identity provider over SCIM. Its display name is matched against the provider's
+/// SsoGroupMapping.external_group; members get the mapped role / team / branch / modules.
+model ScimGroup {
+  id                   String   @id @default(uuid())
+  organization_id      String
+  sso_configuration_id String
+  display_name         String
+  external_id          String?
+  created_at           DateTime @default(now())
+  updated_at           DateTime @updatedAt
+
+  sso_configuration SsoConfiguration  @relation(fields: [sso_configuration_id], references: [id], onDelete: Cascade)
+  members           ScimGroupMember[]
+
+  @@unique([sso_configuration_id, display_name])
+  @@index([organization_id])
+  @@map("scim_groups")
+}
+
+/// 01 §68 — membership of a SCIM group (SCIM User = Membership).
+model ScimGroupMember {
+  scim_group_id String
+  membership_id String
+  created_at    DateTime @default(now())
+
+  group      ScimGroup  @relation(fields: [scim_group_id], references: [id], onDelete: Cascade)
+  membership Membership @relation(fields: [membership_id], references: [id], onDelete: Cascade)
+
+  @@id([scim_group_id, membership_id])
+  @@index([membership_id])
+  @@map("scim_group_members")
 }
 
 // =====================================================================
@@ -2309,6 +2387,8 @@ model ApiCall {
   audit_event_id             String?
   /// 20 AutomationRun when an automation step invoked the tool; id only.
   automation_run_id          String?
+  /// 01 §68 — SCIM request: the ScimToken used (actor_type SYSTEM, channel API); plain id.
+  scim_token_id              String?
   created_at                 DateTime       @default(now())
 
   organization    Organization    @relation(fields: [organization_id], references: [id], onDelete: Cascade)
@@ -2322,6 +2402,7 @@ model ApiCall {
   @@index([api_key_id])
   @@index([service_account_id])
   @@index([actor_membership_id])
+  @@index([scim_token_id])
   @@map("api_calls")
 }
 

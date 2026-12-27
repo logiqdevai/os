@@ -6,8 +6,9 @@ import { SsoService } from './sso.service';
 import { GroupMappingSchema } from './dto/sso.dto';
 
 /**
- * Read, enable/disable and group mappings for agents. Creating / editing an IdP (secrets) and the test sign-in (a browser
- * handshake) stay human tasks in the UI or REST API.
+ * Read, enable/disable, group mappings and SCIM token listing / revocation for agents. Creating / editing an IdP
+ * (secrets), the test sign-in (a browser handshake) and creating or rotating SCIM tokens (shown once) stay human tasks in
+ * the UI or REST API.
  */
 @Injectable()
 export class SsoMcp implements OnModuleInit {
@@ -19,7 +20,24 @@ export class SsoMcp implements OnModuleInit {
     onModuleInit() {
         const base = { permission: 'organizations.sso.manage', module: ModuleKey.ADMINISTRATION, resource_type: 'sso_configuration' } as const;
         this.registry.registerMany([
-            { ...base, name: 'organizations_sso_list', description: 'List SSO identity providers (SAML / OIDC public settings, status, group mappings). Secrets are never returned.', input: z.object({}), handler: (ctx) => this.sso.findAll(ctx) },
+            { ...base, name: 'organizations_sso_list', description: 'List SSO identity providers (SAML / OIDC public settings, status, group mappings, single-logout and SCIM endpoints, active SCIM tokens by name and prefix). Secrets are never returned.', input: z.object({}), handler: (ctx) => this.sso.findAll(ctx) },
+            {
+                ...base,
+                name: 'organizations_sso_scim_tokens_list',
+                resource_type: 'scim_token',
+                description: 'List the SCIM provisioning tokens of an identity provider: name, prefix, created, last used, expiry, revoked. The token itself is never returned.',
+                input: z.object({ sso_configuration_id: z.string().uuid() }),
+                handler: (ctx, args) => this.sso.listScimTokens(ctx, args.sso_configuration_id),
+            },
+            {
+                ...base,
+                name: 'organizations_sso_scim_tokens_revoke',
+                resource_type: 'scim_token',
+                description: 'Revoke a SCIM provisioning token: the identity provider can no longer create, update or deactivate members with it.',
+                sensitive: true,
+                input: z.object({ sso_configuration_id: z.string().uuid(), scim_token_id: z.string().uuid() }),
+                handler: (ctx, args) => this.sso.revokeScimToken(ctx, args.sso_configuration_id, args.scim_token_id),
+            },
             {
                 ...base,
                 name: 'organizations_sso_set_enabled',

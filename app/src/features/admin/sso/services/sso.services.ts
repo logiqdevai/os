@@ -1,6 +1,6 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
-import type { GroupMappingDto, SaveSsoConfigurationDto, SsoConfiguration, SsoGroupMapping } from "../interfaces/sso.interfaces";
+import type { CreatedScimToken, CreateScimTokenDto, GroupMappingDto, SaveSsoConfigurationDto, SsoConfiguration, SsoGroupMapping } from "../interfaces/sso.interfaces";
 
 export const getSsoConfigurations = async (): Promise<{ data: SsoConfiguration[] }> => (await axiosInstance.get(ApiRoutes.admin.sso.list)).data;
 export const createSsoConfiguration = async (dto: SaveSsoConfigurationDto): Promise<SsoConfiguration> => (await axiosInstance.post(ApiRoutes.admin.sso.list, dto)).data;
@@ -16,3 +16,7 @@ export const updateGroupMapping = async ({ configId, mappingId, ...dto }: GroupM
     (await axiosInstance.patch(ApiRoutes.admin.sso.mapping(configId, mappingId), dto)).data;
 export const deleteGroupMapping = async ({ configId, mappingId }: { configId: string; mappingId: string }): Promise<{ success: boolean }> =>
     (await axiosInstance.delete(ApiRoutes.admin.sso.mapping(configId, mappingId))).data;
+/** SCIM tokens (01 §68): the token comes back once, in the create / rotate response. */
+export const createScimToken = async ({ configId, ...dto }: CreateScimTokenDto & { configId: string }): Promise<CreatedScimToken> => (await axiosInstance.post(ApiRoutes.admin.sso.scimTokens(configId), dto)).data;
+export const rotateScimToken = async ({ configId, tokenId }: { configId: string; tokenId: string }): Promise<CreatedScimToken> => (await axiosInstance.post(ApiRoutes.admin.sso.rotateScimToken(configId, tokenId))).data;
+export const revokeScimToken = async ({ configId, tokenId }: { configId: string; tokenId: string }): Promise<{ success: boolean }> => (await axiosInstance.delete(ApiRoutes.admin.sso.scimToken(configId, tokenId))).data;

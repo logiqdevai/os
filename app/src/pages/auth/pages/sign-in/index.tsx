@@ -30,6 +30,8 @@ const SSO_ERRORS: Record<string, string> = {
     user_inactive: "This account is not active. Contact your administrator.",
     membership_inactive: "Your access to this organization is suspended or ended.",
     sso_idp_error: "Your identity provider did not complete the sign-in.",
+    sso_logout_invalid: "Your identity provider's sign-out message could not be verified. You are signed out of Logiqdev OS.",
+    sso_logout_unsigned: "Your identity provider's sign-out message was not signed. You are signed out of Logiqdev OS.",
 };
 const ssoErrorMessage = (code: string) => SSO_ERRORS[code] ?? "Single sign-on failed. Try again or contact your administrator.";
 const apiErrorCode = (error: unknown) => (error as { response?: { data?: { code?: string } } } | null)?.response?.data?.code;
@@ -61,6 +63,8 @@ export default function SignInPage() {
     const next = invitationToken ? `/auth/invite/${encodeURIComponent(invitationToken)}` : params.get("next");
     const idle = params.get("reason") === "idle";
     const passwordReset = params.get("reason") === "password-reset";
+    // Back from the identity provider after single logout (01 §69).
+    const ssoSignedOut = params.get("signed_out") === "sso";
     const ssoError = params.get("sso_error");
     const [ssoMode, setSsoMode] = useState(false);
     const [ssoNext, setSsoNext] = useState<string | null>(null);
@@ -150,6 +154,11 @@ export default function SignInPage() {
                     <Alert>
                         <Clock className="size-4" />
                         <AlertDescription>You were signed out after a period of inactivity. Sign in again to continue.</AlertDescription>
+                    </Alert>
+                )}
+                {ssoSignedOut && !signIn.isError && (
+                    <Alert>
+                        <AlertDescription>You are signed out of Logiqdev OS and your identity provider.</AlertDescription>
                     </Alert>
                 )}
                 {passwordReset && !signIn.isError && (

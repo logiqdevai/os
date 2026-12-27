@@ -8,7 +8,6 @@ import { RedisService } from '@/core/databases/redis/redis.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { sha256 } from '@/shared/authorization/credentials.service';
-import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { decryptSecret, encryptSecret } from '@/shared/utils/crypto/secret-box.utils';
 import { OidcConfigSchema, SamlConfigSchema } from '../../admin/sso/dto/sso.dto';
 import { OidcSettings, publicSsoSettings, readSsoSecrets, SamlSettings, serviceProviderInfo, SSO_TEST_PURPOSE, StoredSsoConfig } from '../../admin/sso/sso-config.utils';
@@ -16,6 +15,10 @@ import { AuthRateLimitService } from '../mfa/auth-rate-limit.service';
 import { ClientMeta, EmailAuthService } from '../services/email.service';
 import { emailDomain } from './sso-enforcement.service';
 import { oidcCallback, oidcStart, samlCallback, samlMetadata, samlStart, SIGN_IN_TTL_SECONDS, SsoIdentity, SsoProtocolError } from './sso-protocols';
+import { SsoAccessSyncService } from './sso-access-sync.service';
+import { ssoAuditContext as auditContext } from './sso-audit-context';
+import { spOf } from './sso-logout.service';
+import { openSsoSessionLink, sealSsoSessionLink } from './sso-session-link';
 
 /** HttpOnly cookie on the API host that ties the IdP response to the browser that started the sign-in. */
 export const SSO_STATE_COOKIE = 'lq_sso_state';
@@ -82,6 +85,7 @@ export class SsoSignInService {
         private readonly authorization: AuthorizationService,
         private readonly rateLimit: AuthRateLimitService,
         private readonly auth: EmailAuthService,
+        private readonly accessSync: SsoAccessSyncService,
     ) { }
 
     // ---------------------------------------------------------------------------------------------
@@ -195,8 +199,10 @@ export class SsoSignInService {
         try {
             const identity = await handshake(cfg, st);
             const userId = await this.resolveUser(cfg, identity, meta);
+            // The IdP session (for single logout) travels sealed: the fragment never shows the ID token or NameID.
+            const ssn = sealSsoSessionLink({ sso_configuration_id: cfg.id, subject: identity.subject, ...identity.session });
             const token = await this.jwt.signAsync(
-                { purpose: EXCHANGE_PURPOSE, sub: userId, cfg: cfg.id, next: st.next ?? null },
+                { purpose: EXCHANGE_PURPOSE, sub: userId, cfg: cfg.id, next: st.next ?? null, ssn },
                 { secret: this.secret(), expiresIn: EXCHANGE_TTL_SECONDS, jwtid: randomUUID() },
             );
             // Fragment, not query: never sent to servers or in Referer headers.
@@ -211,14 +217,15 @@ export class SsoSignInService {
     /** POST /auth/sso/exchange — the app trades the single-use token for the normal session (or the MFA step). */
     async exchange(token: string, meta: ClientMeta) {
         await this.rateLimit.consume(`sso-exchange:${meta.ip_address ?? 'unknown'}`, 30, 300);
-        const payload = await this.verifyJwt<{ purpose?: string; sub?: string; cfg?: string; jti?: string; next?: string | null }>(token).catch(() => null);
+        const payload = await this.verifyJwt<{ purpose?: string; sub?: string; cfg?: string; jti?: string; next?: string | null; ssn?: string }>(token).catch(() => null);
         if (payload?.purpose !== EXCHANGE_PURPOSE || !payload.sub || !payload.cfg || !payload.jti) {
             throw new UnauthorizedException({ message: 'The single sign-on link expired. Sign in again.', code: 'sso_exchange_invalid' });
         }
         if (!(await this.once(`sso:exchange:${payload.jti}`, EXCHANGE_TTL_SECONDS + 60))) {
             throw new UnauthorizedException({ message: 'This single sign-on link was already used. Sign in again.', code: 'sso_exchange_used' });
         }
-        const result = await this.auth.signInWithSso(payload.sub, payload.cfg, meta);
+        const link = openSsoSessionLink(payload.ssn);
+        const result = await this.auth.signInWithSso(payload.sub, payload.cfg, meta, link?.sso_configuration_id === payload.cfg ? payload.ssn! : null);
         return { ...result, next: safeNext(payload.next) };
     }
 
@@ -226,7 +233,7 @@ export class SsoSignInService {
     async metadata(configId: string) {
         const cfg = isUuid(configId) ? await this.prisma.ssoConfiguration.findUnique({ where: { id: configId } }) : null;
         if (!cfg || cfg.protocol !== SsoProtocol.SAML) throw new NotFoundException({ message: 'Identity provider not found', code: 'sso_configuration_not_found' });
-        return samlMetadata(this.samlSp(cfg));
+        return samlMetadata(spOf(this.apiUrl(), cfg));
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -301,7 +308,8 @@ export class SsoSignInService {
             create: { user_id: user.id, type: 'SSO', identifier, label: cfg.name, verified_at: new Date(), last_used_at: new Date(), metadata: { sso_configuration_id: cfg.id, organization_id: cfg.organization_id, protocol: cfg.protocol } },
         });
 
-        const changes = await this.syncGroupAccess(cfg, membership.id, identity.groups);
+        // Groups sent at sign-in plus the SCIM groups the member is in (01 §68, §71).
+        const changes = await this.accessSync.sync(cfg.id, membership.id, [...identity.groups, ...(await this.accessSync.scimGroupsOf(cfg.id, membership.id))]);
         // Signing in through an organization's IdP makes that organization the active one (also after the MFA step).
         await this.prisma.user.update({ where: { id: user.id }, data: { default_organization_id: cfg.organization_id } });
         await this.prisma.ssoConfiguration.update({ where: { id: cfg.id }, data: { last_sign_in_at: new Date() } });
@@ -313,46 +321,6 @@ export class SsoSignInService {
         }
         if (changes) await this.audit.record(ctx, 'sso.access_synced', { resource_type: 'membership', resource_id: membership.id, metadata: { sso_configuration_id: cfg.id, ...changes } });
         return user.id;
-    }
-
-    /**
-     * 01 §71 — the user's IdP groups → roles (added and revoked: only assignments this provider granted), teams, branches
-     * and module access (added). Roles that are no longer assignable (draft, deprecated, portal) are skipped.
-     */
-    private async syncGroupAccess(cfg: SsoConfiguration, membershipId: string, groups: string[]) {
-        const mappings = await this.prisma.ssoGroupMapping.findMany({ where: { sso_configuration_id: cfg.id }, include: { role: { select: { id: true, status: true, type: true } } } });
-        const own = new Set(groups.map((g) => g.toLowerCase()));
-        const matched = mappings.filter((m) => own.has(m.external_group.toLowerCase()));
-        const wanted = new Set(matched.filter((m) => m.role && m.role.status === 'PUBLISHED' && m.role.type !== 'CUSTOMER_PORTAL').map((m) => m.role_id!));
-        const current = await this.prisma.roleAssignment.findMany({ where: { membership_id: membershipId, sso_configuration_id: cfg.id, revoked_at: null }, select: { id: true, role_id: true } });
-        const have = new Set(current.map((a) => a.role_id));
-        const rolesAdded = [...wanted].filter((id) => !have.has(id));
-        const revoke = current.filter((a) => !wanted.has(a.role_id));
-        const teams = [...new Set(matched.map((m) => m.team_id).filter(Boolean))] as string[];
-        const branches = [...new Set(matched.map((m) => m.branch_id).filter(Boolean))] as string[];
-        const modules = [...new Set(matched.flatMap((m) => m.modules))];
-
-        const result = await this.prisma.$transaction(async (tx) => {
-            if (rolesAdded.length) {
-                await tx.roleAssignment.createMany({ data: rolesAdded.map((role_id) => ({ membership_id: membershipId, role_id, scope_type: 'ORGANIZATION' as const, sso_configuration_id: cfg.id, reason: 'SSO group mapping' })) });
-            }
-            if (revoke.length) await tx.roleAssignment.updateMany({ where: { id: { in: revoke.map((a) => a.id) } }, data: { revoked_at: new Date() } });
-            const teamsAdded = teams.length
-                ? (await tx.teamMembership.createMany({ data: teams.map((team_id) => ({ team_id, membership_id: membershipId })), skipDuplicates: true })).count
-                : 0;
-            const branchesAdded = branches.length
-                ? (await tx.membershipBranch.createMany({ data: branches.map((branch_id) => ({ membership_id: membershipId, branch_id })), skipDuplicates: true })).count
-                : 0;
-            if (branches.length) await tx.membership.updateMany({ where: { id: membershipId, default_branch_id: null }, data: { default_branch_id: branches[0] } });
-            if (teams.length) await tx.membership.updateMany({ where: { id: membershipId, default_team_id: null }, data: { default_team_id: teams[0] } });
-            // Module access is a block-list (01 §12): a mapped module is unblocked when an admin had blocked it.
-            const modulesOpened = modules.length ? (await tx.membershipModuleAccess.updateMany({ where: { membership_id: membershipId, module: { in: modules }, enabled: false }, data: { enabled: true } })).count : 0;
-            return { teamsAdded, branchesAdded, modulesOpened };
-        });
-        const changed = rolesAdded.length || revoke.length || result.teamsAdded || result.branchesAdded || result.modulesOpened;
-        return changed
-            ? { groups_matched: matched.map((m) => m.external_group), roles_added: rolesAdded, roles_revoked: revoke.map((a) => a.role_id), teams_added: result.teamsAdded, branches_added: result.branchesAdded, modules_opened: result.modulesOpened }
-            : null;
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -423,8 +391,7 @@ export class SsoSignInService {
     }
 
     private samlSp(cfg: SsoConfiguration) {
-        const sp = this.sp(cfg);
-        return { entity_id: sp.entity_id, acs_url: sp.acs_url };
+        return spOf(this.apiUrl(), cfg);
     }
 
     private seal(state: SignInState) {
@@ -498,22 +465,4 @@ function sameString(a: string, b: string) {
     const x = Buffer.from(a);
     const y = Buffer.from(b);
     return x.length === y.length && timingSafeEqual(x, y);
-}
-
-/**
- * Audit-only context for events written before a session exists (SSO sign-in, provisioning, tests): the organization
- * and the person involved, channel `ui`. It carries no permissions and is never used for authorization.
- */
-function auditContext(organizationId: string, meta: ClientMeta, userId: string | null, membershipId: string | null): OrgContext {
-    return {
-        organization_id: organizationId,
-        user_id: userId,
-        membership_id: membershipId,
-        service_account_id: null,
-        api_key_id: null,
-        actor_type: userId ? 'USER' : 'SYSTEM',
-        channel: 'ui',
-        ip_address: meta.ip_address ?? null,
-        user_agent: meta.user_agent ?? null,
-    } as unknown as OrgContext;
 }

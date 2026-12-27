@@ -3,7 +3,8 @@ import { AccessChannel, ApiCallStatus } from 'generated/prisma';
 import { BaseListQuerySchema } from '@/shared/utils/pagination/pagination.utils';
 
 /** Actor filter: calls by a service account, by an API key (any owner) or by a member (OAuth MCP client or user token). */
-export const ApiCallActorKinds = ['service_account', 'api_key', 'member'] as const;
+/** `scim`: an identity provider's SCIM provisioning calls (ApiCall.scim_token_id, 01 §68). */
+export const ApiCallActorKinds = ['service_account', 'api_key', 'member', 'scim'] as const;
 
 export const ApiCallQuerySchema = BaseListQuerySchema.extend({
     /** MCP or API (UI requests are never logged). */

@@ -20,7 +20,7 @@ interface ProviderDialogProps {
 }
 
 const blank: SsoProviderFormValues = {
-    name: "", protocol: "SAML", auto_provision: false, idp_entity_id: "", sso_url: "", certificate: "", metadata_url: "",
+    name: "", protocol: "SAML", auto_provision: false, idp_entity_id: "", sso_url: "", certificate: "", metadata_url: "", slo_url: "",
     issuer: "", client_id: "", discovery_url: "", client_secret: "", email_attribute: "", groups_attribute: "", has_secret: false,
 };
 
@@ -45,6 +45,7 @@ export function ProviderDialog({ open, onOpenChange, provider }: ProviderDialogP
                     sso_url: c.sso_url ?? "",
                     certificate: c.certificate ?? "",
                     metadata_url: c.metadata_url ?? "",
+                    slo_url: c.slo_url ?? "",
                     issuer: c.issuer ?? "",
                     client_id: c.client_id ?? "",
                     discovery_url: c.discovery_url ?? "",
@@ -63,7 +64,7 @@ export function ProviderDialog({ open, onOpenChange, provider }: ProviderDialogP
         const attribute_mapping = Object.keys(mapping).length ? mapping : undefined;
         const dto: SaveSsoConfigurationDto =
             v.protocol === "SAML"
-                ? { name: v.name, protocol: "SAML", auto_provision: v.auto_provision, config: { idp_entity_id: v.idp_entity_id, sso_url: v.sso_url, certificate: v.certificate, ...(v.metadata_url && { metadata_url: v.metadata_url }), attribute_mapping } }
+                ? { name: v.name, protocol: "SAML", auto_provision: v.auto_provision, config: { idp_entity_id: v.idp_entity_id, sso_url: v.sso_url, certificate: v.certificate, ...(v.slo_url && { slo_url: v.slo_url }), ...(v.metadata_url && { metadata_url: v.metadata_url }), attribute_mapping } }
                 : {
                     name: v.name,
                     protocol: "OIDC",
@@ -124,6 +125,7 @@ export function ProviderDialog({ open, onOpenChange, provider }: ProviderDialogP
                                         <FormMessage />
                                     </FormItem>
                                 )} />
+                                {text("slo_url", "Single logout URL (optional)", { placeholder: "https://agency.okta.com/app/…/slo/saml", description: "Signing out of Logiqdev OS also signs out of the identity provider." })}
                                 {text("metadata_url", "Metadata URL (optional)")}
                             </>
                         ) : (

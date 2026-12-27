@@ -604,19 +604,26 @@
      @route  /admin/sso
      @perm   VIEW + ACTION organizations.sso.manage* · domains organizations.domains.manage*
      @api    GET/POST /sso-configurations · PATCH /sso-configurations/:id (settings, auto_provision, enabled) · POST /sso-configurations/:id/test → { url } (browser opens it; returns to
-             /admin/sso?sso_test=:id) · POST /sso-configurations/:id/scim/token (rotate; returns token ONCE — not built) · GET/POST /domains · POST /domains/:id/verify ·
+             /admin/sso?sso_test=:id) · GET/POST /sso-configurations/:id/scim-tokens (POST returns the token ONCE) · POST /sso-configurations/:id/scim-tokens/:tokenId/rotate (token ONCE,
+             old one revoked) · DELETE /sso-configurations/:id/scim-tokens/:tokenId · GET/POST /domains · POST /domains/:id/verify ·
              POST/PATCH/DELETE /sso-configurations/:id/group-mappings[/:mappingId]. Sign-in (public): POST /auth/sso/discover · GET /auth/sso/start · GET /auth/sso/oidc/:id/callback ·
-             POST /auth/sso/saml/:id/acs · GET /auth/sso/saml/:id/metadata · POST /auth/sso/exchange
-     @mcp    organizations_sso_list, organizations_sso_set_enabled*, organizations_sso_group_mappings_create* / _delete*, organizations_domains_* (* need human confirmation for AI callers)
-     @data   SsoConfiguration (name, protocol SAML|OIDC, enabled, config JSON, auto_provision, tested_at, last_test, last_sign_in_at, scim_enabled, scim_token_hash, scim_last_synced_at) · OrganizationDomain (domain, status
-             DomainVerificationStatus, verification_token, verified_at, allow_discovery, auto_provision) · SsoGroupMapping (external_group, role_id, team_id, branch_id, modules)
+             POST /auth/sso/saml/:id/acs · GET /auth/sso/saml/:id/metadata · POST /auth/sso/exchange · single logout: GET|POST /auth/sso/saml/:id/slo · GET /auth/sso/oidc/:id/logout
+             (POST /auth/logout returns sso_logout_url). SCIM 2.0 (Bearer SCIM token, not a member session): /scim/v2/ServiceProviderConfig · ResourceTypes · Schemas · Users · Groups
+     @mcp    organizations_sso_list, organizations_sso_set_enabled*, organizations_sso_scim_tokens_list, organizations_sso_scim_tokens_revoke*, organizations_sso_group_mappings_create* / _delete*, organizations_domains_* (* need human confirmation for AI callers)
+     @data   SsoConfiguration (name, protocol SAML|OIDC, enabled, config JSON, auto_provision, tested_at, last_test, last_sign_in_at, scim_last_synced_at, sp_certificate) · OrganizationDomain (domain, status
+             DomainVerificationStatus, verification_token, verified_at, allow_discovery, auto_provision) · SsoGroupMapping (external_group, role_id, team_id, branch_id, modules) ·
+             ScimToken (name, token_prefix, expires_at, last_used_at, revoked_at; token_hash only) · ScimGroup (display_name, external_id) + ScimGroupMember (membership_id) ·
+             UserSession (sso_configuration_id, sso_subject, sso_session_index — used by single logout)
      @ui     Card, Form (provider config differs by protocol), Switch, Table (mappings), Dialog (add domain / add mapping), CopyButton for DNS records / SCIM endpoint
      @states loading · not configured (empty state with "Add provider") · testing · error (show provider error verbatim, no secrets) · no-access
-     @audit  sso.configuration_changed | sso.test_completed | sso.user_provisioned | sso.access_synced | user.login (method sso) | user.login_failed (method sso) | domain.verified | domain.revoked
+     @audit  sso.configuration_changed | sso.test_completed | sso.user_provisioned | sso.access_synced | sso.single_logout | user.login (method sso) | user.login_failed (method sso) | domain.verified | domain.revoked
+             | scim.user_created | scim.user_updated | scim.user_deactivated | scim.user_reactivated | scim.user_deleted | scim.group_created | scim.group_updated | scim.group_deleted
      @note   SECRETS: `config` holds issuer, entity id, metadata URL, client id, certificates. Client secrets/private keys are stored ENCRYPTED and NEVER returned by the API (write-only fields).
-             scim_token_hash is a hash: show the SCIM token once at creation. A provider can only be enabled after a successful "Test sign-in" (tested_at); editing IdP settings clears it.
+             SCIM tokens are stored as a hash: show a token once at creation / rotation. A provider can only be enabled after a successful "Test sign-in" (tested_at); editing IdP settings clears it.
              Sign-in trusts only emails on a VERIFIED domain of the provider's organization. JIT needs auto_provision on BOTH the provider and the domain; pending invitations are accepted.
              Group mappings give members their role/team/branch/modules at each SSO sign-in (roles granted by a mapping carry RoleAssignment.sso_configuration_id and are revoked when the group goes). scim_last_synced_at is written by the SCIM endpoint on each sync.
+             SCIM: Users = members whose email is on a verified domain; DELETE / active=false deactivates the membership and ends its sessions. SCIM Groups match group mappings by display name
+             (roles/teams follow membership changes at once, and combine with the groups in the sign-in assertion). SAML providers get their own SP signing certificate (AuthnRequests + logout).
      ===================================================================================================================== */
   function sso() {
     return '<div class="a-page">' + head("SSO & domains", "Identity provider, SCIM, verified domains and group mappings.", btn("Test sign-in", "zap") + btn("Add provider", "plus", "primary")) +
@@ -625,14 +632,15 @@
       /* @impl Provider card: fields shown are SsoConfiguration columns + keys inside `config` JSON (labelled "(config JSON)"). Different fields per protocol (SAML: entity id, SSO URL, certificate;
            OIDC: issuer, client id/secret). The enabled flag is a Switch guarded by the preconditions in @note. */
       cd("<b>Okta</b><span class='r'>" + E("SAML") + "<span class='badge'>enabled = false</span></span>", kv("Name", "Okta") + kv("Protocol", E("SAML")) + kv("Entity ID <small class='muted'>(config JSON)</small>", '<span class="key">urn:logiqdev:os:org_8f3a</span>') + kv("Sign-in URL <small class='muted'>(config JSON)</small>", '<span class="key">https://logiqdev.okta.example/sso</span>') + kv("Auto-provision users", sw(1))) +
-      /* @impl SCIM card: scim_enabled Switch, endpoint (read-only, copy), token (rotate -> shown once), last sync = scim_last_synced_at (relative time, "Never" when null). */
-      cd("<b>SCIM</b><span class='r'>" + sw(0) + "</span>", kv("scim_enabled", "false") + kv("Endpoint", '<span class="key">/scim/v2</span>') + kv("Token", '<span class="key">stored as hash only</span>') + kv("Last sync", "Never") + callout("link", "SCIM-provisioned members get <b>provisioning_source = SCIM</b> and a membership from group mappings.")) + "</div>" +
+      /* @impl SCIM card (per provider): base URL (read-only, copy), tokens table (name, token_prefix…, expires_at, last_used_at; row menu Rotate / Revoke with confirmation),
+           "New token" dialog (name, expiry never/90/365 days) -> token shown once, groups count (ScimGroup), last sync = scim_last_synced_at (relative time, "Never" when null). */
+      cd("<b>SCIM provisioning</b><span class='r'>" + btn("New token", "plus", "sm") + "</span>", kv("Base URL", '<span class="key">https://api.example/scim/v2</span>') + kv("Tokens", '<span class="key">lqscim_Ab3dE…</span> · Okta · used 2 min ago') + kv("Groups", "3") + kv("Last sync", "2 min ago") + callout("link", "SCIM-provisioned members get <b>provisioning_source = SCIM</b> and a membership from group mappings.")) + "</div>" +
       '<div class="g2" style="margin-top:14px">' +
       /* @impl Domains: OrganizationDomain rows with status badge (PENDING shows the TXT record to add: name + verification_token; FAILED/REVOKED allow retry). allow_discovery = users with this email domain
            can find the org on sign-in; auto_provision = create membership on first SSO sign-in. */
       cd("<b>Domains</b><span class='r'>" + btn("Add domain", "plus", "sm") + "</span>", '<div class="rowx"><div class="grow"><b>logiqdev.example</b><small>verified Mar 2025 · discovery on · auto-provision off</small></div>' + S("VERIFIED") + '</div><div class="rowx"><div class="grow"><b>logiqdev.cy</b><small>TXT <span class="key">lq-verify=8f3a…</span></small></div>' + S("PENDING") + '</div><div class="rowx"><div class="grow"><b>old-agency.example</b><small>verification failed</small></div>' + S("FAILED") + "</div>", 1) +
       cd("<b>Group mappings</b><span class='r'>" + btn("Add mapping", "plus", "sm") + "</span>", '<table><thead><tr><th>external_group</th><th>Role</th><th>Team</th><th>Branch</th><th>Modules</th></tr></thead><tbody><tr><td class="key">eng-athens</td><td>Developer</td><td>Engineering</td><td>Athens</td><td>7</td></tr><tr><td class="key">sales-cy</td><td>Sales Manager</td><td>Sales</td><td>Limassol</td><td>7</td></tr><tr><td class="key">finance</td><td>Finance Manager</td><td>Finance</td><td>—</td><td>6</td></tr></tbody></table>', 1) + "</div>" +
-      dm(["SsoConfiguration · name, protocol (SAML|OIDC), enabled, config (JSON), auto_provision, scim_enabled, scim_token_hash, scim_last_synced_at", "OrganizationDomain · domain, status, verification_token, verified_at, allow_discovery, auto_provision", "SsoGroupMapping · external_group, role_id, team_id, branch_id, modules"], []) + "</div>";
+      dm(["SsoConfiguration · name, protocol (SAML|OIDC), enabled, config (JSON), auto_provision, scim_last_synced_at, sp_certificate", "ScimToken · name, token_prefix, token_hash, expires_at, last_used_at, revoked_at", "ScimGroup · display_name, external_id (+ ScimGroupMember)", "OrganizationDomain · domain, status, verification_token, verified_at, allow_discovery, auto_provision", "SsoGroupMapping · external_group, role_id, team_id, branch_id, modules"], []) + "</div>";
   }
 
   /* =====================================================================================================================

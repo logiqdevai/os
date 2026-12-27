@@ -7,6 +7,8 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { AdminBody } from '../shared/zod-body.pipe';
 import { SsoService } from './sso.service';
 import {
+    CreateScimTokenInput,
+    CreateScimTokenSchema,
     CreateSsoConfigurationInput,
     CreateSsoConfigurationSchema,
     GroupMappingInput,
@@ -68,6 +70,35 @@ export class SsoController {
     @ApiOperation({ summary: 'Delete an identity provider and its mappings' })
     remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.sso.remove(ctx, id);
+    }
+
+    @Get(':id/scim-tokens')
+    @RequirePermission(KEY)
+    @ApiOperation({ summary: 'List the SCIM bearer tokens of an identity provider (never the token itself)' })
+    scimTokens(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.sso.listScimTokens(ctx, id);
+    }
+
+    @Post(':id/scim-tokens')
+    @RequirePermission(KEY)
+    @ApiOperation({ summary: 'Create a SCIM bearer token for the provider’s provisioning app (returned once)' })
+    createScimToken(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(AdminBody(CreateScimTokenSchema)) dto: CreateScimTokenInput) {
+        return this.sso.createScimToken(ctx, id, dto);
+    }
+
+    @Post(':id/scim-tokens/:tokenId/rotate')
+    @HttpCode(200)
+    @RequirePermission(KEY)
+    @ApiOperation({ summary: 'Replace a SCIM token: the new one is returned once, the old one stops working at once' })
+    rotateScimToken(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('tokenId', ParseUUIDPipe) tokenId: string) {
+        return this.sso.rotateScimToken(ctx, id, tokenId);
+    }
+
+    @Delete(':id/scim-tokens/:tokenId')
+    @RequirePermission(KEY)
+    @ApiOperation({ summary: 'Revoke a SCIM token' })
+    revokeScimToken(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('tokenId', ParseUUIDPipe) tokenId: string) {
+        return this.sso.revokeScimToken(ctx, id, tokenId);
     }
 
     @Post(':id/group-mappings')

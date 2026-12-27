@@ -4,6 +4,7 @@ import { IsEmail, IsOptional, IsString, MaxLength } from 'class-validator';
 import type { Request, Response } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { SSO_STATE_COOKIE, SsoRedirect, SsoSignInService } from '../sso/sso-sign-in.service';
+import { SsoLogoutService } from '../sso/sso-logout.service';
 import { SIGN_IN_TTL_SECONDS } from '../sso/sso-protocols';
 
 class SsoDiscoverDto {
@@ -27,6 +28,7 @@ const meta = (req: Request) => ({ ip_address: req.ip ?? null, user_agent: (req.h
 export class SsoAuthController {
     constructor(
         private readonly sso: SsoSignInService,
+        private readonly logout: SsoLogoutService,
         private readonly config: ConfigService,
     ) { }
 
@@ -60,6 +62,26 @@ export class SsoAuthController {
     @ApiOperation({ summary: 'SAML service provider metadata for the identity provider' })
     metadata(@Param('id') id: string) {
         return this.sso.metadata(id);
+    }
+
+    @Get('saml/:id/slo')
+    @ApiOperation({ summary: 'SAML single logout service (HTTP-Redirect): IdP-initiated LogoutRequest or the LogoutResponse to ours' })
+    async samlSloRedirect(@Param('id') id: string, @Req() req: Request, @Res() res: Response) {
+        // The signature covers the raw, still URL-encoded query string, so it is passed as received.
+        const query = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?') + 1) : '';
+        this.redirect(res, { location: await this.logout.samlSlo(id, { query }, meta(req)) });
+    }
+
+    @Post('saml/:id/slo')
+    @ApiOperation({ summary: 'SAML single logout service (HTTP-POST)' })
+    async samlSloPost(@Param('id') id: string, @Body() body: Record<string, unknown>, @Req() req: Request, @Res() res: Response) {
+        this.redirect(res, { location: await this.logout.samlSlo(id, { body: body ?? {} }, meta(req)) });
+    }
+
+    @Get('oidc/:id/logout')
+    @ApiOperation({ summary: 'OpenID Connect post-logout redirect URI (after RP-initiated logout at the provider)' })
+    oidcLoggedOut(@Res() res: Response) {
+        this.redirect(res, { location: this.logout.oidcLoggedOut() });
     }
 
     @Post('exchange')

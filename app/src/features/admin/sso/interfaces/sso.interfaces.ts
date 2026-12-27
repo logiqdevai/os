@@ -13,6 +13,8 @@ export interface SamlConfig {
     idp_entity_id: string;
     sso_url: string;
     certificate: string;
+    /** IdP single logout URL (HTTP-Redirect). */
+    slo_url?: string;
     metadata_url?: string;
     attribute_mapping?: SsoAttributeMapping;
 }
@@ -59,8 +61,41 @@ export interface SsoServiceProvider {
     acs_url: string | null;
     /** SAML: SP metadata XML URL. */
     metadata_url: string | null;
+    /** SAML: single logout service URL (HTTP-Redirect and HTTP-POST). */
+    slo_url: string | null;
+    /** SAML: the SP signing certificate (PEM) the IdP uses to check signed requests. */
+    certificate: string | null;
     /** OIDC: redirect URI to register on the client. */
     redirect_uri: string | null;
+    /** OIDC: post-logout redirect URI to register on the client. */
+    post_logout_redirect_uri: string | null;
+    /** SCIM 2.0 base URL. */
+    scim_base_url: string;
+}
+
+/** SCIM bearer token as listed (never the token itself). */
+export interface ScimToken {
+    id: string;
+    name: string;
+    token_prefix: string;
+    created_at: string;
+    created_by_membership_id: string | null;
+    last_used_at: string | null;
+    last_used_ip: string | null;
+    expires_at: string | null;
+    revoked_at: string | null;
+    rotated_from_id: string | null;
+}
+
+/** A newly created or rotated token: `token` is shown once. */
+export interface CreatedScimToken extends ScimToken {
+    token: string;
+    base_url: string;
+}
+
+export interface CreateScimTokenDto {
+    name: string;
+    expires_in_days?: number | null;
 }
 
 /** SsoConfiguration (01 §69) as returned by the API: public settings + secret hints, never secrets. */
@@ -70,8 +105,8 @@ export interface SsoConfiguration {
     protocol: SsoProtocol;
     enabled: boolean;
     auto_provision: boolean;
-    scim_enabled: boolean;
-    scim_last_synced_at: string | null;
+    /** SCIM 2.0 provisioning: active tokens, groups pushed by the identity provider, last sync. */
+    scim: { base_url: string; tokens: ScimToken[]; groups: number; last_synced_at: string | null };
     config: Partial<SamlConfig & OidcConfig>;
     secret_hints: Record<string, string>;
     /** configured = all required settings present (and the OIDC client secret stored). */

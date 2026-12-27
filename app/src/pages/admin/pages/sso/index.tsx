@@ -18,12 +18,14 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { CopyField } from "../../components/copy-field";
 import { ProviderDialog } from "./components/provider-dialog";
 import { MappingDialog } from "./components/mapping-dialog";
+import { ScimSection } from "./components/scim-section";
 
 /**
  * Single sign-on — /admin/sso   (mockup 01-admin `sso`, spec §68–71)
  * @perm VIEW + every action organizations.sso.manage (domains live on /admin/domains with organizations.domains.manage)
  * @api GET/POST /sso-configurations · PATCH/DELETE /sso-configurations/:id · POST/PATCH/DELETE /sso-configurations/:id/group-mappings[/:mappingId]
  * @api POST /sso-configurations/:id/test → { url } (the browser opens it; the API returns to ?sso_test=<id>)
+ * @api POST /sso-configurations/:id/scim-tokens · POST …/scim-tokens/:tokenId/rotate · DELETE …/scim-tokens/:tokenId (SCIM, §68)
  * @states loading · not configured (empty) · error · no-access · incomplete · configured not tested · tested (off) · enabled.
  *         Enabling needs a successful test sign-in; editing IdP settings clears the test. Sign-in endpoints: /auth/sso/*.
  */
@@ -99,8 +101,13 @@ function ProviderCard({ provider: p, justTested, onEdit, onDelete }: { provider:
                 { label: "Service provider entity ID (audience)", value: sp.entity_id },
                 { label: "ACS URL (reply URL, HTTP-POST)", value: sp.acs_url },
                 { label: "Service provider metadata URL", value: sp.metadata_url },
+                { label: "Single logout URL (SLO, HTTP-Redirect or POST)", value: sp.slo_url },
+                { label: "Service provider signing certificate (for signed requests)", value: sp.certificate },
             ]
-            : [{ label: "Redirect URI (sign-in redirect)", value: sp.redirect_uri }];
+            : [
+                { label: "Redirect URI (sign-in redirect)", value: sp.redirect_uri },
+                { label: "Post-logout redirect URI (sign-out redirect)", value: sp.post_logout_redirect_uri },
+            ];
     const [mappingDialog, setMappingDialog] = useState<{ open: boolean; mapping: SsoGroupMapping | null }>({ open: false, mapping: null });
     const c = p.config;
     const items =
@@ -109,6 +116,7 @@ function ProviderCard({ provider: p, justTested, onEdit, onDelete }: { provider:
                 { label: "IdP entity ID", value: c.idp_entity_id && <code className="font-mono text-xs">{c.idp_entity_id}</code> },
                 { label: "Sign-in URL", value: c.sso_url },
                 { label: "Certificate", value: c.certificate ? "Stored (PEM)" : null },
+                { label: "Single logout URL", value: c.slo_url ?? <span className="text-muted-foreground">Not set: sign-out ends only the Logiqdev session</span> },
                 { label: "Metadata URL", value: c.metadata_url },
             ]
             : [
@@ -229,6 +237,7 @@ function ProviderCard({ provider: p, justTested, onEdit, onDelete }: { provider:
                     )}
                 </div>
             </div>
+            <ScimSection provider={p} />
             <MappingDialog open={mappingDialog.open} mapping={mappingDialog.mapping} configId={p.id} onOpenChange={(open) => setMappingDialog((s) => ({ ...s, open }))} />
         </section>
     );

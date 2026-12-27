@@ -132,15 +132,18 @@ export class MfaService {
     // Sign-in challenge
     // ---------------------------------------------------------------------------------------------
 
-    /** Short-lived token proving the password step passed; exchanged at POST /auth/mfa/verify. Not an access token. */
-    createChallenge(userId: string) {
-        return this.jwt.signAsync({ sub: userId, purpose: CHALLENGE_PURPOSE }, { secret: this.config.get<string>('JWT_SECRET'), expiresIn: MFA_CHALLENGE_TTL_SECONDS });
+    /**
+     * Short-lived token proving the password (or SSO) step passed; exchanged at POST /auth/mfa/verify. Not an access token.
+     * `sso` is the sealed identity-provider session of an SSO sign-in (single logout), carried through unchanged.
+     */
+    createChallenge(userId: string, sso: string | null = null) {
+        return this.jwt.signAsync({ sub: userId, purpose: CHALLENGE_PURPOSE, ...(sso && { sso }) }, { secret: this.config.get<string>('JWT_SECRET'), expiresIn: MFA_CHALLENGE_TTL_SECONDS });
     }
 
     /** Returns the user id behind a valid challenge token after checking the code (or a recovery code). */
     async verifyChallenge(token: string, factor: MfaFactorInput, ip: string | null) {
         await this.rateLimit.consume(`mfa-ip:${ip ?? 'unknown'}`, 30, 300);
-        let payload: { sub?: string; purpose?: string };
+        let payload: { sub?: string; purpose?: string; sso?: string };
         try {
             payload = await this.jwt.verifyAsync(token, { secret: this.config.get<string>('JWT_SECRET') });
         } catch {
@@ -148,7 +151,7 @@ export class MfaService {
         }
         if (payload?.purpose !== CHALLENGE_PURPOSE || !payload.sub) throw new UnauthorizedException({ message: 'Invalid sign-in challenge', code: 'mfa_challenge_invalid' });
         const method = await this.verifyFactor(payload.sub, factor, 'sign_in');
-        return { user_id: payload.sub, method };
+        return { user_id: payload.sub, method, sso: payload.sso ?? null };
     }
 
     // ---------------------------------------------------------------------------------------------

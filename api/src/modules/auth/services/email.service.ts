@@ -19,6 +19,8 @@ import { AccountPreferencesService } from './account-preferences.service';
 import { StarterDataService } from '@/shared/starter-data/starter-data.service';
 import { organizationLogoUrl, profilePhotoUrl } from '@/shared/media/media-urls';
 import { SsoEnforcementService } from '../sso/sso-enforcement.service';
+import { SsoLogoutService } from '../sso/sso-logout.service';
+import { openSsoSessionLink, SsoSessionLink, ssoSessionColumns } from '../sso/sso-session-link';
 
 export interface ClientMeta {
     ip_address?: string | null;
@@ -55,6 +57,7 @@ export class EmailAuthService {
         private readonly preferences: AccountPreferencesService,
         private readonly starterData: StarterDataService,
         private readonly ssoEnforcement: SsoEnforcementService,
+        private readonly ssoLogout: SsoLogoutService,
     ) { }
 
     async registerWithEmail(dto: RegisterEmailDto, meta: ClientMeta) {
@@ -150,35 +153,41 @@ export class EmailAuthService {
 
     /** Step 2 of sign-in for users with MFA: the challenge token from step 1 plus a TOTP code or a recovery code. */
     async completeMfaLogin(input: { mfa_token: string } & MfaFactorInput, meta: ClientMeta) {
-        const { user_id, method } = await this.mfa.verifyChallenge(input.mfa_token, input, meta.ip_address ?? null);
+        const { user_id, method, sso } = await this.mfa.verifyChallenge(input.mfa_token, input, meta.ip_address ?? null);
         const user = await this.prisma.user.findUnique({ where: { id: user_id } });
         if (!user || user.status !== 'ACTIVE') throw new ForbiddenException({ message: 'This account is not active', code: 'user_inactive' });
         const remaining = method === 'RECOVERY_CODE' ? (await this.mfa.status(user.id, null)).recovery_codes.remaining : null;
-        return { ...(await this.finishLogin(user, meta, method)), recovery_codes_remaining: remaining };
+        // An SSO sign-in that needed the MFA step keeps its identity-provider session (single logout).
+        const link = openSsoSessionLink(sso);
+        return { ...(await this.finishLogin(user, meta, method, link ? { method: 'sso', sso_configuration_id: link.sso_configuration_id, link } : null)), recovery_codes_remaining: remaining };
     }
 
     /**
      * Sign-in after the identity provider vouched for the user (01 §69, SsoSignInService). Same rules as a password
      * sign-in from here on: accounts with MFA get the MFA step, then the normal session.
      */
-    async signInWithSso(userId: string, ssoConfigurationId: string, meta: ClientMeta) {
+    async signInWithSso(userId: string, ssoConfigurationId: string, meta: ClientMeta, sealedLink: string | null) {
         const user = await this.prisma.user.findUnique({ where: { id: userId } });
         if (!user || user.status !== 'ACTIVE') throw new ForbiddenException({ message: 'This account is not active', code: 'user_inactive' });
         if (user.mfa_enabled) {
-            return { mfa_required: true as const, mfa_token: await this.mfa.createChallenge(user.id), mfa_methods: ['TOTP', 'RECOVERY_CODE'], expires_in_seconds: MFA_CHALLENGE_TTL_SECONDS };
+            return { mfa_required: true as const, mfa_token: await this.mfa.createChallenge(user.id, sealedLink), mfa_methods: ['TOTP', 'RECOVERY_CODE'], expires_in_seconds: MFA_CHALLENGE_TTL_SECONDS };
         }
-        return this.finishLogin(user, meta, null, { method: 'sso', sso_configuration_id: ssoConfigurationId });
+        return this.finishLogin(user, meta, null, { method: 'sso', sso_configuration_id: ssoConfigurationId, link: openSsoSessionLink(sealedLink) });
     }
 
     private async finishLogin(
         user: { id: string; role: string; default_organization_id: string | null; password_changed_at: Date | null; mfa_enabled: boolean; password?: string },
         meta: ClientMeta,
         mfaMethod: string | null,
-        via: { method: 'sso'; sso_configuration_id: string } | null = null,
+        via: { method: 'sso'; sso_configuration_id: string; link: SsoSessionLink | null } | null = null,
     ) {
-        const session = await this.issueSession(user.id, user.role, user.default_organization_id, meta);
+        const session = await this.issueSession(user.id, user.role, user.default_organization_id, meta, via?.link ?? null);
         await this.prisma.user.update({ where: { id: user.id }, data: { last_login_at: new Date() } });
-        await this.audit.record(null, 'user.login', { resource_type: 'user', resource_id: user.id, metadata: { ip: meta.ip_address, mfa: mfaMethod, ...(via ?? { method: 'password' }) } });
+        await this.audit.record(null, 'user.login', {
+            resource_type: 'user',
+            resource_id: user.id,
+            metadata: { ip: meta.ip_address, mfa: mfaMethod, ...(via ? { method: 'sso', sso_configuration_id: via.sso_configuration_id } : { method: 'password' }) },
+        });
         // 01 §73 password max age: the app asks the user to choose a new password (sign-in still succeeds). Not for SSO
         // sign-ins: the identity provider owns those credentials.
         const maxAge = session.password_max_age_days;
@@ -197,7 +206,7 @@ export class EmailAuthService {
     }
 
     /** Session lifetime and IP allow-list come from the active organization's security policy (01 §72–73). */
-    private async issueSession(userId: string, role: string, organizationId: string | null, meta: ClientMeta) {
+    private async issueSession(userId: string, role: string, organizationId: string | null, meta: ClientMeta, ssoLink: SsoSessionLink | null = null) {
         const policy = await this.securityPolicy.sessionPolicy(organizationId);
         this.securityPolicy.assertIpAllowed(policy.allowed_ip_ranges, meta.ip_address);
         const expires = new Date(Date.now() + policy.duration_minutes * 60_000);
@@ -210,18 +219,26 @@ export class EmailAuthService {
                 ip_address: meta.ip_address ?? null,
                 browser: browserName(meta.user_agent),
                 expires_at: expires,
+                ...ssoSessionColumns(ssoLink),
             },
         });
         const access_token = await this.jwtService.signToken({ id: userId, role, sid: session.id });
         return { access_token, expires_in: this.jwtService.getExpirationTime(access_token), session_id: session.id, password_max_age_days: policy.password_max_age_days };
     }
 
+    /**
+     * Ends the current session. A session signed in with SSO also returns `sso_logout_url`: the app sends the browser
+     * there so the identity provider ends its session too (single logout, 01 §69).
+     */
     async logout(userId: string, sessionId: string | null) {
-        if (!sessionId) return { success: true };
+        if (!sessionId) return { success: true, sso_logout_url: null };
+        const session = await this.prisma.userSession.findFirst({ where: { id: sessionId, user_id: userId } });
         await this.prisma.userSession.updateMany({ where: { id: sessionId, user_id: userId }, data: { revoked_at: new Date(), revoked_reason: 'logout' } });
         await this.credentials.markSessionRevoked(sessionId);
-        await this.audit.record(null, 'user.logout', { resource_type: 'user', resource_id: userId });
-        return { success: true };
+        await this.audit.record(null, 'user.logout', { resource_type: 'user', resource_id: userId, metadata: session?.sso_configuration_id ? { method: 'sso', sso_configuration_id: session.sso_configuration_id } : {} });
+        const sso_logout_url = session && !session.revoked_at ? await this.ssoLogout.logoutUrl(session) : null;
+        if (session && sso_logout_url) await this.ssoLogout.recordSpInitiated(session, session.active_organization_id);
+        return { success: true, sso_logout_url };
     }
 
     /** Session bootstrap for the app: user, organizations, active organization, effective permissions, enabled modules. */

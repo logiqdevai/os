@@ -18,11 +18,13 @@ import { FilesModule } from '../files/files.module';
 import { SsoAuthController } from './controllers/sso.controller';
 import { SsoSignInService } from './sso/sso-sign-in.service';
 import { SsoEnforcementService } from './sso/sso-enforcement.service';
+import { SsoLogoutService } from './sso/sso-logout.service';
+import { SsoAccessSyncService } from './sso/sso-access-sync.service';
 
 @Module({
   imports: [PrismaModule, CreateJwtServiceModule, ResendModule, SecurityPolicyModule, MfaModule, FilesModule],
-  providers: [EmailAuthService, ProfilePhotoService, AccountAppearanceService, AccountPreferencesService, PasswordService, OrganizationSetupService, SsoEnforcementService, SsoSignInService, Logger],
+  providers: [EmailAuthService, ProfilePhotoService, AccountAppearanceService, AccountPreferencesService, PasswordService, OrganizationSetupService, SsoEnforcementService, SsoSignInService, SsoLogoutService, SsoAccessSyncService, Logger],
   controllers: [EmailAuthController, AccountController, PasswordController, MfaController, SsoAuthController],
-  exports: [OrganizationSetupService, EmailAuthService],
+  exports: [OrganizationSetupService, EmailAuthService, SsoAccessSyncService],
 })
 export class AuthModule { }

@@ -88,7 +88,8 @@ async function bootstrap() {
   const bullBoard = app.get<ExpressAdapter>(BULL_BOARD_ADAPTER);
   app.use(BULL_BOARD_PATH, bullBoardAuthMiddleware(app.get(ConfigService)), bullBoard.getRouter());
   // Body limits; parser errors (bad JSON, too large) answer as JSON errors, never Express' HTML page.
-  app.useBodyParser('json', { limit: '10mb' });
+  // application/scim+json: SCIM 2.0 provisioning requests (/scim/v2) from identity providers.
+  app.useBodyParser('json', { limit: '10mb', type: ['application/json', 'application/scim+json'] });
   app.useBodyParser('urlencoded', { limit: '1mb', extended: true, parameterLimit: 1000 });
   app.use(bodyParserErrorHandler);
   // Deeply nested / huge / NUL-containing bodies → 400/413 before validation and the database.

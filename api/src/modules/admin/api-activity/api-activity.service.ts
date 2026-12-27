@@ -36,7 +36,8 @@ export class ApiActivityService {
             query.actor === 'service_account' ? { service_account_id: { not: null } }
                 : query.actor === 'api_key' ? { api_key_id: { not: null } }
                     : query.actor === 'member' ? { service_account_id: null, api_key_id: null, actor_membership_id: { not: null } }
-                        : undefined;
+                        : query.actor === 'scim' ? { scim_token_id: { not: null } }
+                            : undefined;
         const where: Prisma.ApiCallWhereInput = {
             organization_id: ctx.organization_id,
             ...(query.channel && { channel: query.channel }),
@@ -69,10 +70,14 @@ export class ApiActivityService {
             ? await this.prisma.membership.findMany({ where: { id: { in: memberIds }, organization_id: ctx.organization_id }, select: { id: true, user: { select: USER_SUMMARY_SELECT } } })
             : [];
         const name = (id: string | null) => (id ? members.find((m) => m.id === id)?.user ?? null : null);
+        // SCIM calls (01 §68) name the token used; tokens are plain ids on ApiCall, so they are looked up here.
+        const scimIds = [...new Set(items.map((i) => i.scim_token_id).filter(Boolean) as string[])];
+        const scimTokens = scimIds.length ? await this.prisma.scimToken.findMany({ where: { id: { in: scimIds }, organization_id: ctx.organization_id }, select: { id: true, name: true, token_prefix: true } }) : [];
         const data = items.map((i) => ({
             ...i,
             actor_member: name(i.actor_membership_id),
             confirmed_by: name(i.confirmed_by_membership_id),
+            scim_token: i.scim_token_id ? (scimTokens.find((t) => t.id === i.scim_token_id) ?? null) : null,
             can_decide: i.status === ApiCallStatus.AWAITING_CONFIRMATION && (!i.permission_key || ctx.can(i.permission_key)),
         }));
         return { ...paginate(data, total, query), awaiting_confirmation: awaiting, last_24h: last24h };

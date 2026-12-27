@@ -114,6 +114,9 @@ export const AdminApiRoutes = {
         mappings: (id: string) => `/sso-configurations/${id}/group-mappings`,
         mapping: (id: string, mappingId: string) => `/sso-configurations/${id}/group-mappings/${mappingId}`,
         test: (id: string) => `/sso-configurations/${id}/test`,
+        scimTokens: (id: string) => `/sso-configurations/${id}/scim-tokens`,
+        scimToken: (id: string, tokenId: string) => `/sso-configurations/${id}/scim-tokens/${tokenId}`,
+        rotateScimToken: (id: string, tokenId: string) => `/sso-configurations/${id}/scim-tokens/${tokenId}/rotate`,
     },
     delegations: {
         list: "/delegations",

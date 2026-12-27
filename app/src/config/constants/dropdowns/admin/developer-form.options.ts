@@ -54,6 +54,7 @@ export const ApiCallActorFilterOptions: DropdownOption<ApiCallActorKind | "all">
     { id: "member", label: "Members (MCP clients, user tokens)" },
     { id: "api_key", label: "API keys" },
     { id: "service_account", label: "Service accounts" },
+    { id: "scim", label: "SCIM provisioning (identity provider)" },
 ];
 
 /** AuditEvent.outcome (01 §139). */

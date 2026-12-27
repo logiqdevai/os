@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { randomBytes } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { ModuleKey, Prisma, SsoConfiguration, SsoProtocol } from 'generated/prisma';
@@ -6,9 +7,12 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { encryptJson, secretHint } from '@/shared/utils/crypto/secret-box.utils';
+import { encryptJson, encryptSecret, secretHint } from '@/shared/utils/crypto/secret-box.utils';
+import { sha256 } from '@/shared/authorization/credentials.service';
+import { generateSpCertificate } from '../../auth/sso/sp-certificate';
 import { AdminAccessService } from '../shared/admin-access.service';
 import {
+    CreateScimTokenInput,
     CreateSsoConfigurationInput,
     GroupMappingInput,
     OidcConfigSchema,
@@ -19,6 +23,7 @@ import {
 import {
     publicSsoSettings,
     readSsoSecrets,
+    scimBaseUrl,
     SECRET_CIPHERTEXT,
     SECRET_HINTS,
     serviceProviderInfo,
@@ -32,6 +37,18 @@ const MAPPING_INCLUDE = {
     team: { select: { id: true, name: true } },
     branch: { select: { id: true, name: true } },
 } as const;
+
+/** Token columns admins see (never the hash). */
+const SCIM_TOKEN_SELECT = { id: true, name: true, token_prefix: true, created_at: true, created_by_membership_id: true, last_used_at: true, last_used_ip: true, expires_at: true, revoked_at: true, rotated_from_id: true } as const;
+
+const PROVIDER_INCLUDE = {
+    group_mappings: { include: MAPPING_INCLUDE, orderBy: { external_group: 'asc' } },
+    scim_tokens: { where: { revoked_at: null }, select: SCIM_TOKEN_SELECT, orderBy: { created_at: 'asc' } },
+    _count: { select: { scim_groups: true } },
+} satisfies Prisma.SsoConfigurationInclude;
+
+/** SCIM bearer tokens start with this prefix so secret scanners and admins recognize them. */
+const SCIM_TOKEN_PREFIX = 'lqscim_';
 
 /**
  * SSO identity providers and group mappings (01 §68–71, mockup 01-admin `sso`). The sign-in handshake itself lives in
@@ -55,7 +72,7 @@ export class SsoService {
         const rows = await this.prisma.ssoConfiguration.findMany({
             where: { organization_id: ctx.organization_id },
             orderBy: { created_at: 'asc' },
-            include: { group_mappings: { include: MAPPING_INCLUDE, orderBy: { external_group: 'asc' } } },
+            include: PROVIDER_INCLUDE,
         });
         return { data: rows.map((r) => this.present(ctx, r)) };
     }
@@ -63,7 +80,7 @@ export class SsoService {
     async findOne(ctx: OrgContext, id: string) {
         const row = await this.prisma.ssoConfiguration.findFirst({
             where: { id, organization_id: ctx.organization_id },
-            include: { group_mappings: { include: MAPPING_INCLUDE, orderBy: { external_group: 'asc' } } },
+            include: PROVIDER_INCLUDE,
         });
         if (!row) throw new NotFoundException({ message: 'Identity provider not found', code: 'sso_configuration_not_found' });
         return row;
@@ -76,8 +93,16 @@ export class SsoService {
     async create(ctx: OrgContext, dto: CreateSsoConfigurationInput) {
         const config: StoredConfig = { ...dto.config, ...this.sealSecrets(dto.protocol, dto.secrets, undefined) };
         const row = await this.prisma.ssoConfiguration.create({
-            data: { organization_id: ctx.organization_id, name: dto.name, protocol: dto.protocol, auto_provision: dto.auto_provision ?? false, enabled: false, config: config as Prisma.InputJsonValue },
-            include: { group_mappings: { include: MAPPING_INCLUDE } },
+            data: {
+                organization_id: ctx.organization_id,
+                name: dto.name,
+                protocol: dto.protocol,
+                auto_provision: dto.auto_provision ?? false,
+                enabled: false,
+                config: config as Prisma.InputJsonValue,
+                ...(dto.protocol === SsoProtocol.SAML && this.spKeyPair(ctx)),
+            },
+            include: PROVIDER_INCLUDE,
         });
         await this.recordChange(ctx, row.id, 'created', { name: row.name, protocol: row.protocol, fields: Object.keys(dto.config), write_only_set: Object.keys(dto.secrets ?? {}) });
         return this.present(ctx, row);
@@ -110,8 +135,9 @@ export class SsoService {
                 enabled: dto.enabled,
                 config: config as Prisma.InputJsonValue,
                 ...(settingsChanged && { tested_at: null }),
+                ...(before.protocol === SsoProtocol.SAML && !before.sp_certificate && this.spKeyPair(ctx)),
             },
-            include: { group_mappings: { include: MAPPING_INCLUDE, orderBy: { external_group: 'asc' } } },
+            include: PROVIDER_INCLUDE,
         });
         await this.recordChange(ctx, id, 'updated', {
             fields: [...Object.keys(dto).filter((k) => k !== 'secrets' && k !== 'config'), ...(dto.config ? Object.keys(dto.config).map((k) => `config.${k}`) : [])],
@@ -146,6 +172,59 @@ export class SsoService {
         await this.prisma.ssoConfiguration.delete({ where: { id } });
         await this.recordChange(ctx, id, 'deleted', { name: row.name, protocol: row.protocol });
         return { success: true };
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // SCIM tokens (01 §68)
+    // ---------------------------------------------------------------------------------------------
+
+    async listScimTokens(ctx: OrgContext, configId: string) {
+        await this.findOne(ctx, configId);
+        const data = await this.prisma.scimToken.findMany({ where: { sso_configuration_id: configId, organization_id: ctx.organization_id }, select: SCIM_TOKEN_SELECT, orderBy: { created_at: 'desc' } });
+        return { data, base_url: scimBaseUrl(this.apiUrl()) };
+    }
+
+    /** New bearer token for the identity provider's provisioning app. Returned once (`token`); only its hash is stored. */
+    async createScimToken(ctx: OrgContext, configId: string, dto: CreateScimTokenInput, rotatedFromId: string | null = null) {
+        await this.findOne(ctx, configId);
+        const token = `${SCIM_TOKEN_PREFIX}${randomBytes(32).toString('base64url')}`;
+        const row = await this.prisma.scimToken.create({
+            data: {
+                organization_id: ctx.organization_id,
+                sso_configuration_id: configId,
+                name: dto.name,
+                token_prefix: token.slice(0, SCIM_TOKEN_PREFIX.length + 6),
+                token_hash: sha256(token),
+                created_by_membership_id: ctx.membership_id,
+                expires_at: dto.expires_in_days ? new Date(Date.now() + dto.expires_in_days * 86400_000) : null,
+                rotated_from_id: rotatedFromId,
+            },
+            select: SCIM_TOKEN_SELECT,
+        });
+        await this.recordChange(ctx, configId, rotatedFromId ? 'scim_token_rotated' : 'scim_token_created', { scim_token_id: row.id, name: row.name, token_prefix: row.token_prefix, expires_at: row.expires_at, ...(rotatedFromId && { rotated_from_id: rotatedFromId }) });
+        return { ...row, token, base_url: scimBaseUrl(this.apiUrl()) };
+    }
+
+    /** Rotation: a new token with the same name and expiry period; the old one stops working at once. */
+    async rotateScimToken(ctx: OrgContext, configId: string, tokenId: string) {
+        const old = await this.activeScimToken(ctx, configId, tokenId);
+        const days = old.expires_at ? Math.max(1, Math.round((old.expires_at.getTime() - old.created_at.getTime()) / 86400_000)) : null;
+        await this.prisma.scimToken.update({ where: { id: old.id }, data: { revoked_at: new Date() } });
+        return this.createScimToken(ctx, configId, { name: old.name, expires_in_days: days }, old.id);
+    }
+
+    async revokeScimToken(ctx: OrgContext, configId: string, tokenId: string) {
+        const token = await this.activeScimToken(ctx, configId, tokenId);
+        await this.prisma.scimToken.update({ where: { id: token.id }, data: { revoked_at: new Date() } });
+        await this.recordChange(ctx, configId, 'scim_token_revoked', { scim_token_id: token.id, name: token.name, token_prefix: token.token_prefix });
+        return { success: true };
+    }
+
+    private async activeScimToken(ctx: OrgContext, configId: string, tokenId: string) {
+        await this.findOne(ctx, configId);
+        const token = await this.prisma.scimToken.findFirst({ where: { id: tokenId, sso_configuration_id: configId, organization_id: ctx.organization_id, revoked_at: null } });
+        if (!token) throw new NotFoundException({ message: 'SCIM token not found or already revoked', code: 'scim_token_not_found' });
+        return token;
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -250,10 +329,19 @@ export class SsoService {
         return { [SECRET_CIPHERTEXT]: encryptJson(next), [SECRET_HINTS]: Object.fromEntries(Object.entries(next).map(([k, v]) => [k, secretHint(v)])) };
     }
 
-    /** API shape: public settings, secret hints, readiness. `config.secrets_ciphertext` never leaves the service. */
-    private present(_ctx: OrgContext, row: SsoConfiguration & { group_mappings?: unknown[] }) {
+    /** SAML: the provider's own signing key pair (01 §69 single logout); the private key is stored encrypted. */
+    private spKeyPair(ctx: OrgContext) {
+        const pair = generateSpCertificate(`Logiqdev OS SSO ${ctx.organization_id.slice(0, 8)}`);
+        return { sp_certificate: pair.certificate, sp_private_key_encrypted: encryptSecret(pair.private_key) };
+    }
+
+    /**
+     * API shape: public settings, secret hints, readiness, SCIM tokens (never hashes). `config.secrets_ciphertext` and the
+     * SP private key never leave the service.
+     */
+    private present(_ctx: OrgContext, row: SsoConfiguration & { group_mappings?: unknown[]; scim_tokens?: unknown[]; _count?: { scim_groups: number } }) {
         const stored = (row.config ?? {}) as StoredConfig;
-        const { scim_token_hash: _scim, ...rest } = row;
+        const { sp_private_key_encrypted: _key, sp_certificate, scim_tokens, _count, scim_last_synced_at, ...rest } = row;
         return {
             ...rest,
             config: this.publicPart(stored),
@@ -261,8 +349,10 @@ export class SsoService {
             status: this.status(row),
             /** A test sign-in succeeded with the current settings (required before enabling). */
             tested: !!row.tested_at,
-            /** Values to paste into the identity provider (built from API_URL). */
-            service_provider: serviceProviderInfo(this.apiUrl(), row.id, row.protocol),
+            /** Values to paste into the identity provider (built from API_URL), plus the SAML SP signing certificate. */
+            service_provider: { ...serviceProviderInfo(this.apiUrl(), row.id, row.protocol), certificate: sp_certificate ?? null },
+            /** SCIM 2.0 provisioning (01 §68): active tokens, pushed groups, last sync. */
+            scim: { base_url: scimBaseUrl(this.apiUrl()), tokens: scim_tokens ?? [], groups: _count?.scim_groups ?? 0, last_synced_at: scim_last_synced_at },
         };
     }
 

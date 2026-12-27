@@ -19,7 +19,7 @@ import { formatDateTime, formatRelative, personName } from "@/lib/format";
 import { toast } from "@/hooks/use-toast";
 import { ApiCallStatusBadge } from "../../components/status-badges";
 
-const caller = (c: ApiCall) => c.service_account?.name ?? (c.actor_member ? personName(c.actor_member) : "Unknown");
+const caller = (c: ApiCall) => c.service_account?.name ?? (c.actor_member ? personName(c.actor_member) : c.scim_token ? `SCIM · ${c.scim_token.name}` : "Unknown");
 
 /** Icon of the credential behind a call: service account, API key or a member (OAuth MCP client / user token). */
 function CallerIcon({ call }: { call: ApiCall }) {

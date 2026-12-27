@@ -37,4 +37,15 @@ export const useUpdateGroupMapping = () => {
 };
 /** Optimistic: the mapping disappears at once. */
 export const useDeleteGroupMapping = () =>
-    useOptimisticMutation({ roots: [KEY], mutationFn: service.deleteGroupMapping, meta: { errorTitle: "Could not delete the group mapping" }, apply: (qc, v) => qc.setQueryData<SsoConfiguration[]>(KEY, (list) => list?.map((c) => (c.id === v.configId ? { ...c, group_mappings: c.group_mappings.filter((m) => m.id !== v.mappingId) } : c))) });
+    useOptimisticMutation({ roots: [KEY], mutationFn: service.deleteGroupMapping, meta: { errorTitle: "Could not delete the group mapping" }, apply: (qc, v) => qc.setQueryData<{ data: SsoConfiguration[] }>(KEY, (res) => res && { ...res, data: res.data.map((c) => (c.id === v.configId ? { ...c, group_mappings: c.group_mappings.filter((m) => m.id !== v.mappingId) } : c)) }) });
+export const useCreateScimToken = () => {
+    const invalidate = useInvalidate();
+    return useMutation({ mutationFn: service.createScimToken, meta: { errorTitle: "Could not create the SCIM token" }, onSettled: invalidate });
+};
+export const useRotateScimToken = () => {
+    const invalidate = useInvalidate();
+    return useMutation({ mutationFn: service.rotateScimToken, meta: { errorTitle: "Could not rotate the SCIM token" }, onSettled: invalidate });
+};
+/** Optimistic: the token disappears at once. */
+export const useRevokeScimToken = () =>
+    useOptimisticMutation({ roots: [KEY], mutationFn: service.revokeScimToken, meta: { errorTitle: "Could not revoke the SCIM token" }, apply: (qc, v) => qc.setQueryData<{ data: SsoConfiguration[] }>(KEY, (res) => res && { ...res, data: res.data.map((c) => (c.id === v.configId ? { ...c, scim: { ...c.scim, tokens: c.scim.tokens.filter((t) => t.id !== v.tokenId) } } : c)) }) });

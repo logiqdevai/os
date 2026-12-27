@@ -18,6 +18,8 @@ export interface SamlSettings {
     idp_entity_id: string;
     sso_url: string;
     certificate: string;
+    /** IdP single logout endpoint (HTTP-Redirect). Without it sign-out ends only the Logiqdev session. */
+    slo_url?: string;
     metadata_url?: string;
     attribute_mapping?: SsoAttributeMapping;
 }
@@ -59,12 +61,23 @@ export function serviceProviderInfo(apiUrl: string, id: string, protocol: SsoPro
             entity_id: `urn:logiqdev:os:sso:${id}`,
             acs_url: `${api}/auth/sso/saml/${id}/acs`,
             metadata_url: `${api}/auth/sso/saml/${id}/metadata`,
+            /** Single logout service (HTTP-Redirect and HTTP-POST). */
+            slo_url: `${api}/auth/sso/saml/${id}/slo`,
             redirect_uri: null,
+            post_logout_redirect_uri: null,
+            scim_base_url: scimBaseUrl(apiUrl),
         }
         : {
             entity_id: null,
             acs_url: null,
             metadata_url: null,
+            slo_url: null,
             redirect_uri: `${api}/auth/sso/oidc/${id}/callback`,
+            /** Where the provider sends the browser after RP-initiated logout (register it on the client). */
+            post_logout_redirect_uri: `${api}/auth/sso/oidc/${id}/logout`,
+            scim_base_url: scimBaseUrl(apiUrl),
         };
 }
+
+/** SCIM 2.0 base URL (01 §68) the identity provider's provisioning app calls with a ScimToken. */
+export const scimBaseUrl = (apiUrl: string) => `${base(apiUrl)}/scim/v2`;

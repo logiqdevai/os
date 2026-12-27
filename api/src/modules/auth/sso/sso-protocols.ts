@@ -1,4 +1,4 @@
-import { CacheItem, CacheProvider, generateServiceProviderMetadata, Profile, SAML, ValidateInResponseTo } from '@node-saml/node-saml';
+import { CacheItem, CacheProvider, Profile, SAML, ValidateInResponseTo } from '@node-saml/node-saml';
 import { BaseClient, custom, generators, Issuer } from 'openid-client';
 import { checkOutboundUrl, guardedLookup } from '@/shared/utils/safe-url/safe-url';
 import { OidcSettings, SamlSettings, SsoAttributeMapping } from '../../admin/sso/sso-config.utils';
@@ -21,6 +21,23 @@ export interface SsoIdentity {
     first_name: string | null;
     last_name: string | null;
     groups: string[];
+    /** What single logout needs later (stored on the session): SAML SessionIndex + NameID format, OIDC `sid` + ID token. */
+    session: SsoSessionRef;
+}
+
+export interface SsoSessionRef {
+    session_index: string | null;
+    name_id_format: string | null;
+    id_token: string | null;
+}
+
+/** Service-provider side of one SAML provider: its URLs and its own signing key pair (01 §69 single logout). */
+export interface SamlSp {
+    entity_id: string;
+    acs_url: string;
+    slo_url: string;
+    certificate: string | null;
+    private_key: string | null;
 }
 
 export class SsoProtocolError extends Error {
@@ -129,11 +146,13 @@ export async function oidcCallback(
     const client = await oidcClient(settings, clientSecret, redirectUri);
     let claims: Record<string, unknown>;
     let accessToken: string | undefined;
+    let idToken: string | null;
     try {
         const params = client.callbackParams(`/?${new URLSearchParams(Object.entries(query).filter(([, v]) => typeof v === 'string') as [string, string][]).toString()}`);
         const tokens = await client.callback(redirectUri, params, { state: checks.state, nonce: checks.nonce, code_verifier: checks.code_verifier, response_type: 'code' });
         claims = tokens.claims() as Record<string, unknown>;
         accessToken = tokens.access_token;
+        idToken = tokens.id_token ?? null;
     } catch (error) {
         if (error instanceof SsoProtocolError) throw error;
         // openid-client messages describe the failed check (state mismatch, nonce, signature, iss, aud, exp…), never the token.
@@ -158,7 +177,18 @@ export async function oidcCallback(
         first_name: first(pick(claims, [map.first_name])),
         last_name: first(pick(claims, [map.last_name])),
         groups: list(pick(claims, [map.groups])),
+        session: { session_index: first(claims.sid), name_id_format: null, id_token: idToken },
     };
+}
+
+/**
+ * OpenID Connect RP-initiated logout 1.0: the provider's end_session_endpoint with the ID token as id_token_hint and the
+ * registered post-logout redirect URI. Null when the provider does not publish an end_session_endpoint.
+ */
+export async function oidcLogoutUrl(settings: OidcSettings, clientSecret: string, redirectUri: string, idToken: string | null, postLogoutRedirectUri: string, state: string) {
+    const client = await oidcClient(settings, clientSecret, redirectUri);
+    if (!client.issuer.metadata.end_session_endpoint) return null;
+    return client.endSessionUrl({ post_logout_redirect_uri: postLogoutRedirectUri, state, ...(idToken ? { id_token_hint: idToken } : { client_id: settings.client_id }) });
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -206,31 +236,22 @@ class SignInCache implements CacheProvider {
 
 const splitCertificates = (pem: string) => pem.match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g) ?? [pem];
 
-function samlClient(settings: SamlSettings, sp: { entity_id: string; acs_url: string }, cache: SignInCache) {
+function samlClient(settings: SamlSettings, sp: SamlSp, cache: CacheProvider) {
     return new SAML({
-        entryPoint: settings.sso_url,
-        issuer: sp.entity_id,
-        audience: sp.entity_id,
-        callbackUrl: sp.acs_url,
-        idpCert: splitCertificates(settings.certificate),
-        idpIssuer: settings.idp_entity_id,
+        ...samlClientOptions(settings, sp),
         // The assertion must be signed by the IdP certificate; a signed response alone is not required (IdP defaults differ).
-        wantAssertionsSigned: true,
         wantAuthnResponseSigned: false,
-        acceptedClockSkewMs: CLOCK_SKEW_SECONDS * 1000,
         maxAssertionAgeMs: SIGN_IN_TTL_SECONDS * 1000,
         validateInResponseTo: ValidateInResponseTo.always,
         requestIdExpirationPeriodMs: SIGN_IN_TTL_SECONDS * 1000,
         rejectReplayedAssertions: true,
         cacheProvider: cache,
         // No NameIDPolicy format: each IdP sends its configured NameID; the email comes from attributes when present.
-        identifierFormat: null,
         disableRequestedAuthnContext: true,
-        signatureAlgorithm: 'sha256',
     });
 }
 
-export async function samlStart(settings: SamlSettings, sp: { entity_id: string; acs_url: string }, relayState: string) {
+export async function samlStart(settings: SamlSettings, sp: SamlSp, relayState: string) {
     const cache = new SignInCache(null, async () => true);
     const url = await samlClient(settings, sp, cache).getAuthorizeUrlAsync(relayState, {});
     const [requestId] = [...cache.ids.keys()];
@@ -241,7 +262,7 @@ export async function samlStart(settings: SamlSettings, sp: { entity_id: string;
 /** Validates signature, issuer, audience, recipient, InResponseTo, time conditions and replay, then maps attributes. */
 export async function samlCallback(
     settings: SamlSettings,
-    sp: { entity_id: string; acs_url: string },
+    sp: SamlSp,
     samlResponse: string,
     requestId: string,
     remember: (assertionId: string, ttlSeconds: number) => Promise<boolean>,
@@ -263,12 +284,139 @@ export async function samlCallback(
         first_name: first(pick(attrs, [map.first_name, ...SAML_FIRST])),
         last_name: first(pick(attrs, [map.last_name, ...SAML_LAST])),
         groups: list(pick(attrs, [map.groups, ...SAML_GROUPS])),
+        session: { session_index: profile.sessionIndex ?? null, name_id_format: profile.nameIDFormat ?? null, id_token: null },
     };
 }
 
-/** SP metadata XML for the IdP (entity ID, ACS URL with HTTP-POST binding). Unsigned: there is no SP key. */
-export function samlMetadata(sp: { entity_id: string; acs_url: string }) {
-    return generateServiceProviderMetadata({ issuer: sp.entity_id, callbackUrl: sp.acs_url, identifierFormat: null, wantAssertionsSigned: true });
+// -------------------------------------------------------------------------------------------------
+// SAML 2.0 single logout — HTTP-Redirect (and HTTP-POST from the IdP), signed with the SP key
+// -------------------------------------------------------------------------------------------------
+
+/** Where LogoutRequest IDs we sent are kept until the IdP's LogoutResponse names them (Redis, 10 minutes). */
+export interface LogoutRequestStore {
+    save(id: string): Promise<void>;
+    /** Whether the ID is pending (not removed). */
+    has(id: string): Promise<boolean>;
+    /** Removes the ID; true when it was pending. */
+    take(id: string): Promise<boolean>;
+}
+
+class LogoutCache implements CacheProvider {
+    constructor(private readonly store: LogoutRequestStore) { }
+    async saveAsync(key: string, value: string): Promise<CacheItem | null> {
+        await this.store.save(key);
+        return { value, createdAt: Date.now() };
+    }
+    // node-saml first checks InResponseTo (get), then retires it (consume): get must not remove the ID.
+    async getAsync(key: string) {
+        return (await this.store.has(key)) ? new Date().toISOString() : null;
+    }
+    async removeAsync(key: string | null) {
+        return key && (await this.store.take(key)) ? key : null;
+    }
+    async consumeAsync(key: string) {
+        return this.removeAsync(key);
+    }
+}
+
+const logoutClient = (settings: SamlSettings, sp: SamlSp, store: LogoutRequestStore) =>
+    new SAML({
+        ...samlClientOptions(settings, sp),
+        cacheProvider: new LogoutCache(store),
+        // A LogoutResponse must answer a LogoutRequest this API sent (its ID is in the store).
+        validateInResponseTo: ValidateInResponseTo.ifPresent,
+        rejectReplayedAssertions: false,
+    });
+
+/** Options shared by sign-in and logout. The SP key (when present) signs AuthnRequests and logout messages. */
+function samlClientOptions(settings: SamlSettings, sp: SamlSp) {
+    return {
+        entryPoint: settings.sso_url,
+        issuer: sp.entity_id,
+        audience: sp.entity_id,
+        callbackUrl: sp.acs_url,
+        idpCert: splitCertificates(settings.certificate),
+        idpIssuer: settings.idp_entity_id,
+        ...(sp.private_key && { privateKey: sp.private_key }),
+        ...(settings.slo_url && { logoutUrl: settings.slo_url }),
+        logoutCallbackUrl: sp.slo_url,
+        acceptedClockSkewMs: CLOCK_SKEW_SECONDS * 1000,
+        identifierFormat: null,
+        signatureAlgorithm: 'sha256' as const,
+        wantAssertionsSigned: true,
+    };
+}
+
+/** SP-initiated single logout: the signed LogoutRequest URL at the IdP's SLO endpoint (null when SLO is not set up). */
+export async function samlLogoutUrl(settings: SamlSettings, sp: SamlSp, ref: { subject: string; name_id_format: string | null; session_index: string | null }, relayState: string, store: LogoutRequestStore) {
+    if (!settings.slo_url || !sp.private_key) return null;
+    return logoutClient(settings, sp, store).getLogoutUrlAsync(
+        { issuer: settings.idp_entity_id, nameID: ref.subject, nameIDFormat: ref.name_id_format ?? 'urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified', ...(ref.session_index && { sessionIndex: ref.session_index }) } as Profile,
+        relayState,
+        {},
+    );
+}
+
+export type SamlLogoutMessage =
+    | { kind: 'request'; request: Profile; relay_state: string | null }
+    | { kind: 'response'; relay_state: string | null };
+
+/**
+ * A LogoutRequest (IdP-initiated) or LogoutResponse (answer to ours) at the SLO endpoint, over HTTP-Redirect (raw query
+ * string) or HTTP-POST (form body). The IdP's signature is required on requests: an unsigned one could sign anybody out.
+ */
+export async function samlLogoutMessage(settings: SamlSettings, sp: SamlSp, input: { query?: string; body?: Record<string, unknown> }, store: LogoutRequestStore): Promise<SamlLogoutMessage> {
+    const saml = logoutClient(settings, sp, store);
+    try {
+        if (input.query && /(^|&)(SAMLRequest|SAMLResponse)=/.test(input.query)) {
+            const isRequest = /(^|&)SAMLRequest=/.test(input.query);
+            if (isRequest && !/(^|&)Signature=/.test(input.query)) throw new SsoProtocolError('sso_logout_unsigned', 'The identity provider sent an unsigned logout request.');
+            const result = await saml.validateRedirectAsync(input.query);
+            return result.profile ? { kind: 'request', request: result.profile, relay_state: result.relayState ?? null } : { kind: 'response', relay_state: result.relayState ?? null };
+        }
+        const body = input.body ?? {};
+        const relay = typeof body.RelayState === 'string' ? body.RelayState : null;
+        if (typeof body.SAMLRequest === 'string') {
+            const { profile } = await saml.validatePostRequestAsync({ SAMLRequest: body.SAMLRequest });
+            if (!profile) throw new SsoProtocolError('sso_logout_invalid', 'The logout request has no subject.');
+            return { kind: 'request', request: profile, relay_state: relay };
+        }
+        if (typeof body.SAMLResponse === 'string') {
+            const { loggedOut } = await saml.validatePostResponseAsync({ SAMLResponse: body.SAMLResponse });
+            if (!loggedOut) throw new SsoProtocolError('sso_logout_invalid', 'The identity provider did not confirm the logout.');
+            return { kind: 'response', relay_state: relay };
+        }
+    } catch (error) {
+        if (error instanceof SsoProtocolError) throw error;
+        throw new SsoProtocolError('sso_logout_invalid', `The logout message could not be verified: ${String((error as Error)?.message ?? 'unknown error').slice(0, 200)}`);
+    }
+    throw new SsoProtocolError('sso_logout_invalid', 'No SAML logout message was sent.');
+}
+
+/** Signed LogoutResponse (Redirect binding) back to the IdP after an IdP-initiated logout. */
+export function samlLogoutResponseUrl(settings: SamlSettings, sp: SamlSp, request: Profile, relayState: string | null, store: LogoutRequestStore) {
+    return logoutClient(settings, sp, store).getLogoutResponseUrlAsync(request, relayState ?? '', {}, true);
+}
+
+/**
+ * SP metadata XML for the IdP: entity ID, ACS (HTTP-POST), single logout service (HTTP-Redirect and HTTP-POST) and the SP
+ * signing certificate (AuthnRequests and logout messages are signed with it).
+ */
+export function samlMetadata(sp: SamlSp) {
+    const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const cert = sp.certificate?.replace(/-----(BEGIN|END) CERTIFICATE-----|\s+/g, '') ?? null;
+    return [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        `<EntityDescriptor xmlns="urn:oasis:names:tc:SAML:2.0:metadata" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" entityID="${esc(sp.entity_id)}">`,
+        `  <SPSSODescriptor protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol" AuthnRequestsSigned="${cert ? 'true' : 'false'}" WantAssertionsSigned="true">`,
+        ...(cert ? [`    <KeyDescriptor use="signing"><ds:KeyInfo><ds:X509Data><ds:X509Certificate>${cert}</ds:X509Certificate></ds:X509Data></ds:KeyInfo></KeyDescriptor>`] : []),
+        `    <SingleLogoutService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect" Location="${esc(sp.slo_url)}"/>`,
+        `    <SingleLogoutService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST" Location="${esc(sp.slo_url)}"/>`,
+        `    <AssertionConsumerService index="1" isDefault="true" Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST" Location="${esc(sp.acs_url)}"/>`,
+        '  </SPSSODescriptor>',
+        '</EntityDescriptor>',
+        '',
+    ].join('\n');
 }
 
 function stripEmpty(mapping?: SsoAttributeMapping): SsoAttributeMapping {

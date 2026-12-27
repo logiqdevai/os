@@ -17,6 +17,8 @@ export const SamlConfigSchema = z
         idp_entity_id: z.string().trim().min(1).max(500),
         sso_url: url,
         certificate: z.string().trim().max(20000).refine((v) => v.includes('BEGIN CERTIFICATE'), 'Paste the X.509 certificate in PEM format (-----BEGIN CERTIFICATE-----)'),
+        /** IdP single logout URL (HTTP-Redirect). Optional: without it sign-out ends only the Logiqdev session. */
+        slo_url: url.optional(),
         metadata_url: url.optional(),
         attribute_mapping: AttributeMappingSchema.optional(),
     })
@@ -73,3 +75,12 @@ export const GroupMappingSchema = z
 export type GroupMappingInput = z.infer<typeof GroupMappingSchema>;
 export const UpdateGroupMappingSchema = GroupMappingSchema.partial();
 export type UpdateGroupMappingInput = z.infer<typeof UpdateGroupMappingSchema>;
+
+/** SCIM bearer token (01 §68): a name for admins and an optional expiry. The token itself is generated and shown once. */
+export const CreateScimTokenSchema = z
+    .object({
+        name: z.string().trim().min(1).max(120),
+        expires_in_days: z.number().int().min(1).max(3650).nullable().optional(),
+    })
+    .strict();
+export type CreateScimTokenInput = z.infer<typeof CreateScimTokenSchema>;

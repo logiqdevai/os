@@ -4,7 +4,7 @@ export type ApiCallStatus = "SUCCEEDED" | "FAILED" | "DENIED" | "AWAITING_CONFIR
 /** Calls are logged only from outside the web app. */
 /** ASSISTANT: tool calls of the in-app AI assistant (run as the member who chats with it). */
 export type ApiCallChannel = "MCP" | "ASSISTANT" | "API";
-export type ApiCallActorKind = "service_account" | "api_key" | "member";
+export type ApiCallActorKind = "service_account" | "api_key" | "member" | "scim";
 
 interface PersonName {
     display_name: string | null;
@@ -39,6 +39,8 @@ export interface ApiCall {
     service_account: { id: string; name: string } | null;
     api_key: { id: string; name: string; key_prefix: string } | null;
     actor_member: PersonName | null;
+    /** SCIM provisioning call: the identity provider's token (01 §68). */
+    scim_token: { id: string; name: string; token_prefix: string } | null;
     confirmed_by: PersonName | null;
     can_decide: boolean;
 }
