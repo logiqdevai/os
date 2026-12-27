@@ -161,6 +161,16 @@ export interface Message {
     /** 12 §56 — end-to-end encrypted: `body` is empty; the browser decrypts `encrypted`. */
     is_encrypted?: boolean;
     encrypted?: EncryptedContent | null;
+    /** 12 §11 — scheduled (status SCHEDULED / FAILED, only I see it), self-destruct and forwarding. */
+    scheduled_for?: string | null;
+    sent_at?: string | null;
+    failure_reason?: string | null;
+    expires_at?: string | null;
+    expire_after_seconds?: number | null;
+    /** Deleted because its self-destruct time came. */
+    expired?: boolean;
+    forwarded_from_message_id?: string | null;
+    forwarded?: { author_name: string; author_membership_id: string | null; channel_label: string | null; sent_at: string } | null;
     created_at: string;
     author: { membership_id: string | null; user_id: string; name: string; profile_photo_url: string | null; job_title: string | null; external: boolean } | null;
     reactions: ReactionGroup[];
@@ -277,6 +287,15 @@ export interface PostMessageDto {
     encrypted?: EncryptedContent;
     mentioned_membership_ids?: string[];
     mentions_channel?: boolean;
+    /** 12 §11 — send later; self-destruct after a time once sent, or at a time. */
+    scheduled_for?: string;
+    expire_after_seconds?: number;
+    expires_at?: string;
+}
+
+export interface ForwardMessageDto {
+    channel_ids: string[];
+    comment?: string;
 }
 
 // ------------------------------------------------------------------------------------------------

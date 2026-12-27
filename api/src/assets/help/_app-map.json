@@ -2219,6 +2219,7 @@
     "/messages/encryption",
     "/messages/mentions",
     "/messages/saved",
+    "/messages/scheduled",
     "/messages/search",
     "/messages/threads",
     "/notifications",

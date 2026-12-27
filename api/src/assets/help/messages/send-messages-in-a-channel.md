@@ -5,7 +5,7 @@ order: 30
 keywords: [send message, post, chat, mention, at mention, @channel, @here, emoji, reaction, attach file, edit message, delete message]
 permissions: [messaging.messages.read, messaging.messages.post]
 mcp_tools: [messaging_messages_post, messaging_messages_list, messaging_messages_react, messaging_messages_delete]
-related: [reply-in-a-thread, send-a-direct-message, find-mentions-saved-messages-and-search]
+related: [reply-in-a-thread, send-a-direct-message, find-mentions-saved-messages-and-search, schedule-forward-and-self-destructing-messages]
 ---
 
 Messages in channels and direct messages appear for everyone in the conversation right away.
@@ -40,3 +40,4 @@ Hover a message to show its toolbar:
 ## Good to know
 - Whether you can edit or delete your own messages, and for how long, is set by your admins in [Settings](/messages/admin/settings).
 - If a message fails to send, click **Retry** or **Dismiss** on it.
+- To send later, forward a message, or make one disappear, see [Schedule, forward and set messages to disappear](/guide/messages/schedule-forward-and-self-destructing-messages).

@@ -14086,6 +14086,10 @@ model Message {
   cipher_algorithm          String?
   /// 12 §56 — MessagingUserKey the sender encrypted and signed with.
   sender_key_id             String?
+  /// 12 §11 — self-destructing message: at this time text, files, edit history and ciphertext are wiped for everyone.
+  expires_at                DateTime?
+  /// 12 §11 — timer that starts when the message is sent (a scheduled message gets `expires_at` at delivery).
+  expire_after_seconds      Int?
 
   organization   Organization          @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   channel        Channel               @relation(fields: [channel_id], references: [id], onDelete: Cascade)
@@ -14128,6 +14132,8 @@ model Message {
   @@index([parent_message_id])
   @@index([organization_id, author_membership_id, created_at])
   @@index([organization_id, status, scheduled_for])
+  @@index([status, scheduled_for])
+  @@index([expires_at])
   @@index([organization_id, kind])
   @@index([author_user_id])
   @@map("messages")

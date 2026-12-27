@@ -114,16 +114,16 @@ Columns in other modules that point at this module by plain string id or JSON (n
 - `PayrollSchedule.employee_id` ([09](./09-income-expense-management.md), [L9601](../../api/prisma/schema.prisma#L9601)) — 10 Employee; id only.
 - `PayrollEntry.employee_id` ([09](./09-income-expense-management.md), [L9648](../../api/prisma/schema.prisma#L9648)) — 10 Employee; id only.
 - `ExpenseClaim.employee_id` ([09](./09-income-expense-management.md), [L10021](../../api/prisma/schema.prisma#L10021)) — 10 Employee profile of the claimant when one exists; id only. Approval books a payroll REIMBURSEMENT only for employees.
-- `WikiChecklistRun.employee_id` ([15](./15-notion-business-docs.md), [L18016](../../api/prisma/schema.prisma#L18016)) — Employees (10) Employee record of the subject; id only.
-- `Folder.employee_id` ([17](./17-documents-file-management.md), [L18895](../../api/prisma/schema.prisma#L18895)) — 10 Employee for EMPLOYEE scope (HR documents); id only.
-- `Document.employee_id` ([17](./17-documents-file-management.md), [L18970](../../api/prisma/schema.prisma#L18970)) — 10 Employee for EMPLOYEE scope (HR documents); id only.
-- `TimeTrackingSettings.attendance_prefill_enabled` ([18](./18-time-tracking.md), [L19860](../../api/prisma/schema.prisma#L19860)) — Attendance (10) pre-fills the daily total (18 §9).
-- `TimeTrackingSettings.default_expected_hours_per_week` ([18](./18-time-tracking.md), [L19860](../../api/prisma/schema.prisma#L19860)) — Fallback expected hours per week when 10 Employees has no working-hours record.
-- `BillingRate.source_compensation_id` ([18](./18-time-tracking.md), [L19999](../../api/prisma/schema.prisma#L19999)) — 10 Employee compensation record this COST rate was synced from; id only.
-- `TimeEntry.employee_id` ([18](./18-time-tracking.md), [L20046](../../api/prisma/schema.prisma#L20046)) — 10 Employee record of the member at the time of logging; id only.
-- `TimeEntry.attendance_record_id` ([18](./18-time-tracking.md), [L20046](../../api/prisma/schema.prisma#L20046)) — Attendance record (10) that pre-filled this entry; id only.
-- `CalendarAvailabilitySchedule.honor_holidays` ([19](./19-calendar.md), [L21164](../../api/prisma/schema.prisma#L21164)) — Respect branch holidays (01 §122) and approved leave (10) on top of the rules.
-- `AutomationApprovalPolicy.delegate_when_out_of_office` ([20](./20-automation-engine.md), [L22385](../../api/prisma/schema.prisma#L22385)) — Route to the next approver of the policy while one is on leave (10) or has an out-of-office event (19).
+- `WikiChecklistRun.employee_id` ([15](./15-notion-business-docs.md), [L18022](../../api/prisma/schema.prisma#L18022)) — Employees (10) Employee record of the subject; id only.
+- `Folder.employee_id` ([17](./17-documents-file-management.md), [L18901](../../api/prisma/schema.prisma#L18901)) — 10 Employee for EMPLOYEE scope (HR documents); id only.
+- `Document.employee_id` ([17](./17-documents-file-management.md), [L18976](../../api/prisma/schema.prisma#L18976)) — 10 Employee for EMPLOYEE scope (HR documents); id only.
+- `TimeTrackingSettings.attendance_prefill_enabled` ([18](./18-time-tracking.md), [L19866](../../api/prisma/schema.prisma#L19866)) — Attendance (10) pre-fills the daily total (18 §9).
+- `TimeTrackingSettings.default_expected_hours_per_week` ([18](./18-time-tracking.md), [L19866](../../api/prisma/schema.prisma#L19866)) — Fallback expected hours per week when 10 Employees has no working-hours record.
+- `BillingRate.source_compensation_id` ([18](./18-time-tracking.md), [L20005](../../api/prisma/schema.prisma#L20005)) — 10 Employee compensation record this COST rate was synced from; id only.
+- `TimeEntry.employee_id` ([18](./18-time-tracking.md), [L20052](../../api/prisma/schema.prisma#L20052)) — 10 Employee record of the member at the time of logging; id only.
+- `TimeEntry.attendance_record_id` ([18](./18-time-tracking.md), [L20052](../../api/prisma/schema.prisma#L20052)) — Attendance record (10) that pre-filled this entry; id only.
+- `CalendarAvailabilitySchedule.honor_holidays` ([19](./19-calendar.md), [L21170](../../api/prisma/schema.prisma#L21170)) — Respect branch holidays (01 §122) and approved leave (10) on top of the rules.
+- `AutomationApprovalPolicy.delegate_when_out_of_office` ([20](./20-automation-engine.md), [L22391](../../api/prisma/schema.prisma#L22391)) — Route to the next approver of the policy while one is on leave (10) or has an out-of-office event (19).
 
 <!-- schema-refs:end -->
 

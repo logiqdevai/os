@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
-import { AtSign, Bookmark, ChevronDown, Hash, Headphones, KeyRound, Loader2, Lock, LockKeyhole, MessagesSquare, Plus, Search, Shield, SquarePen } from "lucide-react";
+import { AtSign, Bookmark, CalendarClock, ChevronDown, Hash, Headphones, KeyRound, Loader2, Lock, LockKeyhole, MessagesSquare, Plus, Search, Shield, SquarePen } from "lucide-react";
 import { useE2EE } from "./encryption/e2ee-context";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,7 +9,7 @@ import { Can } from "@/components/access/can";
 import { usePermissions } from "@/hooks/use-permission";
 import { MESSAGING_ADMIN_LINKS } from "../pages/admin/admin-nav";
 import { cn } from "@/lib/utils";
-import { useMyChannels, useOpenDm } from "@/features/messaging/hooks/use-messaging";
+import { useMyChannels, useOpenDm, useScheduledMessages } from "@/features/messaging/hooks/use-messaging";
 import type { DirectoryMember, MyChannel } from "@/features/messaging/interfaces/messaging.interfaces";
 
 import { useMessaging } from "./messaging-context";
@@ -105,6 +105,8 @@ export function ChannelSidebar({ onNewDm, onNavigate, className }: { onNewDm: ()
     const canMessage = can("messaging.messages.post");
     const adminLink = MESSAGING_ADMIN_LINKS.find((l) => l.anyOf.some((k) => can(k)));
     const e2ee = useE2EE();
+    const canSchedule = can("messaging.messages.schedule");
+    const scheduledCount = useScheduledMessages().data?.data.length ?? 0;
     const all = (channels.data?.data ?? []).filter((c) => c.status === "ACTIVE");
     const favorites = all.filter((c) => c.is_favorite);
     const rooms = all.filter((c) => !c.is_favorite && !isDm(c)).sort((a, b) => a.label.localeCompare(b.label));
@@ -134,6 +136,7 @@ export function ChannelSidebar({ onNewDm, onNavigate, className }: { onNewDm: ()
                     {link(MessagesPaths.threads, "Threads", MessagesSquare)}
                     {link(MessagesPaths.mentions, "Mentions", AtSign)}
                     {link(MessagesPaths.saved, "Saved", Bookmark)}
+                    {(canSchedule || scheduledCount > 0) && link(MessagesPaths.scheduled, scheduledCount ? `Scheduled (${scheduledCount})` : "Scheduled", CalendarClock)}
                     {link(MessagesPaths.search, "Search", Search)}
                     {link(MessagesPaths.calls, "Huddles & calls", Headphones)}
                     {(e2ee.bundle || (e2ee.policy?.enabled && e2ee.canUse)) && link(MessagesPaths.encryption, "Encryption", KeyRound)}

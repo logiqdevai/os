@@ -1,15 +1,17 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { MessageKind, MessageMentionKind, ModuleKey, Prisma, RecordEntityType } from 'generated/prisma';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ChannelKind, MessageKind, MessageMentionKind, ModuleKey, Prisma, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { EditMessageDto, MarkReadDto, PostMessageDto, SaveDraftDto, SaveMessageDto } from '../dto/message.dto';
+import { EditMessageDto, ForwardMessageDto, MarkReadDto, MAX_EXPIRE_SECONDS, MIN_EXPIRE_SECONDS, PostMessageDto, RescheduleMessageDto, SaveDraftDto, SaveMessageDto } from '../dto/message.dto';
 import { InboxQuery, MessageListQuery, SearchMessagesQuery } from '../dto/messaging-query.schema';
 import { parseBody, preview } from '../utils/message-format.utils';
 import { ACTIVE_MEMBER, ChannelWithMe, MEMBERSHIP_PERSON_SELECT, MessagingAccessService, USER_PUBLIC_SELECT, personName } from './messaging-access.service';
 import { MessagingRealtimeService } from './messaging-realtime.service';
 import { attachmentKind } from './attachments.service';
+import { UNSENT_STATUSES } from '../utils/message-status.utils';
+import { systemContext } from '@/modules/notifications/utils/system-context';
 import { MessagingEncryptionService } from './encryption.service';
 import { E2EE_ALGORITHM, fromB64, toB64 } from '../utils/e2ee.utils';
 import { profilePhotoUrl } from '@/shared/media/media-urls';
@@ -23,6 +25,23 @@ export const MESSAGE_INCLUDE = {
 } satisfies Prisma.MessageInclude;
 
 type MessageRow = Prisma.MessageGetPayload<{ include: typeof MESSAGE_INCLUDE }>;
+
+
+interface MessageMeta {
+    pending_mentions?: { membership_ids: string[]; broadcast: boolean };
+    failure_reason?: string;
+    forwarded?: { author_name: string; author_membership_id: string | null; channel_label: string | null; sent_at: string };
+}
+/** Why a scheduled message could not be sent (shown to its author). */
+export const SCHEDULE_FAILURES: Record<string, string> = {
+    author_inactive: 'You are no longer active in this organization',
+    not_member: 'You are no longer in this conversation',
+    channel_archived: 'The conversation was archived',
+    thread_deleted: 'The thread was deleted',
+    key_rotated: 'The conversation key changed (someone left or reset their keys): send it again',
+    encrypted_conversation: 'The conversation became end-to-end encrypted: send it again encrypted',
+};
+export const messageMeta = (m: { metadata: Prisma.JsonValue }) => (m.metadata && typeof m.metadata === 'object' ? (m.metadata as MessageMeta) : {});
 
 /** API shape of one message. Viewer-specific flags (`is_saved`) are only set on REST reads, never on realtime broadcasts. */
 export function serializeMessage(m: MessageRow, extra: { is_saved?: boolean } = {}) {
@@ -55,6 +74,15 @@ export function serializeMessage(m: MessageRow, extra: { is_saved?: boolean } = 
         integration_source: m.integration_source,
         client_message_id: m.client_message_id,
         has_attachments: m.has_attachments,
+        /** 12 §11 — scheduled delivery (author only), self-destruct time, forwarding. */
+        scheduled_for: m.scheduled_for,
+        sent_at: m.sent_at,
+        failure_reason: messageMeta(m).failure_reason ?? null,
+        expires_at: m.expires_at,
+        expire_after_seconds: m.expire_after_seconds,
+        expired: deleted && m.delete_reason === 'expired',
+        forwarded_from_message_id: m.forwarded_from_message_id,
+        forwarded: messageMeta(m).forwarded ?? null,
         /** 12 §56 — end-to-end encrypted: `body` is empty and the browser decrypts `encrypted` (null once deleted). */
         is_encrypted: m.is_encrypted,
         encrypted: m.is_encrypted && !deleted && m.ciphertext
@@ -114,7 +142,7 @@ export class MessagesService {
         const where: Prisma.MessageWhereInput = {
             channel_id: channelId,
             parent_message_id: null,
-            status: { not: 'SCHEDULED' },
+            status: { notIn: UNSENT_STATUSES },
             ...(await this.deletedVisibility(ctx.organization_id)),
         };
         const cursorId = query.before ?? query.after;
@@ -140,7 +168,7 @@ export class MessagesService {
         const root = await this.messageForRead(ctx, messageId);
         if (root.parent_message_id) throw new BadRequestException({ message: 'Not a thread root', code: 'not_thread_root' });
         const replies = await this.prisma.message.findMany({
-            where: { parent_message_id: root.id, status: { not: 'SCHEDULED' }, ...(await this.deletedVisibility(ctx.organization_id)) },
+            where: { parent_message_id: root.id, status: { notIn: UNSENT_STATUSES }, ...(await this.deletedVisibility(ctx.organization_id)) },
             include: MESSAGE_INCLUDE,
             orderBy: { created_at: 'asc' },
             take: 500,
@@ -163,7 +191,7 @@ export class MessagesService {
                 organization_id: ctx.organization_id,
                 deleted_at: null,
                 kind: { not: MessageKind.SYSTEM },
-                status: { not: 'SCHEDULED' },
+                status: { notIn: UNSENT_STATUSES },
                 ...(query.channel_id && { channel_id: query.channel_id }),
                 channel: this.access.readableWhere(ctx),
                 // 12 §56 — encrypted messages are never indexed or searched on the server.
@@ -217,6 +245,8 @@ export class MessagesService {
             if (quoted.is_encrypted && !enc) throw new BadRequestException({ message: 'An encrypted message cannot be quoted in a plain message', code: 'encrypted_quote' });
         }
 
+        const timing = this.timing(ctx, dto);
+
         // Encrypted: the server cannot read the text, so the browser names the people it mentions.
         const parsed = enc ? { plain: null, has_links: false, mentioned_membership_ids: dto.mentioned_membership_ids ?? [], broadcast: !!dto.mentions_channel } : parseBody(dto.body);
         const memberIds = await this.access.memberIds(channelId);
@@ -243,6 +273,11 @@ export class MessagesService {
         }
 
         const now = new Date();
+        const scheduled = !!timing.scheduled_for;
+        const mentionRows = [
+            ...mentionIds.map((id) => ({ kind: MessageMentionKind.MEMBER, membership_id: id })),
+            ...(parsed.broadcast ? [{ kind: MessageMentionKind.CHANNEL, mentioned_channel_id: channelId }] : []),
+        ];
         const message = await this.prisma.$transaction(async (tx) => {
             const created = await tx.message.create({
                 data: {
@@ -250,7 +285,9 @@ export class MessagesService {
                     channel_id: channelId,
                     kind: MessageKind.USER,
                     visibility: dto.visibility ?? 'INTERNAL',
-                    status: 'SENT',
+                    // 12 §11 — a scheduled message is invisible to everyone but its author until the timer sweep sends it.
+                    status: scheduled ? 'SCHEDULED' : 'SENT',
+                    scheduled_for: timing.scheduled_for,
                     author_membership_id: authorId,
                     body: enc ? '' : dto.body,
                     body_plain: parsed.plain,
@@ -258,15 +295,13 @@ export class MessagesService {
                     parent_message_id: dto.parent_message_id ?? null,
                     quoted_message_id: dto.quoted_message_id ?? null,
                     client_message_id: dto.client_message_id ?? null,
-                    sent_at: now,
+                    sent_at: scheduled ? null : now,
+                    expires_at: scheduled ? (timing.expires_at ?? null) : (timing.expires_at ?? (timing.expire_after_seconds ? new Date(now.getTime() + timing.expire_after_seconds * 1000) : null)),
+                    expire_after_seconds: timing.expire_after_seconds ?? null,
                     has_links: parsed.has_links,
                     has_attachments: attachments.length > 0,
-                    mentions: {
-                        create: [
-                            ...mentionIds.map((id) => ({ kind: MessageMentionKind.MEMBER, membership_id: id })),
-                            ...(parsed.broadcast ? [{ kind: MessageMentionKind.CHANNEL, mentioned_channel_id: channelId }] : []),
-                        ],
-                    },
+                    // Mentions of a scheduled message are created when it is sent (so nobody sees them in Mentions before).
+                    ...(scheduled ? { metadata: { pending_mentions: { membership_ids: mentionIds, broadcast: parsed.broadcast } } } : { mentions: { create: mentionRows } }),
                     attachments: {
                         create: attachments.map((a, i) => ({
                             channel_id: channelId,
@@ -284,56 +319,99 @@ export class MessagesService {
                 },
                 include: MESSAGE_INCLUDE,
             });
-            await tx.channel.update({ where: { id: channelId }, data: { message_count: { increment: 1 }, last_message_at: now } });
-            if (dto.parent_message_id) {
-                await tx.message.update({ where: { id: dto.parent_message_id }, data: { reply_count: { increment: 1 }, last_reply_at: now } });
-                const followers = [authorId, parentAuthorId, ...mentionIds].filter((id): id is string => !!id && memberIds.includes(id));
-                for (const id of new Set(followers)) {
-                    await tx.messageThreadFollower.upsert({
-                        where: { root_message_id_membership_id: { root_message_id: dto.parent_message_id, membership_id: id } },
-                        update: id === authorId ? { last_read_at: now } : {},
-                        create: { root_message_id: dto.parent_message_id, membership_id: id, last_read_at: id === authorId ? now : null },
-                    });
-                }
-            } else {
-                await tx.channelReadState.updateMany({ where: { channel_id: channelId, membership_id: { in: memberIds.filter((id) => id !== authorId) } }, data: { unread_count: { increment: 1 } } });
-            }
-            if (notifiedMemberIds.length) {
-                await tx.channelReadState.updateMany({ where: { channel_id: channelId, membership_id: { in: notifiedMemberIds } }, data: { mention_count: { increment: 1 } } });
-            }
-            if (!dto.parent_message_id) {
-                await tx.channelReadState.upsert({
-                    where: { channel_id_membership_id: { channel_id: channelId, membership_id: authorId } },
-                    update: { last_read_message_id: created.id, last_read_at: now, unread_count: 0, mention_count: 0 },
-                    create: { channel_id: channelId, membership_id: authorId, last_read_message_id: created.id, last_read_at: now },
-                });
-            }
+            if (!scheduled) await this.applySendCounters(tx, { channelId, messageId: created.id, authorId, parentId: dto.parent_message_id ?? null, parentAuthorId, memberIds, mentionIds, notifiedMemberIds, now });
             await tx.messageDraft.deleteMany({ where: { channel_id: channelId, membership_id: authorId, thread_root_message_id: dto.parent_message_id ?? null } });
             return created;
         });
 
+        if (scheduled) {
+            await this.audit.record(ctx, 'message.scheduled', { resource_type: 'message', resource_id: message.id, metadata: { channel_id: channelId, scheduled_for: timing.scheduled_for, encrypted: !!enc, self_destruct: !!(timing.expires_at || timing.expire_after_seconds) } });
+            const serialized = serializeMessage(message);
+            this.realtime.toMembers([authorId], 'message.scheduled', { channel_id: channelId, message: serialized });
+            return { ...serialized, is_saved: false };
+        }
+        const serialized = await this.announce(ctx, channel, message, { notifiedMemberIds, mentionIds, broadcast: parsed.broadcast, plain: parsed.plain });
+        return { ...serialized, is_saved: false };
+    }
+
+    /** 12 §11 — validates when a message is sent and when it self-destructs. */
+    private timing(ctx: OrgContext, dto: Pick<PostMessageDto, 'scheduled_for' | 'expire_after_seconds' | 'expires_at'>) {
+        const now = Date.now();
+        let scheduled_for: Date | null = null;
+        if (dto.scheduled_for) {
+            if (!ctx.can('messaging.messages.schedule')) throw new ForbiddenException({ message: 'You cannot schedule messages', code: 'permission_denied' });
+            scheduled_for = new Date(dto.scheduled_for);
+            if (scheduled_for.getTime() < now + 30_000) throw new BadRequestException({ message: 'Pick a time at least a minute from now', code: 'schedule_too_soon' });
+            if (scheduled_for.getTime() > now + MAX_EXPIRE_SECONDS * 1000) throw new BadRequestException({ message: 'Messages can be scheduled up to a year ahead', code: 'schedule_too_far' });
+        }
+        if (dto.expire_after_seconds || dto.expires_at) {
+            if (!ctx.can('messaging.messages.self_destruct')) throw new ForbiddenException({ message: 'You cannot send self-destructing messages', code: 'permission_denied' });
+            if (dto.expire_after_seconds && dto.expires_at) throw new BadRequestException({ message: 'Use either a timer or an end time', code: 'expiry_conflict' });
+        }
+        let expires_at: Date | null = null;
+        if (dto.expires_at) {
+            expires_at = new Date(dto.expires_at);
+            const from = scheduled_for?.getTime() ?? now;
+            if (expires_at.getTime() < from + MIN_EXPIRE_SECONDS * 1000 - 5_000) throw new BadRequestException({ message: 'The message must stay at least a minute after it is sent', code: 'expiry_too_soon' });
+            if (expires_at.getTime() > from + MAX_EXPIRE_SECONDS * 1000) throw new BadRequestException({ message: 'A message can self-destruct at most a year after it is sent', code: 'expiry_too_far' });
+        }
+        return { scheduled_for, expires_at, expire_after_seconds: dto.expires_at ? null : dto.expire_after_seconds ?? null };
+    }
+
+    /** Unread, mention and thread counters of a message that goes out now (posted, or a scheduled one delivered). */
+    private async applySendCounters(tx: Prisma.TransactionClient, p: { channelId: string; messageId: string; authorId: string; parentId: string | null; parentAuthorId: string | null; memberIds: string[]; mentionIds: string[]; notifiedMemberIds: string[]; now: Date }) {
+        const { channelId, authorId, memberIds, now } = p;
+        await tx.channel.update({ where: { id: channelId }, data: { message_count: { increment: 1 }, last_message_at: now } });
+        if (p.parentId) {
+            await tx.message.update({ where: { id: p.parentId }, data: { reply_count: { increment: 1 }, last_reply_at: now } });
+            const followers = [authorId, p.parentAuthorId, ...p.mentionIds].filter((id): id is string => !!id && memberIds.includes(id));
+            for (const id of new Set(followers)) {
+                await tx.messageThreadFollower.upsert({
+                    where: { root_message_id_membership_id: { root_message_id: p.parentId, membership_id: id } },
+                    update: id === authorId ? { last_read_at: now } : {},
+                    create: { root_message_id: p.parentId, membership_id: id, last_read_at: id === authorId ? now : null },
+                });
+            }
+        } else {
+            await tx.channelReadState.updateMany({ where: { channel_id: channelId, membership_id: { in: memberIds.filter((id) => id !== authorId) } }, data: { unread_count: { increment: 1 } } });
+        }
+        if (p.notifiedMemberIds.length) {
+            await tx.channelReadState.updateMany({ where: { channel_id: channelId, membership_id: { in: p.notifiedMemberIds } }, data: { mention_count: { increment: 1 } } });
+        }
+        if (!p.parentId) {
+            await tx.channelReadState.upsert({
+                where: { channel_id_membership_id: { channel_id: channelId, membership_id: authorId } },
+                update: { last_read_message_id: p.messageId, last_read_at: now, unread_count: 0, mention_count: 0 },
+                create: { channel_id: channelId, membership_id: authorId, last_read_message_id: p.messageId, last_read_at: now },
+            });
+        }
+    }
+
+    /** Audit, event (notifications, automation, webhooks) and realtime of a message that just went out. */
+    private async announce(ctx: OrgContext, channel: { id: string; kind: ChannelKind; name: string | null }, message: MessageRow, p: { notifiedMemberIds: string[]; mentionIds: string[]; broadcast: boolean; plain: string | null; forwarded?: boolean }) {
         const serialized = serializeMessage(message);
-        await this.audit.record(ctx, 'message.posted', { resource_type: 'message', resource_id: message.id, metadata: { channel_id: channelId, parent_message_id: dto.parent_message_id ?? null, mentions: mentionIds.length, broadcast: parsed.broadcast, encrypted: !!enc } });
+        const enc = message.is_encrypted;
+        await this.audit.record(ctx, p.forwarded ? 'message.forwarded_copy' : 'message.posted', { resource_type: 'message', resource_id: message.id, metadata: { channel_id: channel.id, parent_message_id: message.parent_message_id, mentions: p.mentionIds.length, broadcast: p.broadcast, encrypted: enc, scheduled: !!message.scheduled_for, self_destruct: !!message.expires_at, forwarded_from_message_id: message.forwarded_from_message_id } });
         this.events.publish(ctx, {
             event_key: 'messaging.message.posted',
             module: ModuleKey.MESSAGING,
             entity_type: RecordEntityType.MESSAGE,
             entity_id: message.id,
             payload: {
-                channel_id: channelId,
+                channel_id: channel.id,
                 channel_kind: channel.kind,
                 channel_name: channel.name,
                 message_id: message.id,
-                parent_message_id: dto.parent_message_id ?? null,
-                author_membership_id: authorId,
-                mentioned_membership_ids: notifiedMemberIds,
-                encrypted: !!enc,
-                preview: enc ? '🔒 Encrypted message' : preview(parsed.plain ?? ''),
+                parent_message_id: message.parent_message_id,
+                author_membership_id: message.author_membership_id,
+                mentioned_membership_ids: p.notifiedMemberIds,
+                encrypted: enc,
+                preview: enc ? '🔒 Encrypted message' : message.expires_at ? '⏱ Self-destructing message' : preview(p.plain ?? ''),
             },
         });
-        this.realtime.toChannel(channelId, 'message.created', { channel_id: channelId, message: serialized });
-        if (notifiedMemberIds.length) this.realtime.toMembers(notifiedMemberIds, 'mention.created', { channel_id: channelId, message_id: message.id });
-        return { ...serialized, is_saved: false };
+        this.realtime.toChannel(channel.id, 'message.created', { channel_id: channel.id, message: serialized });
+        if (p.notifiedMemberIds.length) this.realtime.toMembers(p.notifiedMemberIds, 'mention.created', { channel_id: channel.id, message_id: message.id });
+        return serialized;
     }
 
     /** SYSTEM message (member joined/left, channel renamed/archived). Not counted as unread. */
@@ -356,7 +434,9 @@ export class MessagesService {
         const channel = await this.access.channelForMember(ctx, m.channel_id);
         this.access.assertNotArchived(channel);
         const settings = await this.access.settings(ctx.organization_id);
-        if (settings.edit_time_limit_minutes != null && Date.now() - m.created_at.getTime() > settings.edit_time_limit_minutes * 60_000) {
+        // 12 §11 — a scheduled message is edited freely until it is sent: no history, no "edited" mark, mentions wait.
+        const unsent = UNSENT_STATUSES.includes(m.status);
+        if (!unsent && settings.edit_time_limit_minutes != null && Date.now() - m.created_at.getTime() > settings.edit_time_limit_minutes * 60_000) {
             throw new ForbiddenException({ message: `Messages can only be edited within ${settings.edit_time_limit_minutes} minutes`, code: 'edit_window_passed' });
         }
         // 12 §56 — an encrypted message is edited with new ciphertext; a plain one stays plain.
@@ -374,7 +454,7 @@ export class MessagesService {
         if (parsed.broadcast) await this.assertBroadcastAllowed(ctx, channel);
 
         const updated = await this.prisma.$transaction(async (tx) => {
-            if (settings.preserve_edit_history) {
+            if (settings.preserve_edit_history && !unsent) {
                 const count = await tx.messageVersion.count({ where: { message_id: m.id } });
                 await tx.messageVersion.create({
                     data: { message_id: m.id, version: count + 1, body: m.body, body_rich: m.body_rich ?? undefined, ciphertext: m.ciphertext, cipher_iv: m.cipher_iv, key_epoch: m.key_epoch, edited_by_user_id: ctx.user_id },
@@ -388,19 +468,27 @@ export class MessagesService {
                     body_plain: parsed.plain,
                     has_links: parsed.has_links,
                     ...(enc && { ciphertext: fromB64(enc.ciphertext), cipher_iv: fromB64(enc.iv), key_epoch: enc.epoch, cipher_algorithm: E2EE_ALGORITHM, sender_key_id: enc.sender_key_id }),
-                    is_edited: true,
-                    edited_at: new Date(),
-                    mentions: {
-                        create: [
-                            ...mentionIds.map((id) => ({ kind: MessageMentionKind.MEMBER, membership_id: id })),
-                            ...(parsed.broadcast ? [{ kind: MessageMentionKind.CHANNEL, mentioned_channel_id: m.channel_id }] : []),
-                        ],
-                    },
+                    ...(unsent
+                        ? { metadata: { ...messageMeta(m), pending_mentions: { membership_ids: mentionIds, broadcast: parsed.broadcast } } as Prisma.InputJsonValue }
+                        : {
+                            is_edited: true,
+                            edited_at: new Date(),
+                            mentions: {
+                                create: [
+                                    ...mentionIds.map((id) => ({ kind: MessageMentionKind.MEMBER, membership_id: id })),
+                                    ...(parsed.broadcast ? [{ kind: MessageMentionKind.CHANNEL, mentioned_channel_id: m.channel_id }] : []),
+                                ],
+                            },
+                        }),
                 },
                 include: MESSAGE_INCLUDE,
             });
         });
-        await this.audit.record(ctx, 'message.edited', { resource_type: 'message', resource_id: m.id, metadata: { channel_id: m.channel_id, ...(enc ? { encrypted: true } : { before: { body: m.body }, after: { body: dto.body } }) } });
+        await this.audit.record(ctx, 'message.edited', { resource_type: 'message', resource_id: m.id, metadata: { channel_id: m.channel_id, scheduled: unsent, ...(enc ? { encrypted: true } : { before: { body: m.body }, after: { body: dto.body } }) } });
+        if (unsent) {
+            this.realtime.toMembers([me], 'message.scheduled', { channel_id: m.channel_id, message: serializeMessage(updated) });
+            return (await this.withSaved(ctx, [updated]))[0];
+        }
         this.events.publish(ctx, { event_key: 'messaging.message.updated', module: ModuleKey.MESSAGING, entity_type: RecordEntityType.MESSAGE, entity_id: m.id, payload: { channel_id: m.channel_id, message_id: m.id } });
         const serialized = serializeMessage(updated);
         this.realtime.toChannel(m.channel_id, 'message.updated', { channel_id: m.channel_id, message: serialized });
@@ -411,6 +499,14 @@ export class MessagesService {
         const me = this.access.requireMembership(ctx);
         const m = await this.messageForRead(ctx, messageId);
         if (m.deleted_at) return { success: true };
+        if (UNSENT_STATUSES.includes(m.status)) {
+            // 12 §11 — cancelling a scheduled message: nobody saw it, so it is removed entirely.
+            if (m.author_membership_id !== me) throw new ForbiddenException({ message: 'You can only cancel your own scheduled messages', code: 'message_not_author' });
+            await this.prisma.message.delete({ where: { id: m.id } });
+            await this.audit.record(ctx, 'message.schedule_cancelled', { resource_type: 'message', resource_id: m.id, metadata: { channel_id: m.channel_id, scheduled_for: m.scheduled_for } });
+            this.realtime.toMembers([me], 'message.unscheduled', { channel_id: m.channel_id, message_id: m.id });
+            return { success: true, placeholder: false };
+        }
         const settings = await this.access.settings(ctx.organization_id);
         const own = m.author_membership_id === me;
         let reason: 'self' | 'admin';
@@ -434,6 +530,241 @@ export class MessagesService {
         const placeholder = settings.show_deleted_placeholder || m.reply_count > 0;
         this.realtime.toChannel(m.channel_id, 'message.deleted', { channel_id: m.channel_id, message_id: m.id, parent_message_id: m.parent_message_id, has_replies: m.reply_count > 0, placeholder });
         return { success: true, placeholder };
+    }
+
+    // ------------------------------------------------------------------------------------------------
+    // 12 §11 Scheduled messages
+    // ------------------------------------------------------------------------------------------------
+
+    /** My messages that are not sent yet (scheduled, or delivery failed), soonest first. */
+    async scheduledList(ctx: OrgContext, channelId?: string) {
+        const me = this.access.requireMembership(ctx);
+        const rows = await this.prisma.message.findMany({
+            where: { organization_id: ctx.organization_id, author_membership_id: me, status: { in: UNSENT_STATUSES }, deleted_at: null, ...(channelId && { channel_id: channelId }), channel: this.access.readableWhere(ctx) },
+            include: { ...MESSAGE_INCLUDE, channel: { select: { id: true, name: true, kind: true, slug: true } } },
+            orderBy: { scheduled_for: 'asc' },
+            take: 200,
+        });
+        return { data: rows.map((r) => ({ ...serializeMessage(r), channel: r.channel })) };
+    }
+
+    /** Move a scheduled (or failed) message to another time; a time that has passed sends it now. */
+    async reschedule(ctx: OrgContext, messageId: string, dto: RescheduleMessageDto) {
+        const me = this.access.requireMembership(ctx);
+        const m = await this.messageForRead(ctx, messageId);
+        if (m.author_membership_id !== me) throw new ForbiddenException({ message: 'You can only reschedule your own messages', code: 'message_not_author' });
+        if (m.status !== 'SCHEDULED' && m.status !== 'FAILED') throw new BadRequestException({ message: 'This message is not scheduled', code: 'message_not_scheduled' });
+        const when = new Date(dto.scheduled_for);
+        const now = Date.now();
+        if (when.getTime() > now + MAX_EXPIRE_SECONDS * 1000) throw new BadRequestException({ message: 'Messages can be scheduled up to a year ahead', code: 'schedule_too_far' });
+        const sendNow = when.getTime() <= now + 1000;
+        const at = sendNow ? new Date(now) : when;
+        if (m.expires_at && !m.expire_after_seconds && m.expires_at.getTime() < at.getTime() + MIN_EXPIRE_SECONDS * 1000) {
+            throw new BadRequestException({ message: 'It would self-destruct before or right after it is sent: change the time', code: 'expiry_too_soon' });
+        }
+        const meta = { ...messageMeta(m) };
+        delete meta.failure_reason;
+        const updated = await this.prisma.message.update({ where: { id: m.id }, data: { status: 'SCHEDULED', scheduled_for: at, metadata: meta as Prisma.InputJsonValue }, include: MESSAGE_INCLUDE });
+        await this.audit.record(ctx, 'message.rescheduled', { resource_type: 'message', resource_id: m.id, metadata: { channel_id: m.channel_id, from: m.scheduled_for, to: at, now: sendNow } });
+        if (sendNow) {
+            const res = await this.deliverScheduled(m.id);
+            if (res.status === 'FAILED') throw new ConflictException({ message: SCHEDULE_FAILURES[res.reason] ?? 'The message could not be sent', code: `schedule_${res.reason}` });
+            if (res.status === 'SENT') return res.message;
+        }
+        const serialized = serializeMessage(updated);
+        this.realtime.toMembers([me], 'message.scheduled', { channel_id: m.channel_id, message: serialized });
+        return serialized;
+    }
+
+    /**
+     * Send one due scheduled message (timer sweep, or "send now"). Claimed atomically, so several API instances never send
+     * it twice. It fails, instead of reaching the wrong people, when the author left the conversation or lost access, the
+     * conversation was archived, or — encrypted — its key changed since it was encrypted.
+     */
+    async deliverScheduled(messageId: string): Promise<{ status: 'SENT'; message: SerializedMessage } | { status: 'FAILED'; reason: string; message: SerializedMessage; author_membership_id: string } | { status: 'SKIPPED' }> {
+        const claimed = await this.prisma.message.updateMany({ where: { id: messageId, status: 'SCHEDULED', scheduled_for: { lte: new Date() } }, data: { status: 'SENDING' } });
+        if (!claimed.count) return { status: 'SKIPPED' };
+        const m = await this.prisma.message.findUniqueOrThrow({ where: { id: messageId }, include: MESSAGE_INCLUDE });
+        const channel = await this.prisma.channel.findUniqueOrThrow({ where: { id: m.channel_id } });
+        // Only people schedule messages; a row without an author (imported / integration data) is never delivered.
+        const authorId = m.author_membership_id ?? '';
+        const author = authorId ? await this.prisma.membership.findUnique({ where: { id: authorId }, select: { user_id: true, status: true } }) : null;
+        const ctx: OrgContext = { ...systemContext(m.organization_id, authorId || null), user_id: author?.user_id ?? null };
+
+        const fail = async (reason: string) => {
+            const row = await this.prisma.message.update({ where: { id: m.id }, data: { status: 'FAILED', metadata: { ...messageMeta(m), failure_reason: reason } as Prisma.InputJsonValue }, include: MESSAGE_INCLUDE });
+            await this.audit.record(ctx, 'message.schedule_failed', { resource_type: 'message', resource_id: m.id, metadata: { channel_id: m.channel_id, reason } });
+            const message = serializeMessage(row);
+            if (authorId) this.realtime.toMembers([authorId], 'message.scheduled', { channel_id: m.channel_id, message });
+            return { status: 'FAILED' as const, reason, message, author_membership_id: authorId };
+        };
+        if (!author || author.status !== 'ACTIVE') return fail('author_inactive');
+        const member = await this.prisma.channelMember.findFirst({ where: { channel_id: channel.id, membership_id: authorId, ...ACTIVE_MEMBER }, select: { id: true } });
+        if (!member) return fail('not_member');
+        if (channel.status !== 'ACTIVE') return fail('channel_archived');
+        let parentAuthorId: string | null = null;
+        if (m.parent_message_id) {
+            const parent = await this.prisma.message.findUnique({ where: { id: m.parent_message_id }, select: { deleted_at: true, author_membership_id: true } });
+            if (!parent || parent.deleted_at) return fail('thread_deleted');
+            parentAuthorId = parent.author_membership_id;
+        }
+        if (m.is_encrypted) {
+            if (m.key_epoch !== channel.current_key_epoch || (await this.encryption.rotationRequired(channel))) return fail('key_rotated');
+        } else if (channel.is_encrypted) {
+            return fail('encrypted_conversation');
+        }
+
+        const pending = messageMeta(m).pending_mentions ?? { membership_ids: [], broadcast: false };
+        const memberIds = await this.access.memberIds(channel.id);
+        const mentionIds = pending.membership_ids.filter((id) => memberIds.includes(id));
+        const notified = new Set<string>(mentionIds);
+        if (pending.broadcast) memberIds.forEach((id) => notified.add(id));
+        notified.delete(authorId);
+        const notifiedMemberIds = [...notified];
+        const now = new Date();
+        const meta = { ...messageMeta(m) };
+        delete meta.pending_mentions;
+        delete meta.failure_reason;
+        const sent = await this.prisma.$transaction(async (tx) => {
+            const row = await tx.message.update({
+                where: { id: m.id },
+                data: {
+                    status: 'SENT',
+                    sent_at: now,
+                    // The timeline is ordered by created_at: a delivered message takes its place at the time it went out.
+                    created_at: now,
+                    expires_at: m.expire_after_seconds ? new Date(now.getTime() + m.expire_after_seconds * 1000) : m.expires_at,
+                    metadata: Object.keys(meta).length ? (meta as Prisma.InputJsonValue) : Prisma.DbNull,
+                    mentions: {
+                        create: [
+                            ...mentionIds.map((id) => ({ kind: MessageMentionKind.MEMBER, membership_id: id })),
+                            ...(pending.broadcast ? [{ kind: MessageMentionKind.CHANNEL, mentioned_channel_id: channel.id }] : []),
+                        ],
+                    },
+                },
+                include: MESSAGE_INCLUDE,
+            });
+            await this.applySendCounters(tx, { channelId: channel.id, messageId: m.id, authorId, parentId: m.parent_message_id, parentAuthorId, memberIds, mentionIds, notifiedMemberIds, now });
+            return row;
+        });
+        const message = await this.announce(ctx, channel, sent, { notifiedMemberIds, mentionIds, broadcast: pending.broadcast, plain: sent.body_plain });
+        this.realtime.toMembers([authorId], 'message.unscheduled', { channel_id: channel.id, message_id: m.id });
+        return { status: 'SENT', message };
+    }
+
+    /**
+     * 12 §11 — a self-destructing message reached its time: text, edit history, reactions, ciphertext and attachments are
+     * wiped for everyone. Under an active legal hold it only disappears from view and the content is kept for the hold.
+     * Returns the files that belonged only to this message (the caller purges them), or null when nothing was due.
+     */
+    async expireMessage(messageId: string, held: boolean): Promise<{ organization_id: string; document_ids: string[] } | null> {
+        const now = new Date();
+        const m = await this.prisma.message.findFirst({
+            where: { id: messageId, deleted_at: null, expires_at: { lte: now }, status: { notIn: UNSENT_STATUSES } },
+            select: { id: true, organization_id: true, channel_id: true, parent_message_id: true, reply_count: true, author_membership_id: true, attachments: { select: { document_id: true } } },
+        });
+        if (!m) return null;
+        const docIds = [...new Set(m.attachments.map((a) => a.document_id).filter((id): id is string => !!id))];
+        const orphans = await this.prisma.$transaction(async (tx) => {
+            const claimed = await tx.message.updateMany({
+                where: { id: m.id, deleted_at: null },
+                data: {
+                    deleted_at: now, delete_reason: 'expired', status: 'DELETED', pinned_at: null,
+                    ...(!held && { body: '', body_plain: null, body_rich: Prisma.DbNull, ciphertext: null, cipher_iv: null, has_links: false, has_attachments: false, is_edited: false, edited_at: null, metadata: Prisma.DbNull }),
+                },
+            });
+            if (!claimed.count) return null;
+            await tx.channelPin.deleteMany({ where: { message_id: m.id } });
+            await tx.savedMessage.deleteMany({ where: { message_id: m.id } });
+            if (m.parent_message_id) await tx.message.update({ where: { id: m.parent_message_id }, data: { reply_count: { decrement: 1 } } });
+            if (held) return [];
+            await tx.messageVersion.deleteMany({ where: { message_id: m.id } });
+            await tx.messageReaction.deleteMany({ where: { message_id: m.id } });
+            await tx.messageLinkPreview.deleteMany({ where: { message_id: m.id } });
+            await tx.messageAttachment.deleteMany({ where: { message_id: m.id } });
+            if (!docIds.length) return [];
+            const stillUsed = new Set((await tx.messageAttachment.findMany({ where: { document_id: { in: docIds } }, select: { document_id: true } })).map((x) => x.document_id));
+            return docIds.filter((id) => !stillUsed.has(id));
+        });
+        if (!orphans) return null;
+        const ctx = systemContext(m.organization_id);
+        await this.audit.record(ctx, 'message.expired', { resource_type: 'message', resource_id: m.id, metadata: { channel_id: m.channel_id, author_membership_id: m.author_membership_id, legal_hold: held, files: docIds.length } });
+        this.events.publish(ctx, { event_key: 'messaging.message.expired', module: ModuleKey.MESSAGING, entity_type: RecordEntityType.MESSAGE, entity_id: m.id, payload: { channel_id: m.channel_id } });
+        this.realtime.toChannel(m.channel_id, 'message.deleted', { channel_id: m.channel_id, message_id: m.id, parent_message_id: m.parent_message_id, has_replies: m.reply_count > 0, placeholder: m.reply_count > 0, expired: true });
+        return { organization_id: m.organization_id, document_ids: orphans };
+    }
+
+    // ------------------------------------------------------------------------------------------------
+    // 12 §11 Forwarding
+    // ------------------------------------------------------------------------------------------------
+
+    /**
+     * Forward a message into other conversations: each gets a copy ("Forwarded from …", same files) and, optionally, the
+     * comment right after it. Encrypted and self-destructing messages cannot be forwarded, and nothing is forwarded into
+     * an encrypted conversation (the server would have to hold its text). Every target is checked before anything is sent.
+     */
+    async forward(ctx: OrgContext, messageId: string, dto: ForwardMessageDto) {
+        const me = this.access.requireMembership(ctx);
+        const src = await this.messageForRead(ctx, messageId);
+        if (src.deleted_at) throw new BadRequestException({ message: 'This message was deleted', code: 'message_deleted' });
+        if (src.kind !== MessageKind.USER || src.status !== 'SENT') throw new BadRequestException({ message: 'This message cannot be forwarded', code: 'forward_not_allowed' });
+        if (src.is_encrypted) throw new BadRequestException({ message: 'End-to-end encrypted messages cannot be forwarded', code: 'encrypted_forward' });
+        if (src.expires_at || src.expire_after_seconds) throw new BadRequestException({ message: 'Self-destructing messages cannot be forwarded', code: 'expiring_forward' });
+        const srcChannel = await this.prisma.channel.findUniqueOrThrow({ where: { id: src.channel_id }, select: { kind: true, name: true } });
+
+        const targetIds = [...new Set(dto.channel_ids)];
+        const targets: (ChannelWithMe & { me: NonNullable<ChannelWithMe['me']> })[] = [];
+        for (const id of targetIds) {
+            const channel = await this.access.channelForMember(ctx, id);
+            this.access.assertCanPost(channel, channel.me);
+            await this.access.assertNotRestricted(ctx, id);
+            if (channel.is_encrypted) throw new BadRequestException({ message: `${channel.name ? `#${channel.name}` : 'This conversation'} is end-to-end encrypted: messages cannot be forwarded into it`, code: 'encrypted_conversation' });
+            targets.push(channel as (typeof targets)[number]);
+        }
+
+        const authorName = src.author?.user ? personName(src.author.user) : src.author_user ? personName(src.author_user) : 'Someone';
+        // Only a public channel's name is shown: a private conversation's name is not revealed by forwarding from it.
+        const forwarded = { author_name: authorName, author_membership_id: src.author_membership_id, channel_label: srcChannel.kind === ChannelKind.PUBLIC && srcChannel.name ? `#${srcChannel.name}` : null, sent_at: (src.sent_at ?? src.created_at).toISOString() };
+        const results: SerializedMessage[] = [];
+        for (const channel of targets) {
+            const now = new Date();
+            const memberIds = await this.access.memberIds(channel.id);
+            const copy = await this.prisma.$transaction(async (tx) => {
+                const row = await tx.message.create({
+                    data: {
+                        organization_id: ctx.organization_id,
+                        channel_id: channel.id,
+                        kind: MessageKind.USER,
+                        visibility: 'INTERNAL',
+                        status: 'SENT',
+                        author_membership_id: me,
+                        body: src.body,
+                        body_rich: src.body_rich ?? undefined,
+                        body_plain: src.body_plain,
+                        has_links: src.has_links,
+                        has_attachments: src.attachments.length > 0,
+                        forwarded_from_message_id: src.id,
+                        metadata: { forwarded },
+                        sent_at: now,
+                        attachments: {
+                            create: src.attachments.map((a, i) => ({
+                                channel_id: channel.id, document_id: a.document_id, kind: a.kind, file_name: a.file_name, mime_type: a.mime_type, size_bytes: a.size_bytes,
+                                preview: a.preview ?? undefined, duration_seconds: a.duration_seconds, uploaded_by_user_id: ctx.user_id, sort_order: i,
+                            })),
+                        },
+                    },
+                    include: MESSAGE_INCLUDE,
+                });
+                // Mentions in the forwarded text are not notified again.
+                await this.applySendCounters(tx, { channelId: channel.id, messageId: row.id, authorId: me, parentId: null, parentAuthorId: null, memberIds, mentionIds: [], notifiedMemberIds: [], now });
+                return row;
+            });
+            results.push(await this.announce(ctx, channel, copy, { notifiedMemberIds: [], mentionIds: [], broadcast: false, plain: copy.body_plain, forwarded: true }));
+            if (dto.comment?.trim()) results.push(await this.post(ctx, channel.id, { body: dto.comment }));
+        }
+        await this.audit.record(ctx, 'message.forwarded', { resource_type: 'message', resource_id: src.id, metadata: { from_channel_id: src.channel_id, to_channel_ids: targets.map((t) => t.id), comment: !!dto.comment?.trim() } });
+        this.events.publish(ctx, { event_key: 'messaging.message.forwarded', module: ModuleKey.MESSAGING, entity_type: RecordEntityType.MESSAGE, entity_id: src.id, payload: { channel_id: src.channel_id, to_channel_ids: targets.map((t) => t.id) } });
+        return { data: results };
     }
 
     async toggleReaction(ctx: OrgContext, messageId: string, emoji: string) {
@@ -582,7 +913,7 @@ export class MessagesService {
         });
         const items = await Promise.all(
             rows.map(async (r) => {
-                const lastReplies = await this.prisma.message.findMany({ where: { parent_message_id: r.root_message_id, deleted_at: null }, include: MESSAGE_INCLUDE, orderBy: { created_at: 'desc' }, take: 2 });
+                const lastReplies = await this.prisma.message.findMany({ where: { parent_message_id: r.root_message_id, deleted_at: null, status: { notIn: UNSENT_STATUSES } }, include: MESSAGE_INCLUDE, orderBy: { created_at: 'desc' }, take: 2 });
                 const unread = !!r.root_message.last_reply_at && (!r.last_read_at || r.root_message.last_reply_at > r.last_read_at);
                 return { root: { ...serializeMessage(r.root_message), channel: r.root_message.channel }, last_replies: lastReplies.reverse().map((m) => serializeMessage(m)), unread, last_read_at: r.last_read_at };
             }),
@@ -672,7 +1003,11 @@ export class MessagesService {
 
     /** Message in a channel the caller may read (404 otherwise, so ids in private channels do not leak). */
     async messageForRead(ctx: OrgContext, messageId: string): Promise<MessageRow> {
-        const m = await this.prisma.message.findFirst({ where: { id: messageId, organization_id: ctx.organization_id, channel: this.access.readableWhere(ctx) }, include: MESSAGE_INCLUDE });
+        const m = await this.prisma.message.findFirst({
+            // Unsent (scheduled) messages exist only for their author.
+            where: { id: messageId, organization_id: ctx.organization_id, channel: this.access.readableWhere(ctx), OR: [{ status: { notIn: UNSENT_STATUSES } }, { author_membership_id: ctx.membership_id ?? '-' }] },
+            include: MESSAGE_INCLUDE,
+        });
         if (!m) throw new NotFoundException({ message: 'Message not found', code: 'message_not_found' });
         return m;
     }

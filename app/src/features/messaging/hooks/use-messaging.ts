@@ -21,6 +21,8 @@ export const messagingKeys = {
     search: (params: Record<string, unknown>) => [...MESSAGING_KEY, "search", params] as const,
     directory: [...MESSAGING_KEY, "directory"] as const,
     presence: [...MESSAGING_KEY, "presence"] as const,
+    /** 12 §11 — my scheduled messages (all, or one conversation). */
+    scheduled: (channelId?: string) => [...MESSAGING_KEY, "scheduled", channelId ?? "all"] as const,
 };
 
 // ------------------------------------------------------------------------------------------------
@@ -274,7 +276,11 @@ export const usePostMessage = () => {
         mutationFn: async ({ optimistic: _o, encrypt, ...v }: Parameters<typeof service.postMessage>[0] & { optimistic?: Message; encrypt?: () => Promise<Partial<Parameters<typeof service.postMessage>[0]>> }) =>
             service.postMessage({ ...v, ...(encrypt && (await encrypt())) }),
         onMutate: (v) => { if (v.optimistic) put({ ...v.optimistic, pending: "sending" }); },
-        onSuccess: (m) => put({ ...m, pending: undefined }),
+        onSuccess: (m) => {
+            // 12 §11 — a scheduled message is not in the conversation yet: only in my scheduled list.
+            if (m.status === "SCHEDULED") return void qc.invalidateQueries({ queryKey: [...MESSAGING_KEY, "scheduled"] });
+            put({ ...m, pending: undefined });
+        },
         onError: (_e, v) => { if (v.optimistic) put({ ...v.optimistic, pending: "failed" }); },
     });
 };
@@ -290,9 +296,46 @@ export const useEditMessage = () =>
         onDone: (qc, m) => patchMessageEverywhere(qc, m.channel_id, m.id, (old) => ({ ...old, ...m, local_plain: undefined, is_saved: old.is_saved })),
     });
 /** Turn a message into the "This message was deleted" placeholder (`keep`) or drop it from every cache. */
-export function markMessageDeleted(qc: QueryClient, channelId: string, id: string, keep: boolean) {
-    patchMessageEverywhere(qc, channelId, id, (m) => (keep ? { ...m, deleted_at: m.deleted_at ?? new Date().toISOString(), body: "", body_plain: "", reactions: [], attachments: [] } : null));
+export function markMessageDeleted(qc: QueryClient, channelId: string, id: string, keep: boolean, expired = false) {
+    patchMessageEverywhere(qc, channelId, id, (m) => (keep ? { ...m, deleted_at: m.deleted_at ?? new Date().toISOString(), body: "", body_plain: "", reactions: [], attachments: [], encrypted: null, expired: expired || m.expired } : null));
 }
+
+// ------------------------------------------------------------------------------------------------
+// 12 §11 Scheduled messages and forwarding
+// ------------------------------------------------------------------------------------------------
+
+export const useScheduledMessages = (channelId?: string, enabled = true) =>
+    useQuery({ queryKey: messagingKeys.scheduled(channelId), queryFn: () => service.getScheduledMessages(channelId), enabled, staleTime: 15_000 });
+const invalidateScheduled = (qc: QueryClient) => qc.invalidateQueries({ queryKey: [...MESSAGING_KEY, "scheduled"] });
+/** Reschedule (a time that has passed sends it now). */
+export const useRescheduleMessage = () => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: service.rescheduleMessage,
+        meta: { errorTitle: "Could not reschedule the message" },
+        onSuccess: (m) => {
+            if (m.status === "SENT") (m.parent_message_id ? upsertThreadReply(qc, m) : upsertChannelMessage(qc, m));
+        },
+        onSettled: () => invalidateScheduled(qc),
+    });
+};
+/** Cancel a scheduled message (it is removed: nobody saw it). */
+export const useCancelScheduled = () => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: ({ id }: { id: string }) => service.deleteMessage(id),
+        meta: { errorTitle: "Could not cancel the message" },
+        onSettled: () => invalidateScheduled(qc),
+    });
+};
+export const useForwardMessage = () => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: service.forwardMessage,
+        meta: { errorTitle: "Could not forward the message" },
+        onSuccess: (res) => res.data.forEach((m) => upsertChannelMessage(qc, m)),
+    });
+};
 /** The message becomes "deleted" at once; when the server says no placeholder is kept, it then disappears. */
 export const useDeleteMessage = () =>
     useMessagingOptimistic({

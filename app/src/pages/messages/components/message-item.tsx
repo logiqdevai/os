@@ -1,6 +1,6 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlarmClock, Bookmark, BookmarkCheck, ChevronRight, Flag, Lock, MessageSquareReply, MoreHorizontal, Pencil, Pin, PinOff, SmilePlus, Trash2, X } from "lucide-react";
+import { AlarmClock, Bookmark, BookmarkCheck, ChevronRight, Flag, Forward, Lock, MessageSquareReply, MoreHorizontal, Pencil, Pin, PinOff, SmilePlus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -10,7 +10,7 @@ import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { usePermissions } from "@/hooks/use-permission";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { patchMessageEverywhere, useDeleteMessage, useEditMessage, usePostMessage, useRemindMessage, useSetPinned, useSetSaved, useToggleReaction } from "@/features/messaging/hooks/use-messaging";
+import { markMessageDeleted, patchMessageEverywhere, useDeleteMessage, useEditMessage, usePostMessage, useRemindMessage, useSetPinned, useSetSaved, useToggleReaction } from "@/features/messaging/hooks/use-messaging";
 import type { Message } from "@/features/messaging/interfaces/messaging.interfaces";
 import { EmojiPicker } from "@/components/ui/emoji-picker";
 import { textToTokens, tokensToText } from "../utils/message-body";
@@ -20,6 +20,8 @@ import { MessageContent } from "./encryption/encrypted-content";
 import { useDecryptedMessage, useE2EE } from "./encryption/e2ee-context";
 import { mentionFields } from "./encryption/mentions";
 import { ReportMessageDialog } from "./report-message-dialog";
+import { ForwardMessageDialog } from "./forward-message-dialog";
+import { ExpiryBadge, useSecondsLeft } from "./message-timing";
 
 interface MessageItemProps {
     message: Message;
@@ -49,6 +51,13 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
     // Edit swaps the toolbar out; doing that while the menu is still closing detaches its anchor and the menu jumps to the top-left.
     const startEditAfterClose = useRef(false);
     const [reporting, setReporting] = useState(false);
+    const [forwarding, setForwarding] = useState(false);
+
+    // 12 §11 — self-destructing: counts down and disappears here at its second (the server wipes it within seconds).
+    const secondsLeft = useSecondsLeft(m.deleted_at || m.pending ? null : m.expires_at);
+    useEffect(() => {
+        if (secondsLeft === 0) markMessageDeleted(qc, m.channel_id, m.id, m.reply_count > 0, true);
+    }, [secondsLeft, qc, m.channel_id, m.id, m.reply_count]);
 
     const e2ee = useE2EE();
     const decrypted = useDecryptedMessage(m);
@@ -84,7 +93,7 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
     if (m.deleted_at) {
         return (
             <div className="py-1 pl-[68px] pr-5 text-[13px] italic text-muted-foreground">
-                This message was deleted.
+                {m.expired ? "This message disappeared." : "This message was deleted."}
                 {!inThread && m.reply_count > 0 && onOpenThread && (
                     <button type="button" className="ml-2 not-italic text-primary hover:underline" onClick={() => onOpenThread(m.id)}>{m.reply_count} {m.reply_count === 1 ? "reply" : "replies"}</button>
                 )}
@@ -122,6 +131,9 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
     const integration = m.kind === "INTEGRATION";
     const authorName = integration ? m.integration_source ?? "Integration" : m.author?.name ?? "Unknown";
     const canReport = !mine && !integration && !!myMembershipId;
+    /** Encrypted and self-destructing messages cannot be forwarded. */
+    const canForward = can("messaging.messages.forward") && m.kind === "USER" && !m.is_encrypted && !m.expires_at && !m.expire_after_seconds;
+    const expiryBadge = secondsLeft !== null && m.expires_at ? <ExpiryBadge secondsLeft={secondsLeft} expiresAt={m.expires_at} /> : null;
 
     return (
         <div className={cn("group relative flex gap-2.5 px-5 hover:bg-accent/40", compact ? "py-px" : "pt-2 pb-px", m.pinned_at && "bg-warning-soft/40")}>
@@ -141,6 +153,13 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
                         <time className="text-xs text-muted-foreground hover:underline" dateTime={m.created_at} title={formatDateTime(m.created_at)}>{formatDate(m.created_at, "HH:mm")}</time>
                         {m.is_encrypted && <span className="flex items-center text-success" title="End-to-end encrypted" aria-label="End-to-end encrypted"><Lock className="size-3" /></span>}
                         {m.pinned_at && <span className="flex items-center gap-0.5 text-[11px] text-warning"><Pin className="size-3" /> Pinned</span>}
+                        {expiryBadge}
+                    </div>
+                )}
+                {m.forwarded && (
+                    <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                        <Forward className="size-3.5" />
+                        <span>Forwarded from <span className="font-medium text-foreground">{m.forwarded.author_name}</span>{m.forwarded.channel_label && ` in ${m.forwarded.channel_label}`} · {formatDateTime(m.forwarded.sent_at)}</span>
                     </div>
                 )}
                 {editing ? (
@@ -153,9 +172,10 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
                         </div>
                     </div>
                 ) : (
-                    <div className={cn("text-[15px] leading-[1.46]", pending && "opacity-60")}>
+                    <div className={cn("text-[15px] leading-[1.46]", pending && "opacity-60", m.forwarded && "border-l-2 border-border-strong pl-2.5")}>
                         <MessageContent message={m} bodyClassName="text-[15px]" pending={pending} showAttachments={false} />
                         {m.is_edited && <span className="text-[11px] text-muted-foreground"> (edited)</span>}
+                        {compact && expiryBadge && <> {expiryBadge}</>}
                     </div>
                 )}
                 {m.pending === "failed" && (
@@ -240,6 +260,8 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
                                         {m.pinned_at ? <PinOff /> : <Pin />} {m.pinned_at ? "Unpin" : "Pin to channel"}
                                     </DropdownMenuItem>
                                 )}
+                                {/* @api POST /messaging/messages/:id/forward · @mcp messaging_messages_forward · @perm messaging.messages.forward */}
+                                {canForward && <DropdownMenuItem onSelect={() => setForwarding(true)}><Forward /> Forward…</DropdownMenuItem>}
                                 {canReport && <DropdownMenuItem onSelect={() => setReporting(true)}><Flag /> Report message</DropdownMenuItem>}
                                 {canDelete && (
                                     <>
@@ -254,6 +276,7 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
             )}
             {pending && m.pending === "failed" && <X className="absolute right-4 top-2 size-4 text-danger" aria-hidden />}
 
+            {forwarding && <ForwardMessageDialog message={m} open={forwarding} onOpenChange={setForwarding} />}
             {reporting && <ReportMessageDialog messageId={m.id} open={reporting} onOpenChange={setReporting} disclosure={m.is_encrypted && decrypted.status === "ok" && decrypted.sig ? { body: decrypted.body, signature: decrypted.sig } : undefined} encrypted={!!m.is_encrypted} />}
             <ConfirmationDialog
                 isOpen={deleting}

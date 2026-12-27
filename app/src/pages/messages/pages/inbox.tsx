@@ -1,6 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AtSign, Bookmark, ChevronLeft, CheckCheck, Hash, Lock, MessagesSquare, Plus, Search, Users } from "lucide-react";
+import { AlertTriangle, AtSign, Bookmark, CalendarClock, ChevronLeft, CheckCheck, Hash, Lock, MessagesSquare, Plus, Search, SendHorizontal, Timer, Trash2, Users } from "lucide-react";
+import ConfirmationDialog from "@/components/ui/confirmation-dialog";
+import { toast } from "@/hooks/use-toast";
+import { DateTimeDialog, formatDuration } from "../components/message-timing";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,7 +15,7 @@ import { useListParams } from "@/hooks/use-list-params";
 import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { formatDateTime, formatNumber, formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useBrowseChannels, useJoinChannel, useMarkMentionsRead, useMentions, useMessageSearch, useSavedMessages, useSetSaved, useThreadsInbox } from "@/features/messaging/hooks/use-messaging";
+import { useBrowseChannels, useJoinChannel, useMarkMentionsRead, useMentions, useMessageSearch, useSavedMessages, useSetSaved, useThreadsInbox, useScheduledMessages, useRescheduleMessage, useCancelScheduled } from "@/features/messaging/hooks/use-messaging";
 import type { MessageWithChannel } from "@/features/messaging/interfaces/messaging.interfaces";
 import { MessageContent, MessagePreviewText } from "../components/encryption/encrypted-content";
 import { PersonAvatar } from "../components/person-avatar";
@@ -206,6 +209,89 @@ export function BrowseChannelsPage({ onCreate }: { onCreate: () => void }) {
                     {browse.data.pagination.total_pages > 1 && <div className="p-3"><Pagination currentPage={browse.data.pagination.page} totalPages={browse.data.pagination.total_pages} onPageChange={setPage} /></div>}
                 </>
             )}
+        </InboxShell>
+    );
+}
+
+/** Why a scheduled message was not sent (API failure_reason codes). */
+const SCHEDULE_FAILURES: Record<string, string> = {
+    author_inactive: "You are no longer active in this organization.",
+    not_member: "You are no longer in this conversation.",
+    channel_archived: "The conversation was archived.",
+    thread_deleted: "The thread was deleted.",
+    key_rotated: "The conversation key changed (someone left or reset their keys). Copy the text and send it again.",
+    encrypted_conversation: "The conversation became end-to-end encrypted. Send it again from the conversation.",
+};
+
+/**
+ * /messages/scheduled — 12 §11 my messages waiting to be sent (and ones whose delivery failed): send now, reschedule, cancel.
+ * Only the author sees them; they appear in the conversation when sent.
+ * @api GET /messaging/scheduled · PATCH /messaging/messages/:id/schedule · DELETE /messaging/messages/:id
+ * @mcp messaging_messages_scheduled · messaging_messages_reschedule · messaging_messages_delete
+ * @perm messaging.messages.read (list) · messaging.messages.schedule (reschedule)
+ * @audit message.rescheduled · message.schedule_cancelled · message.schedule_failed
+ */
+export function ScheduledPage() {
+    const scheduled = useScheduledMessages();
+    const reschedule = useRescheduleMessage();
+    const cancel = useCancelScheduled();
+    const [moving, setMoving] = useState<MessageWithChannel | null>(null);
+    const [cancelling, setCancelling] = useState<MessageWithChannel | null>(null);
+    return (
+        <InboxShell title="Scheduled" icon={CalendarClock}>
+            {scheduled.isPending ? <ListSkeleton /> : scheduled.error ? <ErrorState error={scheduled.error} onRetry={() => scheduled.refetch()} /> : scheduled.data.data.length === 0 ? (
+                <EmptyState icon={CalendarClock} title="No scheduled messages" description="Use the arrow next to Send to send a message later." />
+            ) : (
+                scheduled.data.data.map((m) => {
+                    const failed = m.status === "FAILED";
+                    return (
+                        <div key={m.id} className="border-b border-border-soft px-4 py-3">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                                <Link to={MessagesPaths.channel(m.channel_id)} className="text-[13px] font-semibold text-foreground hover:underline">{channelName(m)}</Link>
+                                {m.parent_message_id && <span>· in a thread</span>}
+                                {failed ? (
+                                    <Badge variant="destructive" className="gap-1"><AlertTriangle className="size-3" /> Not sent</Badge>
+                                ) : (
+                                    <span className="flex items-center gap-1"><CalendarClock className="size-3.5" /> Sends {m.scheduled_for ? formatDateTime(m.scheduled_for) : "soon"}</span>
+                                )}
+                                {m.is_encrypted && <span className="flex items-center gap-0.5 text-success"><Lock className="size-3" /> Encrypted</span>}
+                                {(m.expire_after_seconds || m.expires_at) && (
+                                    <span className="flex items-center gap-0.5 text-warning"><Timer className="size-3" /> {m.expire_after_seconds ? `Disappears ${formatDuration(m.expire_after_seconds)} after sending` : `Disappears ${formatDateTime(m.expires_at!)}`}</span>
+                                )}
+                            </div>
+                            <div className="mt-1 text-[14px]"><MessageContent message={m} bodyClassName="line-clamp-4" showAttachments={false} /></div>
+                            {failed && <p className="mt-1 text-xs text-danger">{SCHEDULE_FAILURES[m.failure_reason ?? ""] ?? "It could not be sent."}</p>}
+                            <div className="mt-2 flex flex-wrap gap-1.5">
+                                <Can permission="messaging.messages.schedule">
+                                    <Button size="sm" variant="outline" disabled={reschedule.isPending} onClick={() => reschedule.mutate({ id: m.id, scheduled_for: new Date().toISOString() }, { onSuccess: (r) => r.status === "SENT" && toast({ title: "Message sent" }) })}>
+                                        <SendHorizontal /> Send now
+                                    </Button>
+                                    <Button size="sm" variant="outline" onClick={() => setMoving(m)}><CalendarClock /> Reschedule</Button>
+                                </Can>
+                                <Button size="sm" variant="ghost" className="text-danger hover:text-danger" onClick={() => setCancelling(m)}><Trash2 /> Delete</Button>
+                            </div>
+                        </div>
+                    );
+                })
+            )}
+            <DateTimeDialog
+                open={!!moving}
+                onOpenChange={(o) => !o && setMoving(null)}
+                title="Reschedule message"
+                description="It is sent at this time, as if you posted it then."
+                confirmText="Reschedule"
+                initial={moving?.scheduled_for && new Date(moving.scheduled_for).getTime() > Date.now() ? new Date(moving.scheduled_for) : undefined}
+                onConfirm={(at) => moving && reschedule.mutate({ id: moving.id, scheduled_for: at.toISOString() }, { onSuccess: () => toast({ title: "Message rescheduled", description: `Sends ${formatDateTime(at.toISOString())}` }) })}
+            />
+            <ConfirmationDialog
+                isOpen={!!cancelling}
+                onClose={() => setCancelling(null)}
+                title="Delete scheduled message?"
+                description="It will not be sent. This cannot be undone."
+                confirmText="Delete"
+                variant="destructive"
+                onConfirm={() => { if (cancelling) cancel.mutate({ id: cancelling.id }); setCancelling(null); }}
+            />
         </InboxShell>
     );
 }

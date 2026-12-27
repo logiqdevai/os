@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AtSign, Lock, LockOpen, Plus, SendHorizontal, Smile } from "lucide-react";
+import { AtSign, CalendarClock, Lock, LockOpen, Plus, SendHorizontal, Smile, Timer, X } from "lucide-react";
+import { Link } from "react-router-dom";
 import { EmojiPicker } from "@/components/ui/emoji-picker";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -8,7 +9,12 @@ import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/compon
 import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
-import { messagingKeys, useChannel, useDraft, usePostMessage, useSaveDraft, useThread } from "@/features/messaging/hooks/use-messaging";
+import { messagingKeys, useChannel, useDraft, usePostMessage, useSaveDraft, useScheduledMessages, useThread } from "@/features/messaging/hooks/use-messaging";
+import { usePermissions } from "@/hooks/use-permission";
+import { toast } from "@/hooks/use-toast";
+import { formatDateTime } from "@/lib/format";
+import { MessagesPaths } from "../messages-paths";
+import { describeExpiry, expiryFields, ScheduleMenu, TimerMenu, type ExpiryChoice } from "./message-timing";
 import { encryptFile, type EncryptedFileRef } from "@/lib/e2ee/crypto";
 import { useE2EE } from "./encryption/e2ee-context";
 import { mentionFields } from "./encryption/mentions";
@@ -77,6 +83,13 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
     const encrypting = wholeEncrypted || (canToggle && lockOn);
     const encryptingRef = useRef(encrypting);
     encryptingRef.current = encrypting;
+
+    // 12 §11 — send later and self-destruct timer (permission-gated; encrypted messages can use both).
+    const { can } = usePermissions();
+    const canSchedule = can("messaging.messages.schedule");
+    const canTimer = can("messaging.messages.self_destruct");
+    const [expiry, setExpiry] = useState<ExpiryChoice | null>(null);
+    const scheduled = useScheduledMessages(channelId, canSchedule && !threadRootId).data?.data ?? [];
 
     const addFiles = (list: FileList | File[]) => {
         const encrypt = encryptingRef.current;
@@ -201,7 +214,7 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
         });
     };
 
-    const send = () => {
+    const send = (scheduleAt?: Date) => {
         const trimmed = text.trim();
         if ((!trimmed && !ready.length) || disabled || uploading) return;
         if (encrypting && e2ee.status !== "ready") return e2ee.openDialog();
@@ -209,7 +222,7 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
         const body = textToTokens(trimmed, mentions);
         const client_message_id = crypto.randomUUID();
         const user = session?.user;
-        const files: EncryptedFileRef[] = ready.filter((f) => f.encrypted).map((f) => ({ ...f.encrypted!, document_id: f.uploaded.document_id }));
+        const encFiles: EncryptedFileRef[] = ready.filter((f) => f.encrypted).map((f) => ({ ...f.encrypted!, document_id: f.uploaded.document_id }));
         const optimistic: Message = {
             id: `tmp-${client_message_id}`,
             channel_id: channelId,
@@ -234,19 +247,33 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
             mentioned_membership_ids: Object.values(mentions),
             mentions_channel: false,
             pending: "sending",
-            ...(encrypting && { body: "", body_plain: null, is_encrypted: true, encrypted: null, local_plain: { body, attachments: ready.map((f) => ({ ...f.uploaded, file_name: f.encrypted?.name ?? f.uploaded.file_name, kind: f.encrypted?.kind ?? f.uploaded.kind })) }, encrypted_files: files }),
+            ...(expiry && "after" in expiry && { expire_after_seconds: expiry.after }),
+            ...(expiry && "at" in expiry && { expires_at: expiry.at }),
+            ...(encrypting && { body: "", body_plain: null, is_encrypted: true, encrypted: null, local_plain: { body, attachments: ready.map((f) => ({ ...f.uploaded, file_name: f.encrypted?.name ?? f.uploaded.file_name, kind: f.encrypted?.kind ?? f.uploaded.kind })) }, encrypted_files: encFiles }),
         };
+        const timing = { ...expiryFields(expiry), ...(scheduleAt && { scheduled_for: scheduleAt.toISOString() }) };
+        const restore = { text, mentions, files, expiry };
         clearTimeout(saveTimer.current);
         setText("");
         setMentions({});
         setQuery(null);
         setFiles([]);
+        setExpiry(null);
         qc.setQueryData(messagingKeys.draft(channelId, threadRootId), null);
+        const encrypt = encrypting ? { encrypt: async () => ({ encrypted: await e2ee.encryptMessage(channelId, client_message_id, { body, attachments: encFiles }), ...mentionFields(body) }) } : {};
+        if (scheduleAt) {
+            // Not shown in the conversation until it is sent: the text comes back if the API refuses.
+            post.mutate(
+                { channelId, body: encrypting ? "" : body, parent_message_id: threadRootId, client_message_id, ...(attachments.length && { attachments }), ...timing, ...encrypt },
+                {
+                    onSuccess: (m) => toast({ title: "Message scheduled", description: `Sends ${formatDateTime(m.scheduled_for ?? scheduleAt.toISOString())}` }),
+                    onError: () => { setText(restore.text); setMentions(restore.mentions); setFiles(restore.files); setExpiry(restore.expiry); },
+                },
+            );
+            return;
+        }
         // Shows in the channel / thread at once ("sending"); a refused message stays there with Retry (see MessageItem).
-        post.mutate({
-            channelId, body: encrypting ? "" : body, parent_message_id: threadRootId, client_message_id, ...(attachments.length && { attachments }), optimistic,
-            ...(encrypting && { encrypt: async () => ({ encrypted: await e2ee.encryptMessage(channelId, client_message_id, { body, attachments: files }), ...mentionFields(body) }) }),
-        });
+        post.mutate({ channelId, body: encrypting ? "" : body, parent_message_id: threadRootId, client_message_id, ...(attachments.length && { attachments }), ...timing, optimistic, ...encrypt });
     };
 
     const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -266,6 +293,12 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
     if (disabled) {
         return <div className="rounded-lg border border-border bg-secondary px-3 py-2.5 text-[13px] text-muted-foreground">{disabledReason ?? "You can't post here."}</div>;
     }
+    const sendDisabled = (!text.trim() && !ready.length) || uploading;
+    const scheduledNote = scheduled.length > 0 && (
+        <Link to={MessagesPaths.scheduled} className="mb-1 flex items-center gap-1.5 px-1 text-xs text-muted-foreground hover:text-foreground hover:underline">
+            <CalendarClock className="size-3.5" /> {scheduled.length} scheduled {scheduled.length === 1 ? "message" : "messages"} in this conversation{scheduled.some((m) => m.status === "FAILED") && <span className="text-danger">· not sent</span>}
+        </Link>
+    );
     if (wholeEncrypted && e2ee.status !== "ready" && e2ee.status !== "loading") {
         const reason = e2ee.status === "unsupported"
             ? "This browser can't send encrypted messages. Use a current version of Chrome, Edge, Firefox or Safari."
@@ -284,6 +317,8 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
     };
 
     return (
+        <>
+        {scheduledNote}
         <Popover open={open} onOpenChange={(o) => !o && setQuery(null)}>
             <PopoverAnchor asChild>
                 <div
@@ -292,6 +327,12 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
                     onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); addFiles(e.dataTransfer.files); } }}
                 >
                 <PendingAttachments files={files} onRemove={(key) => setFiles((prev) => prev.filter((f) => f.key !== key))} />
+                {expiry && (
+                    <div className="mx-1 mt-0.5 flex w-fit items-center gap-1 rounded-md bg-warning-soft px-1.5 py-0.5 text-xs text-warning">
+                        <Timer className="size-3.5" /> {describeExpiry(expiry)}
+                        <button type="button" className="ml-0.5 rounded-sm hover:bg-warning/15" aria-label="Remove the timer" onClick={() => setExpiry(null)}><X className="size-3.5" /></button>
+                    </div>
+                )}
                 <div className="flex flex-col">
                     <Textarea
                         ref={ref}
@@ -331,10 +372,14 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
                                 {lockOn ? <Lock /> : <LockOpen />}
                             </Button>
                         )}
+                        {canTimer && <TimerMenu value={expiry} onChange={setExpiry} />}
                         {encrypting && <span className="ml-1 flex items-center gap-1 text-xs text-success"><Lock className="size-3" /> Encrypted</span>}
-                        <Button type="button" size="icon-sm" className="ml-auto" onClick={send} disabled={(!text.trim() && !ready.length) || uploading} aria-label="Send">
-                            <SendHorizontal />
-                        </Button>
+                        <div className="ml-auto flex items-center">
+                            <Button type="button" size="icon-sm" className={cn(canSchedule && "rounded-r-none")} onClick={() => send()} disabled={sendDisabled} aria-label="Send">
+                                <SendHorizontal />
+                            </Button>
+                            {canSchedule && <ScheduleMenu disabled={sendDisabled} onSchedule={(at) => send(at)} />}
+                        </div>
                     </div>
                 </div>
                 </div>
@@ -368,5 +413,6 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
                 </Command>
             </PopoverContent>
         </Popover>
+        </>
     );
 }

@@ -1,9 +1,13 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { MessageAttachmentKind, MessageVisibility, MessagingPresenceState } from 'generated/prisma';
 import { z } from 'zod';
 import { EncryptedDraftDto, EncryptedPayloadDto } from './encryption.dto';
+
+/** 12 §11 — self-destruct timer bounds: one minute to one year. */
+export const MIN_EXPIRE_SECONDS = 60;
+export const MAX_EXPIRE_SECONDS = 366 * 24 * 3600;
 
 export const MESSAGE_MAX_LENGTH = 40000;
 
@@ -91,6 +95,46 @@ export class PostMessageDto {
     @IsOptional()
     @IsBoolean()
     mentions_channel?: boolean;
+
+    @ApiProperty({ required: false, description: '12 §11 — send later (ISO time, at least a minute ahead, at most a year). Needs messaging.messages.schedule.' })
+    @IsOptional()
+    @IsDateString()
+    scheduled_for?: string;
+
+    @ApiProperty({ required: false, description: '12 §11 — self-destruct this many seconds after it is sent (60 s to 1 year). Needs messaging.messages.self_destruct.' })
+    @IsOptional()
+    @IsInt()
+    @Min(MIN_EXPIRE_SECONDS)
+    @Max(MAX_EXPIRE_SECONDS)
+    expire_after_seconds?: number;
+
+    @ApiProperty({ required: false, description: '12 §11 — self-destruct at this time (ISO), instead of expire_after_seconds.' })
+    @IsOptional()
+    @IsDateString()
+    expires_at?: string;
+}
+
+/** 12 §11 — move a scheduled message to another time (or now). */
+export class RescheduleMessageDto {
+    @ApiProperty({ description: 'New delivery time (ISO). A time in the past sends it now.' })
+    @IsDateString()
+    scheduled_for: string;
+}
+
+/** 12 §11 — forward a message into other conversations. */
+export class ForwardMessageDto {
+    @ApiProperty({ type: [String], description: 'Conversations to forward to (1–10). Encrypted conversations cannot receive forwarded messages.' })
+    @IsArray()
+    @ArrayMinSize(1)
+    @ArrayMaxSize(10)
+    @IsUUID('all', { each: true })
+    channel_ids: string[];
+
+    @ApiProperty({ required: false, description: 'Optional note, posted right after the forwarded message.' })
+    @IsOptional()
+    @IsString()
+    @MaxLength(MESSAGE_MAX_LENGTH)
+    comment?: string;
 }
 
 export class EditMessageDto {
@@ -191,4 +235,15 @@ export const PostMessageSchema = z.object({
     body: z.string().min(1).max(MESSAGE_MAX_LENGTH),
     parent_message_id: z.string().uuid().optional(),
     client_message_id: z.string().max(100).optional(),
+    scheduled_for: z.string().datetime({ offset: true }).optional().describe('Send later (ISO time, at least a minute ahead). Needs messaging.messages.schedule.'),
+    expire_after_seconds: z.number().int().min(MIN_EXPIRE_SECONDS).max(MAX_EXPIRE_SECONDS).optional().describe('Self-destruct this many seconds after sending. Needs messaging.messages.self_destruct.'),
+    expires_at: z.string().datetime({ offset: true }).optional().describe('Self-destruct at this time (instead of expire_after_seconds).'),
 });
+
+/** Zod twins for MCP: forward and reschedule. */
+export const ForwardMessageSchema = z.object({
+    id: z.string().uuid(),
+    channel_ids: z.array(z.string().uuid()).min(1).max(10),
+    comment: z.string().max(MESSAGE_MAX_LENGTH).optional(),
+});
+export const RescheduleMessageSchema = z.object({ id: z.string().uuid(), scheduled_for: z.string().datetime({ offset: true }) });

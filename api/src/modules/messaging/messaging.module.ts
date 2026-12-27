@@ -27,13 +27,15 @@ import { MessagingEncryptionController } from './controllers/encryption.controll
  * files (17 Documents), huddles / calls, moderation, retention + legal hold + exports, admin (overview, guests, settings, integrations),
  * end-to-end encryption (12 §56: member keys, conversation key epochs and envelopes).
  */
+import { MessageTimersService } from './services/message-timers.service';
+
 @Module({
     imports: [FilesModule, NotificationsModule],
     controllers: [ChannelsController, MessagesController, MessagingWorkspaceController, MessagingAdminController, MessagingHooksController, MessagingEncryptionController],
     providers: [
         MessagingAccessService, MessagingRealtimeService, MessagesService, ChannelsService, PresenceService, MessagingRealtimeLifecycle, CallMediaService, MessagingMcp,
         MessagingAttachmentsService, ChannelCallsService, MessagingModerationService, MessagingGovernanceService, MessagingAdminService, MessageRemindersService,
-        MessagingEncryptionService,
+        MessagingEncryptionService, MessageTimersService,
     ],
     exports: [MessagingAccessService, MessagesService, ChannelsService, MessagingRealtimeService, MessagingEncryptionService],
 })

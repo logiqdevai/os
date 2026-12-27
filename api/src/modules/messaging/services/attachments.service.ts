@@ -6,6 +6,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { DocumentsService, IncomingFile } from '@/modules/files/services/documents.service';
 import { MessagingAccessService, personName } from './messaging-access.service';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { UNSENT_STATUSES } from '../utils/message-status.utils';
 
 /** Attachment kind from the MIME type (12 §22). */
 export function attachmentKind(mime: string | null | undefined, filename = ''): MessageAttachmentKind {
@@ -72,7 +73,7 @@ export class MessagingAttachmentsService {
     /** Signed URL for an attachment of a message the caller can read (inline for previews, attachment for download). */
     async url(ctx: OrgContext, attachmentId: string, disposition: 'inline' | 'attachment') {
         const att = await this.prisma.messageAttachment.findFirst({
-            where: { id: attachmentId, message: { organization_id: ctx.organization_id, deleted_at: null, channel: this.access.readableWhere(ctx) } },
+            where: { id: attachmentId, message: { organization_id: ctx.organization_id, deleted_at: null, channel: this.access.readableWhere(ctx), OR: [{ status: { notIn: UNSENT_STATUSES } }, { author_membership_id: ctx.membership_id ?? '-' }] } },
             select: { id: true, document_id: true, channel_id: true, message_id: true, file_name: true },
         });
         if (!att) throw new NotFoundException({ message: 'File not found', code: 'attachment_not_found' });
@@ -85,7 +86,7 @@ export class MessagingAttachmentsService {
     async channelFiles(ctx: OrgContext, channelId: string, limit = 50) {
         await this.access.channelForRead(ctx, channelId);
         const rows = await this.prisma.messageAttachment.findMany({
-            where: { channel_id: channelId, message: { deleted_at: null } },
+            where: { channel_id: channelId, message: { deleted_at: null, status: { notIn: UNSENT_STATUSES } } },
             orderBy: { created_at: 'desc' },
             take: Math.min(200, limit),
             select: { id: true, message_id: true, document_id: true, kind: true, file_name: true, mime_type: true, size_bytes: true, created_at: true, message: { select: { parent_message_id: true, author: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } } } } },

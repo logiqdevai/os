@@ -180,7 +180,7 @@ export class MessagingGovernanceService {
     }
 
     /** Where-clause excluding messages under an active legal hold. */
-    private async heldWhere(organizationId: string): Promise<Prisma.MessageWhereInput[]> {
+    async heldWhere(organizationId: string): Promise<Prisma.MessageWhereInput[]> {
         const holds = await this.prisma.messagingLegalHold.findMany({ where: { organization_id: organizationId, released_at: null } });
         return holds.map((h) => {
             const who: Prisma.MessageWhereInput[] = [];

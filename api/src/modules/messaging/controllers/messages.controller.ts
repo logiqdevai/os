@@ -11,7 +11,7 @@ import { MessageRemindersService } from '../services/message-reminders.service';
 import { CreateMessageReminderDto, ListMessageRemindersQuery, UpdateMessageReminderDto } from '../dto/message-reminder.dto';
 import { PresenceService } from '../services/presence.service';
 import { OpenDmDto } from '../dto/channel.dto';
-import { EditMessageDto, ReactionDto, SaveMessageDto, UpdatePresenceDto } from '../dto/message.dto';
+import { EditMessageDto, ForwardMessageDto, ReactionDto, RescheduleMessageDto, SaveMessageDto, UpdatePresenceDto } from '../dto/message.dto';
 import {
     DirectoryQuery, DirectoryQuerySchema, InboxQuery, InboxQuerySchema, PresenceQuery, PresenceQuerySchema, SearchMessagesQuery, SearchMessagesQuerySchema,
 } from '../dto/messaging-query.schema';
@@ -139,6 +139,27 @@ export class MessagesController {
     @ApiOperation({ summary: 'Delete my message, or anyone\'s with messaging.messages.delete_any' })
     remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.messages.remove(ctx, id);
+    }
+
+    @Get('scheduled')
+    @RequirePermission('messaging.messages.read')
+    @ApiOperation({ summary: 'My scheduled messages (and ones whose delivery failed), soonest first' })
+    scheduled(@CurrentOrg() ctx: OrgContext, @Query('channel_id', new ParseUUIDPipe({ optional: true })) channelId?: string) {
+        return this.messages.scheduledList(ctx, channelId);
+    }
+
+    @Patch('messages/:id/schedule')
+    @RequirePermission('messaging.messages.schedule')
+    @ApiOperation({ summary: 'Reschedule my scheduled message (a time in the past sends it now)' })
+    reschedule(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: RescheduleMessageDto) {
+        return this.messages.reschedule(ctx, id, dto);
+    }
+
+    @Post('messages/:id/forward')
+    @RequirePermission('messaging.messages.forward')
+    @ApiOperation({ summary: 'Forward a message to up to 10 conversations (not encrypted or self-destructing messages; not into encrypted conversations)' })
+    forward(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ForwardMessageDto) {
+        return this.messages.forward(ctx, id, dto);
     }
 
     @Get('messages/:id/thread')

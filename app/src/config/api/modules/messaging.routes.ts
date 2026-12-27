@@ -78,7 +78,12 @@ export const MessagingApiRoutes = {
         pin: (id: string) => `/messaging/messages/${id}/pin`,
         save: (id: string) => `/messaging/messages/${id}/save`,
         reminders: (id: string) => `/messaging/messages/${id}/reminders`,
+        /** 12 §11 — forward, reschedule. */
+        forward: (id: string) => `/messaging/messages/${id}/forward`,
+        schedule: (id: string) => `/messaging/messages/${id}/schedule`,
     },
+    /** 12 §11 — my scheduled messages. */
+    scheduled: "/messaging/scheduled",
     /** 12 — my message reminders (also on my calendar, 19 sources). */
     message_reminders: "/messaging/message-reminders",
     message_reminder: (id: string) => `/messaging/message-reminders/${id}`,

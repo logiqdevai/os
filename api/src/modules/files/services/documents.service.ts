@@ -652,6 +652,44 @@ export class DocumentsService {
         return doc;
     }
 
+    /**
+     * Purge files that only existed for something that self-destructed (12 §11 messages): every version's bytes and the
+     * record, at once and without the trash. Files under legal hold, with locked versions, or still referenced by another
+     * record are kept (moved to the trash instead). Returns how many were purged.
+     */
+    async purgeEphemeral(ctx: OrgContext, ids: string[]) {
+        let purged = 0;
+        for (const id of ids) {
+            const doc = await this.prisma.document.findFirst({ where: { id, organization_id: ctx.organization_id } });
+            if (!doc) continue;
+            const hold = await this.effectiveHold(doc);
+            const locked = await this.prisma.documentVersion.findFirst({ where: { document_id: id, is_locked: true }, select: { id: true } });
+            const trash = () => this.prisma.document.update({ where: { id }, data: { status: DocumentStatus.DELETED, deleted_at: doc.deleted_at ?? new Date(), deleted_by_user_id: ctx.user_id } });
+            if (hold.held || locked) {
+                await trash();
+                continue;
+            }
+            const versions = await this.prisma.documentVersion.findMany({ where: { document_id: id }, select: { storage_key: true, previews: { select: { storage_key: true } } } });
+            const keys = [...new Set(versions.flatMap((v) => [v.storage_key, ...v.previews.map((x) => x.storage_key).filter((k): k is string => !!k)]))];
+            try {
+                await this.prisma.$transaction(async (tx) => {
+                    await tx.document.update({ where: { id }, data: { current_version_id: null } });
+                    await tx.document.delete({ where: { id } });
+                });
+            } catch (error) {
+                if (error instanceof Prisma.PrismaClientKnownRequestError && (error.code === 'P2003' || error.code === 'P2014')) {
+                    await trash();
+                    continue;
+                }
+                throw error;
+            }
+            await Promise.all(keys.map((k) => this.storage.delete(k).catch(() => undefined)));
+            await this.audit.record(ctx, 'document.permanently_deleted', { resource_type: 'document', resource_id: id, metadata: { reason: 'self_destruct', title: doc.title, purged_keys: keys.length } });
+            purged += 1;
+        }
+        return purged;
+    }
+
     /** Soft delete → trash with a recovery window (17 §13). Blocked by legal hold and locked versions. */
     async softDelete(ctx: OrgContext, id: string) {
         const before = await this.getAccessible(ctx, id);

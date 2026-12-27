@@ -10,6 +10,8 @@ export const MessagesPaths = {
     browse: "/messages/channels",
     create: "/messages/channels/new",
     calls: "/messages/calls",
+    /** 12 §11 — my scheduled messages. */
+    scheduled: "/messages/scheduled",
     /** 12 §56 — my end-to-end encryption keys on this device. */
     encryption: "/messages/encryption",
     admin: "/messages/admin",

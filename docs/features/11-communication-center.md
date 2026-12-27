@@ -100,11 +100,11 @@ Columns in other modules that point at this module by plain string id or JSON (n
 - `CrmActivity.comm_message_id` ([02](./02-crm-sales-management.md), [L3712](../../api/prisma/schema.prisma#L3712)) — 02 §13 — logged EMAIL: the real message in Communication Center (11); id only.
 - `ProposalDelivery.communication_id` ([03](./03-proposal-quotation-generator.md), [L4691](../../api/prisma/schema.prisma#L4691)) — Communication record id (11); id only.
 - `Invoice.sent_communication_id` ([08](./08-financial-management-stripe-integration.md), [L8070](../../api/prisma/schema.prisma#L8070)) — 08 "Invoicing" — the e-mail (11) that delivered the invoice; id of the CommMessage.
-- `SupportChannel.sender_identity_id` ([13](./13-customer-support-communication-hub.md), [L15374](../../api/prisma/schema.prisma#L15374)) — 11 SenderIdentity used for outbound replies from this channel; id only.
-- `SupportCsatRating.token` ([13](./13-customer-support-communication-hub.md), [L16054](../../api/prisma/schema.prisma#L16054)) — Opaque token for the rating link in emails (11).
-- `NotificationDelivery.comm_message_id` ([14](./14-notifications-activity-center.md), [L16750](../../api/prisma/schema.prisma#L16750)) — 11 CommMessage id for EMAIL / SMS deliveries.
-- `NotificationOrgSettings.email_sender_identity_id` ([14](./14-notifications-activity-center.md), [L16850](../../api/prisma/schema.prisma#L16850)) — 11 SenderIdentity used for notification emails / SMS.
-- `NotificationDigest.comm_message_id` ([14](./14-notifications-activity-center.md), [L17044](../../api/prisma/schema.prisma#L17044)) — 11 CommMessage id of the sent digest (EMAIL / SMS).
+- `SupportChannel.sender_identity_id` ([13](./13-customer-support-communication-hub.md), [L15380](../../api/prisma/schema.prisma#L15380)) — 11 SenderIdentity used for outbound replies from this channel; id only.
+- `SupportCsatRating.token` ([13](./13-customer-support-communication-hub.md), [L16060](../../api/prisma/schema.prisma#L16060)) — Opaque token for the rating link in emails (11).
+- `NotificationDelivery.comm_message_id` ([14](./14-notifications-activity-center.md), [L16756](../../api/prisma/schema.prisma#L16756)) — 11 CommMessage id for EMAIL / SMS deliveries.
+- `NotificationOrgSettings.email_sender_identity_id` ([14](./14-notifications-activity-center.md), [L16856](../../api/prisma/schema.prisma#L16856)) — 11 SenderIdentity used for notification emails / SMS.
+- `NotificationDigest.comm_message_id` ([14](./14-notifications-activity-center.md), [L17050](../../api/prisma/schema.prisma#L17050)) — 11 CommMessage id of the sent digest (EMAIL / SMS).
 
 <!-- schema-refs:end -->
 

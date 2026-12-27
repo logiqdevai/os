@@ -76,11 +76,14 @@ export function useMessagingRealtime(myMembershipId: string | undefined): Messag
         patchMyChannel(qc, channel_id, { last_message_at: message.created_at, ...counts });
         if (message.author) clearTyping(typingKey(channel_id), message.author.membership_id);
     });
+    // 12 §11 — my scheduled messages changed (scheduled, edited, failed, sent, cancelled): only I receive these.
+    useRealtimeEvent<{ channel_id: string }>("messaging.message.scheduled", () => qc.invalidateQueries({ queryKey: [...MESSAGING_KEY, "scheduled"] }));
+    useRealtimeEvent<{ channel_id: string }>("messaging.message.unscheduled", () => qc.invalidateQueries({ queryKey: [...MESSAGING_KEY, "scheduled"] }));
     useRealtimeEvent<{ channel_id: string; message: Message }>("messaging.message.updated", ({ channel_id, message }) => {
         patchMessageEverywhere(qc, channel_id, message.id, (old) => ({ ...old, ...message, is_saved: old.is_saved }));
     });
-    useRealtimeEvent<{ channel_id: string; message_id: string; parent_message_id: string | null; placeholder: boolean }>("messaging.message.deleted", ({ channel_id, message_id, parent_message_id, placeholder }) => {
-        markMessageDeleted(qc, channel_id, message_id, placeholder);
+    useRealtimeEvent<{ channel_id: string; message_id: string; parent_message_id: string | null; placeholder: boolean; expired?: boolean }>("messaging.message.deleted", ({ channel_id, message_id, parent_message_id, placeholder, expired }) => {
+        markMessageDeleted(qc, channel_id, message_id, placeholder, expired);
         qc.invalidateQueries({ queryKey: messagingKeys.files(channel_id) });
         if (parent_message_id) {
             bumpReplyCount(qc, channel_id, parent_message_id, -1);

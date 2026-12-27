@@ -23,34 +23,34 @@
 | Model | Table | Schema line | Purpose |
 | -- | -- | -- | -- |
 | **Configuration** | | | |
-| `DocumentSettings` | `document_settings` | [L18726](../../api/prisma/schema.prisma#L18726) | 17 §5, §8, §9, §13 — organization-level document settings: file type / size limits, scanning, public links, watermarking, soft-delete recovery window, folder… |
-| `DocumentCategory` | `document_categories` | [L18768](../../api/prisma/schema.prisma#L18768) | 17 §4 — configurable document categories (contract, proposal, deliverable, design, specification, invoice, receipt, HR document, policy, other). System categ… |
-| `DocumentStorageConnection` | `document_storage_connections` | [L18802](../../api/prisma/schema.prisma#L18802) | 17 §16 — external storage provider connection (Google Drive, Microsoft 365, S3-compatible) behind the storage abstraction. The Document record stays in this … |
-| `DocumentRetentionPolicy` | `document_retention_policies` | [L18834](../../api/prisma/schema.prisma#L18834) | 17 §13 — retention policies per category and scope (04 §84 contract retention is enforced here). |
+| `DocumentSettings` | `document_settings` | [L18732](../../api/prisma/schema.prisma#L18732) | 17 §5, §8, §9, §13 — organization-level document settings: file type / size limits, scanning, public links, watermarking, soft-delete recovery window, folder… |
+| `DocumentCategory` | `document_categories` | [L18774](../../api/prisma/schema.prisma#L18774) | 17 §4 — configurable document categories (contract, proposal, deliverable, design, specification, invoice, receipt, HR document, policy, other). System categ… |
+| `DocumentStorageConnection` | `document_storage_connections` | [L18808](../../api/prisma/schema.prisma#L18808) | 17 §16 — external storage provider connection (Google Drive, Microsoft 365, S3-compatible) behind the storage abstraction. The Document record stays in this … |
+| `DocumentRetentionPolicy` | `document_retention_policies` | [L18840](../../api/prisma/schema.prisma#L18840) | 17 §13 — retention policies per category and scope (04 §84 contract retention is enforced here). |
 | **Folders** | | | |
-| `FolderTemplate` | `folder_templates` | [L18869](../../api/prisma/schema.prisma#L18869) | 17 §7 — default folder structures per project type (05 §36), per customer, per employee or organization. |
-| `Folder` | `folders` | [L18895](../../api/prisma/schema.prisma#L18895) | 17 §2, §3, §7 — hierarchical container scoped to an organization, branch, team, project, customer or employee. Moving / renaming / archiving a folder never c… |
+| `FolderTemplate` | `folder_templates` | [L18875](../../api/prisma/schema.prisma#L18875) | 17 §7 — default folder structures per project type (05 §36), per customer, per employee or organization. |
+| `Folder` | `folders` | [L18901](../../api/prisma/schema.prisma#L18901) | 17 §2, §3, §7 — hierarchical container scoped to an organization, branch, team, project, customer or employee. Moving / renaming / archiving a folder never c… |
 | **Documents** | | | |
-| `Document` | `documents` | [L18970](../../api/prisma/schema.prisma#L18970) | 17 §2, §3, §4 — the Document record: a logical document with one or more immutable file versions, a title, category, scope, status, owner, retention policy a… |
-| `DocumentVersion` | `document_versions` | [L19128](../../api/prisma/schema.prisma#L19128) | 17 §2 File, §6 Versioning — an immutable file snapshot inside a Document, with author, timestamp, change note, scan result and lock. Re-uploads create a new … |
-| `DocumentUploadJob` | `document_upload_jobs` | [L19198](../../api/prisma/schema.prisma#L19198) | 17 §5 — upload / intake job: drag-and-drop and multi-file uploads, upload from URL, portal uploads, email captures (13), OCR intake (09) and generated PDFs (… |
-| `DocumentPreview` | `document_previews` | [L19261](../../api/prisma/schema.prisma#L19261) | 17 §8 — generated preview rendition of a version (thumbnail, image pages, PDF rendition, text extract, transcoded media). Served through signed URLs only. |
-| `DocumentAttachment` | `document_attachments` | [L19290](../../api/prisma/schema.prisma#L19290) | 17 §2 Attachment, §11 — polymorphic link between a Document and a business record (task, ticket, message, financial record, CRM record, employee …). Modules … |
-| `DocumentFavorite` | `document_favorites` | [L19314](../../api/prisma/schema.prisma#L19314) | 17 §7 — favorites per member (document or folder). |
-| `DocumentRecentAccess` | `document_recent_accesses` | [L19334](../../api/prisma/schema.prisma#L19334) | 17 §7 — "recent" list per member; one row per member + document, bumped on each open. Download / preview audit for sensitive categories goes to audit_events … |
+| `Document` | `documents` | [L18976](../../api/prisma/schema.prisma#L18976) | 17 §2, §3, §4 — the Document record: a logical document with one or more immutable file versions, a title, category, scope, status, owner, retention policy a… |
+| `DocumentVersion` | `document_versions` | [L19134](../../api/prisma/schema.prisma#L19134) | 17 §2 File, §6 Versioning — an immutable file snapshot inside a Document, with author, timestamp, change note, scan result and lock. Re-uploads create a new … |
+| `DocumentUploadJob` | `document_upload_jobs` | [L19204](../../api/prisma/schema.prisma#L19204) | 17 §5 — upload / intake job: drag-and-drop and multi-file uploads, upload from URL, portal uploads, email captures (13), OCR intake (09) and generated PDFs (… |
+| `DocumentPreview` | `document_previews` | [L19267](../../api/prisma/schema.prisma#L19267) | 17 §8 — generated preview rendition of a version (thumbnail, image pages, PDF rendition, text extract, transcoded media). Served through signed URLs only. |
+| `DocumentAttachment` | `document_attachments` | [L19296](../../api/prisma/schema.prisma#L19296) | 17 §2 Attachment, §11 — polymorphic link between a Document and a business record (task, ticket, message, financial record, CRM record, employee …). Modules … |
+| `DocumentFavorite` | `document_favorites` | [L19320](../../api/prisma/schema.prisma#L19320) | 17 §7 — favorites per member (document or folder). |
+| `DocumentRecentAccess` | `document_recent_accesses` | [L19340](../../api/prisma/schema.prisma#L19340) | 17 §7 — "recent" list per member; one row per member + document, bumped on each open. Download / preview audit for sensitive categories goes to audit_events … |
 | **Sharing** | | | |
-| `DocumentShare` | `document_shares` | [L19353](../../api/prisma/schema.prisma#L19353) | 17 §2, §9 — explicit grant of access to a Document or Folder for a Member, Team, Customer Portal user, external collaborator (email) or public link. Public l… |
+| `DocumentShare` | `document_shares` | [L19359](../../api/prisma/schema.prisma#L19359) | 17 §2, §9 — explicit grant of access to a Document or Folder for a Member, Team, Customer Portal user, external collaborator (email) or public link. Public l… |
 | **Approvals** | | | |
-| `DocumentApproval` | `document_approvals` | [L19423](../../api/prisma/schema.prisma#L19423) | 17 §10 — document-level approval request bound to an exact version (deliverables, specifications, HR documents). Shown as a pending approval in the Customer … |
-| `DocumentApprover` | `document_approvers` | [L19460](../../api/prisma/schema.prisma#L19460) | 17 §10 — one approver (member or Customer Portal user) on an approval request and their decision. |
+| `DocumentApproval` | `document_approvals` | [L19429](../../api/prisma/schema.prisma#L19429) | 17 §10 — document-level approval request bound to an exact version (deliverables, specifications, HR documents). Shown as a pending approval in the Customer … |
+| `DocumentApprover` | `document_approvers` | [L19466](../../api/prisma/schema.prisma#L19466) | 17 §10 — one approver (member or Customer Portal user) on an approval request and their decision. |
 | **Retention & deletion** | | | |
-| `DocumentDeletionRequest` | `document_deletion_requests` | [L19490](../../api/prisma/schema.prisma#L19490) | 17 §13 — restricted, audited deletion workflow: soft delete with recovery window, retention-driven deletion and permanent deletion that requires approval. Le… |
-| `DocumentTemplate` | `document_templates` | [L19524](../../api/prisma/schema.prisma#L19524) | 17 §4, §5 — reusable document template (letters, policies, NDAs, reports ...). The body is a stored DocumentVersion; generating fills `variables` into a copy… |
+| `DocumentDeletionRequest` | `document_deletion_requests` | [L19496](../../api/prisma/schema.prisma#L19496) | 17 §13 — restricted, audited deletion workflow: soft delete with recovery window, retention-driven deletion and permanent deletion that requires approval. Le… |
+| `DocumentTemplate` | `document_templates` | [L19530](../../api/prisma/schema.prisma#L19530) | 17 §4, §5 — reusable document template (letters, policies, NDAs, reports ...). The body is a stored DocumentVersion; generating fills `variables` into a copy… |
 | **Secure Credential Vault** | | | |
-| `VaultKey` | `vault_keys` | [L19563](../../api/prisma/schema.prisma#L19563) | 17 §12 — per-organization encryption key metadata (the key material lives in the KMS / secret manager; only its reference is stored). Rotations create a new … |
-| `VaultEntry` | `vault_entries` | [L19587](../../api/prisma/schema.prisma#L19587) | 17 §12 — an encrypted credential (hosting login, API key, service account, domain registrar, third-party credential) scoped to the organization, a customer o… |
-| `VaultEntryGrant` | `vault_entry_grants` | [L19644](../../api/prisma/schema.prisma#L19644) | 17 §12 — explicit access grant on a vault entry for a member, team or Customer Portal user. Vault permissions (documents.vault.read / reveal / manage) are se… |
-| `VaultAccessLog` | `vault_access_logs` | [L19675](../../api/prisma/schema.prisma#L19675) | 17 §12, §15 — queryable access log for vault entries (reveal / copy are explicit, logged actions). Mirrored to audit_events; this table backs the per-entry "… |
+| `VaultKey` | `vault_keys` | [L19569](../../api/prisma/schema.prisma#L19569) | 17 §12 — per-organization encryption key metadata (the key material lives in the KMS / secret manager; only its reference is stored). Rotations create a new … |
+| `VaultEntry` | `vault_entries` | [L19593](../../api/prisma/schema.prisma#L19593) | 17 §12 — an encrypted credential (hosting login, API key, service account, domain registrar, third-party credential) scoped to the organization, a customer o… |
+| `VaultEntryGrant` | `vault_entry_grants` | [L19650](../../api/prisma/schema.prisma#L19650) | 17 §12 — explicit access grant on a vault entry for a member, team or Customer Portal user. Vault permissions (documents.vault.read / reveal / manage) are se… |
+| `VaultAccessLog` | `vault_access_logs` | [L19681](../../api/prisma/schema.prisma#L19681) | 17 §12, §15 — queryable access log for vault entries (reveal / copy are explicit, logged actions). Mirrored to audit_events; this table backs the per-entry "… |
 
 **Owned enums (26):** `DocumentStatus`, `DocumentScope`, `DocumentSource`, `DocumentVersionStatus`, `DocumentScanStatus`, `DocumentStorageProvider`, `DocumentStorageConnectionStatus`, `DocumentUploadJobStatus`, `DocumentPreviewKind`, `DocumentPreviewStatus`, `DocumentShareSubjectType`, `DocumentSharePermission`, `DocumentShareStatus`, `DocumentApprovalStatus`, `DocumentApprovalDecision`, `DocumentApproverKind`, `FolderTemplateTarget`, `DocumentRetentionAnchor`, `DocumentRetentionAction`, `DocumentDeletionKind`, `DocumentDeletionStatus`, `VaultEntryType`, `VaultScope`, `VaultGrantSubjectType`, `VaultAccessAction`, `VaultKeyStatus`
 
@@ -123,19 +123,19 @@ Columns in other modules that point at this module by plain string id or JSON (n
 - `CommMessageAttachment.document_id` ([11](./11-communication-center.md), [L12712](../../api/prisma/schema.prisma#L12712)) — 17 Document; id only.
 - `Campaign.attachment_document_ids` ([11](./11-communication-center.md), [L12973](../../api/prisma/schema.prisma#L12973)) — Attachment Document ids (17); ids only.
 - `MessagingRetentionPolicy.applies_to_attachments` ([12](./12-messaging-team-communication.md), [L13718](../../api/prisma/schema.prisma#L13718)) — 12 §54 — the policy also applies to attachments (17 Documents are notified), reactions and metadata.
-- `MessageAttachment.document_id` ([12](./12-messaging-team-communication.md), [L14211](../../api/prisma/schema.prisma#L14211)) — 17 Document — the stored file.
-- `MessageDraft.attachment_document_ids` ([12](./12-messaging-team-communication.md), [L14430](../../api/prisma/schema.prisma#L14430)) — 17 Document ids already uploaded for this draft.
-- `MessagingExportJob.result_document_id` ([12](./12-messaging-team-communication.md), [L14748](../../api/prisma/schema.prisma#L14748)) — 17 Document holding the export archive; id only.
-- `ChannelCall.recording_document_id` ([12](./12-messaging-team-communication.md), [L14831](../../api/prisma/schema.prisma#L14831)) — 17 Document holding the recording, if any; id only.
-- `SupportMessageAttachment.document_id` ([13](./13-customer-support-communication-hub.md), [L15578](../../api/prisma/schema.prisma#L15578)) — 17 Document.
-- `TicketAttachment.document_id` ([13](./13-customer-support-communication-hub.md), [L15998](../../api/prisma/schema.prisma#L15998)) — 17 Document.
-- `KnowledgeArticle.attachment_document_ids` ([13](./13-customer-support-communication-hub.md), [L16152](../../api/prisma/schema.prisma#L16152)) — 17 Document ids for images/videos/attachments.
-- `WikiPage.cover_document_id` ([15](./15-notion-business-docs.md), [L17675](../../api/prisma/schema.prisma#L17675)) — Cover image Document (17); id only. Uploaded through POST /docs/pages/:id/attachments.
-- `WikiTransferJob.source_document_ids` ([15](./15-notion-business-docs.md), [L18425](../../api/prisma/schema.prisma#L18425)) — 17 Documents uploaded as import source; ids only.
-- `WikiTransferJob.result_document_id` ([15](./15-notion-business-docs.md), [L18425](../../api/prisma/schema.prisma#L18425)) — 17 Document holding the export archive; id only.
-- `TimeImportJob.file_document_id` ([18](./18-time-tracking.md), [L20221](../../api/prisma/schema.prisma#L20221)) — Uploaded file (17 Document); id only.
-- `TimeExport.file_document_id` ([18](./18-time-tracking.md), [L20488](../../api/prisma/schema.prisma#L20488)) — 17 Document holding the file; id only.
-- `CalendarEventAttachment.document_id` ([19](./19-calendar.md), [L21139](../../api/prisma/schema.prisma#L21139)) — 19 §3 — the attachment is a 17 Document.
+- `MessageAttachment.document_id` ([12](./12-messaging-team-communication.md), [L14217](../../api/prisma/schema.prisma#L14217)) — 17 Document — the stored file.
+- `MessageDraft.attachment_document_ids` ([12](./12-messaging-team-communication.md), [L14436](../../api/prisma/schema.prisma#L14436)) — 17 Document ids already uploaded for this draft.
+- `MessagingExportJob.result_document_id` ([12](./12-messaging-team-communication.md), [L14754](../../api/prisma/schema.prisma#L14754)) — 17 Document holding the export archive; id only.
+- `ChannelCall.recording_document_id` ([12](./12-messaging-team-communication.md), [L14837](../../api/prisma/schema.prisma#L14837)) — 17 Document holding the recording, if any; id only.
+- `SupportMessageAttachment.document_id` ([13](./13-customer-support-communication-hub.md), [L15584](../../api/prisma/schema.prisma#L15584)) — 17 Document.
+- `TicketAttachment.document_id` ([13](./13-customer-support-communication-hub.md), [L16004](../../api/prisma/schema.prisma#L16004)) — 17 Document.
+- `KnowledgeArticle.attachment_document_ids` ([13](./13-customer-support-communication-hub.md), [L16158](../../api/prisma/schema.prisma#L16158)) — 17 Document ids for images/videos/attachments.
+- `WikiPage.cover_document_id` ([15](./15-notion-business-docs.md), [L17681](../../api/prisma/schema.prisma#L17681)) — Cover image Document (17); id only. Uploaded through POST /docs/pages/:id/attachments.
+- `WikiTransferJob.source_document_ids` ([15](./15-notion-business-docs.md), [L18431](../../api/prisma/schema.prisma#L18431)) — 17 Documents uploaded as import source; ids only.
+- `WikiTransferJob.result_document_id` ([15](./15-notion-business-docs.md), [L18431](../../api/prisma/schema.prisma#L18431)) — 17 Document holding the export archive; id only.
+- `TimeImportJob.file_document_id` ([18](./18-time-tracking.md), [L20227](../../api/prisma/schema.prisma#L20227)) — Uploaded file (17 Document); id only.
+- `TimeExport.file_document_id` ([18](./18-time-tracking.md), [L20494](../../api/prisma/schema.prisma#L20494)) — 17 Document holding the file; id only.
+- `CalendarEventAttachment.document_id` ([19](./19-calendar.md), [L21145](../../api/prisma/schema.prisma#L21145)) — 19 §3 — the attachment is a 17 Document.
 
 <!-- schema-refs:end -->
 
@@ -188,7 +188,7 @@ Core rule:
 ## 2. Core Concepts
 
 <!-- schema-section:start -->
-> **Schema:** `Document` ([documents](../../api/prisma/schema.prisma#L18970)): `external_url`, `mimetype` · `DocumentAttachment` ([document_attachments](../../api/prisma/schema.prisma#L19290)) · `DocumentShare` ([document_shares](../../api/prisma/schema.prisma#L19353)) · `DocumentVersion` ([document_versions](../../api/prisma/schema.prisma#L19128)) · `Folder` ([folders](../../api/prisma/schema.prisma#L18895)) — other modules: `SupportMessageAttachment` ([support_message_attachments](../../api/prisma/schema.prisma#L15578)) ([13](./13-customer-support-communication-hub.md)) · `TaskAttachment` ([task_attachments](../../api/prisma/schema.prisma#L7444)) ([06](./06-task-management.md)) · enum `DocumentType` ([L358](../../api/prisma/schema.prisma#L358)) ([01](./01-users-organizations-permissions.md))
+> **Schema:** `Document` ([documents](../../api/prisma/schema.prisma#L18976)): `external_url`, `mimetype` · `DocumentAttachment` ([document_attachments](../../api/prisma/schema.prisma#L19296)) · `DocumentShare` ([document_shares](../../api/prisma/schema.prisma#L19359)) · `DocumentVersion` ([document_versions](../../api/prisma/schema.prisma#L19134)) · `Folder` ([folders](../../api/prisma/schema.prisma#L18901)) — other modules: `SupportMessageAttachment` ([support_message_attachments](../../api/prisma/schema.prisma#L15584)) ([13](./13-customer-support-communication-hub.md)) · `TaskAttachment` ([task_attachments](../../api/prisma/schema.prisma#L7444)) ([06](./06-task-management.md)) · enum `DocumentType` ([L358](../../api/prisma/schema.prisma#L358)) ([01](./01-users-organizations-permissions.md))
 <!-- schema-section:end -->
 
 ### File
@@ -218,7 +218,7 @@ An explicit grant of access to a Document or Folder for a Member, Team, Customer
 ## 3. Scope & Ownership
 
 <!-- schema-section:start -->
-> **Schema:** `Document` ([documents](../../api/prisma/schema.prisma#L18970)) · `Folder` ([folders](../../api/prisma/schema.prisma#L18895)) · enum `DocumentScope` ([L18508](../../api/prisma/schema.prisma#L18508)) — other modules: `EmployeeDocument` ([employee_documents](../../api/prisma/schema.prisma#L11645)) ([10](./10-employee-management-system.md))
+> **Schema:** `Document` ([documents](../../api/prisma/schema.prisma#L18976)) · `Folder` ([folders](../../api/prisma/schema.prisma#L18901)) · enum `DocumentScope` ([L18514](../../api/prisma/schema.prisma#L18514)) — other modules: `EmployeeDocument` ([employee_documents](../../api/prisma/schema.prisma#L11645)) ([10](./10-employee-management-system.md))
 <!-- schema-section:end -->
 
 Every Document belongs to exactly one Organization (01 §9) and declares a scope (01 §39, §85):
@@ -236,7 +236,7 @@ Scope drives default visibility. Explicit shares extend it. Sharing never crosse
 ## 4. Document Record
 
 <!-- schema-section:start -->
-> **Schema:** `Document` ([documents](../../api/prisma/schema.prisma#L18970)): `template_id` · `DocumentCategory` ([document_categories](../../api/prisma/schema.prisma#L18768)) · `DocumentTemplate` ([document_templates](../../api/prisma/schema.prisma#L19524)) · enum `DocumentStatus` ([L18499](../../api/prisma/schema.prisma#L18499)) — other modules: enum `DocumentType` ([L358](../../api/prisma/schema.prisma#L358)) ([01](./01-users-organizations-permissions.md))
+> **Schema:** `Document` ([documents](../../api/prisma/schema.prisma#L18976)): `template_id` · `DocumentCategory` ([document_categories](../../api/prisma/schema.prisma#L18774)) · `DocumentTemplate` ([document_templates](../../api/prisma/schema.prisma#L19530)) · enum `DocumentStatus` ([L18505](../../api/prisma/schema.prisma#L18505)) — other modules: enum `DocumentType` ([L358](../../api/prisma/schema.prisma#L358)) ([01](./01-users-organizations-permissions.md))
 <!-- schema-section:end -->
 
 * Document ID
@@ -254,7 +254,7 @@ Scope drives default visibility. Explicit shares extend it. Sharing never crosse
 ## 5. Upload & Intake
 
 <!-- schema-section:start -->
-> **Schema:** `Document` ([documents](../../api/prisma/schema.prisma#L18970)): `template_id`, `uploaded_via_portal` · `DocumentSettings` ([document_settings](../../api/prisma/schema.prisma#L18726)): `allowed_mime_types`, `max_file_size_bytes`, `portal_upload_enabled`, `virus_scan_required` · `DocumentTemplate` ([document_templates](../../api/prisma/schema.prisma#L19524)) · `DocumentUploadJob` ([document_upload_jobs](../../api/prisma/schema.prisma#L19198)): `source_url` · enum `DocumentScanStatus` ([L18540](../../api/prisma/schema.prisma#L18540)) · enum `DocumentSource` ([L18519](../../api/prisma/schema.prisma#L18519)) · enum `DocumentUploadJobStatus` ([L18566](../../api/prisma/schema.prisma#L18566)) · enum `DocumentVersionStatus` ([L18531](../../api/prisma/schema.prisma#L18531))
+> **Schema:** `Document` ([documents](../../api/prisma/schema.prisma#L18976)): `template_id`, `uploaded_via_portal` · `DocumentSettings` ([document_settings](../../api/prisma/schema.prisma#L18732)): `allowed_mime_types`, `max_file_size_bytes`, `portal_upload_enabled`, `virus_scan_required` · `DocumentTemplate` ([document_templates](../../api/prisma/schema.prisma#L19530)) · `DocumentUploadJob` ([document_upload_jobs](../../api/prisma/schema.prisma#L19204)): `source_url` · enum `DocumentScanStatus` ([L18546](../../api/prisma/schema.prisma#L18546)) · enum `DocumentSource` ([L18525](../../api/prisma/schema.prisma#L18525)) · enum `DocumentUploadJobStatus` ([L18572](../../api/prisma/schema.prisma#L18572)) · enum `DocumentVersionStatus` ([L18537](../../api/prisma/schema.prisma#L18537))
 <!-- schema-section:end -->
 
 * Drag-and-drop and multi-file upload
@@ -270,7 +270,7 @@ Scope drives default visibility. Explicit shares extend it. Sharing never crosse
 ## 6. Versioning
 
 <!-- schema-section:start -->
-> **Schema:** `DocumentShare` ([document_shares](../../api/prisma/schema.prisma#L19353)): `pinned_version_id` · `DocumentVersion` ([document_versions](../../api/prisma/schema.prisma#L19128)): `restored_from_version_id` · enum `DocumentVersionStatus` ([L18531](../../api/prisma/schema.prisma#L18531))
+> **Schema:** `DocumentShare` ([document_shares](../../api/prisma/schema.prisma#L19359)): `pinned_version_id` · `DocumentVersion` ([document_versions](../../api/prisma/schema.prisma#L19134)): `restored_from_version_id` · enum `DocumentVersionStatus` ([L18537](../../api/prisma/schema.prisma#L18537))
 <!-- schema-section:end -->
 
 * Every re-upload creates a new Version; versions are immutable.
@@ -281,7 +281,7 @@ Scope drives default visibility. Explicit shares extend it. Sharing never crosse
 ## 7. Folders & Organization
 
 <!-- schema-section:start -->
-> **Schema:** `DocumentFavorite` ([document_favorites](../../api/prisma/schema.prisma#L19314)) · `DocumentRecentAccess` ([document_recent_accesses](../../api/prisma/schema.prisma#L19334)) · `DocumentSettings` ([document_settings](../../api/prisma/schema.prisma#L18726)): `folder_max_depth` · `Folder` ([folders](../../api/prisma/schema.prisma#L18895)): `template_id` · `FolderTemplate` ([folder_templates](../../api/prisma/schema.prisma#L18869)) · enum `FolderTemplateTarget` ([L18641](../../api/prisma/schema.prisma#L18641))
+> **Schema:** `DocumentFavorite` ([document_favorites](../../api/prisma/schema.prisma#L19320)) · `DocumentRecentAccess` ([document_recent_accesses](../../api/prisma/schema.prisma#L19340)) · `DocumentSettings` ([document_settings](../../api/prisma/schema.prisma#L18732)): `folder_max_depth` · `Folder` ([folders](../../api/prisma/schema.prisma#L18901)): `template_id` · `FolderTemplate` ([folder_templates](../../api/prisma/schema.prisma#L18875)) · enum `FolderTemplateTarget` ([L18647](../../api/prisma/schema.prisma#L18647))
 <!-- schema-section:end -->
 
 * Folder hierarchy per scope with configurable depth
@@ -292,7 +292,7 @@ Scope drives default visibility. Explicit shares extend it. Sharing never crosse
 ## 8. Preview & Access
 
 <!-- schema-section:start -->
-> **Schema:** `Document` ([documents](../../api/prisma/schema.prisma#L18970)): `is_sensitive`, `url`, `watermark_enabled` · `DocumentCategory` ([document_categories](../../api/prisma/schema.prisma#L18768)): `customer_visible_default`, `is_sensitive` · `DocumentPreview` ([document_previews](../../api/prisma/schema.prisma#L19261)): `watermarked` · `DocumentSettings` ([document_settings](../../api/prisma/schema.prisma#L18726)): `signed_url_ttl_seconds`, `watermark_customer_documents` · `DocumentShare` ([document_shares](../../api/prisma/schema.prisma#L19353)): `watermark` · `DocumentVersion` ([document_versions](../../api/prisma/schema.prisma#L19128)): `storage_key` · enum `DocumentPreviewKind` ([L18577](../../api/prisma/schema.prisma#L18577)) · enum `DocumentPreviewStatus` ([L18587](../../api/prisma/schema.prisma#L18587))
+> **Schema:** `Document` ([documents](../../api/prisma/schema.prisma#L18976)): `is_sensitive`, `url`, `watermark_enabled` · `DocumentCategory` ([document_categories](../../api/prisma/schema.prisma#L18774)): `customer_visible_default`, `is_sensitive` · `DocumentPreview` ([document_previews](../../api/prisma/schema.prisma#L19267)): `watermarked` · `DocumentSettings` ([document_settings](../../api/prisma/schema.prisma#L18732)): `signed_url_ttl_seconds`, `watermark_customer_documents` · `DocumentShare` ([document_shares](../../api/prisma/schema.prisma#L19359)): `watermark` · `DocumentVersion` ([document_versions](../../api/prisma/schema.prisma#L19134)): `storage_key` · enum `DocumentPreviewKind` ([L18583](../../api/prisma/schema.prisma#L18583)) · enum `DocumentPreviewStatus` ([L18593](../../api/prisma/schema.prisma#L18593))
 <!-- schema-section:end -->
 
 * Inline previews for images, PDFs, office documents, text, code, video and audio where supported
@@ -303,7 +303,7 @@ Scope drives default visibility. Explicit shares extend it. Sharing never crosse
 ## 9. Sharing
 
 <!-- schema-section:start -->
-> **Schema:** `DocumentSettings` ([document_settings](../../api/prisma/schema.prisma#L18726)): `default_share_expiry_days`, `public_links_enabled` · `DocumentShare` ([document_shares](../../api/prisma/schema.prisma#L19353)): `expires_at`, `link_token_hash`, `max_download_count` · enum `DocumentSharePermission` ([L18604](../../api/prisma/schema.prisma#L18604)) · enum `DocumentShareStatus` ([L18612](../../api/prisma/schema.prisma#L18612)) · enum `DocumentShareSubjectType` ([L18595](../../api/prisma/schema.prisma#L18595))
+> **Schema:** `DocumentSettings` ([document_settings](../../api/prisma/schema.prisma#L18732)): `default_share_expiry_days`, `public_links_enabled` · `DocumentShare` ([document_shares](../../api/prisma/schema.prisma#L19359)): `expires_at`, `link_token_hash`, `max_download_count` · enum `DocumentSharePermission` ([L18610](../../api/prisma/schema.prisma#L18610)) · enum `DocumentShareStatus` ([L18618](../../api/prisma/schema.prisma#L18618)) · enum `DocumentShareSubjectType` ([L18601](../../api/prisma/schema.prisma#L18601))
 <!-- schema-section:end -->
 
 * Share with Members, Teams, Customer Portal users, external collaborators
@@ -316,7 +316,7 @@ Scope drives default visibility. Explicit shares extend it. Sharing never crosse
 ## 10. Document Approval
 
 <!-- schema-section:start -->
-> **Schema:** `DocumentApproval` ([document_approvals](../../api/prisma/schema.prisma#L19423)) · `DocumentApprover` ([document_approvers](../../api/prisma/schema.prisma#L19460)) · enum `DocumentApprovalDecision` ([L18628](../../api/prisma/schema.prisma#L18628)) · enum `DocumentApprovalStatus` ([L18619](../../api/prisma/schema.prisma#L18619)) · enum `DocumentApproverKind` ([L18635](../../api/prisma/schema.prisma#L18635))
+> **Schema:** `DocumentApproval` ([document_approvals](../../api/prisma/schema.prisma#L19429)) · `DocumentApprover` ([document_approvers](../../api/prisma/schema.prisma#L19466)) · enum `DocumentApprovalDecision` ([L18634](../../api/prisma/schema.prisma#L18634)) · enum `DocumentApprovalStatus` ([L18625](../../api/prisma/schema.prisma#L18625)) · enum `DocumentApproverKind` ([L18641](../../api/prisma/schema.prisma#L18641))
 <!-- schema-section:end -->
 
 Simple approval workflow for documents that need sign-off (deliverables, specifications, HR documents):
@@ -330,7 +330,7 @@ Contract approval and signature remain in 04. Deliverable acceptance criteria re
 ## 11. Search
 
 <!-- schema-section:start -->
-> **Schema:** `Document` ([documents](../../api/prisma/schema.prisma#L18970)): `search_vector` · `DocumentSettings` ([document_settings](../../api/prisma/schema.prisma#L18726)): `full_text_extraction_enabled` · `DocumentVersion` ([document_versions](../../api/prisma/schema.prisma#L19128)): `extracted_text`
+> **Schema:** `Document` ([documents](../../api/prisma/schema.prisma#L18976)): `search_vector` · `DocumentSettings` ([document_settings](../../api/prisma/schema.prisma#L18732)): `full_text_extraction_enabled` · `DocumentVersion` ([document_versions](../../api/prisma/schema.prisma#L19134)): `extracted_text`
 <!-- schema-section:end -->
 
 Search by title, content (full-text where extractable), category, scope, owner, tags, custom fields, date and related record. Results respect permissions. Document search feeds the platform global search (see `docs/Product_Specification.md` §4).
@@ -338,7 +338,7 @@ Search by title, content (full-text where extractable), category, scope, owner, 
 ## 12. Secure Credential Vault
 
 <!-- schema-section:start -->
-> **Schema:** `DocumentSettings` ([document_settings](../../api/prisma/schema.prisma#L18726)): `vault_portal_sharing_enabled`, `vault_reveal_reauth_minutes` · `VaultAccessLog` ([vault_access_logs](../../api/prisma/schema.prisma#L19675)) · `VaultEntry` ([vault_entries](../../api/prisma/schema.prisma#L19587)): `portal_visible` · `VaultEntryGrant` ([vault_entry_grants](../../api/prisma/schema.prisma#L19644)): `portal_user_id` · `VaultKey` ([vault_keys](../../api/prisma/schema.prisma#L19563)) · enum `VaultAccessAction` ([L18703](../../api/prisma/schema.prisma#L18703)) · enum `VaultEntryType` ([L18680](../../api/prisma/schema.prisma#L18680)) · enum `VaultGrantSubjectType` ([L18696](../../api/prisma/schema.prisma#L18696)) · enum `VaultKeyStatus` ([L18716](../../api/prisma/schema.prisma#L18716)) · enum `VaultScope` ([L18689](../../api/prisma/schema.prisma#L18689)) — other modules: `Employee` ([employees](../../api/prisma/schema.prisma#L10539)): `bank_details` ([10](./10-employee-management-system.md)) · `IntegrationConnection` ([integration_connections](../../api/prisma/schema.prisma#L2021)) ([01](./01-users-organizations-permissions.md)) · `LedgerSupplierProfile` ([ledger_supplier_profiles](../../api/prisma/schema.prisma#L9201)): `bank_details` ([09](./09-income-expense-management.md)) · `MessageAttachment` ([message_attachments](../../api/prisma/schema.prisma#L14211)) ([12](./12-messaging-team-communication.md)) · `PaymentMethod` ([payment_methods](../../api/prisma/schema.prisma#L7893)): `bank_details` ([08](./08-financial-management-stripe-integration.md)) · `PaymentProviderConnection` ([payment_provider_connections](../../api/prisma/schema.prisma#L8503)) ([08](./08-financial-management-stripe-integration.md))
+> **Schema:** `DocumentSettings` ([document_settings](../../api/prisma/schema.prisma#L18732)): `vault_portal_sharing_enabled`, `vault_reveal_reauth_minutes` · `VaultAccessLog` ([vault_access_logs](../../api/prisma/schema.prisma#L19681)) · `VaultEntry` ([vault_entries](../../api/prisma/schema.prisma#L19593)): `portal_visible` · `VaultEntryGrant` ([vault_entry_grants](../../api/prisma/schema.prisma#L19650)): `portal_user_id` · `VaultKey` ([vault_keys](../../api/prisma/schema.prisma#L19569)) · enum `VaultAccessAction` ([L18709](../../api/prisma/schema.prisma#L18709)) · enum `VaultEntryType` ([L18686](../../api/prisma/schema.prisma#L18686)) · enum `VaultGrantSubjectType` ([L18702](../../api/prisma/schema.prisma#L18702)) · enum `VaultKeyStatus` ([L18722](../../api/prisma/schema.prisma#L18722)) · enum `VaultScope` ([L18695](../../api/prisma/schema.prisma#L18695)) — other modules: `Employee` ([employees](../../api/prisma/schema.prisma#L10539)): `bank_details` ([10](./10-employee-management-system.md)) · `IntegrationConnection` ([integration_connections](../../api/prisma/schema.prisma#L2021)) ([01](./01-users-organizations-permissions.md)) · `LedgerSupplierProfile` ([ledger_supplier_profiles](../../api/prisma/schema.prisma#L9201)): `bank_details` ([09](./09-income-expense-management.md)) · `MessageAttachment` ([message_attachments](../../api/prisma/schema.prisma#L14217)) ([12](./12-messaging-team-communication.md)) · `PaymentMethod` ([payment_methods](../../api/prisma/schema.prisma#L7893)): `bank_details` ([08](./08-financial-management-stripe-integration.md)) · `PaymentProviderConnection` ([payment_provider_connections](../../api/prisma/schema.prisma#L8503)) ([08](./08-financial-management-stripe-integration.md))
 <!-- schema-section:end -->
 
 The vault stores secrets that belong to customers and projects (hosting logins, API keys, service accounts, domain registrars, third-party credentials).
@@ -358,7 +358,7 @@ The vault is **not** where the organization's own provider keys (OpenAI, Resend,
 ## 13. Retention & Deletion
 
 <!-- schema-section:start -->
-> **Schema:** `DocumentCategory` ([document_categories](../../api/prisma/schema.prisma#L18768)): `default_retention_policy_id` · `DocumentDeletionRequest` ([document_deletion_requests](../../api/prisma/schema.prisma#L19490)) · `DocumentRetentionPolicy` ([document_retention_policies](../../api/prisma/schema.prisma#L18834)) · `DocumentSettings` ([document_settings](../../api/prisma/schema.prisma#L18726)): `soft_delete_recovery_days` · `Folder` ([folders](../../api/prisma/schema.prisma#L18895)): `legal_hold` · enum `DocumentDeletionKind` ([L18664](../../api/prisma/schema.prisma#L18664)) · enum `DocumentDeletionStatus` ([L18671](../../api/prisma/schema.prisma#L18671)) · enum `DocumentRetentionAction` ([L18657](../../api/prisma/schema.prisma#L18657)) · enum `DocumentRetentionAnchor` ([L18649](../../api/prisma/schema.prisma#L18649))
+> **Schema:** `DocumentCategory` ([document_categories](../../api/prisma/schema.prisma#L18774)): `default_retention_policy_id` · `DocumentDeletionRequest` ([document_deletion_requests](../../api/prisma/schema.prisma#L19496)) · `DocumentRetentionPolicy` ([document_retention_policies](../../api/prisma/schema.prisma#L18840)) · `DocumentSettings` ([document_settings](../../api/prisma/schema.prisma#L18732)): `soft_delete_recovery_days` · `Folder` ([folders](../../api/prisma/schema.prisma#L18901)): `legal_hold` · enum `DocumentDeletionKind` ([L18670](../../api/prisma/schema.prisma#L18670)) · enum `DocumentDeletionStatus` ([L18677](../../api/prisma/schema.prisma#L18677)) · enum `DocumentRetentionAction` ([L18663](../../api/prisma/schema.prisma#L18663)) · enum `DocumentRetentionAnchor` ([L18655](../../api/prisma/schema.prisma#L18655))
 <!-- schema-section:end -->
 
 * Retention policies per category and scope, configured by organization (04 §84 contract retention is enforced here)
@@ -384,7 +384,7 @@ Permission keys follow 01 §46. Field-level and resource-level rules follow 01 �
 ## 15. Audit
 
 <!-- schema-section:start -->
-> **Schema:** `Document` ([documents](../../api/prisma/schema.prisma#L18970)): `is_sensitive` · `DocumentCategory` ([document_categories](../../api/prisma/schema.prisma#L18768)): `is_sensitive` · `DocumentRecentAccess` ([document_recent_accesses](../../api/prisma/schema.prisma#L19334)) · `VaultAccessLog` ([vault_access_logs](../../api/prisma/schema.prisma#L19675)) · enum `VaultAccessAction` ([L18703](../../api/prisma/schema.prisma#L18703)) — other modules: `AuditEvent` ([audit_events](../../api/prisma/schema.prisma#L2728)) ([01](./01-users-organizations-permissions.md))
+> **Schema:** `Document` ([documents](../../api/prisma/schema.prisma#L18976)): `is_sensitive` · `DocumentCategory` ([document_categories](../../api/prisma/schema.prisma#L18774)): `is_sensitive` · `DocumentRecentAccess` ([document_recent_accesses](../../api/prisma/schema.prisma#L19340)) · `VaultAccessLog` ([vault_access_logs](../../api/prisma/schema.prisma#L19681)) · enum `VaultAccessAction` ([L18709](../../api/prisma/schema.prisma#L18709)) — other modules: `AuditEvent` ([audit_events](../../api/prisma/schema.prisma#L2728)) ([01](./01-users-organizations-permissions.md))
 <!-- schema-section:end -->
 
 Audit upload, new version, download of sensitive categories, share created or revoked, approval decisions, vault reveal, retention changes and deletion.
@@ -392,7 +392,7 @@ Audit upload, new version, download of sensitive categories, share created or re
 ## 16. Integrations
 
 <!-- schema-section:start -->
-> **Schema:** `DocumentStorageConnection` ([document_storage_connections](../../api/prisma/schema.prisma#L18802)) · enum `DocumentSource` ([L18519](../../api/prisma/schema.prisma#L18519)) · enum `DocumentStorageConnectionStatus` ([L18558](../../api/prisma/schema.prisma#L18558)) · enum `DocumentStorageProvider` ([L18550](../../api/prisma/schema.prisma#L18550))
+> **Schema:** `DocumentStorageConnection` ([document_storage_connections](../../api/prisma/schema.prisma#L18808)) · enum `DocumentSource` ([L18525](../../api/prisma/schema.prisma#L18525)) · enum `DocumentStorageConnectionStatus` ([L18564](../../api/prisma/schema.prisma#L18564)) · enum `DocumentStorageProvider` ([L18556](../../api/prisma/schema.prisma#L18556))
 <!-- schema-section:end -->
 
 * External storage providers (Google Drive, Microsoft 365, S3-compatible) behind a storage provider abstraction; the Document record stays in this module. A `DocumentStorageConnection` holds its own encrypted credentials reference (`credentials_ref`, §12) until storage providers join the Integrations page (01 §156). The platform's own bucket (`PLATFORM`) stays in the platform environment.
@@ -403,7 +403,7 @@ Audit upload, new version, download of sensitive categories, share created or re
 ## 17. API & Webhooks
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22601)) ([20](./20-automation-engine.md))
+> **Schema:** other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22607)) ([20](./20-automation-engine.md))
 <!-- schema-section:end -->
 
 API: create document, upload version, get document, list by scope, move, share, approve, search, vault CRUD.

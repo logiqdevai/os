@@ -82,8 +82,8 @@ Columns in other modules that point at this module by plain string id or JSON (n
 - `ProjectDeliverable.proposal_reference` ([05](./05-project-management.md), [L6525](../../api/prisma/schema.prisma#L6525)) — Proposal line item / section reference (03) for commercial scope traceability.
 - `Invoice.proposal_version_id` ([08](./08-financial-management-stripe-integration.md), [L8070](../../api/prisma/schema.prisma#L8070)) — 08 "Proposals & Quotations" — accepted proposal version (03) this invoice was generated from; permanent link.
 - `Subscription.proposal_version_id` ([08](./08-financial-management-stripe-integration.md), [L8368](../../api/prisma/schema.prisma#L8368)) — 08 "Proposals & Quotations" — accepted proposal version (03) that created this subscription; permanent link.
-- `SupportSettings.ticket_prefix` ([13](./13-customer-support-communication-hub.md), [L15281](../../api/prisma/schema.prisma#L15281)) — Prefix for ticket references (e.g. "SUP"); the counter is number_sequences (03) with key "ticket".
-- `Ticket.number` ([13](./13-customer-support-communication-hub.md), [L15717](../../api/prisma/schema.prisma#L15717)) — 13 §2 — sequential per organization via number_sequences (03); `reference` = prefix + number (SUP-1042).
+- `SupportSettings.ticket_prefix` ([13](./13-customer-support-communication-hub.md), [L15287](../../api/prisma/schema.prisma#L15287)) — Prefix for ticket references (e.g. "SUP"); the counter is number_sequences (03) with key "ticket".
+- `Ticket.number` ([13](./13-customer-support-communication-hub.md), [L15723](../../api/prisma/schema.prisma#L15723)) — 13 §2 — sequential per organization via number_sequences (03); `reference` = prefix + number (SUP-1042).
 
 <!-- schema-refs:end -->
 

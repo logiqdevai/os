@@ -78,12 +78,12 @@ Columns in other modules that point at this module by plain string id or JSON (n
 - `ContractObligation.project_id` ([04](./04-contracts.md), [L5814](../../api/prisma/schema.prisma#L5814)) — Related Project (05) and Task (06); ids only.
 - `ProjectChecklistItem.task_id` ([05](./05-project-management.md), [L6880](../../api/prisma/schema.prisma#L6880)) — Task created from this item (06).
 - `Employee.onboarding_completed_at` ([10](./10-employee-management-system.md), [L10539](../../api/prisma/schema.prisma#L10539)) — Onboarding tasks are Tasks linked via TaskLink(EMPLOYEE) (06 §13); workflows in 20.
-- `SupportSettings.default_task_type_id` ([13](./13-customer-support-communication-hub.md), [L15281](../../api/prisma/schema.prisma#L15281)) — 13 §4 — default project / task type used when converting tickets (06 TaskType id).
-- `Ticket.release_id` ([13](./13-customer-support-communication-hub.md), [L15717](../../api/prisma/schema.prisma#L15717)) — 06 Release that shipped the fix (notified to the customer, §4); id only.
-- `SupportIncident.project_id` ([13](./13-customer-support-communication-hub.md), [L16019](../../api/prisma/schema.prisma#L16019)) — 05 Project / 06 Task the incident is tracked in; ids only.
-- `KnowledgeArticle.release_id` ([13](./13-customer-support-communication-hub.md), [L16152](../../api/prisma/schema.prisma#L16152)) — 06 Release whose notes this article publishes, when applicable; id only.
-- `WikiChecklistItem.task_type_id` ([15](./15-notion-business-docs.md), [L17985](../../api/prisma/schema.prisma#L17985)) — Task type (06 §3) for the generated Task; id only.
-- `CustomForm.opens_at` ([15](./15-notion-business-docs.md), [L18078](../../api/prisma/schema.prisma#L18078)) — Automatic 06 Task / 13 Ticket creation is configured in 20 rules; this is the default hint shown there.
+- `SupportSettings.default_task_type_id` ([13](./13-customer-support-communication-hub.md), [L15287](../../api/prisma/schema.prisma#L15287)) — 13 §4 — default project / task type used when converting tickets (06 TaskType id).
+- `Ticket.release_id` ([13](./13-customer-support-communication-hub.md), [L15723](../../api/prisma/schema.prisma#L15723)) — 06 Release that shipped the fix (notified to the customer, §4); id only.
+- `SupportIncident.project_id` ([13](./13-customer-support-communication-hub.md), [L16025](../../api/prisma/schema.prisma#L16025)) — 05 Project / 06 Task the incident is tracked in; ids only.
+- `KnowledgeArticle.release_id` ([13](./13-customer-support-communication-hub.md), [L16158](../../api/prisma/schema.prisma#L16158)) — 06 Release whose notes this article publishes, when applicable; id only.
+- `WikiChecklistItem.task_type_id` ([15](./15-notion-business-docs.md), [L17991](../../api/prisma/schema.prisma#L17991)) — Task type (06 §3) for the generated Task; id only.
+- `CustomForm.opens_at` ([15](./15-notion-business-docs.md), [L18084](../../api/prisma/schema.prisma#L18084)) — Automatic 06 Task / 13 Ticket creation is configured in 20 rules; this is the default hint shown there.
 
 <!-- schema-refs:end -->
 
@@ -146,7 +146,7 @@ Project overview, health, objectives, templates, duplication, archive, documenta
 ## 3. Task Record
 
 <!-- schema-section:start -->
-> **Schema:** `Task` ([tasks](../../api/prisma/schema.prisma#L7251)): `actual_hours`, `blocked_reason`, `cloned_from_task_id`, `duplicate_of_task_id` · `TaskAssignee` ([task_assignees](../../api/prisma/schema.prisma#L7356)) · `TaskChecklistItem` ([task_checklist_items](../../api/prisma/schema.prisma#L7399)) · `TaskDependency` ([task_dependencies](../../api/prisma/schema.prisma#L7382)) · `TaskLabel` ([task_labels](../../api/prisma/schema.prisma#L7201)) · `TaskStatus` ([task_statuses](../../api/prisma/schema.prisma#L7148)): `project_type_id` · `TaskType` ([task_types](../../api/prisma/schema.prisma#L7179)): `template` · enum `TaskDependencyType` ([L7108](../../api/prisma/schema.prisma#L7108)) · enum `TaskPriority` ([L7099](../../api/prisma/schema.prisma#L7099)) · enum `TaskStatusCategory` ([L7088](../../api/prisma/schema.prisma#L7088)) — other modules: `AuditEvent` ([audit_events](../../api/prisma/schema.prisma#L2728)) ([01](./01-users-organizations-permissions.md)) · `Team` ([teams](../../api/prisma/schema.prisma#L1328)): `task_key` ([01](./01-users-organizations-permissions.md)) · `WikiChecklistItem` ([wiki_checklist_items](../../api/prisma/schema.prisma#L17985)): `task_type_id` ([15](./15-notion-business-docs.md))
+> **Schema:** `Task` ([tasks](../../api/prisma/schema.prisma#L7251)): `actual_hours`, `blocked_reason`, `cloned_from_task_id`, `duplicate_of_task_id` · `TaskAssignee` ([task_assignees](../../api/prisma/schema.prisma#L7356)) · `TaskChecklistItem` ([task_checklist_items](../../api/prisma/schema.prisma#L7399)) · `TaskDependency` ([task_dependencies](../../api/prisma/schema.prisma#L7382)) · `TaskLabel` ([task_labels](../../api/prisma/schema.prisma#L7201)) · `TaskStatus` ([task_statuses](../../api/prisma/schema.prisma#L7148)): `project_type_id` · `TaskType` ([task_types](../../api/prisma/schema.prisma#L7179)): `template` · enum `TaskDependencyType` ([L7108](../../api/prisma/schema.prisma#L7108)) · enum `TaskPriority` ([L7099](../../api/prisma/schema.prisma#L7099)) · enum `TaskStatusCategory` ([L7088](../../api/prisma/schema.prisma#L7088)) — other modules: `AuditEvent` ([audit_events](../../api/prisma/schema.prisma#L2728)) ([01](./01-users-organizations-permissions.md)) · `Team` ([teams](../../api/prisma/schema.prisma#L1328)): `task_key` ([01](./01-users-organizations-permissions.md)) · `WikiChecklistItem` ([wiki_checklist_items](../../api/prisma/schema.prisma#L17991)): `task_type_id` ([15](./15-notion-business-docs.md))
 <!-- schema-section:end -->
 
 Tasks should include:
@@ -302,7 +302,7 @@ Project-level progress, health and milestone reporting are in 05 §40–41.
 ## 13. Linked Work from Other Modules
 
 <!-- schema-section:start -->
-> **Schema:** `TaskLink` ([task_links](../../api/prisma/schema.prisma#L7461)) — other modules: `Employee` ([employees](../../api/prisma/schema.prisma#L10539)): `onboarding_completed_at` ([10](./10-employee-management-system.md)) · `TicketTaskLink` ([ticket_task_links](../../api/prisma/schema.prisma#L15957)) ([13](./13-customer-support-communication-hub.md))
+> **Schema:** `TaskLink` ([task_links](../../api/prisma/schema.prisma#L7461)) — other modules: `Employee` ([employees](../../api/prisma/schema.prisma#L10539)): `onboarding_completed_at` ([10](./10-employee-management-system.md)) · `TicketTaskLink` ([ticket_task_links](../../api/prisma/schema.prisma#L15963)) ([13](./13-customer-support-communication-hub.md))
 <!-- schema-section:end -->
 
 | Source | Relationship |
@@ -354,7 +354,7 @@ Project roles (05 §10) and customer visibility flags determine which tasks a Me
 ## 16. API & Webhooks
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22601)) ([20](./20-automation-engine.md))
+> **Schema:** other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22607)) ([20](./20-automation-engine.md))
 <!-- schema-section:end -->
 
 API: CRUD tasks and subtasks, transitions, assignment, comments, links to records, bulk operations, saved views, releases.

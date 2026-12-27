@@ -8,7 +8,7 @@ import { ChannelSidebar } from "./components/channel-sidebar";
 import { OngoingCallStrip } from "./components/call-bar";
 import { CreateChannelDialog, NewDmDialog } from "./components/messaging-dialogs";
 import ConversationPage, { ConversationNotSelected } from "./pages/conversation";
-import { BrowseChannelsPage, MentionsPage, SavedPage, SearchPage, ThreadsInboxPage } from "./pages/inbox";
+import { BrowseChannelsPage, MentionsPage, SavedPage, ScheduledPage, SearchPage, ThreadsInboxPage } from "./pages/inbox";
 import { MessagesPaths } from "./messages-paths";
 
 const CallsPage = lazy(() => import("./pages/calls"));
@@ -49,6 +49,7 @@ function MessagesLayout() {
                         <Route path="threads" element={<ThreadsInboxPage />} />
                         <Route path="mentions" element={<MentionsPage />} />
                         <Route path="saved" element={<SavedPage />} />
+                        <Route path="scheduled" element={<ScheduledPage />} />
                         <Route path="search" element={<SearchPage />} />
                         <Route path="channels/*" element={<BrowseChannelsPage onCreate={() => navigate(MessagesPaths.create)} />} />
                         <Route path="calls" element={<Scroll><CallsPage /></Scroll>} />

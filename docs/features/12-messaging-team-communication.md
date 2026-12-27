@@ -35,46 +35,46 @@
 | `ChannelMemberRestriction` | `channel_member_restrictions` | [L13989](../../api/prisma/schema.prisma#L13989) | 12 §49–50 — moderation restrictions: mute or ban a participant in one channel (channel_id set) or across the whole organization (channel_id null). Target is … |
 | **Messages** | | | |
 | `Message` | `messages` | [L14020](../../api/prisma/schema.prisma#L14020) | 12 §10–13, §28, §29, §38, §75, §91 — the message. Thread replies set parent_message_id (root only, one level). Author is a Member, an external User, or an in… |
-| `MessageVersion` | `message_versions` | [L14137](../../api/prisma/schema.prisma#L14137) | 12 §13 — edit history (previous bodies) when the organization preserves it. |
-| `MessageReaction` | `message_reactions` | [L14158](../../api/prisma/schema.prisma#L14158) | 12 §14 — emoji reactions; one per (message, emoji, reactor). Reactor is a Member or an external user. |
-| `MessageMention` | `message_mentions` | [L14178](../../api/prisma/schema.prisma#L14178) | 12 §15 — mentions extracted from a message; drives notifications (14) and mention counts (12 §19). |
-| `MessageAttachment` | `message_attachments` | [L14211](../../api/prisma/schema.prisma#L14211) | 12 §22, §45 — link between a message and a Document (17). File bytes, versions and access permissions are owned by 17; metadata is denormalized here for list… |
-| `MessageLinkPreview` | `message_link_previews` | [L14243](../../api/prisma/schema.prisma#L14243) | 12 §23 — unfurled link previews. Internal application links resolve to a record (entity_type/entity_id) and are rendered with a permission check at view time. |
-| `MessageRecordShare` | `message_record_shares` | [L14268](../../api/prisma/schema.prisma#L14268) | 12 §24, §58–60 — a business record shared into a conversation with a preview snapshot. Record access is re-checked when rendered; the snapshot is only a disp… |
-| `MessageAcknowledgement` | `message_acknowledgements` | [L14288](../../api/prisma/schema.prisma#L14288) | 12 §29 — acknowledgement of an announcement that requires it. |
+| `MessageVersion` | `message_versions` | [L14143](../../api/prisma/schema.prisma#L14143) | 12 §13 — edit history (previous bodies) when the organization preserves it. |
+| `MessageReaction` | `message_reactions` | [L14164](../../api/prisma/schema.prisma#L14164) | 12 §14 — emoji reactions; one per (message, emoji, reactor). Reactor is a Member or an external user. |
+| `MessageMention` | `message_mentions` | [L14184](../../api/prisma/schema.prisma#L14184) | 12 §15 — mentions extracted from a message; drives notifications (14) and mention counts (12 §19). |
+| `MessageAttachment` | `message_attachments` | [L14217](../../api/prisma/schema.prisma#L14217) | 12 §22, §45 — link between a message and a Document (17). File bytes, versions and access permissions are owned by 17; metadata is denormalized here for list… |
+| `MessageLinkPreview` | `message_link_previews` | [L14249](../../api/prisma/schema.prisma#L14249) | 12 §23 — unfurled link previews. Internal application links resolve to a record (entity_type/entity_id) and are rendered with a permission check at view time. |
+| `MessageRecordShare` | `message_record_shares` | [L14274](../../api/prisma/schema.prisma#L14274) | 12 §24, §58–60 — a business record shared into a conversation with a preview snapshot. Record access is re-checked when rendered; the snapshot is only a disp… |
+| `MessageAcknowledgement` | `message_acknowledgements` | [L14294](../../api/prisma/schema.prisma#L14294) | 12 §29 — acknowledgement of an announcement that requires it. |
 | **Read state, threads, personal items** | | | |
-| `ChannelReadState` | `channel_read_states` | [L14305](../../api/prisma/schema.prisma#L14305) | 12 §19, §43 — per-participant read position in a channel (unread state for channels, read state for DMs). Participant is a Member or an external user (id only). |
-| `MessageReadReceipt` | `message_read_receipts` | [L14331](../../api/prisma/schema.prisma#L14331) | 12 §43 — per-message read receipts for DMs, group conversations and (when configured) customer conversations. |
-| `MessageThreadFollower` | `message_thread_followers` | [L14347](../../api/prisma/schema.prisma#L14347) | 12 §12, §88 — members following a thread (root message) without subscribing to the channel. |
-| `ChannelPin` | `channel_pins` | [L14367](../../api/prisma/schema.prisma#L14367) | 12 §47 — pinned messages per channel. |
-| `SavedMessage` | `saved_messages` | [L14385](../../api/prisma/schema.prisma#L14385) | 12 §20 — personal saved/bookmarked messages with an optional note. |
-| `MessageReminder` | `message_reminders` | [L14402](../../api/prisma/schema.prisma#L14402) | 12 §20–21 — "remind me" on a message; triggers a notification (14) linking back to the message. |
-| `MessageDraft` | `message_drafts` | [L14430](../../api/prisma/schema.prisma#L14430) | 12 §46, §74 — unsent messages, private to the author, one per channel (+ thread) per author. |
-| `MessagingKeyword` | `messaging_keywords` | [L14460](../../api/prisma/schema.prisma#L14460) | 12 §32, §79 — keyword subscriptions; matches in authorized conversations notify the member (14). |
-| `ChannelSection` | `channel_sections` | [L14483](../../api/prisma/schema.prisma#L14483) | 12 §33, §72 — a member's custom sidebar sections (My Projects, Sales, …). Built-in groups (favorites, DMs, channels, projects, customers, archived, unread) a… |
-| `ChannelSectionItem` | `channel_section_items` | [L14504](../../api/prisma/schema.prisma#L14504) | 12 §33 — a channel placed in a member's custom section. |
+| `ChannelReadState` | `channel_read_states` | [L14311](../../api/prisma/schema.prisma#L14311) | 12 §19, §43 — per-participant read position in a channel (unread state for channels, read state for DMs). Participant is a Member or an external user (id only). |
+| `MessageReadReceipt` | `message_read_receipts` | [L14337](../../api/prisma/schema.prisma#L14337) | 12 §43 — per-message read receipts for DMs, group conversations and (when configured) customer conversations. |
+| `MessageThreadFollower` | `message_thread_followers` | [L14353](../../api/prisma/schema.prisma#L14353) | 12 §12, §88 — members following a thread (root message) without subscribing to the channel. |
+| `ChannelPin` | `channel_pins` | [L14373](../../api/prisma/schema.prisma#L14373) | 12 §47 — pinned messages per channel. |
+| `SavedMessage` | `saved_messages` | [L14391](../../api/prisma/schema.prisma#L14391) | 12 §20 — personal saved/bookmarked messages with an optional note. |
+| `MessageReminder` | `message_reminders` | [L14408](../../api/prisma/schema.prisma#L14408) | 12 §20–21 — "remind me" on a message; triggers a notification (14) linking back to the message. |
+| `MessageDraft` | `message_drafts` | [L14436](../../api/prisma/schema.prisma#L14436) | 12 §46, §74 — unsent messages, private to the author, one per channel (+ thread) per author. |
+| `MessagingKeyword` | `messaging_keywords` | [L14466](../../api/prisma/schema.prisma#L14466) | 12 §32, §79 — keyword subscriptions; matches in authorized conversations notify the member (14). |
+| `ChannelSection` | `channel_sections` | [L14489](../../api/prisma/schema.prisma#L14489) | 12 §33, §72 — a member's custom sidebar sections (My Projects, Sales, …). Built-in groups (favorites, DMs, channels, projects, customers, archived, unread) a… |
+| `ChannelSectionItem` | `channel_section_items` | [L14510](../../api/prisma/schema.prisma#L14510) | 12 §33 — a channel placed in a member's custom section. |
 | **Presence & member settings** | | | |
-| `MessagingPresence` | `messaging_presence` | [L14522](../../api/prisma/schema.prisma#L14522) | 12 §4, §41 — presence and custom status, one row per Member. Visibility follows organization privacy settings (messaging_settings.presence_visibility) and th… |
-| `MessagingMemberSettings` | `messaging_member_settings` | [L14552](../../api/prisma/schema.prisma#L14552) | 12 §17, §43, §53, §73, §87 — messaging-specific per-member defaults. Global notification preferences, DND and digests are 14 §6 (NotificationPreference); onl… |
+| `MessagingPresence` | `messaging_presence` | [L14528](../../api/prisma/schema.prisma#L14528) | 12 §4, §41 — presence and custom status, one row per Member. Visibility follows organization privacy settings (messaging_settings.presence_visibility) and th… |
+| `MessagingMemberSettings` | `messaging_member_settings` | [L14558](../../api/prisma/schema.prisma#L14558) | 12 §17, §43, §53, §73, §87 — messaging-specific per-member defaults. Global notification preferences, DND and digests are 14 §6 (NotificationPreference); onl… |
 | **Moderation** | | | |
-| `MessageReport` | `message_reports` | [L14580](../../api/prisma/schema.prisma#L14580) | 12 §49–50, §64, §69 — a message reported by a participant or flagged by spam detection. |
+| `MessageReport` | `message_reports` | [L14586](../../api/prisma/schema.prisma#L14586) | 12 §49–50, §64, §69 — a message reported by a participant or flagged by spam detection. |
 | **End-to-end encryption (12 §56)** | | | |
-| `MessagingUserKey` | `messaging_user_keys` | [L14633](../../api/prisma/schema.prisma#L14633) | 12 §56 — a person's end-to-end encryption key set in one organization. Created in the browser: the server stores the public keys and the private keys encrypt… |
-| `MessagingKeyVerification` | `messaging_key_verifications` | [L14675](../../api/prisma/schema.prisma#L14675) | 12 §56 — "I compared safety codes with this person": one mark per (verifier, person), private to the verifier. Signed by the verifier's own Ed25519 key over … |
-| `ChannelKeyEpoch` | `channel_key_epochs` | [L14701](../../api/prisma/schema.prisma#L14701) | 12 §56 — one generation of a conversation's symmetric key. A new epoch starts when encryption begins and after a member leaves, is removed or loses their key… |
-| `ChannelKeyEnvelope` | `channel_key_envelopes` | [L14720](../../api/prisma/schema.prisma#L14720) | 12 §56 — an epoch key wrapped (sealed) for one member key set by another member's browser: ephemeral X25519 + recipient public key → HKDF → AES-256-GCM, sign… |
+| `MessagingUserKey` | `messaging_user_keys` | [L14639](../../api/prisma/schema.prisma#L14639) | 12 §56 — a person's end-to-end encryption key set in one organization. Created in the browser: the server stores the public keys and the private keys encrypt… |
+| `MessagingKeyVerification` | `messaging_key_verifications` | [L14681](../../api/prisma/schema.prisma#L14681) | 12 §56 — "I compared safety codes with this person": one mark per (verifier, person), private to the verifier. Signed by the verifier's own Ed25519 key over … |
+| `ChannelKeyEpoch` | `channel_key_epochs` | [L14707](../../api/prisma/schema.prisma#L14707) | 12 §56 — one generation of a conversation's symmetric key. A new epoch starts when encryption begins and after a member leaves, is removed or loses their key… |
+| `ChannelKeyEnvelope` | `channel_key_envelopes` | [L14726](../../api/prisma/schema.prisma#L14726) | 12 §56 — an epoch key wrapped (sealed) for one member key set by another member's browser: ephemeral X25519 + recipient public key → HKDF → AES-256-GCM, sign… |
 | **Retention & export** | | | |
-| `MessagingExportJob` | `messaging_export_jobs` | [L14748](../../api/prisma/schema.prisma#L14748) | 12 §55, §106 — administrator export of messaging data; the produced file is a Document (17). |
+| `MessagingExportJob` | `messaging_export_jobs` | [L14754](../../api/prisma/schema.prisma#L14754) | 12 §55, §106 — administrator export of messaging data; the produced file is a Document (17). |
 | **Integrations, bots & webhooks** | | | |
-| `MessagingIntegration` | `messaging_integrations` | [L14781](../../api/prisma/schema.prisma#L14781) | 12 §37–38, §50, §61, §92 — an integration or bot allowed to post into channels. Inbound webhook integrations authenticate with a hashed token; provider integ… |
+| `MessagingIntegration` | `messaging_integrations` | [L14787](../../api/prisma/schema.prisma#L14787) | 12 §37–38, §50, §61, §92 — an integration or bot allowed to post into channels. Inbound webhook integrations authenticate with a hashed token; provider integ… |
 | **Calls** | | | |
-| `ChannelCall` | `channel_calls` | [L14831](../../api/prisma/schema.prisma#L14831) | 12 §5, §44 — voice/video calls and huddles started from a conversation. Media is provided by an external provider or 19 Calendar meeting links; messaging kee… |
-| `ChannelCallParticipant` | `channel_call_participants` | [L14870](../../api/prisma/schema.prisma#L14870) | 12 §44 — call participants (Members or external users). |
+| `ChannelCall` | `channel_calls` | [L14837](../../api/prisma/schema.prisma#L14837) | 12 §5, §44 — voice/video calls and huddles started from a conversation. Media is provided by an external provider or 19 Calendar meeting links; messaging kee… |
+| `ChannelCallParticipant` | `channel_call_participants` | [L14876](../../api/prisma/schema.prisma#L14876) | 12 §44 — call participants (Members or external users). |
 | **Analytics** | | | |
-| `MessagingUsageDaily` | `messaging_usage_daily` | [L14895](../../api/prisma/schema.prisma#L14895) | 12 §66, §104 — daily usage aggregates per organization (channel_id null) and per channel. Usage-oriented, never per-employee productivity scoring. |
-| `ChannelInvitation` | `channel_invitations` | [L14936](../../api/prisma/schema.prisma#L14936) | 12 §27, §82, §109 Journey 4 — secure invitation of a guest / external person to a channel. The accepted person becomes a ChannelMember (external_user_id); on… |
-| `ChannelAccessRequest` | `channel_access_requests` | [L14987](../../api/prisma/schema.prisma#L14987) | 12 §9, §34, §49 — request to join a private / hidden channel or to post in a restricted channel (posting_policy). Decided by channel admins / messaging.chann… |
-| `MessagingLegalHold` | `messaging_legal_holds` | [L15013](../../api/prisma/schema.prisma#L15013) | 12 §54, §106 — legal hold: retention (MessagingRetentionPolicy) and deletion jobs skip held content while active (released_at null). Scope = the listed chann… |
+| `MessagingUsageDaily` | `messaging_usage_daily` | [L14901](../../api/prisma/schema.prisma#L14901) | 12 §66, §104 — daily usage aggregates per organization (channel_id null) and per channel. Usage-oriented, never per-employee productivity scoring. |
+| `ChannelInvitation` | `channel_invitations` | [L14942](../../api/prisma/schema.prisma#L14942) | 12 §27, §82, §109 Journey 4 — secure invitation of a guest / external person to a channel. The accepted person becomes a ChannelMember (external_user_id); on… |
+| `ChannelAccessRequest` | `channel_access_requests` | [L14993](../../api/prisma/schema.prisma#L14993) | 12 §9, §34, §49 — request to join a private / hidden channel or to post in a restricted channel (posting_policy). Decided by channel admins / messaging.chann… |
+| `MessagingLegalHold` | `messaging_legal_holds` | [L15019](../../api/prisma/schema.prisma#L15019) | 12 §54, §106 — legal hold: retention (MessagingRetentionPolicy) and deletion jobs skip held content while active (released_at null). Scope = the listed chann… |
 
 **Owned enums (33):** `ChannelKind`, `ChannelVisibility`, `ChannelStatus`, `ChannelPostingPolicy`, `ChannelMemberRole`, `ChannelMembershipSource`, `ChannelGuestKind`, `ChannelNotificationLevel`, `ChannelDigestFrequency`, `MessageKind`, `MessageVisibility`, `MessageDeliveryStatus`, `MessageMentionKind`, `MessageAttachmentKind`, `MessageLinkPreviewStatus`, `MessagingPresenceState`, `MessageReminderStatus`, `MessagingRetentionScope`, `MessagingRetentionAction`, `MessagingExportStatus`, `MessagingExportFormat`, `MessageReportStatus`, `ChannelRestrictionKind`, `MessagingIntegrationKind`, `MessagingIntegrationStatus`, `ChannelCallKind`, `ChannelCallStatus`, `ChannelTemplateTrigger`, `MessagingKeyStatus`, `ChannelKeyEpochReason`, `ChannelInvitationStatus`, `ChannelAccessRequestKind`, `ChannelAccessRequestStatus`
 
@@ -107,15 +107,15 @@ Columns in other modules that point at this module by plain string id or JSON (n
 - `User.messaging_user_keys` ([01](./01-users-organizations-permissions.md), [L380](../../api/prisma/schema.prisma#L380)) — 12 §56 — end-to-end encryption key sets (one per organization).
 - `Project.channel_id` ([05](./05-project-management.md), [L6205](../../api/prisma/schema.prisma#L6205)) — Messaging project channel (12 §26); id only.
 - `ProjectDecision.source_message_id` ([05](./05-project-management.md), [L6674](../../api/prisma/schema.prisma#L6674)) — Source message permalink (12 §63) when converted from a conversation.
-- `Ticket.source_message_id` ([13](./13-customer-support-communication-hub.md), [L15717](../../api/prisma/schema.prisma#L15717)) — 12 §64, §60 — Message the ticket was created from ("Create ticket" on a channel message); id of the source message.
-- `Ticket.channel_id` ([13](./13-customer-support-communication-hub.md), [L15717](../../api/prisma/schema.prisma#L15717)) — Messaging thread for internal discussion (12 §60); id only.
-- `NotificationRecipientSettings.show_previews` ([14](./14-notifications-activity-center.md), [L16915](../../api/prisma/schema.prisma#L16915)) — 14 §6, §11 — whether push / desktop / email previews include message content (12 §87).
-- `NotificationPreference.enabled` ([14](./14-notifications-activity-center.md), [L16972](../../api/prisma/schema.prisma#L16972)) — false = muted for this scope / channel (14 §6 per-record mute, 12 §17 per-channel settings).
-- `NotificationPreference.level` ([14](./14-notifications-activity-center.md), [L16972](../../api/prisma/schema.prisma#L16972)) — Record / module scope: all / important only / mentions and direct only / none (12 §17).
-- `NotificationKeyword.disabled_until` ([14](./14-notifications-activity-center.md), [L17016](../../api/prisma/schema.prisma#L17016)) — 12 §32 — "disable temporarily".
-- `AutomationSettings.dead_letter_alert_channel_id` ([20](./20-automation-engine.md), [L21788](../../api/prisma/schema.prisma#L21788)) — 12 Messaging channel that also receives the alert; id only.
-- `OutboundWebhook.channel_id` ([20](./20-automation-engine.md), [L22601](../../api/prisma/schema.prisma#L22601)) — 12 §40 — only messaging events from this channel; null = all channels the endpoint may see.
-- `OutboundWebhook.include_direct_messages` ([20](./20-automation-engine.md), [L22601](../../api/prisma/schema.prisma#L22601)) — 12 §40, §53 — direct-message events are excluded unless explicitly enabled.
+- `Ticket.source_message_id` ([13](./13-customer-support-communication-hub.md), [L15723](../../api/prisma/schema.prisma#L15723)) — 12 §64, §60 — Message the ticket was created from ("Create ticket" on a channel message); id of the source message.
+- `Ticket.channel_id` ([13](./13-customer-support-communication-hub.md), [L15723](../../api/prisma/schema.prisma#L15723)) — Messaging thread for internal discussion (12 §60); id only.
+- `NotificationRecipientSettings.show_previews` ([14](./14-notifications-activity-center.md), [L16921](../../api/prisma/schema.prisma#L16921)) — 14 §6, §11 — whether push / desktop / email previews include message content (12 §87).
+- `NotificationPreference.enabled` ([14](./14-notifications-activity-center.md), [L16978](../../api/prisma/schema.prisma#L16978)) — false = muted for this scope / channel (14 §6 per-record mute, 12 §17 per-channel settings).
+- `NotificationPreference.level` ([14](./14-notifications-activity-center.md), [L16978](../../api/prisma/schema.prisma#L16978)) — Record / module scope: all / important only / mentions and direct only / none (12 §17).
+- `NotificationKeyword.disabled_until` ([14](./14-notifications-activity-center.md), [L17022](../../api/prisma/schema.prisma#L17022)) — 12 §32 — "disable temporarily".
+- `AutomationSettings.dead_letter_alert_channel_id` ([20](./20-automation-engine.md), [L21794](../../api/prisma/schema.prisma#L21794)) — 12 Messaging channel that also receives the alert; id only.
+- `OutboundWebhook.channel_id` ([20](./20-automation-engine.md), [L22607](../../api/prisma/schema.prisma#L22607)) — 12 §40 — only messaging events from this channel; null = all channels the endpoint may see.
+- `OutboundWebhook.include_direct_messages` ([20](./20-automation-engine.md), [L22607](../../api/prisma/schema.prisma#L22607)) — 12 §40, §53 — direct-message events are excluded unless explicitly enabled.
 
 <!-- schema-refs:end -->
 
@@ -135,7 +135,7 @@ Every capability of this module is built for **all access channels at once**. Ea
 | API key / service account | Explicit permission keys and scope, never a human's full access; usable on every endpoint and MCP tool of this module; audit actor `SERVICE_ACCOUNT` |
 | Webhooks and automation | Events, triggers and actions registered with [20](./20-automation-engine.md); automation runs as a service account or membership with the same checks |
 
-**Permission keys in the catalog today** (`api/prisma/seed/permission-catalog.ts`, 22 keys; `*` = sensitive):
+**Permission keys in the catalog today** (`api/prisma/seed/permission-catalog.ts`, 25 keys; `*` = sensitive):
 
 | Resource key prefix | Actions |
 | -- | -- |
@@ -148,7 +148,7 @@ Every capability of this module is built for **all access channels at once**. Ea
 | `messaging.encryption` | use, manage* |
 | `messaging.external_users` | manage* |
 | `messaging.integrations` | manage* |
-| `messaging.messages` | delete_any*, read, post, pin, admin_read* |
+| `messaging.messages` | delete_any*, read, post, pin, admin_read*, forward, schedule, self_destruct |
 | `messaging.moderation` | manage |
 | `messaging.retention` | manage* |
 | `messaging.settings` | manage* |
@@ -227,7 +227,7 @@ The messaging system operates within an Organization. Channels can be scoped to 
 ## 4. Users & Presence
 
 <!-- schema-section:start -->
-> **Schema:** `MessagingPresence` ([messaging_presence](../../api/prisma/schema.prisma#L14522)): `status_expires_at`, `status_text` · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `presence_visibility` · enum `MessagingPresenceState` ([L13533](../../api/prisma/schema.prisma#L13533))
+> **Schema:** `MessagingPresence` ([messaging_presence](../../api/prisma/schema.prisma#L14528)): `status_expires_at`, `status_text` · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `presence_visibility` · enum `MessagingPresenceState` ([L13533](../../api/prisma/schema.prisma#L13533))
 <!-- schema-section:end -->
 
 The messaging identity is the Member (01 §24). Employee profile data stays in 10; messaging only adds presence and status.
@@ -265,7 +265,7 @@ Presence should be visible according to organization privacy settings.
 ## 5. Direct Messages
 
 <!-- schema-section:start -->
-> **Schema:** `Channel` ([channels](../../api/prisma/schema.prisma#L13794)): `dm_key` · `ChannelCall` ([channel_calls](../../api/prisma/schema.prisma#L14831)) · enum `ChannelKind` ([L13392](../../api/prisma/schema.prisma#L13392))
+> **Schema:** `Channel` ([channels](../../api/prisma/schema.prisma#L13794)): `dm_key` · `ChannelCall` ([channel_calls](../../api/prisma/schema.prisma#L14837)) · enum `ChannelKind` ([L13392](../../api/prisma/schema.prisma#L13392))
 <!-- schema-section:end -->
 
 Users can communicate privately through direct messages.
@@ -402,7 +402,7 @@ Archived channels should preserve historical messages and files while preventing
 ## 9. Channel Membership
 
 <!-- schema-section:start -->
-> **Schema:** `Channel` ([channels](../../api/prisma/schema.prisma#L13794)): `auto_join`, `membership_rules` · `ChannelAccessRequest` ([channel_access_requests](../../api/prisma/schema.prisma#L14987)) · `ChannelMember` ([channel_members](../../api/prisma/schema.prisma#L13919)) · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `default_channel_ids` · enum `ChannelAccessRequestKind` ([L14972](../../api/prisma/schema.prisma#L14972)) · enum `ChannelAccessRequestStatus` ([L14978](../../api/prisma/schema.prisma#L14978)) · enum `ChannelMemberRole` ([L13425](../../api/prisma/schema.prisma#L13425)) · enum `ChannelMembershipSource` ([L13435](../../api/prisma/schema.prisma#L13435))
+> **Schema:** `Channel` ([channels](../../api/prisma/schema.prisma#L13794)): `auto_join`, `membership_rules` · `ChannelAccessRequest` ([channel_access_requests](../../api/prisma/schema.prisma#L14993)) · `ChannelMember` ([channel_members](../../api/prisma/schema.prisma#L13919)) · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `default_channel_ids` · enum `ChannelAccessRequestKind` ([L14978](../../api/prisma/schema.prisma#L14978)) · enum `ChannelAccessRequestStatus` ([L14984](../../api/prisma/schema.prisma#L14984)) · enum `ChannelMemberRole` ([L13425](../../api/prisma/schema.prisma#L13425)) · enum `ChannelMembershipSource` ([L13435](../../api/prisma/schema.prisma#L13435))
 <!-- schema-section:end -->
 
 Channel membership should support:
@@ -464,7 +464,7 @@ Messages are the fundamental communication unit.
 ## 11. Message Composer
 
 <!-- schema-section:start -->
-> **Schema:** `Message` ([messages](../../api/prisma/schema.prisma#L14020)): `body`, `forwarded_from_message_id`, `quoted_message_id`, `scheduled_for` · `MessageDraft` ([message_drafts](../../api/prisma/schema.prisma#L14430)): `scheduled_for` · `MessagingMemberSettings` ([messaging_member_settings](../../api/prisma/schema.prisma#L14552)): `composer_preferences`
+> **Schema:** `Message` ([messages](../../api/prisma/schema.prisma#L14020)): `body`, `expire_after_seconds`, `expires_at`, `forwarded_from_message_id`, `quoted_message_id`, `scheduled_for` · `MessageDraft` ([message_drafts](../../api/prisma/schema.prisma#L14436)): `scheduled_for` · `MessagingMemberSettings` ([messaging_member_settings](../../api/prisma/schema.prisma#L14558)): `composer_preferences`
 <!-- schema-section:end -->
 
 The composer should provide a rich messaging experience.
@@ -504,13 +504,58 @@ The composer should provide a rich messaging experience.
 * Reply
 * Quote
 * Forward/share where permitted
+* Self-destruct timer
+
+### Scheduled messages (implemented)
+
+* **Composer.** The arrow next to **Send** opens **Send later** with three presets (In 1 hour, Tomorrow at 9:00, Monday at 9:00) and **Custom date & time…**. The time must be at least 30 seconds away and no more than 1 year. This needs `messaging.messages.schedule`.
+* **Storage.** The message is created with status `SCHEDULED`, `scheduled_for` and `sent_at = null`. Mentions are kept in `metadata.pending_mentions` until delivery, so nobody is notified early. No counters, unread state or realtime events are touched.
+* **Who sees it.** Only the author. Unsent statuses (`SCHEDULED`, `SENDING`, `FAILED`) are excluded from lists, threads, search, the files tab and the last-reply preview. Reading one directly is allowed only for its author.
+* **Delivery.** `MessageTimersService` sweeps every 10 seconds. It claims each due message atomically (`SCHEDULED → SENDING`), so several API instances are safe. A message stuck in `SENDING` for 5 minutes is retried.
+  * Before sending, delivery checks that the author is still active and still a member, the conversation is not archived, and the thread still exists. For encrypted messages it also checks the key epoch (§56).
+  * On failure the message becomes `FAILED` with `metadata.failure_reason`, and the author gets a notification linking to `/messages/scheduled`.
+  * On success it becomes `SENT`, with `sent_at = created_at = now`, so it takes its place in the timeline at the moment it went out. Mention rows are created for people who are still members, then counters, notifications and realtime events run exactly as for a normal post. The audit event is `message.posted`, recorded under the author's membership with channel `automation`.
+* **Managing.** `/messages/scheduled` lists my unsent messages (`GET /messaging/scheduled`), with these actions:
+  * **Send now** / **Reschedule**: `PATCH /messaging/messages/:id/schedule`. A time in the past sends at once.
+  * **Delete**: `DELETE /messaging/messages/:id`. It hard-deletes the message (audit `message.schedule_cancelled`), since nobody saw it.
+  * Editing an unsent message keeps no version history and does not mark it "edited".
+  * The composer shows "N scheduled messages in this conversation".
+* **Audit.** `message.scheduled`, `message.rescheduled`, `message.schedule_cancelled`, `message.schedule_failed`.
+* **MCP.** `messaging_messages_post` takes `scheduled_for`. Also `messaging_messages_scheduled` and `messaging_messages_reschedule`.
+
+### Self-destructing messages (implemented)
+
+* **Composer.** The timer button offers Off, 1 minute, 1 hour, 1 day, 1 week, 1 month and **Custom date & time…**. This needs `messaging.messages.self_destruct`.
+  * A length is stored as `expire_after_seconds`. It is counted from when the message is sent, so a scheduled message starts its timer at delivery.
+  * A date is stored as `expires_at`. It must be at least 1 minute after the send time.
+  * The timer runs from 1 minute to 1 year.
+* **Display.** The message shows a countdown badge. Every browser hides it at its exact second, and it then reads "This message disappeared." The placeholder is kept only when the message has thread replies.
+* **Wipe.** The 10-second sweep calls `expireMessage`. It clears:
+  * `body`, `body_plain`, `body_rich`, the ciphertext and `metadata`,
+  * versions, reactions, link previews, pins, saved entries and attachment rows.
+  * It sets `deleted_at`, `delete_reason = 'expired'` and status `DELETED`.
+  * Files used by no other message are purged right away (`DocumentsService.purgeEphemeral`, not the trash). Files under legal hold or locked go to the trash instead.
+* **Legal hold** (§58). When a hold covers the message, it is only hidden and the content is kept for the hold.
+* **Audit and realtime.** Audit `message.expired`, event `messaging.message.expired`, realtime `message.deleted` with `expired: true`.
+* **Forwarding.** Self-destructing messages cannot be forwarded (`expiring_forward`).
+
+### Forwarding (implemented)
+
+* **Action.** **Forward…** in a message's **…** menu opens a dialog. You pick up to 10 conversations, which excludes encrypted and archived ones, and can add an optional comment. This needs `messaging.messages.forward`. The endpoint is `POST /messaging/messages/:id/forward`, MCP `messaging_messages_forward`.
+* **Rules.** Only sent USER messages can be forwarded, not encrypted (`encrypted_forward`), self-destructing (`expiring_forward`), deleted or system ones. Every target is checked before anything is sent: membership, the right to post, restrictions, and not encrypted (`encrypted_conversation`).
+* **The copy.** Each target gets a new message with `forwarded_from_message_id`. It carries the same text and the same files (new attachment rows that point to the same documents), plus `metadata.forwarded`:
+  * `author_name` and `author_membership_id`, and `sent_at`.
+  * `channel_label`, set only when the source is a public channel, so a private conversation's name is never revealed.
+  * Mentions in the copy do not notify anyone again.
+  * The comment is posted right after the copy as a normal message.
+* **Audit.** `message.forwarded`, plus `message.forwarded_copy` for each copy.
 
 ---
 
 ## 12. Threads
 
 <!-- schema-section:start -->
-> **Schema:** `Message` ([messages](../../api/prisma/schema.prisma#L14020)): `parent_message_id` · `MessageThreadFollower` ([message_thread_followers](../../api/prisma/schema.prisma#L14347))
+> **Schema:** `Message` ([messages](../../api/prisma/schema.prisma#L14020)): `parent_message_id` · `MessageThreadFollower` ([message_thread_followers](../../api/prisma/schema.prisma#L14353))
 <!-- schema-section:end -->
 
 Threads provide focused discussions underneath a parent message.
@@ -536,7 +581,7 @@ Users should be able to follow a thread without receiving all channel activity.
 ## 13. Message Editing & Deletion
 
 <!-- schema-section:start -->
-> **Schema:** `Message` ([messages](../../api/prisma/schema.prisma#L14020)): `delete_reason`, `is_edited` · `MessageVersion` ([message_versions](../../api/prisma/schema.prisma#L14137)) · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `allow_delete_own_messages`, `delete_own_time_limit_minutes`, `edit_time_limit_minutes`, `preserve_edit_history`, `show_deleted_placeholder` · enum `MessageDeliveryStatus` ([L13488](../../api/prisma/schema.prisma#L13488))
+> **Schema:** `Message` ([messages](../../api/prisma/schema.prisma#L14020)): `delete_reason`, `is_edited` · `MessageVersion` ([message_versions](../../api/prisma/schema.prisma#L14143)) · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `allow_delete_own_messages`, `delete_own_time_limit_minutes`, `edit_time_limit_minutes`, `preserve_edit_history`, `show_deleted_placeholder` · enum `MessageDeliveryStatus` ([L13488](../../api/prisma/schema.prisma#L13488))
 <!-- schema-section:end -->
 
 Users should be able to edit messages according to permissions.
@@ -564,7 +609,7 @@ Deleted messages should follow organization retention and audit rules.
 ## 14. Message Reactions
 
 <!-- schema-section:start -->
-> **Schema:** `MessageReaction` ([message_reactions](../../api/prisma/schema.prisma#L14158)) · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `allowed_reactions`
+> **Schema:** `MessageReaction` ([message_reactions](../../api/prisma/schema.prisma#L14164)) · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `allowed_reactions`
 <!-- schema-section:end -->
 
 Users should be able to react to messages.
@@ -584,7 +629,7 @@ Organizations may define allowed reaction sets.
 ## 15. Mentions
 
 <!-- schema-section:start -->
-> **Schema:** `MessageMention` ([message_mentions](../../api/prisma/schema.prisma#L14178)): `read_at` · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `broadcast_mention_policy` · enum `MessageMentionKind` ([L13500](../../api/prisma/schema.prisma#L13500))
+> **Schema:** `MessageMention` ([message_mentions](../../api/prisma/schema.prisma#L14184)): `read_at` · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `broadcast_mention_policy` · enum `MessageMentionKind` ([L13500](../../api/prisma/schema.prisma#L13500))
 <!-- schema-section:end -->
 
 Messaging should support contextual mentions.
@@ -614,7 +659,7 @@ Mentions should trigger notifications according to recipient notification prefer
 ## 16. Notifications
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `Notification` ([notifications](../../api/prisma/schema.prisma#L16668)) ([14](./14-notifications-activity-center.md))
+> **Schema:** other modules: `Notification` ([notifications](../../api/prisma/schema.prisma#L16674)) ([14](./14-notifications-activity-center.md))
 <!-- schema-section:end -->
 
 > Engine defined by → [14 Notifications & Activity Center](./14-notifications-activity-center.md) · Linear LOG-403. Messaging emits the events below; 14 owns channels, global preferences, inbox and delivery. Sections 17–18 describe only the messaging-specific settings layered on top of 14.
@@ -641,7 +686,7 @@ Channels (in-app, desktop, browser, push, email) are provided by 14 §5.
 ## 17. Notification Preferences
 
 <!-- schema-section:start -->
-> **Schema:** `ChannelMember` ([channel_members](../../api/prisma/schema.prisma#L13919)): `muted_until` · `ChannelNotificationSetting` ([channel_notification_settings](../../api/prisma/schema.prisma#L13963)): `schedule` · `MessagingMemberSettings` ([messaging_member_settings](../../api/prisma/schema.prisma#L14552)) · enum `ChannelNotificationLevel` ([L13457](../../api/prisma/schema.prisma#L13457)) — other modules: `NotificationPreference` ([notification_preferences](../../api/prisma/schema.prisma#L16972)): `enabled` ([14](./14-notifications-activity-center.md)) · `NotificationRecipientSettings` ([notification_recipient_settings](../../api/prisma/schema.prisma#L16915)) ([14](./14-notifications-activity-center.md)) · enum `NotificationLevel` ([L16439](../../api/prisma/schema.prisma#L16439)) ([14](./14-notifications-activity-center.md))
+> **Schema:** `ChannelMember` ([channel_members](../../api/prisma/schema.prisma#L13919)): `muted_until` · `ChannelNotificationSetting` ([channel_notification_settings](../../api/prisma/schema.prisma#L13963)): `schedule` · `MessagingMemberSettings` ([messaging_member_settings](../../api/prisma/schema.prisma#L14558)) · enum `ChannelNotificationLevel` ([L13457](../../api/prisma/schema.prisma#L13457)) — other modules: `NotificationPreference` ([notification_preferences](../../api/prisma/schema.prisma#L16978)): `enabled` ([14](./14-notifications-activity-center.md)) · `NotificationRecipientSettings` ([notification_recipient_settings](../../api/prisma/schema.prisma#L16921)) ([14](./14-notifications-activity-center.md)) · enum `NotificationLevel` ([L16445](../../api/prisma/schema.prisma#L16445)) ([14](./14-notifications-activity-center.md))
 <!-- schema-section:end -->
 
 Global preferences, Do Not Disturb and digest settings live in 14 §6. Messaging adds **per-channel and per-conversation** settings:
@@ -671,7 +716,7 @@ Additional settings:
 ## 18. Notification Inbox
 
 <!-- schema-section:start -->
-> **Schema:** `MessageMention` ([message_mentions](../../api/prisma/schema.prisma#L14178)): `read_at` — other modules: `Notification` ([notifications](../../api/prisma/schema.prisma#L16668)) ([14](./14-notifications-activity-center.md)) · enum `NotificationCategory` ([L16409](../../api/prisma/schema.prisma#L16409)) ([14](./14-notifications-activity-center.md))
+> **Schema:** `MessageMention` ([message_mentions](../../api/prisma/schema.prisma#L14184)): `read_at` — other modules: `Notification` ([notifications](../../api/prisma/schema.prisma#L16674)) ([14](./14-notifications-activity-center.md)) · enum `NotificationCategory` ([L16415](../../api/prisma/schema.prisma#L16415)) ([14](./14-notifications-activity-center.md))
 <!-- schema-section:end -->
 
 The inbox is the Activity Center of 14 §7. Messaging contributes these categories and actions to it rather than building a separate inbox:
@@ -702,7 +747,7 @@ The inbox is the Activity Center of 14 §7. Messaging contributes these categori
 ## 19. Unread Management
 
 <!-- schema-section:start -->
-> **Schema:** `ChannelReadState` ([channel_read_states](../../api/prisma/schema.prisma#L14305)): `marked_unread_from_id` · `MessageMention` ([message_mentions](../../api/prisma/schema.prisma#L14178))
+> **Schema:** `ChannelReadState` ([channel_read_states](../../api/prisma/schema.prisma#L14311)): `marked_unread_from_id` · `MessageMention` ([message_mentions](../../api/prisma/schema.prisma#L14184))
 <!-- schema-section:end -->
 
 Users should be able to manage unread content.
@@ -724,7 +769,7 @@ Users should be able to manage unread content.
 ## 20. Saved Messages & Bookmarks
 
 <!-- schema-section:start -->
-> **Schema:** `MessageReminder` ([message_reminders](../../api/prisma/schema.prisma#L14402)) · `SavedMessage` ([saved_messages](../../api/prisma/schema.prisma#L14385))
+> **Schema:** `MessageReminder` ([message_reminders](../../api/prisma/schema.prisma#L14408)) · `SavedMessage` ([saved_messages](../../api/prisma/schema.prisma#L14391))
 <!-- schema-section:end -->
 
 Users should be able to save important messages.
@@ -746,7 +791,7 @@ Saved messages are personal unless explicitly shared.
 ## 21. Message Reminders
 
 <!-- schema-section:start -->
-> **Schema:** `MessageReminder` ([message_reminders](../../api/prisma/schema.prisma#L14402)) · enum `MessageReminderStatus` ([L13541](../../api/prisma/schema.prisma#L13541))
+> **Schema:** `MessageReminder` ([message_reminders](../../api/prisma/schema.prisma#L14408)) · enum `MessageReminderStatus` ([L13541](../../api/prisma/schema.prisma#L13541))
 <!-- schema-section:end -->
 
 Users should be able to create reminders from messages.
@@ -765,7 +810,7 @@ When triggered, the user receives a notification linking back to the original me
 ## 22. File & Attachment Sharing
 
 <!-- schema-section:start -->
-> **Schema:** `MessageAttachment` ([message_attachments](../../api/prisma/schema.prisma#L14211)): `preview` · enum `MessageAttachmentKind` ([L13511](../../api/prisma/schema.prisma#L13511))
+> **Schema:** `MessageAttachment` ([message_attachments](../../api/prisma/schema.prisma#L14217)): `preview` · enum `MessageAttachmentKind` ([L13511](../../api/prisma/schema.prisma#L13511))
 <!-- schema-section:end -->
 
 Messaging should support file sharing.
@@ -801,7 +846,7 @@ Attachments are Documents owned by [17 Documents & File Management](./17-documen
 ## 23. Link Sharing & Previews
 
 <!-- schema-section:start -->
-> **Schema:** `MessageLinkPreview` ([message_link_previews](../../api/prisma/schema.prisma#L14243)) · enum `MessageLinkPreviewStatus` ([L13525](../../api/prisma/schema.prisma#L13525))
+> **Schema:** `MessageLinkPreview` ([message_link_previews](../../api/prisma/schema.prisma#L14249)) · enum `MessageLinkPreviewStatus` ([L13525](../../api/prisma/schema.prisma#L13525))
 <!-- schema-section:end -->
 
 Messages containing URLs should support link previews.
@@ -835,7 +880,7 @@ Users should not receive access to a record they are not authorized to view.
 ## 24. Business Record Sharing
 
 <!-- schema-section:start -->
-> **Schema:** `MessageRecordShare` ([message_record_shares](../../api/prisma/schema.prisma#L14268)): `snapshot`
+> **Schema:** `MessageRecordShare` ([message_record_shares](../../api/prisma/schema.prisma#L14274)): `snapshot`
 <!-- schema-section:end -->
 
 Messaging should be deeply connected to the Agency OS.
@@ -937,7 +982,7 @@ Customers should not automatically gain access unless explicitly configured.
 ## 27. Customer / External Messaging
 
 <!-- schema-section:start -->
-> **Schema:** `Channel` ([channels](../../api/prisma/schema.prisma#L13794)): `company_id`, `external_access_enabled` · `ChannelInvitation` ([channel_invitations](../../api/prisma/schema.prisma#L14936)) · `ChannelMember` ([channel_members](../../api/prisma/schema.prisma#L13919)) · `Message` ([messages](../../api/prisma/schema.prisma#L14020)): `author_user_id` · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `external_access_enabled` · enum `ChannelInvitationStatus` ([L14927](../../api/prisma/schema.prisma#L14927))
+> **Schema:** `Channel` ([channels](../../api/prisma/schema.prisma#L13794)): `company_id`, `external_access_enabled` · `ChannelInvitation` ([channel_invitations](../../api/prisma/schema.prisma#L14942)) · `ChannelMember` ([channel_members](../../api/prisma/schema.prisma#L13919)) · `Message` ([messages](../../api/prisma/schema.prisma#L14020)): `author_user_id` · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `external_access_enabled` · enum `ChannelInvitationStatus` ([L14933](../../api/prisma/schema.prisma#L14933))
 <!-- schema-section:end -->
 
 The system should optionally support external participants.
@@ -997,7 +1042,7 @@ The system should prevent accidental posting of internal content into customer-f
 ## 29. Announcements
 
 <!-- schema-section:start -->
-> **Schema:** `Channel` ([channels](../../api/prisma/schema.prisma#L13794)): `require_acknowledgement` · `Message` ([messages](../../api/prisma/schema.prisma#L14020)): `is_announcement` · `MessageAcknowledgement` ([message_acknowledgements](../../api/prisma/schema.prisma#L14288)) · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `announcement_policy` · enum `ChannelPostingPolicy` ([L13417](../../api/prisma/schema.prisma#L13417))
+> **Schema:** `Channel` ([channels](../../api/prisma/schema.prisma#L13794)): `require_acknowledgement` · `Message` ([messages](../../api/prisma/schema.prisma#L14020)): `is_announcement` · `MessageAcknowledgement` ([message_acknowledgements](../../api/prisma/schema.prisma#L14294)) · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `announcement_policy` · enum `ChannelPostingPolicy` ([L13417](../../api/prisma/schema.prisma#L13417))
 <!-- schema-section:end -->
 
 Organizations should be able to create announcement channels.
@@ -1090,7 +1135,7 @@ All results must respect permissions.
 ## 32. Keywords & Custom Notifications
 
 <!-- schema-section:start -->
-> **Schema:** `MessagingKeyword` ([messaging_keywords](../../api/prisma/schema.prisma#L14460)): `is_enabled` — other modules: `NotificationKeyword` ([notification_keywords](../../api/prisma/schema.prisma#L17016)): `disabled_until` ([14](./14-notifications-activity-center.md))
+> **Schema:** `MessagingKeyword` ([messaging_keywords](../../api/prisma/schema.prisma#L14466)): `is_enabled` — other modules: `NotificationKeyword` ([notification_keywords](../../api/prisma/schema.prisma#L17022)): `disabled_until` ([14](./14-notifications-activity-center.md))
 <!-- schema-section:end -->
 
 Users should optionally subscribe to specific keywords.
@@ -1109,7 +1154,7 @@ When the term appears in an authorized conversation, the user receives a notific
 ## 33. Channel Organization
 
 <!-- schema-section:start -->
-> **Schema:** `ChannelMember` ([channel_members](../../api/prisma/schema.prisma#L13919)): `is_favorite` · `ChannelSection` ([channel_sections](../../api/prisma/schema.prisma#L14483)) · `ChannelSectionItem` ([channel_section_items](../../api/prisma/schema.prisma#L14504)) · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `default_sections`
+> **Schema:** `ChannelMember` ([channel_members](../../api/prisma/schema.prisma#L13919)): `is_favorite` · `ChannelSection` ([channel_sections](../../api/prisma/schema.prisma#L14489)) · `ChannelSectionItem` ([channel_section_items](../../api/prisma/schema.prisma#L14510)) · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `default_sections`
 <!-- schema-section:end -->
 
 Users should be able to organize channels.
@@ -1141,7 +1186,7 @@ Users may create sections such as:
 ## 34. Channel Discovery
 
 <!-- schema-section:start -->
-> **Schema:** `Channel` ([channels](../../api/prisma/schema.prisma#L13794)): `member_count` · `ChannelAccessRequest` ([channel_access_requests](../../api/prisma/schema.prisma#L14987)) · enum `ChannelAccessRequestKind` ([L14972](../../api/prisma/schema.prisma#L14972)) · enum `ChannelAccessRequestStatus` ([L14978](../../api/prisma/schema.prisma#L14978)) · enum `ChannelVisibility` ([L13404](../../api/prisma/schema.prisma#L13404))
+> **Schema:** `Channel` ([channels](../../api/prisma/schema.prisma#L13794)): `member_count` · `ChannelAccessRequest` ([channel_access_requests](../../api/prisma/schema.prisma#L14993)) · enum `ChannelAccessRequestKind` ([L14978](../../api/prisma/schema.prisma#L14978)) · enum `ChannelAccessRequestStatus` ([L14984](../../api/prisma/schema.prisma#L14984)) · enum `ChannelVisibility` ([L13404](../../api/prisma/schema.prisma#L13404))
 <!-- schema-section:end -->
 
 Users should be able to discover authorized channels.
@@ -1190,7 +1235,7 @@ Keyboard shortcuts should be supported for common actions.
 ## 37. Integrations
 
 <!-- schema-section:start -->
-> **Schema:** `Channel` ([channels](../../api/prisma/schema.prisma#L13794)): `settings` · `MessagingIntegration` ([messaging_integrations](../../api/prisma/schema.prisma#L14781)) · enum `MessagingIntegrationKind` ([L13597](../../api/prisma/schema.prisma#L13597)) · enum `MessagingIntegrationStatus` ([L13614](../../api/prisma/schema.prisma#L13614))
+> **Schema:** `Channel` ([channels](../../api/prisma/schema.prisma#L13794)): `settings` · `MessagingIntegration` ([messaging_integrations](../../api/prisma/schema.prisma#L14787)) · enum `MessagingIntegrationKind` ([L13597](../../api/prisma/schema.prisma#L13597)) · enum `MessagingIntegrationStatus` ([L13614](../../api/prisma/schema.prisma#L13614))
 <!-- schema-section:end -->
 
 The messaging system should support integrations with the rest of the Agency OS and external tools.
@@ -1240,7 +1285,7 @@ External integrations should be implemented as controlled event/message sources 
 ## 38. Integration Messages
 
 <!-- schema-section:start -->
-> **Schema:** `Message` ([messages](../../api/prisma/schema.prisma#L14020)): `integration_id`, `integration_source` · `MessagingIntegration` ([messaging_integrations](../../api/prisma/schema.prisma#L14781)): `bot_display_name` · enum `MessageKind` ([L13474](../../api/prisma/schema.prisma#L13474)) · enum `MessagingIntegrationKind` ([L13597](../../api/prisma/schema.prisma#L13597))
+> **Schema:** `Message` ([messages](../../api/prisma/schema.prisma#L14020)): `integration_id`, `integration_source` · `MessagingIntegration` ([messaging_integrations](../../api/prisma/schema.prisma#L14787)): `bot_display_name` · enum `MessageKind` ([L13474](../../api/prisma/schema.prisma#L13474)) · enum `MessagingIntegrationKind` ([L13597](../../api/prisma/schema.prisma#L13597))
 <!-- schema-section:end -->
 
 External systems may create messages or notifications inside designated channels.
@@ -1263,7 +1308,7 @@ Integration messages should clearly indicate their external source.
 ## 39. Webhooks & API
 
 <!-- schema-section:start -->
-> **Schema:** `Message` ([messages](../../api/prisma/schema.prisma#L14020)): `client_message_id` — other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22601)) ([20](./20-automation-engine.md))
+> **Schema:** `Message` ([messages](../../api/prisma/schema.prisma#L14020)): `client_message_id` — other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22607)) ([20](./20-automation-engine.md))
 <!-- schema-section:end -->
 
 Messaging must expose an extensible API.
@@ -1308,7 +1353,7 @@ Messaging must expose an extensible API.
 ## 40. Messaging Webhooks
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22601)): `channel_id`, `include_direct_messages` ([20](./20-automation-engine.md))
+> **Schema:** other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22607)): `channel_id`, `include_direct_messages` ([20](./20-automation-engine.md))
 <!-- schema-section:end -->
 
 Support events such as:
@@ -1336,7 +1381,7 @@ Webhook delivery should support retries, signatures, event IDs, and idempotency.
 ## 41. Real-Time Communication
 
 <!-- schema-section:start -->
-> **Schema:** `MessagingMemberSettings` ([messaging_member_settings](../../api/prisma/schema.prisma#L14552)): `share_typing_indicator` · `MessagingPresence` ([messaging_presence](../../api/prisma/schema.prisma#L14522))
+> **Schema:** `MessagingMemberSettings` ([messaging_member_settings](../../api/prisma/schema.prisma#L14558)): `share_typing_indicator` · `MessagingPresence` ([messaging_presence](../../api/prisma/schema.prisma#L14528))
 <!-- schema-section:end -->
 
 Messaging should be real-time.
@@ -1387,7 +1432,7 @@ Typing indicators should be ephemeral and should not be stored as permanent mess
 ## 43. Read Receipts
 
 <!-- schema-section:start -->
-> **Schema:** `Channel` ([channels](../../api/prisma/schema.prisma#L13794)): `read_receipts_enabled` · `ChannelReadState` ([channel_read_states](../../api/prisma/schema.prisma#L14305)) · `MessageReadReceipt` ([message_read_receipts](../../api/prisma/schema.prisma#L14331)) · `MessagingMemberSettings` ([messaging_member_settings](../../api/prisma/schema.prisma#L14552)): `share_read_receipts` · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `read_receipts_direct`
+> **Schema:** `Channel` ([channels](../../api/prisma/schema.prisma#L13794)): `read_receipts_enabled` · `ChannelReadState` ([channel_read_states](../../api/prisma/schema.prisma#L14311)) · `MessageReadReceipt` ([message_read_receipts](../../api/prisma/schema.prisma#L14337)) · `MessagingMemberSettings` ([messaging_member_settings](../../api/prisma/schema.prisma#L14558)): `share_read_receipts` · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `read_receipts_direct`
 <!-- schema-section:end -->
 
 Read receipts may be enabled depending on conversation type.
@@ -1406,7 +1451,7 @@ Organizations should be able to configure privacy settings.
 ## 44. Voice & Video Communication
 
 <!-- schema-section:start -->
-> **Schema:** `ChannelCall` ([channel_calls](../../api/prisma/schema.prisma#L14831)) · `ChannelCallParticipant` ([channel_call_participants](../../api/prisma/schema.prisma#L14870)) · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `calls_enabled` · enum `ChannelCallKind` ([L13621](../../api/prisma/schema.prisma#L13621)) · enum `ChannelCallStatus` ([L13628](../../api/prisma/schema.prisma#L13628))
+> **Schema:** `ChannelCall` ([channel_calls](../../api/prisma/schema.prisma#L14837)) · `ChannelCallParticipant` ([channel_call_participants](../../api/prisma/schema.prisma#L14876)) · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `calls_enabled` · enum `ChannelCallKind` ([L13621](../../api/prisma/schema.prisma#L13621)) · enum `ChannelCallStatus` ([L13628](../../api/prisma/schema.prisma#L13628))
 <!-- schema-section:end -->
 
 Messaging should provide an extensible foundation for calls.
@@ -1430,7 +1475,7 @@ Calls may integrate with external providers rather than requiring the messaging 
 ## 45. Audio / Voice Messages
 
 <!-- schema-section:start -->
-> **Schema:** `MessageAttachment` ([message_attachments](../../api/prisma/schema.prisma#L14211)): `duration_seconds` · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `voice_messages_enabled` · enum `MessageAttachmentKind` ([L13511](../../api/prisma/schema.prisma#L13511)) · enum `MessageKind` ([L13474](../../api/prisma/schema.prisma#L13474))
+> **Schema:** `MessageAttachment` ([message_attachments](../../api/prisma/schema.prisma#L14217)): `duration_seconds` · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `voice_messages_enabled` · enum `MessageAttachmentKind` ([L13511](../../api/prisma/schema.prisma#L13511)) · enum `MessageKind` ([L13474](../../api/prisma/schema.prisma#L13474))
 <!-- schema-section:end -->
 
 Optional support for short audio messages.
@@ -1452,7 +1497,7 @@ Audio messages should follow the same retention and permission rules as other at
 ## 46. Drafts
 
 <!-- schema-section:start -->
-> **Schema:** `MessageDraft` ([message_drafts](../../api/prisma/schema.prisma#L14430))
+> **Schema:** `MessageDraft` ([message_drafts](../../api/prisma/schema.prisma#L14436))
 <!-- schema-section:end -->
 
 Users should be able to save unsent messages.
@@ -1473,7 +1518,7 @@ Drafts are private to the author and should persist across sessions.
 ## 47. Message Pinning
 
 <!-- schema-section:start -->
-> **Schema:** `ChannelPin` ([channel_pins](../../api/prisma/schema.prisma#L14367)) · `Message` ([messages](../../api/prisma/schema.prisma#L14020)): `pinned_at`
+> **Schema:** `ChannelPin` ([channel_pins](../../api/prisma/schema.prisma#L14373)) · `Message` ([messages](../../api/prisma/schema.prisma#L14020)): `pinned_at`
 <!-- schema-section:end -->
 
 Authorized users should be able to pin important messages.
@@ -1517,7 +1562,7 @@ Longer explanation of channel purpose.
 ## 49. Channel Moderation
 
 <!-- schema-section:start -->
-> **Schema:** `ChannelAccessRequest` ([channel_access_requests](../../api/prisma/schema.prisma#L14987)) · `ChannelMemberRestriction` ([channel_member_restrictions](../../api/prisma/schema.prisma#L13989)) · `Message` ([messages](../../api/prisma/schema.prisma#L14020)): `delete_reason` · `MessageReport` ([message_reports](../../api/prisma/schema.prisma#L14580)) · enum `ChannelAccessRequestKind` ([L14972](../../api/prisma/schema.prisma#L14972)) · enum `ChannelAccessRequestStatus` ([L14978](../../api/prisma/schema.prisma#L14978)) · enum `ChannelPostingPolicy` ([L13417](../../api/prisma/schema.prisma#L13417)) · enum `ChannelRestrictionKind` ([L13590](../../api/prisma/schema.prisma#L13590)) · enum `MessageReportStatus` ([L13582](../../api/prisma/schema.prisma#L13582))
+> **Schema:** `ChannelAccessRequest` ([channel_access_requests](../../api/prisma/schema.prisma#L14993)) · `ChannelMemberRestriction` ([channel_member_restrictions](../../api/prisma/schema.prisma#L13989)) · `Message` ([messages](../../api/prisma/schema.prisma#L14020)): `delete_reason` · `MessageReport` ([message_reports](../../api/prisma/schema.prisma#L14586)) · enum `ChannelAccessRequestKind` ([L14978](../../api/prisma/schema.prisma#L14978)) · enum `ChannelAccessRequestStatus` ([L14984](../../api/prisma/schema.prisma#L14984)) · enum `ChannelPostingPolicy` ([L13417](../../api/prisma/schema.prisma#L13417)) · enum `ChannelRestrictionKind` ([L13590](../../api/prisma/schema.prisma#L13590)) · enum `MessageReportStatus` ([L13582](../../api/prisma/schema.prisma#L13582))
 <!-- schema-section:end -->
 
 Channel owners/admins should have moderation controls.
@@ -1543,7 +1588,7 @@ Moderation actions should be auditable.
 ## 50. Organization Moderation
 
 <!-- schema-section:start -->
-> **Schema:** `ChannelMemberRestriction` ([channel_member_restrictions](../../api/prisma/schema.prisma#L13989)) · `MessageReport` ([message_reports](../../api/prisma/schema.prisma#L14580)) · `MessagingIntegration` ([messaging_integrations](../../api/prisma/schema.prisma#L14781)) · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `admin_private_message_access_enabled` · enum `ChannelRestrictionKind` ([L13590](../../api/prisma/schema.prisma#L13590)) · enum `MessagingIntegrationStatus` ([L13614](../../api/prisma/schema.prisma#L13614))
+> **Schema:** `ChannelMemberRestriction` ([channel_member_restrictions](../../api/prisma/schema.prisma#L13989)) · `MessageReport` ([message_reports](../../api/prisma/schema.prisma#L14586)) · `MessagingIntegration` ([messaging_integrations](../../api/prisma/schema.prisma#L14787)) · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `admin_private_message_access_enabled` · enum `ChannelRestrictionKind` ([L13590](../../api/prisma/schema.prisma#L13590)) · enum `MessagingIntegrationStatus` ([L13614](../../api/prisma/schema.prisma#L13614))
 <!-- schema-section:end -->
 
 Administrators should have organization-level controls.
@@ -1597,7 +1642,7 @@ Audit logs should be immutable and accessible only to authorized administrators.
 ## 52. Security
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22601)) ([20](./20-automation-engine.md)) · `Permission` ([permissions](../../api/prisma/schema.prisma#L1725)) ([01](./01-users-organizations-permissions.md))
+> **Schema:** other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22607)) ([20](./20-automation-engine.md)) · `Permission` ([permissions](../../api/prisma/schema.prisma#L1725)) ([01](./01-users-organizations-permissions.md))
 <!-- schema-section:end -->
 
 > Authentication, authorization, RBAC, organization isolation and session management are defined by → [01](./01-users-organizations-permissions.md) · Linear LOG-406.
@@ -1631,7 +1676,7 @@ Encrypted content (§56) cannot be read by the server, admins or agents at all.
 ## 53. Privacy
 
 <!-- schema-section:start -->
-> **Schema:** `MessagingMemberSettings` ([messaging_member_settings](../../api/prisma/schema.prisma#L14552)): `share_read_receipts` · `MessagingPresence` ([messaging_presence](../../api/prisma/schema.prisma#L14522)): `presence_hidden` · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `presence_visibility`, `read_receipts_direct` — other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22601)): `include_direct_messages` ([20](./20-automation-engine.md))
+> **Schema:** `MessagingMemberSettings` ([messaging_member_settings](../../api/prisma/schema.prisma#L14558)): `share_read_receipts` · `MessagingPresence` ([messaging_presence](../../api/prisma/schema.prisma#L14528)): `presence_hidden` · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `presence_visibility`, `read_receipts_direct` — other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22607)): `include_direct_messages` ([20](./20-automation-engine.md))
 <!-- schema-section:end -->
 
 Privacy controls should include:
@@ -1653,7 +1698,7 @@ The organization should clearly define how long messages and attachments are ret
 ## 54. Retention Policies
 
 <!-- schema-section:start -->
-> **Schema:** `Channel` ([channels](../../api/prisma/schema.prisma#L13794)): `retention_policy_id` · `MessagingLegalHold` ([messaging_legal_holds](../../api/prisma/schema.prisma#L15013)) · `MessagingRetentionPolicy` ([messaging_retention_policies](../../api/prisma/schema.prisma#L13718)): `applies_to_attachments` · enum `MessagingRetentionAction` ([L13559](../../api/prisma/schema.prisma#L13559)) · enum `MessagingRetentionScope` ([L13550](../../api/prisma/schema.prisma#L13550))
+> **Schema:** `Channel` ([channels](../../api/prisma/schema.prisma#L13794)): `retention_policy_id` · `MessagingLegalHold` ([messaging_legal_holds](../../api/prisma/schema.prisma#L15019)) · `MessagingRetentionPolicy` ([messaging_retention_policies](../../api/prisma/schema.prisma#L13718)): `applies_to_attachments` · enum `MessagingRetentionAction` ([L13559](../../api/prisma/schema.prisma#L13559)) · enum `MessagingRetentionScope` ([L13550](../../api/prisma/schema.prisma#L13550))
 <!-- schema-section:end -->
 
 Organizations should be able to configure message retention.
@@ -1687,7 +1732,7 @@ Retention policies should apply consistently to:
 ## 55. Data Export
 
 <!-- schema-section:start -->
-> **Schema:** `MessagingExportJob` ([messaging_export_jobs](../../api/prisma/schema.prisma#L14748)): `filters` · enum `MessagingExportFormat` ([L13575](../../api/prisma/schema.prisma#L13575)) · enum `MessagingExportStatus` ([L13566](../../api/prisma/schema.prisma#L13566))
+> **Schema:** `MessagingExportJob` ([messaging_export_jobs](../../api/prisma/schema.prisma#L14754)): `filters` · enum `MessagingExportFormat` ([L13575](../../api/prisma/schema.prisma#L13575)) · enum `MessagingExportStatus` ([L13566](../../api/prisma/schema.prisma#L13566))
 <!-- schema-section:end -->
 
 Authorized administrators should be able to export messaging data.
@@ -1720,7 +1765,7 @@ Encrypted content (§56) is exported as ciphertext with its metadata. The export
 ## 56. End-to-End Encryption
 
 <!-- schema-section:start -->
-> **Schema:** `Channel` ([channels](../../api/prisma/schema.prisma#L13794)): `current_key_epoch`, `is_encrypted`, `share_history_with_new_members` · `ChannelKeyEnvelope` ([channel_key_envelopes](../../api/prisma/schema.prisma#L14720)) · `ChannelKeyEpoch` ([channel_key_epochs](../../api/prisma/schema.prisma#L14701)) · `Message` ([messages](../../api/prisma/schema.prisma#L14020)): `cipher_algorithm`, `ciphertext`, `is_encrypted`, `sender_key_id` · `MessageAttachment` ([message_attachments](../../api/prisma/schema.prisma#L14211)): `is_encrypted` · `MessageDraft` ([message_drafts](../../api/prisma/schema.prisma#L14430)): `is_encrypted` · `MessageReport` ([message_reports](../../api/prisma/schema.prisma#L14580)): `disclosed_plaintext`, `disclosed_verified` · `MessageVersion` ([message_versions](../../api/prisma/schema.prisma#L14137)): `ciphertext` · `MessagingKeyVerification` ([messaging_key_verifications](../../api/prisma/schema.prisma#L14675)) · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `encryption_enabled` · `MessagingUserKey` ([messaging_user_keys](../../api/prisma/schema.prisma#L14633)) · enum `ChannelKeyEpochReason` ([L14623](../../api/prisma/schema.prisma#L14623)) · enum `MessagingKeyStatus` ([L14617](../../api/prisma/schema.prisma#L14617))
+> **Schema:** `Channel` ([channels](../../api/prisma/schema.prisma#L13794)): `current_key_epoch`, `is_encrypted`, `share_history_with_new_members` · `ChannelKeyEnvelope` ([channel_key_envelopes](../../api/prisma/schema.prisma#L14726)) · `ChannelKeyEpoch` ([channel_key_epochs](../../api/prisma/schema.prisma#L14707)) · `Message` ([messages](../../api/prisma/schema.prisma#L14020)): `cipher_algorithm`, `ciphertext`, `is_encrypted`, `sender_key_id` · `MessageAttachment` ([message_attachments](../../api/prisma/schema.prisma#L14217)): `is_encrypted` · `MessageDraft` ([message_drafts](../../api/prisma/schema.prisma#L14436)): `is_encrypted` · `MessageReport` ([message_reports](../../api/prisma/schema.prisma#L14586)): `disclosed_plaintext`, `disclosed_verified` · `MessageVersion` ([message_versions](../../api/prisma/schema.prisma#L14143)): `ciphertext` · `MessagingKeyVerification` ([messaging_key_verifications](../../api/prisma/schema.prisma#L14681)) · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `encryption_enabled` · `MessagingUserKey` ([messaging_user_keys](../../api/prisma/schema.prisma#L14639)) · enum `ChannelKeyEpochReason` ([L14629](../../api/prisma/schema.prisma#L14629)) · enum `MessagingKeyStatus` ([L14623](../../api/prisma/schema.prisma#L14623))
 <!-- schema-section:end -->
 
 Members can hold conversations that **only the members can read**. Messages are encrypted and decrypted in the members' browsers. The server stores only ciphertext and never has the keys. That rules out reading by our staff, a database or backup leak, organization admins, the AI assistant, MCP tools, API keys, service accounts, integrations and webhooks.
@@ -1842,11 +1887,12 @@ Each user has one key set per organization. This keeps tenants isolated (§108) 
 * **Edits.** The browser encrypts the new text. `MessageVersion` keeps the previous ciphertext.
 * **Deletes.** Delete wipes the ciphertext (§13).
 * **Drafts** (§46) of encrypted messages are encrypted the same way before they are saved.
-* **Scheduled messages** (§11): not available for encrypted messages in this version.
+* **Scheduled messages** (§11): encrypted when written, with the epoch current at that time. At delivery the server checks that this epoch is still current and that no rotation is needed (someone left or a key was revoked). If either check fails, the message is not sent: it is marked `FAILED` (`key_rotated`), because the people who now hold the key are different. The author sends it again.
+* **Self-destruct timers** (§11) work for encrypted messages too. At the set time the ciphertext is wiped like the text of a plain message.
 * **Threads.** Replies in an encrypted conversation are encrypted. In a DM, replying to an encrypted message turns the lock toggle on by default.
 * **Quote and forward rules:**
   * An encrypted message cannot be quoted inside a plain message (`encrypted_quote`).
-  * Forwarding encrypted messages is not available in this version.
+  * Encrypted messages cannot be forwarded (`encrypted_forward`), and nothing can be forwarded into an encrypted conversation (`encrypted_conversation`): the server would have to hold the text. The **Forward** action is hidden for encrypted messages, and the forward dialog does not list encrypted conversations.
   * Moving content out into a plain business record needs an explicit confirm: "This stores the text unencrypted in *Task*". This covers creating a task, ticket or decision from a message (§63, §64).
 * **Attachments and voice messages** (§22, §45):
   * The browser encrypts each file with its own random key and uploads it as `encrypted.bin` (`application/octet-stream`). The file key, IV, real name, MIME type and kind travel inside the message payload.
@@ -2022,7 +2068,7 @@ The system should make visibility obvious in the interface.
 ## 58. Messaging & CRM Integration
 
 <!-- schema-section:start -->
-> **Schema:** `MessageRecordShare` ([message_record_shares](../../api/prisma/schema.prisma#L14268))
+> **Schema:** `MessageRecordShare` ([message_record_shares](../../api/prisma/schema.prisma#L14274))
 <!-- schema-section:end -->
 
 Messaging should integrate with CRM without becoming a CRM replacement.
@@ -2052,7 +2098,7 @@ Messaging users should be able to navigate:
 ## 59. Messaging & Project Management Integration
 
 <!-- schema-section:start -->
-> **Schema:** `MessageRecordShare` ([message_record_shares](../../api/prisma/schema.prisma#L14268))
+> **Schema:** `MessageRecordShare` ([message_record_shares](../../api/prisma/schema.prisma#L14274))
 <!-- schema-section:end -->
 
 Projects should be able to surface communication context.
@@ -2071,7 +2117,7 @@ The project interface should show recent relevant messages without duplicating t
 ## 60. Messaging & Support Integration
 
 <!-- schema-section:start -->
-> **Schema:** `MessageRecordShare` ([message_record_shares](../../api/prisma/schema.prisma#L14268)) — other modules: `Ticket` ([tickets](../../api/prisma/schema.prisma#L15717)): `channel_id`, `source_message_id` ([13](./13-customer-support-communication-hub.md))
+> **Schema:** `MessageRecordShare` ([message_record_shares](../../api/prisma/schema.prisma#L14274)) — other modules: `Ticket` ([tickets](../../api/prisma/schema.prisma#L15723)): `channel_id`, `source_message_id` ([13](./13-customer-support-communication-hub.md))
 <!-- schema-section:end -->
 
 Support tickets may have linked conversations.
@@ -2087,7 +2133,7 @@ Internal support notes remain private.
 ## 61. Messaging & Finance Integration
 
 <!-- schema-section:start -->
-> **Schema:** `MessagingIntegration` ([messaging_integrations](../../api/prisma/schema.prisma#L14781))
+> **Schema:** `MessagingIntegration` ([messaging_integrations](../../api/prisma/schema.prisma#L14787))
 <!-- schema-section:end -->
 
 Financial events may optionally be posted to channels as system messages through a 20 Automation Engine rule ("post message to channel" action).
@@ -2156,7 +2202,7 @@ This should be a user-controlled action.
 ## 64. Conversation Actions
 
 <!-- schema-section:start -->
-> **Schema:** `Message` ([messages](../../api/prisma/schema.prisma#L14020)): `forwarded_from_message_id` · `MessageReport` ([message_reports](../../api/prisma/schema.prisma#L14580)) · enum `MessageReportStatus` ([L13582](../../api/prisma/schema.prisma#L13582)) — other modules: `Ticket` ([tickets](../../api/prisma/schema.prisma#L15717)): `source_message_id` ([13](./13-customer-support-communication-hub.md))
+> **Schema:** `Message` ([messages](../../api/prisma/schema.prisma#L14020)): `forwarded_from_message_id` · `MessageReport` ([message_reports](../../api/prisma/schema.prisma#L14586)) · enum `MessageReportStatus` ([L13582](../../api/prisma/schema.prisma#L13582)) — other modules: `Ticket` ([tickets](../../api/prisma/schema.prisma#L15723)): `source_message_id` ([13](./13-customer-support-communication-hub.md))
 <!-- schema-section:end -->
 
 Every message should expose contextual actions.
@@ -2202,7 +2248,7 @@ Permission checks must occur when the URL is opened.
 ## 66. Reporting & Analytics
 
 <!-- schema-section:start -->
-> **Schema:** `MessagingUsageDaily` ([messaging_usage_daily](../../api/prisma/schema.prisma#L14895)): `avg_response_seconds`, `unread_snapshot`
+> **Schema:** `MessagingUsageDaily` ([messaging_usage_daily](../../api/prisma/schema.prisma#L14901)): `avg_response_seconds`, `unread_snapshot`
 <!-- schema-section:end -->
 
 Provide organization-level messaging analytics without turning the module into employee surveillance.
@@ -2253,7 +2299,7 @@ Administrators should have a messaging administration area.
 ## 69. Rate Limits & Abuse Prevention
 
 <!-- schema-section:start -->
-> **Schema:** `MessageReport` ([message_reports](../../api/prisma/schema.prisma#L14580)) · `MessagingIntegration` ([messaging_integrations](../../api/prisma/schema.prisma#L14781)): `rate_limit_per_minute` · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `file_policy`, `rate_limits`
+> **Schema:** `MessageReport` ([message_reports](../../api/prisma/schema.prisma#L14586)) · `MessagingIntegration` ([messaging_integrations](../../api/prisma/schema.prisma#L14787)): `rate_limit_per_minute` · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `file_policy`, `rate_limits`
 <!-- schema-section:end -->
 
 The messaging API and UI should include protections against abuse.
@@ -2302,7 +2348,7 @@ Mobile priorities:
 ## 72. Desktop Experience
 
 <!-- schema-section:start -->
-> **Schema:** `ChannelSection` ([channel_sections](../../api/prisma/schema.prisma#L14483)) · `MessagingMemberSettings` ([messaging_member_settings](../../api/prisma/schema.prisma#L14552)): `sidebar_preferences`
+> **Schema:** `ChannelSection` ([channel_sections](../../api/prisma/schema.prisma#L14489)) · `MessagingMemberSettings` ([messaging_member_settings](../../api/prisma/schema.prisma#L14558)): `sidebar_preferences`
 <!-- schema-section:end -->
 
 The desktop UI should support a Slack-like three-column workflow.
@@ -2341,7 +2387,7 @@ The interface should remain configurable and responsive.
 ## 73. Keyboard Shortcuts
 
 <!-- schema-section:start -->
-> **Schema:** `MessagingMemberSettings` ([messaging_member_settings](../../api/prisma/schema.prisma#L14552)): `keyboard_shortcuts`
+> **Schema:** `MessagingMemberSettings` ([messaging_member_settings](../../api/prisma/schema.prisma#L14558)): `keyboard_shortcuts`
 <!-- schema-section:end -->
 
 Support common shortcuts such as:
@@ -2364,7 +2410,7 @@ Shortcut configuration should avoid conflicts with browser and OS shortcuts.
 ## 74. Draft & Offline Behavior
 
 <!-- schema-section:start -->
-> **Schema:** `MessageDraft` ([message_drafts](../../api/prisma/schema.prisma#L14430))
+> **Schema:** `MessageDraft` ([message_drafts](../../api/prisma/schema.prisma#L14436))
 <!-- schema-section:end -->
 
 The client should preserve drafts during temporary network outages.
@@ -2473,7 +2519,7 @@ When opening a permalink, the client should load enough surrounding context to m
 ## 79. Notification Rules Engine
 
 <!-- schema-section:start -->
-> **Schema:** `ChannelNotificationSetting` ([channel_notification_settings](../../api/prisma/schema.prisma#L13963)): `priority_customer_messages` · `MessagingKeyword` ([messaging_keywords](../../api/prisma/schema.prisma#L14460)) · enum `ChannelNotificationLevel` ([L13457](../../api/prisma/schema.prisma#L13457))
+> **Schema:** `ChannelNotificationSetting` ([channel_notification_settings](../../api/prisma/schema.prisma#L13963)): `priority_customer_messages` · `MessagingKeyword` ([messaging_keywords](../../api/prisma/schema.prisma#L14466)) · enum `ChannelNotificationLevel` ([L13457](../../api/prisma/schema.prisma#L13457))
 <!-- schema-section:end -->
 
 The notification system should support configurable rules.
@@ -2495,7 +2541,7 @@ Rules should be evaluated consistently across web and mobile clients.
 ## 80. Customization
 
 <!-- schema-section:start -->
-> **Schema:** `MessageReaction` ([message_reactions](../../api/prisma/schema.prisma#L14158)): `emoji` · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `allowed_reactions`, `announcement_policy`, `broadcast_mention_policy`, `channel_naming_rules`, `custom_emoji`, `default_channel_ids`, `default_sections`, `external_access_enabled`, `file_policy`
+> **Schema:** `MessageReaction` ([message_reactions](../../api/prisma/schema.prisma#L14164)): `emoji` · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `allowed_reactions`, `announcement_policy`, `broadcast_mention_policy`, `channel_naming_rules`, `custom_emoji`, `default_channel_ids`, `default_sections`, `external_access_enabled`, `file_policy`
 <!-- schema-section:end -->
 
 Organizations should be able to customize:
@@ -2562,7 +2608,7 @@ Messaging permissions apply at organization, channel and conversation levels.
 ## 82. Guest Users
 
 <!-- schema-section:start -->
-> **Schema:** `ChannelInvitation` ([channel_invitations](../../api/prisma/schema.prisma#L14936)) · `ChannelMember` ([channel_members](../../api/prisma/schema.prisma#L13919)): `access_expires_at` · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `guest_access_enabled` · enum `ChannelGuestKind` ([L13448](../../api/prisma/schema.prisma#L13448)) · enum `ChannelInvitationStatus` ([L14927](../../api/prisma/schema.prisma#L14927))
+> **Schema:** `ChannelInvitation` ([channel_invitations](../../api/prisma/schema.prisma#L14942)) · `ChannelMember` ([channel_members](../../api/prisma/schema.prisma#L13919)): `access_expires_at` · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `guest_access_enabled` · enum `ChannelGuestKind` ([L13448](../../api/prisma/schema.prisma#L13448)) · enum `ChannelInvitationStatus` ([L14933](../../api/prisma/schema.prisma#L14933))
 <!-- schema-section:end -->
 
 Support limited guest users.
@@ -2584,7 +2630,7 @@ Guests and external users cannot join encrypted conversations yet. Keys are alre
 ## 83. External Identity
 
 <!-- schema-section:start -->
-> **Schema:** `ChannelInvitation` ([channel_invitations](../../api/prisma/schema.prisma#L14936)): `external_label` · `ChannelMember` ([channel_members](../../api/prisma/schema.prisma#L13919)): `external_label`
+> **Schema:** `ChannelInvitation` ([channel_invitations](../../api/prisma/schema.prisma#L14942)): `external_label` · `ChannelMember` ([channel_members](../../api/prisma/schema.prisma#L13919)): `external_label`
 <!-- schema-section:end -->
 
 External users should have a clear identity marker.
@@ -2644,7 +2690,7 @@ A user should not be able to infer private message contents through search metad
 ## 87. Notifications & Privacy
 
 <!-- schema-section:start -->
-> **Schema:** `Message` ([messages](../../api/prisma/schema.prisma#L14020)): `body_plain` · `MessagingMemberSettings` ([messaging_member_settings](../../api/prisma/schema.prisma#L14552)): `notification_previews_with_text` · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `notification_previews_include_text` — other modules: `NotificationRecipientSettings` ([notification_recipient_settings](../../api/prisma/schema.prisma#L16915)): `show_previews` ([14](./14-notifications-activity-center.md))
+> **Schema:** `Message` ([messages](../../api/prisma/schema.prisma#L14020)): `body_plain` · `MessagingMemberSettings` ([messaging_member_settings](../../api/prisma/schema.prisma#L14558)): `notification_previews_with_text` · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13648)): `notification_previews_include_text` — other modules: `NotificationRecipientSettings` ([notification_recipient_settings](../../api/prisma/schema.prisma#L16921)): `show_previews` ([14](./14-notifications-activity-center.md))
 <!-- schema-section:end -->
 
 Notifications must also respect permissions.
@@ -2663,7 +2709,7 @@ Users should be able to configure whether notification previews contain message 
 ## 88. Message Thread Following
 
 <!-- schema-section:start -->
-> **Schema:** `MessageThreadFollower` ([message_thread_followers](../../api/prisma/schema.prisma#L14347)): `last_read_at`
+> **Schema:** `MessageThreadFollower` ([message_thread_followers](../../api/prisma/schema.prisma#L14353)): `last_read_at`
 <!-- schema-section:end -->
 
 Users should be able to follow important threads.
@@ -2701,7 +2747,7 @@ The digest should link directly to the relevant messages.
 ## 91. System Messages
 
 <!-- schema-section:start -->
-> **Schema:** `ChannelCall` ([channel_calls](../../api/prisma/schema.prisma#L14831)): `message_id` · `Message` ([messages](../../api/prisma/schema.prisma#L14020)): `system_event` · enum `MessageKind` ([L13474](../../api/prisma/schema.prisma#L13474))
+> **Schema:** `ChannelCall` ([channel_calls](../../api/prisma/schema.prisma#L14837)): `message_id` · `Message` ([messages](../../api/prisma/schema.prisma#L14020)): `system_event` · enum `MessageKind` ([L13474](../../api/prisma/schema.prisma#L13474))
 <!-- schema-section:end -->
 
 The platform should support system-generated messages.
@@ -2723,7 +2769,7 @@ System messages should be visually distinct from user messages.
 ## 92. Automated System Events
 
 <!-- schema-section:start -->
-> **Schema:** `MessagingIntegration` ([messaging_integrations](../../api/prisma/schema.prisma#L14781)): `subscribed_events`
+> **Schema:** `MessagingIntegration` ([messaging_integrations](../../api/prisma/schema.prisma#L14787)): `subscribed_events`
 <!-- schema-section:end -->
 
 Internal modules may publish operational events to messaging.
@@ -2970,7 +3016,7 @@ A conversation details panel should show:
 ## 104. Message Analytics
 
 <!-- schema-section:start -->
-> **Schema:** `MessagingUsageDaily` ([messaging_usage_daily](../../api/prisma/schema.prisma#L14895))
+> **Schema:** `MessagingUsageDaily` ([messaging_usage_daily](../../api/prisma/schema.prisma#L14901))
 <!-- schema-section:end -->
 
 Per-channel analytics may include:
@@ -3010,7 +3056,7 @@ Search should handle multilingual text correctly.
 ## 106. Compliance
 
 <!-- schema-section:start -->
-> **Schema:** `MessagingExportJob` ([messaging_export_jobs](../../api/prisma/schema.prisma#L14748)) · `MessagingLegalHold` ([messaging_legal_holds](../../api/prisma/schema.prisma#L15013))
+> **Schema:** `MessagingExportJob` ([messaging_export_jobs](../../api/prisma/schema.prisma#L14754)) · `MessagingLegalHold` ([messaging_legal_holds](../../api/prisma/schema.prisma#L15019))
 <!-- schema-section:end -->
 
 The messaging module should provide configurable controls for applicable organizational and legal requirements.
@@ -3046,7 +3092,7 @@ No user, API request, search operation, notification, file URL, or integration e
 ## 109. Core User Journeys
 
 <!-- schema-section:start -->
-> **Schema:** `ChannelInvitation` ([channel_invitations](../../api/prisma/schema.prisma#L14936))
+> **Schema:** `ChannelInvitation` ([channel_invitations](../../api/prisma/schema.prisma#L14942))
 <!-- schema-section:end -->
 
 ### Journey 1 — Send a DM

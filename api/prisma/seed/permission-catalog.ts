@@ -319,6 +319,12 @@ const CATALOG_ENTRIES: PermissionSeed[] = [
   { key: 'messaging.analytics.read', module: ModuleKey.MESSAGING, resource: 'analytics', action: 'read' },
   /** 12 §56 — set up keys, create and send end-to-end encrypted conversations and messages. */
   { key: 'messaging.encryption.use', module: ModuleKey.MESSAGING, resource: 'encryption', action: 'use' },
+  /** 12 §11 — forward a message to other conversations (never encrypted or self-destructing ones). */
+  { key: 'messaging.messages.forward', module: ModuleKey.MESSAGING, resource: 'messages', action: 'forward' },
+  /** 12 §11 — schedule a message for later. */
+  { key: 'messaging.messages.schedule', module: ModuleKey.MESSAGING, resource: 'messages', action: 'schedule' },
+  /** 12 §11 — send self-destructing messages (a timer wipes them for everyone). */
+  { key: 'messaging.messages.self_destruct', module: ModuleKey.MESSAGING, resource: 'messages', action: 'self_destruct' },
   /** 12 §56 — organization encryption policy, member key status, revoke a member's keys. */
   { key: 'messaging.encryption.manage', module: ModuleKey.MESSAGING, resource: 'encryption', action: 'manage', is_sensitive: true },
   { key: 'support.tickets.merge', module: ModuleKey.SUPPORT, resource: 'tickets', action: 'merge' },
@@ -784,6 +790,7 @@ const SELF_SERVICE_PERMISSIONS = [
   'time.entries.delete_own', 'calendar.availability.manage', 'calendar.bookings.read',
   'finance.expense_claims.create_own', 'finance.expense_claims.read_own',
   'messaging.channels.read', 'messaging.messages.read', 'messaging.messages.post', 'messaging.calls.start', 'messaging.encryption.use', 'docs.pages.read',
+  'messaging.messages.forward', 'messaging.messages.schedule', 'messaging.messages.self_destruct',
   'notifications.activity.read',
 ];
 
@@ -795,6 +802,7 @@ const COMMUNICATIONS_OPERATIONAL = [
 const MESSAGING_OPERATIONAL = [
   'messaging.channels.read', 'messaging.channels.create', 'messaging.channels.manage', 'messaging.messages.read',
   'messaging.messages.post', 'messaging.messages.pin', 'messaging.channel_members.manage',
+  'messaging.messages.forward', 'messaging.messages.schedule', 'messaging.messages.self_destruct',
   'messaging.calls.start', 'messaging.moderation.manage', 'messaging.templates.manage', 'messaging.analytics.read',
 ];
 const DOCS_OPERATIONAL = [
