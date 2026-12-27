@@ -170,8 +170,23 @@ export function headingId(text: string) {
     return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
+/** Hosts that stand for "this app" in AI answers: placeholders such as app.example.com, or the app's own origin. */
+function isAppHost(host: string) {
+    return /(^|\.)example\.(com|org|net)$/i.test(host) || (typeof window !== "undefined" && host === window.location.host);
+}
+
 function safeHref(href: string) {
-    if (/^(https?:|mailto:|\/|#)/i.test(href)) return href;
+    if (/^https?:/i.test(href)) {
+        // An absolute link to the app itself (or to a made-up host) opens the screen in the app, not a new tab.
+        try {
+            const url = new URL(href);
+            if (isAppHost(url.host)) return `${url.pathname}${url.search}${url.hash}`;
+        } catch {
+            return null;
+        }
+        return href;
+    }
+    if (/^(mailto:|\/|#)/i.test(href)) return href;
     // An app path written without its leading slash ("crm/deals/<id>", as AI answers sometimes do): no scheme, and a
     // first segment without a dot (so "acme.com/x" is not taken for an app path).
     if (/^[a-z][a-z0-9-]*(\/[^\s]*)?$/i.test(href) && !/^[^/]*\./.test(href)) return `/${href}`;
