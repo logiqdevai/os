@@ -133,6 +133,8 @@ export interface InvoiceLineInput {
     id?: string | null;
     product_id?: string | null; price_id?: string | null; description: string; quantity: string; unit?: string | null; unit_amount: string; discount_amount?: string;
     tax_rate_id?: string | null; tax_percent?: string | null;
+    /** Write-off (negative) / write-up; changing it needs finance.adjustments.manage. Left out on a saved line = kept. */
+    adjustment_amount?: string; adjustment_reason?: string | null;
 }
 /** A customer's proposal an invoice can be prefilled from (GET /finance/invoices/proposal-sources). */
 export interface InvoiceProposalSource {
@@ -143,9 +145,12 @@ export interface InvoiceProposalSource {
     lines: (InvoiceLineInput & { is_recurring: boolean; billing_frequency: string | null })[];
 }
 
-/** POST /finance/invoices/from-time — bill approved time: a new draft for the customer, or more lines on a draft. */
+export type InvoiceTimeGroupBy = "project" | "activity" | "entry";
+/** POST /finance/invoices/:id/time — append approved time entries of the customer to a draft as new lines. */
+export interface AddTimeToInvoiceInput { id: string; entry_ids: string[]; group_by: InvoiceTimeGroupBy }
+/** POST /finance/invoices/from-time — bill approved time entries on a new draft for the customer. */
 export interface InvoiceFromTimeInput {
-    billing_profile_id?: string | null; invoice_id?: string | null; entry_ids: string[]; group_by: "project" | "activity" | "entry"; issue_date?: string | null;
+    billing_profile_id: string; entry_ids: string[]; group_by: InvoiceTimeGroupBy; issue_date?: string | null;
 }
 
 export interface InvoiceInput {

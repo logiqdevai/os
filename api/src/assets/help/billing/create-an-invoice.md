@@ -4,7 +4,7 @@ summary: Create a draft invoice for a customer, add line items and taxes, then a
 order: 10
 keywords: [invoice, bill, new invoice, charge a client, draft invoice, line items, due date, vat, pdf, issue invoice]
 permissions: [finance.invoices.create, finance.invoices.update, finance.invoices.approve, finance.invoices.send, finance.catalog.read]
-mcp_tools: [finance_invoices_create, finance_invoices_create_from_time, finance_invoices_approve, finance_invoices_send, finance_invoices_get, finance_billing_profiles_read, finance_invoice_proposal_sources_read]
+mcp_tools: [finance_invoices_create, finance_invoices_create_from_time, finance_invoices_add_time, finance_invoices_approve, finance_invoices_send, finance_invoices_get, finance_billing_profiles_read, finance_invoice_proposal_sources_read]
 related: [set-up-a-customer-billing-profile, send-an-invoice-and-get-paid, record-a-payment, invoice-an-accepted-proposal, bill-tracked-time-to-a-client, manage-products-and-prices, set-up-tax-rates]
 ---
 
@@ -65,6 +65,9 @@ Open the invoice, click the **More actions** button (three dots) and choose **Do
 - For customers marked **EU reverse charge** or **Tax exempt** in their billing profile, lines are invoiced without VAT.
 - Issued invoices are booked as income in the ledger automatically. The **Ledger record** field on the invoice links to it.
 - Totals shown while you type are a preview. The saved invoice is calculated by the server.
-- To bill tracked hours, start from [Ready to invoice](/time/unbilled) instead: it builds the lines from approved time
-  and can also add time to an existing draft. See [Bill tracked time to a client](/guide/time/bill-tracked-time-to-a-client).
+- To bill tracked hours, start from [Ready to invoice](/time/unbilled) instead: it builds the lines from approved time.
+  On a draft, click **Add time entries** under **Line items** to pick the customer's approved billable time entry by
+  entry and add it as lines. See [Bill tracked time to a client](/guide/time/bill-tracked-time-to-a-client).
   Lines that bill time say so under the description. Removing such a line puts its time back in Ready to invoice.
+- A line with a write-off or write-up shows it under the description, and it is included in the line's **Net**. Editing
+  other fields of the draft keeps it.

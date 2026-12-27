@@ -189,20 +189,10 @@ export class TimeReportsService {
     /**
      * 18 §7 — "ready to invoice": APPROVED / LOCKED, billable, uninvoiced entries grouped by customer and project with the
      * snapshotted rates. 08 Billing bills them (POST /finance/invoices/from-time); Time Tracking never creates invoices.
-     * Amounts show with time.rates.read or to whoever may create invoices (the billing rate is the customer price).
      */
     async unbilled(ctx: OrgContext, q: UnbilledQuery) {
-        const money = ctx.can(TIME_RATES_READ) || ctx.can('finance.invoices.create');
-        const where: Prisma.TimeEntryWhereInput = {
-            organization_id: ctx.organization_id,
-            deleted_at: null,
-            is_billable: true,
-            invoice_id: null,
-            status: { in: [TimeEntryStatus.APPROVED, TimeEntryStatus.LOCKED] },
-            ...(q.to && { date: { lte: toDateOnly(q.to) } }),
-            ...(q.project_id && { project_id: q.project_id }),
-            ...(q.company_id && { project: { company_id: q.company_id } }),
-        };
+        const money = this.unbilledMoney(ctx);
+        const where = this.unbilledWhere(ctx, q);
         const [rows, pending] = await Promise.all([
             this.prisma.timeEntry.findMany({ where, select: REPORT_SELECT, orderBy: { date: 'asc' } }),
             this.prisma.timeEntry.aggregate({ where: { organization_id: ctx.organization_id, deleted_at: null, is_billable: true, invoice_id: null, status: { in: [TimeEntryStatus.DRAFT, TimeEntryStatus.SUBMITTED] } }, _sum: { billable_minutes: true }, _count: true }),
@@ -245,6 +235,48 @@ export class TimeReportsService {
                 no_project: rows.filter((e) => !e.project).length,
             },
             awaiting_approval: { entries: pending._count, billable_minutes: pending._sum.billable_minutes ?? 0 },
+        };
+    }
+
+    /**
+     * 18 §7 — the same "ready to invoice" time as `unbilled`, one row per entry (date, project, person, activity, task,
+     * description, billable time and snapshotted rate) so 08 Billing can pick individual entries for an invoice
+     * (POST /finance/invoices/from-time, POST /finance/invoices/:id/time). Oldest first, at most 2000 rows.
+     */
+    async unbilledEntries(ctx: OrgContext, q: UnbilledQuery) {
+        const money = this.unbilledMoney(ctx);
+        const rows = await this.prisma.timeEntry.findMany({ where: this.unbilledWhere(ctx, q), select: REPORT_SELECT, orderBy: [{ date: 'asc' }, { created_at: 'asc' }], take: 2000 });
+        return rows.map((e) => ({
+            id: e.id,
+            date: isoDate(e.date),
+            description: e.description,
+            billable_minutes: e.billable_minutes,
+            project: e.project ? { id: e.project.id, name: e.project.name, code: e.project.code } : null,
+            customer: e.project?.company ?? null,
+            member: e.membership ? { id: e.membership.id, name: memberName(e.membership) } : null,
+            activity_type: e.activity_type,
+            task: e.task ? { id: e.task.id, key: `${e.task.team?.task_key ? `${e.task.team.task_key}-` : ''}${e.task.number}`, title: e.task.title } : null,
+            missing_rate: e.billing_rate_amount === null,
+            currency: e.billing_currency,
+            ...(money && { billing_rate_amount: e.billing_rate_amount === null ? null : Number(e.billing_rate_amount), amount: round2(Number(e.billable_amount ?? 0)) }),
+        }));
+    }
+
+    /** Amounts show with time.rates.read or to whoever may create or edit invoices (the billing rate is the customer price). */
+    private unbilledMoney(ctx: OrgContext) {
+        return ctx.can(TIME_RATES_READ) || ctx.can('finance.invoices.create') || ctx.can('finance.invoices.update');
+    }
+
+    private unbilledWhere(ctx: OrgContext, q: UnbilledQuery): Prisma.TimeEntryWhereInput {
+        return {
+            organization_id: ctx.organization_id,
+            deleted_at: null,
+            is_billable: true,
+            invoice_id: null,
+            status: { in: [TimeEntryStatus.APPROVED, TimeEntryStatus.LOCKED] },
+            ...(q.to && { date: { lte: toDateOnly(q.to) } }),
+            ...(q.project_id && { project_id: q.project_id }),
+            ...(q.company_id && { project: { company_id: q.company_id } }),
         };
     }
 }

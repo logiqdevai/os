@@ -536,14 +536,14 @@
      READY TO INVOICE — handoff to 08 (spec §7)
      @route  /time/unbilled?customer=&project=&to=&group=
      @perm   VIEW time.entries.read_all · amounts need time.rates.read or finance.invoices.create · "Create invoice" needs finance.invoices.create (+ finance.invoices.update to add to an existing draft)
-     @api    GET /time/unbilled?to= (groups with entry_ids) · POST /finance/invoices/from-time {billing_profile_id | invoice_id, entry_ids, group_by project|activity|entry} (08; marks the entries INVOICED in the same transaction)
-     @mcp    time_unbilled_list · finance_invoices_create_from_time
+     @api    GET /time/unbilled?to= (groups with entry_ids) · GET /time/unbilled/entries?company_id&to (one row per entry: date, project, member, activity, task, minutes, rate, amount) · POST /finance/invoices/from-time {billing_profile_id, entry_ids, group_by project|activity|entry} (new draft) · POST /finance/invoices/:id/time {entry_ids, group_by} (existing draft, finance.invoices.update; also the invoice editor's "Add time entries") — 08; marks the entries INVOICED in the same transaction
+     @mcp    time_unbilled_list · time_unbilled_entries_list · finance_invoices_create_from_time · finance_invoices_add_time
      @data   TimeEntry (status APPROVED, is_billable, invoice_id IS NULL, billable_amount, billing_rate_amount, billing_currency, invoiced_at, invoice_line_item_id) · TimeEntryAdjustment · Project (company_id) · ProjectBillingSettings (08, billing model)
      @ui     Grouped Table (customer > project) with checkboxes and subtotal rows, bulk bar "Create invoice in Billing", Badge, Alert for entries excluded (not approved, no rate)
      @states loading · empty ("Nothing to invoice. All approved billable time is invoiced") · error · no-access · warning rows (no rate resolved, rejected, locked unapproved)
      @audit  finance.invoice.time_added (08) · time.entries.invoiced (18) · time.entries.released when the line is removed, the draft deleted or the invoice voided
      @note   Time Tracking never creates invoices or financial records. This screen lists what 08 can bill: APPROVED, billable, uninvoiced entries, grouped by customer and project, with the snapshotted rate. "Create invoice" (per customer, ticked
-             projects) opens a dialog: new draft or one of the customer's drafts, line grouping; 08 builds the lines (hours × snapshotted rate, unit h, period) and entries become INVOICED (invoice_id, invoice_line_item_id,
+             projects) opens a dialog listing the customer's entries grouped by project > person (checkbox per entry, select all per project / person, selected totals; ticked projects preselected), target (new draft or one of the customer's drafts) and line grouping; 08 builds the lines (hours × snapshotted rate, unit h, period) and entries become INVOICED (invoice_id, invoice_line_item_id,
              invoiced_at). Removing the line, deleting the draft or voiding the invoice puts them back to APPROVED. Write-off / write-up / write-down are TimeEntryAdjustment rows created from the invoice in 08.
      ===================================================================================================================== */
   function unbilled() {

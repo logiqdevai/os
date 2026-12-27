@@ -1,12 +1,13 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
-import type { ReportFilters, TimeSummaryReport, UnbilledReport, UtilizationReport } from "../interfaces/reports.interfaces";
+import type { ReportFilters, TimeSummaryReport, UnbilledEntry, UnbilledReport, UtilizationReport } from "../interfaces/reports.interfaces";
 
 const R = ApiRoutes.time.reports;
 
 export const getSummaryReport = async (params: ReportFilters): Promise<TimeSummaryReport> => (await axiosInstance.get(R.summary, { params })).data;
 export const getUtilizationReport = async (params: ReportFilters): Promise<UtilizationReport> => (await axiosInstance.get(R.utilization, { params })).data;
 export const getUnbilled = async (params: Record<string, unknown>): Promise<UnbilledReport> => (await axiosInstance.get(ApiRoutes.time.unbilled, { params })).data;
+export const getUnbilledEntries = async (params: Record<string, unknown>): Promise<UnbilledEntry[]> => (await axiosInstance.get(ApiRoutes.time.unbilledEntries, { params })).data;
 
 /** Downloads the CSV export (the API logs it as a TimeExport and audits it). */
 export async function downloadTimeCsv(params: ReportFilters) {

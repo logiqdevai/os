@@ -54,4 +54,11 @@ export class TimeReportsController {
     unbilled(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(UnbilledQuerySchema)) q: UnbilledQuery) {
         return this.reports.unbilled(ctx, q);
     }
+
+    @Get('unbilled/entries')
+    @RequirePermission('time.entries.read_all')
+    @ApiOperation({ summary: 'Approved, billable, uninvoiced time entries one by one (filter by company_id / project_id / to) to pick for an invoice' })
+    unbilledEntries(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(UnbilledQuerySchema)) q: UnbilledQuery) {
+        return this.reports.unbilledEntries(ctx, q);
+    }
 }

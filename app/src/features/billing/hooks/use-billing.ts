@@ -88,6 +88,7 @@ export const useProjectLookup = (search: string, enabled = true) => useQuery({ q
 export const useCreateInvoice = () => useBillingMutation(s.createInvoice, "Could not create the invoice");
 /** Bill approved time entries (18 §7); refreshes Time (LINKED) so they leave "Ready to invoice". */
 export const useCreateInvoiceFromTime = () => useBillingMutation(s.createInvoiceFromTime, "Could not invoice the time");
+export const useAddTimeToInvoice = () => useBillingMutation(s.addTimeToInvoice, "Could not add the time to the draft");
 /** Used by the autosaving draft editor: failures show in its <SaveStatus />, not as a toast. */
 export const useUpdateInvoice = () => useBillingMutation(s.updateInvoice, "Could not save the invoice", false);
 export const useDeleteInvoice = () =>

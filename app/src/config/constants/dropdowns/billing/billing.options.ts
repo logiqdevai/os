@@ -1,6 +1,6 @@
 import type { DropdownOption } from "@/lib/dropdown-option-label.utils";
 import type {
-    BillingInterval, CreditNoteStatus, DiscountType, InvoiceStatus, PaymentLinkStatus, PaymentMethodType, PaymentStatus, ProductType, ProviderConnectionStatus, SubscriptionStatus, TaxBehavior,
+    BillingInterval, CreditNoteStatus, DiscountType, InvoiceStatus, InvoiceTimeGroupBy, PaymentLinkStatus, PaymentMethodType, PaymentStatus, ProductType, ProviderConnectionStatus, SubscriptionStatus, TaxBehavior,
 } from "@/features/billing/interfaces/billing.interfaces";
 
 /** 08 Billing enum labels (canonical). Filters spread the form lists. */
@@ -70,4 +70,11 @@ export const BillingEventLabelOptions: DropdownOption<string>[] = [
     { id: "finance.subscription.created", label: "Started" }, { id: "finance.subscription.upgraded", label: "Upgraded" }, { id: "finance.subscription.downgraded", label: "Downgraded" },
     { id: "finance.subscription.changed", label: "Plan changed" }, { id: "finance.subscription.paused", label: "Paused" }, { id: "finance.subscription.resumed", label: "Resumed" },
     { id: "finance.subscription.cancelled", label: "Cancelled" }, { id: "finance.subscription.cancellation_scheduled", label: "Cancellation scheduled" }, { id: "finance.subscription.reactivated", label: "Cancellation undone" },
+];
+
+/** How billed time becomes invoice lines (POST /finance/invoices/from-time and /:id/time `group_by`). */
+export const InvoiceTimeGroupOptions: DropdownOption<InvoiceTimeGroupBy>[] = [
+    { id: "project", label: "One line per project" },
+    { id: "activity", label: "One line per project and activity" },
+    { id: "entry", label: "One line per time entry" },
 ];

@@ -3,7 +3,7 @@ import { ApiRoutes } from "@/config/api/routes";
 import { downloadFile } from "@/features/files/services/file-download.services";
 import type {
     BillingProfileSuggestion, InvoiceProposalSource,
-    ApprovalInbox, BillingProfile, BillingProfileDetail, CompanyLookup, Coupon, CreditNote, FinanceDashboard, FinanceReport, Invoice, InvoiceDetail, InvoiceFromTimeInput, InvoiceInput,
+    ApprovalInbox, BillingProfile, BillingProfileDetail, CompanyLookup, Coupon, CreditNote, FinanceDashboard, FinanceReport, Invoice, InvoiceDetail, InvoiceFromTimeInput, InvoiceInput, AddTimeToInvoiceInput,
     InvoiceListResponse, Paginated, PaymentDetail, PaymentLink, PaymentListResponse, Product, ProjectLookup, ProviderConnection, Refund, SubscriptionDetail,
     SubscriptionListResponse, TaxRate,
 } from "../interfaces/billing.interfaces";
@@ -26,6 +26,7 @@ export const getInvoiceProposalSources = (billingProfileId: string) => get<Invoi
 export const getInvoice = (id: string) => get<InvoiceDetail>(R.invoices.detail(id));
 export const createInvoice = (dto: InvoiceInput) => post<Invoice>(R.invoices.list, dto);
 export const createInvoiceFromTime = (dto: InvoiceFromTimeInput) => post<InvoiceDetail>(R.invoices.fromTime, dto);
+export const addTimeToInvoice = ({ id, ...dto }: AddTimeToInvoiceInput) => post<InvoiceDetail>(R.invoices.action(id, "time"), dto);
 export const updateInvoice = ({ id, ...dto }: Partial<InvoiceInput> & { id: string }) => patch<Invoice>(R.invoices.detail(id), dto);
 export const deleteInvoice = async (id: string) => (await axiosInstance.delete(R.invoices.detail(id))).data;
 export const downloadInvoicePdf = (id: string) => downloadFile(R.invoices.action(id, "pdf"), { fallbackName: "invoice.pdf" });

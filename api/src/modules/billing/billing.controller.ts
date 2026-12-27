@@ -193,9 +193,16 @@ export class InvoicesController {
 
     @Post('invoices/from-time')
     @RequirePermission('finance.invoices.create', 'time.entries.read_all')
-    @ApiOperation({ summary: 'Bill approved, billable, uninvoiced time entries: a new draft for billing_profile_id, or more lines on the draft invoice_id (needs finance.invoices.update)' })
+    @ApiOperation({ summary: 'Bill approved, billable, uninvoiced time entries (ids from GET /time/unbilled/entries) on a new draft for billing_profile_id' })
     fromTime(@CurrentOrg() ctx: OrgContext, @Body(ZBody(S.InvoiceFromTimeSchema)) dto: S.InvoiceFromTimeDto) {
-        return this.invoiceTime.fromTime(ctx, dto);
+        return this.invoiceTime.createFromTime(ctx, dto);
+    }
+
+    @Post('invoices/:id/time')
+    @RequirePermission('finance.invoices.update', 'time.entries.read_all')
+    @ApiOperation({ summary: "Append approved, billable, uninvoiced time entries of the invoice's customer to a draft as new lines (marks them invoiced)" })
+    addTime(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZBody(S.AddTimeToInvoiceSchema)) dto: S.AddTimeToInvoiceDto) {
+        return this.invoiceTime.addTime(ctx, id, dto);
     }
 
     @Patch('invoices/:id')

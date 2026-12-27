@@ -59,6 +59,23 @@ export interface UnbilledProject {
     entry_ids: string[];
 }
 
+/** GET /time/unbilled/entries — one approved, billable, uninvoiced entry (amounts need time.rates.read or invoice rights). */
+export interface UnbilledEntry {
+    id: string;
+    date: string;
+    description: string | null;
+    billable_minutes: number;
+    project: { id: string; name: string; code: string | null } | null;
+    customer: { id: string; name: string } | null;
+    member: { id: string; name: string } | null;
+    activity_type: { id: string; name: string } | null;
+    task: { id: string; key: string; title: string } | null;
+    missing_rate: boolean;
+    currency: string | null;
+    billing_rate_amount?: number | null;
+    amount?: number;
+}
+
 export interface UnbilledReport {
     groups: { customer: { id: string; name: string } | null; billable_minutes: number; amount?: number; projects: UnbilledProject[] }[];
     totals: { entries: number; billable_minutes: number; amount?: number; currency: string | null; missing_rate: number; no_project: number };

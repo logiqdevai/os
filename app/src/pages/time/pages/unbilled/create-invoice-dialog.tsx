@@ -6,61 +6,76 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useCompanyBillingProfile, useCreateInvoiceFromTime, useInvoices } from "@/features/billing/hooks/use-billing";
-import type { InvoiceFromTimeInput } from "@/features/billing/interfaces/billing.interfaces";
-import type { UnbilledProject } from "@/features/time/reports/interfaces/reports.interfaces";
+import { ErrorState } from "@/components/ui/states";
+import { InvoiceTimeGroupOptions } from "@/config/constants/dropdowns/billing/billing.options";
+import { useAddTimeToInvoice, useCompanyBillingProfile, useCreateInvoiceFromTime, useInvoices } from "@/features/billing/hooks/use-billing";
+import type { InvoiceDetail, InvoiceTimeGroupBy } from "@/features/billing/interfaces/billing.interfaces";
+import { useUnbilledEntries } from "@/features/time/reports/hooks/use-reports";
+import type { UnbilledEntry } from "@/features/time/reports/interfaces/reports.interfaces";
 import { usePermissions } from "@/hooks/use-permission";
 import { formatMinutes, formatMoney } from "@/lib/format";
+import { summarizeEntries } from "@/features/time/reports/utils/unbilled-entries.utils";
+import { UnbilledEntryPicker } from "../../components/unbilled-entry-picker";
 
 const NEW = "__new";
-const GROUPS: { value: InvoiceFromTimeInput["group_by"]; label: string }[] = [
-    { value: "project", label: "One line per project" },
-    { value: "activity", label: "One line per project and activity" },
-    { value: "entry", label: "One line per time entry" },
-];
 
 /**
- * "Create invoice" from /time/unbilled: bills the chosen projects' approved time of one customer on a new draft or on
- * one of the customer's drafts, then opens the invoice. Entries become "invoiced"; removing the line or deleting the
- * draft puts them back here.
- * @perm finance.invoices.create + time.entries.read_all (add to a draft: + finance.invoices.update)
- * @api GET /finance/billing-profiles/:companyId · GET /finance/invoices?status=DRAFT · POST /finance/invoices/from-time
- * @mcp finance_invoices_create_from_time · @audit finance.invoice.time_added, time.entries.invoiced
+ * "Create invoice" from /time/unbilled: lists the customer's approved, billable, uninvoiced entries (the ticked projects'
+ * entries preselected) so single entries can be picked, then bills them on a new draft or on one of the customer's
+ * drafts and opens the invoice. Entries become "invoiced"; removing the line or deleting the draft puts them back here.
+ * @perm finance.invoices.create + time.entries.read_all (add to a draft: finance.invoices.update + time.entries.read_all)
+ * @api GET /time/unbilled/entries?company_id · GET /finance/billing-profiles/:companyId · GET /finance/invoices?status=DRAFT
+ *      · POST /finance/invoices/from-time (new draft) · POST /finance/invoices/:id/time (existing draft)
+ * @mcp time_unbilled_entries_list, finance_invoices_create_from_time, finance_invoices_add_time
+ * @audit finance.invoice.time_added, time.entries.invoiced
  */
-export function CreateInvoiceFromTimeDialog({ open, onOpenChange, customer, projects, currency }: {
-    open: boolean; onOpenChange: (o: boolean) => void; customer: { id: string; name: string }; projects: UnbilledProject[]; currency: string;
+export function CreateInvoiceFromTimeDialog({ open, onOpenChange, customer, projectIds, to }: {
+    open: boolean; onOpenChange: (o: boolean) => void; customer: { id: string; name: string }; projectIds: string[]; to?: string;
 }) {
     const navigate = useNavigate();
     const { can } = usePermissions();
     const canAddToDraft = can("finance.invoices.update");
     const profile = useCompanyBillingProfile(customer.id, open);
     const drafts = useInvoices({ billing_profile_id: profile.data?.id, status: "DRAFT", limit: 50 }, open && canAddToDraft && !!profile.data);
+    const entries = useUnbilledEntries({ company_id: customer.id, ...(to && { to }) }, open);
     const create = useCreateInvoiceFromTime();
+    const addTime = useAddTimeToInvoice();
+    const pending = create.isPending || addTime.isPending;
     const [target, setTarget] = useState(NEW);
-    const [groupBy, setGroupBy] = useState<InvoiceFromTimeInput["group_by"]>("project");
-    useEffect(() => { if (open) { setTarget(NEW); setGroupBy("project"); } }, [open]);
+    const [groupBy, setGroupBy] = useState<InvoiceTimeGroupBy>("project");
+    const [selected, setSelected] = useState<Set<string>>(new Set());
+    const [seeded, setSeeded] = useState(false);
+    useEffect(() => { if (open) { setTarget(NEW); setGroupBy("project"); setSeeded(false); } }, [open]);
+    // Preselect the ticked projects' entries once the list loads.
+    useEffect(() => {
+        if (!open || seeded || !entries.data) return;
+        setSelected(new Set(entries.data.filter((e) => e.project && projectIds.includes(e.project.id)).map((e) => e.id)));
+        setSeeded(true);
+    }, [open, seeded, entries.data, projectIds]);
 
-    const entryIds = projects.flatMap((p) => p.entry_ids);
-    const minutes = projects.reduce((s, p) => s + p.billable_minutes, 0);
-    const amount = projects.every((p) => p.amount !== undefined) ? projects.reduce((s, p) => s + (p.amount ?? 0), 0) : undefined;
-    const missingRate = projects.reduce((s, p) => s + p.missing_rate, 0);
     const draftOptions = canAddToDraft && profile.data ? (drafts.data?.data ?? []) : [];
+    const draft = draftOptions.find((d) => d.id === target);
+    const currency = draft?.currency ?? profile.data?.currency ?? "EUR";
+    const disabledReason = (e: UnbilledEntry) => (!e.project ? "Not on a project" : e.currency && e.currency !== currency ? `Priced in ${e.currency}, the invoice is in ${currency}` : null);
+    const list = entries.data ?? [];
+    const valid = new Set([...selected].filter((sid) => { const e = list.find((x) => x.id === sid); return !!e && !disabledReason(e); }));
+    const sum = summarizeEntries(list, valid);
 
+    const done = (inv: InvoiceDetail) => { onOpenChange(false); navigate(`/billing/invoices/${inv.id}`); };
     const submit = () => {
-        if (!profile.data) return;
-        create.mutate(
-            { entry_ids: entryIds, group_by: groupBy, ...(target === NEW ? { billing_profile_id: profile.data.id } : { invoice_id: target }) },
-            { onSuccess: (inv) => { onOpenChange(false); navigate(`/billing/invoices/${inv.id}`); } },
-        );
+        if (!profile.data || !sum.count) return;
+        const entry_ids = sum.picked.map((e) => e.id);
+        if (target === NEW) create.mutate({ billing_profile_id: profile.data.id, entry_ids, group_by: groupBy }, { onSuccess: done });
+        else addTime.mutate({ id: target, entry_ids, group_by: groupBy }, { onSuccess: done });
     };
 
     return (
-        <Dialog open={open} onOpenChange={(o) => !create.isPending && onOpenChange(o)}>
-            <DialogContent className="sm:max-w-lg">
+        <Dialog open={open} onOpenChange={(o) => !pending && onOpenChange(o)}>
+            <DialogContent className="sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>Invoice time for {customer.name}</DialogTitle>
                     <DialogDescription>
-                        {entryIds.length} entries · {formatMinutes(minutes)}{amount !== undefined ? ` · ${formatMoney(amount, currency)}` : ""} from {projects.length} project{projects.length === 1 ? "" : "s"}.
+                        {sum.count} entries selected · {formatMinutes(sum.minutes)}{sum.amount !== undefined ? ` · ${formatMoney(sum.amount, currency)}` : ""}.
                         The lines use the billing rates saved when the time was approved.
                     </DialogDescription>
                 </DialogHeader>
@@ -71,32 +86,39 @@ export function CreateInvoiceFromTimeDialog({ open, onOpenChange, customer, proj
                     </div>
                 ) : (
                     <div className="space-y-4">
-                        <div className="space-y-1.5">
-                            <Label htmlFor="time-invoice-target">Put the time on</Label>
-                            <Select value={target} onValueChange={setTarget}>
-                                <SelectTrigger id="time-invoice-target"><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value={NEW}>A new draft invoice</SelectItem>
-                                    {draftOptions.map((d) => <SelectItem key={d.id} value={d.id}>Draft {d.number} ({formatMoney(d.total, d.currency)})</SelectItem>)}
-                                </SelectContent>
-                            </Select>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <div className="space-y-1.5">
+                                <Label htmlFor="time-invoice-target">Put the time on</Label>
+                                <Select value={target} onValueChange={setTarget}>
+                                    <SelectTrigger id="time-invoice-target"><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value={NEW}>A new draft invoice</SelectItem>
+                                        {draftOptions.map((d) => <SelectItem key={d.id} value={d.id}>Draft {d.number} ({formatMoney(d.total, d.currency)})</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label htmlFor="time-invoice-group">Invoice lines</Label>
+                                <Select value={groupBy} onValueChange={(v) => setGroupBy(v as InvoiceTimeGroupBy)}>
+                                    <SelectTrigger id="time-invoice-group"><SelectValue /></SelectTrigger>
+                                    <SelectContent>{InvoiceTimeGroupOptions.map((g) => <SelectItem key={g.id} value={g.id}>{g.label}</SelectItem>)}</SelectContent>
+                                </Select>
+                            </div>
                         </div>
-                        <div className="space-y-1.5">
-                            <Label htmlFor="time-invoice-group">Invoice lines</Label>
-                            <Select value={groupBy} onValueChange={(v) => setGroupBy(v as InvoiceFromTimeInput["group_by"])}>
-                                <SelectTrigger id="time-invoice-group"><SelectValue /></SelectTrigger>
-                                <SelectContent>{GROUPS.map((g) => <SelectItem key={g.value} value={g.value}>{g.label}</SelectItem>)}</SelectContent>
-                            </Select>
-                            <p className="text-xs text-muted-foreground">Time at different rates always goes on separate lines.</p>
-                        </div>
-                        {missingRate > 0 && (
-                            <p className="flex items-start gap-1.5 text-xs text-warning"><AlertTriangle className="mt-0.5 size-3.5 shrink-0" /> {missingRate} entries have no billing rate. Their line gets a price of 0; change it on the draft.</p>
+                        <p className="text-xs text-muted-foreground">Time at different rates always goes on separate lines.</p>
+                        {entries.isLoading ? <Skeleton className="h-40 w-full" /> : entries.error ? <ErrorState error={entries.error} onRetry={() => entries.refetch()} /> : !list.length ? (
+                            <p className="text-[13px] text-muted-foreground">{customer.name} has no approved billable time left to invoice.</p>
+                        ) : (
+                            <UnbilledEntryPicker entries={list} selected={selected} onChange={setSelected} currency={currency} disabledReason={disabledReason} />
+                        )}
+                        {sum.missingRate > 0 && (
+                            <p className="flex items-start gap-1.5 text-xs text-warning"><AlertTriangle className="mt-0.5 size-3.5 shrink-0" /> {sum.missingRate} selected entries have no billing rate. Their line gets a price of 0; change it on the draft.</p>
                         )}
                     </div>
                 )}
                 <DialogFooter>
-                    <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={create.isPending}>Cancel</Button>
-                    <Button onClick={submit} disabled={!profile.data || !entryIds.length} loading={create.isPending}>{target === NEW ? "Create draft" : "Add to draft"}</Button>
+                    <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={pending}>Cancel</Button>
+                    <Button onClick={submit} disabled={!profile.data || !sum.count} loading={pending}>{target === NEW ? "Create draft" : "Add to draft"}</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

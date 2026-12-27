@@ -150,17 +150,20 @@ export type CreateInvoiceDto = z.infer<typeof CreateInvoiceSchema>;
 export type UpdateInvoiceDto = z.infer<typeof UpdateInvoiceSchema>;
 
 /**
- * 08 "Project Billing" / 18 §7 — bill approved, billable, uninvoiced time entries: a new DRAFT for `billing_profile_id`
- * or more lines on the draft `invoice_id`. One line per project (default), per project + activity, or per entry, each at
- * the entries' snapshotted billing rate.
+ * 08 "Project Billing" / 18 §7 — bill approved, billable, uninvoiced time entries (ids from GET /time/unbilled/entries).
+ * One line per project (default), per project + activity, or per entry, each at the entries' snapshotted billing rate.
+ * `AddTimeToInvoiceSchema` puts them on an existing draft (POST /finance/invoices/:id/time); `InvoiceFromTimeSchema`
+ * creates a new draft for the customer's billing profile (POST /finance/invoices/from-time).
  */
-export const InvoiceFromTimeSchema = z.object({
-    billing_profile_id: optUuid,
-    invoice_id: optUuid,
+export const AddTimeToInvoiceSchema = z.object({
     entry_ids: z.array(uuid).min(1).max(1000),
     group_by: z.enum(['project', 'activity', 'entry']).default('project'),
+});
+export const InvoiceFromTimeSchema = AddTimeToInvoiceSchema.extend({
+    billing_profile_id: uuid,
     issue_date: dateStr.nullable().optional(),
-}).refine((v) => !!v.billing_profile_id !== !!v.invoice_id, { message: 'Give billing_profile_id for a new draft or invoice_id to add to a draft, not both', path: ['billing_profile_id'] });
+});
+export type AddTimeToInvoiceDto = z.infer<typeof AddTimeToInvoiceSchema>;
 export type InvoiceFromTimeDto = z.infer<typeof InvoiceFromTimeSchema>;
 
 export const InvoiceQuerySchema = BaseListQuerySchema.extend({

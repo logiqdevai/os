@@ -474,26 +474,37 @@ export class InvoicesService {
 
     /**
      * Draft line replacement (PATCH lines). A line sent with the `id` of one of the draft's lines is updated in place (unit,
-     * period and milestone are kept when not sent), so the time entries it bills stay linked; lines without an id are
-     * added; lines left out are deleted and the time entries they billed are released back to "ready to invoice" (18 §7).
+     * period, milestone and the write-off / write-up adjustment are kept when not sent), so the time entries it bills stay
+     * linked and an editor that does not show a field never resets it; lines without an id are added; lines left out are
+     * deleted and the time entries they billed are released back to "ready to invoice" (18 §7). Only a changed adjustment
+     * needs finance.adjustments.manage.
      */
     private async replaceLines(ctx: OrgContext, tx: Prisma.TransactionClient, id: string, lines: InvoiceLineDto[], zeroTax: boolean) {
-        const existing = await tx.invoiceLineItem.findMany({ where: { invoice_id: id }, select: { id: true, unit: true, period_start: true, period_end: true, milestone_id: true } });
+        const existing = await tx.invoiceLineItem.findMany({ where: { invoice_id: id }, select: { id: true, unit: true, period_start: true, period_end: true, milestone_id: true, adjustment_amount: true, adjustment_reason: true } });
         const byId = new Map(existing.map((l) => [l.id, l]));
         const day = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
+        let adjustmentChanged = false;
         const merged = lines.map((l) => {
             const old = l.id ? byId.get(l.id) : undefined;
             if (l.id && !old) throw new BadRequestException({ message: 'A line does not belong to this invoice', code: 'invoice_line_not_found' });
-            if (!old) return l;
+            if (!old) {
+                if (l.adjustment_amount && !dec(l.adjustment_amount).isZero()) adjustmentChanged = true;
+                return l;
+            }
+            const adjustment = l.adjustment_amount !== undefined ? l.adjustment_amount : old.adjustment_amount.toString();
+            if (!dec(adjustment).equals(old.adjustment_amount) || (l.adjustment_reason !== undefined && (l.adjustment_reason ?? null) !== old.adjustment_reason)) adjustmentChanged = true;
             return {
                 ...l,
                 unit: l.unit !== undefined ? l.unit : old.unit,
                 milestone_id: l.milestone_id !== undefined ? l.milestone_id : old.milestone_id,
                 period_start: l.period_start !== undefined ? l.period_start : day(old.period_start),
                 period_end: l.period_end !== undefined ? l.period_end : day(old.period_end),
+                adjustment_amount: adjustment,
+                adjustment_reason: l.adjustment_reason !== undefined ? l.adjustment_reason : old.adjustment_reason,
             };
         });
-        const priced = await this.priceLines(ctx, merged, zeroTax);
+        if (adjustmentChanged && !ctx.can('finance.adjustments.manage')) throw new ForbiddenException({ message: 'Write-offs and write-ups need finance.adjustments.manage', code: 'permission_denied', permissions: ['finance.adjustments.manage'] });
+        const priced = await this.priceLines(ctx, merged, zeroTax, false);
         const kept = new Set(lines.map((l) => l.id).filter((x): x is string => !!x));
         const removed = existing.filter((l) => !kept.has(l.id)).map((l) => l.id);
         await this.time.releaseFromInvoice(ctx, tx, id, removed);
@@ -505,8 +516,11 @@ export class InvoicesService {
         }
     }
 
-    /** Resolve catalog prices, tax rates and compute each line (Decimal). Reverse charge / tax-exempt customers get 0%. */
-    async priceLines(ctx: OrgContext, lines: InvoiceLineDto[], zeroTax = false) {
+    /**
+     * Resolve catalog prices, tax rates and compute each line (Decimal). Reverse charge / tax-exempt customers get 0%.
+     * `checkAdjustments: false` when the caller already checked that only unchanged adjustments are carried (replaceLines).
+     */
+    async priceLines(ctx: OrgContext, lines: InvoiceLineDto[], zeroTax = false, checkAdjustments = true) {
         const productIds = [...new Set(lines.map((l) => l.product_id).filter((x): x is string => !!x))];
         const rateIds = [...new Set(lines.map((l) => l.tax_rate_id).filter((x): x is string => !!x))];
         const [products, rates] = await Promise.all([
@@ -520,7 +534,7 @@ export class InvoicesService {
         if (prices.length !== priceIds.length) throw new NotFoundException({ message: 'Price not found', code: 'price_not_found' });
         const milestoneIds = [...new Set(lines.map((l) => l.milestone_id).filter((x): x is string => !!x))];
         if (milestoneIds.length && (await this.prisma.projectMilestone.count({ where: { id: { in: milestoneIds }, project: { organization_id: ctx.organization_id } } })) !== milestoneIds.length) throw new NotFoundException({ message: 'Milestone not found', code: 'milestone_not_found' });
-        if (lines.some((l) => l.adjustment_amount && !dec(l.adjustment_amount).isZero()) && !ctx.can('finance.adjustments.manage')) throw new ForbiddenException({ message: 'Write-offs and write-ups need finance.adjustments.manage', code: 'permission_denied', permissions: ['finance.adjustments.manage'] });
+        if (checkAdjustments && lines.some((l) => l.adjustment_amount && !dec(l.adjustment_amount).isZero()) && !ctx.can('finance.adjustments.manage')) throw new ForbiddenException({ message: 'Write-offs and write-ups need finance.adjustments.manage', code: 'permission_denied', permissions: ['finance.adjustments.manage'] });
 
         return lines.map((l) => {
             const product = products.find((p) => p.id === l.product_id);

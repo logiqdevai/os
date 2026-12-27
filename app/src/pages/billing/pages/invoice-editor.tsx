@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, Trash2 } from "lucide-react";
+import { Clock, Plus, Trash2 } from "lucide-react";
 import { Page, PageHeader, Section } from "@/components/ui/page";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -16,11 +16,12 @@ import { SaveStatus } from "@/components/ui/save-status";
 import { useFormAutosave } from "@/hooks/use-autosave";
 import { useBillingProfile, useCoupons, useCreateInvoice, useInvoice, useProducts, useTaxRates, useUpdateInvoice } from "@/features/billing/hooks/use-billing";
 import { invoiceFormSchema, type InvoiceFormValues } from "@/features/billing/validation-schemas/billing.schema";
-import type { Coupon, InvoiceInput, InvoiceProposalSource, TaxRate } from "@/features/billing/interfaces/billing.interfaces";
-import { usePermission } from "@/hooks/use-permission";
+import type { Coupon, InvoiceDetail, InvoiceInput, InvoiceProposalSource, TaxRate } from "@/features/billing/interfaces/billing.interfaces";
+import { usePermission, usePermissions } from "@/hooks/use-permission";
 import { formatMoney } from "@/lib/format";
 import { BillingProfilePicker, ProjectPicker } from "../components/billing-pickers";
 import { ProposalSourceSelect } from "../components/proposal-source-select";
+import { AddTimeToInvoiceDialog } from "../components/add-time-dialog";
 
 const NONE = "__none";
 const NO_RATES: TaxRate[] = [];
@@ -30,7 +31,7 @@ const emptyLine = { product_id: null, price_id: null, description: "", quantity:
 
 /** Client preview of the totals (the API recomputes them with Decimal math and is authoritative). */
 function lineTotals(line: InvoiceFormValues["lines"][number], rates: TaxRate[]) {
-    const base = Math.round((Number(line.quantity || 0) * Number(line.unit_amount || 0) - Number(line.discount_amount || 0)) * 100) / 100;
+    const base = Math.round((Number(line.quantity || 0) * Number(line.unit_amount || 0) - Number(line.discount_amount || 0) + Number(line.adjustment_amount || 0)) * 100) / 100;
     const rate = rates.find((r) => r.id === line.tax_rate_id);
     const pct = rate ? Number(rate.percentage) : 0;
     if (rate?.behavior === "INCLUSIVE") {
@@ -40,12 +41,28 @@ function lineTotals(line: InvoiceFormValues["lines"][number], rates: TaxRate[]) 
     return { net: base, tax: Math.round(base * pct) / 100 };
 }
 
+/** Saved draft → form values. Lines keep their id and write-off / write-up so autosave never drops or resets them. */
+const toForm = (inv: InvoiceDetail): InvoiceFormValues => ({
+    billing_profile_id: inv.billing_profile_id, project_id: inv.project_id, issue_date: inv.issue_date?.slice(0, 10) ?? "", due_date: inv.due_date?.slice(0, 10) ?? "",
+    coupon_id: inv.coupon_id ?? NONE, notes: inv.notes ?? "", payment_instructions: inv.payment_instructions ?? "",
+    lines: inv.line_items.map((l) => ({
+        id: l.id ?? null, product_id: l.product_id, price_id: l.price_id, description: l.description, quantity: String(Number(l.quantity)), unit_amount: String(l.unit_amount),
+        discount_amount: Number(l.discount_amount) ? String(l.discount_amount) : "", tax_rate_id: l.tax_rate_id,
+        adjustment_amount: String(l.adjustment_amount ?? "0"), adjustment_reason: l.adjustment_reason ?? null,
+    })),
+});
+
 /**
  * /billing/invoices/new and /billing/invoices/:id/edit — draft editor with line items and live totals.
  * New: explicit "Create draft" (redirects to the invoice). Edit: the draft autosaves every valid change (<SaveStatus /> in
  * the header, no Save button); only DRAFT invoices are editable, issued ones are read-only.
  * @perm finance.invoices.create (new) / finance.invoices.update (edit) · only DRAFT invoices are editable
- * @api POST /finance/invoices · PATCH /finance/invoices/:id (lines keep their id so billed time stays linked) · GET /finance/invoices/proposal-sources (new: prefill from a proposal)
+ * "Add time entries" (draft, finance.invoices.update + time.entries.read_all): append the customer's approved billable time
+ * as lines (AddTimeToInvoiceDialog); the form then reloads from the saved draft.
+ * @api POST /finance/invoices · PATCH /finance/invoices/:id (lines keep their id so billed time stays linked; a line's
+ *      adjustment_amount / adjustment_reason are sent back unchanged) · GET /finance/invoices/proposal-sources (new: prefill
+ *      from a proposal) · GET /time/unbilled/entries + POST /finance/invoices/:id/time (add time)
+ * @mcp finance_invoices_add_time
  */
 export default function InvoiceEditorPage() {
     const { id } = useParams();
@@ -92,11 +109,7 @@ export default function InvoiceEditorPage() {
         const inv = existing.data;
         if (!inv || loadedId.current === inv.id) return;
         loadedId.current = inv.id;
-        form.reset({
-            billing_profile_id: inv.billing_profile_id, project_id: inv.project_id, issue_date: inv.issue_date?.slice(0, 10) ?? "", due_date: inv.due_date?.slice(0, 10) ?? "",
-            coupon_id: inv.coupon_id ?? NONE, notes: inv.notes ?? "", payment_instructions: inv.payment_instructions ?? "",
-            lines: inv.line_items.map((l) => ({ id: l.id ?? null, product_id: l.product_id, price_id: l.price_id, description: l.description, quantity: String(Number(l.quantity)), unit_amount: String(l.unit_amount), discount_amount: Number(l.discount_amount) ? String(l.discount_amount) : "", tax_rate_id: l.tax_rate_id })),
-        });
+        form.reset(toForm(inv));
     }, [existing.data, form]);
 
     /** Saved lines that bill time entries (18 §7): removing one puts its entries back in Time → Ready to invoice. */
@@ -130,7 +143,10 @@ export default function InvoiceEditorPage() {
             billing_profile_id: v.billing_profile_id, project_id: v.project_id || null,
             ...(!id && source && { proposal_id: source.id, proposal_version_id: source.version_id, currency: source.currency }), issue_date: v.issue_date || null, due_date: v.due_date || null,
             coupon_id: v.coupon_id && v.coupon_id !== NONE ? v.coupon_id : null, notes: v.notes || null, payment_instructions: v.payment_instructions || null,
-            lines: v.lines.map((l) => ({ ...(l.id && { id: l.id }), product_id: l.product_id || null, price_id: l.price_id || null, description: l.description, quantity: l.quantity, unit_amount: l.unit_amount, discount_amount: l.discount_amount || "0", tax_rate_id: l.tax_rate_id || null, tax_percent: l.tax_rate_id ? null : "0" })),
+            lines: v.lines.map((l) => ({
+                ...(l.id && { id: l.id, adjustment_amount: l.adjustment_amount || "0", adjustment_reason: l.adjustment_reason ?? null }),
+                product_id: l.product_id || null, price_id: l.price_id || null, description: l.description, quantity: l.quantity, unit_amount: l.unit_amount, discount_amount: l.discount_amount || "0", tax_rate_id: l.tax_rate_id || null, tax_percent: l.tax_rate_id ? null : "0",
+            })),
     });
     // Edit mode: autosave the draft (the customer cannot change once the draft exists).
     const editable = !!id && existing.data?.status === "DRAFT";
@@ -138,6 +154,14 @@ export default function InvoiceEditorPage() {
         const { billing_profile_id: _b, ...rest } = toDto(v);
         return update.mutateAsync({ id: id as string, ...rest });
     }, { enabled: editable });
+    // Add time entries (18 §7): save pending edits first, then reload the form from the draft the API returns so the next
+    // autosave includes the new lines (and does not remove them again).
+    const perms = usePermissions();
+    const canAddTime = editable && perms.can("finance.invoices.update") && perms.can("time.entries.read_all") && perms.moduleEnabled("TIME_TRACKING");
+    const [addTimeOpen, setAddTimeOpen] = useState(false);
+    const openAddTime = async () => { if (await autosave.flushNow()) setAddTimeOpen(true); };
+    const timeAdded = (inv: InvoiceDetail) => form.reset(toForm(inv));
+
     const submit = form.handleSubmit((v) => {
         if (id) { autosave.flush(); navigate(`/billing/invoices/${id}`); return; }
         create.mutate(toDto(v), { onSuccess: (inv) => navigate(`/billing/invoices/${inv.id}`) });
@@ -208,7 +232,12 @@ export default function InvoiceEditorPage() {
                         </div>
                     </Section>
 
-                    <Section title="Line items" actions={<Button type="button" variant="outline" size="sm" onClick={() => lines.append({ ...emptyLine, tax_rate_id: rates.find((r) => r.is_default)?.id ?? null })}><Plus /> Add line</Button>}>
+                    <Section title="Line items" actions={
+                        <div className="flex items-center gap-2">
+                            {canAddTime && <Button type="button" variant="outline" size="sm" onClick={() => void openAddTime()}><Clock /> Add time entries</Button>}
+                            <Button type="button" variant="outline" size="sm" onClick={() => lines.append({ ...emptyLine, tax_rate_id: rates.find((r) => r.is_default)?.id ?? null })}><Plus /> Add line</Button>
+                        </div>
+                    }>
                         <div className="space-y-3">
                             {lines.fields.map((f, i) => (
                                 <div key={f.id} className="grid gap-3 rounded-lg border border-border bg-card p-3 sm:grid-cols-12">
@@ -219,6 +248,11 @@ export default function InvoiceEditorPage() {
                                     <FormField control={form.control} name={`lines.${i}.description`} render={({ field }) => (
                                         <FormItem className="sm:col-span-8"><FormLabel className="text-xs">Description</FormLabel><FormControl><Input {...field} placeholder="What is billed" /></FormControl>
                                             {!!timeEntries.get(watched.lines?.[i]?.id ?? "") && <p className="text-xs text-muted-foreground">Bills {timeEntries.get(watched.lines?.[i]?.id ?? "")} time entries. Removing the line puts them back in Ready to invoice.</p>}
+                                            {!!Number(watched.lines?.[i]?.adjustment_amount || 0) && (
+                                                <p className="text-xs text-muted-foreground">
+                                                    {Number(watched.lines?.[i]?.adjustment_amount) < 0 ? "Write-off" : "Write-up"} {formatMoney(Number(watched.lines?.[i]?.adjustment_amount), currency)} included in the net{watched.lines?.[i]?.adjustment_reason ? `: ${watched.lines?.[i]?.adjustment_reason}` : ""}.
+                                                </p>
+                                            )}
                                             <FormMessage /></FormItem>
                                     )} />
                                     <FormField control={form.control} name={`lines.${i}.quantity`} render={({ field }) => (
@@ -282,6 +316,7 @@ export default function InvoiceEditorPage() {
                     </div>
                 </form>
             </Form>
+            {canAddTime && existing.data && <AddTimeToInvoiceDialog open={addTimeOpen} onOpenChange={setAddTimeOpen} invoice={existing.data} onAdded={timeAdded} />}
         </Page>
     );
 }

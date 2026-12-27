@@ -20,9 +20,11 @@ const projectKey = (p: UnbilledProject) => p.project?.id ?? "none";
 
 /**
  * /time/unbilled — approved, billable, uninvoiced time grouped by customer and project. Tick projects of a customer and
- * "Create invoice" to bill them in Billing (a new draft or a customer draft); Time Tracking itself never creates invoices.
- * @perm time.entries.read_all · "Create invoice": finance.invoices.create
- * @api GET /time/unbilled · POST /finance/invoices/from-time · @mcp time_unbilled_list, finance_invoices_create_from_time
+ * "Create invoice": the dialog lists their entries one by one (ticked projects preselected) to bill on a new draft or a
+ * customer draft in Billing; Time Tracking itself never creates invoices.
+ * @perm time.entries.read_all · "Create invoice": finance.invoices.create (existing draft: finance.invoices.update)
+ * @api GET /time/unbilled · GET /time/unbilled/entries · POST /finance/invoices/from-time · POST /finance/invoices/:id/time
+ * @mcp time_unbilled_list, time_unbilled_entries_list, finance_invoices_create_from_time, finance_invoices_add_time
  */
 export default function UnbilledPage() {
     const { filters, setFilter } = useListParams();
@@ -35,7 +37,7 @@ export default function UnbilledPage() {
         <Page>
             <PageHeader
                 title="Ready to invoice"
-                description={canInvoice ? "Approved billable time that is not on an invoice yet. Choose projects and create an invoice." : "Approved billable time that is not on an invoice yet."}
+                description={canInvoice ? "Approved billable time that is not on an invoice yet. Choose projects or single entries and create an invoice." : "Approved billable time that is not on an invoice yet."}
                 actions={<Input type="date" value={filters.to ?? ""} onChange={(e) => setFilter("to", e.target.value)} className="h-8 w-full sm:w-44" aria-label="Up to date" />}
             />
             {q.isLoading ? <ListSkeleton /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !d?.groups.length ? (
@@ -48,14 +50,14 @@ export default function UnbilledPage() {
                         <StatCard label="Awaiting approval" value={formatMinutes(d.awaiting_approval.billable_minutes)} hint={`${d.awaiting_approval.entries} entries`} tone="info" />
                         <StatCard label="Without a rate" value={d.totals.missing_rate} tone={d.totals.missing_rate ? "warning" : "default"} hint="entries valued at 0" />
                     </StatGrid>
-                    {d.groups.map((g) => <CustomerPanel key={g.customer?.id ?? "none"} group={g} currency={currency} canInvoice={canInvoice} />)}
+                    {d.groups.map((g) => <CustomerPanel key={g.customer?.id ?? "none"} group={g} currency={currency} canInvoice={canInvoice} to={filters.to || undefined} />)}
                 </div>
             )}
         </Page>
     );
 }
 
-function CustomerPanel({ group: g, currency, canInvoice }: { group: Group; currency: string; canInvoice: boolean }) {
+function CustomerPanel({ group: g, currency, canInvoice, to }: { group: Group; currency: string; canInvoice: boolean; to?: string }) {
     const billable = canInvoice && !!g.customer;
     const invoiceable = g.projects.filter((p) => !!p.project);
     const [selected, setSelected] = useState<Set<string>>(() => new Set(invoiceable.map(projectKey)));
@@ -68,7 +70,7 @@ function CustomerPanel({ group: g, currency, canInvoice }: { group: Group; curre
             actions={
                 <div className="flex items-center gap-3">
                     <span className="text-xs tabular text-muted-foreground">{formatMinutes(g.billable_minutes)}{g.amount !== undefined ? ` · ${formatMoney(g.amount, currency)}` : ""}</span>
-                    {billable && <Button size="sm" variant="outline" disabled={!chosen.length} onClick={() => setOpen(true)}><Receipt /> Create invoice</Button>}
+                    {billable && <Button size="sm" variant="outline" disabled={!invoiceable.length} onClick={() => setOpen(true)}><Receipt /> Create invoice</Button>}
                 </div>
             }
         >
@@ -95,7 +97,7 @@ function CustomerPanel({ group: g, currency, canInvoice }: { group: Group; curre
                     );
                 })}
             </ul>
-            {billable && g.customer && <CreateInvoiceFromTimeDialog open={open} onOpenChange={setOpen} customer={g.customer} projects={chosen} currency={chosen.find((p) => p.currency)?.currency ?? currency} />}
+            {billable && g.customer && <CreateInvoiceFromTimeDialog open={open} onOpenChange={setOpen} customer={g.customer} projectIds={chosen.map((p) => p.project?.id ?? "")} to={to} />}
         </Panel>
     );
 }

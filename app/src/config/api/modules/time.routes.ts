@@ -78,4 +78,5 @@ export const TimeApiRoutes = {
         run: (id: string) => `/time/report-schedules/${id}/run`,
     },
     unbilled: "/time/unbilled",
+    unbilledEntries: "/time/unbilled/entries",
 };

@@ -59,6 +59,7 @@ export class TimeMcp implements OnModuleInit {
             { name: 'time_report_schedules_list', description: 'Scheduled e-mailed time reports.', permission: 'time.entries.export', module: M, resource_type: 'time_report_schedule', input: z.object({}), handler: (ctx) => this.schedules.list(ctx) },
             { name: 'time_report_schedules_create', description: 'Schedule an e-mailed time report (runs as you).', permission: 'time.entries.export', module: M, resource_type: 'time_report_schedule', sensitive: true, input: ScheduleSchema, handler: (ctx, a) => this.schedules.create(ctx, a) },
             { name: 'time_unbilled_list', description: 'Approved billable time not yet invoiced, grouped by customer and project.', permission: 'time.entries.read_all', module: M, resource_type: 'time_entry', input: UnbilledQuerySchema, handler: (ctx, a) => this.reports.unbilled(ctx, a) },
+            { name: 'time_unbilled_entries_list', description: 'Approved billable time not yet invoiced, one row per entry (date, project, person, activity, task, hours, rate); filter by company_id, project_id or to. Pass the ids to finance_invoices_create_from_time or finance_invoices_add_time.', permission: 'time.entries.read_all', module: M, resource_type: 'time_entry', input: UnbilledQuerySchema, handler: (ctx, a) => this.reports.unbilledEntries(ctx, a) },
         ]);
     }
 }

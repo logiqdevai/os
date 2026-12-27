@@ -13,6 +13,9 @@ export const invoiceLineSchema = z.object({
     unit_amount: decimal("Price"),
     discount_amount: z.string().trim().regex(/^(\d+(\.\d{1,2})?)?$/, "Discount must be a number").optional(),
     tax_rate_id: z.string().nullable().optional(),
+    /** Write-off / write-up set through the API (finance.adjustments.manage): carried so a save never resets it. */
+    adjustment_amount: z.string().optional(),
+    adjustment_reason: z.string().nullable().optional(),
 });
 export const invoiceFormSchema = z.object({
     billing_profile_id: z.string().min(1, "Choose a customer"),
