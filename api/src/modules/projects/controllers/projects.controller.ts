@@ -9,6 +9,8 @@ import { ProjectsService } from '../services/projects.service';
 import { SaveProjectAsTemplateDto } from '../dto/project-settings.dto';
 import { AddProjectMemberDto, CreateProjectDto, ReopenProjectDto, UpdateProjectDto, UpdateProjectMemberDto } from '../dto/create-project.dto';
 import {
+    DeleteProjectQuery,
+    DeleteProjectQuerySchema,
     LookupQuery,
     LookupQuerySchema,
     MilestoneQuery,
@@ -108,9 +110,9 @@ export class ProjectsController {
 
     @Delete(':id')
     @RequirePermission('projects.projects.delete')
-    @ApiOperation({ summary: 'Delete a project permanently' })
-    remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
-        return this.projects.remove(ctx, id);
+    @ApiOperation({ summary: 'Delete a project permanently; ?tasks=delete (default) deletes its tasks, ?tasks=keep leaves them without a project' })
+    remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Query(new ZodValidationPipe(DeleteProjectQuerySchema)) query: DeleteProjectQuery) {
+        return this.projects.remove(ctx, id, query);
     }
 
     @Post(':id/archive')

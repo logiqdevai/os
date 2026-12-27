@@ -18,9 +18,10 @@ import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/paginatio
 import { slugify } from '@/modules/auth/services/organization-setup.service';
 import { defaultStatus, ensureTaskStatuses } from '@/modules/tasks/utils/task-defaults.utils';
 import { nextTaskNumber, rankBetween } from '@/modules/tasks/utils/task-number.utils';
+import { TasksService } from '@/modules/tasks/services/tasks.service';
 import { dealScopeWhere } from '@/modules/crm/common/crm-scope.utils';
 import { AddProjectMemberDto, CreateProjectDto, UpdateProjectDto, UpdateProjectMemberDto } from '../dto/create-project.dto';
-import { LookupQuery, MilestoneQuery, ProjectQuery, RaidQuery, WorkloadQuery } from '../dto/project-query.schema';
+import { DeleteProjectQuery, LookupQuery, MilestoneQuery, ProjectQuery, RaidQuery, WorkloadQuery } from '../dto/project-query.schema';
 import { ProjectSettingsService } from './project-settings.service';
 import { PROJECT_TEMPLATE_SOURCE, structureFromProject, TemplateStructure } from '../utils/template-structure';
 import { SaveProjectAsTemplateDto } from '../dto/project-settings.dto';
@@ -44,6 +45,7 @@ export class ProjectsService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly settings: ProjectSettingsService,
+        private readonly tasks: TasksService,
     ) { }
 
     // ---------------------------------------------------------------------------------------------
@@ -201,8 +203,9 @@ export class ProjectsService {
                 favorites: { where: { membership_id: me }, select: { id: true } },
             },
         });
-        const [taskByCategory, overdueTasks, milestones, openRisks, openIssues, openBlockers, latestUpdate, logged, pendingChanges, statuses] = await Promise.all([
+        const [taskByCategory, allTasks, overdueTasks, milestones, openRisks, openIssues, openBlockers, latestUpdate, logged, pendingChanges, statuses] = await Promise.all([
             this.prisma.task.groupBy({ by: ['status_id'], where: { project_id: id, archived_at: null }, _count: { _all: true } }),
+            this.prisma.task.count({ where: { project_id: id } }),
             this.prisma.task.count({ where: { project_id: id, archived_at: null, due_date: { lt: today }, status: { category: { notIn: [TaskStatusCategory.DONE, TaskStatusCategory.CANCELLED] } } } }),
             this.prisma.projectMilestone.findMany({ where: { project_id: id }, orderBy: [{ planned_date: { sort: 'asc', nulls: 'last' } }, { sort_order: 'asc' }], select: { id: true, name: true, status: true, planned_date: true, completed_at: true, customer_visible: true, is_billing_milestone: true } }),
             this.prisma.projectRisk.count({ where: { project_id: id, status: { in: ['OPEN', 'MONITORING'] } } }),
@@ -216,7 +219,8 @@ export class ProjectsService {
         const statusIds = taskByCategory.map((r) => r.status_id).filter(Boolean) as string[];
         const taskStatuses = statusIds.length ? await this.prisma.taskStatus.findMany({ where: { id: { in: statusIds } }, select: { id: true, category: true } }) : [];
         const catOf = new Map(taskStatuses.map((s) => [s.id, s.category]));
-        const tasks = { total: 0, done: 0, in_progress: 0, open: 0, overdue: overdueTasks };
+        // `all` counts every task linked to the project (archived, cancelled and sub-tasks included), e.g. for the delete dialog.
+        const tasks = { total: 0, done: 0, in_progress: 0, open: 0, overdue: overdueTasks, all: allTasks };
         for (const row of taskByCategory) {
             const cat = catOf.get(row.status_id ?? '');
             tasks.total += row._count._all;
@@ -554,12 +558,30 @@ export class ProjectsService {
         return updated;
     }
 
-    async remove(ctx: OrgContext, id: string) {
+    /**
+     * Deletes a project in one transaction. `tasks: 'delete'` (default) deletes its tasks the way the task delete does
+     * (needs `tasks.tasks.delete`); `'keep'` leaves them without a project. Milestones, deliverables, RAID items,
+     * updates, governance, cycles, budget lines and portal links cascade with the project (schema rules); time entries,
+     * invoices, ledger records, tickets, documents and other records that only point at it keep their history with
+     * no project.
+     */
+    async remove(ctx: OrgContext, id: string, query: DeleteProjectQuery = { tasks: 'delete' }) {
         const project = await this.assertAccess(ctx, id, 'projects.projects.delete');
-        await this.prisma.project.delete({ where: { id } });
-        await this.audit.record(ctx, 'project.deleted', { resource_type: 'project', resource_id: id, branch_id: project.branch_id, metadata: { name: project.name } });
-        this.events.publish(ctx, { event_key: 'projects.project.deleted', module: ModuleKey.PROJECTS, entity_type: RecordEntityType.PROJECT, entity_id: id, payload: { name: project.name } });
-        return { success: true };
+        const deleteTasks = query.tasks === 'delete';
+        if (deleteTasks && !ctx.can('tasks.tasks.delete') && (await this.prisma.task.count({ where: { project_id: id } }))) {
+            throw new ForbiddenException({ message: 'You cannot delete tasks. Keep the tasks or ask for the task delete permission.', code: 'project_delete_tasks_forbidden' });
+        }
+        const { deleted, kept } = await this.prisma.$transaction(async (tx) => {
+            const deletedTasks = deleteTasks ? await this.tasks.deleteProjectTasks(tx, id) : [];
+            const keptCount = deleteTasks ? 0 : await tx.task.count({ where: { project_id: id } });
+            await tx.project.delete({ where: { id } });
+            return { deleted: deletedTasks, kept: keptCount };
+        });
+        const tasks = { mode: query.tasks, deleted: deleted.length, kept };
+        await this.audit.record(ctx, 'project.deleted', { resource_type: 'project', resource_id: id, branch_id: project.branch_id, metadata: { name: project.name, tasks } });
+        await this.tasks.recordDeleted(ctx, deleted, { reason: 'project_deleted', project_id: id, project_name: project.name });
+        this.events.publish(ctx, { event_key: 'projects.project.deleted', module: ModuleKey.PROJECTS, entity_type: RecordEntityType.PROJECT, entity_id: id, payload: { name: project.name, tasks } });
+        return { success: true, tasks };
     }
 
     // ---------------------------------------------------------------------------------------------

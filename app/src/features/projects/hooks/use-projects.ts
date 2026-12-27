@@ -91,7 +91,7 @@ export const useUpdateProject = ({ inline = false }: { inline?: boolean } = {}) 
         !inline,
         linked(),
     );
-export const useDeleteProject = () => useProjectOptimistic(service.deleteProject, "Could not delete project", (qc, id) => removeEntity(qc, PROJECTS_KEY, id), true, linked());
+export const useDeleteProject = () => useProjectOptimistic(service.deleteProject, "Could not delete project", (qc, { id }) => removeEntity(qc, PROJECTS_KEY, id), true, linked());
 /** Archive: gone from lists at once; the open detail page shows "Archived". */
 export const useArchiveProject = () =>
     useProjectOptimistic(service.archiveProject, "Could not archive project", (qc, id) => {

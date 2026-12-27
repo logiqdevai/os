@@ -21,6 +21,10 @@ const NO_ID = '00000000-0000-0000-0000-000000000000';
 
 type TaskWithStatus = Prisma.TaskGetPayload<{ include: { status: true; team: { select: { id: true; task_key: true } }; assignees: true; labels: true; project: { select: { id: true; name: true; branch_id: true; company_id: true; team_id: true; progress_mode: true } } } }>;
 
+/** What the delete audit/events need of a task (identifier + title). */
+const DELETED_TASK_SELECT = { id: true, number: true, title: true, project_id: true, team: { select: { task_key: true } } } satisfies Prisma.TaskSelect;
+export type DeletedTaskRef = Prisma.TaskGetPayload<{ select: typeof DELETED_TASK_SELECT }>;
+
 /**
  * 06 Task Management — the only Task entity (Linear-style). Identifier = `<Team.task_key>-<number>`.
  * Scope: organization-wide holders see all tasks; others see tasks of their teams / projects / branches / customers,
@@ -516,11 +520,31 @@ export class TasksService {
     async remove(ctx: OrgContext, idOrKey: string) {
         const task = await this.load(ctx, idOrKey, 'tasks.tasks.delete');
         await this.prisma.task.delete({ where: { id: task.id } });
-        const identifier = taskIdentifier(task);
-        await this.audit.record(ctx, 'task.deleted', { resource_type: 'task', resource_id: task.id, metadata: { identifier, title: task.title, sensitive: true } });
-        this.events.publish(ctx, { event_key: 'tasks.task.deleted', module: ModuleKey.TASKS, entity_type: RecordEntityType.TASK, entity_id: task.id, payload: { identifier, title: task.title } });
+        await this.recordDeleted(ctx, [task]);
         if (task.project_id) this.recomputeProjectProgress(task.project_id);
         return { success: true };
+    }
+
+    /**
+     * Deletes every task of a project inside the caller's transaction, the same way `remove` deletes one task:
+     * comments, checklist items, attachments, links, dependencies, watchers and history go with each task through the
+     * schema cascades, and sub-tasks outside the project lose their parent. Call `recordDeleted` after the commit.
+     */
+    async deleteProjectTasks(tx: Prisma.TransactionClient, projectId: string): Promise<DeletedTaskRef[]> {
+        const tasks = await tx.task.findMany({ where: { project_id: projectId }, select: DELETED_TASK_SELECT });
+        if (tasks.length) await tx.task.deleteMany({ where: { id: { in: tasks.map((t) => t.id) } } });
+        return tasks;
+    }
+
+    /** One `task.deleted` audit event and domain event per deleted task; `context` adds why (e.g. the project delete). */
+    async recordDeleted(ctx: OrgContext, tasks: DeletedTaskRef[], context: Record<string, unknown> = {}) {
+        await Promise.all(
+            tasks.map(async (task) => {
+                const identifier = taskIdentifier(task);
+                await this.audit.record(ctx, 'task.deleted', { resource_type: 'task', resource_id: task.id, metadata: { identifier, title: task.title, sensitive: true, ...context } });
+                this.events.publish(ctx, { event_key: 'tasks.task.deleted', module: ModuleKey.TASKS, entity_type: RecordEntityType.TASK, entity_id: task.id, payload: { identifier, title: task.title, ...context } });
+            }),
+        );
     }
 
     /** Bulk actions (06 §5): one audit event per task (through the normal paths) plus a summary event. */

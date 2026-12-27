@@ -11,7 +11,7 @@ import { DraftStatusUpdateToolSchema, ProjectAiService } from './services/projec
 import { CloseProjectToolSchema, CreateGateToolSchema, CreateHandoverToolSchema, CreateReviewToolSchema, DecideGateToolSchema, ProjectIdSchema, UpdateChecklistItemToolSchema } from './dto/project-governance.schema';
 import { CreateProjectSchema, UpdateProjectSchema } from './dto/create-project.dto';
 import { SaveProjectAsTemplateSchema } from './dto/project-settings.dto';
-import { LookupQuerySchema, MilestoneQuerySchema, ProjectQuerySchema, RaidQuerySchema } from './dto/project-query.schema';
+import { DeleteProjectQuerySchema, LookupQuerySchema, MilestoneQuerySchema, ProjectQuerySchema, RaidQuerySchema } from './dto/project-query.schema';
 import { CreateIssueSchema, CreateMilestoneSchema, CreateRiskSchema, CreateStatusUpdateSchema, UpdateMilestoneSchema } from './dto/project-items.dto';
 
 const id = z.object({ id: z.string().uuid() });
@@ -34,6 +34,10 @@ export class ProjectsMcp implements OnModuleInit {
             { ...base, name: 'projects_projects_list', description: 'List projects in scope. Filters: search, status_category (PLANNED,IN_PROGRESS,…), health, owner_id ("me"), company_id, favorites.', permission: 'projects.projects.read', input: ProjectQuerySchema, handler: (ctx, a) => this.projects.findAll(ctx, a) },
             { ...base, name: 'projects_projects_lookup', description: 'Find projects by name or code (small picker result).', permission: 'projects.projects.read', input: LookupQuerySchema, handler: (ctx, a) => this.projects.lookup(ctx, a) },
             { ...base, name: 'projects_projects_get', description: 'Get one project with members, task/milestone counts, open risks and the latest status update.', permission: 'projects.projects.read', input: id, handler: (ctx, a) => this.projects.findOne(ctx, a.id) },
+            {
+                ...base, name: 'projects_projects_delete', description: 'Delete a project permanently. tasks: "delete" (default) deletes its tasks too (needs tasks.tasks.delete), "keep" leaves them without a project.', permission: 'projects.projects.delete', sensitive: true, input: id.merge(DeleteProjectQuerySchema),
+                handler: (ctx, { id: projectId, ...query }) => this.projects.remove(ctx, projectId, query),
+            },
             { ...base, name: 'projects_projects_create', description: 'Create a project, optionally from a template (template_id) and for a customer (company_id).', permission: 'projects.projects.create', input: CreateProjectSchema, handler: (ctx, a) => this.projects.create(ctx, a) },
             {
                 ...base, name: 'projects_projects_update', description: 'Update a project (name, status_id following allowed transitions, health, dates, owner, priority).', permission: 'projects.projects.update', input: UpdateProjectSchema,

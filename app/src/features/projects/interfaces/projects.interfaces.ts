@@ -33,6 +33,8 @@ export const ProjectPriorities = { CRITICAL: "CRITICAL", HIGH: "HIGH", MEDIUM: "
 export type ProjectPriority = (typeof ProjectPriorities)[keyof typeof ProjectPriorities];
 
 export type ProjectVisibility = "INTERNAL" | "CUSTOMER_VISIBLE";
+/** What happens to a project's tasks when the project is deleted. */
+export type ProjectDeleteTasksMode = "delete" | "keep";
 export type ProjectItemStatus = "PLANNED" | "IN_PROGRESS" | "AT_RISK" | "COMPLETED" | "CANCELLED";
 export type DeliverableStatus = "PLANNED" | "IN_PROGRESS" | "READY_FOR_REVIEW" | "SUBMITTED" | "CHANGES_REQUESTED" | "ACCEPTED" | "REJECTED" | "CANCELLED";
 export type Severity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
@@ -152,7 +154,8 @@ export interface ProjectDetail extends ProjectListItem {
     /** CRM deals this project delivers (02 → 05). */
     deals?: { id: string; name: string }[];
     summary: {
-        tasks: { total: number; done: number; in_progress: number; open: number; overdue: number };
+        /** `all` = every task linked to the project (archived, cancelled and sub-tasks included). */
+        tasks: { total: number; done: number; in_progress: number; open: number; overdue: number; all: number };
         milestones: { total: number; completed: number; overdue: number; next: { id: string; name: string; planned_date: string | null } | null };
         open_risks: number;
         open_issues: number;

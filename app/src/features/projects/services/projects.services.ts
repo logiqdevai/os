@@ -8,6 +8,7 @@ import type {
     PortfolioSummary,
     PortfolioTimeline,
     ProjectChildKind,
+    ProjectDeleteTasksMode,
     ProjectDetail,
     ProjectListItem,
     ProjectMember,
@@ -50,7 +51,7 @@ export const draftStatusUpdate = async ({ id, ...dto }: { id: string; period_sta
 
 export const createProject = async (dto: CreateProjectDto): Promise<ProjectDetail> => (await axiosInstance.post(R.list, dto)).data;
 export const updateProject = async ({ id, ...dto }: UpdateProjectDto & { id: string }): Promise<ProjectDetail> => (await axiosInstance.patch(R.detail(id), dto)).data;
-export const deleteProject = async (id: string) => (await axiosInstance.delete(R.detail(id))).data;
+export const deleteProject = async ({ id, tasks }: { id: string; tasks: ProjectDeleteTasksMode }) => (await axiosInstance.delete(R.detail(id), { params: { tasks } })).data;
 export const archiveProject = async (id: string) => (await axiosInstance.post(R.archive(id))).data;
 export const restoreProject = async (id: string) => (await axiosInstance.post(R.restore(id))).data;
 export const completeProject = async (id: string): Promise<ProjectDetail> => (await axiosInstance.post(R.complete(id))).data;

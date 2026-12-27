@@ -25,6 +25,7 @@ import { HealthBadge, ProjectDot } from "../../components/project-badges";
 import { TagEditor } from "@/pages/crm/components/tag-editor";
 import { PROJECTS_KEY } from "@/features/projects/hooks/query-keys";
 import { SaveAsTemplateDialog } from "./components/save-as-template-dialog";
+import { DeleteProjectDialog } from "./components/delete-project-dialog";
 import { OverviewTab } from "./components/overview-tab";
 import { ProjectTasksTab } from "./components/tasks-tab";
 import { MilestonesTab } from "./components/milestones-tab";
@@ -166,14 +167,12 @@ export default function ProjectDetailPage() {
                 variant="destructive"
                 onConfirm={() => { archive.mutate(d.id); setConfirm(null); }}
             />
-            <ConfirmationDialog
+            <DeleteProjectDialog
                 isOpen={confirm === "delete"}
                 onClose={() => setConfirm(null)}
-                title={`Delete ${d.name}?`}
-                description="Milestones, deliverables, RAID items and updates are deleted. Tasks are kept without a project. This cannot be undone."
-                confirmText="Delete project"
-                variant="destructive"
-                onConfirm={() => { remove.mutate(d.id); navigate("/projects"); }}
+                projectName={d.name}
+                taskCount={d.summary.tasks.all}
+                onConfirm={(tasks) => { remove.mutate({ id: d.id, tasks }); navigate("/projects"); }}
             />
         </Page>
     );
