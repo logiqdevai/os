@@ -119,6 +119,9 @@ export const AUDIT_EVENT_TYPES = {
 
     // --- SSO, API access (01 §68-§71, §75-§76) ---
     'sso.configuration_changed': t('sso_configuration', 'SSO / SCIM configuration changed', { sensitive: true, notifyAdmins: true }),
+    'sso.test_completed': t('sso_configuration', 'SSO test sign-in run (success or failure)', { sensitive: true }),
+    'sso.user_provisioned': t('membership', 'Member created on first SSO sign-in (just-in-time provisioning)', { sensitive: true, notifyAdmins: true }),
+    'sso.access_synced': t('membership', 'Roles, teams, branches or modules changed by SSO group mappings', { sensitive: true }),
     'api_key.created': t('api_key', 'API key created', { sensitive: true }),
     'api_key.rotated': t('api_key', 'API key rotated', { sensitive: true }),
     'api_key.revoked': t('api_key', 'API key revoked', { sensitive: true }),

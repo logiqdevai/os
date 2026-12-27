@@ -31,7 +31,7 @@ axiosInstance.interceptors.response.use(
     (error: AxiosError<{ code?: string }>) => {
         const status = error.response?.status;
         const code = error.response?.data?.code;
-        if (status === 401 && getAuthStoreState().access_token && !error.config?.url?.includes("/auth/email/") && !error.config?.url?.includes("/auth/mfa/verify")) {
+        if (status === 401 && getAuthStoreState().access_token && !error.config?.url?.includes("/auth/email/") && !error.config?.url?.includes("/auth/mfa/verify") && !error.config?.url?.includes("/auth/sso/")) {
             getAuthStoreState().clear();
             if (!window.location.pathname.startsWith("/auth")) {
                 const reason = code === "session_idle_timeout" ? "&reason=idle" : "";

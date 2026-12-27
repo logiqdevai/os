@@ -52,6 +52,17 @@ export function useSignIn() {
     return useMutation({ mutationFn: service.signIn, meta: INLINE, onSuccess: (res: SignInResult) => { if (!isMfaChallenge(res)) store(res); } });
 }
 
+/** "Sign in with SSO": find the identity provider for an email (the page then opens its start URL). */
+export function useDiscoverSso() {
+    return useMutation({ mutationFn: service.discoverSso, meta: INLINE });
+}
+
+/** Back from the identity provider: trade the single-use token for the session (or the MFA step). */
+export function useExchangeSsoToken() {
+    const store = useStoreCredentials();
+    return useMutation({ mutationFn: service.exchangeSsoToken, meta: INLINE, onSuccess: (res) => { if (!isMfaChallenge(res)) store(res); } });
+}
+
 /** Second sign-in step: code or recovery code → session. */
 export function useVerifyMfa() {
     const store = useStoreCredentials();

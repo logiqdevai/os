@@ -113,7 +113,7 @@ export function assertOutboundUrl(raw: string): URL {
  * DNS lookup used by the outbound connection: every resolved address must be public, otherwise the connection
  * fails. Because the check runs in the socket's own lookup there is no window for DNS rebinding.
  */
-function guardedLookup(hostname: string, options: any, callback: (err: NodeJS.ErrnoException | null, address: string | LookupAddress[], family?: number) => void) {
+export function guardedLookup(hostname: string, options: any, callback: (err: NodeJS.ErrnoException | null, address: string | LookupAddress[], family?: number) => void) {
     dnsLookup(hostname, { ...options, all: true }, (err, addresses: LookupAddress[]) => {
         if (err) return callback(err, '', 0);
         const list = Array.isArray(addresses) ? addresses : [];

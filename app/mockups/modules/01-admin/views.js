@@ -603,21 +603,24 @@
      SSO & DOMAINS (spec §68–71)
      @route  /admin/sso
      @perm   VIEW + ACTION organizations.sso.manage* · domains organizations.domains.manage*
-     @api    GET/PUT /sso-configurations · POST /sso-configurations/:id/test · POST /sso-configurations/:id/enable|disable · POST /sso-configurations/:id/scim/token (rotate; returns token ONCE) ·
-             GET/POST /domains · POST /domains/:id/verify · GET/PUT /sso-configurations/:id/group-mappings
-     @mcp    organizations_sso_manage*, organizations_domains_manage* (need human confirmation for AI callers)
-     @data   SsoConfiguration (name, protocol SAML|OIDC, enabled, config JSON, auto_provision, scim_enabled, scim_token_hash, scim_last_synced_at) · OrganizationDomain (domain, status
+     @api    GET/POST /sso-configurations · PATCH /sso-configurations/:id (settings, auto_provision, enabled) · POST /sso-configurations/:id/test → { url } (browser opens it; returns to
+             /admin/sso?sso_test=:id) · POST /sso-configurations/:id/scim/token (rotate; returns token ONCE — not built) · GET/POST /domains · POST /domains/:id/verify ·
+             POST/PATCH/DELETE /sso-configurations/:id/group-mappings[/:mappingId]. Sign-in (public): POST /auth/sso/discover · GET /auth/sso/start · GET /auth/sso/oidc/:id/callback ·
+             POST /auth/sso/saml/:id/acs · GET /auth/sso/saml/:id/metadata · POST /auth/sso/exchange
+     @mcp    organizations_sso_list, organizations_sso_set_enabled*, organizations_sso_group_mappings_create* / _delete*, organizations_domains_* (* need human confirmation for AI callers)
+     @data   SsoConfiguration (name, protocol SAML|OIDC, enabled, config JSON, auto_provision, tested_at, last_test, last_sign_in_at, scim_enabled, scim_token_hash, scim_last_synced_at) · OrganizationDomain (domain, status
              DomainVerificationStatus, verification_token, verified_at, allow_discovery, auto_provision) · SsoGroupMapping (external_group, role_id, team_id, branch_id, modules)
      @ui     Card, Form (provider config differs by protocol), Switch, Table (mappings), Dialog (add domain / add mapping), CopyButton for DNS records / SCIM endpoint
      @states loading · not configured (empty state with "Add provider") · testing · error (show provider error verbatim, no secrets) · no-access
-     @audit  sso.configuration_changed | domain.verified | domain.revoked
+     @audit  sso.configuration_changed | sso.test_completed | sso.user_provisioned | sso.access_synced | user.login (method sso) | user.login_failed (method sso) | domain.verified | domain.revoked
      @note   SECRETS: `config` holds issuer, entity id, metadata URL, client id, certificates. Client secrets/private keys are stored ENCRYPTED and NEVER returned by the API (write-only fields).
-             scim_token_hash is a hash: show the SCIM token once at creation. A provider can only be enabled when at least one domain is VERIFIED and a successful "Test connection" ran.
-             Group mappings give provisioned members their role/team/branch/modules (provisioning_source SSO or SCIM). scim_last_synced_at is written by the SCIM endpoint on each sync.
+             scim_token_hash is a hash: show the SCIM token once at creation. A provider can only be enabled after a successful "Test sign-in" (tested_at); editing IdP settings clears it.
+             Sign-in trusts only emails on a VERIFIED domain of the provider's organization. JIT needs auto_provision on BOTH the provider and the domain; pending invitations are accepted.
+             Group mappings give members their role/team/branch/modules at each SSO sign-in (roles granted by a mapping carry RoleAssignment.sso_configuration_id and are revoked when the group goes). scim_last_synced_at is written by the SCIM endpoint on each sync.
      ===================================================================================================================== */
   function sso() {
-    return '<div class="a-page">' + head("SSO & domains", "Identity provider, SCIM, verified domains and group mappings.", btn("Test connection", "zap") + btn("Add provider", "plus", "primary")) +
-      callout("shield", "<b>SSO is not enabled.</b> Members sign in with password + MFA. Verify a domain, then enable the provider.", "warn") + '<div style="height:14px"></div>' +
+    return '<div class="a-page">' + head("SSO & domains", "Identity provider, SCIM, verified domains and group mappings.", btn("Test sign-in", "zap") + btn("Add provider", "plus", "primary")) +
+      callout("shield", "<b>SSO is not enabled.</b> Members sign in with password + MFA. Verify a domain, run a test sign-in, then enable the provider.", "warn") + '<div style="height:14px"></div>' +
       '<div class="g2">' +
       /* @impl Provider card: fields shown are SsoConfiguration columns + keys inside `config` JSON (labelled "(config JSON)"). Different fields per protocol (SAML: entity id, SSO URL, certificate;
            OIDC: issuer, client id/secret). The enabled flag is a Switch guarded by the preconditions in @note. */

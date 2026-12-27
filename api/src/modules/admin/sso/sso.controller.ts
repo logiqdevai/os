@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
@@ -19,7 +19,7 @@ import {
 
 const KEY = 'organizations.sso.manage';
 
-/** SSO identity providers + group mappings (01 §68–71). Secrets are write-only. */
+/** SSO identity providers + group mappings (01 §68–71). Secrets are write-only. Sign-in endpoints: auth/sso. */
 @ApiTags('Admin · SSO')
 @ApiBearerAuth()
 @Controller('sso-configurations')
@@ -53,6 +53,14 @@ export class SsoController {
     @ApiOperation({ summary: 'Update settings or replace the client secret' })
     update(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(AdminBody(UpdateSsoConfigurationSchema)) dto: UpdateSsoConfigurationInput) {
         return this.sso.update(ctx, id, dto);
+    }
+
+    @Post(':id/test')
+    @HttpCode(200)
+    @RequirePermission(KEY)
+    @ApiOperation({ summary: 'Start a test sign-in: returns the URL to open in the browser (result is stored as last_test)' })
+    test(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.sso.startTest(ctx, id);
     }
 
     @Delete(':id')

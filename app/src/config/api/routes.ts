@@ -45,6 +45,8 @@ export const ApiRoutes = {
         organizations: "/auth/organizations",
         invitation: (token: string) => `/auth/invitations/${token}`,
         accept_invitation: "/auth/invitations/accept",
+        /** 01 §69 — single sign-on: email → provider (start URL), then the single-use token → session. */
+        sso: { discover: "/auth/sso/discover", exchange: "/auth/sso/exchange" },
         mfa: {
             status: "/auth/mfa",
             verify: "/auth/mfa/verify",

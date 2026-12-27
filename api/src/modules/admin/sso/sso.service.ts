@@ -1,10 +1,12 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
 import { ModuleKey, Prisma, SsoConfiguration, SsoProtocol } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { decryptJson, encryptJson, secretHint } from '@/shared/utils/crypto/secret-box.utils';
+import { encryptJson, secretHint } from '@/shared/utils/crypto/secret-box.utils';
 import { AdminAccessService } from '../shared/admin-access.service';
 import {
     CreateSsoConfigurationInput,
@@ -14,12 +16,16 @@ import {
     UpdateGroupMappingInput,
     UpdateSsoConfigurationInput,
 } from './dto/sso.dto';
-
-/** Keys inside SsoConfiguration.config that hold write-only data. Never returned by the API. */
-const SECRET_CIPHERTEXT = 'secrets_ciphertext';
-const SECRET_HINTS = 'secret_hints';
-
-type StoredConfig = Record<string, unknown> & { [SECRET_CIPHERTEXT]?: string; [SECRET_HINTS]?: Record<string, string> };
+import {
+    publicSsoSettings,
+    readSsoSecrets,
+    SECRET_CIPHERTEXT,
+    SECRET_HINTS,
+    serviceProviderInfo,
+    SSO_TEST_PURPOSE,
+    SSO_TEST_TTL_SECONDS,
+    StoredSsoConfig as StoredConfig,
+} from './sso-config.utils';
 
 const MAPPING_INCLUDE = {
     role: { select: { id: true, name: true } },
@@ -28,9 +34,10 @@ const MAPPING_INCLUDE = {
 } as const;
 
 /**
- * SSO identity providers and group mappings (01 §68–71, mockup 01-admin `sso`). This stores and validates the
- * SAML / OIDC settings only: the sign-in handshake is not built yet, so a configuration is reported as
- * "configured, not tested" and cannot be enabled (sso_required therefore stays off — no lock-out).
+ * SSO identity providers and group mappings (01 §68–71, mockup 01-admin `sso`). The sign-in handshake itself lives in
+ * auth/sso (SsoSignInService). A provider can be enabled only after its settings are complete and a test sign-in
+ * succeeded; changing the IdP settings clears the test so it must be run again. Disabling the last enabled provider is
+ * refused while the security policy requires SSO (no lock-out).
  * Secrets (OIDC client secret) are encrypted with secret-box inside `config` and never returned.
  */
 @Injectable()
@@ -40,6 +47,8 @@ export class SsoService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly access: AdminAccessService,
+        private readonly jwt: JwtService,
+        private readonly config: ConfigService,
     ) { }
 
     async findAll(ctx: OrgContext) {
@@ -87,16 +96,48 @@ export class SsoService {
             publicConfig = parsed.data as Record<string, unknown>;
         }
         const config: StoredConfig = { ...publicConfig, ...this.sealSecrets(before.protocol, dto.secrets, stored) };
+        // New IdP settings or a new secret: the last test no longer proves anything, so it must be run again.
+        const settingsChanged = !!dto.config || !!dto.secrets?.client_secret;
+        if (dto.enabled !== undefined && dto.enabled !== before.enabled) {
+            if (dto.enabled) this.assertCanEnable(before, settingsChanged ? null : before.tested_at, config);
+            else await this.assertCanDisable(ctx, before.id);
+        }
         const row = await this.prisma.ssoConfiguration.update({
             where: { id },
-            data: { name: dto.name, auto_provision: dto.auto_provision, config: config as Prisma.InputJsonValue },
+            data: {
+                name: dto.name,
+                auto_provision: dto.auto_provision,
+                enabled: dto.enabled,
+                config: config as Prisma.InputJsonValue,
+                ...(settingsChanged && { tested_at: null }),
+            },
             include: { group_mappings: { include: MAPPING_INCLUDE, orderBy: { external_group: 'asc' } } },
         });
         await this.recordChange(ctx, id, 'updated', {
             fields: [...Object.keys(dto).filter((k) => k !== 'secrets' && k !== 'config'), ...(dto.config ? Object.keys(dto.config).map((k) => `config.${k}`) : [])],
             write_only_rotated: Object.keys(dto.secrets ?? {}),
+            ...(dto.enabled !== undefined && dto.enabled !== before.enabled && { enabled: dto.enabled }),
+            ...(settingsChanged && before.tested_at && { test_cleared: true }),
         });
         return this.present(ctx, row);
+    }
+
+    /**
+     * Start a test sign-in (01 §69): returns the API URL the admin's browser opens. The short-lived token names the
+     * provider, the organization and the admin; the handshake result is stored on the provider (`last_test`) and the
+     * browser returns to /admin/sso. A test never signs anyone in and works while the provider is disabled.
+     */
+    async startTest(ctx: OrgContext, id: string) {
+        if (!ctx.user_id) throw new BadRequestException({ message: 'A test sign-in runs in a person’s browser, not with an API key', code: 'sso_test_requires_user' });
+        const row = await this.findOne(ctx, id);
+        if (this.status(row) !== 'configured') {
+            throw new BadRequestException({ message: 'Fill in every required setting before testing', code: 'sso_incomplete' });
+        }
+        const token = await this.jwt.signAsync(
+            { purpose: SSO_TEST_PURPOSE, cfg: row.id, org: ctx.organization_id, sub: ctx.user_id },
+            { secret: this.config.get<string>('JWT_SECRET'), expiresIn: SSO_TEST_TTL_SECONDS },
+        );
+        return { url: `${this.apiUrl()}/auth/sso/start?test=${encodeURIComponent(token)}`, expires_in_seconds: SSO_TEST_TTL_SECONDS };
     }
 
     async remove(ctx: OrgContext, id: string) {
@@ -164,13 +205,42 @@ export class SsoService {
     }
 
     private publicPart(stored: StoredConfig): Record<string, unknown> {
-        const { [SECRET_CIPHERTEXT]: _c, [SECRET_HINTS]: _h, ...rest } = stored;
-        return rest;
+        return publicSsoSettings(stored);
+    }
+
+    private apiUrl() {
+        return (this.config.get<string>('API_URL') ?? 'http://localhost:3000').replace(/\/+$/, '');
+    }
+
+    /** configured = every required setting is present (and the OIDC client secret is stored). */
+    private status(row: SsoConfiguration): 'configured' | 'incomplete' {
+        const stored = (row.config ?? {}) as StoredConfig;
+        const schema = row.protocol === SsoProtocol.SAML ? SamlConfigSchema : OidcConfigSchema;
+        const hints = stored[SECRET_HINTS] ?? {};
+        return schema.safeParse(this.publicPart(stored)).success && (row.protocol !== SsoProtocol.OIDC || !!hints.client_secret) ? 'configured' : 'incomplete';
+    }
+
+    private assertCanEnable(row: SsoConfiguration, testedAt: Date | null, config: StoredConfig) {
+        if (this.status({ ...row, config: config as Prisma.JsonValue }) !== 'configured') {
+            throw new ConflictException({ message: 'Fill in every required setting before enabling the provider', code: 'sso_incomplete' });
+        }
+        if (!testedAt) throw new ConflictException({ message: 'Run a successful test sign-in before enabling the provider', code: 'sso_not_tested' });
+    }
+
+    /** The last enabled provider cannot be switched off while the security policy requires SSO (01 §73). */
+    private async assertCanDisable(ctx: OrgContext, id: string) {
+        const [policy, otherEnabled] = await Promise.all([
+            this.prisma.organizationSecurityPolicy.findUnique({ where: { organization_id: ctx.organization_id }, select: { sso_required: true } }),
+            this.prisma.ssoConfiguration.count({ where: { organization_id: ctx.organization_id, enabled: true, id: { not: id } } }),
+        ]);
+        if (policy?.sso_required && !otherEnabled) {
+            throw new ConflictException({ message: 'SSO is required and this is your only enabled provider. Turn off “Require SSO” first.', code: 'sso_required_by_policy' });
+        }
     }
 
     /** Merge new write-only values into the encrypted blob; untouched secrets are kept. OIDC only has a client secret. */
     private sealSecrets(protocol: SsoProtocol, incoming: { client_secret?: string } | undefined, stored: StoredConfig | undefined): Partial<StoredConfig> {
-        const current: Record<string, string> = stored?.[SECRET_CIPHERTEXT] ? decryptJson(stored[SECRET_CIPHERTEXT] as string) : {};
+        const current: Record<string, string> = stored ? readSsoSecrets(stored) : {};
         const next = { ...current };
         if (incoming?.client_secret) {
             if (protocol !== SsoProtocol.OIDC) throw new BadRequestException({ message: 'SAML providers do not use a client secret', code: 'secret_not_supported' });
@@ -181,21 +251,18 @@ export class SsoService {
     }
 
     /** API shape: public settings, secret hints, readiness. `config.secrets_ciphertext` never leaves the service. */
-    private present(ctx: OrgContext, row: SsoConfiguration & { group_mappings?: unknown[] }) {
+    private present(_ctx: OrgContext, row: SsoConfiguration & { group_mappings?: unknown[] }) {
         const stored = (row.config ?? {}) as StoredConfig;
-        const config = this.publicPart(stored);
-        const hints = stored[SECRET_HINTS] ?? {};
-        const schema = row.protocol === SsoProtocol.SAML ? SamlConfigSchema : OidcConfigSchema;
-        const complete = schema.safeParse(config).success && (row.protocol !== SsoProtocol.OIDC || !!hints.client_secret);
         const { scim_token_hash: _scim, ...rest } = row;
         return {
             ...rest,
-            config,
-            secret_hints: hints,
-            /** configured = every required setting is present; tested is always false until the sign-in handshake exists. */
-            status: complete ? ('configured' as const) : ('incomplete' as const),
-            tested: false,
-            service_provider: { entity_id: `urn:logiqdev:os:${ctx.organization_id}` },
+            config: this.publicPart(stored),
+            secret_hints: stored[SECRET_HINTS] ?? {},
+            status: this.status(row),
+            /** A test sign-in succeeded with the current settings (required before enabling). */
+            tested: !!row.tested_at,
+            /** Values to paste into the identity provider (built from API_URL). */
+            service_provider: serviceProviderInfo(this.apiUrl(), row.id, row.protocol),
         };
     }
 

@@ -5,7 +5,10 @@ import { McpRegistry } from '@/core/mcp/mcp.registry';
 import { SsoService } from './sso.service';
 import { GroupMappingSchema } from './dto/sso.dto';
 
-/** Read + group mappings for agents. Creating / editing an IdP (secrets) stays a human task in the UI or REST API. */
+/**
+ * Read, enable/disable and group mappings for agents. Creating / editing an IdP (secrets) and the test sign-in (a browser
+ * handshake) stay human tasks in the UI or REST API.
+ */
 @Injectable()
 export class SsoMcp implements OnModuleInit {
     constructor(
@@ -17,6 +20,14 @@ export class SsoMcp implements OnModuleInit {
         const base = { permission: 'organizations.sso.manage', module: ModuleKey.ADMINISTRATION, resource_type: 'sso_configuration' } as const;
         this.registry.registerMany([
             { ...base, name: 'organizations_sso_list', description: 'List SSO identity providers (SAML / OIDC public settings, status, group mappings). Secrets are never returned.', input: z.object({}), handler: (ctx) => this.sso.findAll(ctx) },
+            {
+                ...base,
+                name: 'organizations_sso_set_enabled',
+                description: 'Turn SSO sign-in on or off for an identity provider. Enabling needs complete settings and a successful test sign-in (run by a person in the browser); the last enabled provider cannot be turned off while the organization requires SSO.',
+                sensitive: true,
+                input: z.object({ sso_configuration_id: z.string().uuid(), enabled: z.boolean() }),
+                handler: (ctx, args) => this.sso.update(ctx, args.sso_configuration_id, { enabled: args.enabled }),
+            },
             {
                 ...base,
                 name: 'organizations_sso_group_mappings_create',

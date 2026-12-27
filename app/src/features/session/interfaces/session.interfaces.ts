@@ -91,6 +91,12 @@ export interface MfaChallenge {
 }
 
 export type SignInResult = AuthResponse | MfaChallenge;
+
+/** POST /auth/sso/discover — the email's verified domain has an enabled identity provider (01 §69). */
+export type SsoDiscovery = { sso: false } | { sso: true; organization_name: string; start_url: string };
+
+/** POST /auth/sso/exchange — same as a password sign-in, plus the in-app path to open. */
+export type SsoExchangeResult = SignInResult & { next?: string | null };
 export const isMfaChallenge = (r: SignInResult): r is MfaChallenge => "mfa_required" in r && r.mfa_required === true;
 
 export interface MfaVerifyDto {

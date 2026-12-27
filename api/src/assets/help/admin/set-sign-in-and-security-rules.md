@@ -36,7 +36,7 @@ Under **Sessions**, set the **Session duration** and the **Idle timeout** (peopl
 - **Allowed email domains** - and optionally **Restrict invitations to allowed domains**.
 - **Who can invite** - **Anyone with the invite permission** or **Administrators only**.
 - **Allowed sign-in countries** - empty means anywhere.
-- **Require SSO** - needs an enabled identity provider and a verified domain.
+- **Require SSO** - people with an email on your verified domains must use **Sign in with SSO**; password sign-in and sign-up are blocked for them. Needs an enabled identity provider and a verified domain. Keep at least one administrator whose email is outside your domains, so someone can still sign in if the identity provider has an outage.
 
 Risky changes, such as ones that could lock people out, ask you to confirm with **Apply change**.
 

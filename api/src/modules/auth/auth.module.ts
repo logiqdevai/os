@@ -15,11 +15,14 @@ import { ProfilePhotoService } from './services/profile-photo.service';
 import { AccountAppearanceService } from './services/account-appearance.service';
 import { AccountPreferencesService } from './services/account-preferences.service';
 import { FilesModule } from '../files/files.module';
+import { SsoAuthController } from './controllers/sso.controller';
+import { SsoSignInService } from './sso/sso-sign-in.service';
+import { SsoEnforcementService } from './sso/sso-enforcement.service';
 
 @Module({
   imports: [PrismaModule, CreateJwtServiceModule, ResendModule, SecurityPolicyModule, MfaModule, FilesModule],
-  providers: [EmailAuthService, ProfilePhotoService, AccountAppearanceService, AccountPreferencesService, PasswordService, OrganizationSetupService, Logger],
-  controllers: [EmailAuthController, AccountController, PasswordController, MfaController],
+  providers: [EmailAuthService, ProfilePhotoService, AccountAppearanceService, AccountPreferencesService, PasswordService, OrganizationSetupService, SsoEnforcementService, SsoSignInService, Logger],
+  controllers: [EmailAuthController, AccountController, PasswordController, MfaController, SsoAuthController],
   exports: [OrganizationSetupService, EmailAuthService],
 })
 export class AuthModule { }

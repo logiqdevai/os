@@ -53,6 +53,8 @@ export const UpdateSsoConfigurationSchema = z
     .object({
         name: common.name.optional(),
         auto_provision: z.boolean().optional(),
+        /** Turn SSO sign-in on or off. Enabling needs complete settings and a successful test sign-in. */
+        enabled: z.boolean().optional(),
         config: z.record(z.string(), z.unknown()).optional(),
         secrets: SsoSecretsSchema.optional(),
     })

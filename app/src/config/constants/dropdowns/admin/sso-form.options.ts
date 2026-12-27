@@ -7,8 +7,11 @@ export const SsoProtocolFormOptions: DropdownOption<SsoProtocol>[] = [
     { id: "OIDC", label: "OpenID Connect" },
 ];
 
-/** Readiness reported by the API. */
-export const SsoStatusOptions: DropdownOption<"configured" | "incomplete">[] = [
-    { id: "configured", label: "Configured · not tested" },
+/** Readiness shown on a provider: derived from status, tested and enabled. */
+export type SsoReadiness = "enabled" | "tested" | "untested" | "incomplete";
+export const SsoReadinessOptions: DropdownOption<SsoReadiness>[] = [
+    { id: "enabled", label: "Enabled" },
+    { id: "tested", label: "Tested · off" },
+    { id: "untested", label: "Configured · not tested" },
     { id: "incomplete", label: "Incomplete" },
 ];

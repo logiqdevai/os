@@ -18,6 +18,7 @@ import { AccountAppearanceService } from './account-appearance.service';
 import { AccountPreferencesService } from './account-preferences.service';
 import { StarterDataService } from '@/shared/starter-data/starter-data.service';
 import { organizationLogoUrl, profilePhotoUrl } from '@/shared/media/media-urls';
+import { SsoEnforcementService } from '../sso/sso-enforcement.service';
 
 export interface ClientMeta {
     ip_address?: string | null;
@@ -53,11 +54,14 @@ export class EmailAuthService {
         private readonly appearance: AccountAppearanceService,
         private readonly preferences: AccountPreferencesService,
         private readonly starterData: StarterDataService,
+        private readonly ssoEnforcement: SsoEnforcementService,
     ) { }
 
     async registerWithEmail(dto: RegisterEmailDto, meta: ClientMeta) {
         await this.rateLimit.consume(`register:${meta.ip_address ?? 'unknown'}`, 10, 3600);
         const email = dto.email.trim().toLowerCase();
+        // 01 §73: addresses on a domain that requires SSO get their account through SSO (JIT or invitation), not a password.
+        await this.ssoEnforcement.assertPasswordAllowed(email);
         if (dto.invitation_token) await this.assertInvitationUsableFor(dto.invitation_token, email);
         const existing = await this.prisma.user.findUnique({ where: { email } });
         // A person added by an admin before signing up (no password yet, e.g. a new hire) claims that user through their
@@ -122,6 +126,7 @@ export class EmailAuthService {
         const email = dto.email.trim().toLowerCase();
         await this.rateLimit.consume(`login-ip:${meta.ip_address ?? 'unknown'}`, 30, 300);
         await this.rateLimit.consume(`login-email:${email}`, 10, 300);
+        await this.ssoEnforcement.assertPasswordAllowed(email);
         const user = await this.prisma.user.findUnique({ where: { email } });
         // Always run bcrypt so the response time does not reveal whether the email has an account.
         const passwordOk = await bcrypt.compare(dto.password, user?.password || DUMMY_PASSWORD_HASH);
@@ -152,13 +157,32 @@ export class EmailAuthService {
         return { ...(await this.finishLogin(user, meta, method)), recovery_codes_remaining: remaining };
     }
 
-    private async finishLogin(user: { id: string; role: string; default_organization_id: string | null; password_changed_at: Date | null; mfa_enabled: boolean; password?: string }, meta: ClientMeta, mfaMethod: string | null) {
+    /**
+     * Sign-in after the identity provider vouched for the user (01 §69, SsoSignInService). Same rules as a password
+     * sign-in from here on: accounts with MFA get the MFA step, then the normal session.
+     */
+    async signInWithSso(userId: string, ssoConfigurationId: string, meta: ClientMeta) {
+        const user = await this.prisma.user.findUnique({ where: { id: userId } });
+        if (!user || user.status !== 'ACTIVE') throw new ForbiddenException({ message: 'This account is not active', code: 'user_inactive' });
+        if (user.mfa_enabled) {
+            return { mfa_required: true as const, mfa_token: await this.mfa.createChallenge(user.id), mfa_methods: ['TOTP', 'RECOVERY_CODE'], expires_in_seconds: MFA_CHALLENGE_TTL_SECONDS };
+        }
+        return this.finishLogin(user, meta, null, { method: 'sso', sso_configuration_id: ssoConfigurationId });
+    }
+
+    private async finishLogin(
+        user: { id: string; role: string; default_organization_id: string | null; password_changed_at: Date | null; mfa_enabled: boolean; password?: string },
+        meta: ClientMeta,
+        mfaMethod: string | null,
+        via: { method: 'sso'; sso_configuration_id: string } | null = null,
+    ) {
         const session = await this.issueSession(user.id, user.role, user.default_organization_id, meta);
         await this.prisma.user.update({ where: { id: user.id }, data: { last_login_at: new Date() } });
-        await this.audit.record(null, 'user.login', { resource_type: 'user', resource_id: user.id, metadata: { ip: meta.ip_address, mfa: mfaMethod } });
-        // 01 §73 password max age: the app asks the user to choose a new password (sign-in still succeeds).
+        await this.audit.record(null, 'user.login', { resource_type: 'user', resource_id: user.id, metadata: { ip: meta.ip_address, mfa: mfaMethod, ...(via ?? { method: 'password' }) } });
+        // 01 §73 password max age: the app asks the user to choose a new password (sign-in still succeeds). Not for SSO
+        // sign-ins: the identity provider owns those credentials.
         const maxAge = session.password_max_age_days;
-        const password_change_required = !!maxAge && (!user.password_changed_at || user.password_changed_at.getTime() < Date.now() - maxAge * 86400_000);
+        const password_change_required = !via && !!user.password && !!maxAge && (!user.password_changed_at || user.password_changed_at.getTime() < Date.now() - maxAge * 86400_000);
         // 01 §74: members the policy requires to use MFA but who have not enrolled get a session that only reaches
         // /auth/* until they enrol (PermissionsGuard answers 403 mfa_enrollment_required elsewhere).
         const requirement = user.mfa_enabled ? null : await this.mfaRequirement.requirementFor(user.id, user.default_organization_id);
@@ -331,6 +355,11 @@ export class EmailAuthService {
     async acceptInvitation(userId: string, token: string) {
         const invitation = await this.prisma.invitation.findUnique({ where: { token_hash: sha256(token) } });
         if (!invitation) throw new NotFoundException({ message: 'Invitation not found', code: 'invitation_not_found' });
+        return this.acceptInvitationRecord(userId, invitation);
+    }
+
+    /** Accept a loaded invitation for a user: the token holder, or the person the identity provider vouched for (SSO). */
+    async acceptInvitationRecord(userId: string, invitation: Prisma.InvitationGetPayload<object>) {
         if (invitation.status !== 'PENDING') throw new BadRequestException({ message: `Invitation is ${invitation.status.toLowerCase()}`, code: 'invitation_not_pending' });
         if (invitation.expires_at < new Date()) {
             await this.prisma.invitation.update({ where: { id: invitation.id }, data: { status: 'EXPIRED' } });

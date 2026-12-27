@@ -2,9 +2,12 @@ import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
 import type { Appearance } from "@/hooks/use-theme";
 import { countryTimezone, getBrowserTimezone } from "@/lib/timezone";
+import type { SsoDiscovery, SsoExchangeResult } from "../interfaces/session.interfaces";
 import type { AuthResponse, InvitationPreview, MfaFactorDto, MfaStatus, MfaVerifyDto, Session, SignInDto, UserPreferences, SignInResult, SignUpDto, CreateOrganizationDto, TotpSetup, UpdateProfileDto, UserSessionRow } from "../interfaces/session.interfaces";
 
 export const signIn = async (dto: SignInDto): Promise<SignInResult> => (await axiosInstance.post(ApiRoutes.auth.login, dto)).data;
+export const discoverSso = async (dto: { email: string; next?: string | null }): Promise<SsoDiscovery> => (await axiosInstance.post(ApiRoutes.auth.sso.discover, { email: dto.email, ...(dto.next && { next: dto.next }) })).data;
+export const exchangeSsoToken = async (token: string): Promise<SsoExchangeResult> => (await axiosInstance.post(ApiRoutes.auth.sso.exchange, { token })).data;
 export const verifyMfa = async (dto: MfaVerifyDto): Promise<AuthResponse> => (await axiosInstance.post(ApiRoutes.auth.mfa.verify, dto)).data;
 /** The browser timezone is sent along: it becomes the user's and the new organization's timezone. */
 export const signUp = async (dto: SignUpDto): Promise<AuthResponse> => (await axiosInstance.post(ApiRoutes.auth.register, { ...dto, timezone: getBrowserTimezone(countryTimezone(dto.country)) })).data;

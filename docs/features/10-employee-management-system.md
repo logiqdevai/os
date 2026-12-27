@@ -31,59 +31,59 @@ The module should provide managers and administrators with complete visibility i
 | Model | Table | Schema line | Purpose |
 | -- | -- | -- | -- |
 | **Settings** | | | |
-| `EmployeeHrSettings` | `employee_hr_settings` | [L10330](../../api/prisma/schema.prisma#L10330) | 10 "Employee Self-Service", "Attendance & Working Hours", "Capacity & Workload", "Leave Management" — organization-wide HR configuration (one row per organiz… |
+| `EmployeeHrSettings` | `employee_hr_settings` | [L10343](../../api/prisma/schema.prisma#L10343) | 10 "Employee Self-Service", "Attendance & Working Hours", "Capacity & Workload", "Leave Management" — organization-wide HR configuration (one row per organiz… |
 | **Employee** | | | |
-| `Employee` | `employees` | [L10374](../../api/prisma/schema.prisma#L10374) | 10 "Employee Profiles", "Organization Structure", "Roles & Responsibilities", "Employee Availability", "Employee Directory" — the HR record, 1:1 with a Membe… |
-| `EmployeeEmergencyContact` | `employee_emergency_contacts` | [L10502](../../api/prisma/schema.prisma#L10502) | 10 "Employee Profiles" — emergency contacts. |
-| `EmployeePosition` | `employee_positions` | [L10523](../../api/prisma/schema.prisma#L10523) | 10 "Roles & Responsibilities", "Organization Structure" — effective-dated position history (title, department, branch, manager, seniority, employment type). … |
+| `Employee` | `employees` | [L10387](../../api/prisma/schema.prisma#L10387) | 10 "Employee Profiles", "Organization Structure", "Roles & Responsibilities", "Employee Availability", "Employee Directory" — the HR record, 1:1 with a Membe… |
+| `EmployeeEmergencyContact` | `employee_emergency_contacts` | [L10515](../../api/prisma/schema.prisma#L10515) | 10 "Employee Profiles" — emergency contacts. |
+| `EmployeePosition` | `employee_positions` | [L10536](../../api/prisma/schema.prisma#L10536) | 10 "Roles & Responsibilities", "Organization Structure" — effective-dated position history (title, department, branch, manager, seniority, employment type). … |
 | **Compensation** | | | |
-| `EmployeeCompensation` | `employee_compensations` | [L10557](../../api/prisma/schema.prisma#L10557) | 10 "Compensation" — effective-dated compensation record (01 §81 source of truth; 01 §60 field-level permission). cost_rate_hourly is consumed by 18 Time Trac… |
-| `EmployeeCompensationComponent` | `employee_compensation_components` | [L10598](../../api/prisma/schema.prisma#L10598) | 10 "Compensation" — employer costs (social contributions, insurance, benefits), allowances and bonus / commission scheme lines. Either a fixed amount or a pe… |
+| `EmployeeCompensation` | `employee_compensations` | [L10570](../../api/prisma/schema.prisma#L10570) | 10 "Compensation" — effective-dated compensation record (01 §81 source of truth; 01 §60 field-level permission). cost_rate_hourly is consumed by 18 Time Trac… |
+| `EmployeeCompensationComponent` | `employee_compensation_components` | [L10611](../../api/prisma/schema.prisma#L10611) | 10 "Compensation" — employer costs (social contributions, insurance, benefits), allowances and bonus / commission scheme lines. Either a fixed amount or a pe… |
 | **Skills** | | | |
-| `Skill` | `skills` | [L10625](../../api/prisma/schema.prisma#L10625) | 10 "Skills Management" — organization skill catalogue (technical skills, languages, frameworks, platforms, specializations). Searchable for project staffing. |
-| `EmployeeSkill` | `employee_skills` | [L10653](../../api/prisma/schema.prisma#L10653) | 10 "Skills Management", "Roles & Responsibilities" — skill per employee with proficiency, experience and primary/secondary flag. |
-| `EmployeeCertification` | `employee_certifications` | [L10678](../../api/prisma/schema.prisma#L10678) | 10 "Skills Management", "Employee Profiles" — certifications; the certificate file is a 17 Document. |
-| `EmployeeTraining` | `employee_trainings` | [L10703](../../api/prisma/schema.prisma#L10703) | 10 "Skills Management" — professional training records. |
-| `EmployeeLanguage` | `employee_languages` | [L10732](../../api/prisma/schema.prisma#L10732) | 10 "Employee Profiles" — spoken languages. |
+| `Skill` | `skills` | [L10638](../../api/prisma/schema.prisma#L10638) | 10 "Skills Management" — organization skill catalogue (technical skills, languages, frameworks, platforms, specializations). Searchable for project staffing. |
+| `EmployeeSkill` | `employee_skills` | [L10666](../../api/prisma/schema.prisma#L10666) | 10 "Skills Management", "Roles & Responsibilities" — skill per employee with proficiency, experience and primary/secondary flag. |
+| `EmployeeCertification` | `employee_certifications` | [L10691](../../api/prisma/schema.prisma#L10691) | 10 "Skills Management", "Employee Profiles" — certifications; the certificate file is a 17 Document. |
+| `EmployeeTraining` | `employee_trainings` | [L10716](../../api/prisma/schema.prisma#L10716) | 10 "Skills Management" — professional training records. |
+| `EmployeeLanguage` | `employee_languages` | [L10745](../../api/prisma/schema.prisma#L10745) | 10 "Employee Profiles" — spoken languages. |
 | **Working hours & availability** | | | |
-| `EmployeeWorkSchedule` | `employee_work_schedules` | [L10751](../../api/prisma/schema.prisma#L10751) | 10 "Attendance & Working Hours", "Capacity & Workload" — effective-dated working schedule (fixed, flexible or shift). Defines expected hours and therefore ca… |
-| `EmployeeWorkScheduleDay` | `employee_work_schedule_days` | [L10774](../../api/prisma/schema.prisma#L10774) | 10 "Attendance & Working Hours" — one row per working weekday of a schedule. |
-| `EmployeeAvailabilityEntry` | `employee_availability_entries` | [L10795](../../api/prisma/schema.prisma#L10795) | 10 "Employee Availability" — time-boxed availability states (remote day, training, business travel, busy, leave projection). Approved leave and holidays crea… |
+| `EmployeeWorkSchedule` | `employee_work_schedules` | [L10764](../../api/prisma/schema.prisma#L10764) | 10 "Attendance & Working Hours", "Capacity & Workload" — effective-dated working schedule (fixed, flexible or shift). Defines expected hours and therefore ca… |
+| `EmployeeWorkScheduleDay` | `employee_work_schedule_days` | [L10787](../../api/prisma/schema.prisma#L10787) | 10 "Attendance & Working Hours" — one row per working weekday of a schedule. |
+| `EmployeeAvailabilityEntry` | `employee_availability_entries` | [L10808](../../api/prisma/schema.prisma#L10808) | 10 "Employee Availability" — time-boxed availability states (remote day, training, business travel, busy, leave projection). Approved leave and holidays crea… |
 | **Leave** | | | |
-| `LeaveType` | `leave_types` | [L10824](../../api/prisma/schema.prisma#L10824) | 10 "Leave Management" — configurable leave types (vacation, sick, personal, maternity, paternity, unpaid, …). |
-| `LeavePolicy` | `leave_policies` | [L10860](../../api/prisma/schema.prisma#L10860) | 10 "Leave Management" — entitlement and accrual rules for a leave type, optionally restricted to a branch (local law) or employment types. Assigned to employ… |
-| `EmployeeLeavePolicy` | `employee_leave_policies` | [L10901](../../api/prisma/schema.prisma#L10901) | 10 "Leave Management" — explicit policy assignment per employee (overrides defaults). |
-| `LeaveBalance` | `leave_balances` | [L10919](../../api/prisma/schema.prisma#L10919) | 10 "Leave Management" — balance per employee, leave type and balance period. available = entitled + accrued + carried_over + adjusted − used − pending. |
-| `LeaveBalanceTransaction` | `leave_balance_transactions` | [L10950](../../api/prisma/schema.prisma#L10950) | 10 "Leave Management" — ledger of balance movements (accruals, usage, adjustments, carry-over, expiry). |
-| `LeaveRequest` | `leave_requests` | [L10972](../../api/prisma/schema.prisma#L10972) | 10 "Leave Management" — a leave / time-off request with approval workflow (01 §95 approval right; 20 workflow), half-day support, conflict detection and cale… |
-| `LeaveRequestDay` | `leave_request_days` | [L11031](../../api/prisma/schema.prisma#L11031) | 10 "Leave Management" — per-day breakdown of a request (half days, hours) for the leave calendar, team availability and capacity. |
-| `LeaveRequestApproval` | `leave_request_approvals` | [L11046](../../api/prisma/schema.prisma#L11046) | 10 "Leave Management" — approval steps (manager, HR, custom chain from 20). |
-| `CompanyHoliday` | `company_holidays` | [L11066](../../api/prisma/schema.prisma#L11066) | 10 "Leave Management" — organization-wide public and company holidays. Branch-specific holidays are BranchHoliday (01 §122); both reduce capacity and are pro… |
+| `LeaveType` | `leave_types` | [L10837](../../api/prisma/schema.prisma#L10837) | 10 "Leave Management" — configurable leave types (vacation, sick, personal, maternity, paternity, unpaid, …). |
+| `LeavePolicy` | `leave_policies` | [L10873](../../api/prisma/schema.prisma#L10873) | 10 "Leave Management" — entitlement and accrual rules for a leave type, optionally restricted to a branch (local law) or employment types. Assigned to employ… |
+| `EmployeeLeavePolicy` | `employee_leave_policies` | [L10914](../../api/prisma/schema.prisma#L10914) | 10 "Leave Management" — explicit policy assignment per employee (overrides defaults). |
+| `LeaveBalance` | `leave_balances` | [L10932](../../api/prisma/schema.prisma#L10932) | 10 "Leave Management" — balance per employee, leave type and balance period. available = entitled + accrued + carried_over + adjusted − used − pending. |
+| `LeaveBalanceTransaction` | `leave_balance_transactions` | [L10963](../../api/prisma/schema.prisma#L10963) | 10 "Leave Management" — ledger of balance movements (accruals, usage, adjustments, carry-over, expiry). |
+| `LeaveRequest` | `leave_requests` | [L10985](../../api/prisma/schema.prisma#L10985) | 10 "Leave Management" — a leave / time-off request with approval workflow (01 §95 approval right; 20 workflow), half-day support, conflict detection and cale… |
+| `LeaveRequestDay` | `leave_request_days` | [L11044](../../api/prisma/schema.prisma#L11044) | 10 "Leave Management" — per-day breakdown of a request (half days, hours) for the leave calendar, team availability and capacity. |
+| `LeaveRequestApproval` | `leave_request_approvals` | [L11059](../../api/prisma/schema.prisma#L11059) | 10 "Leave Management" — approval steps (manager, HR, custom chain from 20). |
+| `CompanyHoliday` | `company_holidays` | [L11079](../../api/prisma/schema.prisma#L11079) | 10 "Leave Management" — organization-wide public and company holidays. Branch-specific holidays are BranchHoliday (01 §122); both reduce capacity and are pro… |
 | **Attendance** | | | |
-| `AttendanceRecord` | `attendance_records` | [L11091](../../api/prisma/schema.prisma#L11091) | 10 "Attendance & Working Hours" — one record per employee per calendar day aggregating clock sessions, breaks, overtime and lateness against the work schedul… |
-| `AttendanceSession` | `attendance_sessions` | [L11130](../../api/prisma/schema.prisma#L11130) | 10 "Attendance & Working Hours" — a clock-in / clock-out pair; several per day are allowed. |
-| `AttendanceBreak` | `attendance_breaks` | [L11153](../../api/prisma/schema.prisma#L11153) | 10 "Attendance & Working Hours" — breaks inside a session. |
-| `AttendanceSummary` | `attendance_summaries` | [L11169](../../api/prisma/schema.prisma#L11169) | 10 "Attendance & Working Hours", "Dashboards & Reporting" — materialized weekly / monthly attendance summary per employee (recomputed by a scheduled job, 20). |
+| `AttendanceRecord` | `attendance_records` | [L11104](../../api/prisma/schema.prisma#L11104) | 10 "Attendance & Working Hours" — one record per employee per calendar day aggregating clock sessions, breaks, overtime and lateness against the work schedul… |
+| `AttendanceSession` | `attendance_sessions` | [L11143](../../api/prisma/schema.prisma#L11143) | 10 "Attendance & Working Hours" — a clock-in / clock-out pair; several per day are allowed. |
+| `AttendanceBreak` | `attendance_breaks` | [L11166](../../api/prisma/schema.prisma#L11166) | 10 "Attendance & Working Hours" — breaks inside a session. |
+| `AttendanceSummary` | `attendance_summaries` | [L11182](../../api/prisma/schema.prisma#L11182) | 10 "Attendance & Working Hours", "Dashboards & Reporting" — materialized weekly / monthly attendance summary per employee (recomputed by a scheduled job, 20). |
 | **Capacity** | | | |
-| `EmployeeCapacityPeriod` | `employee_capacity_periods` | [L11201](../../api/prisma/schema.prisma#L11201) | 10 "Capacity & Workload" — materialized capacity per employee and period: expected hours from the work schedule minus leave and holidays (owned here), with s… |
+| `EmployeeCapacityPeriod` | `employee_capacity_periods` | [L11214](../../api/prisma/schema.prisma#L11214) | 10 "Capacity & Workload" — materialized capacity per employee and period: expected hours from the work schedule minus leave and holidays (owned here), with s… |
 | **Performance** | | | |
-| `PerformanceReviewCycle` | `performance_review_cycles` | [L11237](../../api/prisma/schema.prisma#L11237) | 10 "Performance Management" — a review cycle (e.g. "H1 2026") grouping reviews with a shared template. |
-| `PerformanceReview` | `performance_reviews` | [L11263](../../api/prisma/schema.prisma#L11263) | 10 "Performance Management" — a performance review (self assessment + manager assessment + ratings). |
-| `PerformanceGoal` | `performance_goals` | [L11321](../../api/prisma/schema.prisma#L11321) | 10 "Performance Management" — goals, objectives and key results (objective → key results via parent_goal_id), optionally tied to a review or a Project (05). |
-| `PerformanceGoalUpdate` | `performance_goal_updates` | [L11365](../../api/prisma/schema.prisma#L11365) | 10 "Performance Management" — progress check-ins on a goal (ongoing tracking). |
-| `PerformanceFeedback` | `performance_feedback` | [L11383](../../api/prisma/schema.prisma#L11383) | 10 "Performance Management" — manager feedback, employee (upward / self) feedback, peer feedback, performance notes, achievements and recognition history. Co… |
-| `PerformanceImprovementPlan` | `performance_improvement_plans` | [L11420](../../api/prisma/schema.prisma#L11420) | 10 "Performance Management" — improvement plans (PIP) with check-ins and measurable items. |
-| `PerformanceImprovementPlanItem` | `performance_improvement_plan_items` | [L11456](../../api/prisma/schema.prisma#L11456) | 10 "Performance Management" — measurable items of an improvement plan. |
+| `PerformanceReviewCycle` | `performance_review_cycles` | [L11250](../../api/prisma/schema.prisma#L11250) | 10 "Performance Management" — a review cycle (e.g. "H1 2026") grouping reviews with a shared template. |
+| `PerformanceReview` | `performance_reviews` | [L11276](../../api/prisma/schema.prisma#L11276) | 10 "Performance Management" — a performance review (self assessment + manager assessment + ratings). |
+| `PerformanceGoal` | `performance_goals` | [L11334](../../api/prisma/schema.prisma#L11334) | 10 "Performance Management" — goals, objectives and key results (objective → key results via parent_goal_id), optionally tied to a review or a Project (05). |
+| `PerformanceGoalUpdate` | `performance_goal_updates` | [L11378](../../api/prisma/schema.prisma#L11378) | 10 "Performance Management" — progress check-ins on a goal (ongoing tracking). |
+| `PerformanceFeedback` | `performance_feedback` | [L11396](../../api/prisma/schema.prisma#L11396) | 10 "Performance Management" — manager feedback, employee (upward / self) feedback, peer feedback, performance notes, achievements and recognition history. Co… |
+| `PerformanceImprovementPlan` | `performance_improvement_plans` | [L11433](../../api/prisma/schema.prisma#L11433) | 10 "Performance Management" — improvement plans (PIP) with check-ins and measurable items. |
+| `PerformanceImprovementPlanItem` | `performance_improvement_plan_items` | [L11469](../../api/prisma/schema.prisma#L11469) | 10 "Performance Management" — measurable items of an improvement plan. |
 | **Documents & notes** | | | |
-| `EmployeeDocument` | `employee_documents` | [L11480](../../api/prisma/schema.prisma#L11480) | 10 "Employee Documents" — HR document index per employee (contracts, NDAs, IDs, signed agreements, HR forms). The file is a 17 Document (employee scope, 17 §… |
-| `EmployeeHrNote` | `employee_hr_notes` | [L11525](../../api/prisma/schema.prisma#L11525) | 10 "Internal Notes" — private HR notes (performance observations, meeting notes, HR comments, warnings) with role-based visibility (01 §60). Kept separate fr… |
+| `EmployeeDocument` | `employee_documents` | [L11493](../../api/prisma/schema.prisma#L11493) | 10 "Employee Documents" — HR document index per employee (contracts, NDAs, IDs, signed agreements, HR forms). The file is a 17 Document (employee scope, 17 §… |
+| `EmployeeHrNote` | `employee_hr_notes` | [L11538](../../api/prisma/schema.prisma#L11538) | 10 "Internal Notes" — private HR notes (performance observations, meeting notes, HR comments, warnings) with role-based visibility (01 §60). Kept separate fr… |
 | **Self-service** | | | |
-| `EmployeeProfileChangeRequest` | `employee_profile_change_requests` | [L11570](../../api/prisma/schema.prisma#L11570) | 10 "Employee Self-Service" — profile changes submitted by the employee that need HR approval (EmployeeHrSettings.profile_changes_require_approval). Direct ed… |
-| `EmployeeEquipment` | `employee_equipment` | [L11614](../../api/prisma/schema.prisma#L11614) | 10 "Employee Profiles", "Roles & Responsibilities" — equipment and assets assigned to an employee (laptop, phone, access card). Open items (returned_on null)… |
-| `PerformanceFeedbackRequest` | `performance_feedback_requests` | [L11663](../../api/prisma/schema.prisma#L11663) | 10 "Performance Management" — a request to a colleague for feedback about an employee (360 / peer feedback). The answer is a PerformanceFeedback row linked t… |
-| `PerformanceCalibration` | `performance_calibrations` | [L11701](../../api/prisma/schema.prisma#L11701) | 10 "Performance Management" — a calibration adjustment of a review rating (cycle calibration session). The original rating is kept; the latest row per review… |
-| `ProjectAllocationSkill` | `project_allocation_skills` | [L11724](../../api/prisma/schema.prisma#L11724) | 10 "Skills Management", "Project Assignments" — skills (and minimum proficiency) an open ProjectAllocation requires; drives the "Find people" staffing match … |
-| `EmployeeImportJob` | `employee_import_jobs` | [L11754](../../api/prisma/schema.prisma#L11754) | 10 "Employee Directory" — a CSV / XLSX employee import (mapping, preview, per-row errors). Same shape as CrmImportJob (02) and TimeImportJob (18). |
+| `EmployeeProfileChangeRequest` | `employee_profile_change_requests` | [L11583](../../api/prisma/schema.prisma#L11583) | 10 "Employee Self-Service" — profile changes submitted by the employee that need HR approval (EmployeeHrSettings.profile_changes_require_approval). Direct ed… |
+| `EmployeeEquipment` | `employee_equipment` | [L11627](../../api/prisma/schema.prisma#L11627) | 10 "Employee Profiles", "Roles & Responsibilities" — equipment and assets assigned to an employee (laptop, phone, access card). Open items (returned_on null)… |
+| `PerformanceFeedbackRequest` | `performance_feedback_requests` | [L11676](../../api/prisma/schema.prisma#L11676) | 10 "Performance Management" — a request to a colleague for feedback about an employee (360 / peer feedback). The answer is a PerformanceFeedback row linked t… |
+| `PerformanceCalibration` | `performance_calibrations` | [L11714](../../api/prisma/schema.prisma#L11714) | 10 "Performance Management" — a calibration adjustment of a review rating (cycle calibration session). The original rating is kept; the latest row per review… |
+| `ProjectAllocationSkill` | `project_allocation_skills` | [L11737](../../api/prisma/schema.prisma#L11737) | 10 "Skills Management", "Project Assignments" — skills (and minimum proficiency) an open ProjectAllocation requires; drives the "Find people" staffing match … |
+| `EmployeeImportJob` | `employee_import_jobs` | [L11767](../../api/prisma/schema.prisma#L11767) | 10 "Employee Directory" — a CSV / XLSX employee import (mapping, preview, per-row errors). Same shape as CrmImportJob (02) and TimeImportJob (18). |
 
 **Owned enums (48):** `EmploymentStatus`, `EmploymentType`, `EmployeePayType`, `CompensationComponentKind`, `CompensationFrequency`, `EmployeeSeniorityLevel`, `EmployeePositionChangeReason`, `EmployeeWorkLocation`, `EmployeeAvailabilityStatus`, `EmployeeAvailabilitySource`, `EmployeeScheduleType`, `LeaveCategory`, `LeaveAccrualMethod`, `LeaveRequestStatus`, `LeaveDayPart`, `LeaveApprovalDecision`, `LeaveBalanceTransactionType`, `CompanyHolidayKind`, `AttendanceStatus`, `AttendanceSource`, `AttendanceBreakKind`, `EmployeePeriodType`, `EmployeeCapacityStatus`, `PerformanceReviewType`, `PerformanceReviewCycleStatus`, `PerformanceReviewStatus`, `PerformanceGoalKind`, `PerformanceGoalStatus`, `PerformanceFeedbackKind`, `PerformanceFeedbackVisibility`, `PerformanceImprovementPlanStatus`, `PerformanceImprovementItemStatus`, `SkillCategory`, `SkillProficiency`, `LanguageProficiency`, `EmployeeTrainingStatus`, `EmployeeDocumentCategory`, `EmployeeDocumentStatus`, `HrNoteCategory`, `HrNoteVisibility`, `HrNoteSeverity`, `EmployeeChangeRequestStatus`, `LeaveApproverStrategy`, `EmployeeEquipmentType`, `EmployeeEquipmentCondition`, `EmployeeTerminationKind`, `PerformanceFeedbackRequestStatus`, `EmployeeImportStatus`
 
@@ -110,20 +110,20 @@ The module should provide managers and administrators with complete visibility i
 
 Columns in other modules that point at this module by plain string id or JSON (no Prisma relation). Keep them consistent when changing this module.
 
-- `LedgerRecord.employee_id` ([09](./09-income-expense-management.md), [L9072](../../api/prisma/schema.prisma#L9072)) — 10 Employee — related employee (employee expenses, payroll); id only.
-- `PayrollSchedule.employee_id` ([09](./09-income-expense-management.md), [L9436](../../api/prisma/schema.prisma#L9436)) — 10 Employee; id only.
-- `PayrollEntry.employee_id` ([09](./09-income-expense-management.md), [L9483](../../api/prisma/schema.prisma#L9483)) — 10 Employee; id only.
-- `ExpenseClaim.employee_id` ([09](./09-income-expense-management.md), [L9856](../../api/prisma/schema.prisma#L9856)) — 10 Employee profile of the claimant when one exists; id only. Approval books a payroll REIMBURSEMENT only for employees.
-- `WikiChecklistRun.employee_id` ([15](./15-notion-business-docs.md), [L17681](../../api/prisma/schema.prisma#L17681)) — Employees (10) Employee record of the subject; id only.
-- `Folder.employee_id` ([17](./17-documents-file-management.md), [L18560](../../api/prisma/schema.prisma#L18560)) — 10 Employee for EMPLOYEE scope (HR documents); id only.
-- `Document.employee_id` ([17](./17-documents-file-management.md), [L18635](../../api/prisma/schema.prisma#L18635)) — 10 Employee for EMPLOYEE scope (HR documents); id only.
-- `TimeTrackingSettings.attendance_prefill_enabled` ([18](./18-time-tracking.md), [L19525](../../api/prisma/schema.prisma#L19525)) — Attendance (10) pre-fills the daily total (18 §9).
-- `TimeTrackingSettings.default_expected_hours_per_week` ([18](./18-time-tracking.md), [L19525](../../api/prisma/schema.prisma#L19525)) — Fallback expected hours per week when 10 Employees has no working-hours record.
-- `BillingRate.source_compensation_id` ([18](./18-time-tracking.md), [L19664](../../api/prisma/schema.prisma#L19664)) — 10 Employee compensation record this COST rate was synced from; id only.
-- `TimeEntry.employee_id` ([18](./18-time-tracking.md), [L19711](../../api/prisma/schema.prisma#L19711)) — 10 Employee record of the member at the time of logging; id only.
-- `TimeEntry.attendance_record_id` ([18](./18-time-tracking.md), [L19711](../../api/prisma/schema.prisma#L19711)) — Attendance record (10) that pre-filled this entry; id only.
-- `CalendarAvailabilitySchedule.honor_holidays` ([19](./19-calendar.md), [L20825](../../api/prisma/schema.prisma#L20825)) — Respect branch holidays (01 §122) and approved leave (10) on top of the rules.
-- `AutomationApprovalPolicy.delegate_when_out_of_office` ([20](./20-automation-engine.md), [L22031](../../api/prisma/schema.prisma#L22031)) — Route to the next approver of the policy while one is on leave (10) or has an out-of-office event (19).
+- `LedgerRecord.employee_id` ([09](./09-income-expense-management.md), [L9085](../../api/prisma/schema.prisma#L9085)) — 10 Employee — related employee (employee expenses, payroll); id only.
+- `PayrollSchedule.employee_id` ([09](./09-income-expense-management.md), [L9449](../../api/prisma/schema.prisma#L9449)) — 10 Employee; id only.
+- `PayrollEntry.employee_id` ([09](./09-income-expense-management.md), [L9496](../../api/prisma/schema.prisma#L9496)) — 10 Employee; id only.
+- `ExpenseClaim.employee_id` ([09](./09-income-expense-management.md), [L9869](../../api/prisma/schema.prisma#L9869)) — 10 Employee profile of the claimant when one exists; id only. Approval books a payroll REIMBURSEMENT only for employees.
+- `WikiChecklistRun.employee_id` ([15](./15-notion-business-docs.md), [L17694](../../api/prisma/schema.prisma#L17694)) — Employees (10) Employee record of the subject; id only.
+- `Folder.employee_id` ([17](./17-documents-file-management.md), [L18573](../../api/prisma/schema.prisma#L18573)) — 10 Employee for EMPLOYEE scope (HR documents); id only.
+- `Document.employee_id` ([17](./17-documents-file-management.md), [L18648](../../api/prisma/schema.prisma#L18648)) — 10 Employee for EMPLOYEE scope (HR documents); id only.
+- `TimeTrackingSettings.attendance_prefill_enabled` ([18](./18-time-tracking.md), [L19538](../../api/prisma/schema.prisma#L19538)) — Attendance (10) pre-fills the daily total (18 §9).
+- `TimeTrackingSettings.default_expected_hours_per_week` ([18](./18-time-tracking.md), [L19538](../../api/prisma/schema.prisma#L19538)) — Fallback expected hours per week when 10 Employees has no working-hours record.
+- `BillingRate.source_compensation_id` ([18](./18-time-tracking.md), [L19677](../../api/prisma/schema.prisma#L19677)) — 10 Employee compensation record this COST rate was synced from; id only.
+- `TimeEntry.employee_id` ([18](./18-time-tracking.md), [L19724](../../api/prisma/schema.prisma#L19724)) — 10 Employee record of the member at the time of logging; id only.
+- `TimeEntry.attendance_record_id` ([18](./18-time-tracking.md), [L19724](../../api/prisma/schema.prisma#L19724)) — Attendance record (10) that pre-filled this entry; id only.
+- `CalendarAvailabilitySchedule.honor_holidays` ([19](./19-calendar.md), [L20838](../../api/prisma/schema.prisma#L20838)) — Respect branch holidays (01 §122) and approved leave (10) on top of the rules.
+- `AutomationApprovalPolicy.delegate_when_out_of_office` ([20](./20-automation-engine.md), [L22044](../../api/prisma/schema.prisma#L22044)) — Route to the next approver of the policy while one is on leave (10) or has an out-of-office event (19).
 
 <!-- schema-refs:end -->
 
@@ -170,7 +170,7 @@ Definition of done for each resource of this module: permission keys in the cata
 ## Employee Profiles
 
 <!-- schema-section:start -->
-> **Schema:** `Employee` ([employees](../../api/prisma/schema.prisma#L10374)): `rehire_eligible` · `EmployeeCertification` ([employee_certifications](../../api/prisma/schema.prisma#L10678)) · `EmployeeEmergencyContact` ([employee_emergency_contacts](../../api/prisma/schema.prisma#L10502)) · `EmployeeEquipment` ([employee_equipment](../../api/prisma/schema.prisma#L11614)) · `EmployeeLanguage` ([employee_languages](../../api/prisma/schema.prisma#L10732)) · enum `EmployeeEquipmentCondition` ([L11604](../../api/prisma/schema.prisma#L11604)) · enum `EmployeeEquipmentType` ([L11594](../../api/prisma/schema.prisma#L11594)) · enum `EmployeeImportStatus` ([L11744](../../api/prisma/schema.prisma#L11744)) · enum `EmployeeTerminationKind` ([L11642](../../api/prisma/schema.prisma#L11642)) · enum `EmploymentStatus` ([L9932](../../api/prisma/schema.prisma#L9932)) · enum `EmploymentType` ([L9942](../../api/prisma/schema.prisma#L9942)) · enum `LanguageProficiency` ([L10247](../../api/prisma/schema.prisma#L10247))
+> **Schema:** `Employee` ([employees](../../api/prisma/schema.prisma#L10387)): `rehire_eligible` · `EmployeeCertification` ([employee_certifications](../../api/prisma/schema.prisma#L10691)) · `EmployeeEmergencyContact` ([employee_emergency_contacts](../../api/prisma/schema.prisma#L10515)) · `EmployeeEquipment` ([employee_equipment](../../api/prisma/schema.prisma#L11627)) · `EmployeeLanguage` ([employee_languages](../../api/prisma/schema.prisma#L10745)) · enum `EmployeeEquipmentCondition` ([L11617](../../api/prisma/schema.prisma#L11617)) · enum `EmployeeEquipmentType` ([L11607](../../api/prisma/schema.prisma#L11607)) · enum `EmployeeImportStatus` ([L11757](../../api/prisma/schema.prisma#L11757)) · enum `EmployeeTerminationKind` ([L11655](../../api/prisma/schema.prisma#L11655)) · enum `EmploymentStatus` ([L9945](../../api/prisma/schema.prisma#L9945)) · enum `EmploymentType` ([L9955](../../api/prisma/schema.prisma#L9955)) · enum `LanguageProficiency` ([L10260](../../api/prisma/schema.prisma#L10260))
 <!-- schema-section:end -->
 
 Maintain a complete profile for every employee including:
@@ -201,7 +201,7 @@ Maintain a complete profile for every employee including:
 ## Organization Structure
 
 <!-- schema-section:start -->
-> **Schema:** `Employee` ([employees](../../api/prisma/schema.prisma#L10374)) · `EmployeePosition` ([employee_positions](../../api/prisma/schema.prisma#L10523)) · enum `EmployeePositionChangeReason` ([L9990](../../api/prisma/schema.prisma#L9990))
+> **Schema:** `Employee` ([employees](../../api/prisma/schema.prisma#L10387)) · `EmployeePosition` ([employee_positions](../../api/prisma/schema.prisma#L10536)) · enum `EmployeePositionChangeReason` ([L10003](../../api/prisma/schema.prisma#L10003))
 <!-- schema-section:end -->
 
 > Defined by → [01 Users, Organizations & Permissions](./01-users-organizations-permissions.md) §16–23 (Branches), §40–43 (Teams, Departments) · Linear LOG-406.
@@ -215,7 +215,7 @@ Employees should be easily searchable by team, department, branch, role, skills,
 ## Compensation
 
 <!-- schema-section:start -->
-> **Schema:** `EmployeeCompensation` ([employee_compensations](../../api/prisma/schema.prisma#L10557)) · `EmployeeCompensationComponent` ([employee_compensation_components](../../api/prisma/schema.prisma#L10598)) · enum `CompensationComponentKind` ([L9958](../../api/prisma/schema.prisma#L9958)) · enum `CompensationFrequency` ([L9969](../../api/prisma/schema.prisma#L9969)) · enum `EmployeePayType` ([L9950](../../api/prisma/schema.prisma#L9950)) · enum `EmploymentType` ([L9942](../../api/prisma/schema.prisma#L9942)) — other modules: `PayrollSchedule` ([payroll_schedules](../../api/prisma/schema.prisma#L9436)) ([09](./09-income-expense-management.md))
+> **Schema:** `EmployeeCompensation` ([employee_compensations](../../api/prisma/schema.prisma#L10570)) · `EmployeeCompensationComponent` ([employee_compensation_components](../../api/prisma/schema.prisma#L10611)) · enum `CompensationComponentKind` ([L9971](../../api/prisma/schema.prisma#L9971)) · enum `CompensationFrequency` ([L9982](../../api/prisma/schema.prisma#L9982)) · enum `EmployeePayType` ([L9963](../../api/prisma/schema.prisma#L9963)) · enum `EmploymentType` ([L9955](../../api/prisma/schema.prisma#L9955)) — other modules: `PayrollSchedule` ([payroll_schedules](../../api/prisma/schema.prisma#L9449)) ([09](./09-income-expense-management.md))
 <!-- schema-section:end -->
 
 Per 01 §81 the Employee Profile is the source of truth for compensation. This is sensitive, field-level permissioned data (01 §60).
@@ -238,7 +238,7 @@ Payroll expense records (monthly payments, bonuses, reimbursements) are created 
 ## Roles & Responsibilities
 
 <!-- schema-section:start -->
-> **Schema:** `Employee` ([employees](../../api/prisma/schema.prisma#L10374)): `responsibilities`, `role` · `EmployeeEquipment` ([employee_equipment](../../api/prisma/schema.prisma#L11614)) · `EmployeePosition` ([employee_positions](../../api/prisma/schema.prisma#L10523)) · `EmployeeSkill` ([employee_skills](../../api/prisma/schema.prisma#L10653)): `is_primary` · enum `EmployeePositionChangeReason` ([L9990](../../api/prisma/schema.prisma#L9990)) · enum `EmployeeSeniorityLevel` ([L9977](../../api/prisma/schema.prisma#L9977))
+> **Schema:** `Employee` ([employees](../../api/prisma/schema.prisma#L10387)): `responsibilities`, `role` · `EmployeeEquipment` ([employee_equipment](../../api/prisma/schema.prisma#L11627)) · `EmployeePosition` ([employee_positions](../../api/prisma/schema.prisma#L10536)) · `EmployeeSkill` ([employee_skills](../../api/prisma/schema.prisma#L10666)): `is_primary` · enum `EmployeePositionChangeReason` ([L10003](../../api/prisma/schema.prisma#L10003)) · enum `EmployeeSeniorityLevel` ([L9990](../../api/prisma/schema.prisma#L9990))
 <!-- schema-section:end -->
 
 Track employee responsibilities including:
@@ -260,7 +260,7 @@ Support assigning employees to multiple teams and multiple projects simultaneous
 ## Employee Availability
 
 <!-- schema-section:start -->
-> **Schema:** `Employee` ([employees](../../api/prisma/schema.prisma#L10374)) · `EmployeeAvailabilityEntry` ([employee_availability_entries](../../api/prisma/schema.prisma#L10795)) · enum `EmployeeAvailabilitySource` ([L10026](../../api/prisma/schema.prisma#L10026)) · enum `EmployeeAvailabilityStatus` ([L10012](../../api/prisma/schema.prisma#L10012))
+> **Schema:** `Employee` ([employees](../../api/prisma/schema.prisma#L10387)) · `EmployeeAvailabilityEntry` ([employee_availability_entries](../../api/prisma/schema.prisma#L10808)) · enum `EmployeeAvailabilitySource` ([L10039](../../api/prisma/schema.prisma#L10039)) · enum `EmployeeAvailabilityStatus` ([L10025](../../api/prisma/schema.prisma#L10025))
 <!-- schema-section:end -->
 
 Provide real-time visibility into employee availability.
@@ -285,7 +285,7 @@ Managers should always have an overview of workforce availability.
 ## Leave Management
 
 <!-- schema-section:start -->
-> **Schema:** `CompanyHoliday` ([company_holidays](../../api/prisma/schema.prisma#L11066)): `country_code` · `EmployeeHrSettings` ([employee_hr_settings](../../api/prisma/schema.prisma#L10330)) · `EmployeeLeavePolicy` ([employee_leave_policies](../../api/prisma/schema.prisma#L10901)) · `LeaveBalance` ([leave_balances](../../api/prisma/schema.prisma#L10919)) · `LeaveBalanceTransaction` ([leave_balance_transactions](../../api/prisma/schema.prisma#L10950)) · `LeavePolicy` ([leave_policies](../../api/prisma/schema.prisma#L10860)) · `LeaveRequest` ([leave_requests](../../api/prisma/schema.prisma#L10972)) · `LeaveRequestApproval` ([leave_request_approvals](../../api/prisma/schema.prisma#L11046)) · `LeaveRequestDay` ([leave_request_days](../../api/prisma/schema.prisma#L11031)) · `LeaveType` ([leave_types](../../api/prisma/schema.prisma#L10824)) · enum `CompanyHolidayKind` ([L10101](../../api/prisma/schema.prisma#L10101)) · enum `LeaveAccrualMethod` ([L10058](../../api/prisma/schema.prisma#L10058)) · enum `LeaveApprovalDecision` ([L10083](../../api/prisma/schema.prisma#L10083)) · enum `LeaveApproverStrategy` ([L10319](../../api/prisma/schema.prisma#L10319)) · enum `LeaveBalanceTransactionType` ([L10091](../../api/prisma/schema.prisma#L10091)) · enum `LeaveCategory` ([L10043](../../api/prisma/schema.prisma#L10043)) · enum `LeaveDayPart` ([L10076](../../api/prisma/schema.prisma#L10076)) · enum `LeaveRequestStatus` ([L10066](../../api/prisma/schema.prisma#L10066))
+> **Schema:** `CompanyHoliday` ([company_holidays](../../api/prisma/schema.prisma#L11079)): `country_code` · `EmployeeHrSettings` ([employee_hr_settings](../../api/prisma/schema.prisma#L10343)) · `EmployeeLeavePolicy` ([employee_leave_policies](../../api/prisma/schema.prisma#L10914)) · `LeaveBalance` ([leave_balances](../../api/prisma/schema.prisma#L10932)) · `LeaveBalanceTransaction` ([leave_balance_transactions](../../api/prisma/schema.prisma#L10963)) · `LeavePolicy` ([leave_policies](../../api/prisma/schema.prisma#L10873)) · `LeaveRequest` ([leave_requests](../../api/prisma/schema.prisma#L10985)) · `LeaveRequestApproval` ([leave_request_approvals](../../api/prisma/schema.prisma#L11059)) · `LeaveRequestDay` ([leave_request_days](../../api/prisma/schema.prisma#L11044)) · `LeaveType` ([leave_types](../../api/prisma/schema.prisma#L10837)) · enum `CompanyHolidayKind` ([L10114](../../api/prisma/schema.prisma#L10114)) · enum `LeaveAccrualMethod` ([L10071](../../api/prisma/schema.prisma#L10071)) · enum `LeaveApprovalDecision` ([L10096](../../api/prisma/schema.prisma#L10096)) · enum `LeaveApproverStrategy` ([L10332](../../api/prisma/schema.prisma#L10332)) · enum `LeaveBalanceTransactionType` ([L10104](../../api/prisma/schema.prisma#L10104)) · enum `LeaveCategory` ([L10056](../../api/prisma/schema.prisma#L10056)) · enum `LeaveDayPart` ([L10089](../../api/prisma/schema.prisma#L10089)) · enum `LeaveRequestStatus` ([L10079](../../api/prisma/schema.prisma#L10079))
 <!-- schema-section:end -->
 
 Support complete leave management including:
@@ -321,7 +321,7 @@ Leave approval is an approval permission (01 §95) and a workflow in 20 Automati
 ## Attendance & Working Hours
 
 <!-- schema-section:start -->
-> **Schema:** `AttendanceBreak` ([attendance_breaks](../../api/prisma/schema.prisma#L11153)) · `AttendanceRecord` ([attendance_records](../../api/prisma/schema.prisma#L11091)) · `AttendanceSession` ([attendance_sessions](../../api/prisma/schema.prisma#L11130)) · `AttendanceSummary` ([attendance_summaries](../../api/prisma/schema.prisma#L11169)) · `EmployeeHrSettings` ([employee_hr_settings](../../api/prisma/schema.prisma#L10330)): `attendance_required` · `EmployeeWorkSchedule` ([employee_work_schedules](../../api/prisma/schema.prisma#L10751)) · `EmployeeWorkScheduleDay` ([employee_work_schedule_days](../../api/prisma/schema.prisma#L10774)) · enum `AttendanceBreakKind` ([L10126](../../api/prisma/schema.prisma#L10126)) · enum `AttendanceSource` ([L10117](../../api/prisma/schema.prisma#L10117)) · enum `AttendanceStatus` ([L10107](../../api/prisma/schema.prisma#L10107)) · enum `EmployeePeriodType` ([L10132](../../api/prisma/schema.prisma#L10132)) · enum `EmployeeScheduleType` ([L10036](../../api/prisma/schema.prisma#L10036)) · enum `EmployeeWorkLocation` ([L10003](../../api/prisma/schema.prisma#L10003))
+> **Schema:** `AttendanceBreak` ([attendance_breaks](../../api/prisma/schema.prisma#L11166)) · `AttendanceRecord` ([attendance_records](../../api/prisma/schema.prisma#L11104)) · `AttendanceSession` ([attendance_sessions](../../api/prisma/schema.prisma#L11143)) · `AttendanceSummary` ([attendance_summaries](../../api/prisma/schema.prisma#L11182)) · `EmployeeHrSettings` ([employee_hr_settings](../../api/prisma/schema.prisma#L10343)): `attendance_required` · `EmployeeWorkSchedule` ([employee_work_schedules](../../api/prisma/schema.prisma#L10764)) · `EmployeeWorkScheduleDay` ([employee_work_schedule_days](../../api/prisma/schema.prisma#L10787)) · enum `AttendanceBreakKind` ([L10139](../../api/prisma/schema.prisma#L10139)) · enum `AttendanceSource` ([L10130](../../api/prisma/schema.prisma#L10130)) · enum `AttendanceStatus` ([L10120](../../api/prisma/schema.prisma#L10120)) · enum `EmployeePeriodType` ([L10145](../../api/prisma/schema.prisma#L10145)) · enum `EmployeeScheduleType` ([L10049](../../api/prisma/schema.prisma#L10049)) · enum `EmployeeWorkLocation` ([L10016](../../api/prisma/schema.prisma#L10016))
 <!-- schema-section:end -->
 
 Attendance (presence) is owned here. Work effort against projects and tasks is owned by [18 Time Tracking](./18-time-tracking.md); attendance may pre-fill the daily total but never replaces time entries.
@@ -345,7 +345,7 @@ Track employee attendance through:
 ## Capacity & Workload
 
 <!-- schema-section:start -->
-> **Schema:** `EmployeeCapacityPeriod` ([employee_capacity_periods](../../api/prisma/schema.prisma#L11201)) · `EmployeeHrSettings` ([employee_hr_settings](../../api/prisma/schema.prisma#L10330)): `target_utilization_percent` · `EmployeeWorkSchedule` ([employee_work_schedules](../../api/prisma/schema.prisma#L10751)) · enum `EmployeeCapacityStatus` ([L10139](../../api/prisma/schema.prisma#L10139)) · enum `EmployeePeriodType` ([L10132](../../api/prisma/schema.prisma#L10132))
+> **Schema:** `EmployeeCapacityPeriod` ([employee_capacity_periods](../../api/prisma/schema.prisma#L11214)) · `EmployeeHrSettings` ([employee_hr_settings](../../api/prisma/schema.prisma#L10343)): `target_utilization_percent` · `EmployeeWorkSchedule` ([employee_work_schedules](../../api/prisma/schema.prisma#L10764)) · enum `EmployeeCapacityStatus` ([L10152](../../api/prisma/schema.prisma#L10152)) · enum `EmployeePeriodType` ([L10145](../../api/prisma/schema.prisma#L10145))
 <!-- schema-section:end -->
 
 Ownership split (05 §51): this module owns **availability and capacity** (working hours, leave, holidays, expected hours). [05 Projects](./05-project-management.md) owns **planned allocation**. [18 Time Tracking](./18-time-tracking.md) owns **actuals** and computes utilization. [06 Tasks](./06-task-management.md) owns the **task distribution** view.
@@ -371,7 +371,7 @@ Support visual workload dashboards across teams and projects.
 ## Project Assignments
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectAllocationSkill` ([project_allocation_skills](../../api/prisma/schema.prisma#L11724))
+> **Schema:** `ProjectAllocationSkill` ([project_allocation_skills](../../api/prisma/schema.prisma#L11737))
 <!-- schema-section:end -->
 
 > Defined by → [05 Project Management](./05-project-management.md) §8–9 (project roles and membership), §51 (allocation) · Linear LOG-405.
@@ -383,7 +383,7 @@ Project membership, project roles, participation dates and allocation are owned 
 ## Performance Management
 
 <!-- schema-section:start -->
-> **Schema:** `PerformanceCalibration` ([performance_calibrations](../../api/prisma/schema.prisma#L11701)) · `PerformanceFeedback` ([performance_feedback](../../api/prisma/schema.prisma#L11383)) · `PerformanceFeedbackRequest` ([performance_feedback_requests](../../api/prisma/schema.prisma#L11663)) · `PerformanceGoal` ([performance_goals](../../api/prisma/schema.prisma#L11321)) · `PerformanceGoalUpdate` ([performance_goal_updates](../../api/prisma/schema.prisma#L11365)) · `PerformanceImprovementPlan` ([performance_improvement_plans](../../api/prisma/schema.prisma#L11420)) · `PerformanceImprovementPlanItem` ([performance_improvement_plan_items](../../api/prisma/schema.prisma#L11456)) · `PerformanceReview` ([performance_reviews](../../api/prisma/schema.prisma#L11263)) · `PerformanceReviewCycle` ([performance_review_cycles](../../api/prisma/schema.prisma#L11237)) · enum `PerformanceFeedbackKind` ([L10194](../../api/prisma/schema.prisma#L10194)) · enum `PerformanceFeedbackRequestStatus` ([L11653](../../api/prisma/schema.prisma#L11653)) · enum `PerformanceFeedbackVisibility` ([L10204](../../api/prisma/schema.prisma#L10204)) · enum `PerformanceGoalKind` ([L10176](../../api/prisma/schema.prisma#L10176)) · enum `PerformanceGoalStatus` ([L10183](../../api/prisma/schema.prisma#L10183)) · enum `PerformanceImprovementItemStatus` ([L10220](../../api/prisma/schema.prisma#L10220)) · enum `PerformanceImprovementPlanStatus` ([L10211](../../api/prisma/schema.prisma#L10211)) · enum `PerformanceReviewCycleStatus` ([L10157](../../api/prisma/schema.prisma#L10157)) · enum `PerformanceReviewStatus` ([L10165](../../api/prisma/schema.prisma#L10165)) · enum `PerformanceReviewType` ([L10146](../../api/prisma/schema.prisma#L10146))
+> **Schema:** `PerformanceCalibration` ([performance_calibrations](../../api/prisma/schema.prisma#L11714)) · `PerformanceFeedback` ([performance_feedback](../../api/prisma/schema.prisma#L11396)) · `PerformanceFeedbackRequest` ([performance_feedback_requests](../../api/prisma/schema.prisma#L11676)) · `PerformanceGoal` ([performance_goals](../../api/prisma/schema.prisma#L11334)) · `PerformanceGoalUpdate` ([performance_goal_updates](../../api/prisma/schema.prisma#L11378)) · `PerformanceImprovementPlan` ([performance_improvement_plans](../../api/prisma/schema.prisma#L11433)) · `PerformanceImprovementPlanItem` ([performance_improvement_plan_items](../../api/prisma/schema.prisma#L11469)) · `PerformanceReview` ([performance_reviews](../../api/prisma/schema.prisma#L11276)) · `PerformanceReviewCycle` ([performance_review_cycles](../../api/prisma/schema.prisma#L11250)) · enum `PerformanceFeedbackKind` ([L10207](../../api/prisma/schema.prisma#L10207)) · enum `PerformanceFeedbackRequestStatus` ([L11666](../../api/prisma/schema.prisma#L11666)) · enum `PerformanceFeedbackVisibility` ([L10217](../../api/prisma/schema.prisma#L10217)) · enum `PerformanceGoalKind` ([L10189](../../api/prisma/schema.prisma#L10189)) · enum `PerformanceGoalStatus` ([L10196](../../api/prisma/schema.prisma#L10196)) · enum `PerformanceImprovementItemStatus` ([L10233](../../api/prisma/schema.prisma#L10233)) · enum `PerformanceImprovementPlanStatus` ([L10224](../../api/prisma/schema.prisma#L10224)) · enum `PerformanceReviewCycleStatus` ([L10170](../../api/prisma/schema.prisma#L10170)) · enum `PerformanceReviewStatus` ([L10178](../../api/prisma/schema.prisma#L10178)) · enum `PerformanceReviewType` ([L10159](../../api/prisma/schema.prisma#L10159))
 <!-- schema-section:end -->
 
 Maintain employee performance records including:
@@ -407,7 +407,7 @@ Support ongoing performance tracking instead of annual reviews only.
 ## Skills Management
 
 <!-- schema-section:start -->
-> **Schema:** `EmployeeCertification` ([employee_certifications](../../api/prisma/schema.prisma#L10678)) · `EmployeeSkill` ([employee_skills](../../api/prisma/schema.prisma#L10653)) · `EmployeeTraining` ([employee_trainings](../../api/prisma/schema.prisma#L10703)) · `ProjectAllocationSkill` ([project_allocation_skills](../../api/prisma/schema.prisma#L11724)) · `Skill` ([skills](../../api/prisma/schema.prisma#L10625)) · enum `EmployeeTrainingStatus` ([L10256](../../api/prisma/schema.prisma#L10256)) · enum `SkillCategory` ([L10227](../../api/prisma/schema.prisma#L10227)) · enum `SkillProficiency` ([L10239](../../api/prisma/schema.prisma#L10239))
+> **Schema:** `EmployeeCertification` ([employee_certifications](../../api/prisma/schema.prisma#L10691)) · `EmployeeSkill` ([employee_skills](../../api/prisma/schema.prisma#L10666)) · `EmployeeTraining` ([employee_trainings](../../api/prisma/schema.prisma#L10716)) · `ProjectAllocationSkill` ([project_allocation_skills](../../api/prisma/schema.prisma#L11737)) · `Skill` ([skills](../../api/prisma/schema.prisma#L10638)) · enum `EmployeeTrainingStatus` ([L10269](../../api/prisma/schema.prisma#L10269)) · enum `SkillCategory` ([L10240](../../api/prisma/schema.prisma#L10240)) · enum `SkillProficiency` ([L10252](../../api/prisma/schema.prisma#L10252))
 <!-- schema-section:end -->
 
 Track employee capabilities including:
@@ -431,7 +431,7 @@ Support searching employees by skill to assist with project staffing.
 ## Employee Documents
 
 <!-- schema-section:start -->
-> **Schema:** `EmployeeDocument` ([employee_documents](../../api/prisma/schema.prisma#L11480)) · enum `EmployeeDocumentCategory` ([L10264](../../api/prisma/schema.prisma#L10264)) · enum `EmployeeDocumentStatus` ([L10276](../../api/prisma/schema.prisma#L10276))
+> **Schema:** `EmployeeDocument` ([employee_documents](../../api/prisma/schema.prisma#L11493)) · enum `EmployeeDocumentCategory` ([L10277](../../api/prisma/schema.prisma#L10277)) · enum `EmployeeDocumentStatus` ([L10289](../../api/prisma/schema.prisma#L10289))
 <!-- schema-section:end -->
 
 > Storage defined by → [17 Documents & File Management](./17-documents-file-management.md) (employee scope, 17 §3) · Linear LOG-407. Employment and contractor agreements may also be Contracts (04).
@@ -451,7 +451,7 @@ Maintain secure employee documentation including:
 ## Internal Notes
 
 <!-- schema-section:start -->
-> **Schema:** `EmployeeHrNote` ([employee_hr_notes](../../api/prisma/schema.prisma#L11525)) · enum `HrNoteCategory` ([L10286](../../api/prisma/schema.prisma#L10286)) · enum `HrNoteSeverity` ([L10303](../../api/prisma/schema.prisma#L10303)) · enum `HrNoteVisibility` ([L10296](../../api/prisma/schema.prisma#L10296))
+> **Schema:** `EmployeeHrNote` ([employee_hr_notes](../../api/prisma/schema.prisma#L11538)) · enum `HrNoteCategory` ([L10299](../../api/prisma/schema.prisma#L10299)) · enum `HrNoteSeverity` ([L10316](../../api/prisma/schema.prisma#L10316)) · enum `HrNoteVisibility` ([L10309](../../api/prisma/schema.prisma#L10309))
 <!-- schema-section:end -->
 
 Allow managers and HR personnel to maintain private employee notes including:
@@ -468,7 +468,7 @@ Visibility should be controlled through role-based permissions.
 ## Employee Directory
 
 <!-- schema-section:start -->
-> **Schema:** `Employee` ([employees](../../api/prisma/schema.prisma#L10374)): `directory_visible` · `EmployeeHrSettings` ([employee_hr_settings](../../api/prisma/schema.prisma#L10330)): `directory_visible_fields` · `EmployeeImportJob` ([employee_import_jobs](../../api/prisma/schema.prisma#L11754)) · enum `EmployeeImportStatus` ([L11744](../../api/prisma/schema.prisma#L11744))
+> **Schema:** `Employee` ([employees](../../api/prisma/schema.prisma#L10387)): `directory_visible` · `EmployeeHrSettings` ([employee_hr_settings](../../api/prisma/schema.prisma#L10343)): `directory_visible_fields` · `EmployeeImportJob` ([employee_import_jobs](../../api/prisma/schema.prisma#L11767)) · enum `EmployeeImportStatus` ([L11757](../../api/prisma/schema.prisma#L11757))
 <!-- schema-section:end -->
 
 Provide a searchable company directory including:
@@ -489,7 +489,7 @@ Provide a searchable company directory including:
 ## Notifications
 
 <!-- schema-section:start -->
-> **Schema:** `EmployeeHrSettings` ([employee_hr_settings](../../api/prisma/schema.prisma#L10330)): `notify_birthdays`
+> **Schema:** `EmployeeHrSettings` ([employee_hr_settings](../../api/prisma/schema.prisma#L10343)): `notify_birthdays`
 <!-- schema-section:end -->
 
 > Engine defined by → [14 Notifications & Activity Center](./14-notifications-activity-center.md) · Linear LOG-403. This module only emits events.
@@ -515,7 +515,7 @@ Channels and preferences are configured in 14.
 ## Dashboards & Reporting
 
 <!-- schema-section:start -->
-> **Schema:** `AttendanceSummary` ([attendance_summaries](../../api/prisma/schema.prisma#L11169))
+> **Schema:** `AttendanceSummary` ([attendance_summaries](../../api/prisma/schema.prisma#L11182))
 <!-- schema-section:end -->
 
 Provide HR and management dashboards displaying:
@@ -544,7 +544,7 @@ Support exporting reports in:
 ## Employee Self-Service
 
 <!-- schema-section:start -->
-> **Schema:** `EmployeeHrSettings` ([employee_hr_settings](../../api/prisma/schema.prisma#L10330)): `self_service_editable_fields` · `EmployeeProfileChangeRequest` ([employee_profile_change_requests](../../api/prisma/schema.prisma#L11570)) · enum `EmployeeChangeRequestStatus` ([L10311](../../api/prisma/schema.prisma#L10311))
+> **Schema:** `EmployeeHrSettings` ([employee_hr_settings](../../api/prisma/schema.prisma#L10343)): `self_service_editable_fields` · `EmployeeProfileChangeRequest` ([employee_profile_change_requests](../../api/prisma/schema.prisma#L11583)) · enum `EmployeeChangeRequestStatus` ([L10324](../../api/prisma/schema.prisma#L10324))
 <!-- schema-section:end -->
 
 Allow employees to manage their own information through a self-service portal.

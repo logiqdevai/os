@@ -37,6 +37,32 @@ export interface SsoGroupMapping {
     branch: { id: string; name: string } | null;
 }
 
+/** Outcome of the last admin test sign-in. Never tokens or assertions. */
+export interface SsoTestResult {
+    ok: boolean;
+    at: string;
+    /** Machine code when it failed or would block real sign-ins. */
+    code?: string;
+    error?: string;
+    email?: string | null;
+    name?: string | null;
+    groups?: string[];
+    matched_groups?: string[];
+    warnings?: string[];
+}
+
+/** Values to paste into the identity provider, built by the API from its public URL. */
+export interface SsoServiceProvider {
+    /** SAML: SP entity ID (audience). */
+    entity_id: string | null;
+    /** SAML: assertion consumer service URL (HTTP-POST). */
+    acs_url: string | null;
+    /** SAML: SP metadata XML URL. */
+    metadata_url: string | null;
+    /** OIDC: redirect URI to register on the client. */
+    redirect_uri: string | null;
+}
+
 /** SsoConfiguration (01 §69) as returned by the API: public settings + secret hints, never secrets. */
 export interface SsoConfiguration {
     id: string;
@@ -48,10 +74,14 @@ export interface SsoConfiguration {
     scim_last_synced_at: string | null;
     config: Partial<SamlConfig & OidcConfig>;
     secret_hints: Record<string, string>;
-    /** configured = all required settings present; the sign-in handshake is not tested yet. */
+    /** configured = all required settings present (and the OIDC client secret stored). */
     status: "configured" | "incomplete";
+    /** A test sign-in succeeded with the current settings; required before enabling. */
     tested: boolean;
-    service_provider: { entity_id: string };
+    tested_at: string | null;
+    last_test: SsoTestResult | null;
+    last_sign_in_at: string | null;
+    service_provider: SsoServiceProvider;
     group_mappings: SsoGroupMapping[];
     created_at: string;
     updated_at: string;

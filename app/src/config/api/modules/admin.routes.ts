@@ -113,6 +113,7 @@ export const AdminApiRoutes = {
         detail: (id: string) => `/sso-configurations/${id}`,
         mappings: (id: string) => `/sso-configurations/${id}/group-mappings`,
         mapping: (id: string, mappingId: string) => `/sso-configurations/${id}/group-mappings/${mappingId}`,
+        test: (id: string) => `/sso-configurations/${id}/test`,
     },
     delegations: {
         list: "/delegations",

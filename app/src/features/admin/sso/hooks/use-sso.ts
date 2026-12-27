@@ -23,6 +23,8 @@ export const useUpdateSsoConfiguration = () => {
 };
 /** Optimistic: the auto-provision switch / name change at once. */
 export const useUpdateSsoSettings = () => useEntityUpdate({ root: KEY, mutationFn: service.updateSsoSettings, meta: { errorTitle: "Could not update the SSO settings" } });
+/** Test sign-in: the browser leaves for the identity provider and comes back to /admin/sso?sso_test=<id>. */
+export const useStartSsoTest = () => useMutation({ mutationFn: service.startSsoTest, meta: { errorTitle: "Could not start the test sign-in" }, onSuccess: (res) => window.location.assign(res.url) });
 /** Optimistic: the provider disappears at once. */
 export const useDeleteSsoConfiguration = () => useEntityRemove({ root: KEY, mutationFn: service.deleteSsoConfiguration, meta: { errorTitle: "Could not delete the SSO provider" } });
 export const useAddGroupMapping = () => {
