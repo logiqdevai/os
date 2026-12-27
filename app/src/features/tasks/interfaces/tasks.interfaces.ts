@@ -92,6 +92,8 @@ export interface Task {
     rank: string | null;
     /** Set on copies made by a repeat rule: the original task (06 §3 recurring tasks). */
     recurring_template_task_id: string | null;
+    /** The task is the original of a running repeat rule (set by the task list, board and detail; not by cycle / release lists). */
+    has_recurrence?: boolean;
     archived_at: string | null;
     created_at: string;
     updated_at: string;

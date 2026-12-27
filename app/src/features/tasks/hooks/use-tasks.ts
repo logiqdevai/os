@@ -142,8 +142,8 @@ export const useRestoreTask = () =>
         patchEntity(qc, TASKS_KEY, id, { archived_at: null });
     });
 /** Set or stop the repeat rule: the rule shows when the server answers (it computes the next due days). */
-export const useSetTaskRecurrence = () => useTaskMutation(service.setTaskRecurrence, "Could not save the repeat rule", true, [taskKeys.part("recurrence"), taskKeys.part("activity")]);
-export const useStopTaskRecurrence = () => useTaskMutation(service.stopTaskRecurrence, "Could not stop repeating", true, [taskKeys.part("recurrence"), taskKeys.part("activity")]);
+export const useSetTaskRecurrence = () => useTaskMutation(service.setTaskRecurrence, "Could not save the repeat rule", true, [taskKeys.part("recurrence"), taskKeys.part("activity"), taskKeys.part("list"), taskKeys.part("board")]);
+export const useStopTaskRecurrence = () => useTaskMutation(service.stopTaskRecurrence, "Could not stop repeating", true, [taskKeys.part("recurrence"), taskKeys.part("activity"), taskKeys.part("list"), taskKeys.part("board")]);
 /**
  * Bulk changes: optimistic (fields patched / archived rows removed at once). The server reports per-task failures;
  * the refresh on settle puts refused tasks back and the caller toasts the partial failure.

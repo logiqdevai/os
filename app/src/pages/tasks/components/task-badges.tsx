@@ -1,4 +1,4 @@
-import { AlertOctagon, Bug, Circle, CircleCheck, CircleDashed, CircleDot, CircleSlash, Eye, Minus, SignalHigh, SignalLow, SignalMedium, Sparkles, SquareCheck, Tag, TrendingUp, Wrench, type LucideIcon } from "lucide-react";
+import { AlertOctagon, Bug, Circle, CircleCheck, CircleDashed, CircleDot, CircleSlash, Eye, Minus, Repeat, SignalHigh, SignalLow, SignalMedium, Sparkles, SquareCheck, Tag, TrendingUp, Wrench, type LucideIcon } from "lucide-react";
 import { ColorDot } from "@/components/ui/color-picker";
 import { cssColor } from "@/lib/color";
 import type { BadgeVariant } from "@/components/ui/badge";
@@ -50,6 +50,22 @@ export function TaskTypeIcon({ type, className }: { type: { icon: string | null;
     const Icon = (type.icon && typeIcons[type.icon]) || Tag;
     const custom = type.color ? cssColor(type.color) : undefined;
     return <Icon aria-hidden className={cn("size-4 shrink-0", !custom && "text-muted-foreground", className)} style={custom ? { color: custom } : undefined} />;
+}
+
+/**
+ * Repeat marker for list rows and board cards (06 §3 recurring tasks): the original that holds a running repeat rule
+ * (`has_recurrence`, info tone like the Repeat property) or a copy a rule made (`recurring_template_task_id`, muted). Nothing for other tasks.
+ * @data Task.has_recurrence (ScheduledJob tasks.recurrence.<id>, ACTIVE or PAUSED) · Task.recurring_template_task_id
+ */
+export function TaskRepeatMarker({ task, className }: { task: { has_recurrence?: boolean; recurring_template_task_id: string | null }; className?: string }) {
+    const label = task.has_recurrence ? "Repeating task" : task.recurring_template_task_id ? "Copy of a repeating task" : null;
+    if (!label) return null;
+    return (
+        <span className={cn("inline-flex", task.has_recurrence ? "text-info" : "text-muted-foreground", className)} title={label}>
+            <Repeat className="size-3.5" aria-hidden />
+            <span className="sr-only">{label}</span>
+        </span>
+    );
 }
 
 /** Small colored dot for labels. */

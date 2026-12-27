@@ -31,7 +31,7 @@ Click **Display** to set:
 - **Archived tasks only** — show archived tasks instead (always as a list), so you can open and restore them.
 - **Properties** — click to hide or show priority, ID, status, type, labels, project, due date, sub-tasks and assignee.
 
-Copies made by a repeating task show a small repeat icon next to their title.
+A repeating task and the copies it makes show a small repeat icon: next to the title in lists, and next to the task ID on board cards. Hover it to see which one it is.
 
 ## Save a view
 1. Set up the filters and display you want.

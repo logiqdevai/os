@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { CalculationMode, ModuleKey, Prisma, RecordEntityType, TaskStatusCategory } from 'generated/prisma';
+import { CalculationMode, ModuleKey, Prisma, RecordEntityType, ScheduledJobStatus, TaskStatusCategory } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
@@ -168,7 +168,7 @@ export class TasksService {
             this.prisma.task.findMany({ where, ...skipTake(query), orderBy: sort as Prisma.TaskOrderByWithRelationInput[], include: TASK_LIST_INCLUDE }),
             this.prisma.task.count({ where }),
         ]);
-        return paginate(items.map(serializeTask), total, query);
+        return paginate(await this.withRecurrence(ctx.organization_id, items.map(serializeTask)), total, query);
     }
 
     /** Kanban: one column per status of the team workflow (06 §4), cards ordered by rank. */
@@ -184,7 +184,7 @@ export class TasksService {
             orderBy: [{ rank: { sort: 'asc', nulls: 'last' } }, { created_at: 'asc' }],
             include: TASK_LIST_INCLUDE,
         });
-        return { team, statuses, tasks: tasks.map(serializeTask) };
+        return { team, statuses, tasks: await this.withRecurrence(ctx.organization_id, tasks.map(serializeTask)) };
     }
 
     people(ctx: OrgContext, search?: string) {
@@ -227,8 +227,9 @@ export class TasksService {
         const statuses = await ensureTaskStatuses(this.prisma, ctx.organization_id, task.team_id);
         const allowed = task.status?.slug && (await this.prisma.taskStatus.findUnique({ where: { id: task.status_id }, select: { allowed_transitions: true } }))?.allowed_transitions;
         const me = ctx.membership_id;
+        const [base] = await this.withRecurrence(ctx.organization_id, [serializeTask(task)]);
         return {
-            ...serializeTask(task),
+            ...base,
             parent: serializeRef(task.parent),
             recurring_template: serializeRef(task.recurring_template),
             subtasks: task.subtasks.map(serializeRef),
@@ -632,6 +633,20 @@ export class TasksService {
         if (to === TaskStatusCategory.CANCELLED) return { cancelled_at: new Date(), completed_at: null };
         if (from && CLOSED.includes(from)) return { completed_at: null, cancelled_at: null };
         return {};
+    }
+
+    /**
+     * `has_recurrence` on list rows, board cards and the detail: the task is the original of a repeat rule that is still running
+     * (20 ScheduledJob `tasks.recurrence.<id>`, ACTIVE or PAUSED; see TaskRecurrenceService). One indexed query per page.
+     */
+    private async withRecurrence<T extends { id: string }>(organizationId: string, tasks: T[]): Promise<(T & { has_recurrence: boolean })[]> {
+        if (!tasks.length) return [];
+        const jobs = await this.prisma.scheduledJob.findMany({
+            where: { organization_id: organizationId, module: ModuleKey.TASKS, key: { in: tasks.map((t) => recurrenceJobKey(t.id)) }, status: { in: [ScheduledJobStatus.ACTIVE, ScheduledJobStatus.PAUSED] } },
+            select: { key: true },
+        });
+        const repeating = new Set(jobs.map((j) => j.key));
+        return tasks.map((t) => ({ ...t, has_recurrence: repeating.has(recurrenceJobKey(t.id)) }));
     }
 
     /** A deleted task's repeat rule (20 ScheduledJob, see TaskRecurrenceService) goes with it; copies already made stay. */

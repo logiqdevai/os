@@ -26,12 +26,12 @@ A repeating task creates a new copy of itself on each day of its rule, due that 
 6. Set **Create at** (the time of day the copy is made) and the **Timezone**.
 7. Click **Repeat**.
 
-The **Repeat** property now shows the rule, for example "Every 2 weeks on Monday", and the day of the next copy.
+The **Repeat** property now shows the rule, for example "Every 2 weeks on Monday", and the day of the next copy. The task gets a repeat icon in task lists and on board cards.
 
 ## What a copy contains
 - The title, description, type, priority, team, project, assignees, labels, checklist, estimate and client portal visibility of the original.
 - The due date is the day of the copy. If the original has a start date, the copy keeps the same number of days between start and due date.
-- The copy starts in the team's default status. It shows **Repeat of** with a link to the original at the top, and a repeat icon in task lists.
+- The copy starts in the team's default status. It shows **Repeat of** with a link to the original at the top, and a repeat icon in task lists and on board cards.
 
 ## Change or stop the repetition
 1. Open the original task, or any copy (the copy links to its original).

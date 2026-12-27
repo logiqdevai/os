@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Archive, ArchiveRestore, ChevronDown, CircleDot, Plus, ListTodo, Repeat, Trash2, UserRound, X } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronDown, CircleDot, Plus, ListTodo, Trash2, UserRound, X } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { MemberAvatar, MemberAvatarStack } from "@/components/ui/member-avatar";
@@ -15,7 +15,7 @@ import { TaskPriorityFormOptions, TaskStatusCategoryFormOptions } from "@/config
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, personName } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { LabelChip, PriorityGlyph, PriorityIcon, StatusIcon, TaskTypeIcon } from "./task-badges";
+import { LabelChip, PriorityGlyph, PriorityIcon, StatusIcon, TaskRepeatMarker, TaskTypeIcon } from "./task-badges";
 import { TaskSheet } from "./task-sheet";
 import { useQuickCreate } from "./quick-create";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -147,7 +147,7 @@ export function TaskList({ query, groupBy = "status", onPageChange, empty, hideP
                                         {show("id") && <span className="w-16 shrink-0 text-[13px] text-muted-foreground tabular">{t.identifier}</span>}
                                         {show("status") && <StatusIcon category={t.status?.category} color={t.status?.color} />}
                                         {show("type") && t.type && <span className="inline-flex" title={t.type.name}><TaskTypeIcon type={t.type} /><span className="sr-only">{t.type.name}</span></span>}
-                                        {t.recurring_template_task_id && <span className="inline-flex text-muted-foreground" title="Copy of a repeating task"><Repeat className="size-3.5" aria-hidden /><span className="sr-only">Repeating task copy</span></span>}
+                                        <TaskRepeatMarker task={t} />
                                         <span className={cn("min-w-0 flex-1 basis-40 truncate text-[13px] text-foreground", t.status?.category === "DONE" && "text-muted-foreground")}>{t.title}</span>
                                         <span className="ml-auto hidden items-center gap-1 md:flex">{show("labels") && t.labels.slice(0, 2).map((l) => <LabelChip key={l.id} label={l} />)}</span>
                                         {!hideProject && show("project") && t.project && <span className="hidden max-w-36 truncate text-xs text-muted-foreground lg:inline">{t.project.name}</span>}

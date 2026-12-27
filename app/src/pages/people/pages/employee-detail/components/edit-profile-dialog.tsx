@@ -159,11 +159,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 // ------------------------------------------------------------------ form model
 
-const TEXT_KEYS = [
-    "preferred_name", "legal_first_name", "legal_last_name", "work_email", "work_phone", "timezone", "date_of_birth", "gender", "nationality",
-    "personal_email", "personal_phone", "hire_date", "probation_end_date", "contract_end_date", "notice_period_days", "weekly_capacity_hours", "bio",
-] as const;
-type TextKey = (typeof TEXT_KEYS)[number];
+type TextKey =
+    | "preferred_name" | "legal_first_name" | "legal_last_name" | "work_email" | "work_phone" | "timezone" | "date_of_birth" | "gender" | "nationality"
+    | "personal_email" | "personal_phone" | "hire_date" | "probation_end_date" | "contract_end_date" | "notice_period_days" | "weekly_capacity_hours" | "bio";
 type FormState = Record<TextKey, string> & { work_location: WorkLocation; directory_visible: boolean };
 
 const HR_FIELDS: (keyof FormState)[] = [
