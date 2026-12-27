@@ -200,7 +200,10 @@ function inline(text: string, wiki?: (t: string) => string | null): ReactNode[] 
         } else if (m[6]) {
             const parts = t.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
             const href = parts ? safeHref(parts[2]) : null;
-            if (parts && href) nodes.push(href.startsWith("/") ? <Link key={k++} to={href} className="text-info underline-offset-2 hover:underline">{parts[1]}</Link> : <a key={k++} href={href} target="_blank" rel="noopener noreferrer" className="text-info underline-offset-2 hover:underline">{parts[1]}</a>);
+            // A placeholder link ("#", as AI answers sometimes write when they lack a path) shows as plain text.
+            if (parts && href === "#") nodes.push(<Fragment key={k++}>{inline(parts[1], wiki)}</Fragment>);
+            else if (parts && href?.startsWith("#")) nodes.push(<a key={k++} href={href} className="text-info underline-offset-2 hover:underline">{parts[1]}</a>);
+            else if (parts && href) nodes.push(href.startsWith("/") ? <Link key={k++} to={href} className="text-info underline-offset-2 hover:underline">{parts[1]}</Link> : <a key={k++} href={href} target="_blank" rel="noopener noreferrer" className="text-info underline-offset-2 hover:underline">{parts[1]}</a>);
             else nodes.push(t);
         } else if (m[7]) nodes.push(<a key={k++} href={t} target="_blank" rel="noopener noreferrer" className="break-all text-info underline-offset-2 hover:underline">{t}</a>);
         // Backslash escape (`\*`, `\[`, `\-`… written by the rich text editor for literal characters): show the character.

@@ -33,7 +33,7 @@ export type AssistantToolName = keyof typeof SCHEMAS;
 const DESCRIPTIONS: Record<AssistantToolName, string> = {
     search_guide: 'Search the Logiqdev OS Guide (product documentation) for how to do something in the app. Use it for every "how do I…" question before answering, and before multi-step tasks. Returns article slugs, titles and summaries.',
     read_guide_article: 'Read one Guide article: exact steps, the screens to link (root-relative paths such as /billing/invoices), the permissions needed and the tools that do the same thing.',
-    find_tools: 'Find the tools that read or change data in the user\'s organization and get their input schemas. Search by intent ("create invoice") or ask for exact names. Only tools the user is allowed to use are returned.',
+    find_tools: 'Find ACTIONS (tools) that read or change data in the user\'s organization and get their input schemas. Search by what you want to do ("update task", "list deals"), never by a record\'s name: it does not search records. To find a record the user names (a task, deal, company…), run_tool its list/search tool (for example tasks_tasks_list with a search text) and use the id from the result. Only tools the user is allowed to use are returned.',
     run_tool: 'Run one tool with the user\'s own permissions. Read tools run immediately. Tools that change data (create, update, send, delete…) are shown to the user to approve first; the result tells you whether they approved.',
 };
 
@@ -123,7 +123,12 @@ export class AssistantToolsService {
                 }
             }
             case 'find_tools':
-                return { result: json(this.findTools(ctx, input as z.infer<typeof FindToolsInput>)) };
+                return {
+                    result: json({
+                        ...this.findTools(ctx, input as z.infer<typeof FindToolsInput>),
+                        note: 'These are actions, not records. To act on a record the user named, first run_tool a list/search tool to get its id, then pass that id.',
+                    }),
+                };
             case 'run_tool': {
                 const run = this.describeRun(ctx, input);
                 if ('error' in run) return { result: run.error, is_error: true };
