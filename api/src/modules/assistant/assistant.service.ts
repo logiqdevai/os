@@ -336,7 +336,7 @@ export class AssistantService {
             ctx.user_id ? this.prisma.user.findUnique({ where: { id: ctx.user_id }, select: { first_name: true, last_name: true, display_name: true } }) : null,
         ]);
         const memberName = user?.display_name || [user?.first_name, user?.last_name].filter(Boolean).join(' ') || 'a member';
-        return assistantSystemPrompt({ organizationName: org?.display_name ?? 'the organization', memberName, screens: this.help.appMapFor(ctx), toolIndex: this.tools.toolIndex(ctx) });
+        return assistantSystemPrompt({ organizationName: org?.display_name ?? 'the organization', memberName, membershipId: ctx.membership_id, userId: ctx.user_id, screens: this.help.appMapFor(ctx), toolIndex: this.tools.toolIndex(ctx) });
     }
 }
 

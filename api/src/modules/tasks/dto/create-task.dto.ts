@@ -329,7 +329,7 @@ export const CreateTaskSchema = z.object({
     type_id: z.string().uuid().optional().describe('Task type id (tasks_types_list); defaults to the default type'),
     status_id: z.string().uuid().optional(),
     priority: z.nativeEnum(TaskPriority).optional(),
-    assignee_ids: z.array(z.string().uuid()).max(20).optional(),
+    assignee_ids: z.array(z.string().uuid()).max(20).optional().describe('Membership ids of the assignees (not user ids)'),
     label_ids: z.array(z.string().uuid()).max(30).optional(),
     estimate_points: z.number().min(0).max(1000).nullable().optional(),
     due_date: date.nullable().optional(),

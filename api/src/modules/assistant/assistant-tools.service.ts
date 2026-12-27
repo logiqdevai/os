@@ -14,7 +14,6 @@ const MAX_RESULT_CHARS = 24_000;
 
 const SearchGuideInput = z.object({
     query: z.string().min(1).max(200).describe('What the user wants to do, in plain words, e.g. "invoice a lead".'),
-    category: z.string().max(60).optional().describe('Optional Guide category slug, e.g. "billing", "crm".'),
 });
 const ReadGuideInput = z.object({
     slug: z.string().min(1).max(120).describe('Article slug from search_guide.'),
@@ -93,6 +92,16 @@ export class AssistantToolsService {
         const name = String(input.name ?? '');
         const tool = this.registry.listFor(ctx).find((t) => t.name === name);
         if (!tool) return { ok: false, error: `Tool "${name}" does not exist or the user is not allowed to use it. Call find_tools to see the available tools.` };
+        // Check the arguments now, before a write is shown to the member for approval: a card that would only fail after
+        // "Approve" wastes their click. Unknown fields are errors too (zod would silently drop them, hiding the intent).
+        const args = (input.arguments ?? {}) as Record<string, unknown>;
+        const shape = (tool.input as unknown as { shape?: Record<string, unknown> }).shape;
+        const unknown = shape && args && typeof args === 'object' ? Object.keys(args).filter((k) => !(k in shape)) : [];
+        const parsed = tool.input.safeParse(args);
+        if (unknown.length || !parsed.success) {
+            const problems = [unknown.length ? `Unknown fields: ${unknown.join(', ')}.` : null, parsed.success ? null : z.prettifyError(parsed.error)].filter(Boolean).join('\n');
+            return { ok: false, error: `Invalid arguments for ${name} (nothing was run):\n${problems}\nInput schema:\n${JSON.stringify(this.registry.jsonSchema(tool))}` };
+        }
         return { ok: true, tool, read_only: isReadOnlyTool(tool), title: toolTitle(tool) };
     }
 
@@ -101,7 +110,7 @@ export class AssistantToolsService {
         const input = call.input;
         switch (call.name as AssistantToolName) {
             case 'search_guide': {
-                const found = this.help.search({ q: String(input.query ?? ''), category: input.category ? String(input.category) : undefined, limit: 6 });
+                const found = this.help.search({ q: String(input.query ?? ''), limit: 6 });
                 if (!found.results.length) return { result: 'No Guide article matches. Try other words, or answer from the tools and say the Guide has no article on it.' };
                 return { result: json(found.results.map((r) => ({ slug: r.slug, title: r.title, summary: r.summary, path: r.path }))) };
             }

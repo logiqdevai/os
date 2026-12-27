@@ -12,11 +12,14 @@ export function Markdown({ source, className, resolveWikiLink }: { source: strin
     return <div className={cn("space-y-3 text-[14px] leading-relaxed text-foreground", className)}>{blocks.map((b, i) => renderBlock(b, i, resolveWikiLink))}</div>;
 }
 
+type ListItem = { text: string; checked: boolean | null; children: ListBlock[] };
+type ListBlock = { type: "list"; ordered: boolean; start: number; items: ListItem[] };
+
 type Block =
     | { type: "heading"; level: number; text: string }
     | { type: "paragraph"; text: string }
     | { type: "code"; lang: string; text: string }
-    | { type: "list"; ordered: boolean; items: { text: string; checked: boolean | null }[] }
+    | ListBlock
     | { type: "quote"; text: string }
     | { type: "table"; header: string[]; rows: string[][] }
     | { type: "hr" };
@@ -55,18 +58,10 @@ function parseBlocks(src: string): Block[] {
             out.push({ type: "table", header, rows });
             continue;
         }
-        const li = line.match(/^\s*([-*+]|\d+[.)])\s+(.*)$/);
-        if (li) {
-            const ordered = /\d/.test(li[1]);
-            const items: { text: string; checked: boolean | null }[] = [];
-            while (i < lines.length) {
-                const m = lines[i].match(/^\s*([-*+]|\d+[.)])\s+(.*)$/);
-                if (!m) break;
-                const task = m[2].match(/^\[( |x|X)\]\s+(.*)$/);
-                items.push(task ? { text: task[2], checked: task[1].toLowerCase() === "x" } : { text: m[2], checked: null });
-                i++;
-            }
-            out.push({ type: "list", ordered, items });
+        if (LIST_ITEM.test(line)) {
+            const [list, next] = parseList(lines, i, indentOf(line));
+            out.push(list);
+            i = next;
             continue;
         }
         const body: string[] = [];
@@ -76,6 +71,66 @@ function parseBlocks(src: string): Block[] {
         out.push({ type: "paragraph", text: body.join("\n") });
     }
     return out;
+}
+
+const LIST_ITEM = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+const indentOf = (line: string) => line.replace(/\t/g, "    ").match(/^ */)![0].length;
+const nextNonBlank = (lines: string[], i: number) => { while (i < lines.length && !lines[i].trim()) i++; return i; };
+
+/**
+ * One list at `indent`, with nested lists (deeper-indented items) and "loose" lists (blank lines between items, as
+ * models and people write numbered steps with sub-bullets). Indented non-item lines continue the item's text.
+ */
+function parseList(lines: string[], start: number, indent: number): [ListBlock, number] {
+    const first = lines[start].match(LIST_ITEM)!;
+    const ordered = /\d/.test(first[2]);
+    const list: ListBlock = { type: "list", ordered, start: ordered ? parseInt(first[2], 10) : 1, items: [] };
+    let i = start;
+    while (i < lines.length) {
+        const j = lines[i].trim() ? i : nextNonBlank(lines, i);
+        if (j >= lines.length) { i = j; break; }
+        const line = lines[j];
+        const m = line.match(LIST_ITEM);
+        const ind = indentOf(line);
+        if (m && ind < indent + 2 && ind >= indent - 1) {
+            // A sibling item; an item of the other kind (ordered vs bullet) at the same level starts a new list.
+            if (/\d/.test(m[2]) !== ordered) break;
+            const task = m[3].match(/^\[( |x|X)\]\s+(.*)$/);
+            list.items.push(task ? { text: task[2], checked: task[1].toLowerCase() === "x", children: [] } : { text: m[3], checked: null, children: [] });
+            i = j + 1;
+            continue;
+        }
+        const item = list.items[list.items.length - 1];
+        if (!item || ind < indent + 2) break;
+        if (m) {
+            const [child, next] = parseList(lines, j, ind);
+            item.children.push(child);
+            i = next;
+            continue;
+        }
+        // Indented continuation text of the current item (after a blank line it is still part of the item).
+        item.text += (j > i ? "\n" : " ") + line.trim();
+        i = j + 1;
+    }
+    return [list, i];
+}
+
+function renderList(b: ListBlock, key: number, wiki?: (t: string) => string | null): ReactNode {
+    const Tag = b.ordered ? "ol" : "ul";
+    const tasks = b.items.some((x) => x.checked !== null);
+    return (
+        <Tag key={key} start={b.ordered && b.start !== 1 ? b.start : undefined} className={cn("space-y-1 pl-5", b.ordered ? "list-decimal" : tasks ? "list-none pl-1" : "list-disc")}>
+            {b.items.map((it, j) => (
+                <li key={j} className={cn(it.checked !== null && "flex items-start gap-2")}>
+                    {it.checked !== null && <input type="checkbox" checked={it.checked} readOnly disabled className="mt-1 accent-[var(--info)]" aria-label={it.checked ? "Done" : "Open"} />}
+                    <span className={cn(it.checked && "text-muted-foreground line-through")}>
+                        {it.text.split("\n").map((l, n) => <Fragment key={n}>{n > 0 && <br />}{inline(l, wiki)}</Fragment>)}
+                    </span>
+                    {it.children.length > 0 && <div className="mt-1 space-y-1">{it.children.map((c, n) => renderList(c, n, wiki))}</div>}
+                </li>
+            ))}
+        </Tag>
+    );
 }
 
 const HEADING = ["text-2xl font-semibold", "text-xl font-semibold", "text-lg font-medium", "text-base font-medium", "text-sm font-medium", "text-sm font-medium text-muted-foreground"];
@@ -104,19 +159,8 @@ function renderBlock(b: Block, key: number, wiki?: (t: string) => string | null)
                     </table>
                 </div>
             );
-        case "list": {
-            const Tag = b.ordered ? "ol" : "ul";
-            return (
-                <Tag key={key} className={cn("space-y-1 pl-5", b.ordered ? "list-decimal" : b.items.some((x) => x.checked !== null) ? "list-none pl-1" : "list-disc")}>
-                    {b.items.map((it, j) => (
-                        <li key={j} className={cn(it.checked !== null && "flex items-start gap-2")}>
-                            {it.checked !== null && <input type="checkbox" checked={it.checked} readOnly disabled className="mt-1 accent-[var(--info)]" aria-label={it.checked ? "Done" : "Open"} />}
-                            <span className={cn(it.checked && "text-muted-foreground line-through")}>{inline(it.text, wiki)}</span>
-                        </li>
-                    ))}
-                </Tag>
-            );
-        }
+        case "list":
+            return renderList(b, key, wiki);
     }
 }
 
@@ -127,7 +171,11 @@ export function headingId(text: string) {
 }
 
 function safeHref(href: string) {
-    return /^(https?:|mailto:|\/|#)/i.test(href) ? href : null;
+    if (/^(https?:|mailto:|\/|#)/i.test(href)) return href;
+    // An app path written without its leading slash ("crm/deals/<id>", as AI answers sometimes do): no scheme, and a
+    // first segment without a dot (so "acme.com/x" is not taken for an app path).
+    if (/^[a-z][a-z0-9-]*(\/[^\s]*)?$/i.test(href) && !/^[^/]*\./.test(href)) return `/${href}`;
+    return null;
 }
 
 function inline(text: string, wiki?: (t: string) => string | null): ReactNode[] {
