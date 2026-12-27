@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { Bomb, CalendarClock, ChevronUp, Timer, TimerOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -209,34 +209,13 @@ export function ExpiryBadge({ secondsLeft, expiresAt }: { secondsLeft: number; e
             title={`Disappears ${formatDateTime(expiresAt)}`}
             aria-label={`Disappears in ${shortLeft(secondsLeft)}`}
         >
-            {lit ? <Bomb className="size-3" /> : <Timer className="size-3" />} {shortLeft(secondsLeft)}
+            {lit ? (
+                <span className="relative inline-flex">
+                    <Bomb className="msg-bomb-wobble size-3.5" />
+                    <span className="msg-fuse-spark absolute -right-0.5 -top-0.5 size-1.5 rounded-full bg-warning" />
+                </span>
+            ) : <Timer className="size-3" />} {shortLeft(secondsLeft)}
         </span>
     );
 }
 
-/** How long the explosion plays before the message is replaced by "This message disappeared." */
-export const EXPLOSION_MS = 1100;
-
-const SPARKS = Array.from({ length: 12 }, (_, i) => {
-    const angle = (i / 12) * Math.PI * 2 + (i % 2 ? 0.2 : -0.1);
-    const dist = 46 + (i % 3) * 18;
-    return { dx: Math.round(Math.cos(angle) * dist * 1.8), dy: Math.round(Math.sin(angle) * dist * 0.7), size: 5 + (i % 3) * 2 };
-});
-
-/**
- * Bomb that drops onto a self-destructing message, wobbles, and blows it away: flash, shockwave and sparks. Sits over
- * the message (pointer-events off); the message itself shakes and shrinks via `.msg-boom` (see index.css). Colours are
- * the warning / danger theme tokens, so it works in light and dark. Skipped with prefers-reduced-motion.
- */
-export function Explosion() {
-    return (
-        <span className="msg-explosion pointer-events-none absolute inset-y-0 left-[68px] z-10 grid w-40 place-items-center overflow-visible" aria-hidden>
-            <span className="msg-explosion-bomb text-foreground"><Bomb className="size-7" /></span>
-            <span className="msg-explosion-flash" />
-            <span className="msg-explosion-ring" />
-            {SPARKS.map((s, i) => (
-                <span key={i} className="msg-explosion-spark" style={{ "--dx": `${s.dx}px`, "--dy": `${s.dy}px`, width: s.size, height: s.size } as CSSProperties} />
-            ))}
-        </span>
-    );
-}

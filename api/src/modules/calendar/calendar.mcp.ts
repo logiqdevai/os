@@ -48,7 +48,7 @@ export class CalendarMcp implements OnModuleInit {
                 input: CreateCalendarEventSchema,
                 handler: async (ctx, args) => {
                     const saved = await this.events.create(ctx, args);
-                    if (args.conferencing && !saved.meeting_url) await this.sync.createMeetingLink(ctx, saved.id, args.conferencing as ConferencingProvider);
+                    if (args.conferencing && !('meeting_url' in saved && saved.meeting_url)) await this.sync.createMeetingLink(ctx, saved.id, args.conferencing as ConferencingProvider);
                     return args.conferencing ? this.events.findOne(ctx, saved.id) : saved;
                 },
             },
@@ -59,7 +59,7 @@ export class CalendarMcp implements OnModuleInit {
                 input: CreateCalendarEventSchema.omit({ for_membership_id: true }).partial().extend({ id: z.string().uuid() }),
                 handler: async (ctx, { id, ...dto }) => {
                     const saved = await this.events.update(ctx, id, dto);
-                    if (dto.conferencing && !saved.meeting_url) await this.sync.createMeetingLink(ctx, id, dto.conferencing as ConferencingProvider);
+                    if (dto.conferencing && !('meeting_url' in saved && saved.meeting_url)) await this.sync.createMeetingLink(ctx, id, dto.conferencing as ConferencingProvider);
                     return dto.conferencing ? this.events.findOne(ctx, id) : saved;
                 },
             },

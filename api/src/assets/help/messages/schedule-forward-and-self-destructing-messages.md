@@ -34,7 +34,7 @@ A scheduled message is not sent if, by its time, you left the conversation, the 
 2. Choose **1 minute**, **1 hour**, **1 day**, **1 week** or **1 month**, or choose **Custom date & time…**. Choose **Off** to remove the timer.
 3. Send the message as usual. You can also schedule it: the timer then starts when it is sent.
 
-The message shows a countdown, which turns into a bomb for the last 10 seconds. At that time it blows up and disappears for everyone, with its files and reactions, and "This message disappeared." takes its place.
+The message shows a countdown. For the last 10 seconds the message glows red and trembles. At that time it blows up into pieces and disappears for everyone, with its files and reactions, and "This message disappeared." takes its place.
 
 ## Change when a message disappears
 1. Hover your message and click **More actions** (the **…** button).

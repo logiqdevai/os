@@ -21,7 +21,8 @@ import { useDecryptedMessage, useE2EE } from "./encryption/e2ee-context";
 import { mentionFields } from "./encryption/mentions";
 import { ReportMessageDialog } from "./report-message-dialog";
 import { ForwardMessageDialog } from "./forward-message-dialog";
-import { DateTimeDialog, EXPLOSION_MS, Explosion, ExpiryBadge, TIMER_PRESETS, useSecondsLeft } from "./message-timing";
+import { DateTimeDialog, ExpiryBadge, TIMER_PRESETS, useSecondsLeft } from "./message-timing";
+import { explodeMessageRow } from "../utils/message-explosion";
 
 interface MessageItemProps {
     message: Message;
@@ -59,16 +60,16 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
 
     // 12 §11 — self-destructing: counts down and disappears here at its second (the server wipes it within seconds).
     const secondsLeft = useSecondsLeft(m.deleted_at || m.pending ? null : m.expires_at);
-    // At zero it blows up first (EXPLOSION_MS), then turns into "This message disappeared."
-    const [exploding, setExploding] = useState(false);
+    // At zero the whole row blows up (utils/message-explosion), then turns into "This message disappeared."
+    const rowRef = useRef<HTMLDivElement>(null);
     useEffect(() => {
         if (secondsLeft !== 0) return;
         const gone = () => markMessageDeleted(qc, m.channel_id, m.id, m.reply_count > 0, true);
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return gone();
-        setExploding(true);
-        const t = setTimeout(gone, EXPLOSION_MS);
-        return () => clearTimeout(t);
+        if (!rowRef.current) return gone();
+        return explodeMessageRow(rowRef.current, gone);
     }, [secondsLeft, qc, m.channel_id, m.id, m.reply_count]);
+    /** Last 10 seconds: the row heats up and trembles, faster in the last 3. */
+    const ticking = secondsLeft !== null && secondsLeft > 0 && secondsLeft <= 10;
 
     const e2ee = useE2EE();
     const decrypted = useDecryptedMessage(m);
@@ -153,8 +154,10 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
     const expiryBadge = secondsLeft !== null && m.expires_at ? <ExpiryBadge secondsLeft={secondsLeft} expiresAt={m.expires_at} /> : null;
 
     return (
-        <div className={cn("group relative flex gap-2.5 px-5 hover:bg-accent/40", compact ? "py-px" : "pt-2 pb-px", m.pinned_at && "bg-warning-soft/40", exploding && "msg-boom")}>
-            {exploding && <Explosion />}
+        <div
+            ref={rowRef}
+            className={cn("group relative flex gap-2.5 px-5 hover:bg-accent/40", compact ? "py-px" : "pt-2 pb-px", m.pinned_at && "bg-warning-soft/40", ticking && "msg-ticking", ticking && secondsLeft! <= 3 && "msg-ticking-fast")}
+        >
             <div className="w-9 shrink-0">
                 {compact ? (
                     <span className="invisible block pt-[3px] text-right text-[11px] text-muted-foreground tabular group-hover:visible">{formatDate(m.created_at, "HH:mm")}</span>

@@ -533,7 +533,7 @@ The composer should provide a rich messaging experience.
   * On a sent message a length counts from now. On a scheduled message it still counts from delivery, and a date must be at least 1 minute after the send time.
   * It can also give a plain message a timer, or turn a timer off.
   * Audit `message.expiry_changed`. Realtime `message.updated` (scheduled: `message.scheduled` to the author).
-* **Display.** The message shows a countdown badge, which turns into a lit bomb for the last 10 seconds. At its exact second every browser plays a short explosion (a bomb drops on the message, the message shakes and blows apart) and then shows "This message disappeared." The animation is skipped with reduced motion. The placeholder is kept only when the message has thread replies.
+* **Display.** The message shows a countdown badge. For the last 10 seconds the badge is a lit bomb and the whole row glows red and trembles, faster in the last 3. At its exact second every browser blows the whole row up (`app/src/pages/messages/utils/message-explosion.ts`): a fuse burns along the row while it shakes harder, then a flash, fireball, shockwave, sparks and smoke, and the row shatters into pieces (clipped copies of the row) that fly apart; the gap closes and "This message disappeared." takes its place. With reduced motion it only fades out. The placeholder is kept only when the message has thread replies.
 * **Wipe.** The 10-second sweep calls `expireMessage`. It clears:
   * `body`, `body_plain`, `body_rich`, the ciphertext and `metadata`,
   * versions, reactions, link previews, pins, saved entries and attachment rows.

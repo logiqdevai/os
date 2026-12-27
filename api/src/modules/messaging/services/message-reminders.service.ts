@@ -131,7 +131,7 @@ export class MessageRemindersService {
     }
 
     private publish(ctx: OrgContext, key: string, id: string, membershipId: string) {
-        this.events.publish(ctx, { event_key: key, module: ModuleKey.MESSAGING, entity_type: 'MESSAGE_REMINDER', entity_id: id, payload: { membership_id: membershipId } });
+        this.events.publish(ctx, { event_key: key, module: ModuleKey.MESSAGING, entity_kind: 'message_reminder', entity_id: id, payload: { membership_id: membershipId } });
     }
 
     /** Due reminders → notification to the member; status TRIGGERED (still open until completed). */
