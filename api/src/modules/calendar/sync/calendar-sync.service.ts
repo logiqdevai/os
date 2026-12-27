@@ -1,5 +1,4 @@
 import { BadRequestException, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { Interval } from '@nestjs/schedule';
 import {
     CalendarAttendeeKind, CalendarAttendeeResponse, CalendarConnectionStatus, CalendarEventStatus, CalendarEventVisibility, CalendarKind, CalendarProvider, CalendarReminderMethod, CalendarSyncDirection,
     CalendarSyncMappingStatus, CalendarSyncRunStatus, ConferencingProvider, ModuleKey, Prisma,
@@ -18,14 +17,12 @@ import { parseRRule, seriesEndsAt } from '../utils/recurrence.utils';
 import { isValidZone } from '../utils/availability.utils';
 import { GoogleCalendarAdapter } from './providers/google-calendar.adapter';
 import { MicrosoftCalendarAdapter } from './providers/microsoft-calendar.adapter';
+import { CalendarSyncQueue, SyncTrigger } from './calendar-sync.queue';
 import { CalendarProviderAdapter, RemoteEvent, RemoteEventInput, RemoteReminder, SYNC_FUTURE_DAYS, SYNC_PAST_DAYS } from './providers/provider.types';
 
 const EVENT = 'calendar_event';
 const POLL_EVERY_MS = 5 * 60_000;
 const DISCOVER_EVERY_MS = 60 * 60_000;
-const PUSH_DEBOUNCE_MS = 4_000;
-const MAX_PARALLEL = 3;
-const STALE_RUN_MS = 15 * 60_000;
 
 type Connection = Prisma.CalendarConnectionGetPayload<{ include: { calendars: true } }>;
 type ConnCalendar = Connection['calendars'][number];
@@ -46,16 +43,14 @@ const toLocalMethod = (m: RemoteReminder['method']) => (m === 'email' ? Calendar
  *    attend elsewhere plus every syncable calendar source (message reminders, CRM calls, follow-ups …).
  *  - Conflicts: when both sides changed since the last sync the newer timestamp wins; the losing side is kept in the
  *    mapping and audited as `calendar.sync_overwritten`.
- * Runs on app changes (event bus, debounced, push only), on Composio webhooks, every 5 minutes, and on demand.
+ * Runs as jobs of the calendar-sync BullMQ queue (CalendarSyncQueue / CalendarSyncProcessor): on app changes (event bus,
+ * debounced, push only), on Composio webhooks, every 5 minutes (poll) and on demand. One connection never syncs twice at once.
  */
 @Injectable()
 export class CalendarSyncService implements OnModuleInit, OnModuleDestroy {
     private readonly logger = new Logger(CalendarSyncService.name);
     private readonly adapters: Record<CalendarProvider, CalendarProviderAdapter>;
-    private readonly running = new Set<string>();
-    private readonly queued = new Map<string, { timer: NodeJS.Timeout; pull: boolean }>();
     private readonly discovered = new Map<string, number>();
-    private polling = false;
     private readonly listener = (e: PublishedEvent) => this.onAppEvent(e).catch((err) => this.logger.warn(`sync enqueue: ${(err as Error).message}`));
 
     constructor(
@@ -67,6 +62,7 @@ export class CalendarSyncService implements OnModuleInit, OnModuleDestroy {
         private readonly calendarEvents: CalendarEventsService,
         private readonly sources: CalendarSourcesService,
         private readonly composio: ComposioClient,
+        private readonly queue: CalendarSyncQueue,
         google: GoogleCalendarAdapter,
         microsoft: MicrosoftCalendarAdapter,
     ) {
@@ -83,21 +79,13 @@ export class CalendarSyncService implements OnModuleInit, OnModuleDestroy {
 
     onModuleDestroy() {
         this.events.bus.off('event', this.listener);
-        for (const q of this.queued.values()) clearTimeout(q.timer);
     }
 
     // ------------------------------------------------------------------ scheduling
 
-    /** Debounced sync of one connection; `pull` also reads provider changes (webhooks, polls, manual). */
-    enqueue(connectionId: string, opts: { pull?: boolean; delay?: number } = {}) {
-        const prev = this.queued.get(connectionId);
-        if (prev) clearTimeout(prev.timer);
-        const pull = !!opts.pull || !!prev?.pull;
-        const timer = setTimeout(() => {
-            this.queued.delete(connectionId);
-            this.syncConnection(connectionId, { pull, trigger: pull ? 'webhook' : 'incremental' }).catch((err) => this.logger.warn(`sync ${connectionId}: ${(err as Error).message}`));
-        }, opts.delay ?? PUSH_DEBOUNCE_MS);
-        this.queued.set(connectionId, { timer, pull });
+    /** Queue a sync of one connection (debounced, merged with a waiting one); `pull` also reads provider changes. */
+    enqueue(connectionId: string, opts: { pull?: boolean; trigger?: SyncTrigger; delay?: number } = {}) {
+        this.queue.request(connectionId, { pull: opts.pull, delay: opts.delay, trigger: opts.trigger ?? (opts.pull ? 'webhook' : 'incremental') }).catch((err) => this.logger.warn(`queue sync ${connectionId}: ${(err as Error).message}`));
     }
 
     /** App changes that affect what members have on their provider calendars: push those connections. */
@@ -133,74 +121,58 @@ export class CalendarSyncService implements OnModuleInit, OnModuleDestroy {
         conns.forEach((c) => this.enqueue(c.id));
     }
 
-    /** Fallback poll (webhooks are best effort): connections not synced for 5 minutes, a few at a time. */
-    @Interval('calendar-sync-poll', 60_000)
-    async poll() {
-        if (this.polling || !process.env.COMPOSIO_API_KEY) return;
-        this.polling = true;
-        try {
-            const due = await this.prisma.calendarConnection.findMany({
-                where: { status: CalendarConnectionStatus.ACTIVE, sync_enabled: true, OR: [{ last_synced_at: null }, { last_synced_at: { lt: new Date(Date.now() - POLL_EVERY_MS) } }] },
-                orderBy: { last_synced_at: { sort: 'asc', nulls: 'first' } },
-                select: { id: true },
-                take: 20,
-            });
-            for (let i = 0; i < due.length; i += MAX_PARALLEL) {
-                await Promise.all(due.slice(i, i + MAX_PARALLEL).map((c) => this.syncConnection(c.id, { pull: true, trigger: 'incremental' }).catch((err) => this.logger.warn(`poll ${c.id}: ${(err as Error).message}`))));
-            }
-        } finally {
-            this.polling = false;
-        }
+    /** Poll (webhooks are best effort): active connections not synced for 5 minutes, oldest first. */
+    async dueForPoll() {
+        if (!process.env.COMPOSIO_API_KEY) return [];
+        const due = await this.prisma.calendarConnection.findMany({
+            where: { status: CalendarConnectionStatus.ACTIVE, sync_enabled: true, OR: [{ last_synced_at: null }, { last_synced_at: { lt: new Date(Date.now() - POLL_EVERY_MS) } }] },
+            orderBy: { last_synced_at: { sort: 'asc', nulls: 'first' } },
+            select: { id: true },
+            take: 100,
+        });
+        return due.map((c) => c.id);
     }
 
     // ------------------------------------------------------------------ one connection
 
-    async syncConnection(connectionId: string, opts: { pull: boolean; trigger: 'full' | 'incremental' | 'webhook'; discover?: boolean }) {
-        if (this.running.has(connectionId)) {
-            this.enqueue(connectionId, { pull: opts.pull, delay: 10_000 });
-            return null;
-        }
-        this.running.add(connectionId);
+    /** One sync of a connection. Called only by the queue worker, which never runs the same connection twice at once. */
+    async syncConnection(connectionId: string, opts: { pull: boolean; trigger: SyncTrigger; discover?: boolean }) {
+        const conn = await this.prisma.calendarConnection.findUnique({ where: { id: connectionId }, include: { calendars: true } });
+        if (!conn || conn.status !== CalendarConnectionStatus.ACTIVE || !conn.sync_enabled || !conn.composio_account_id) return null;
+        // A run still marked RUNNING was cut off (restart / crash): the queue guarantees nothing else runs now.
+        await this.prisma.calendarSyncRun.updateMany({ where: { connection_id: conn.id, status: CalendarSyncRunStatus.RUNNING }, data: { status: CalendarSyncRunStatus.FAILED, finished_at: new Date(), error: 'Interrupted (the server restarted). The next sync picks up from here.' } });
+        const run = await this.prisma.calendarSyncRun.create({ data: { connection_id: conn.id, trigger: opts.trigger } });
+        const counters: Counters = { pulled: 0, pushed: 0, deleted: 0, conflicts: 0, errors: [] };
+        const details: Record<string, unknown> = {};
         try {
-            const conn = await this.prisma.calendarConnection.findUnique({ where: { id: connectionId }, include: { calendars: true } });
-            if (!conn || conn.status !== CalendarConnectionStatus.ACTIVE || !conn.sync_enabled || !conn.composio_account_id) return null;
-            const busy = await this.prisma.calendarSyncRun.findFirst({ where: { connection_id: conn.id, status: CalendarSyncRunStatus.RUNNING, started_at: { gt: new Date(Date.now() - STALE_RUN_MS) } } });
-            if (busy) return null;
-            const run = await this.prisma.calendarSyncRun.create({ data: { connection_id: conn.id, trigger: opts.trigger } });
-            const counters: Counters = { pulled: 0, pushed: 0, deleted: 0, conflicts: 0, errors: [] };
-            const details: Record<string, unknown> = {};
-            try {
-                if (this.adapter(conn.provider).triggers.length && !conn.composio_trigger_ids.length) await this.ensureTriggers(conn.id);
-                if (opts.discover || opts.trigger === 'full' || Date.now() - (this.discovered.get(conn.id) ?? 0) > DISCOVER_EVERY_MS) await this.discover(conn);
-                const fresh = await this.prisma.calendarConnection.findUniqueOrThrow({ where: { id: conn.id }, include: { calendars: true } });
-                const ctx = await this.ownerContext(fresh);
-                for (const cc of fresh.calendars.filter((c) => c.sync_enabled && c.calendar_id)) {
-                    const before = { ...counters, errors: counters.errors.length };
-                    try {
-                        if (opts.pull && cc.direction !== CalendarSyncDirection.PUSH_ONLY) await this.pull(fresh, cc, ctx, counters);
-                        if (cc.direction !== CalendarSyncDirection.PULL_ONLY) await this.push(fresh, cc, ctx, counters);
-                        await this.prisma.calendarConnectionCalendar.update({ where: { id: cc.id }, data: { last_synced_at: new Date(), last_error: null } });
-                    } catch (err) {
-                        if (this.isAuthError(err)) throw err;
-                        const message = (err as Error).message.slice(0, 500);
-                        counters.errors.push(`${cc.name}: ${message}`);
-                        await this.prisma.calendarConnectionCalendar.update({ where: { id: cc.id }, data: { last_error: message } });
-                    }
-                    details[cc.id] = { name: cc.name, pulled: counters.pulled - before.pulled, pushed: counters.pushed - before.pushed, deleted: counters.deleted - before.deleted };
+            if (this.adapter(conn.provider).triggers.length && !conn.composio_trigger_ids.length) await this.ensureTriggers(conn.id);
+            if (opts.discover || opts.trigger === 'full' || !conn.last_synced_at || Date.now() - (this.discovered.get(conn.id) ?? 0) > DISCOVER_EVERY_MS) await this.discover(conn);
+            const fresh = await this.prisma.calendarConnection.findUniqueOrThrow({ where: { id: conn.id }, include: { calendars: true } });
+            const ctx = await this.ownerContext(fresh);
+            for (const cc of fresh.calendars.filter((c) => c.sync_enabled && c.calendar_id)) {
+                const before = { ...counters, errors: counters.errors.length };
+                try {
+                    if (opts.pull && cc.direction !== CalendarSyncDirection.PUSH_ONLY) await this.pull(fresh, cc, ctx, counters);
+                    if (cc.direction !== CalendarSyncDirection.PULL_ONLY) await this.push(fresh, cc, ctx, counters);
+                    await this.prisma.calendarConnectionCalendar.update({ where: { id: cc.id }, data: { last_synced_at: new Date(), last_error: null } });
+                } catch (err) {
+                    if (this.isAuthError(err)) throw err;
+                    const message = (err as Error).message.slice(0, 500);
+                    counters.errors.push(`${cc.name}: ${message}`);
+                    await this.prisma.calendarConnectionCalendar.update({ where: { id: cc.id }, data: { last_error: message } });
                 }
-                await this.prisma.calendarConnection.update({ where: { id: conn.id }, data: { last_synced_at: new Date(), ...(counters.errors.length ? { last_error: counters.errors[0], last_error_at: new Date() } : { last_error: null }) } });
-                return await this.prisma.calendarSyncRun.update({
-                    where: { id: run.id },
-                    data: { status: counters.errors.length ? CalendarSyncRunStatus.PARTIAL : CalendarSyncRunStatus.SUCCEEDED, finished_at: new Date(), events_pulled: counters.pulled, events_pushed: counters.pushed, events_deleted: counters.deleted, conflicts: counters.conflicts, error: counters.errors.join('\n').slice(0, 2000) || null, details: details as Prisma.InputJsonValue },
-                });
-            } catch (err) {
-                const message = (err as Error).message.slice(0, 1000);
-                const auth = this.isAuthError(err);
-                await this.prisma.calendarConnection.update({ where: { id: conn.id }, data: { last_error: auth ? 'The provider refused access. Reconnect the account.' : message, last_error_at: new Date(), ...(auth && { status: CalendarConnectionStatus.ERROR }) } });
-                return await this.prisma.calendarSyncRun.update({ where: { id: run.id }, data: { status: CalendarSyncRunStatus.FAILED, finished_at: new Date(), error: message, events_pulled: counters.pulled, events_pushed: counters.pushed, events_deleted: counters.deleted, conflicts: counters.conflicts } });
+                details[cc.id] = { name: cc.name, pulled: counters.pulled - before.pulled, pushed: counters.pushed - before.pushed, deleted: counters.deleted - before.deleted };
             }
-        } finally {
-            this.running.delete(connectionId);
+            await this.prisma.calendarConnection.update({ where: { id: conn.id }, data: { last_synced_at: new Date(), ...(counters.errors.length ? { last_error: counters.errors[0], last_error_at: new Date() } : { last_error: null }) } });
+            return await this.prisma.calendarSyncRun.update({
+                where: { id: run.id },
+                data: { status: counters.errors.length ? CalendarSyncRunStatus.PARTIAL : CalendarSyncRunStatus.SUCCEEDED, finished_at: new Date(), events_pulled: counters.pulled, events_pushed: counters.pushed, events_deleted: counters.deleted, conflicts: counters.conflicts, error: counters.errors.join('\n').slice(0, 2000) || null, details: details as Prisma.InputJsonValue },
+            });
+        } catch (err) {
+            const message = (err as Error).message.slice(0, 1000);
+            const auth = this.isAuthError(err);
+            await this.prisma.calendarConnection.update({ where: { id: conn.id }, data: { last_error: auth ? 'The provider refused access. Reconnect the account.' : message, last_error_at: new Date(), ...(auth && { status: CalendarConnectionStatus.ERROR }) } });
+            return await this.prisma.calendarSyncRun.update({ where: { id: run.id }, data: { status: CalendarSyncRunStatus.FAILED, finished_at: new Date(), error: message, events_pulled: counters.pulled, events_pushed: counters.pushed, events_deleted: counters.deleted, conflicts: counters.conflicts } });
         }
     }
 

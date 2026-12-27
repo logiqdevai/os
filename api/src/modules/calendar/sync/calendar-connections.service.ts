@@ -139,8 +139,8 @@ export class CalendarConnectionsService {
         await this.sync.ensureTriggers(id);
         await this.audit.record(ctx, 'calendar.connection.connected', { resource_type: 'calendar_connection', resource_id: id, metadata: { provider: c.provider, account: profile.email, scope: c.membership_id ? 'personal' : 'organization' } });
         this.events.publish(ctx, { event_key: 'calendar.connection_connected', module: ModuleKey.CALENDAR, entity_kind: 'calendar_connection', entity_id: id, payload: { provider: c.provider, account_email: profile.email } });
-        // The first sync can take a minute or more: it runs in the background, the page follows the run (last_run RUNNING).
-        void this.sync.syncConnection(id, { pull: true, trigger: 'full', discover: true }).catch((err) => this.logger.warn(`first sync ${id}: ${(err as Error).message}`));
+        // The first sync can take a minute or more: it runs as a queue job, the page follows the run (last_run RUNNING / never synced).
+        this.sync.enqueue(id, { pull: true, trigger: 'full', delay: 0 });
         return this.findOne(ctx, id);
     }
 
@@ -181,7 +181,7 @@ export class CalendarConnectionsService {
             },
         });
         await this.audit.record(ctx, 'calendar.connection.updated', { resource_type: 'calendar_connection', resource_id: id, metadata: { before: { sync_enabled: c.sync_enabled, sync_reminders: c.sync_reminders, push_sources: c.push_sources }, after: dto } });
-        if (dto.sync_enabled !== false) this.sync.enqueue(id, { pull: dto.sync_enabled === true, delay: 500 });
+        if (dto.sync_enabled !== false) this.sync.enqueue(id, { pull: dto.sync_enabled === true, trigger: 'incremental', delay: 500 });
         return this.findOne(ctx, id);
     }
 
@@ -220,7 +220,7 @@ export class CalendarConnectionsService {
         await this.sync.linkCalendars(id);
         if (c.membership_id) await this.sync.ensureDefaultTarget(c.organization_id, c.membership_id);
         await this.audit.record(ctx, 'calendar.connection_calendar.updated', { resource_type: 'calendar_connection', resource_id: id, metadata: { calendar: cc.name, before: { sync_enabled: cc.sync_enabled, direction: cc.direction, is_default_target: cc.is_default_target }, after: dto } });
-        if (dto.sync_enabled !== false) this.sync.enqueue(id, { pull: true, delay: 500 });
+        if (dto.sync_enabled !== false) this.sync.enqueue(id, { pull: true, trigger: 'incremental', delay: 500 });
         return this.findOne(ctx, id);
     }
 
@@ -240,7 +240,7 @@ export class CalendarConnectionsService {
     async syncNow(ctx: OrgContext, id: string) {
         const c = await this.load(ctx, id);
         if (c.status !== CalendarConnectionStatus.ACTIVE) throw new BadRequestException({ message: 'Reconnect this account before syncing', code: 'calendar_connection_inactive' });
-        void this.sync.syncConnection(id, { pull: true, trigger: 'full', discover: true }).catch((err) => this.logger.warn(`sync ${id}: ${(err as Error).message}`));
+        this.sync.enqueue(id, { pull: true, trigger: 'full', delay: 0 });
         await this.audit.record(ctx, 'calendar.connection.synced', { resource_type: 'calendar_connection', resource_id: id, metadata: {} });
         return this.findOne(ctx, id);
     }

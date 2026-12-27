@@ -22,6 +22,8 @@ import { ReminderSources } from './sources/reminder.sources';
 import { DateSources } from './sources/date.sources';
 import { GoogleCalendarAdapter } from './sync/providers/google-calendar.adapter';
 import { MicrosoftCalendarAdapter } from './sync/providers/microsoft-calendar.adapter';
+import { CalendarSyncQueue } from './sync/calendar-sync.queue';
+import { CalendarSyncProcessor } from './sync/calendar-sync.processor';
 import { CalendarSyncService } from './sync/calendar-sync.service';
 import { CalendarConnectionsService } from './sync/calendar-connections.service';
 import { CalendarConnectionsController, ComposioWebhooksController } from './sync/calendar-connections.controller';
@@ -42,7 +44,7 @@ import { CalendarSyncMcp } from './sync/calendar-sync.mcp';
         CalendarAccessService, CalendarEventsService, CalendarStarterData, CalendarsService, AvailabilityService, ResourcesService, BookingSlotsService,
         BookingLinksService, PublicBookingService, CalendarRemindersService, CalendarFeedService, CalendarMcp,
         CalendarSourcesService, ReminderSources, DateSources,
-        GoogleCalendarAdapter, MicrosoftCalendarAdapter, CalendarSyncService, CalendarConnectionsService, CalendarSyncMcp,
+        GoogleCalendarAdapter, MicrosoftCalendarAdapter, CalendarSyncQueue, CalendarSyncService, CalendarSyncProcessor, CalendarConnectionsService, CalendarSyncMcp,
     ],
     exports: [CalendarEventsService, CalendarAccessService, AvailabilityService],
 })
