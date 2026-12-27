@@ -70,7 +70,7 @@ export default function EncryptionPage() {
                             </div>
                             <ActionRow icon={KeyRound} label="Change passphrase" hint="Needs your current passphrase." onClick={() => setAction("passphrase")} />
                             <ActionRow icon={RotateCcw} label="New recovery key" hint="The old recovery key stops working." onClick={() => setAction("recovery")} />
-                            {e.canUse && <ActionRow icon={RotateCcw} label="Reset keys" hint="Only if you lost both your passphrase and recovery key." onClick={() => e.openDialog("unlock")} danger />}
+                            {e.canUse && <ActionRow icon={RotateCcw} label="Reset keys" hint="Only if you lost both your passphrase and recovery key." onClick={() => e.openDialog("reset")} danger />}
                         </div>
                     </Section>
                 )}

@@ -16,7 +16,7 @@ import { forgetUnlockedKeys, keyScope, loadUnlockedKeys, saveUnlockedKeys } from
  */
 
 export type E2EEStatus = "loading" | "unsupported" | "not_set_up" | "locked" | "ready";
-export type E2EEDialog = "setup" | "unlock" | null;
+export type E2EEDialog = "setup" | "unlock" | "reset" | null;
 
 /** I hold no key for this epoch (joined later without shared history, or a member still has to share it). */
 export class NoEpochKeyError extends Error {

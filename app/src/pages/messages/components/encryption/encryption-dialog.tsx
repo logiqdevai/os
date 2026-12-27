@@ -88,7 +88,7 @@ export function EncryptionDialog() {
 
     useEffect(() => {
         if (!open) return;
-        setMode(e.dialog === "setup" ? "setup" : "unlock");
+        setMode(e.dialog === "setup" ? "setup" : e.dialog === "reset" ? "reset" : "unlock");
         setPass(""); setConfirm(""); setRecovery(""); setError(null); setNewKey(null);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open]);
