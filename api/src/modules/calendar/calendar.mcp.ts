@@ -79,9 +79,9 @@ export class CalendarMcp implements OnModuleInit {
             },
             {
                 name: 'calendar_events_cancel',
-                description: 'Cancel an event (or one occurrence of a series); attendees are notified.',
+                description: 'Cancel an event (or one occurrence of a series); attendees are notified. remove_from_provider false (whole event) keeps the copies in connected Google / Microsoft calendars, no longer synced.',
                 permission: 'calendar.events.update_own', module: M, resource_type: 'calendar_event', sensitive: true,
-                input: z.object({ id: z.string().uuid(), reason: z.string().max(1000).optional(), occurrence_start: z.string().datetime({ offset: true }).optional() }),
+                input: z.object({ id: z.string().uuid(), reason: z.string().max(1000).optional(), occurrence_start: z.string().datetime({ offset: true }).optional(), remove_from_provider: z.boolean().optional() }),
                 handler: (ctx, { id, ...dto }) => this.events.cancel(ctx, id, dto),
             },
             {

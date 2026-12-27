@@ -207,6 +207,15 @@ export class CalendarEventsService {
         };
     }
 
+    /** The event (and its edited occurrences) stay in Google / Microsoft as they are and stop syncing (mappings DETACHED). */
+    private async keepProviderCopies(tx: Prisma.TransactionClient, id: string) {
+        const exceptions = await tx.calendarEvent.findMany({ where: { recurring_event_id: id }, select: { id: true } });
+        await tx.calendarEventSyncMapping.updateMany({
+            where: { source: SYNC_EVENT_SOURCE, source_id: { in: [id, ...exceptions.map((x) => x.id)] }, status: { notIn: [CalendarSyncMappingStatus.DELETED_REMOTELY, CalendarSyncMappingStatus.DETACHED] } },
+            data: { status: CalendarSyncMappingStatus.DETACHED, last_error: null },
+        });
+    }
+
     /** Providers that hold a synced copy of the event (Google Calendar, Microsoft 365): the delete dialog offers to keep them. */
     private async syncedTo(id: string) {
         const rows = await this.prisma.calendarEventSyncMapping.findMany({
@@ -389,13 +398,15 @@ export class CalendarEventsService {
             return this.findOne(ctx, id);
         }
         if (e.status === CalendarEventStatus.CANCELLED) throw new ConflictException({ message: 'This event is already cancelled', code: 'calendar_event_cancelled' });
+        // Whole event only: with remove_from_provider false the provider copies stay (a single occurrence always syncs).
+        if (dto.remove_from_provider === false) await this.prisma.$transaction((tx) => this.keepProviderCopies(tx, id));
         await this.prisma.$transaction([
             this.prisma.calendarEvent.update({ where: { id }, data: { status: CalendarEventStatus.CANCELLED, cancelled_at: new Date(), cancelled_by_user_id: ctx.user_id, cancellation_reason: dto.reason ?? null, sequence: { increment: 1 } } }),
             this.prisma.calendarEventResource.updateMany({ where: { OR: [{ event_id: id }, { event: { recurring_event_id: id } }] }, data: { status: CalendarResourceBookingStatus.CANCELLED } }),
             // Edited occurrences of a cancelled series are cancelled with it.
             this.prisma.calendarEvent.updateMany({ where: { recurring_event_id: id, status: { not: CalendarEventStatus.CANCELLED } }, data: { status: CalendarEventStatus.CANCELLED, cancelled_at: new Date(), cancelled_by_user_id: ctx.user_id, cancellation_reason: dto.reason ?? null } }),
         ]);
-        await this.audit.record(ctx, 'calendar_event.cancelled', { resource_type: 'calendar_event', resource_id: id, metadata: { title: e.title, reason: dto.reason ?? null } });
+        await this.audit.record(ctx, 'calendar_event.cancelled', { resource_type: 'calendar_event', resource_id: id, metadata: { title: e.title, reason: dto.reason ?? null, removed_from_provider: dto.remove_from_provider !== false } });
         this.events.publish(ctx, {
             event_key: 'calendar.event_cancelled', module: ModuleKey.CALENDAR, entity_type: 'CALENDAR_EVENT', entity_id: id,
             payload: { title: e.title, entity_label: e.title, watcher_membership_ids: watchers, link: `/calendar/events/${id}`, notification_title: `${e.title} was cancelled`, notification_body: dto.reason ?? null },
@@ -486,13 +497,7 @@ export class CalendarEventsService {
         const { e, role } = await this.load(ctx, id);
         if (!this.canDelete(ctx, e, role)) throw new ForbiddenException({ message: 'You cannot delete this event', code: 'calendar_event_not_deletable' });
         await this.prisma.$transaction(async (tx) => {
-            if (!removeFromProvider) {
-                const exceptions = await tx.calendarEvent.findMany({ where: { recurring_event_id: id }, select: { id: true } });
-                await tx.calendarEventSyncMapping.updateMany({
-                    where: { source: SYNC_EVENT_SOURCE, source_id: { in: [id, ...exceptions.map((x) => x.id)] }, status: { notIn: [CalendarSyncMappingStatus.DELETED_REMOTELY, CalendarSyncMappingStatus.DETACHED] } },
-                    data: { status: CalendarSyncMappingStatus.DETACHED, last_error: null },
-                });
-            }
+            if (!removeFromProvider) await this.keepProviderCopies(tx, id);
             await tx.calendarEvent.delete({ where: { id } });
         });
         await this.audit.record(ctx, 'calendar_event.deleted', { resource_type: 'calendar_event', resource_id: id, metadata: { title: e.title, starts_at: e.starts_at, removed_from_provider: removeFromProvider } });

@@ -67,6 +67,8 @@ export class UpdateOccurrenceDto extends OmitType(UpdateCalendarEventDto, ['recu
 export class CancelCalendarEventDto {
     @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(1000) reason?: string;
     @ApiPropertyOptional({ description: 'Cancel only this occurrence of a series (its start, ISO)' }) @IsOptional() @IsDateString() occurrence_start?: string;
+    @ApiPropertyOptional({ description: 'Whole event: also remove the copies in connected Google / Microsoft calendars (default true); false keeps them there, no longer synced' })
+    @IsOptional() @IsBoolean() remove_from_provider?: boolean;
 }
 
 export class RespondCalendarEventDto {

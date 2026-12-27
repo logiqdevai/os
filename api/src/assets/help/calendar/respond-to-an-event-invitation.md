@@ -15,7 +15,7 @@ When someone invites you to an event, you get a notification. Answer from the ev
 
 ## Steps
 1. Open the invitation from your notifications, or go to [Calendar](/calendar) and click the event.
-2. On the event page, find the **Going?** box. It shows your current answer.
+2. In the quick view or on the event page (**Open event**), find **Going?**. It shows your current answer.
 3. Click **Yes**, **Maybe** or **No**. Your answer is saved at once.
 
 ## Good to know

@@ -14,7 +14,7 @@ You can change an event you organize at any time. Attendees are told when the ti
 - You need permission to edit your own events (you must be the organizer, or be able to edit the calendar). Deleting needs permission to delete your own events.
 
 ## Edit an event
-1. Go to [Calendar](/calendar) and open the event.
+1. Go to [Calendar](/calendar) and click the event. A quick view opens with the time, place, people and notes; click **Open event** to see it in full.
 2. Click **Edit**. The **Edit event** dialog opens with the same fields as when you created it.
 3. Make your changes and click **Save changes**.
 
@@ -26,14 +26,15 @@ To change only the notes, type directly in the **Notes** box on the event page. 
 3. In **Edit this occurrence**, change the time or details and click **Save this occurrence**. The rest of the series stays as it is.
 
 ## Cancel an event
-1. Open the event and click **Cancel event**.
+1. Click the event on the calendar (or open it) and click **Cancel event**.
 2. Optionally enter a reason. It is shared with attendees.
-3. For a single event click **Cancel event**. For a repeating event, click **Only this one** to cancel that date, or **Cancel all** to cancel the whole series. Click **Keep event** to go back.
+3. If the event is synced with Google Calendar or Microsoft 365, **Also remove from Google Calendar** (or Microsoft 365) is turned on. Turn it off to keep the copy there; it then no longer syncs with the app. For a repeating event this applies to **Cancel all**; a single cancelled date is always removed there.
+4. For a single event click **Cancel event**. For a repeating event, click **Only this one** to cancel that date, or **Cancel all** to cancel the whole series. Click **Keep event** to go back.
 
 Attendees are notified. The event stays in the calendar, crossed out and marked **Cancelled**.
 
 ## Delete an event
-1. Open the event and click **Delete**.
+1. Click the event on the calendar (or open it) and click **Delete**.
 2. If the event is synced with Google Calendar or Microsoft 365, the dialog shows **Also remove from Google Calendar** (or Microsoft 365), turned on. Turn it off to keep the copy there; it then no longer syncs with the app.
 3. Confirm with **Delete**.
 

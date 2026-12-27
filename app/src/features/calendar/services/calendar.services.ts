@@ -15,7 +15,7 @@ export const createEvent = async (dto: EventDto): Promise<CalendarEventDetail> =
 export const updateEvent = async ({ id, ...dto }: Partial<EventDto> & { id: string }): Promise<CalendarEventDetail> => (await axiosInstance.patch(R.event(id), dto)).data;
 export const editOccurrence = async ({ id, ...dto }: Omit<Partial<EventDto>, "recurrence" | "calendar_id"> & { id: string; occurrence_start: string }): Promise<CalendarEventDetail> =>
     (await axiosInstance.post(R.eventOccurrences(id), dto)).data;
-export const cancelEvent = async ({ id, ...dto }: { id: string; reason?: string; occurrence_start?: string }): Promise<CalendarEventDetail> => (await axiosInstance.post(R.eventCancel(id), dto)).data;
+export const cancelEvent = async ({ id, ...dto }: { id: string; reason?: string; occurrence_start?: string; remove_from_provider?: boolean }): Promise<CalendarEventDetail> => (await axiosInstance.post(R.eventCancel(id), dto)).data;
 /** `remove_from_provider: false` keeps the copies in connected Google / Microsoft calendars (no longer synced). */
 export const deleteEvent = async ({ id, remove_from_provider = true }: { id: string; remove_from_provider?: boolean }) =>
     (await axiosInstance.delete(R.event(id), { params: { remove_from_provider } })).data;

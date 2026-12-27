@@ -18,6 +18,7 @@ import { CalendarViewOptions } from "@/config/constants/dropdowns/calendar/calen
 import { TimeGrid } from "../../components/time-grid";
 import { MonthGrid } from "../../components/month-grid";
 import { AgendaList } from "../../components/agenda-list";
+import { EventPreviewDialog } from "../../components/event-preview-dialog";
 import { EventFormDialog } from "../../components/event-form-dialog";
 import { dotClass, dotStyle, parseDateParam, shiftDate, toDateParam, viewRange, viewTitle } from "../../utils/calendar.utils";
 import { isStandaloneReminder, sourceItemsToEvents } from "../../utils/source-items.utils";
@@ -45,6 +46,7 @@ export default function CalendarViewPage({ startCreate }: { startCreate?: boolea
     const selected = sp.get("calendars")?.split(",").filter(Boolean) ?? [];
     const events = useCalendarEvents({ from: from.toISOString(), to: to.toISOString(), ...(selected.length ? { calendar_ids: selected.join(",") } : {}) });
     const [create, setCreate] = useState<{ open: boolean; start: Date | null }>({ open: !!startCreate, start: null });
+    const [preview, setPreview] = useState<{ id: string; occurrence: string | null } | null>(null);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const sources = useCalendarSources();
     const items = useCalendarItems({ from: from.toISOString(), to: to.toISOString() }, !!prefs.data);
@@ -91,7 +93,8 @@ export default function CalendarViewPage({ startCreate }: { startCreate?: boolea
         set({ hide: next.join(",") || null });
     };
     const calendars = events.data?.calendars ?? [];
-    const openEvent = (e: CalendarEventItem) => e.source_item ? (e.source_item.link ? navigate(e.source_item.link) : undefined) : navigate(`/calendar/events/${e.id}${e.occurrence_start ? `?occurrence=${encodeURIComponent(e.occurrence_start)}` : ""}`);
+    // Events open in a quick-view modal ("Open event" goes to the full page); calendar-source items open their module.
+    const openEvent = (e: CalendarEventItem) => (e.source_item ? (e.source_item.link ? navigate(e.source_item.link) : undefined) : setPreview({ id: e.id, occurrence: e.occurrence_start }));
     const toggleCalendar = (id: string) => {
         const base = selected.length ? selected : calendars.filter((c) => c.subscribed).map((c) => c.id);
         const next = base.includes(id) ? base.filter((x) => x !== id) : [...base, id];
@@ -184,6 +187,7 @@ export default function CalendarViewPage({ startCreate }: { startCreate?: boolea
                 <TimeGrid days={days} events={list} onOpenEvent={openEvent} onSelectSlot={canCreate ? (start) => setCreate({ open: true, start }) : undefined} />
             )}
             <CalendarSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
+            <EventPreviewDialog eventId={preview?.id ?? null} occurrence={preview?.occurrence} onClose={() => setPreview(null)} />
             <EventFormDialog open={create.open} onOpenChange={(o) => { setCreate((c) => ({ ...c, open: o })); if (!o && startCreate) navigate("/calendar", { replace: true }); }} initialStart={create.start} />
         </div>
     );
