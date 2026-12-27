@@ -63,6 +63,11 @@ export class ReminderSources {
                         const rows = await this.prisma.messageReminder.findMany({ where: { id: { in: ids }, organization_id: org, membership_id: member, status: { in: OPEN_REMINDER } }, select: { id: true } });
                         return new Set(rows.map((r) => r.id));
                     },
+                    deleted: async (org, ids) => {
+                        const rows = await this.prisma.messageReminder.findMany({ where: { id: { in: ids }, organization_id: org }, select: { id: true, status: true } });
+                        const live = new Map(rows.map((r) => [r.id, r.status]));
+                        return new Set(ids.filter((id) => !live.has(id) || live.get(id) === MessageReminderStatus.CANCELLED));
+                    },
                     applyRemote: (ctx, id, remote) => this.moveMessageReminder(ctx, id, remote.starts_at),
                 },
             },
@@ -214,6 +219,11 @@ export class ReminderSources {
                     if (!keys.includes(key) || !ids.length) return new Set();
                     const rows = await this.prisma.crmActivity.findMany({ where: { id: { in: ids }, organization_id: org, owner_membership_id: member, type: { in: types }, status: CrmActivityStatus.PLANNED, calendar_event_id: null }, select: { id: true } });
                     return new Set(rows.map((r) => r.id));
+                },
+                deleted: async (org, ids) => {
+                    const rows = await this.prisma.crmActivity.findMany({ where: { id: { in: ids }, organization_id: org }, select: { id: true, status: true } });
+                    const live = new Map(rows.map((r) => [r.id, r.status]));
+                    return new Set(ids.filter((id) => !live.has(id) || live.get(id) === CrmActivityStatus.CANCELLED));
                 },
                 applyRemote: (ctx, id, remote) => this.moveActivity(ctx, id, remote.starts_at, remote.ends_at, remote.title),
             },

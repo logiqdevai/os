@@ -82,7 +82,7 @@ export class CalendarConnectionsService {
         const run = c.sync_runs[0] ?? null;
         return {
             id: c.id, provider: c.provider, provider_label: PROVIDER_LABEL[c.provider], scope: c.membership_id ? 'personal' : 'organization', status: c.status,
-            account_email: c.account_email, sync_enabled: c.sync_enabled, sync_reminders: c.sync_reminders, push_sources: c.push_sources, default_direction: c.default_direction,
+            account_email: c.account_email, sync_enabled: c.sync_enabled, sync_reminders: c.sync_reminders, remove_deleted_reminders: c.remove_deleted_reminders, push_sources: c.push_sources, default_direction: c.default_direction,
             last_synced_at: c.last_synced_at, last_error: c.last_error, last_error_at: c.last_error_at, created_at: c.created_at,
             last_run: run && { id: run.id, status: run.status, started_at: run.started_at, finished_at: run.finished_at, events_pulled: run.events_pulled, events_pushed: run.events_pushed, events_deleted: run.events_deleted, conflicts: run.conflicts, error: run.error },
             calendars: c.calendars.map((cc) => ({
@@ -176,11 +176,11 @@ export class CalendarConnectionsService {
         await this.prisma.calendarConnection.update({
             where: { id },
             data: {
-                sync_enabled: dto.sync_enabled, sync_reminders: dto.sync_reminders, push_sources: dto.push_sources ? [...new Set(dto.push_sources)] : undefined, default_direction: dto.default_direction,
+                sync_enabled: dto.sync_enabled, sync_reminders: dto.sync_reminders, remove_deleted_reminders: dto.remove_deleted_reminders, push_sources: dto.push_sources ? [...new Set(dto.push_sources)] : undefined, default_direction: dto.default_direction,
                 ...(dto.sync_enabled === true && c.status === CalendarConnectionStatus.PAUSED && { status: CalendarConnectionStatus.ACTIVE }),
             },
         });
-        await this.audit.record(ctx, 'calendar.connection.updated', { resource_type: 'calendar_connection', resource_id: id, metadata: { before: { sync_enabled: c.sync_enabled, sync_reminders: c.sync_reminders, push_sources: c.push_sources }, after: dto } });
+        await this.audit.record(ctx, 'calendar.connection.updated', { resource_type: 'calendar_connection', resource_id: id, metadata: { before: { sync_enabled: c.sync_enabled, sync_reminders: c.sync_reminders, remove_deleted_reminders: c.remove_deleted_reminders, push_sources: c.push_sources }, after: dto } });
         if (dto.sync_enabled !== false) this.sync.enqueue(id, { pull: dto.sync_enabled === true, delay: 500 });
         return this.findOne(ctx, id);
     }

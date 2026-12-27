@@ -12,6 +12,7 @@ export class ConnectCalendarDto {
 export class UpdateConnectionDto {
     @ApiPropertyOptional({ description: 'Sync on / off for the whole account (default on)' }) @IsOptional() @IsBoolean() sync_enabled?: boolean;
     @ApiPropertyOptional({ description: 'Event reminders travel with events in both directions' }) @IsOptional() @IsBoolean() sync_reminders?: boolean;
+    @ApiPropertyOptional({ description: 'Deleting or cancelling a reminder, follow-up or call in the app also removes it from the provider calendar (default on)' }) @IsOptional() @IsBoolean() remove_deleted_reminders?: boolean;
     @ApiPropertyOptional({ type: [String], description: 'Items pushed to the default calendar: attended_events, message_reminders, crm_follow_ups, crm_calls' })
     @IsOptional() @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) @MaxLength(60, { each: true }) push_sources?: string[];
     @ApiPropertyOptional({ enum: CalendarSyncDirection }) @IsOptional() @IsEnum(CalendarSyncDirection) default_direction?: CalendarSyncDirection;
@@ -31,6 +32,7 @@ export const UpdateConnectionSchema = z.object({
     id: z.string().uuid(),
     sync_enabled: z.boolean().optional(),
     sync_reminders: z.boolean().optional(),
+    remove_deleted_reminders: z.boolean().optional(),
     push_sources: z.array(z.string().max(60)).max(20).optional(),
     default_direction: z.nativeEnum(CalendarSyncDirection).optional(),
 });

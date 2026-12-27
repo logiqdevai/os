@@ -362,6 +362,10 @@ export class CalendarSyncService implements OnModuleInit, OnModuleDestroy {
         if (changes.full) {
             for (const m of mappings) {
                 if (seen.has(m.external_id) || m.status === CalendarSyncMappingStatus.DELETED_REMOTELY) continue;
+                if (m.status === CalendarSyncMappingStatus.DETACHED) {
+                    await this.prisma.calendarEventSyncMapping.delete({ where: { id: m.id } });
+                    continue;
+                }
                 if (changes.window && !(await this.inWindow(m, changes.window))) continue;
                 n.deleted += await this.remoteDeleted(conn, cc, ctx, m);
             }
@@ -461,7 +465,7 @@ export class CalendarSyncService implements OnModuleInit, OnModuleDestroy {
 
     /** Remote change of a mapped item (event or another source); newer side wins on conflict. */
     private async remoteChanged(conn: Connection, cc: ConnCalendar, ctx: OrgContext, m: Mapping, ev: RemoteEvent, tz: string, n: Counters): Promise<number> {
-        if (m.status === CalendarSyncMappingStatus.DELETED_REMOTELY) return 0;
+        if (m.status === CalendarSyncMappingStatus.DELETED_REMOTELY || m.status === CalendarSyncMappingStatus.DETACHED) return 0;
         if (m.external_updated_at && ev.updated_at && ev.updated_at <= m.external_updated_at) return 0;
         const touch = (data: Partial<Prisma.CalendarEventSyncMappingUncheckedUpdateInput> = {}) =>
             this.prisma.calendarEventSyncMapping.update({ where: { id: m.id }, data: { external_etag: ev.etag, external_updated_at: ev.updated_at, last_pulled_at: new Date(), status: CalendarSyncMappingStatus.SYNCED, last_error: null, ...data } });
@@ -618,6 +622,11 @@ export class CalendarSyncService implements OnModuleInit, OnModuleDestroy {
      */
     private async remoteDeleted(conn: Connection, cc: ConnCalendar, ctx: OrgContext, m: Mapping): Promise<number> {
         const markGone = () => this.prisma.calendarEventSyncMapping.update({ where: { id: m.id }, data: { status: CalendarSyncMappingStatus.DELETED_REMOTELY, last_pulled_at: new Date() } });
+        // A kept copy of a deleted app item was deleted there too: nothing left to track.
+        if (m.status === CalendarSyncMappingStatus.DETACHED) {
+            await this.prisma.calendarEventSyncMapping.delete({ where: { id: m.id } });
+            return 0;
+        }
         if (m.source !== EVENT) {
             await markGone();
             return 0;
@@ -673,7 +682,7 @@ export class CalendarSyncService implements OnModuleInit, OnModuleDestroy {
 
         for (const d of desired.values()) {
             const m = byKey.get(`${d.source}:${d.id}`);
-            if (m?.status === CalendarSyncMappingStatus.DELETED_REMOTELY) continue;
+            if (m?.status === CalendarSyncMappingStatus.DELETED_REMOTELY || m?.status === CalendarSyncMappingStatus.DETACHED) continue;
             const input: RemoteEventInput = { ...d.input, app_ref: { source: d.source, source_id: d.id } };
             try {
                 if (!m) {
@@ -704,8 +713,13 @@ export class CalendarSyncService implements OnModuleInit, OnModuleDestroy {
 
         // Mapped items that no longer belong here: remove the remote copy (items only outside the window stay).
         for (const m of mappings) {
-            if (desired.has(`${m.source}:${m.source_id}`) || m.status === CalendarSyncMappingStatus.DELETED_REMOTELY) continue;
+            if (desired.has(`${m.source}:${m.source_id}`) || m.status === CalendarSyncMappingStatus.DELETED_REMOTELY || m.status === CalendarSyncMappingStatus.DETACHED) continue;
             if (!(await this.shouldRemove(conn, cc, m, from, to))) continue;
+            // The member deleted the reminder in the app but keeps the provider copy (setting off): stop tracking it, leave it there.
+            if (m.source !== EVENT && !conn.remove_deleted_reminders && (await this.sourceDeleted(conn, m))) {
+                await this.prisma.calendarEventSyncMapping.update({ where: { id: m.id }, data: { status: CalendarSyncMappingStatus.DETACHED, last_error: null } });
+                continue;
+            }
             try {
                 await adapter.remove(account, cc.external_id, m.external_id);
                 await this.prisma.calendarEventSyncMapping.delete({ where: { id: m.id } });
@@ -722,6 +736,11 @@ export class CalendarSyncService implements OnModuleInit, OnModuleDestroy {
         if (d.source !== EVENT || !d.event || !d.input.create_conference || !remote.meeting_url) return null;
         const row = await this.prisma.calendarEvent.update({ where: { id: d.event.id }, data: { meeting_url: remote.meeting_url, meeting_external_id: remote.meeting_external_id } });
         return row.updated_at;
+    }
+
+    private async sourceDeleted(conn: Connection, m: Mapping) {
+        const src = this.sources.syncSources().find((s) => s.mapping_source === m.source);
+        return !!src && (await src.deleted(conn.organization_id, [m.source_id])).has(m.source_id);
     }
 
     private async shouldRemove(conn: Connection, cc: ConnCalendar, m: Mapping, from: Date, to: Date) {

@@ -135,7 +135,7 @@ Columns in other modules that point at this module by plain string id or JSON (n
 - `WikiTransferJob.result_document_id` ([15](./15-notion-business-docs.md), [L18251](../../api/prisma/schema.prisma#L18251)) — 17 Document holding the export archive; id only.
 - `TimeImportJob.file_document_id` ([18](./18-time-tracking.md), [L20047](../../api/prisma/schema.prisma#L20047)) — Uploaded file (17 Document); id only.
 - `TimeExport.file_document_id` ([18](./18-time-tracking.md), [L20314](../../api/prisma/schema.prisma#L20314)) — 17 Document holding the file; id only.
-- `CalendarEventAttachment.document_id` ([19](./19-calendar.md), [L20963](../../api/prisma/schema.prisma#L20963)) — 19 §3 — the attachment is a 17 Document.
+- `CalendarEventAttachment.document_id` ([19](./19-calendar.md), [L20965](../../api/prisma/schema.prisma#L20965)) — 19 §3 — the attachment is a 17 Document.
 
 <!-- schema-refs:end -->
 
@@ -403,7 +403,7 @@ Audit upload, new version, download of sensitive categories, share created or re
 ## 17. API & Webhooks
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22425)) ([20](./20-automation-engine.md))
+> **Schema:** other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22429)) ([20](./20-automation-engine.md))
 <!-- schema-section:end -->
 
 API: create document, upload version, get document, list by scope, move, share, approve, search, vault CRUD.

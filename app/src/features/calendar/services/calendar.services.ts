@@ -39,7 +39,7 @@ export const getConnections = async (): Promise<CalendarConnectionsResponse> => 
 export const getConnection = async (id: string): Promise<CalendarConnection> => (await axiosInstance.get(R.connection(id))).data;
 export const connectCalendar = async (body: { provider: CalendarProviderKey; scope: "personal" | "organization" }): Promise<{ id: string; redirect_url: string }> => (await axiosInstance.post(R.connections, body)).data;
 export const completeConnection = async (id: string): Promise<CalendarConnection & { pending?: boolean }> => (await axiosInstance.post(R.connectionComplete(id))).data;
-export const updateConnection = async (id: string, body: Partial<Pick<CalendarConnection, "sync_enabled" | "sync_reminders" | "push_sources" | "default_direction">>): Promise<CalendarConnection> => (await axiosInstance.patch(R.connection(id), body)).data;
+export const updateConnection = async (id: string, body: Partial<Pick<CalendarConnection, "sync_enabled" | "sync_reminders" | "remove_deleted_reminders" | "push_sources" | "default_direction">>): Promise<CalendarConnection> => (await axiosInstance.patch(R.connection(id), body)).data;
 export const updateConnectionCalendar = async (id: string, calendarId: string, body: { sync_enabled?: boolean; direction?: SyncDirection; free_busy_only?: boolean; is_default_target?: boolean }): Promise<CalendarConnection> =>
     (await axiosInstance.patch(R.connectionCalendar(id, calendarId), body)).data;
 export const syncConnection = async (id: string): Promise<CalendarConnection> => (await axiosInstance.post(R.connectionSync(id))).data;

@@ -507,6 +507,8 @@ export interface CalendarConnection {
     account_email: string | null;
     sync_enabled: boolean;
     sync_reminders: boolean;
+    /** Deleting or cancelling a reminder, follow-up or call in the app also removes it from the provider calendar. */
+    remove_deleted_reminders: boolean;
     push_sources: string[];
     default_direction: SyncDirection;
     last_synced_at: string | null;
