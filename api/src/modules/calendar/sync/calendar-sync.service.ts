@@ -10,7 +10,7 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { EventsService, PublishedEvent } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ComposioError } from '@/integrations/composio/composio.client';
+import { ComposioClient, ComposioError } from '@/integrations/composio/composio.client';
 import { CalendarAccessService } from '../calendar-access.service';
 import { CalendarEventsService } from '../calendar-events.service';
 import { CalendarSourcesService } from '../sources/calendar-sources.service';
@@ -66,6 +66,7 @@ export class CalendarSyncService implements OnModuleInit, OnModuleDestroy {
         private readonly access: CalendarAccessService,
         private readonly calendarEvents: CalendarEventsService,
         private readonly sources: CalendarSourcesService,
+        private readonly composio: ComposioClient,
         google: GoogleCalendarAdapter,
         microsoft: MicrosoftCalendarAdapter,
     ) {
@@ -169,6 +170,7 @@ export class CalendarSyncService implements OnModuleInit, OnModuleDestroy {
             const counters: Counters = { pulled: 0, pushed: 0, deleted: 0, conflicts: 0, errors: [] };
             const details: Record<string, unknown> = {};
             try {
+                if (this.adapter(conn.provider).triggers.length && !conn.composio_trigger_ids.length) await this.ensureTriggers(conn.id);
                 if (opts.discover || opts.trigger === 'full' || Date.now() - (this.discovered.get(conn.id) ?? 0) > DISCOVER_EVERY_MS) await this.discover(conn);
                 const fresh = await this.prisma.calendarConnection.findUniqueOrThrow({ where: { id: conn.id }, include: { calendars: true } });
                 const ctx = await this.ownerContext(fresh);
@@ -202,6 +204,18 @@ export class CalendarSyncService implements OnModuleInit, OnModuleDestroy {
         }
     }
 
+    /** Composio triggers (Google change notifications) for the account; created once, retried on later syncs when missing. */
+    async ensureTriggers(connectionId: string) {
+        const conn = await this.prisma.calendarConnection.findUnique({ where: { id: connectionId } });
+        if (!conn?.composio_account_id || conn.composio_trigger_ids.length) return;
+        const ids: string[] = [];
+        for (const slug of this.adapter(conn.provider).triggers) {
+            const id = await this.composio.upsertTrigger(slug, conn.composio_account_id, composioUserId(conn));
+            if (id) ids.push(id);
+        }
+        if (ids.length) await this.prisma.calendarConnection.update({ where: { id: conn.id }, data: { composio_trigger_ids: ids } });
+    }
+
     private isAuthError(err: unknown) {
         return err instanceof ComposioError && (err.status === 401 || err.status === 403 || err.code === 'ConnectedAccount_Expired');
     }
@@ -220,8 +234,16 @@ export class CalendarSyncService implements OnModuleInit, OnModuleDestroy {
      */
     async discover(conn: Connection) {
         const adapter = this.adapter(conn.provider);
-        const remote = await adapter.listCalendars(conn.composio_account_id as string);
+        const listed = await adapter.listCalendars(conn.composio_account_id as string);
         const existing = new Map(conn.calendars.map((c) => [c.external_id, c]));
+        const { keep: remote, dropped } = collapseLanguageVariants(listed, await this.preferredLanguage(conn), existing);
+        // Language copies of a public calendar the member does not sync are not listed; synced ones stay (their choice).
+        for (const id of dropped) {
+            const row = existing.get(id);
+            if (row && !row.sync_enabled && !(await this.prisma.calendarEventSyncMapping.count({ where: { connection_calendar_id: row.id } }))) {
+                await this.prisma.calendarConnectionCalendar.delete({ where: { id: row.id } });
+            }
+        }
         for (const r of remote) {
             const row = existing.get(r.external_id);
             if (row) {
@@ -238,6 +260,13 @@ export class CalendarSyncService implements OnModuleInit, OnModuleDestroy {
         }
         this.discovered.set(conn.id, Date.now());
         await this.linkCalendars(conn.id);
+    }
+
+    /** The member's language (profile language / locale), else the organization's default language. */
+    private async preferredLanguage(conn: { organization_id: string; membership_id: string | null }) {
+        const m = conn.membership_id ? await this.prisma.membership.findUnique({ where: { id: conn.membership_id }, select: { user: { select: { language: true, locale: true } } } }) : null;
+        const org = await this.prisma.organization.findUnique({ where: { id: conn.organization_id }, select: { default_language: true } });
+        return (m?.user.language || m?.user.locale || org?.default_language || 'en').toLowerCase().split(/[-_]/)[0];
     }
 
     /** Give every enabled remote calendar a local calendar, and the member a default target when they have none. */
@@ -825,6 +854,40 @@ export class CalendarSyncService implements OnModuleInit, OnModuleDestroy {
         if (counters.errors.length) throw new BadRequestException({ message: `The meeting link could not be created: ${counters.errors[0]}`, code: 'conference_failed' });
         return (await this.prisma.calendarEvent.findUnique({ where: { id: e.id }, select: { meeting_url: true } }))?.meeting_url ?? null;
     }
+}
+
+/**
+ * Google's public calendars (holidays) exist once per language: `<lang>.<region>#holiday@group.v.calendar.google.com`.
+ * An account subscribed to the same region in several languages gets the same events twice, so only one copy is offered:
+ * one the member already syncs, else the member's language, else the first listed. Other calendars pass through.
+ */
+const PUBLIC_VARIANT = /^([a-z]{2,3}(?:[-_][a-z0-9]+)?)\.([^@]+)@group\.v\.calendar\.google\.com$/i;
+export function collapseLanguageVariants<T extends { external_id: string }>(list: T[], language: string, existing: Map<string, { sync_enabled: boolean }>) {
+    const groups = new Map<string, T[]>();
+    const keep: T[] = [];
+    for (const r of list) {
+        const m = PUBLIC_VARIANT.exec(r.external_id);
+        if (!m) {
+            keep.push(r);
+            continue;
+        }
+        const key = m[2].toLowerCase();
+        groups.set(key, [...(groups.get(key) ?? []), r]);
+    }
+    const dropped: string[] = [];
+    for (const variants of groups.values()) {
+        const lang = (r: T) => (PUBLIC_VARIANT.exec(r.external_id)?.[1] ?? '').toLowerCase().split(/[-_]/)[0];
+        const synced = variants.filter((r) => existing.get(r.external_id)?.sync_enabled);
+        const chosen = synced.length ? synced : [variants.find((r) => lang(r) === language) ?? variants[0]];
+        keep.push(...chosen);
+        dropped.push(...variants.filter((r) => !chosen.includes(r)).map((r) => r.external_id));
+    }
+    return { keep, dropped };
+}
+
+/** The Composio user that owns a connection's account: the member, or the organization for shared connections. */
+export function composioUserId(c: { membership_id: string | null; organization_id: string }) {
+    return c.membership_id ? `member:${c.membership_id}` : `org:${c.organization_id}`;
 }
 
 function dedupe(list: RemoteReminder[]) {

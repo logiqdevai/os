@@ -20,7 +20,24 @@ export const useCalendarSources = () => useQuery({ queryKey: [...CONFIG, "source
 
 // 19 §7 connected calendars
 const CONNECTIONS = [...CALENDAR_KEY, "connections"] as const;
-export const useCalendarConnections = (enabled = true) => useQuery({ queryKey: CONNECTIONS, queryFn: service.getConnections, enabled });
+const syncing = (c: { status: string; last_synced_at: string | null; last_run: { status: string } | null }) => c.last_run?.status === "RUNNING" || (c.status === "ACTIVE" && !c.last_synced_at);
+/** Polls every 3 s while a sync runs (the first sync after connecting can take a minute). */
+export const useCalendarConnections = (enabled = true) =>
+    useQuery({
+        queryKey: CONNECTIONS,
+        queryFn: service.getConnections,
+        enabled,
+        refetchInterval: (q) => (q.state.data?.data.some(syncing) ? 3000 : false),
+    });
+/** One connection with its calendars and recent runs; polls while it syncs. */
+export const useCalendarConnection = (id: string | undefined) =>
+    useQuery({
+        queryKey: [...CONNECTIONS, id],
+        queryFn: () => service.getConnection(id as string),
+        enabled: !!id,
+        retry: false,
+        refetchInterval: (q) => (q.state.data && syncing(q.state.data) ? 3000 : false),
+    });
 export const useConferencingOptions = (enabled = true) => useQuery({ queryKey: [...CALENDAR_KEY, "conferencing"], queryFn: service.getConferencing, enabled, staleTime: STALE.config, retry: false });
 export const useConnectCalendar = () => useMutation({ mutationFn: service.connectCalendar, meta: { errorTitle: "Could not start connecting" } });
 export const useCompleteConnection = () => useCalendarMutation(service.completeConnection, "Could not finish connecting");

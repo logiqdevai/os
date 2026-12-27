@@ -781,7 +781,7 @@
   /* =====================================================================================================================
      CONNECTED CALENDARS: GOOGLE / MICROSOFT SYNC THROUGH COMPOSIO (spec §3, §7, §10)
      @screen Calendar > Connected calendars
-     @route  /calendar/connections (?connection=:id when coming back from the provider sign-in)
+     @route  /calendar/connections (list: provider, status, account, calendars synced, last sync / Syncing…; ?connection=:id when coming back from sign-in, then opens the account) · /calendar/connections/:id (account settings: calendars, direction, default calendar, what syncs, recent syncs, reconnect, disconnect)
      @perm   personal connections calendar.sync.manage_own · organization connections (membership_id null, shared calendars) calendar.sync.manage*
      @api    GET /calendar/connections · POST /calendar/connections {provider: GOOGLE|MICROSOFT, scope: personal|organization} → {redirect_url} · POST /calendar/connections/:id/complete ·
              PATCH /calendar/connections/:id {sync_enabled, sync_reminders, push_sources, default_direction} · PATCH /calendar/connections/:id/calendars/:calendarId {sync_enabled, direction, free_busy_only, is_default_target, calendar_id} ·
@@ -796,7 +796,7 @@
      @note   Composio runs OAuth and keeps the tokens; the app stores only the Composio connected account id. Several accounts per member. The member's DEFAULT calendar (one, star) also receives the events they organize or attend elsewhere and
              the reminders group (message reminders, CRM calls, follow-ups) per push_sources; one event goes elsewhere by choosing its calendar. Conflict rule: the newer timestamp wins automatically; the loser is kept in
              conflict_snapshot and audited (no manual conflict queue). Moving a pushed reminder / call in the provider moves it in its module; deleting it there keeps it in the app. Disconnect removes pushed copies and pulled events.
-             Google Meet / Teams links: the event form switch sends `conferencing`; the API pushes the event at once and writes meeting_url back. Google changes arrive by webhook; all connections are polled every 5 minutes.
+             Google public calendars subscribed in several languages (<lang>.<region>#holiday@group.v.calendar.google.com) are listed once, in the member's language. The first sync runs in the background (the page polls). Google Meet / Teams links: the event form switch sends `conferencing`; the API pushes the event at once and writes meeting_url back. Google changes arrive by webhook; all connections are polled every 5 minutes.
      ===================================================================================================================== */
   function sync() {
     const conn = (prov, email, status, tone, dir, last, extra) => cd("<b>" + (prov === "GOOGLE" ? "Google Calendar" : "Microsoft 365") + "</b><span class='r'>" + E(status, tone) + "</span>", prop("Account", email) + prop("Scope", extra[0]) + prop("Default direction", sel(en(dir))) + prop("Last synced", last) + prop("Default calendar", extra[1]) + prop("Permissions", extra[2]) + '<div class="rowx" style="padding:8px 0 0;gap:8px">' + btn("Sync now", "zap", "sm") + btn(status === "ERROR" ? "Reconnect" : "Pause", "", "sm") + btn("Disconnect", "x", "sm") + "</div>" + (status === "ERROR" ? '<div style="height:8px"></div>' + callout("flag", "<b>Last error</b> (Nov 10, 22:14): token refresh failed, the Microsoft admin revoked consent. Reconnect to resume.", "red") : ""));

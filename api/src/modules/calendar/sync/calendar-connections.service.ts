@@ -6,7 +6,7 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { ComposioClient, ComposioError } from '@/integrations/composio/composio.client';
 import { CalendarSourcesService } from '../sources/calendar-sources.service';
-import { CalendarSyncService } from './calendar-sync.service';
+import { CalendarSyncService, composioUserId } from './calendar-sync.service';
 import { ConnectCalendarDto, UpdateConnectionCalendarDto, UpdateConnectionDto } from './dto/calendar-connection.dto';
 
 const OWN = 'calendar.sync.manage_own';
@@ -46,6 +46,7 @@ export class CalendarConnectionsService {
     }
 
     async list(ctx: OrgContext) {
+        await this.dropAbandoned(ctx.organization_id);
         const or: Prisma.CalendarConnectionWhereInput[] = [];
         if (ctx.membership_id && ctx.can(OWN)) or.push({ membership_id: ctx.membership_id });
         if (ctx.can(ORG)) or.push({ membership_id: null });
@@ -103,7 +104,7 @@ export class CalendarConnectionsService {
         });
         try {
             const callback = `${process.env.APP_URL ?? ''}/calendar/connections?connection=${row.id}`;
-            const userId = dto.scope === 'personal' ? `member:${ctx.membership_id}` : `org:${ctx.organization_id}`;
+            const userId = composioUserId({ membership_id: dto.scope === 'personal' ? ctx.membership_id : null, organization_id: ctx.organization_id });
             const link = await this.composio.createLink(adapter.toolkit, userId, callback);
             await this.prisma.calendarConnection.update({ where: { id: row.id }, data: { composio_account_id: link.connected_account_id } });
             await this.audit.record(ctx, 'calendar.connection.started', { resource_type: 'calendar_connection', resource_id: row.id, metadata: { provider: dto.provider, scope: dto.scope } });
@@ -118,6 +119,8 @@ export class CalendarConnectionsService {
     async complete(ctx: OrgContext, id: string) {
         const c = await this.load(ctx, id);
         if (!c.composio_account_id) throw new BadRequestException({ message: 'This connection was not started', code: 'calendar_connection_not_started' });
+        // Already finished (page reloaded on the return URL): nothing to do, no second first-sync.
+        if (c.status === CalendarConnectionStatus.ACTIVE) return this.findOne(ctx, id);
         const account = await this.composio.getAccount(c.composio_account_id).catch((err) => { throw this.providerError(err); });
         if (account.status !== 'ACTIVE') {
             if (['FAILED', 'EXPIRED'].includes(account.status)) await this.prisma.calendarConnection.update({ where: { id }, data: { status: CalendarConnectionStatus.ERROR, last_error: account.status_reason ?? `Authorization ${account.status.toLowerCase()}`, last_error_at: new Date() } });
@@ -133,16 +136,21 @@ export class CalendarConnectionsService {
             throw new BadRequestException({ message: `${profile.email ?? 'This account'} is already connected`, code: 'calendar_already_connected', connection_id: dup.id });
         }
         await this.prisma.calendarConnection.update({ where: { id }, data: { status: CalendarConnectionStatus.ACTIVE, external_account_id: profile.external_account_id, account_email: profile.email, last_error: null } });
-        const triggers: string[] = [];
-        for (const slug of adapter.triggers) {
-            const t = await this.composio.upsertTrigger(slug, c.composio_account_id, {});
-            if (t) triggers.push(t);
-        }
-        if (triggers.length) await this.prisma.calendarConnection.update({ where: { id }, data: { composio_trigger_ids: triggers } });
+        await this.sync.ensureTriggers(id);
         await this.audit.record(ctx, 'calendar.connection.connected', { resource_type: 'calendar_connection', resource_id: id, metadata: { provider: c.provider, account: profile.email, scope: c.membership_id ? 'personal' : 'organization' } });
         this.events.publish(ctx, { event_key: 'calendar.connection_connected', module: ModuleKey.CALENDAR, entity_kind: 'calendar_connection', entity_id: id, payload: { provider: c.provider, account_email: profile.email } });
-        await this.sync.syncConnection(id, { pull: true, trigger: 'full', discover: true });
+        // The first sync can take a minute or more: it runs in the background, the page follows the run (last_run RUNNING).
+        void this.sync.syncConnection(id, { pull: true, trigger: 'full', discover: true }).catch((err) => this.logger.warn(`first sync ${id}: ${(err as Error).message}`));
         return this.findOne(ctx, id);
+    }
+
+    /** Sign-ins started more than an hour ago and never finished: remove the row and the unused Composio account. */
+    private async dropAbandoned(organizationId: string) {
+        const stale = await this.prisma.calendarConnection.findMany({ where: { organization_id: organizationId, status: CalendarConnectionStatus.PENDING_AUTH, created_at: { lt: new Date(Date.now() - 3_600_000) } }, select: { id: true, composio_account_id: true } });
+        for (const s of stale) {
+            if (s.composio_account_id && this.composio.configured) await this.composio.deleteAccount(s.composio_account_id).catch(() => undefined);
+            await this.prisma.calendarConnection.delete({ where: { id: s.id } }).catch(() => undefined);
+        }
     }
 
     /** Composio failures as clear API errors (never the raw key or tokens). */
@@ -232,8 +240,8 @@ export class CalendarConnectionsService {
     async syncNow(ctx: OrgContext, id: string) {
         const c = await this.load(ctx, id);
         if (c.status !== CalendarConnectionStatus.ACTIVE) throw new BadRequestException({ message: 'Reconnect this account before syncing', code: 'calendar_connection_inactive' });
-        const run = await this.sync.syncConnection(id, { pull: true, trigger: 'full', discover: true });
-        await this.audit.record(ctx, 'calendar.connection.synced', { resource_type: 'calendar_connection', resource_id: id, metadata: { run: run?.id ?? null } });
+        void this.sync.syncConnection(id, { pull: true, trigger: 'full', discover: true }).catch((err) => this.logger.warn(`sync ${id}: ${(err as Error).message}`));
+        await this.audit.record(ctx, 'calendar.connection.synced', { resource_type: 'calendar_connection', resource_id: id, metadata: {} });
         return this.findOne(ctx, id);
     }
 

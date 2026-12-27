@@ -147,9 +147,10 @@ export class ComposioClient {
     // ------------------------------------------------------------------ triggers and webhooks
 
     /** Subscribe to a trigger for one connected account; returns the trigger instance id, or null when Composio refuses. */
-    async upsertTrigger(slug: string, connectedAccountId: string, config: Record<string, unknown> = {}): Promise<string | null> {
+    /** Trigger on a connected account; `userId` is the Composio user the account belongs to (required when the project has 2FA). */
+    async upsertTrigger(slug: string, connectedAccountId: string, userId: string, config: Record<string, unknown> = {}): Promise<string | null> {
         try {
-            const res = await this.request<{ trigger_id?: string; id?: string }>('POST', `/trigger_instances/${encodeURIComponent(slug)}/upsert`, { connected_account_id: connectedAccountId, trigger_config: config });
+            const res = await this.request<{ trigger_id?: string; id?: string }>('POST', `/trigger_instances/${encodeURIComponent(slug)}/upsert`, { connected_account_id: connectedAccountId, user_id: userId, trigger_config: config });
             return res.trigger_id ?? res.id ?? null;
         } catch (err) {
             this.logger.warn(`trigger ${slug}: ${(err as Error).message}`);

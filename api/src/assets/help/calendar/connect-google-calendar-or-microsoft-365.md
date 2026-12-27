@@ -17,12 +17,13 @@ Connect your Google or Microsoft account to keep your calendars in step. Events 
 ## Connect an account
 1. Go to [Connected calendars](/calendar/connections).
 2. Under **My calendars**, click **Connect calendar** and choose **Google Calendar** or **Microsoft 365 / Outlook**.
-3. Sign in and allow access. You come back to the app, which finds your calendars and runs the first sync.
+3. Sign in and allow access. You come back to the app, which finds your calendars and starts the first sync. The card shows **Syncing…** until it finishes; with many events this can take a minute or two.
 
-You can connect more than one account. Sync is on by default; turn off the **Sync** switch on the account to pause it.
+You can connect more than one account. The list shows each account with its status, how many of its calendars sync and when it last synced. Click an account to open its settings, where everything below is set. Sync is on by default; turn off the **Sync** switch there to pause it.
 
 ## Choose which calendars sync
 - Each calendar of the account has its own switch. Calendars you own are on by default; calendars you can only read are off.
+- If your Google account has the same public calendar in several languages (for example **Holidays in Greece** and **Διακοπές στην Ελλάδα**), only one is listed, in your language. The events are the same.
 - Pick a direction for each calendar: **Two-way**, **Show in the app only** or **Send from the app only**.
 - Your primary calendar syncs with your personal calendar in the app. Other calendars get their own calendar in the app.
 
@@ -45,6 +46,6 @@ When an account is connected, the **New event** form shows **Create a Google Mee
 - Changes sync within a few minutes. Click **Sync now** to sync at once.
 - If an event changed on both sides before a sync, the newer change is kept. The page shows how many such changes the last run had.
 - If a reminder, call or follow-up is moved in Google Calendar or Outlook, it moves in the app too. If you delete it there, it stays in the app.
-- If the account stops working, the card shows **Needs attention**. Click **Reconnect**.
+- If the account stops working, it shows **Needs attention**. Open it and click **Reconnect**.
 - **Disconnect** removes the copies the app sent to that account and the events that came from it. Your app events stay.
 - Only you see your personal connections. Organization connections are visible to people who can manage organization calendar sync.

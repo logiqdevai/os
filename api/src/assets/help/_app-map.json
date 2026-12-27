@@ -2088,6 +2088,7 @@
     "/calendar/bookings/:id",
     "/calendar/calendars",
     "/calendar/connections",
+    "/calendar/connections/:id",
     "/calendar/events/:id",
     "/calendar/new",
     "/calendar/resources",
