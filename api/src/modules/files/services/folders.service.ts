@@ -76,7 +76,7 @@ export class FoldersService {
             this.prisma.folder.findMany({
                 where: { parent_folder_id: id, deleted_at: null, archived_at: null, ...this.scopeWhere(ctx) },
                 orderBy: [{ sort_order: 'asc' }, { name: 'asc' }],
-                select: { id: true, name: true, color: true, legal_hold: true, updated_at: true, _count: { select: { documents: { where: { deleted_at: null } }, children: { where: { deleted_at: null } } } } },
+                select: { id: true, name: true, color: true, is_system: true, legal_hold: true, updated_at: true, _count: { select: { documents: { where: { deleted_at: null } }, children: { where: { deleted_at: null } } } } },
             }),
             ctx.membership_id ? this.prisma.documentFavorite.findFirst({ where: { membership_id: ctx.membership_id, folder_id: id }, select: { id: true } }) : Promise.resolve(null),
             ids.length ? this.prisma.folder.findFirst({ where: { id: { in: ids }, legal_hold: true }, select: { id: true, name: true } }) : Promise.resolve(null),
@@ -149,9 +149,12 @@ export class FoldersService {
         if (folder.is_system) throw new ConflictException({ message: 'System folders cannot be moved', code: 'folder_system' });
         const parent = parentId ? await this.get(ctx, parentId) : null;
         const oldPrefix = `${folder.path || '/'}${folder.id}/`;
-        if (parent && (parent.id === id || `${parent.path}${parent.id}/`.startsWith(oldPrefix))) {
+        if (parent && (parent.id === id || `${parent.path || '/'}${parent.id}/`.startsWith(oldPrefix))) {
             throw new ConflictException({ message: 'A folder cannot be moved into itself or one of its subfolders', code: 'folder_cycle' });
         }
+        if ((parent?.id ?? null) === folder.parent_folder_id) return this.findOne(ctx, id);
+        // Name clash in the destination (the DB unique index ignores NULL parents, so check here for every target).
+        await this.assertNameFree(ctx, parent?.id ?? null, folder.name, id);
         const newPath = parent ? `${parent.path || '/'}${parent.id}/` : '/';
         const newDepth = parent ? parent.depth + 1 : 0;
         const descendants = await this.prisma.folder.findMany({ where: { organization_id: ctx.organization_id, path: { startsWith: oldPrefix } }, select: { id: true, path: true, depth: true } });

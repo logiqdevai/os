@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { CheckCheck, ChevronRight, Download, ExternalLink, Link2, Lock, RotateCcw, Share2, Star, Trash2, Unlock, Upload } from "lucide-react";
+import { CheckCheck, ChevronRight, Download, ExternalLink, FolderInput, Link2, Lock, RotateCcw, Share2, Star, Trash2, Unlock, Upload } from "lucide-react";
 import { Page, PageHeader, KeyValueList, Section } from "@/components/ui/page";
 import { Markdown } from "@/components/ui/markdown";
 import { InlineText } from "@/components/ui/inline-edit";
@@ -26,10 +26,11 @@ import {
 import type { DocumentDetail, ShareSubjectType } from "@/features/files/interfaces/files.interfaces";
 import { CopyButton, FileIcon, FilesMemberPicker, FilesStatusBadge, UploadDialog, apiUrl, formatBytes, openDocument } from "../../components/files-ui";
 import { MemberAvatar } from "@/components/ui/member-avatar";
+import { MoveDocumentDialog } from "../../components/folder-dialogs";
 
 /**
  * /files/documents/:id?tab=versions|shares|approvals — preview, metadata, versions, shares, approvals, legal hold (17 §4–10)
- * @perm VIEW documents.documents.read · new version documents.documents.update · share documents.documents.share · approval documents.documents.approve · hold documents.legal_hold.manage
+ * @perm VIEW documents.documents.read · new version / move documents.documents.update · share documents.documents.share · approval documents.documents.approve · hold documents.legal_hold.manage
  * @api GET /files/documents/:id · /versions · GET /files/documents/:id/download-url · GET/POST /files/shares · POST /files/approvals
  */
 export default function DocumentDetailPage() {
@@ -46,6 +47,7 @@ export default function DocumentDetailPage() {
     const [trashing, setTrashing] = useState(false);
     const [holdOpen, setHoldOpen] = useState(false);
     const [holdReason, setHoldReason] = useState("");
+    const [moving, setMoving] = useState(false);
 
     if (doc.isPending) return <PageSkeleton />;
     if (doc.error) return <Page><ErrorState error={doc.error} onRetry={() => doc.refetch()} /></Page>;
@@ -102,6 +104,7 @@ export default function DocumentDetailPage() {
                             ]}
                         />
                         <div className="flex flex-wrap gap-2 border-t border-border pt-3">
+                            {canRename && <Button size="sm" variant="outline" onClick={() => setMoving(true)}><FolderInput /> Move</Button>}
                             {p.can("documents.legal_hold.manage") && (d.legal_hold
                                 ? <Button size="sm" variant="outline" onClick={() => hold.mutate({ id, on: false })}><Unlock /> Release hold</Button>
                                 : <Button size="sm" variant="outline" onClick={() => { setHoldReason(""); setHoldOpen(true); }}><Lock /> Legal hold</Button>)}
@@ -112,6 +115,7 @@ export default function DocumentDetailPage() {
             </div>
 
             <UploadDialog open={uploadOpen} onOpenChange={setUploadOpen} documentId={id} />
+            <MoveDocumentDialog document={moving ? { id, title: d.title, folder_id: d.folder?.id ?? null } : null} onOpenChange={setMoving} />
             <ConfirmationDialog isOpen={trashing} onClose={() => setTrashing(false)} title={`Move “${d.title}” to trash?`} description="Shares stop working while it is in the trash." confirmText="Move to trash" variant="destructive" onConfirm={() => { trash.mutate(id); navigate(d.folder ? `/files?folder=${d.folder.id}` : "/files"); }} />
             <Dialog open={holdOpen} onOpenChange={setHoldOpen}>
                 <DialogContent className="sm:max-w-md">

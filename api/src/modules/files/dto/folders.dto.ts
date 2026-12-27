@@ -108,3 +108,8 @@ export const CreateFolderSchema = z.object({
     color: z.string().max(30).optional(),
     sort_order: z.number().int().optional(),
 });
+
+/** MCP twin of UpdateFolderDto (parent and scope change only through `move`). */
+export const UpdateFolderSchema = CreateFolderSchema.omit({ parent_folder_id: true, scope: true, branch_id: true, team_id: true, project_id: true, company_id: true }).partial();
+
+export const MoveFolderSchema = z.object({ parent_folder_id: z.string().uuid().nullable() });

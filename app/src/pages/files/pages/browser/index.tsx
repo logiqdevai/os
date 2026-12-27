@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ChevronRight, Download, Eye, Folder, FolderPlus, FolderTree as FolderTreeIcon, LayoutGrid, List, MoreHorizontal, Star, Trash2, Upload } from "lucide-react";
+import { ChevronRight, Download, Eye, Folder, FolderInput, FolderPlus, FolderTree as FolderTreeIcon, LayoutGrid, List, MoreHorizontal, Pencil, Star, Trash2, Upload } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
@@ -22,13 +22,14 @@ import { DocumentTypeFilterOptions } from "@/config/constants/dropdowns/files/fi
 import { useCreateFolder, useDeleteDocument, useDeleteFolder, useDocuments, useFolder, useSetDocumentFavorite } from "@/features/files/hooks/use-files";
 import type { DocumentRow } from "@/features/files/interfaces/files.interfaces";
 import { FileIcon, FolderTree, UploadDialog, formatBytes, openDocument, DocumentThumbnail } from "../../components/files-ui";
+import { MoveDocumentDialog, MoveFolderDialog, RenameFolderDialog, type FolderRef } from "../../components/folder-dialogs";
 
 const VIEW_KEY = "files.view";
 
 /**
  * /files?folder=<id>&q=&type= — file browser: folder tree, breadcrumbs, grid/list, upload (drag & drop + progress), new folder (17 §2–6)
- * @perm VIEW documents.documents.read · upload documents.documents.create · folders documents.folders.manage · trash documents.documents.delete
- * @api GET /files/folders/tree · GET /files/folders/:id · GET /files/documents?folder_id= · POST /files/upload · POST /files/folders
+ * @perm VIEW documents.documents.read · upload documents.documents.create · folders (new / rename / move / delete) documents.folders.manage · move file documents.documents.update · trash documents.documents.delete
+ * @api GET /files/folders/tree · GET /files/folders/:id · GET /files/documents?folder_id= · POST /files/upload · POST /files/folders · PATCH /files/folders/:id · POST /files/folders/:id/move · POST /files/documents/:id/move
  */
 export default function FileBrowserPage() {
     const navigate = useNavigate();
@@ -52,6 +53,10 @@ export default function FileBrowserPage() {
     const [folderName, setFolderName] = useState("");
     const [trashing, setTrashing] = useState<DocumentRow | null>(null);
     const [deletingFolder, setDeletingFolder] = useState(false);
+    const [renaming, setRenaming] = useState<FolderRef | null>(null);
+    const [movingFolder, setMovingFolder] = useState<FolderRef | null>(null);
+    const [movingDoc, setMovingDoc] = useState<DocumentRow | null>(null);
+    const canManageFolders = p.can("documents.folders.manage");
 
     useEffect(() => { try { localStorage.setItem(VIEW_KEY, view); } catch { /* private mode */ } }, [view]);
     useEffect(() => { if (sp.get("upload") === "1") { setUploadOpen(true); setSp((prev) => { const n = new URLSearchParams(prev); n.delete("upload"); return n; }, { replace: true }); } }, [sp, setSp]);
@@ -65,6 +70,7 @@ export default function FileBrowserPage() {
                 <DropdownMenuItem onSelect={() => openDocument(d.id, "inline")}><Eye /> Open</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => openDocument(d.id, "attachment")}><Download /> Download</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => favorite.mutate({ id: d.id, on: !d.is_favorite })}><Star /> {d.is_favorite ? "Remove from favorites" : "Add to favorites"}</DropdownMenuItem>
+                {p.can("documents.documents.update") && <DropdownMenuItem onSelect={() => setMovingDoc(d)}><FolderInput /> Move to folder…</DropdownMenuItem>}
                 {p.can("documents.documents.delete") && <><DropdownMenuSeparator /><DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setTrashing(d)}><Trash2 /> Move to trash</DropdownMenuItem></>}
             </DropdownMenuContent>
         </DropdownMenu>
@@ -114,7 +120,17 @@ export default function FileBrowserPage() {
                     <nav aria-label="Breadcrumb" className="-mt-3 mb-4 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                         <Link to="/files" className="hover:text-foreground">All files</Link>
                         {folder.data.breadcrumbs.map((b) => <span key={b.id} className="flex items-center gap-1"><ChevronRight className="size-3" /><Link to={`/files?folder=${b.id}`} className="hover:text-foreground">{b.name}</Link></span>)}
-                        {p.can("documents.folders.manage") && <Button variant="ghost" size="sm" className="ml-2 h-6 text-danger" onClick={() => setDeletingFolder(true)}><Trash2 /> Delete folder</Button>}
+                        {canManageFolders && folder.data && (
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" className="ml-2 h-6"><MoreHorizontal /> Folder</Button></DropdownMenuTrigger>
+                                <DropdownMenuContent align="start">
+                                    {!folder.data.is_system && <DropdownMenuItem onSelect={() => folder.data && setRenaming(folder.data)}><Pencil /> Rename…</DropdownMenuItem>}
+                                    {!folder.data.is_system && <DropdownMenuItem onSelect={() => folder.data && setMovingFolder(folder.data)}><FolderInput /> Move…</DropdownMenuItem>}
+                                    {!folder.data.is_system && <DropdownMenuSeparator />}
+                                    <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDeletingFolder(true)}><Trash2 /> Delete folder</DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        )}
                     </nav>
                 )}
                 <TableToolbar search={search} onSearch={setSearch} placeholder="Search files…">
@@ -131,11 +147,22 @@ export default function FileBrowserPage() {
                 {subfolders.length > 0 && (
                     <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
                         {subfolders.map((f) => (
-                            <Link key={f.id} to={`/files?folder=${f.id}`} className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2.5 text-[13px] hover:bg-secondary">
-                                <Folder className="size-4 shrink-0 text-muted-foreground" style={f.color ? { color: f.color } : undefined} />
-                                <span className="min-w-0 flex-1 truncate text-foreground">{f.name}</span>
-                                <span className="text-xs tabular text-muted-foreground">{f._count.documents}</span>
-                            </Link>
+                            <div key={f.id} className="flex items-center rounded-lg border border-border bg-card text-[13px] hover:bg-secondary">
+                                <Link to={`/files?folder=${f.id}`} className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2.5">
+                                    <Folder className="size-4 shrink-0 text-muted-foreground" style={f.color ? { color: f.color } : undefined} />
+                                    <span className="min-w-0 flex-1 truncate text-foreground">{f.name}</span>
+                                    <span className="text-xs tabular text-muted-foreground">{f._count.documents}</span>
+                                </Link>
+                                {canManageFolders && !f.is_system && (
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" className="mr-1" aria-label={`Actions for folder ${f.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end">
+                                            <DropdownMenuItem onSelect={() => setRenaming({ id: f.id, name: f.name, parent_folder_id: folderId })}><Pencil /> Rename…</DropdownMenuItem>
+                                            <DropdownMenuItem onSelect={() => setMovingFolder({ id: f.id, name: f.name, parent_folder_id: folderId })}><FolderInput /> Move…</DropdownMenuItem>
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                )}
+                            </div>
                         ))}
                     </div>
                 )}
@@ -188,6 +215,9 @@ export default function FileBrowserPage() {
                     </form>
                 </DialogContent>
             </Dialog>
+            <RenameFolderDialog folder={renaming} onOpenChange={(o) => !o && setRenaming(null)} />
+            <MoveFolderDialog folder={movingFolder} onOpenChange={(o) => !o && setMovingFolder(null)} />
+            <MoveDocumentDialog document={movingDoc} onOpenChange={(o) => !o && setMovingDoc(null)} />
             <ConfirmationDialog isOpen={!!trashing} onClose={() => setTrashing(null)} title={`Move “${trashing?.title}” to trash?`} description="You can restore it from Trash until it is deleted for good." confirmText="Move to trash" variant="destructive" onConfirm={() => { if (trashing) trash.mutate(trashing.id); setTrashing(null); }} />
             <ConfirmationDialog isOpen={deletingFolder} onClose={() => setDeletingFolder(false)} title={`Delete folder “${folder.data?.name}”?`} description="The folder must be empty. Files under a legal hold block deletion." confirmText="Delete folder" variant="destructive" onConfirm={() => { if (folderId) deleteFolder.mutate(folderId); setDeletingFolder(false); navigate(folder.data?.parent_folder_id ? `/files?folder=${folder.data.parent_folder_id}` : "/files"); }} />
         </div>

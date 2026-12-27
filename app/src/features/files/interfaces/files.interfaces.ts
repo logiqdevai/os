@@ -38,10 +38,11 @@ export interface FolderDetail {
     name: string;
     description: string | null;
     parent_folder_id: string | null;
+    is_system?: boolean;
     legal_hold: boolean;
     breadcrumbs?: { id: string; name: string }[];
     ancestors?: { id: string; name: string }[];
-    children: { id: string; name: string; color: string | null; legal_hold: boolean; updated_at: string; _count: { documents: number; children: number } }[];
+    children: { id: string; name: string; color: string | null; is_system: boolean; legal_hold: boolean; updated_at: string; _count: { documents: number; children: number } }[];
     is_favorite?: boolean;
 }
 

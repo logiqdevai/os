@@ -72,7 +72,9 @@ export const useFolderTree = (enabled = true) => useQuery({ queryKey: [...KEY, "
 export const useFolder = (id: string | null | undefined) => useQuery({ queryKey: [...KEY, "folder", id], queryFn: () => service.getFolder(id as string), enabled: !!id });
 export const useCreateFolder = mutation(service.createFolder, "Could not create the folder");
 /** Optimistic rename in the tree, breadcrumbs and subfolder tiles. */
-export const useRenameFolder = () => useEntityUpdate({ root: KEY, mutationFn: service.renameFolder, meta: { errorTitle: "Could not rename the folder" } });
+export const useRenameFolder = () => useEntityUpdate({ root: KEY, mutationFn: service.renameFolder, meta: { errorTitle: "Could not rename the folder", errorToast: false } });
+/** Move a folder with its subtree (errors such as a name clash are shown in the dialog). */
+export const useMoveFolder = mutation(service.moveFolder, "Could not move the folder", false);
 /** The folder leaves the tree at once (comes back if it is not empty or under a hold). */
 export const useDeleteFolder = () => useEntityRemove({ root: KEY, mutationFn: service.deleteFolder, meta: { errorTitle: "Could not delete the folder" } });
 

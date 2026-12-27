@@ -1,17 +1,17 @@
 ---
 title: Organize files in folders
-summary: Create folders and sub-folders, move around with the folder tree and breadcrumbs, and delete empty folders.
+summary: Create, rename, move and delete folders, move files between folders, and find your way with the folder tree and breadcrumbs.
 order: 20
-keywords: [new folder, subfolder, directory, folder tree, delete folder]
-permissions: [documents.folders.manage]
-mcp_tools: [documents_folders_list, documents_folders_create, documents_documents_move]
+keywords: [new folder, subfolder, directory, folder tree, rename folder, move folder, move file, delete folder]
+permissions: [documents.folders.manage, documents.documents.update]
+mcp_tools: [documents_folders_list, documents_folders_create, documents_folders_update, documents_folders_move, documents_documents_move]
 related: [upload-files, create-folders-from-a-template, find-and-open-files]
 ---
 
 Folders keep files grouped by client, project or topic. Folders can hold other folders, as deep as you need.
 
 ## Before you start
-- You need permission to manage folders to create or delete them. Everyone who can see Files can browse folders.
+- You need permission to manage folders to create, rename, move or delete them, and permission to edit documents to move a file. Everyone who can see Files can browse folders.
 
 ## Create a folder
 1. Go to [Files](/files).
@@ -24,12 +24,35 @@ Folders keep files grouped by client, project or topic. Folders can hold other f
 - Inside a folder, sub-folders show as tiles above the file list.
 - The breadcrumb above the list takes you back up. **All files** is the top level.
 
+## Rename a folder
+1. Open the folder and click **Folder** next to the breadcrumb. Or, in the parent folder, open the **…** menu on the folder's tile.
+2. Choose **Rename…**.
+3. Enter the new **Name** and click **Rename**.
+
+Files inside the folder stay where they are, and links to them keep working.
+
+## Move a folder
+1. Open the folder and click **Folder** next to the breadcrumb. Or open the **…** menu on the folder's tile.
+2. Choose **Move…**.
+3. Pick the destination in the list. Type to search by folder name. Choose **All files (top level)** to move it to the top.
+4. Click **Move to** and the folder name.
+
+The folder's sub-folders and files move with it.
+
+## Move a file to another folder
+1. In [Files](/files), open the file row's **…** menu and choose **Move to folder…**. Or open the file and click **Move** under **Details**.
+2. Pick the destination folder, or **All files (top level)**.
+3. Click **Move to** and the folder name.
+
 ## Delete a folder
 1. Open the folder.
-2. Click **Delete folder** next to the breadcrumb.
+2. Click **Folder** next to the breadcrumb and choose **Delete folder**.
 3. Confirm with **Delete folder**.
 
 ## Good to know
 - A folder must be empty before you can delete it. Files under a legal hold also block deletion.
-- Renaming or moving folders is not available on the screen yet. An AI assistant connected through MCP can move a file to another folder with `documents_documents_move`.
+- Two folders in the same place cannot share a name (upper and lower case count as the same). Rename one first, or pick another destination. The move list marks such folders **Name taken**.
+- A folder cannot be moved into itself or one of its own sub-folders. The move list marks them **This folder** and **Inside this folder**.
+- System folders cannot be renamed or moved. They can still hold files and sub-folders.
+- Folders can only be nested as deep as your organization's file settings allow. A move that would go deeper is refused.
 - To create the same set of folders for every client or project, use a folder template. See [Create folders from a template](/guide/files/create-folders-from-a-template).

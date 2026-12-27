@@ -48,6 +48,7 @@ export const getFolderTree = () => get<FolderNode[]>(R().folders.tree);
 export const getFolder = (id: string) => get<FolderDetail>(R().folders.detail(id));
 export const createFolder = (dto: { name: string; parent_folder_id?: string; description?: string }) => post<FolderNode>(R().folders.list, dto);
 export const renameFolder = ({ id, name }: { id: string; name: string }) => patch(R().folders.detail(id), { name });
+export const moveFolder = ({ id, parent_folder_id }: { id: string; parent_folder_id: string | null }) => post<FolderDetail>(R().folders.move(id), { parent_folder_id });
 export const deleteFolder = (id: string) => del(R().folders.detail(id));
 
 // Shares

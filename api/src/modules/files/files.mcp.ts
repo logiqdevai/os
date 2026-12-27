@@ -8,7 +8,7 @@ import { SharesService } from './services/shares.service';
 import { ApprovalsService } from './services/approvals.service';
 import { VaultService } from './services/vault.service';
 import { DocumentQuerySchema, UpdateDocumentSchema } from './dto/documents.dto';
-import { CreateFolderSchema, FolderTreeQuerySchema } from './dto/folders.dto';
+import { CreateFolderSchema, FolderTreeQuerySchema, MoveFolderSchema, UpdateFolderSchema } from './dto/folders.dto';
 import { CreateShareSchema, ShareQuerySchema } from './dto/shares.dto';
 import { ApprovalDecisionSchema, ApprovalQuerySchema, CreateApprovalSchema } from './dto/approvals.dto';
 import { CreateVaultEntrySchema, VaultQuerySchema } from './dto/vault.dto';
@@ -49,6 +49,8 @@ export class FilesMcp implements OnModuleInit {
             // Folders
             { name: 'documents_folders_list', description: 'List all visible folders (flat, with parent ids and document counts).', permission: 'documents.documents.read', module: M, resource_type: 'folder', input: FolderTreeQuerySchema, handler: (ctx, a) => out(this.folders.tree(ctx, a)) },
             { name: 'documents_folders_create', description: 'Create a folder (optionally under parent_folder_id).', permission: 'documents.folders.manage', module: M, resource_type: 'folder', input: CreateFolderSchema, handler: (ctx, a) => out(this.folders.create(ctx, a)) },
+            { name: 'documents_folders_update', description: 'Rename a folder or change its description, color or customer visibility (system folders cannot be renamed; names must be unique within the parent).', permission: 'documents.folders.manage', module: M, resource_type: 'folder', input: UpdateFolderSchema.extend({ id: z.string().uuid() }), handler: (ctx, { id: folderId, ...dto }) => out(this.folders.update(ctx, folderId, dto)) },
+            { name: 'documents_folders_move', description: 'Move a folder with its subfolders and files under another folder (parent_folder_id null = top level). Cannot move into itself or a subfolder; fails if the destination already has a folder with the same name.', permission: 'documents.folders.manage', module: M, resource_type: 'folder', input: MoveFolderSchema.extend({ id: z.string().uuid() }), handler: (ctx, a) => out(this.folders.move(ctx, a.id, a.parent_folder_id)) },
             // Shares
             { name: 'documents_shares_list', description: 'List shares of documents and folders.', permission: 'documents.documents.share', module: M, resource_type: 'document_share', input: ShareQuerySchema, handler: (ctx, a) => out(this.shares.findAll(ctx, a)) },
             { name: 'documents_documents_share', description: 'Share a document or folder with a member, team, external email or public link (returns the link once).', permission: 'documents.documents.share', module: M, resource_type: 'document_share', sensitive: true, input: CreateShareSchema, handler: (ctx, a) => out(this.shares.create(ctx, a)) },
