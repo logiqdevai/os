@@ -6,6 +6,7 @@ export const BillingApiRoutes = {
     invoices: {
         list: "/finance/invoices",
         proposalSources: "/finance/invoices/proposal-sources",
+        fromTime: "/finance/invoices/from-time",
         detail: (id: string) => `/finance/invoices/${id}`,
         action: (id: string, action: string) => `/finance/invoices/${id}/${action}`,
     },

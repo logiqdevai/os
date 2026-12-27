@@ -188,10 +188,11 @@ export class TimeReportsService {
 
     /**
      * 18 §7 — "ready to invoice": APPROVED / LOCKED, billable, uninvoiced entries grouped by customer and project with the
-     * snapshotted rates. 08 Billing pulls these; Time Tracking never creates invoices.
+     * snapshotted rates. 08 Billing bills them (POST /finance/invoices/from-time); Time Tracking never creates invoices.
+     * Amounts show with time.rates.read or to whoever may create invoices (the billing rate is the customer price).
      */
     async unbilled(ctx: OrgContext, q: UnbilledQuery) {
-        const money = ctx.can(TIME_RATES_READ);
+        const money = ctx.can(TIME_RATES_READ) || ctx.can('finance.invoices.create');
         const where: Prisma.TimeEntryWhereInput = {
             organization_id: ctx.organization_id,
             deleted_at: null,

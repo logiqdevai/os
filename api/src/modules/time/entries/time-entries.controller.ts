@@ -6,7 +6,7 @@ import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/au
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
 import { TimeEntriesService } from './time-entries.service';
-import { CreateTimeEntryDto, MarkInvoicedDto, OptionalReasonDto, ReasonDto, UpdateTimeEntryDto, WeekGridDto } from './dto/time-entry.dto';
+import { CreateTimeEntryDto, OptionalReasonDto, ReasonDto, UpdateTimeEntryDto, WeekGridDto } from './dto/time-entry.dto';
 import { TimeEntryQuery, TimeEntryQuerySchema } from './dto/time-entry-query.schema';
 import { TIME_ANY_READ } from '../common/time-permissions';
 
@@ -30,13 +30,6 @@ export class TimeEntriesController {
     @ApiOperation({ summary: 'Save the week grid (one cell = one entry; 0 removes)' })
     saveWeek(@CurrentOrg() ctx: OrgContext, @Body() dto: WeekGridDto) {
         return this.entries.saveWeek(ctx, dto);
-    }
-
-    @Post('mark-invoiced')
-    @RequirePermission('finance.invoices.create')
-    @ApiOperation({ summary: 'Mark approved billable entries as invoiced (called by 08 Billing)' })
-    markInvoiced(@CurrentOrg() ctx: OrgContext, @Body() dto: MarkInvoicedDto) {
-        return this.entries.markInvoiced(ctx, dto);
     }
 
     @Get(':id')

@@ -45,7 +45,7 @@ function lineTotals(line: InvoiceFormValues["lines"][number], rates: TaxRate[]) 
  * New: explicit "Create draft" (redirects to the invoice). Edit: the draft autosaves every valid change (<SaveStatus /> in
  * the header, no Save button); only DRAFT invoices are editable, issued ones are read-only.
  * @perm finance.invoices.create (new) / finance.invoices.update (edit) · only DRAFT invoices are editable
- * @api POST /finance/invoices · PATCH /finance/invoices/:id · GET /finance/invoices/proposal-sources (new: prefill from a proposal)
+ * @api POST /finance/invoices · PATCH /finance/invoices/:id (lines keep their id so billed time stays linked) · GET /finance/invoices/proposal-sources (new: prefill from a proposal)
  */
 export default function InvoiceEditorPage() {
     const { id } = useParams();
@@ -95,9 +95,12 @@ export default function InvoiceEditorPage() {
         form.reset({
             billing_profile_id: inv.billing_profile_id, project_id: inv.project_id, issue_date: inv.issue_date?.slice(0, 10) ?? "", due_date: inv.due_date?.slice(0, 10) ?? "",
             coupon_id: inv.coupon_id ?? NONE, notes: inv.notes ?? "", payment_instructions: inv.payment_instructions ?? "",
-            lines: inv.line_items.map((l) => ({ product_id: l.product_id, price_id: l.price_id, description: l.description, quantity: String(Number(l.quantity)), unit_amount: String(l.unit_amount), discount_amount: Number(l.discount_amount) ? String(l.discount_amount) : "", tax_rate_id: l.tax_rate_id })),
+            lines: inv.line_items.map((l) => ({ id: l.id ?? null, product_id: l.product_id, price_id: l.price_id, description: l.description, quantity: String(Number(l.quantity)), unit_amount: String(l.unit_amount), discount_amount: Number(l.discount_amount) ? String(l.discount_amount) : "", tax_rate_id: l.tax_rate_id })),
         });
     }, [existing.data, form]);
+
+    /** Saved lines that bill time entries (18 §7): removing one puts its entries back in Time → Ready to invoice. */
+    const timeEntries = useMemo(() => new Map((existing.data?.line_items ?? []).filter((l) => l.id && l._count?.time_entries).map((l) => [l.id as string, l._count?.time_entries ?? 0])), [existing.data]);
 
     const totals = useMemo(() => {
         const per = (watched.lines ?? []).map((l) => lineTotals(l as InvoiceFormValues["lines"][number], rates));
@@ -127,7 +130,7 @@ export default function InvoiceEditorPage() {
             billing_profile_id: v.billing_profile_id, project_id: v.project_id || null,
             ...(!id && source && { proposal_id: source.id, proposal_version_id: source.version_id, currency: source.currency }), issue_date: v.issue_date || null, due_date: v.due_date || null,
             coupon_id: v.coupon_id && v.coupon_id !== NONE ? v.coupon_id : null, notes: v.notes || null, payment_instructions: v.payment_instructions || null,
-            lines: v.lines.map((l) => ({ product_id: l.product_id || null, price_id: l.price_id || null, description: l.description, quantity: l.quantity, unit_amount: l.unit_amount, discount_amount: l.discount_amount || "0", tax_rate_id: l.tax_rate_id || null, tax_percent: l.tax_rate_id ? null : "0" })),
+            lines: v.lines.map((l) => ({ ...(l.id && { id: l.id }), product_id: l.product_id || null, price_id: l.price_id || null, description: l.description, quantity: l.quantity, unit_amount: l.unit_amount, discount_amount: l.discount_amount || "0", tax_rate_id: l.tax_rate_id || null, tax_percent: l.tax_rate_id ? null : "0" })),
     });
     // Edit mode: autosave the draft (the customer cannot change once the draft exists).
     const editable = !!id && existing.data?.status === "DRAFT";
@@ -214,7 +217,9 @@ export default function InvoiceEditorPage() {
                                         <EntityPicker items={productItems} value={watched.lines?.[i]?.product_id ?? null} onChange={(v) => pickProduct(i, v)} placeholder="Custom line" noneLabel="Custom line" ariaLabel={`Product of line ${i + 1}`} />
                                     </div>
                                     <FormField control={form.control} name={`lines.${i}.description`} render={({ field }) => (
-                                        <FormItem className="sm:col-span-8"><FormLabel className="text-xs">Description</FormLabel><FormControl><Input {...field} placeholder="What is billed" /></FormControl><FormMessage /></FormItem>
+                                        <FormItem className="sm:col-span-8"><FormLabel className="text-xs">Description</FormLabel><FormControl><Input {...field} placeholder="What is billed" /></FormControl>
+                                            {!!timeEntries.get(watched.lines?.[i]?.id ?? "") && <p className="text-xs text-muted-foreground">Bills {timeEntries.get(watched.lines?.[i]?.id ?? "")} time entries. Removing the line puts them back in Ready to invoice.</p>}
+                                            <FormMessage /></FormItem>
                                     )} />
                                     <FormField control={form.control} name={`lines.${i}.quantity`} render={({ field }) => (
                                         <FormItem className="sm:col-span-2"><FormLabel className="text-xs">Qty</FormLabel><FormControl><Input inputMode="decimal" {...field} /></FormControl><FormMessage /></FormItem>

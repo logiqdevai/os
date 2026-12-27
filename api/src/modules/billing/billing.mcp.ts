@@ -5,6 +5,7 @@ import { McpRegistry } from '@/core/mcp/mcp.registry';
 import { CatalogService } from './services/catalog.service';
 import { BillingProfilesService } from './services/billing-profiles.service';
 import { InvoicesService } from './services/invoices.service';
+import { InvoiceTimeService } from './services/invoice-time.service';
 import { PaymentsService } from './services/payments.service';
 import { SubscriptionsService } from './services/subscriptions.service';
 import { PaymentProvidersService } from './services/payment-providers.service';
@@ -26,6 +27,7 @@ export class BillingMcp implements OnModuleInit {
         private readonly catalog: CatalogService,
         private readonly profiles: BillingProfilesService,
         private readonly invoices: InvoicesService,
+        private readonly invoiceTime: InvoiceTimeService,
         private readonly payments: PaymentsService,
         private readonly subscriptions: SubscriptionsService,
         private readonly providers: PaymentProvidersService,
@@ -47,6 +49,7 @@ export class BillingMcp implements OnModuleInit {
             { name: 'finance_invoices_get', description: 'Get one invoice by id or number with lines, payments and timeline.', permission: 'finance.invoices.read', module: M, resource_type: 'invoice', input: z.object({ id: z.string() }), handler: (ctx, a) => this.invoices.findOne(ctx, a.id) },
             { name: 'finance_invoice_proposal_sources_read', description: "A customer's proposals (accepted / sent version) with lines mapped to invoice lines; pass proposal_id, proposal_version_id and the lines to finance_invoices_create.", permission: 'finance.invoices.create', module: M, resource_type: 'invoice', input: S.ProposalSourcesQuerySchema, handler: (ctx, a) => this.invoices.proposalSources(ctx, a.billing_profile_id) },
             { name: 'finance_invoices_create', description: 'Create a DRAFT invoice with line items (never approved or sent automatically).', permission: 'finance.invoices.create', module: M, resource_type: 'invoice', input: S.CreateInvoiceSchema, handler: (ctx, a) => this.invoices.create(ctx, a) },
+            { name: 'finance_invoices_create_from_time', description: 'Bill approved, billable, uninvoiced time entries (ids from time_unbilled_list): a new DRAFT for billing_profile_id or more lines on the draft invoice_id; one line per project, project + activity, or entry at the snapshotted rates. Also needs time.entries.read_all.', permission: 'finance.invoices.create', module: M, resource_type: 'invoice', input: S.InvoiceFromTimeSchema, handler: (ctx, a) => this.invoiceTime.fromTime(ctx, a) },
             { name: 'finance_invoices_approve', description: 'Approve and finalize a draft invoice.', permission: 'finance.invoices.approve', module: M, resource_type: 'invoice', sensitive: true, input: id.extend({ comment: z.string().max(1000).optional() }), handler: (ctx, a) => this.invoices.approve(ctx, a.id, a.comment) },
             { name: 'finance_invoices_send', description: 'Send an invoice to the customer (finalizes a draft that needs no approval).', permission: 'finance.invoices.send', module: M, resource_type: 'invoice', sensitive: true, input: S.SendInvoiceSchema.extend({ id: z.string().uuid() }), handler: (ctx, { id: iid, ...dto }) => this.invoices.send(ctx, iid, dto) },
             { name: 'finance_invoices_void', description: 'Void an unpaid invoice with a reason.', permission: 'finance.invoices.void', module: M, resource_type: 'invoice', sensitive: true, input: id.extend(S.ReasonSchema.shape), handler: (ctx, a) => this.invoices.void(ctx, a.id, a.reason) },

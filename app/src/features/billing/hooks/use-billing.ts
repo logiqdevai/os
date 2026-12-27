@@ -50,7 +50,7 @@ function dropFromApprovals(qc: QueryClient, match: (i: ApprovalInbox["items"][nu
 // --- Queries -------------------------------------------------------------------------------------
 export const useFinanceDashboard = (params: P, enabled = true) => useQuery({ queryKey: [...KEY, "dashboard", params], queryFn: () => s.getFinanceDashboard(params), enabled });
 export const useFinanceReport = (key: string, params: P) => useQuery({ queryKey: [...KEY, "report", key, params], queryFn: () => s.getFinanceReport(key, params), placeholderData: keepPreviousData });
-export const useInvoices = (params: P) => useQuery({ queryKey: [...KEY, "invoices", params], queryFn: () => s.getInvoices(params), placeholderData: keepPreviousData });
+export const useInvoices = (params: P, enabled = true) => useQuery({ queryKey: [...KEY, "invoices", params], queryFn: () => s.getInvoices(params), placeholderData: keepPreviousData, enabled });
 export const useInvoice = (id: string | undefined) => useQuery({ queryKey: [...KEY, "invoice", id], queryFn: () => s.getInvoice(id as string), enabled: !!id });
 export const useCreditNotes = (params: P) => useQuery({ queryKey: [...KEY, "credit-notes", params], queryFn: () => s.getCreditNotes(params), placeholderData: keepPreviousData });
 export const usePayments = (params: P, enabled = true) => useQuery({ queryKey: [...KEY, "payments", params], queryFn: () => s.getPayments(params), placeholderData: keepPreviousData, enabled });
@@ -86,6 +86,8 @@ export const useProjectLookup = (search: string, enabled = true) => useQuery({ q
 
 // --- Mutations ------------------------------------------------------------------------------------
 export const useCreateInvoice = () => useBillingMutation(s.createInvoice, "Could not create the invoice");
+/** Bill approved time entries (18 §7); refreshes Time (LINKED) so they leave "Ready to invoice". */
+export const useCreateInvoiceFromTime = () => useBillingMutation(s.createInvoiceFromTime, "Could not invoice the time");
 /** Used by the autosaving draft editor: failures show in its <SaveStatus />, not as a toast. */
 export const useUpdateInvoice = () => useBillingMutation(s.updateInvoice, "Could not save the invoice", false);
 export const useDeleteInvoice = () =>

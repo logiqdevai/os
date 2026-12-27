@@ -99,6 +99,8 @@ export type BillingProfileQuery = z.infer<typeof BillingProfileQuerySchema>;
 
 // --- Invoices ---------------------------------------------------------------------------------------------------
 export const InvoiceLineSchema = z.object({
+    /** Existing line of the draft (PATCH): kept in place, so time entries it bills stay linked. Lines left out are removed. */
+    id: optUuid,
     product_id: optUuid,
     price_id: optUuid,
     description: z.string().trim().min(1).max(1000),
@@ -146,6 +148,20 @@ export const CreateInvoiceSchema = z.object({
 export const UpdateInvoiceSchema = CreateInvoiceSchema.partial().omit({ billing_profile_id: true });
 export type CreateInvoiceDto = z.infer<typeof CreateInvoiceSchema>;
 export type UpdateInvoiceDto = z.infer<typeof UpdateInvoiceSchema>;
+
+/**
+ * 08 "Project Billing" / 18 §7 — bill approved, billable, uninvoiced time entries: a new DRAFT for `billing_profile_id`
+ * or more lines on the draft `invoice_id`. One line per project (default), per project + activity, or per entry, each at
+ * the entries' snapshotted billing rate.
+ */
+export const InvoiceFromTimeSchema = z.object({
+    billing_profile_id: optUuid,
+    invoice_id: optUuid,
+    entry_ids: z.array(uuid).min(1).max(1000),
+    group_by: z.enum(['project', 'activity', 'entry']).default('project'),
+    issue_date: dateStr.nullable().optional(),
+}).refine((v) => !!v.billing_profile_id !== !!v.invoice_id, { message: 'Give billing_profile_id for a new draft or invoice_id to add to a draft, not both', path: ['billing_profile_id'] });
+export type InvoiceFromTimeDto = z.infer<typeof InvoiceFromTimeSchema>;
 
 export const InvoiceQuerySchema = BaseListQuerySchema.extend({
     status: csv(z.nativeEnum(InvoiceStatus)),

@@ -151,7 +151,7 @@ export default function InvoiceDetailPage() {
                             <TableBody>
                                 {inv.line_items.map((l, i) => (
                                     <TableRow key={l.id ?? i} className="border-border-soft">
-                                        <TableCell className="text-[13px]">{l.description}{Number(l.discount_amount) > 0 && <div className="text-xs text-muted-foreground">Discount {formatMoney(l.discount_amount, cur)}</div>}</TableCell>
+                                        <TableCell className="text-[13px]">{l.description}{Number(l.discount_amount) > 0 && <div className="text-xs text-muted-foreground">Discount {formatMoney(l.discount_amount, cur)}</div>}{!!l._count?.time_entries && <div className="text-xs text-muted-foreground">{l._count.time_entries} time entries</div>}</TableCell>
                                         <TableCell className="text-right tabular text-[13px]">{Number(l.quantity)}</TableCell>
                                         <TableCell className="hidden text-right tabular text-[13px] sm:table-cell">{formatMoney(l.unit_amount, cur)}</TableCell>
                                         <TableCell className="hidden text-right text-[13px] md:table-cell">{l.tax_rate ? l.tax_rate.name : `${Number(l.tax_percent ?? 0)}%`}</TableCell>

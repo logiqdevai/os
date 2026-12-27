@@ -46,12 +46,6 @@ export class WeekGridDto {
     @ApiProperty({ type: [WeekGridRowDto] }) @IsArray() @ArrayMaxSize(100) @ValidateNested({ each: true }) @Type(() => WeekGridRowDto) rows: WeekGridRowDto[];
 }
 
-export class MarkInvoicedDto {
-    @ApiProperty({ type: [String] }) @IsArray() @ArrayMaxSize(1000) @IsUUID('all', { each: true }) entry_ids: string[];
-    @ApiProperty() @IsUUID() invoice_id: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsUUID() invoice_line_item_id?: string;
-}
-
 const nullableUuid = z.string().uuid().nullable().optional();
 
 /** Zod twin of CreateTimeEntryDto for MCP tools. */

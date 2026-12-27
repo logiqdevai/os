@@ -4,6 +4,8 @@ const decimal = (label: string) => z.string().trim().regex(/^-?\d+(\.\d{1,4})?$/
 const positive = (label: string) => decimal(label).refine((v) => Number(v) > 0, `${label} must be more than zero`);
 
 export const invoiceLineSchema = z.object({
+    /** Saved line of the draft (kept so the time entries it bills stay linked). */
+    id: z.string().nullable().optional(),
     product_id: z.string().nullable().optional(),
     price_id: z.string().nullable().optional(),
     description: z.string().trim().min(1, "Describe the line"),

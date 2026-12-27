@@ -49,8 +49,8 @@ export class TimeReportsController {
     }
 
     @Get('unbilled')
-    @RequirePermission('time.entries.read_all', 'time.reports.read')
-    @ApiOperation({ summary: 'Approved, billable, uninvoiced time grouped by customer and project (pulled by 08 Billing)' })
+    @RequirePermission('time.entries.read_all')
+    @ApiOperation({ summary: 'Approved, billable, uninvoiced time grouped by customer and project; bill it with POST /finance/invoices/from-time' })
     unbilled(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(UnbilledQuerySchema)) q: UnbilledQuery) {
         return this.reports.unbilled(ctx, q);
     }

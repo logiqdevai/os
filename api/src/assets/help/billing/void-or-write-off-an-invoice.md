@@ -13,14 +13,16 @@ status and your permissions.
 
 ## Delete a draft
 Choose **Delete draft** and confirm. Drafts have no number yet, so nothing is lost from your numbering. You need
-permission to delete invoices.
+permission to delete invoices. Time entries billed on the draft go back to
+[Ready to invoice](/time/unbilled) so you can bill them again.
 
 ## Void an issued invoice
 Use this when an invoice was issued by mistake and nothing was paid on it.
 1. Choose **Void**.
 2. Enter a **Reason** and click **Void invoice**.
 
-The invoice stays in the list for the audit trail but is no longer owed, and its income record is voided. You need
+The invoice stays in the list for the audit trail but is no longer owed, and its income record is voided. Time entries
+billed on it go back to [Ready to invoice](/time/unbilled). You need
 permission to void invoices. An invoice with payments cannot be voided: refund the payments or issue a credit note first.
 
 ## Mark an invoice uncollectible

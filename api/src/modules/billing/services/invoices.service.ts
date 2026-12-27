@@ -13,6 +13,7 @@ import { FinanceApprovalsService } from '@/modules/finance-shared/finance-approv
 import { addDays, computeInvoiceTotals, computeLine, dec, max0, round2, sum, todayUtc, toDateOnly } from '@/modules/finance-shared/money.utils';
 import { scopeFilter } from '@/modules/finance-shared/finance-scope.utils';
 import { LedgerSyncService } from '@/modules/ledger/services/ledger-sync.service';
+import { TimeEntriesService } from '@/modules/time/entries/time-entries.service';
 import { CatalogService } from './catalog.service';
 import { CreateInvoiceDto, InvoiceLineDto, InvoiceQuery, SendInvoiceDto, UpdateInvoiceDto } from '../dto/billing.schemas';
 import { withServiceAccountNames } from '@/shared/audit/audit-actors.util';
@@ -44,6 +45,7 @@ export class InvoicesService {
         private readonly approvals: FinanceApprovalsService,
         private readonly catalog: CatalogService,
         private readonly ledger: LedgerSyncService,
+        private readonly time: TimeEntriesService,
     ) { }
 
     scope(ctx: OrgContext, key = READ): Prisma.InvoiceWhereInput {
@@ -82,7 +84,7 @@ export class InvoicesService {
             include: {
                 ...INVOICE_LIST_INCLUDE,
                 billing_profile: { select: { id: true, legal_name: true, billing_email: true, billing_address: true, vat_number: true, tax_id: true, payment_terms_days: true, reverse_charge: true, currency: true } },
-                line_items: { orderBy: { sort_order: 'asc' }, include: { tax_rate: { select: { id: true, name: true, percentage: true, behavior: true, invoice_note: true } }, product: { select: { id: true, name: true, type: true } } } },
+                line_items: { orderBy: { sort_order: 'asc' }, include: { tax_rate: { select: { id: true, name: true, percentage: true, behavior: true, invoice_note: true } }, product: { select: { id: true, name: true, type: true } }, _count: { select: { time_entries: true } } } },
                 allocations: { include: { payment: { select: { id: true, amount: true, currency: true, status: true, method_type: true, provider: true, reference: true, received_at: true, refunded_amount: true } } }, orderBy: { created_at: 'asc' } },
                 credit_notes: { orderBy: { created_at: 'asc' }, select: { id: true, number: true, status: true, total: true, currency: true, reason: true, issued_at: true, applied_at: true } },
                 reminders: { orderBy: { sent_at: 'desc' } },
@@ -239,14 +241,10 @@ export class InvoicesService {
         };
         if (dto.issue_date && dto.due_date === undefined && !before.due_date) data.due_date = addDays(toDateOnly(dto.issue_date)!, profile.payment_terms_days);
         const invoice = await this.prisma.$transaction(async (tx) => {
-            if (dto.lines) {
-                const priced = await this.priceLines(ctx, dto.lines, profile.reverse_charge || profile.tax_exempt);
-                await tx.invoiceLineItem.deleteMany({ where: { invoice_id: id } });
-                await tx.invoiceLineItem.createMany({ data: priced.map((l, i) => ({ ...l.data, invoice_id: id, sort_order: i })) });
-            }
+            if (dto.lines) await this.replaceLines(ctx, tx, id, dto.lines, profile.reverse_charge || profile.tax_exempt);
             await tx.invoice.update({ where: { id }, data });
             return this.retotal(ctx, tx, id);
-        });
+        }, { timeout: 20_000 });
         await this.approvals.cancel(ctx.organization_id, FinanceApprovalEntityType.INVOICE, id);
         await this.audit.record(ctx, 'finance.invoice.updated', { resource_type: 'invoice', resource_id: id, branch_id: invoice.branch_id, metadata: { before: { total: before.total.toString(), due_date: before.due_date, currency: before.currency }, after: { ...dto, lines: dto.lines?.length, total: invoice.total.toString() }, sensitive: true } });
         this.events.publish(ctx, { event_key: 'finance.invoice.updated', module: M, entity_kind: 'invoice', entity_id: id, payload: { number: invoice.number, total: invoice.total.toString() } });
@@ -257,7 +255,10 @@ export class InvoicesService {
         const before = await this.getForWrite(ctx, id, 'finance.invoices.delete');
         if (before.status !== InvoiceStatus.DRAFT) throw new ConflictException({ message: 'Only drafts can be deleted; void a finalized invoice instead', code: 'invoice_not_draft' });
         await this.approvals.cancel(ctx.organization_id, FinanceApprovalEntityType.INVOICE, id);
-        await this.prisma.invoice.delete({ where: { id } });
+        await this.prisma.$transaction(async (tx) => {
+            await this.time.releaseFromInvoice(ctx, tx, id);
+            await tx.invoice.delete({ where: { id } });
+        });
         await this.audit.record(ctx, 'finance.invoice.deleted', { resource_type: 'invoice', resource_id: id, metadata: { number: before.number, total: before.total.toString(), sensitive: true } });
         this.events.publish(ctx, { event_key: 'finance.invoice.deleted', module: M, entity_kind: 'invoice', entity_id: id, payload: { number: before.number } });
         return { success: true };
@@ -341,7 +342,10 @@ export class InvoicesService {
         if (invoice.status === InvoiceStatus.VOID) throw new ConflictException({ message: 'Invoice is already void', code: 'invoice_void' });
         if (invoice.status === InvoiceStatus.DRAFT) throw new ConflictException({ message: 'Delete the draft instead of voiding it', code: 'invoice_is_draft' });
         if (dec(invoice.amount_paid).greaterThan(0)) throw new ConflictException({ message: 'This invoice has payments; refund them or issue a credit note first', code: 'invoice_has_payments' });
-        const updated = await this.prisma.invoice.update({ where: { id }, data: { status: InvoiceStatus.VOID, voided_at: new Date(), amount_due: 0 } });
+        const updated = await this.prisma.$transaction(async (tx) => {
+            await this.time.releaseFromInvoice(ctx, tx, id);
+            return tx.invoice.update({ where: { id }, data: { status: InvoiceStatus.VOID, voided_at: new Date(), amount_due: 0 } });
+        });
         await this.prisma.paymentLink.updateMany({ where: { invoice_id: id, status: 'ACTIVE' }, data: { status: 'DISABLED' } });
         await this.audit.record(ctx, 'finance.invoice.voided', { resource_type: 'invoice', resource_id: id, branch_id: updated.branch_id, metadata: { number: invoice.number, reason, before: { status: invoice.status, total: invoice.total.toString() }, sensitive: true } });
         this.events.publish(ctx, { event_key: 'finance.invoice.voided', module: M, entity_kind: 'invoice', entity_id: id, payload: { number: invoice.number, reason }, activity: { summary: `Invoice ${invoice.number} voided: ${reason}`, entity_label: invoice.number, company_id: invoice.company_id } });
@@ -388,7 +392,10 @@ export class InvoicesService {
             data: { number, status: scheduled ? InvoiceStatus.SCHEDULED : InvoiceStatus.OPEN, issue_date: issue, due_date: invoice.due_date ?? addDays(issue, invoice.billing_profile.payment_terms_days) },
         });
         // Invoice revisions: finalizing the new row voids the one it revises.
-        if (invoice.revises_invoice_id) await tx.invoice.update({ where: { id: invoice.revises_invoice_id }, data: { status: InvoiceStatus.VOID, voided_at: new Date(), amount_due: 0 } });
+        if (invoice.revises_invoice_id) {
+            await this.time.releaseFromInvoice(ctx, tx, invoice.revises_invoice_id);
+            await tx.invoice.update({ where: { id: invoice.revises_invoice_id }, data: { status: InvoiceStatus.VOID, voided_at: new Date(), amount_due: 0 } });
+        }
         return this.recalcPayments(tx, updated.id);
     }
 
@@ -463,6 +470,39 @@ export class InvoicesService {
         if (!scope) return false;
         if (scope.organization) return true;
         return (!!rec.branch_id && scope.branch_ids.includes(rec.branch_id)) || (!!rec.company_id && scope.customer_ids.includes(rec.company_id)) || (!!rec.project_id && scope.project_ids.includes(rec.project_id));
+    }
+
+    /**
+     * Draft line replacement (PATCH lines). A line sent with the `id` of one of the draft's lines is updated in place (unit,
+     * period and milestone are kept when not sent), so the time entries it bills stay linked; lines without an id are
+     * added; lines left out are deleted and the time entries they billed are released back to "ready to invoice" (18 §7).
+     */
+    private async replaceLines(ctx: OrgContext, tx: Prisma.TransactionClient, id: string, lines: InvoiceLineDto[], zeroTax: boolean) {
+        const existing = await tx.invoiceLineItem.findMany({ where: { invoice_id: id }, select: { id: true, unit: true, period_start: true, period_end: true, milestone_id: true } });
+        const byId = new Map(existing.map((l) => [l.id, l]));
+        const day = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
+        const merged = lines.map((l) => {
+            const old = l.id ? byId.get(l.id) : undefined;
+            if (l.id && !old) throw new BadRequestException({ message: 'A line does not belong to this invoice', code: 'invoice_line_not_found' });
+            if (!old) return l;
+            return {
+                ...l,
+                unit: l.unit !== undefined ? l.unit : old.unit,
+                milestone_id: l.milestone_id !== undefined ? l.milestone_id : old.milestone_id,
+                period_start: l.period_start !== undefined ? l.period_start : day(old.period_start),
+                period_end: l.period_end !== undefined ? l.period_end : day(old.period_end),
+            };
+        });
+        const priced = await this.priceLines(ctx, merged, zeroTax);
+        const kept = new Set(lines.map((l) => l.id).filter((x): x is string => !!x));
+        const removed = existing.filter((l) => !kept.has(l.id)).map((l) => l.id);
+        await this.time.releaseFromInvoice(ctx, tx, id, removed);
+        if (removed.length) await tx.invoiceLineItem.deleteMany({ where: { id: { in: removed } } });
+        for (const [i, p] of priced.entries()) {
+            const lineId = lines[i].id;
+            if (lineId) await tx.invoiceLineItem.update({ where: { id: lineId }, data: { ...p.data, sort_order: i } });
+            else await tx.invoiceLineItem.create({ data: { ...p.data, invoice_id: id, sort_order: i } });
+        }
     }
 
     /** Resolve catalog prices, tax rates and compute each line (Decimal). Reverse charge / tax-exempt customers get 0%. */

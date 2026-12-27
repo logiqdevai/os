@@ -19,7 +19,7 @@
        they need time.rates.read* and are removed from the payload (not just hidden) for everyone else.
      - STATUS flow: DRAFT -> SUBMITTED (timesheet submit) -> APPROVED | REJECTED (with rejection_reason) -> INVOICED (08 marks it, invoice_id + invoice_line_item_id) ; is_locked / LOCKED after approval when
        TimeTrackingSettings.lock_on_approval, and every entry dated before TimeTrackingSettings.locked_before_date (month-end close) is read-only for everyone. Unlock needs time.entries.unlock* and a reason (unlock_reason), always audited. INVOICED entries cannot be edited or unlocked; corrections are TimeEntryAdjustment rows (08).
-     - Time Tracking NEVER creates invoices or ledger records. 08 pulls approved, uninvoiced, billable entries; 18 only exposes the list and the "mark invoiced" call.
+     - Time Tracking NEVER creates invoices or ledger records. 08 bills approved, uninvoiced, billable entries (POST /finance/invoices/from-time) and marks / releases them through 18's TimeEntriesService.
      - Scope: read_own = my entries, read_team = members of the teams I lead, read_all = whole organization (and branch scope of 01 applies on top). Lists are filtered server-side.
      - The signed-in member in this mockup is Marco Silva (MS). Today is Wed Nov 11, 2026; the current week is Mon Nov 9 - Sun Nov 15 (TimeTrackingSettings.week_start = 1).
    ===================================================================================================================== */
@@ -535,15 +535,16 @@
   /* =====================================================================================================================
      READY TO INVOICE — handoff to 08 (spec §7)
      @route  /time/unbilled?customer=&project=&to=&group=
-     @perm   VIEW time.entries.read_all + time.reports.read · amounts need time.rates.read* · creating an invoice needs finance.invoices.create in 08 (this screen only deep-links)
-     @api    GET /time/entries?status=APPROVED&invoiced=false&billable=true · POST /time/entries/mark-invoiced {entry_ids, invoice_id, invoice_line_item_id} (called by 08, service account) · GET /time/entries/uninvoiced (08 pulls this)
-     @mcp    time_entries_read (filters above) · time_entries_mark_invoiced (service account of 08 only)
+     @perm   VIEW time.entries.read_all · amounts need time.rates.read or finance.invoices.create · "Create invoice" needs finance.invoices.create (+ finance.invoices.update to add to an existing draft)
+     @api    GET /time/unbilled?to= (groups with entry_ids) · POST /finance/invoices/from-time {billing_profile_id | invoice_id, entry_ids, group_by project|activity|entry} (08; marks the entries INVOICED in the same transaction)
+     @mcp    time_unbilled_list · finance_invoices_create_from_time
      @data   TimeEntry (status APPROVED, is_billable, invoice_id IS NULL, billable_amount, billing_rate_amount, billing_currency, invoiced_at, invoice_line_item_id) · TimeEntryAdjustment · Project (company_id) · ProjectBillingSettings (08, billing model)
      @ui     Grouped Table (customer > project) with checkboxes and subtotal rows, bulk bar "Create invoice in Billing", Badge, Alert for entries excluded (not approved, no rate)
      @states loading · empty ("Nothing to invoice. All approved billable time is invoiced") · error · no-access · warning rows (no rate resolved, rejected, locked unapproved)
-     @audit  the state change to INVOICED (written by the mark-invoiced call) with invoice id
-     @note   Time Tracking never creates invoices or financial records. This screen lists what 08 can pull: APPROVED, billable, uninvoiced entries, grouped by customer and project, with the snapshotted rate. "Create invoice in Billing" opens 08's
-             new-invoice page with entry_ids; 08 then calls mark-invoiced, entries become INVOICED (invoice_id, invoice_line_item_id, invoiced_at). Write-off / write-up / write-down are TimeEntryAdjustment rows created from the invoice in 08.
+     @audit  finance.invoice.time_added (08) · time.entries.invoiced (18) · time.entries.released when the line is removed, the draft deleted or the invoice voided
+     @note   Time Tracking never creates invoices or financial records. This screen lists what 08 can bill: APPROVED, billable, uninvoiced entries, grouped by customer and project, with the snapshotted rate. "Create invoice" (per customer, ticked
+             projects) opens a dialog: new draft or one of the customer's drafts, line grouping; 08 builds the lines (hours × snapshotted rate, unit h, period) and entries become INVOICED (invoice_id, invoice_line_item_id,
+             invoiced_at). Removing the line, deleting the draft or voiding the invoice puts them back to APPROVED. Write-off / write-up / write-down are TimeEntryAdjustment rows created from the invoice in 08.
      ===================================================================================================================== */
   function unbilled() {
     const G = [["Acme Corp · Acme Rebrand Website", [["Nov 5", "SJ", "MOB-92 Push copy", 195, 75], ["Nov 6", "AM", "WEB-142 Pricing hero", 300, 75], ["Nov 10", "MS", "WEB-142 Pricing hero", 180, 75]]], ["Globex · Stripe Billing Migration", [["Nov 4", "KL", "WEB-139 Webhook retries", 360, 85], ["Nov 6", "AM", "WEB-148 VAT validation", 300, 85]]]];

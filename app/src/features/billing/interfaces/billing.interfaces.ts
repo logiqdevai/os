@@ -85,6 +85,8 @@ export interface InvoiceLine {
     id?: string; product_id: string | null; price_id: string | null; description: string; quantity: Money; unit: string | null; unit_amount: Money; discount_amount: Money;
     tax_rate_id: string | null; tax_percent: Money | null; net_amount: Money; tax_amount: Money; gross_amount: Money; period_start?: string | null; period_end?: string | null;
     adjustment_amount?: Money; adjustment_reason?: string | null;
+    /** Time entries (18) this line bills; removing the line releases them. */
+    _count?: { time_entries: number };
     tax_rate?: { id: string; name: string; percentage: Money; behavior: TaxBehavior; invoice_note: string | null } | null;
     product?: { id: string; name: string; type: ProductType } | null;
 }
@@ -127,6 +129,8 @@ export interface InvoiceListResponse extends Paginated<Invoice> {
 }
 
 export interface InvoiceLineInput {
+    /** Existing line of the draft: kept in place so the time entries it bills stay linked. */
+    id?: string | null;
     product_id?: string | null; price_id?: string | null; description: string; quantity: string; unit?: string | null; unit_amount: string; discount_amount?: string;
     tax_rate_id?: string | null; tax_percent?: string | null;
 }
@@ -137,6 +141,11 @@ export interface InvoiceProposalSource {
     /** Invoices already linked to the proposal (void ones excluded). */
     invoiced: number;
     lines: (InvoiceLineInput & { is_recurring: boolean; billing_frequency: string | null })[];
+}
+
+/** POST /finance/invoices/from-time — bill approved time: a new draft for the customer, or more lines on a draft. */
+export interface InvoiceFromTimeInput {
+    billing_profile_id?: string | null; invoice_id?: string | null; entry_ids: string[]; group_by: "project" | "activity" | "entry"; issue_date?: string | null;
 }
 
 export interface InvoiceInput {

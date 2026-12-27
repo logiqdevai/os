@@ -43,7 +43,7 @@ export default function TimeRoutes() {
             <Route path="timesheets/:timesheetId" element={<RequirePermission anyOf={[...READ, "time.timesheets.approve"]}><TimesheetDetailPage /></RequirePermission>} />
             <Route path="rates" element={<RequirePermission permission="time.rates.read"><RatesPage /></RequirePermission>} />
             <Route path="reports" element={<RequirePermission permission="time.reports.read"><ReportsPage /></RequirePermission>} />
-            <Route path="unbilled" element={<RequirePermission allOf={["time.entries.read_all", "time.reports.read"]}><UnbilledPage /></RequirePermission>} />
+            <Route path="unbilled" element={<RequirePermission permission="time.entries.read_all"><UnbilledPage /></RequirePermission>} />
             <Route path="settings" element={<RequirePermission permission="time.settings.manage"><SettingsPage /></RequirePermission>} />
             <Route path="suggestions" element={<RequirePermission permission="time.entries.create_own"><SuggestionsPage /></RequirePermission>} />
             <Route path="import" element={<RequirePermission allOf={["time.imports.manage", "time.entries.create_own"]}><ImportPage /></RequirePermission>} />

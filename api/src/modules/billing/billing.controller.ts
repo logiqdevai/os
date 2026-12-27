@@ -13,6 +13,7 @@ import { ZBody } from '@/modules/finance-shared/zod-body.pipe';
 import { CatalogService } from './services/catalog.service';
 import { BillingProfilesService } from './services/billing-profiles.service';
 import { InvoicesService } from './services/invoices.service';
+import { InvoiceTimeService } from './services/invoice-time.service';
 import { PaymentsService } from './services/payments.service';
 import { SubscriptionsService } from './services/subscriptions.service';
 import { PaymentProvidersService } from './services/payment-providers.service';
@@ -159,6 +160,7 @@ export class CatalogController {
 export class InvoicesController {
     constructor(
         private readonly invoices: InvoicesService,
+        private readonly invoiceTime: InvoiceTimeService,
         private readonly payments: PaymentsService,
         private readonly providers: PaymentProvidersService,
     ) { }
@@ -187,6 +189,13 @@ export class InvoicesController {
     @RequirePermission('finance.invoices.create')
     create(@CurrentOrg() ctx: OrgContext, @Body(ZBody(S.CreateInvoiceSchema)) dto: S.CreateInvoiceDto) {
         return this.invoices.create(ctx, dto);
+    }
+
+    @Post('invoices/from-time')
+    @RequirePermission('finance.invoices.create', 'time.entries.read_all')
+    @ApiOperation({ summary: 'Bill approved, billable, uninvoiced time entries: a new draft for billing_profile_id, or more lines on the draft invoice_id (needs finance.invoices.update)' })
+    fromTime(@CurrentOrg() ctx: OrgContext, @Body(ZBody(S.InvoiceFromTimeSchema)) dto: S.InvoiceFromTimeDto) {
+        return this.invoiceTime.fromTime(ctx, dto);
     }
 
     @Patch('invoices/:id')

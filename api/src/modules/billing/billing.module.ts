@@ -6,6 +6,8 @@ import { BillingSetupController, CatalogController, InvoicesController, Payments
 import { CatalogService } from './services/catalog.service';
 import { BillingProfilesService } from './services/billing-profiles.service';
 import { InvoicesService } from './services/invoices.service';
+import { InvoiceTimeService } from './services/invoice-time.service';
+import { TimeModule } from '@/modules/time/time.module';
 import { PaymentsService } from './services/payments.service';
 import { SubscriptionsService } from './services/subscriptions.service';
 import { ProviderGatewayService } from './services/provider-gateway.service';
@@ -23,9 +25,9 @@ import { BillingStarterData } from './billing.starter-data';
  * Bills and collects; every invoice / payment change re-derives its 09 income record (LedgerModule).
  */
 @Module({
-    imports: [FinanceSharedModule, LedgerModule, PaymentsIntegrationModule, PdfModule],
+    imports: [FinanceSharedModule, LedgerModule, PaymentsIntegrationModule, PdfModule, TimeModule],
     controllers: [CatalogController, InvoicesController, PaymentsController, BillingSetupController, PaymentWebhooksController, InvoicePdfController],
-    providers: [CatalogService, BillingProfilesService, InvoicesService, PaymentsService, SubscriptionsService, ProviderGatewayService, PaymentProvidersService, BillingSetupService, FinanceReportsService, BillingMcp, BillingStarterData, InvoicePdfService],
+    providers: [CatalogService, BillingProfilesService, InvoicesService, InvoiceTimeService, PaymentsService, SubscriptionsService, ProviderGatewayService, PaymentProvidersService, BillingSetupService, FinanceReportsService, BillingMcp, BillingStarterData, InvoicePdfService],
     exports: [CatalogService, BillingProfilesService, InvoicesService, PaymentsService, SubscriptionsService],
 })
 export class BillingModule { }

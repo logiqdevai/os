@@ -8,7 +8,7 @@ import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/paginatio
 import { MEMBER_SELECT, TimeAccessService } from '../common/time-access.service';
 import { EDITABLE_STATUSES, EntryInput, TimeLedgerService } from '../common/time-ledger.service';
 import { isoDate, toDateOnly, weekPeriod } from '../common/time-dates';
-import { CreateTimeEntryDto, MarkInvoicedDto, UpdateTimeEntryDto, WeekGridDto } from './dto/time-entry.dto';
+import { CreateTimeEntryDto, UpdateTimeEntryDto, WeekGridDto } from './dto/time-entry.dto';
 import { TimeEntryQuery } from './dto/time-entry-query.schema';
 
 export const ENTRY_INCLUDE = {
@@ -18,6 +18,18 @@ export const ENTRY_INCLUDE = {
     activity_type: { select: { id: true, name: true, color: true } },
     timesheet: { select: { id: true, status: true, period_start: true, period_end: true } },
 } satisfies Prisma.TimeEntryInclude;
+
+/** 18 §7 — entries 08 Billing may put on an invoice (approved; LOCKED kept for entries locked on approval). */
+const INVOICEABLE_STATUSES: TimeEntryStatus[] = [TimeEntryStatus.APPROVED, TimeEntryStatus.LOCKED];
+const INVOICEABLE_SELECT = {
+    id: true, date: true, status: true, is_billable: true, invoice_id: true, billable_minutes: true, billing_rate_amount: true, billing_currency: true, billable_amount: true,
+    description: true, project_id: true, activity_type_id: true,
+    project: { select: { id: true, name: true, code: true, company_id: true } },
+    activity_type: { select: { id: true, name: true } },
+    task: { select: { id: true, number: true, title: true, team: { select: { task_key: true } } } },
+    membership: { select: MEMBER_SELECT },
+} satisfies Prisma.TimeEntrySelect;
+export type InvoiceableTimeEntry = Prisma.TimeEntryGetPayload<{ select: typeof INVOICEABLE_SELECT }>;
 
 /** Where an entry came from when it was not typed in by hand (internal callers only). */
 export interface EntryOrigin {
@@ -280,23 +292,56 @@ export class TimeEntriesService {
         return { ...result, period_start: isoDate(period_start), period_end: isoDate(period_end) };
     }
 
-    /** Called by 08 Billing (service account) when approved time is put on an invoice. */
-    async markInvoiced(ctx: OrgContext, dto: MarkInvoicedDto) {
-        const invoice = await this.prisma.invoice.findFirst({ where: { id: dto.invoice_id, organization_id: ctx.organization_id }, select: { id: true } });
-        if (!invoice) throw new NotFoundException({ message: 'Invoice not found', code: 'invoice_not_found' });
-        const entries = await this.prisma.timeEntry.findMany({ where: { id: { in: dto.entry_ids }, organization_id: ctx.organization_id, deleted_at: null }, select: { id: true, status: true, invoice_id: true, is_billable: true } });
-        const bad = entries.filter((e) => e.invoice_id || !e.is_billable || !([TimeEntryStatus.APPROVED, TimeEntryStatus.LOCKED] as TimeEntryStatus[]).includes(e.status));
-        if (bad.length || entries.length !== dto.entry_ids.length) {
-            throw new ConflictException({ message: 'Only approved, billable, uninvoiced entries can be invoiced', code: 'entries_not_invoiceable', entry_ids: bad.map((e) => e.id) });
+    // --- 18 §7 Integration with Finance: called by 08 Billing only (InvoiceTimeService / InvoicesService) ------------
+
+    /**
+     * The selected entries with what 08 needs to build invoice lines. All must be approved, billable, not invoiced and
+     * not deleted, else 409 `entries_not_invoiceable` with the offending ids. Rates are the snapshots taken at approval.
+     */
+    async invoiceableEntries(ctx: OrgContext, entryIds: string[]) {
+        const ids = [...new Set(entryIds)];
+        const rows = await this.prisma.timeEntry.findMany({ where: { id: { in: ids }, organization_id: ctx.organization_id, deleted_at: null }, select: INVOICEABLE_SELECT, orderBy: [{ date: 'asc' }, { created_at: 'asc' }] });
+        const bad = rows.filter((e) => e.invoice_id || !e.is_billable || !INVOICEABLE_STATUSES.includes(e.status)).map((e) => e.id);
+        const missing = ids.filter((id) => !rows.some((e) => e.id === id));
+        if (bad.length || missing.length) {
+            throw new ConflictException({ message: 'Only approved, billable time that is not on an invoice yet can be invoiced', code: 'entries_not_invoiceable', entry_ids: [...bad, ...missing] });
         }
+        return rows;
+    }
+
+    /**
+     * Link entries to the invoice lines that bill them (status INVOICED). Runs inside 08's transaction: if another
+     * invoice took an entry in the meantime, the count check throws and the whole invoice change rolls back.
+     */
+    async markInvoiced(ctx: OrgContext, tx: Prisma.TransactionClient, invoiceId: string, links: { invoice_line_item_id: string; entry_ids: string[] }[]) {
         const now = new Date();
-        await this.prisma.timeEntry.updateMany({
-            where: { id: { in: dto.entry_ids } },
-            data: { status: TimeEntryStatus.INVOICED, invoice_id: dto.invoice_id, invoice_line_item_id: dto.invoice_line_item_id ?? null, invoiced_at: now, is_locked: true, locked_at: now },
-        });
-        await this.audit.record(ctx, 'time.entries.invoiced', { resource_type: 'invoice', resource_id: dto.invoice_id, metadata: { entry_ids: dto.entry_ids, invoice_line_item_id: dto.invoice_line_item_id } });
-        this.events.publish(ctx, { event_key: 'time.entries.invoiced', module: ModuleKey.TIME_TRACKING, entity_kind: 'invoice', entity_id: dto.invoice_id, payload: { entry_count: dto.entry_ids.length } });
-        return { success: true, count: dto.entry_ids.length };
+        let count = 0;
+        for (const link of links) {
+            const res = await tx.timeEntry.updateMany({
+                where: { id: { in: link.entry_ids }, organization_id: ctx.organization_id, deleted_at: null, invoice_id: null, is_billable: true, status: { in: INVOICEABLE_STATUSES } },
+                data: { status: TimeEntryStatus.INVOICED, invoice_id: invoiceId, invoice_line_item_id: link.invoice_line_item_id, invoiced_at: now },
+            });
+            if (res.count !== link.entry_ids.length) throw new ConflictException({ message: 'Some of this time was invoiced or changed in the meantime. Reload and try again.', code: 'entries_not_invoiceable' });
+            count += res.count;
+        }
+        await this.audit.record(ctx, 'time.entries.invoiced', { resource_type: 'invoice', resource_id: invoiceId, metadata: { entry_ids: links.flatMap((l) => l.entry_ids), invoice_line_item_ids: links.map((l) => l.invoice_line_item_id) } });
+        this.events.publish(ctx, { event_key: 'time.entries.invoiced', module: ModuleKey.TIME_TRACKING, entity_kind: 'invoice', entity_id: invoiceId, payload: { entry_count: count } });
+        return count;
+    }
+
+    /**
+     * Put invoiced entries back to APPROVED and unbilled: the draft invoice was deleted or voided, or the lines that billed
+     * them were removed (`lineItemIds`). Must run before the lines are deleted (the line link is SET NULL on delete).
+     */
+    async releaseFromInvoice(ctx: OrgContext, tx: Prisma.TransactionClient, invoiceId: string, lineItemIds?: string[]) {
+        if (lineItemIds && !lineItemIds.length) return 0;
+        const where: Prisma.TimeEntryWhereInput = { organization_id: ctx.organization_id, invoice_id: invoiceId, ...(lineItemIds && { invoice_line_item_id: { in: lineItemIds } }) };
+        const ids = (await tx.timeEntry.findMany({ where, select: { id: true } })).map((e) => e.id);
+        if (!ids.length) return 0;
+        await tx.timeEntry.updateMany({ where: { id: { in: ids } }, data: { status: TimeEntryStatus.APPROVED, invoice_id: null, invoice_line_item_id: null, invoiced_at: null } });
+        await this.audit.record(ctx, 'time.entries.released', { resource_type: 'invoice', resource_id: invoiceId, metadata: { entry_ids: ids, invoice_line_item_ids: lineItemIds ?? null } });
+        this.events.publish(ctx, { event_key: 'time.entries.released', module: ModuleKey.TIME_TRACKING, entity_kind: 'invoice', entity_id: invoiceId, payload: { entry_count: ids.length } });
+        return ids.length;
     }
 
     // --- helpers ---------------------------------------------------------------------------
