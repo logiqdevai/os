@@ -34,7 +34,8 @@ Attendees are notified. The event stays in the calendar, crossed out and marked 
 
 ## Delete an event
 1. Open the event and click **Delete**.
-2. Confirm with **Delete**.
+2. If the event is synced with Google Calendar or Microsoft 365, the dialog shows **Also remove from Google Calendar** (or Microsoft 365), turned on. Turn it off to keep the copy there; it then no longer syncs with the app.
+3. Confirm with **Delete**.
 
 > Deleting removes the event for everyone without a cancellation notice. Use **Cancel event** when people were invited.
 

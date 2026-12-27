@@ -4,6 +4,7 @@ import { format, parseISO } from "date-fns";
 import { Ban, Bell, Building2, CalendarDays, Check, HelpCircle, Lock, MapPin, Pencil, Repeat, Trash2, Users, Video, X } from "lucide-react";
 import { Page, PageHeader, Section } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -42,6 +43,7 @@ export default function EventDetailPage() {
     const [cancelOpen, setCancelOpen] = useState(false);
     const [reason, setReason] = useState("");
     const [deleting, setDeleting] = useState(false);
+    const [removeFromProvider, setRemoveFromProvider] = useState(true);
 
     if (q.isLoading) return <PageSkeleton />;
     if (q.error || !q.data) return <Page><PageHeader title="Event" back={{ to: "/calendar", label: "Calendar" }} /><ErrorState error={q.error} onRetry={() => q.refetch()} /></Page>;
@@ -86,7 +88,7 @@ export default function EventDetailPage() {
                         {e.can_edit && e.recurring && occurrence && <Button variant="outline" size="sm" onClick={() => setEditing("occurrence")}><Pencil /> Edit this one</Button>}
                         {e.can_edit && <Button variant="outline" size="sm" onClick={() => setEditing("series")}><Pencil /> {e.recurring && occurrence ? "Edit series" : "Edit"}</Button>}
                         {e.can_edit && <Button variant="outline" size="sm" onClick={() => setCancelOpen(true)}><Ban /> Cancel event</Button>}
-                        {e.can_delete && <Button variant="destructive" size="sm" onClick={() => setDeleting(true)}><Trash2 /> Delete</Button>}
+                        {e.can_delete && <Button variant="destructive" size="sm" onClick={() => { setRemoveFromProvider(true); setDeleting(true); }}><Trash2 /> Delete</Button>}
                     </>
                 )}
             />
@@ -189,8 +191,18 @@ export default function EventDetailPage() {
                 description="It is removed for everyone, without a cancellation notice. Prefer “Cancel event” when people were invited."
                 confirmText="Delete"
                 variant="destructive"
-                onConfirm={() => { remove.mutate(e.id); navigate("/calendar"); }}
-            />
+                onConfirm={() => { remove.mutate({ id: e.id, remove_from_provider: removeFromProvider }); navigate("/calendar"); }}
+            >
+                {!!e.synced_to?.length && (
+                    <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border px-3 py-2.5">
+                        <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-medium text-foreground">Also remove from {e.synced_to.map((s) => s.label).join(" and ")}</span>
+                            <span className="block text-xs text-muted-foreground">Turn off to keep the copy there. It will no longer sync with the app.</span>
+                        </span>
+                        <Switch checked={removeFromProvider} onCheckedChange={setRemoveFromProvider} aria-label="Also remove from the connected calendar" />
+                    </label>
+                )}
+            </ConfirmationDialog>
         </Page>
     );
 }

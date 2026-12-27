@@ -77,10 +77,10 @@ Columns in other modules that point at this module by plain string id or JSON (n
 - `CommTemplate.notification_event_type_id` ([11](./11-communication-center.md), [L12359](../../api/prisma/schema.prisma#L12359)) — 14 NotificationEventType key this template renders (kind NOTIFICATION); id only.
 - `CommMessage.notification_id` ([11](./11-communication-center.md), [L12509](../../api/prisma/schema.prisma#L12509)) — 14 Notification / NotificationDelivery this message delivers (kind NOTIFICATION); ids only.
 - `MessageReminder.notification_id` ([12](./12-messaging-team-communication.md), [L14369](../../api/prisma/schema.prisma#L14369)) — 14 Notification id emitted when triggered; id only.
-- `AutomationSettings.dead_letter_alerts_enabled` ([20](./20-automation-engine.md), [L21616](../../api/prisma/schema.prisma#L21616)) — 20 §6 — dead-letter alerting through 14 Notifications.
-- `AutomationTriggerDefinition.notifiable` ([20](./20-automation-engine.md), [L21663](../../api/prisma/schema.prisma#L21663)) — Also mirrored to 14 Notifications and outbound webhooks (20 §2).
-- `PlatformEvent.notifications_processed_at` ([20](./20-automation-engine.md), [L21937](../../api/prisma/schema.prisma#L21937)) — 14 Notifications fan-out done.
-- `AutomationApproval.notification_id` ([20](./20-automation-engine.md), [L22168](../../api/prisma/schema.prisma#L22168)) — 14 Notification id sent for this request; id only.
+- `AutomationSettings.dead_letter_alerts_enabled` ([20](./20-automation-engine.md), [L21614](../../api/prisma/schema.prisma#L21614)) — 20 §6 — dead-letter alerting through 14 Notifications.
+- `AutomationTriggerDefinition.notifiable` ([20](./20-automation-engine.md), [L21661](../../api/prisma/schema.prisma#L21661)) — Also mirrored to 14 Notifications and outbound webhooks (20 §2).
+- `PlatformEvent.notifications_processed_at` ([20](./20-automation-engine.md), [L21935](../../api/prisma/schema.prisma#L21935)) — 14 Notifications fan-out done.
+- `AutomationApproval.notification_id` ([20](./20-automation-engine.md), [L22166](../../api/prisma/schema.prisma#L22166)) — 14 Notification id sent for this request; id only.
 
 <!-- schema-refs:end -->
 
@@ -349,7 +349,7 @@ Audit the delivery of mandatory and security notifications, template changes and
 ## 14. API & Webhooks
 
 <!-- schema-section:start -->
-> **Schema:** `NotificationEvent` ([notification_events](../../api/prisma/schema.prisma#L16433)) · `NotificationEventType` ([notification_event_types](../../api/prisma/schema.prisma#L16378)) · `NotificationOrgSettings` ([notification_org_settings](../../api/prisma/schema.prisma#L16676)): `webhook_events_enabled` · enum `NotificationEventStatus` ([L16288](../../api/prisma/schema.prisma#L16288)) — other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22429)) ([20](./20-automation-engine.md))
+> **Schema:** `NotificationEvent` ([notification_events](../../api/prisma/schema.prisma#L16433)) · `NotificationEventType` ([notification_event_types](../../api/prisma/schema.prisma#L16378)) · `NotificationOrgSettings` ([notification_org_settings](../../api/prisma/schema.prisma#L16676)): `webhook_events_enabled` · enum `NotificationEventStatus` ([L16288](../../api/prisma/schema.prisma#L16288)) — other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22427)) ([20](./20-automation-engine.md))
 <!-- schema-section:end -->
 
 API:

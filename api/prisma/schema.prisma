@@ -20521,7 +20521,7 @@ enum CalendarSyncMappingStatus {
   CONFLICT
   FAILED
   DELETED_REMOTELY
-  /// The app item was deleted and the member keeps the provider copy: no longer synced either way
+  /// The app event was deleted with "keep the copy in Google / Microsoft": the copy stays there, no longer synced either way
   DETACHED
 }
 
@@ -21266,8 +21266,6 @@ model CalendarConnection {
   sync_enabled         Boolean                  @default(true)
   /// Event reminders travel with events: app reminders become provider reminders and back (19 §9).
   sync_reminders       Boolean                  @default(true)
-  /// Deleting or cancelling a reminder, follow-up or call in the app also removes its copy from the default calendar; off = the copy stays there (mapping DETACHED)
-  remove_deleted_reminders Boolean                 @default(true)
   /// App items pushed to the default target calendar besides the linked calendars' own events — CalendarSourceRegistry
   /// keys with `sync` support: "attended_events" (events of other calendars the member organizes or attends),
   /// "message_reminders", "crm_follow_ups", "crm_calls". Standalone reminders are events and follow their calendar.

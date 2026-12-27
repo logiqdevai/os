@@ -715,11 +715,6 @@ export class CalendarSyncService implements OnModuleInit, OnModuleDestroy {
         for (const m of mappings) {
             if (desired.has(`${m.source}:${m.source_id}`) || m.status === CalendarSyncMappingStatus.DELETED_REMOTELY || m.status === CalendarSyncMappingStatus.DETACHED) continue;
             if (!(await this.shouldRemove(conn, cc, m, from, to))) continue;
-            // The member deleted the reminder in the app but keeps the provider copy (setting off): stop tracking it, leave it there.
-            if (m.source !== EVENT && !conn.remove_deleted_reminders && (await this.sourceDeleted(conn, m))) {
-                await this.prisma.calendarEventSyncMapping.update({ where: { id: m.id }, data: { status: CalendarSyncMappingStatus.DETACHED, last_error: null } });
-                continue;
-            }
             try {
                 await adapter.remove(account, cc.external_id, m.external_id);
                 await this.prisma.calendarEventSyncMapping.delete({ where: { id: m.id } });
@@ -736,11 +731,6 @@ export class CalendarSyncService implements OnModuleInit, OnModuleDestroy {
         if (d.source !== EVENT || !d.event || !d.input.create_conference || !remote.meeting_url) return null;
         const row = await this.prisma.calendarEvent.update({ where: { id: d.event.id }, data: { meeting_url: remote.meeting_url, meeting_external_id: remote.meeting_external_id } });
         return row.updated_at;
-    }
-
-    private async sourceDeleted(conn: Connection, m: Mapping) {
-        const src = this.sources.syncSources().find((s) => s.mapping_source === m.source);
-        return !!src && (await src.deleted(conn.organization_id, [m.source_id])).has(m.source_id);
     }
 
     private async shouldRemove(conn: Connection, cc: ConnCalendar, m: Mapping, from: Date, to: Date) {

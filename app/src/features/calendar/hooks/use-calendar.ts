@@ -96,7 +96,7 @@ export const useCancelEvent = () =>
         // A whole series / single event shows as cancelled at once; a single occurrence is recomputed by the refresh.
         if (!occurrence_start) patchEntity(qc, CALENDAR_KEY, id, { status: "CANCELLED" });
     });
-export const useDeleteEvent = () => useCalendarOptimistic(service.deleteEvent, "Could not delete event", (qc, id) => removeEntity(qc, CALENDAR_KEY, id));
+export const useDeleteEvent = () => useCalendarOptimistic(service.deleteEvent, "Could not delete event", (qc, { id }) => removeEntity(qc, CALENDAR_KEY, id));
 /** RSVP: the chosen answer is highlighted at once in the detail page and every view. */
 export const useRespondEvent = () =>
     useCalendarOptimistic(service.respondEvent, "Could not send your response", (qc, { id, response }: { id: string; response: AttendeeResponse }) =>

@@ -16,7 +16,9 @@ export const updateEvent = async ({ id, ...dto }: Partial<EventDto> & { id: stri
 export const editOccurrence = async ({ id, ...dto }: Omit<Partial<EventDto>, "recurrence" | "calendar_id"> & { id: string; occurrence_start: string }): Promise<CalendarEventDetail> =>
     (await axiosInstance.post(R.eventOccurrences(id), dto)).data;
 export const cancelEvent = async ({ id, ...dto }: { id: string; reason?: string; occurrence_start?: string }): Promise<CalendarEventDetail> => (await axiosInstance.post(R.eventCancel(id), dto)).data;
-export const deleteEvent = async (id: string) => (await axiosInstance.delete(R.event(id))).data;
+/** `remove_from_provider: false` keeps the copies in connected Google / Microsoft calendars (no longer synced). */
+export const deleteEvent = async ({ id, remove_from_provider = true }: { id: string; remove_from_provider?: boolean }) =>
+    (await axiosInstance.delete(R.event(id), { params: { remove_from_provider } })).data;
 export const respondEvent = async ({ id, ...dto }: { id: string; response: AttendeeResponse; comment?: string }): Promise<CalendarEventDetail> =>
     (await axiosInstance.post(R.eventRespond(id), dto)).data;
 
@@ -39,7 +41,7 @@ export const getConnections = async (): Promise<CalendarConnectionsResponse> => 
 export const getConnection = async (id: string): Promise<CalendarConnection> => (await axiosInstance.get(R.connection(id))).data;
 export const connectCalendar = async (body: { provider: CalendarProviderKey; scope: "personal" | "organization" }): Promise<{ id: string; redirect_url: string }> => (await axiosInstance.post(R.connections, body)).data;
 export const completeConnection = async (id: string): Promise<CalendarConnection & { pending?: boolean }> => (await axiosInstance.post(R.connectionComplete(id))).data;
-export const updateConnection = async (id: string, body: Partial<Pick<CalendarConnection, "sync_enabled" | "sync_reminders" | "remove_deleted_reminders" | "push_sources" | "default_direction">>): Promise<CalendarConnection> => (await axiosInstance.patch(R.connection(id), body)).data;
+export const updateConnection = async (id: string, body: Partial<Pick<CalendarConnection, "sync_enabled" | "sync_reminders" | "push_sources" | "default_direction">>): Promise<CalendarConnection> => (await axiosInstance.patch(R.connection(id), body)).data;
 export const updateConnectionCalendar = async (id: string, calendarId: string, body: { sync_enabled?: boolean; direction?: SyncDirection; free_busy_only?: boolean; is_default_target?: boolean }): Promise<CalendarConnection> =>
     (await axiosInstance.patch(R.connectionCalendar(id, calendarId), body)).data;
 export const syncConnection = async (id: string): Promise<CalendarConnection> => (await axiosInstance.post(R.connectionSync(id))).data;

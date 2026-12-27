@@ -1,5 +1,5 @@
 import { BadRequestException, Body, Controller, Delete, Get, Header, Ip, Param, ParseUUIDPipe, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
@@ -100,8 +100,9 @@ export class CalendarEventsController {
     @Delete(':id')
     @RequireAnyPermission('calendar.events.delete_own', 'calendar.events.manage')
     @ApiOperation({ summary: 'Delete an event permanently' })
-    remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
-        return this.events.remove(ctx, id);
+    @ApiQuery({ name: 'remove_from_provider', required: false, type: Boolean, description: 'Also remove the copies in connected Google / Microsoft calendars (default true); false keeps them there, no longer synced' })
+    remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Query('remove_from_provider') removeFromProvider?: string) {
+        return this.events.remove(ctx, id, removeFromProvider !== 'false');
     }
 }
 

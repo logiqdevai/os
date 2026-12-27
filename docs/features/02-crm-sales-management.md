@@ -1458,7 +1458,7 @@ Columns in other modules that point at this module by plain string id or JSON (n
 - `CalendarEventType.is_customer_facing` ([19](./19-calendar.md), [L20555](../../api/prisma/schema.prisma#L20555)) — Customer meeting type used by CRM meetings (02 §15).
 - `Calendar.company_id` ([19](./19-calendar.md), [L20629](../../api/prisma/schema.prisma#L20629)) — Customer calendar (CRM company, 02 §2) — holds customer-visible events shown in the portal (§8).
 - `CalendarEvent.company_id` ([19](./19-calendar.md), [L20752](../../api/prisma/schema.prisma#L20752)) — Customer context: CRM company (02 §2). Required for CUSTOMER_VISIBLE events (§8).
-- `AutomationRule.crm_activities` ([20](./20-automation-engine.md), [L21773](../../api/prisma/schema.prisma#L21773)) — 02 §31 — activities created by this rule.
+- `AutomationRule.crm_activities` ([20](./20-automation-engine.md), [L21771](../../api/prisma/schema.prisma#L21771)) — 02 §31 — activities created by this rule.
 
 <!-- schema-refs:end -->
 

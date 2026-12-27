@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import {
-    CalendarAttendeeKind, CalendarAttendeeResponse, CalendarEventStatus, CalendarKind, CalendarEventVisibility, CalendarReminderMethod, CalendarResourceBookingStatus, ModuleKey, Prisma,
+    CalendarAttendeeKind, CalendarAttendeeResponse, CalendarProvider, CalendarSyncMappingStatus, CalendarEventStatus, CalendarKind, CalendarEventVisibility, CalendarReminderMethod, CalendarResourceBookingStatus, ModuleKey, Prisma,
 } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
@@ -32,6 +32,9 @@ type AttendeeRow = Omit<Prisma.CalendarEventAttendeeUncheckedCreateInput, 'event
  * Visibility: PRIVATE events of others and FREE_BUSY calendars are masked to "Busy" (§7, §10).
  * Invitations, updates, cancellations and RSVPs are published to the event bus (14 fan-out turns them into notifications).
  */
+
+/** CalendarEventSyncMapping.source of app events. */
+const SYNC_EVENT_SOURCE = 'calendar_event';
 @Injectable()
 export class CalendarEventsService {
     constructor(
@@ -200,7 +203,17 @@ export class CalendarEventsService {
             is_organizer: isOrganizer,
             can_edit: this.canEdit(ctx, e, role),
             can_delete: this.canDelete(ctx, e, role),
+            synced_to: await this.syncedTo(id),
         };
+    }
+
+    /** Providers that hold a synced copy of the event (Google Calendar, Microsoft 365): the delete dialog offers to keep them. */
+    private async syncedTo(id: string) {
+        const rows = await this.prisma.calendarEventSyncMapping.findMany({
+            where: { source: SYNC_EVENT_SOURCE, source_id: id, status: { notIn: [CalendarSyncMappingStatus.DELETED_REMOTELY, CalendarSyncMappingStatus.DETACHED] } },
+            select: { connection_calendar: { select: { connection: { select: { provider: true } } } } },
+        });
+        return [...new Set(rows.map((r) => r.connection_calendar.connection.provider))].map((p) => ({ provider: p, label: p === CalendarProvider.GOOGLE ? 'Google Calendar' : 'Microsoft 365' }));
     }
 
     // ------------------------------------------------------------------ writes
@@ -465,11 +478,24 @@ export class CalendarEventsService {
         return this.findOne(ctx, created.id);
     }
 
-    async remove(ctx: OrgContext, id: string) {
+    /**
+     * Delete permanently. Copies in connected Google / Microsoft calendars are removed on the next sync, unless
+     * `removeFromProvider` is false: then they stay there and are no longer synced (mappings DETACHED).
+     */
+    async remove(ctx: OrgContext, id: string, removeFromProvider = true) {
         const { e, role } = await this.load(ctx, id);
         if (!this.canDelete(ctx, e, role)) throw new ForbiddenException({ message: 'You cannot delete this event', code: 'calendar_event_not_deletable' });
-        await this.prisma.calendarEvent.delete({ where: { id } });
-        await this.audit.record(ctx, 'calendar_event.deleted', { resource_type: 'calendar_event', resource_id: id, metadata: { title: e.title, starts_at: e.starts_at } });
+        await this.prisma.$transaction(async (tx) => {
+            if (!removeFromProvider) {
+                const exceptions = await tx.calendarEvent.findMany({ where: { recurring_event_id: id }, select: { id: true } });
+                await tx.calendarEventSyncMapping.updateMany({
+                    where: { source: SYNC_EVENT_SOURCE, source_id: { in: [id, ...exceptions.map((x) => x.id)] }, status: { notIn: [CalendarSyncMappingStatus.DELETED_REMOTELY, CalendarSyncMappingStatus.DETACHED] } },
+                    data: { status: CalendarSyncMappingStatus.DETACHED, last_error: null },
+                });
+            }
+            await tx.calendarEvent.delete({ where: { id } });
+        });
+        await this.audit.record(ctx, 'calendar_event.deleted', { resource_type: 'calendar_event', resource_id: id, metadata: { title: e.title, starts_at: e.starts_at, removed_from_provider: removeFromProvider } });
         this.events.publish(ctx, { event_key: 'calendar.event_deleted', module: ModuleKey.CALENDAR, entity_type: 'CALENDAR_EVENT', entity_id: id, payload: { title: e.title } });
         return { success: true };
     }

@@ -27,7 +27,7 @@ const RUN_STATUS: Record<SyncRun["status"], { label: string; variant: "success" 
 /**
  * /calendar/connections/:id — settings of one Google / Microsoft account (19 §7).
  * @perm calendar.sync.manage_own (my accounts) · calendar.sync.manage (organization accounts); others get 404
- * @api GET /calendar/connections/:id (calendars + last 10 runs) · PATCH /calendar/connections/:id {sync_enabled, sync_reminders, remove_deleted_reminders, push_sources} ·
+ * @api GET /calendar/connections/:id (calendars + last 10 runs) · PATCH /calendar/connections/:id {sync_enabled, sync_reminders, push_sources} ·
  *      PATCH /calendar/connections/:id/calendars/:calendarId {sync_enabled, direction, is_default_target} · POST /calendar/connections/:id/sync · DELETE /calendar/connections/:id
  * @mcp calendar_connections_read · calendar_connections_update · calendar_connections_update_calendar · calendar_connections_sync · calendar_connections_disconnect
  * @audit calendar.connection.updated / synced / disconnected · calendar.connection_calendar.updated
@@ -126,13 +126,6 @@ export default function CalendarConnectionDetailPage() {
                                     <Switch checked={c.push_sources.includes(o.key)} disabled={update.isPending} onCheckedChange={() => togglePush(o.key)} aria-label={o.label} />
                                 </label>
                             ))}
-                            <label className="flex cursor-pointer items-start gap-3 px-4 py-3">
-                                <span className="min-w-0 flex-1">
-                                    <span className="block text-sm font-medium text-foreground">Remove deleted reminders from my calendar</span>
-                                    <span className="block text-xs text-muted-foreground">When you delete or cancel a reminder, follow-up or call in the app, its copy is removed from your provider calendar too. Turn off to keep the copy there.</span>
-                                </span>
-                                <Switch checked={c.remove_deleted_reminders} disabled={update.isPending} onCheckedChange={(v) => update.mutate({ id: c.id, remove_deleted_reminders: v })} aria-label="Remove deleted reminders from my calendar" />
-                            </label>
                         </div>
                     </Section>
                 )}

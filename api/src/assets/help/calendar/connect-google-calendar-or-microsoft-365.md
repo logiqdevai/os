@@ -34,8 +34,6 @@ The calendar with the filled **star** is your default calendar. Besides its own 
 
 Click the star on another calendar to make it the default. Under **Also send to my default calendar**, turn off anything you do not want sent.
 
-When you delete or cancel a reminder, follow-up or call in the app, its copy is removed from your default calendar too. To keep the copy there, turn off **Remove deleted reminders from my calendar** in the same section. A kept copy is no longer synced: changing or deleting it in Google or Microsoft does not affect the app. Completed items are always removed.
-
 To put a single event on a different calendar, pick that calendar when you create or edit the event.
 
 ## Event reminders

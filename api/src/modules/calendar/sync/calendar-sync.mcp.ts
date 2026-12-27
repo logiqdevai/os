@@ -32,7 +32,7 @@ export class CalendarSyncMcp implements OnModuleInit {
             },
             {
                 name: 'calendar_connections_update',
-                description: 'Change a connection: sync_enabled, sync_reminders, remove_deleted_reminders (deleting or cancelling a reminder, follow-up or call in the app also removes it from the provider calendar; default true), push_sources (attended_events, message_reminders, crm_follow_ups, crm_calls).',
+                description: 'Change a connection: sync_enabled, sync_reminders, push_sources (attended_events, message_reminders, crm_follow_ups, crm_calls).',
                 permission: 'calendar.sync.manage_own', module: M, resource_type: 'calendar_connection',
                 input: UpdateConnectionSchema,
                 handler: (ctx, { id, ...dto }) => this.connections.update(ctx, id, dto),

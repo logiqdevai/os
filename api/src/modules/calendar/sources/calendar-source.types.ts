@@ -61,8 +61,6 @@ export interface CalendarSourceSync {
     items(organizationId: string, membershipId: string, pushKeys: string[], from: Date, to: Date): Promise<SyncItem[]>;
     /** Of `ids`, the ones that still exist and still belong on the member's calendar (others are removed remotely). */
     stillSynced(organizationId: string, membershipId: string, pushKeys: string[], ids: string[]): Promise<Set<string>>;
-    /** Of `ids`, the ones that were deleted or cancelled in the app (not completed). */
-    deleted(organizationId: string, ids: string[]): Promise<Set<string>>;
     /** A change made on the provider: move the item (time / title). Returns false when the change was not applied. */
     applyRemote(ctx: OrgContext, id: string, remote: RemoteEvent): Promise<boolean>;
 }

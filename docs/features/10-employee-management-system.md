@@ -123,7 +123,7 @@ Columns in other modules that point at this module by plain string id or JSON (n
 - `TimeEntry.employee_id` ([18](./18-time-tracking.md), [L19872](../../api/prisma/schema.prisma#L19872)) — 10 Employee record of the member at the time of logging; id only.
 - `TimeEntry.attendance_record_id` ([18](./18-time-tracking.md), [L19872](../../api/prisma/schema.prisma#L19872)) — Attendance record (10) that pre-filled this entry; id only.
 - `CalendarAvailabilitySchedule.honor_holidays` ([19](./19-calendar.md), [L20990](../../api/prisma/schema.prisma#L20990)) — Respect branch holidays (01 §122) and approved leave (10) on top of the rules.
-- `AutomationApprovalPolicy.delegate_when_out_of_office` ([20](./20-automation-engine.md), [L22213](../../api/prisma/schema.prisma#L22213)) — Route to the next approver of the policy while one is on leave (10) or has an out-of-office event (19).
+- `AutomationApprovalPolicy.delegate_when_out_of_office` ([20](./20-automation-engine.md), [L22211](../../api/prisma/schema.prisma#L22211)) — Route to the next approver of the policy while one is on leave (10) or has an out-of-office event (19).
 
 <!-- schema-refs:end -->
 
