@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Archive, Bell, BellOff, ListTodo, MoreHorizontal, Trash2, TriangleAlert } from "lucide-react";
+import { Archive, Bell, BellOff, ChevronsUp, GitMerge, ListTodo, MoreHorizontal, Trash2, TriangleAlert } from "lucide-react";
 import { Page, PageHeader, Section } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +13,7 @@ import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { Can } from "@/components/access/can";
 import { usePermission } from "@/hooks/use-permission";
 import { useQueryClient } from "@tanstack/react-query";
-import { formatDateTime, formatMinutes, formatRelative } from "@/lib/format";
+import { formatDateTime, formatMinutes, formatRelative, personName } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { SlaMetricOptions, SupportChannelTypeOptions, TicketPriorityFormOptions, TicketSourceOptions, TicketTypeFormOptions } from "@/config/constants/dropdowns/support/support.options";
 import {
@@ -40,6 +40,8 @@ import { PriorityBadge, SlaChip, slaRemaining, TicketStatusBadge } from "../../c
 import { MessageThread } from "../../components/message-thread";
 import { ReplyComposer } from "../../components/reply-composer";
 import { ConvertToTaskDialog } from "./components/convert-to-task-dialog";
+import { EscalateTicketDialog } from "./components/escalate-ticket-dialog";
+import { MergeTicketDialog } from "./components/merge-ticket-dialog";
 import { TicketCustomerPicker, TicketProjectPicker } from "../../components/support-pickers";
 import { SUPPORT_PATHS } from "../../support-paths";
 
@@ -47,7 +49,7 @@ const NONE = "__none";
 
 /**
  * Ticket page — /support/tickets/:reference (mockup 13-support `ticket`).
- * @perm VIEW support.tickets.read · edit .update · assign .assign · convert .convert_to_task (+ tasks.tasks.create) · reply support.conversations.reply
+ * @perm VIEW support.tickets.read · edit .update · assign .assign · convert .convert_to_task (+ tasks.tasks.create) · escalate .escalate · merge .merge · reply support.conversations.reply
  */
 export default function TicketPage() {
     const { reference } = useParams();
@@ -77,6 +79,9 @@ function TicketView({ t }: { t: TicketDetail }) {
     const [deleting, setDeleting] = useState(false);
     const canArchive = usePermission("support.tickets.archive");
     const canDelete = usePermission("support.tickets.delete");
+    const canMerge = usePermission("support.tickets.merge");
+    const [merging, setMerging] = useState(false);
+    const [escalating, setEscalating] = useState(false);
     const remove = useDeleteTicket();
     const outbox = useOutbox({ ticketId: t.id });
     const discard = useDiscardOutgoing();
@@ -86,6 +91,8 @@ function TicketView({ t }: { t: TicketDetail }) {
     const closed = t.status?.category === "RESOLVED" || t.status?.category === "CLOSED";
     const resolvedStatus = statuses.data?.find((s) => s.category === "RESOLVED");
     const converted = t.task_links.some((l) => l.kind === "CONVERTED");
+    const escalatedTo = t.escalated_to_membership_id ? agents.data?.find((a) => a.id === t.escalated_to_membership_id) : undefined;
+    const mergedIn = t.relations_to.filter((r) => r.type === "DUPLICATE_OF");
 
     return (
         <Page width="wide">
@@ -98,6 +105,7 @@ function TicketView({ t }: { t: TicketDetail }) {
                         <Badge variant="outline" className="tabular">{t.reference}</Badge>
                         <TicketStatusBadge status={t.status} />
                         <PriorityBadge priority={t.priority} />
+                        {t.escalation_level > 0 && <Badge variant="danger"><ChevronsUp className="size-3" /> Escalated · L{t.escalation_level}</Badge>}
                         {(t.sla_breached || t.sla_at_risk) && <SlaChip breached={t.sla_breached} atRisk={t.sla_at_risk} due={t.first_response_due_at ?? t.next_response_due_at ?? t.resolution_due_at} />}
                     </>
                 }
@@ -112,6 +120,13 @@ function TicketView({ t }: { t: TicketDetail }) {
                                 <ListTodo /> {converted ? "Converted" : "Convert to task"}
                             </Button>
                         </Can>
+                        {!t.merged_into && (
+                            <Can permission="support.tickets.escalate">
+                                <Button variant="outline" size="sm" onClick={() => setEscalating(true)}>
+                                    <ChevronsUp /> Escalate
+                                </Button>
+                            </Can>
+                        )}
                         <Can permission="support.tickets.update">
                             {!closed && resolvedStatus && (
                                 <Button size="sm" onClick={() => setStatus(resolvedStatus.id)}>
@@ -119,12 +134,13 @@ function TicketView({ t }: { t: TicketDetail }) {
                                 </Button>
                             )}
                         </Can>
-                        <Can anyOf={["support.tickets.archive", "support.tickets.delete"]}>
+                        <Can anyOf={["support.tickets.merge", "support.tickets.archive", "support.tickets.delete"]}>
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                     <Button variant="ghost" size="icon-sm" aria-label="More actions"><MoreHorizontal /></Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
+                                    {canMerge && !t.merged_into && <DropdownMenuItem onSelect={() => setMerging(true)}><GitMerge /> Merge…</DropdownMenuItem>}
                                     {canArchive && <DropdownMenuItem onSelect={() => setArchiving(true)}><Archive /> Archive</DropdownMenuItem>}
                                     {canDelete && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDeleting(true)}><Trash2 /> Delete</DropdownMenuItem>}
                                 </DropdownMenuContent>
@@ -240,6 +256,17 @@ function TicketView({ t }: { t: TicketDetail }) {
                             <Row label="Inbox">{t.inbox?.name ?? "—"}</Row>
                             <Row label="Channel">{t.channel_type ? getDropdownOptionLabel(SupportChannelTypeOptions, t.channel_type) : "—"}</Row>
                             <Row label="Portal">{t.customer_visible ? "Visible to client" : "Hidden"}</Row>
+                            <Row label="Escalation">
+                                {t.escalation_level > 0 ? (
+                                    <span title={t.escalated_at ? formatDateTime(t.escalated_at) : undefined}>
+                                        Level {t.escalation_level}
+                                        {escalatedTo ? ` · ${personName(escalatedTo.user)}` : ""}
+                                        {t.escalated_at ? ` · ${formatRelative(t.escalated_at)}` : ""}
+                                    </span>
+                                ) : (
+                                    "Not escalated"
+                                )}
+                            </Row>
                         </dl>
                     </div>
 
@@ -282,6 +309,19 @@ function TicketView({ t }: { t: TicketDetail }) {
                         )}
                     </Section>
 
+                    {mergedIn.length > 0 && (
+                        <Section title="Merged into this ticket">
+                            <ul className="space-y-1.5">
+                                {mergedIn.map((r) => (
+                                    <li key={r.id} className="truncate text-[13px]">
+                                        <Link className="text-info hover:underline tabular" to={SUPPORT_PATHS.ticket(r.source.reference)}>{r.source.reference}</Link>
+                                        <span className="text-muted-foreground"> · {r.source.subject}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </Section>
+                    )}
+
                     <Section title="Followers">
                         <div className="flex flex-wrap gap-2">
                             {t.followers.length ? t.followers.map((f) => <MemberAvatar key={f.membership_id} person={f.membership.user} showName size="xs" />) : <p className="text-xs text-muted-foreground">Nobody follows this ticket.</p>}
@@ -291,6 +331,8 @@ function TicketView({ t }: { t: TicketDetail }) {
             </div>
 
             <ConvertToTaskDialog open={convertOpen} onOpenChange={setConvertOpen} ticket={t} />
+            <EscalateTicketDialog open={escalating} onOpenChange={setEscalating} ticket={t} />
+            <MergeTicketDialog open={merging} onOpenChange={setMerging} ticket={t} />
             <ConfirmationDialog
                 isOpen={archiving}
                 onClose={() => setArchiving(false)}

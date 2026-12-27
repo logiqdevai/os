@@ -179,6 +179,8 @@ export interface TicketDetail extends TicketListItem {
     resolution: string | null;
     customer_visible: boolean;
     escalation_level: number;
+    escalated_at: string | null;
+    escalated_to_membership_id: string | null;
     conversation_id: string | null;
     resolved_at: string | null;
     closed_at: string | null;

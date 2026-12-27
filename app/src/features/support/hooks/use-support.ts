@@ -121,8 +121,9 @@ export const useUpdateTicket = () => useSupportUpdate(s.updateTicket, { errorTit
 export const useChangeTicketStatus = () => useSupportUpdate(s.changeTicketStatus, { errorTitle: "Could not change the status" });
 /** `optimistic: { assignee }`. */
 export const useAssignTicket = () => useSupportUpdate(s.assignTicket, { errorTitle: "Could not assign the ticket" });
-export const useEscalateTicket = () => useSupportMutation(s.escalateTicket, { errorTitle: "Could not escalate the ticket" });
-export const useMergeTicket = () => useSupportMutation(s.mergeTicket, { errorTitle: "Could not merge the ticket" });
+/** The escalate / merge dialogs show the API error inline. */
+export const useEscalateTicket = () => useSupportMutation(s.escalateTicket, INLINE);
+export const useMergeTicket = () => useSupportMutation(s.mergeTicket, INLINE);
 export const useFollowTicket = () => useSupportPatch(s.followTicket, (id) => id, () => ({ following: true }), { errorTitle: "Could not follow the ticket" });
 export const useUnfollowTicket = () => useSupportPatch(s.unfollowTicket, (v) => v.id, () => ({ following: false }), { errorTitle: "Could not unfollow the ticket" });
 /** The dialog shows the API error inline. */

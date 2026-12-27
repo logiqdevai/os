@@ -403,8 +403,9 @@ export class TicketsService {
 
     async escalate(ctx: OrgContext, id: string, dto: EscalateTicketDto) {
         const before = await this.findBase(ctx, id);
+        if (before.merged_into_ticket_id) throw new ConflictException({ message: 'This ticket was merged; escalate the ticket it was merged into', code: 'ticket_merged' });
         if (dto.to_membership_id) {
-            const m = await this.prisma.membership.findFirst({ where: { id: dto.to_membership_id, organization_id: ctx.organization_id, status: 'ACTIVE' } });
+            const m =await this.prisma.membership.findFirst({ where: { id: dto.to_membership_id, organization_id: ctx.organization_id, status: 'ACTIVE' } });
             if (!m) throw new NotFoundException({ message: 'Member not found', code: 'membership_not_found' });
         }
         await this.prisma.$transaction(async (tx) => {
@@ -426,6 +427,7 @@ export class TicketsService {
     async merge(ctx: OrgContext, id: string, dto: MergeTicketDto) {
         if (id === dto.into_ticket_id) throw new BadRequestException({ message: 'Pick a different ticket', code: 'merge_same' });
         const [source, target] = await Promise.all([this.findBase(ctx, id), this.findBase(ctx, dto.into_ticket_id)]);
+        if (source.merged_into_ticket_id) throw new ConflictException({ message: 'This ticket was already merged', code: 'merge_source_merged' });
         if (target.merged_into_ticket_id) throw new ConflictException({ message: 'The target ticket was itself merged', code: 'merge_target_merged' });
         await this.prisma.$transaction(async (tx) => {
             const closed = await this.workflow.statusByCategory(tx, ctx.organization_id, 'CLOSED');
