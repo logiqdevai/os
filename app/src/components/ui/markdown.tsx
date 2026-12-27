@@ -177,7 +177,8 @@ function renderBlock(b: Block, key: number, wiki?: (t: string) => string | null)
     }
 }
 
-const TOKEN = /(`[^`]+`)|(\*\*[^*]+\*\*)|(~~[^~]+~~)|(\*[^*\s][^*]*\*|_[^_\s][^_]*_)|(\[\[[^\]]+\]\])|(\[[^\]]+\]\([^)\s]+\))|(https?:\/\/[^\s)]+)|(\\[\\`*_{}[\]()#+\-.!|~>])/g;
+// _italic_ only at word edges, as in standard Markdown: snake_case names such as tasks_tasks_update stay as written.
+const TOKEN = /(`[^`]+`)|(\*\*[^*]+\*\*)|(~~[^~]+~~)|(\*[^*\s][^*]*\*|(?<![A-Za-z0-9])_[^_\s][^_]*_(?![A-Za-z0-9]))|(\[\[[^\]]+\]\])|(\[[^\]]+\]\([^)\s]+\))|(https?:\/\/[^\s)]+)|(\\[\\`*_{}[\]()#+\-.!|~>])/g;
 
 export function headingId(text: string) {
     return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
