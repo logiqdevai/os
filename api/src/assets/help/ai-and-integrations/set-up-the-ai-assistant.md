@@ -2,7 +2,7 @@
 title: Set up the AI assistant for your team
 summary: Connect an AI provider, give people permission to use the assistant, and see what it does.
 order: 15
-keywords: [ai assistant, enable assistant, ask ai, turn on ai, ai permission, who can use ai, ai cost, ai billing]
+keywords: [ai assistant, enable assistant, ask ai, turn on ai, ai permission, who can use ai, ai cost, ai billing, spend limit, ai budget]
 permissions: [organizations.integrations.manage, users.roles.manage, organizations.api_activity.read]
 related: [ask-the-ai-assistant, connect-an-ai-provider, create-a-custom-role, review-agent-and-api-activity]
 ---
@@ -22,6 +22,8 @@ The AI assistant (**Ask AI** in the top bar) answers how-to questions from the G
 
 ## Costs
 The assistant uses your organization's default AI connection, so your own OpenAI or Anthropic account is billed. Check usage on the connection's page under **Usage (30 days)**.
+
+To cap the cost, set a **Monthly spend limit (USD)** under **Usage limits** on the connection's page. When it is reached, the assistant and other AI features pause until the next month or until you raise the limit. See [Manage an integration](/guide/ai-and-integrations/manage-an-integration).
 
 ## Keep an eye on it
 - The assistant's tool calls appear in [Agent & API activity](/admin/api-activity) with the channel **AI assistant**.

@@ -7,11 +7,12 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { INTEGRATION_PROVIDERS, IntegrationFieldSpec, IntegrationProviderSpec } from '@/shared/constants/integration-providers';
+import { monthToDateUsage } from '@/integrations/integration-usage.utils';
 import { parseFromAddress } from '@/integrations/notifications/email/email-delivery';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { decryptJson, encryptJson, secretHint } from '@/shared/utils/crypto/secret-box.utils';
 import { AdminAccessService } from '../shared/admin-access.service';
-import { CreateIntegrationDto, IntegrationQuery, UpdateIntegrationDto } from './dto/integration.dto';
+import { CreateIntegrationDto, IntegrationQuery, UpdateIntegrationDto, UpdateUsageLimitsDto } from './dto/integration.dto';
 import { verifyIntegration } from './integration-verifier';
 
 const MODULE = ModuleKey.ADMINISTRATION;
@@ -61,12 +62,20 @@ export class IntegrationsService {
     async findOne(ctx: OrgContext, id: string) {
         const row = await this.prisma.integrationConnection.findFirst({ where: { id, organization_id: ctx.organization_id }, select: SAFE_SELECT });
         if (!row) throw new NotFoundException({ message: 'Integration not found', code: 'integration_not_found' });
-        const usage = await this.prisma.integrationUsageDaily.findMany({
-            where: { integration_connection_id: id, date: { gte: new Date(Date.now() - 30 * 86400000) } },
-            orderBy: { date: 'asc' },
-            select: { date: true, requests: true, failures: true, units: true },
-        });
-        return { ...this.present(row), usage: usage.map((u) => ({ ...u, units: Number(u.units) })) };
+        const [usage, month] = await Promise.all([
+            this.prisma.integrationUsageDaily.findMany({
+                where: { integration_connection_id: id, date: { gte: new Date(Date.now() - 30 * 86400000) } },
+                orderBy: { date: 'asc' },
+                select: { date: true, requests: true, failures: true, units: true, cost_micros: true },
+            }),
+            monthToDateUsage(this.prisma, id),
+        ]);
+        return {
+            ...this.present(row),
+            usage: usage.map(({ cost_micros, ...u }) => ({ ...u, units: Number(u.units), cost_usd: cost_micros === null ? null : Number(cost_micros) / 1_000_000 })),
+            /** Calendar month to date (UTC), compared with usage_limits.monthly_spend_limit_usd. */
+            this_month: { since: month.since, requests: month.requests, failures: month.failures, cost_usd: month.cost_micros / 1_000_000 },
+        };
     }
 
     async create(ctx: OrgContext, dto: CreateIntegrationDto) {
@@ -131,11 +140,38 @@ export class IntegrationsService {
                 ...(dto.name && { name: dto.name }),
                 ...(config && { config: config as Prisma.InputJsonValue }),
                 ...(dto.branch_id !== undefined && { branch_id: dto.branch_id }),
-                ...(dto.usage_limits && { usage_limits: dto.usage_limits as Prisma.InputJsonValue }),
             },
         });
         await this.audit.record(ctx, 'integration.updated', { resource_type: 'integration_connection', resource_id: id, metadata: { fields: Object.keys(dto), provider: before.provider } });
         this.events.publish(ctx, { event_key: 'organizations.integration.updated', module: MODULE, entity_kind: 'integration_connection', entity_id: id, payload: { provider: before.provider } });
+        return this.findOne(ctx, id);
+    }
+
+    /**
+     * Replace the connection's usage limits (only the limits its provider declares). The AI layer checks them before every call.
+     * The audit event carries the limit values only, never secrets or hints.
+     */
+    async setUsageLimits(ctx: OrgContext, id: string, dto: UpdateUsageLimitsDto) {
+        const row = await this.find(ctx, id);
+        const spec = INTEGRATION_PROVIDERS[row.provider];
+        if (!spec.usageLimits.length) throw new BadRequestException({ message: `${spec.label} has no usage limits`, code: 'integration_usage_limits_unsupported' });
+        if (row.status === IntegrationStatus.DISCONNECTED) throw new ConflictException({ message: 'Reconnect the integration instead', code: 'integration_disconnected' });
+        const unknown = Object.keys(dto.usage_limits).find((k) => !spec.usageLimits.some((l) => l.key === k));
+        if (unknown) throw new BadRequestException({ message: `Unknown usage limit: ${unknown}`, code: 'integration_usage_limit_invalid', field: unknown });
+
+        const limits: Record<string, number> = {};
+        for (const limit of spec.usageLimits) {
+            const v = dto.usage_limits[limit.key];
+            if (v === null || v === undefined) continue;
+            if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0 || v > limit.max) {
+                throw new BadRequestException({ message: `${limit.label} must be a number above 0 and at most ${limit.max}`, code: 'integration_usage_limit_invalid', field: limit.key });
+            }
+            limits[limit.key] = limit.unit === 'usd' ? Math.round(v * 100) / 100 : v;
+        }
+        const before = (row.usage_limits ?? {}) as Record<string, number>;
+        await this.prisma.integrationConnection.update({ where: { id }, data: { usage_limits: Object.keys(limits).length ? limits : Prisma.DbNull } });
+        await this.audit.record(ctx, 'integration.usage_limits_changed', { resource_type: 'integration_connection', resource_id: id, branch_id: row.branch_id, metadata: { provider: row.provider, before, after: limits } });
+        this.events.publish(ctx, { event_key: 'organizations.integration.updated', module: MODULE, entity_kind: 'integration_connection', entity_id: id, payload: { provider: row.provider } });
         return this.findOne(ctx, id);
     }
 

@@ -58,11 +58,15 @@ export class UpdateIntegrationDto {
     @ValidateIf((_, v) => v !== null)
     @IsUUID()
     branch_id?: string | null;
+}
 
-    @ApiProperty({ required: false, description: 'e.g. { monthly_spend_limit_usd, requests_per_minute }' })
-    @IsOptional()
+export class UpdateUsageLimitsDto {
+    @ApiProperty({
+        description: 'Every limit of the provider (GET /integrations/providers → usageLimits). A number sets it, null or a missing key removes it.',
+        example: { monthly_spend_limit_usd: 50 },
+    })
     @IsObject()
-    usage_limits?: Record<string, number>;
+    usage_limits: Record<string, number | null>;
 }
 
 export class ReplaceSecretsDto {

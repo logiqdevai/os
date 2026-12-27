@@ -6,7 +6,7 @@ import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
 import { IntegrationsService } from './integrations.service';
-import { CreateIntegrationDto, IntegrationQuery, IntegrationQuerySchema, ReplaceSecretsDto, UpdateIntegrationDto } from './dto/integration.dto';
+import { CreateIntegrationDto, IntegrationQuery, IntegrationQuerySchema, ReplaceSecretsDto, UpdateIntegrationDto, UpdateUsageLimitsDto } from './dto/integration.dto';
 
 const READ = 'organizations.integrations.read';
 const MANAGE = 'organizations.integrations.manage';
@@ -48,9 +48,16 @@ export class IntegrationsController {
 
     @Patch(':id')
     @RequirePermission(MANAGE)
-    @ApiOperation({ summary: 'Update name, configuration, branch or usage limits' })
+    @ApiOperation({ summary: 'Update name, configuration or branch' })
     update(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateIntegrationDto) {
         return this.integrations.update(ctx, id, dto);
+    }
+
+    @Put(':id/usage-limits')
+    @RequirePermission(MANAGE)
+    @ApiOperation({ summary: 'Set the usage limits the provider supports (e.g. monthly spend limit in USD); null removes a limit' })
+    usageLimits(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateUsageLimitsDto) {
+        return this.integrations.setUsageLimits(ctx, id, dto);
     }
 
     @Put(':id/secrets')

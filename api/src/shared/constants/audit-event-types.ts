@@ -139,7 +139,8 @@ export const AUDIT_EVENT_TYPES = {
     // --- Integrations / organization-owned provider keys (01 §157-§160). NEVER put secrets, ciphertext or key hints in metadata:
     //     only ids, provider, category, mode, status and which fields changed ("api_key rotated"). ---
     'integration.connected': t('integration_connection', 'Integration connected with the organization\'s own credentials', { sensitive: true, notifyAdmins: true }),
-    'integration.updated': t('integration_connection', 'Integration settings, limits or branch scope changed', { sensitive: true }),
+    'integration.updated': t('integration_connection', 'Integration name, settings or branch scope changed', { sensitive: true }),
+    'integration.usage_limits_changed': t('integration_connection', 'Integration usage limits (e.g. monthly spend limit) changed', { sensitive: true, notifyAdmins: true }),
     'integration.secret_rotated': t('integration_connection', 'Integration secret replaced', { sensitive: true, notifyAdmins: true }),
     'integration.verified': t('integration_connection', 'Integration credentials verified against the provider'),
     'integration.verification_failed': t('integration_connection', 'Integration verification or a provider call failed', { sensitive: true, notifyAdmins: true }),

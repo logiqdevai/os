@@ -8,6 +8,7 @@ import { decryptJson } from '@/shared/utils/crypto/secret-box.utils';
 import { ANTHROPIC_DEFAULT_MODEL, OPENAI_DEFAULT_MODEL } from '@/shared/constants/integration-providers';
 import { costMicros, OrgAiTokenUsage } from '../utils/org-ai-pricing';
 import { anthropicClient } from '../utils/anthropic.utils';
+import { monthToDateUsage } from '../../integration-usage.utils';
 
 export type OrgAiProvider = 'openai' | 'anthropic';
 
@@ -120,10 +121,7 @@ export class OrgAiService {
     async spendLimitReached(conn: OrgAiConnection) {
         const limit = Number(conn.usage_limits?.monthly_spend_limit_usd ?? 0);
         if (!limit || limit <= 0) return false;
-        const now = new Date();
-        const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-        const spent = await this.prisma.integrationUsageDaily.aggregate({ where: { integration_connection_id: conn.id, date: { gte: monthStart } }, _sum: { cost_micros: true } });
-        return Number(spent._sum.cost_micros ?? 0) >= limit * 1_000_000;
+        return (await monthToDateUsage(this.prisma, conn.id)).cost_micros >= limit * 1_000_000;
     }
 
     /**

@@ -16,6 +16,16 @@ export interface IntegrationFieldSpec {
     format?: "from_address" | "port";
 }
 
+/** A guardrail stored in IntegrationConnection.usage_limits under `key` (API: integration-providers.ts). */
+export interface IntegrationUsageLimitSpec {
+    key: string;
+    label: string;
+    /** `usd`: compared with this calendar month's (UTC) estimated spend. */
+    unit: "usd";
+    max: number;
+    help?: string;
+}
+
 export interface IntegrationProviderSpec {
     provider: IntegrationProvider;
     category: IntegrationCategory;
@@ -26,7 +36,8 @@ export interface IntegrationProviderSpec {
     hasTestMode: boolean;
     webhook: boolean;
     verify: string;
-    supportsUsageLimits: boolean;
+    /** Empty: the provider has no usage limits. */
+    usageLimits: IntegrationUsageLimitSpec[];
     docsUrl?: string;
 }
 
@@ -58,7 +69,10 @@ export interface IntegrationConnection {
 }
 
 export interface IntegrationDetail extends IntegrationConnection {
-    usage: { date: string; requests: number; failures: number; units: number }[];
+    /** Last 30 days; cost_usd is the estimated cost (null when no call had a known price). */
+    usage: { date: string; requests: number; failures: number; units: number; cost_usd: number | null }[];
+    /** Calendar month to date (UTC), compared with the usage limits. */
+    this_month: { since: string; requests: number; failures: number; cost_usd: number };
     verification?: { ok: boolean; automatic: boolean; error: string | null };
 }
 
@@ -76,5 +90,4 @@ export interface UpdateIntegrationDto {
     name?: string;
     config?: Record<string, string>;
     branch_id?: string | null;
-    usage_limits?: Record<string, number>;
 }

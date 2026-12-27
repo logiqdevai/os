@@ -40,6 +40,20 @@ export interface IntegrationFieldSpec {
     format?: 'from_address' | 'port';
 }
 
+/**
+ * A guardrail the organization may set on a connection (stored in IntegrationConnection.usage_limits under `key`).
+ * Only declare limits that the consuming adapter actually enforces before each call.
+ */
+export interface IntegrationUsageLimitSpec {
+    key: string;
+    label: string;
+    /** `usd`: an amount in US dollars, compared with this calendar month's (UTC) estimated cost in IntegrationUsageDaily.cost_micros. */
+    unit: 'usd';
+    /** Largest value accepted. */
+    max: number;
+    help?: string;
+}
+
 export interface IntegrationProviderSpec {
     provider: IntegrationProvider;
     category: IntegrationCategory;
@@ -55,8 +69,8 @@ export interface IntegrationProviderSpec {
     webhook: boolean;
     /** What "Test connection" calls; must be a cheap, read-only request that proves the credentials work. */
     verify: string;
-    /** Organization may set spend/rate guardrails (IntegrationConnection.usage_limits). */
-    supportsUsageLimits: boolean;
+    /** Guardrails the organization may set (IntegrationConnection.usage_limits). Empty: the provider has none. */
+    usageLimits: IntegrationUsageLimitSpec[];
     docsUrl?: string;
 }
 
@@ -68,6 +82,10 @@ const text = (key: string, label: string, required = false, placeholder?: string
 export const OPENAI_DEFAULT_MODEL = 'chat-latest';
 /** Anthropic's most capable default model (https://platform.claude.com/docs/en/about-claude/models/overview). */
 export const ANTHROPIC_DEFAULT_MODEL = 'claude-opus-5-6';
+const monthlySpendLimit = (): IntegrationUsageLimitSpec => ({
+    key: 'monthly_spend_limit_usd', label: 'Monthly spend limit', unit: 'usd', max: 1_000_000,
+    help: 'AI features pause until the 1st of next month (UTC) once this month\'s estimated spend on this connection reaches the limit. Leave it empty for no limit.',
+});
 const fromAddress = (): IntegrationFieldSpec => ({
     key: 'default_from', label: 'From address', input: 'text', required: true, format: 'from_address', placeholder: 'Agency <hello@agency.com>',
     help: 'Every email of the organization (invitations, proposals, contracts, campaigns without their own sender) is sent from this address.',
@@ -91,7 +109,7 @@ export const INTEGRATION_PROVIDERS: Record<IntegrationProvider, IntegrationProvi
         hasTestMode: false,
         webhook: false,
         verify: 'GET /v1/models',
-        supportsUsageLimits: true,
+        usageLimits: [monthlySpendLimit()],
         docsUrl: 'https://platform.openai.com/api-keys',
     },
 
@@ -107,7 +125,7 @@ export const INTEGRATION_PROVIDERS: Record<IntegrationProvider, IntegrationProvi
         hasTestMode: false,
         webhook: false,
         verify: 'GET /v1/models',
-        supportsUsageLimits: true,
+        usageLimits: [monthlySpendLimit()],
         docsUrl: 'https://platform.claude.com/settings/keys',
     },
 
@@ -122,7 +140,7 @@ export const INTEGRATION_PROVIDERS: Record<IntegrationProvider, IntegrationProvi
         hasTestMode: false,
         webhook: true,
         verify: 'GET /domains',
-        supportsUsageLimits: false,
+        usageLimits: [],
         docsUrl: 'https://resend.com/api-keys',
     },
 
@@ -142,7 +160,7 @@ export const INTEGRATION_PROVIDERS: Record<IntegrationProvider, IntegrationProvi
         hasTestMode: false,
         webhook: false,
         verify: 'SMTP login (EHLO + AUTH)',
-        supportsUsageLimits: false,
+        usageLimits: [],
     },
 
     // --- SMS (module 11) ---
@@ -156,7 +174,7 @@ export const INTEGRATION_PROVIDERS: Record<IntegrationProvider, IntegrationProvi
         hasTestMode: false,
         webhook: true,
         verify: 'GET /Accounts/{sid}.json',
-        supportsUsageLimits: false,
+        usageLimits: [],
         docsUrl: 'https://console.twilio.com',
     },
 
@@ -175,7 +193,7 @@ export const INTEGRATION_PROVIDERS: Record<IntegrationProvider, IntegrationProvi
         hasTestMode: true,
         webhook: true,
         verify: 'GET /v1/account',
-        supportsUsageLimits: false,
+        usageLimits: [],
         docsUrl: 'https://dashboard.stripe.com/apikeys',
     },
     VIVA_WALLET: {
@@ -188,7 +206,7 @@ export const INTEGRATION_PROVIDERS: Record<IntegrationProvider, IntegrationProvi
         hasTestMode: true,
         webhook: true,
         verify: 'OAuth token request',
-        supportsUsageLimits: false,
+        usageLimits: [],
     },
 };
 

@@ -30,6 +30,7 @@ export const useCreateIntegration = make(service.createIntegration, "Could not c
 /** Autosaved by the integration settings form, which shows failures in its <SaveStatus />. */
 export const useUpdateIntegration = make(service.updateIntegration, "Could not update the integration", false);
 export const useReplaceSecrets = make(service.replaceSecrets, "Could not replace the credentials");
+export const useSetUsageLimits = make(service.setUsageLimits, "Could not save the usage limits");
 export const useVerifyIntegration = make(service.verifyIntegration, "Could not verify the integration");
 /** Optimistic: the Default badge moves at once. */
 export const useSetDefaultIntegration = () =>

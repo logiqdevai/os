@@ -855,7 +855,7 @@
              Branch-scoped admins see and manage only connections restricted to their branches.
      @api    GET /integrations?category=&status=&q= · GET /integrations/providers (the registry, see @data) · POST /integrations {provider, name, mode, secrets{}, config{}, usage_limits, branch_id, make_default}
              (verifies against the provider BEFORE activating; returns metadata only) · POST /integrations/:id/verify · PUT /integrations/:id/secrets {field: value} (replace, write-only) ·
-             PATCH /integrations/:id {name, config, usage_limits, branch_id} · POST /integrations/:id/enable|disable|default · DELETE /integrations/:id (disconnect: destroys the secret)
+             PATCH /integrations/:id {name, config, branch_id} · PUT /integrations/:id/usage-limits {usage_limits: {monthly_spend_limit_usd: number|null}} (audit integration.usage_limits_changed) · POST /integrations/:id/enable|disable|default · DELETE /integrations/:id (disconnect: destroys the secret)
      @mcp    organizations_integrations_read (metadata only) · organizations_integrations_manage* (connect/rotate/disconnect are sensitive: ALWAYS a human confirmation, never an AI agent alone)
      @data   IntegrationConnection (provider, category, name, status, mode, credential_source, secret_hints, config, capabilities, usage_limits, is_default, branch_id, last_verified_at, last_used_at,
              last_error, last_error_at, rotated_at, expires_at) · IntegrationUsageDaily (usage over 30 days) · domain links: PaymentProviderConnection (08), CommProviderAccount (11) -> "Used by".
@@ -915,7 +915,7 @@
       callout("link", "<b>Tool integrations</b> (GitHub, GitLab, Jira, Linear, Notion, Slack) are managed in Messaging settings. <a style='text-decoration:underline'>Open Messaging integrations</a>") +
       "</div><div class=\"stack\">" +
       /* @impl CONNECT FORM (Dialog in production; shown as a card here). Generated from INTEGRATION_PROVIDERS['OPENAI']: secrets[] -> write-only password inputs (required ones validated for format, e.g. prefix "sk-"),
-           config[] -> plain inputs/selects. Generic fields on every provider: Name (unique per org), Mode (only when hasTestMode), Branch (optional), Usage limits (only when supportsUsageLimits), "Make default".
+           config[] -> plain inputs/selects. Generic fields on every provider: Name (unique per org), Mode (only when hasTestMode), Branch (optional), Usage limits (only when the provider's usageLimits[] is not empty; set on the detail page), "Make default".
            Submit = "Test and save": POST /integrations verifies with the provider (OpenAI: GET /v1/models) and ONLY THEN activates. Show the provider error inline on failure and keep the dialog open.
            The key field clears itself after submit and is never kept in React state longer than needed, never put in the URL, localStorage, logs or analytics. */
       cd("<b>Connect OpenAI</b><span class='r'><span class='badge green'>AI</span></span>",
@@ -972,7 +972,8 @@
       pane("c", 0, '<div class="callout" style="margin-bottom:12px">' + I("lock", 16) + "<div><b>Secrets are write-only.</b> They are encrypted under your organization key and cannot be viewed again. To change one, replace it: the new value is verified, then swaps the old one atomically.</div></div>" +
         '<div class="cd"><div class="cd-b flush"><div class="secret-row"><div class="grow"><b>Secret key</b><small>secret_key · sk_live_…</small></div><span class="key">sk_live_…x9Qa</span>' + E("Set", "green") + btn("Replace", "key", "sm") + '</div><div class="secret-row"><div class="grow"><b>Webhook signing secret</b><small>webhook_signing_secret · whsec_…</small></div><span class="key">whsec_…2b1c</span>' + E("Set", "green") + btn("Replace", "key", "sm") + "</div></div></div>") +
       /* @impl Configuration: non-secret fields (INTEGRATION_PROVIDERS[provider].config) saved with PATCH. publishable_key is NOT a secret (shown in the checkout). Branch scope = branch_id (organization-wide when empty).
-           Usage limits = usage_limits JSON; only shown when the provider supports them (Stripe does not: fees are charged by Stripe, not metered here). */
+           Usage limits = usage_limits JSON, saved with PUT /integrations/:id/usage-limits; only shown when the provider declares usageLimits[] (OpenAI, Anthropic: monthly_spend_limit_usd),
+           with this month's estimated spend (GET /integrations/:id → this_month.cost_usd) against the limit. Stripe has none: fees are charged by Stripe, not metered here. */
       pane("f", 0, '<div class="g2">' + cd("<b>Settings</b>", fld("Name", '<div class="inp ink">Stripe EU live</div>') + fld("Publishable key", '<div class="inp ink">pk_live_51Q…KdA</div>') + fld("Statement descriptor", '<div class="inp ink">LOGIQDEV</div>') + fld("Account ID (from verification)", '<div class="inp">acct_1Q…Yz</div>')) +
         cd("<b>Availability</b>", fld("Available to", sel("Entire organization", "building")) + '<div class="setting" style="padding:6px 0;border:0"><div class="grow"><b>Default for Payments (live)</b><small>One default per category and mode</small></div>' + sw(1) + "</div>" + callout("shield", "Test connections can never be the default for live payments.", "warn")) + "</div>") +
       /* @impl Webhook: callback URL = {API_URL}/webhooks/integrations/{webhook_token} (copy button). Recent deliveries from ProviderWebhookEvent (event type, outcome: Processed | Duplicate | Failed, time) with a "Resend / replay"

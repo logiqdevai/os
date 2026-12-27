@@ -12,17 +12,18 @@ import { usePermission } from "@/hooks/use-permission";
 import { useDisconnectIntegration, useIntegration, useIntegrationProviders, useSetDefaultIntegration, useSetIntegrationEnabled, useVerifyIntegration } from "@/features/admin/integrations/hooks/use-integrations";
 import { IntegrationCategoryFormOptions, IntegrationModeFormOptions } from "@/config/constants/dropdowns/admin/developer-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { formatDate, formatDateTime, formatNumber } from "@/lib/format";
+import { formatDate, formatDateTime, formatMoney, formatNumber } from "@/lib/format";
 import { toast } from "@/hooks/use-toast";
 import { IntegrationStatusBadge } from "../../components/status-badges";
 import { CopyField } from "../../components/copy-field";
 import { IntegrationSettings } from "./components/integration-settings";
+import { IntegrationUsageLimits } from "./components/integration-usage-limits";
 import { humanizeKey } from "@/lib/humanize";
 
 /**
  * Integration detail — /admin/integrations/:id
  * @perm VIEW organizations.integrations.read · everything else organizations.integrations.manage
- * @api GET /integrations/:id · PATCH · PUT /secrets · POST /verify|default|enable|disable · DELETE (disconnect)
+ * @api GET /integrations/:id · PATCH · PUT /secrets · PUT /usage-limits · POST /verify|default|enable|disable · DELETE (disconnect)
  */
 export default function IntegrationDetailPage() {
     const { id } = useParams();
@@ -52,6 +53,8 @@ export default function IntegrationDetailPage() {
     const spec = providers.data?.find((p) => p.provider === c.provider);
     const disconnected = c.status === "DISCONNECTED";
     const capabilities = Object.entries(c.capabilities ?? {}).filter(([, v]) => v !== null && v !== undefined);
+    /** Estimated cost column only for metered providers (AI); other providers never record a cost. */
+    const showCost = !!spec?.usageLimits.length || c.usage.some((u) => u.cost_usd !== null);
 
     return (
         <Page width="wide">
@@ -78,6 +81,7 @@ export default function IntegrationDetailPage() {
 
             <div className="space-y-6">
                 <IntegrationSettings row={c} spec={spec} canManage={canManage} />
+                {!!spec?.usageLimits.length && <IntegrationUsageLimits row={c} spec={spec} canManage={canManage} />}
                 <div className="grid gap-6 lg:grid-cols-2">
                     <Section title="Status">
                         <div className="space-y-3 rounded-lg border border-border bg-card p-4">
@@ -103,7 +107,7 @@ export default function IntegrationDetailPage() {
                             ) : (
                                 <div className="max-h-72 overflow-y-auto">
                                     <Table>
-                                        <TableHeader><TableRow><TableHead>Day</TableHead><TableHead className="text-right">Requests</TableHead><TableHead className="text-right">Failures</TableHead><TableHead className="text-right">Units</TableHead></TableRow></TableHeader>
+                                        <TableHeader><TableRow><TableHead>Day</TableHead><TableHead className="text-right">Requests</TableHead><TableHead className="text-right">Failures</TableHead><TableHead className="text-right">Units</TableHead>{showCost && <TableHead className="text-right">Est. cost</TableHead>}</TableRow></TableHeader>
                                         <TableBody>
                                             {[...c.usage].reverse().map((u) => (
                                                 <TableRow key={u.date}>
@@ -111,6 +115,7 @@ export default function IntegrationDetailPage() {
                                                     <TableCell className="text-right tabular">{formatNumber(u.requests)}</TableCell>
                                                     <TableCell className="text-right tabular">{formatNumber(u.failures)}</TableCell>
                                                     <TableCell className="text-right tabular">{formatNumber(u.units)}</TableCell>
+                                                    {showCost && <TableCell className="text-right tabular">{formatMoney(u.cost_usd, "USD")}</TableCell>}
                                                 </TableRow>
                                             ))}
                                         </TableBody>

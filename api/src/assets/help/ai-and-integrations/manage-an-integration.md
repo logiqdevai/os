@@ -1,8 +1,8 @@
 ---
 title: Manage an integration
-summary: Test a connection, make it the default, replace its key, limit it to a branch, check usage, disable or disconnect it.
+summary: Test a connection, make it the default, replace its key, limit it to a branch, set a monthly spend limit, check usage, disable or disconnect it.
 order: 50
-keywords: [integration, connection, test connection, rotate key, replace key, default provider, disconnect, disable, usage, verification failed, error]
+keywords: [integration, connection, test connection, rotate key, replace key, default provider, disconnect, disable, usage, verification failed, error, spend limit, budget, cap, ai cost, usage limit]
 permissions: [organizations.integrations.read, organizations.integrations.manage]
 related: [connect-an-ai-provider, connect-email, connect-sms, connect-payment-providers]
 ---
@@ -25,8 +25,17 @@ Each category (AI, Email, SMS, Payments) has one default connection, which every
 ## Limit it to a branch
 Under **Settings**, set **Used by** to a branch. Leave **Whole organization** to use it everywhere.
 
+## Set a monthly spend limit (AI providers)
+OpenAI and Anthropic connections have a **Usage limits** section. It shows what the connection has spent so far this month against its limit.
+1. Under **Usage limits**, enter an amount in **Monthly spend limit (USD)**, for example `50`. Leave it empty for no limit.
+2. Click **Save limits**.
+
+When this month's spend reaches the limit, AI features and the AI assistant that use this connection pause and tell people the limit is reached. They resume on the 1st of next month (UTC), or right away when you raise or remove the limit. The bar turns orange from 80% of the limit.
+
+Spend is estimated from the tokens used and the provider's list prices, so your provider's bill may differ slightly. Other providers (email, SMS, payments) have no usage limits.
+
 ## Check usage
-**Usage (30 days)** shows requests, failures and units per day. **Status** shows when it was last verified and last used.
+**Usage (30 days)** shows requests, failures and units (tokens for AI) per day, and the estimated cost for AI providers. **Status** shows when it was last verified and last used.
 
 ## Disable or disconnect
 - **Disable** pauses the connection. Click **Enable** to resume.
@@ -35,4 +44,4 @@ Under **Settings**, set **Used by** to a branch. Leave **Whole organization** to
 ## Good to know
 - A connection marked **Provided by Logiqdev** uses platform credentials instead of your own.
 - Statuses: **Connected**, **Not verified**, **Error**, **Disabled**, **Disconnected**.
-- Every change is recorded in the [Audit log](/admin/audit).
+- Every change is recorded in the [Audit log](/admin/audit). Changing a usage limit also notifies administrators.

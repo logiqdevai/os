@@ -11,6 +11,8 @@ export const getIntegration = async (id: string): Promise<IntegrationDetail> => 
 export const createIntegration = async (dto: CreateIntegrationDto): Promise<IntegrationDetail> => (await axiosInstance.post(R.list, dto)).data;
 export const updateIntegration = async ({ id, ...dto }: UpdateIntegrationDto & { id: string }): Promise<IntegrationDetail> => (await axiosInstance.patch(R.detail(id), dto)).data;
 export const replaceSecrets = async ({ id, secrets }: { id: string; secrets: Record<string, string> }): Promise<IntegrationDetail> => (await axiosInstance.put(R.secrets(id), { secrets })).data;
+export const setUsageLimits = async ({ id, usage_limits }: { id: string; usage_limits: Record<string, number | null> }): Promise<IntegrationDetail> =>
+    (await axiosInstance.put(R.usageLimits(id), { usage_limits })).data;
 export const verifyIntegration = async (id: string): Promise<IntegrationDetail> => (await axiosInstance.post(R.verify(id))).data;
 export const setDefaultIntegration = async (id: string): Promise<IntegrationDetail> => (await axiosInstance.post(R.default(id))).data;
 export const setIntegrationEnabled = async ({ id, enabled }: { id: string; enabled: boolean }): Promise<IntegrationDetail> =>

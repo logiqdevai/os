@@ -91,6 +91,7 @@ export const AdminApiRoutes = {
         providers: "/integrations/providers",
         detail: (id: string) => `/integrations/${id}`,
         secrets: (id: string) => `/integrations/${id}/secrets`,
+        usageLimits: (id: string) => `/integrations/${id}/usage-limits`,
         verify: (id: string) => `/integrations/${id}/verify`,
         default: (id: string) => `/integrations/${id}/default`,
         enable: (id: string) => `/integrations/${id}/enable`,
