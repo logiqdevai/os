@@ -5,7 +5,7 @@ order: 60
 keywords: [mentions, at me, saved messages, bookmark, search messages, find message, later]
 permissions: [messaging.messages.read]
 mcp_tools: [messaging_mentions_list, messaging_messages_search]
-related: [send-messages-in-a-channel, reply-in-a-thread, pin-important-messages]
+related: [send-messages-in-a-channel, reply-in-a-thread, pin-important-messages, use-end-to-end-encrypted-messages]
 ---
 
 Three pages in the Messages sidebar help you find things again.
@@ -31,3 +31,4 @@ Saved messages are personal. Nobody else sees what you saved.
 3. Click a result to open the message in its conversation.
 
 Only channels and direct messages you can read are searched.
+- End-to-end encrypted messages never appear in search results: the server can't read them. See [Use end-to-end encrypted messages](/guide/messages/use-end-to-end-encrypted-messages).

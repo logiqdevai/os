@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Flag, ShieldCheck, ShieldOff } from "lucide-react";
+import { Flag, Lock, ShieldAlert, ShieldCheck, ShieldOff } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ import { useDecideReport, useLiftRestriction, useReport, useReports, useRestrict
 import type { MessageReport, MessageReportStatus, ModerationAction, Restriction } from "@/features/messaging/interfaces/messaging-admin.interfaces";
 import { ModerationActionOptions, ReportReasonOptions, ReportStatusOptions, RestrictionDurationOptions } from "@/config/constants/dropdowns/messaging/messaging-admin.options";
 import { AdminNav } from "./admin-nav";
+import { tokensToText } from "../../utils/message-body";
 import { humanizeKey } from "@/lib/humanize";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 
@@ -70,13 +71,15 @@ function ReviewSheet({ reportId, onClose }: { reportId: string | null; onClose: 
                         {r.details && <p className="rounded-md bg-secondary p-2 text-[13px] text-foreground">“{r.details}”</p>}
                         <div className="space-y-1 rounded-lg border border-border bg-card p-3 text-[13px]">
                             <p className="text-xs text-muted-foreground">#{r.message.channel.name ?? "conversation"}</p>
-                            {r.context.before.map((m) => <p key={m.id} className="text-muted-foreground"><span className="font-medium">{personName(m.author?.user)}:</span> {m.deleted_at ? <em>removed</em> : m.body_plain}</p>)}
+                            {r.context.before.map((m) => <p key={m.id} className="text-muted-foreground"><span className="font-medium">{personName(m.author?.user)}:</span> {m.deleted_at ? <em>removed</em> : m.body_plain ?? <em>encrypted</em>}</p>)}
                             <div className="rounded-md border border-warning/40 bg-warning-soft p-2">
                                 <p className="text-xs font-medium text-foreground">{personName(r.message.author?.user)} · {formatDateTime(r.message.created_at)}</p>
-                                <p className="whitespace-pre-wrap break-words text-foreground">{r.message.hidden && !r.message.body_plain ? <em>Content deleted</em> : r.message.body_plain ?? r.message.body}</p>
+                                {r.message.is_encrypted ? <DisclosedText report={r} /> : (
+                                    <p className="whitespace-pre-wrap break-words text-foreground">{r.message.hidden && !r.message.body_plain ? <em>Content deleted</em> : r.message.body_plain ?? r.message.body}</p>
+                                )}
                                 {r.message.hidden && <p className="mt-1 text-xs text-muted-foreground">Removed from the channel ({humanizeKey(r.message.delete_reason).toLowerCase()}).</p>}
                             </div>
-                            {r.context.after.map((m) => <p key={m.id} className="text-muted-foreground"><span className="font-medium">{personName(m.author?.user)}:</span> {m.deleted_at ? <em>removed</em> : m.body_plain}</p>)}
+                            {r.context.after.map((m) => <p key={m.id} className="text-muted-foreground"><span className="font-medium">{personName(m.author?.user)}:</span> {m.deleted_at ? <em>removed</em> : m.body_plain ?? <em>encrypted</em>}</p>)}
                         </div>
                         {r.author_restrictions.length > 0 && (
                             <p className="text-xs text-muted-foreground">Earlier restrictions of the author: {r.author_restrictions.map((x) => `${x.kind.toLowerCase()} ${formatRelative(x.created_at)}`).join(", ")}</p>
@@ -134,7 +137,7 @@ function ReportsTab() {
             header: "Message",
             cell: (r) => (
                 <div className="min-w-0">
-                    <div className="truncate text-foreground">{r.message.hidden && !r.message.body_plain ? <em className="text-muted-foreground">Content deleted</em> : r.message.body_plain}</div>
+                    <div className="truncate text-foreground">{r.message.is_encrypted ? (r.disclosed_plaintext ?? <em className="text-muted-foreground">Encrypted message</em>) : r.message.hidden && !r.message.body_plain ? <em className="text-muted-foreground">Content deleted</em> : r.message.body_plain}</div>
                     <div className="truncate text-xs text-muted-foreground">{personName(r.message.author?.user)} in #{r.message.channel.name ?? "conversation"}</div>
                 </div>
             ),
@@ -232,5 +235,25 @@ export default function ModerationPage() {
                 <TabsContent value="restrictions" className="pt-3">{tab === "restrictions" && <RestrictionsTab />}</TabsContent>
             </Tabs>
         </Page>
+    );
+}
+
+/**
+ * 12 §56 — an encrypted message is never readable here; the reporter may have shared its text. "Verified" = the
+ * sender's signature matches that text, so it is exactly what the sender wrote.
+ */
+function DisclosedText({ report: r }: { report: MessageReport }) {
+    if (!r.disclosed_plaintext) {
+        return <p className="flex items-center gap-1.5 italic text-muted-foreground"><Lock className="size-3.5" /> End-to-end encrypted. The reporter did not share the text, so it can't be shown.</p>;
+    }
+    return (
+        <div className="space-y-1">
+            <p className="whitespace-pre-wrap break-words text-foreground">{tokensToText(r.disclosed_plaintext).text}</p>
+            {r.disclosed_verified ? (
+                <p className="flex items-center gap-1 text-xs text-success"><ShieldCheck className="size-3.5" /> Shared by the reporter · signature verified: this is what the sender wrote</p>
+            ) : (
+                <p className="flex items-center gap-1 text-xs text-warning"><ShieldAlert className="size-3.5" /> Shared by the reporter · the signature does not match, so the text may have been changed</p>
+            )}
+        </div>
     );
 }

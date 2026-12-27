@@ -3,7 +3,7 @@ import { ApiRoutes } from "@/config/api/routes";
 import type { UploadedAttachment } from "../interfaces/messaging.interfaces";
 import type {
     CallList, CallMediaJoinAck, ChannelCall, ChannelCallKind, ExportInput, ExportJob, GuestList, IntegrationInput, LegalHold, LegalHoldInput, MessageReport, MessageReportDetail, MessageReportStatus,
-    MessagingIntegration, MessagingOverview, MessagingSettings, ModerationAction, ReportReason, Restriction, RetentionPolicy, RetentionPolicyInput, RetentionRunResult,
+    EncryptionStatus, MessagingIntegration, MessagingOverview, MessagingSettings, ModerationAction, ReportReason, Restriction, RetentionPolicy, RetentionPolicyInput, RetentionRunResult,
 } from "../interfaces/messaging-admin.interfaces";
 
 const R = () => ApiRoutes.messaging;
@@ -32,8 +32,9 @@ export const mediaLeave = async ({ id, connection_id }: { id: string; connection
 export const callAction = async ({ id, action }: { id: string; action: "join" | "leave" | "end" }): Promise<ChannelCall> => (await axiosInstance.post(R().calls.action(id, action))).data;
 
 // moderation
-export const reportMessage = async ({ id, reason, details }: { id: string; reason: ReportReason; details?: string }): Promise<{ id: string; duplicate: boolean }> =>
-    (await axiosInstance.post(R().report(id), { reason, details })).data;
+/** `disclosed_*`: encrypted message — the decrypted text and the sender's signature, shared with moderators (12 §56). */
+export const reportMessage = async ({ id, ...body }: { id: string; reason: ReportReason; details?: string; disclosed_plaintext?: string; disclosed_signature?: string }): Promise<{ id: string; duplicate: boolean }> =>
+    (await axiosInstance.post(R().report(id), body)).data;
 export const getReports = async (params: { status?: MessageReportStatus }): Promise<{ data: MessageReport[]; counts: Record<string, number> }> => (await axiosInstance.get(A().reports, { params })).data;
 export const getReport = async (id: string): Promise<MessageReportDetail> => (await axiosInstance.get(A().report(id))).data;
 export const decideReport = async ({ id, ...dto }: { id: string; status: Exclude<MessageReportStatus, "OPEN">; action: ModerationAction; reason?: string; resolution_note?: string; restriction_hours?: number }) =>
@@ -64,6 +65,8 @@ export const removeGuest = async (memberId: string) => (await axiosInstance.dele
 export const revokeInvitation = async (id: string) => (await axiosInstance.post(A().invitation_revoke(id))).data;
 export const getMessagingSettings = async (): Promise<MessagingSettings> => (await axiosInstance.get(A().settings)).data;
 export const updateMessagingSettings = async (dto: Partial<MessagingSettings>): Promise<MessagingSettings> => (await axiosInstance.patch(A().settings, dto)).data;
+export const getEncryptionStatus = async (): Promise<EncryptionStatus> => (await axiosInstance.get(ApiRoutes.messaging.encryption.status)).data;
+export const revokeEncryptionKey = async (userId: string): Promise<{ success: boolean }> => (await axiosInstance.delete(ApiRoutes.messaging.encryption.user_key(userId))).data;
 export const getIntegrations = async (): Promise<{ data: MessagingIntegration[] }> => (await axiosInstance.get(A().integrations)).data;
 export const createIntegration = async (dto: IntegrationInput): Promise<MessagingIntegration & { token: string; signing_secret: string; webhook_path: string }> => (await axiosInstance.post(A().integrations, dto)).data;
 export const updateIntegration = async ({ id, ...dto }: Partial<IntegrationInput> & { id: string; status?: "ACTIVE" | "DISABLED" }): Promise<MessagingIntegration> =>

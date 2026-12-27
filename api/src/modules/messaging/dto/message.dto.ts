@@ -1,8 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsDateString, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { MessageAttachmentKind, MessageVisibility, MessagingPresenceState } from 'generated/prisma';
 import { z } from 'zod';
+import { EncryptedDraftDto, EncryptedPayloadDto } from './encryption.dto';
 
 export const MESSAGE_MAX_LENGTH = 40000;
 
@@ -72,14 +73,49 @@ export class PostMessageDto {
     @ValidateNested({ each: true })
     @Type(() => MessageAttachmentInputDto)
     attachments?: MessageAttachmentInputDto[];
+
+    @ApiProperty({ required: false, type: EncryptedPayloadDto, description: '12 §56 — end-to-end encrypted message: `body` must be empty and the content (text, file names and keys) is in this ciphertext.' })
+    @IsOptional()
+    @ValidateNested()
+    @Type(() => EncryptedPayloadDto)
+    encrypted?: EncryptedPayloadDto;
+
+    @ApiProperty({ required: false, type: [String], description: 'Encrypted messages only: people mentioned (the server cannot read the text, so the browser names them for notifications).' })
+    @IsOptional()
+    @IsArray()
+    @ArrayMaxSize(200)
+    @IsUUID('all', { each: true })
+    mentioned_membership_ids?: string[];
+
+    @ApiProperty({ required: false, description: 'Encrypted messages only: the text notifies everyone (@channel / @here / @everyone).' })
+    @IsOptional()
+    @IsBoolean()
+    mentions_channel?: boolean;
 }
 
 export class EditMessageDto {
-    @ApiProperty()
+    @ApiProperty({ description: 'New text; empty for an encrypted message (the new text is in `encrypted`).' })
     @IsString()
-    @MinLength(1)
     @MaxLength(MESSAGE_MAX_LENGTH)
     body: string;
+
+    @ApiProperty({ required: false, type: EncryptedPayloadDto })
+    @IsOptional()
+    @ValidateNested()
+    @Type(() => EncryptedPayloadDto)
+    encrypted?: EncryptedPayloadDto;
+
+    @ApiProperty({ required: false, type: [String] })
+    @IsOptional()
+    @IsArray()
+    @ArrayMaxSize(200)
+    @IsUUID('all', { each: true })
+    mentioned_membership_ids?: string[];
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsBoolean()
+    mentions_channel?: boolean;
 }
 
 export class ReactionDto {
@@ -107,6 +143,12 @@ export class SaveDraftDto {
     @IsOptional()
     @IsUUID()
     thread_root_message_id?: string;
+
+    @ApiProperty({ required: false, type: EncryptedDraftDto, description: '12 §56 — draft of an encrypted message (body empty).' })
+    @IsOptional()
+    @ValidateNested()
+    @Type(() => EncryptedDraftDto)
+    encrypted?: EncryptedDraftDto;
 }
 
 export class SaveMessageDto {

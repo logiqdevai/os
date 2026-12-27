@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { clearAllUnlockedKeys } from "@/lib/e2ee/key-store";
 import { useNavigate } from "react-router-dom";
 import { isLoggedIn, useAuthStore } from "@/stores/auth";
 import * as service from "../services/session.services";
@@ -94,6 +95,7 @@ export function useLogout(redirectTo = "/auth/sign-in") {
         mutationFn: service.logout,
         meta: { errorToast: false }, // signs out locally either way
         onSettled: (data) => {
+            void clearAllUnlockedKeys(); // 12 §56 — unlocked encryption keys never outlive the session on this device
             clear(); // empties the query cache (QueryProvider)
             if (data?.sso_logout_url) window.location.assign(data.sso_logout_url);
             else navigate(redirectTo, { replace: true });

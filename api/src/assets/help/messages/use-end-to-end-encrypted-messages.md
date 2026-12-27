@@ -1,0 +1,47 @@
+---
+title: Use end-to-end encrypted messages
+summary: Set up your encryption keys, then send messages that only the people in the conversation can read.
+order: 120
+keywords: [encryption, encrypted, e2ee, end-to-end, secret message, private, lock, passphrase, recovery key, safety code]
+permissions: [messaging.encryption.use, messaging.messages.read]
+related: [manage-encryption-for-your-organization, send-a-direct-message, create-and-join-channels, report-and-moderate-messages]
+---
+
+End-to-end encrypted messages are locked in your browser before they are sent. Only the people in the conversation can open them. The server, administrators, search, AI and integrations only ever see scrambled text.
+
+## Before you start
+- Your organization must allow encrypted conversations. An administrator turns them on in [Encryption](/messages/admin/encryption).
+- You need permission to use encryption to set up keys and to send encrypted messages. Reading only needs your keys.
+
+## Set up your keys
+1. Go to [Encryption](/messages/encryption) in Messages and click **Set up encryption**. You can also click **Set up** on any encrypted message.
+2. Choose a passphrase of at least 10 characters and type it twice. Click **Create keys**.
+3. Save the **recovery key** that appears: copy it or click **Download**. Tick **I saved my recovery key somewhere safe**, then click **Done**.
+
+You only enter the passphrase once on each device. Signing out locks your keys again.
+
+## Encrypt a whole conversation
+- **New private channel:** in **Create a channel**, choose **Private** and switch on **End-to-end encrypted**.
+- **New direct or group message:** in **New message**, switch on **End-to-end encrypted**.
+- **Existing conversation:** open the conversation menu (**⋯**) and click **Turn on encryption**. In channels, only channel owners and admins can do this. Earlier messages stay as they were.
+
+Encryption can't be turned off again. Encrypted conversations show a green lock in the sidebar and an **Encrypted** label in the header.
+
+## Encrypt a single message in a direct message
+1. Open the direct or group message.
+2. Click the lock in the message box so it turns green, then send. Replies in a thread under an encrypted message are encrypted too.
+
+## Unlock on a new device
+- Open Messages and click **Unlock**, then enter your passphrase.
+- Forgot it? Click **Forgot your passphrase? Use your recovery key**, enter the recovery key and choose a new passphrase.
+- Lost both? Click **Lost both? Reset your keys**. You get new keys. Other members' apps share the conversation history with your new keys when they are online. Messages nobody can share again stay unreadable.
+
+## Check who you are talking to
+Open **Members** in an encrypted conversation. Each person shows a **safety code**. Compare it with them in person or on a call. If the codes match, nobody swapped their key. Your own code is on [Encryption](/messages/encryption).
+
+## Good to know
+- Encrypted messages can't be found with search, summarized by AI, read by apps or integrations, or exported as text.
+- Files sent in an encrypted message are encrypted too. They open from the message, not from the **Files** tab.
+- Guests and external people can't join encrypted conversations yet.
+- When someone leaves an encrypted conversation, the next message switches it to a new key. The person who left can't read anything new.
+- On [Encryption](/messages/encryption) you can **Change passphrase**, create a **New recovery key** or **Lock this device**.

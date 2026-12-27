@@ -11,6 +11,7 @@ export const MESSAGING_ADMIN_LINKS = [
     { to: MessagesPaths.adminRetention, label: "Retention & export", anyOf: ["messaging.retention.manage", "messaging.data.export", "messaging.audit.read"] },
     { to: MessagesPaths.adminSettings, label: "Settings", anyOf: ["messaging.settings.manage", "messaging.audit.read"] },
     { to: MessagesPaths.adminIntegrations, label: "Integrations", anyOf: ["messaging.integrations.manage"] },
+    { to: MessagesPaths.adminEncryption, label: "Encryption", anyOf: ["messaging.encryption.manage"] },
 ] as const;
 
 /** Tabs between the admin screens (the route is the tab; scrolls sideways on phones). Same shared Tabs as the other pages. */

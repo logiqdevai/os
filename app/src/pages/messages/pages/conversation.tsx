@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Archive, ArchiveRestore, ChevronLeft, FolderKanban, Hash, Info, Lock, LogOut, MoreHorizontal, Star, Trash2, Users, Volume2, VolumeX } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronLeft, LockKeyhole, FolderKanban, Hash, Info, Lock, LogOut, MoreHorizontal, Star, Trash2, Users, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/states";
@@ -13,7 +13,7 @@ import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
-    flattenMessages, useChannel, useChannelMessages, useChannelPreferences, useDeleteGroupDm, useJoinChannel, useLeaveChannel, useMarkChannelRead, useSetChannelArchived,
+    flattenMessages, useChannel, useChannelMessages, useChannelPreferences, useDeleteGroupDm, useEnableEncryption, useJoinChannel, useLeaveChannel, useMarkChannelRead, useSetChannelArchived,
 } from "@/features/messaging/hooks/use-messaging";
 import { typingKey } from "@/features/messaging/hooks/use-messaging-realtime";
 import { Composer } from "../components/composer";
@@ -26,6 +26,7 @@ import { useMessaging } from "../components/messaging-context";
 import { PersonAvatar } from "../components/person-avatar";
 import { ActiveCallBar, StartHuddleButton } from "../components/call-bar";
 import { MessagesPaths } from "../messages-paths";
+import { useE2EE } from "../components/encryption/e2ee-context";
 
 /**
  * /messages/c/:channelId(?thread=<rootId>) — one conversation: header, messages with day separators, composer, thread panel.
@@ -53,6 +54,9 @@ export default function ConversationPage() {
     const [membersOpen, setMembersOpen] = useState(false);
     const [detailsOpen, setDetailsOpen] = useState(false);
     const [confirmLeave, setConfirmLeave] = useState(false);
+    const [confirmEncrypt, setConfirmEncrypt] = useState(false);
+    const enableEncryption = useEnableEncryption();
+    const e2ee = useE2EE();
     const tab = parseChannelTab(sp.get("tab"));
     const c = channel.data;
     usePageMetadata({ title: c ? (c.kind === "PUBLIC" || c.kind === "PRIVATE" ? `#${c.label}` : c.label) : "Messages" });
@@ -70,6 +74,13 @@ export default function ConversationPage() {
     useEffect(() => {
         if (c && !c.is_member && channelId) watchChannel(channelId);
     }, [c, channelId, watchChannel]);
+
+    // 12 §56 — opening an encrypted conversation shares keys with members who still need them (new members, history restore).
+    const usesKeys = !!c && (c.is_encrypted || c.current_key_epoch > 0) && c.is_member;
+    const { status: e2eeStatus, syncChannel } = e2ee;
+    useEffect(() => {
+        if (channelId && usesKeys && e2eeStatus === "ready") void syncChannel(channelId).catch(() => undefined);
+    }, [channelId, usesKeys, e2eeStatus, syncChannel]);
 
     useEffect(() => {
         if (!channelId || !lastId || !c?.is_member || lastId.startsWith("tmp-")) return;
@@ -97,6 +108,10 @@ export default function ConversationPage() {
     const setTab = (next: ChannelTab) => setSp((p) => { const n = new URLSearchParams(p); if (next === "messages") n.delete("tab"); else n.set("tab", next); return n; }, { replace: true });
     const Icon = c.kind === "PRIVATE" ? Lock : Hash;
     const title = isDm ? c.label : c.name ?? c.label;
+    /** @perm messaging.encryption.use (+ channel owner / admin for channels) · @api POST /messaging/channels/:id/encryption */
+    const canEncrypt = !c.is_encrypted && c.is_member && !archived && (isDm || c.can_manage) && e2ee.canUse && !!e2ee.policy?.enabled
+        && (e2ee.policy.allowed_kinds as string[]).includes(c.kind) && e2ee.status !== "unsupported";
+    const startEncrypt = () => (e2ee.status === "ready" ? setConfirmEncrypt(true) : e2ee.openDialog());
 
     const intro = (
         <div className="px-4 pb-4 pt-6">
@@ -114,6 +129,9 @@ export default function ConversationPage() {
                     <p className="mt-1 text-[13px] text-muted-foreground">Created {formatDate(c.created_at)}. {c.description ?? "This is the very beginning of the channel."}</p>
                 </>
             )}
+            {c.is_encrypted && (
+                <p className="mt-2 flex items-center gap-1.5 text-[13px] text-success"><LockKeyhole className="size-4" /> Messages here are end-to-end encrypted. Only the people in this conversation can read them.</p>
+            )}
         </div>
     );
 
@@ -126,6 +144,7 @@ export default function ConversationPage() {
                         {isDm ? other && <PersonAvatar size="sm" name={other.name} src={other.profile_photo_url} presence={presenceOf(other.membership_id)} /> : <Icon className="size-4 shrink-0" />}
                         <span className="truncate">{title}</span>
                         {archived && <span className="rounded-xs bg-secondary px-1.5 text-[11px] font-medium text-muted-foreground">Archived</span>}
+                        {c.is_encrypted && <span className="inline-flex shrink-0 items-center gap-1 rounded-xs bg-success-soft px-1.5 text-[11px] font-medium text-success" title="End-to-end encrypted"><LockKeyhole className="size-3" /> Encrypted</span>}
                         {c.project && (
                             <Link to={`/projects/${c.project.id}`} className="inline-flex shrink-0 items-center gap-1 rounded-xs bg-info-soft px-1.5 text-[11px] font-medium text-info hover:underline" title={`Channel for project ${c.project.name}`}>
                                 <FolderKanban className="size-3" /> {c.project.code ?? c.project.name}
@@ -152,6 +171,7 @@ export default function ConversationPage() {
                             </DropdownMenuItem>
                         )}
                         {!isDm && c.can_manage && <DropdownMenuItem onSelect={() => setDetailsOpen(true)}><Info /> Edit channel details</DropdownMenuItem>}
+                        {canEncrypt && <DropdownMenuItem onSelect={startEncrypt}><LockKeyhole /> Turn on encryption</DropdownMenuItem>}
                         {!isDm && c.can_manage && (
                             <DropdownMenuItem onSelect={() => archive.mutate({ id: c.id, archived: !archived })}>
                                 {archived ? <ArchiveRestore /> : <Archive />} {archived ? "Unarchive" : "Archive channel"}
@@ -243,6 +263,14 @@ export default function ConversationPage() {
                 confirmText="Leave"
                 variant="destructive"
                 onConfirm={() => { leave.mutate(c.id); setConfirmLeave(false); navigate(MessagesPaths.root); }}
+            />
+            <ConfirmationDialog
+                isOpen={confirmEncrypt}
+                onClose={() => setConfirmEncrypt(false)}
+                title="Turn on end-to-end encryption?"
+                description="New messages can only be read by the people in this conversation. Earlier messages stay as they are. Search, AI, apps and integrations can no longer read new messages, and encryption can't be turned off again."
+                confirmText="Turn on encryption"
+                onConfirm={() => { enableEncryption.mutate({ id: c.id }); setConfirmEncrypt(false); }}
             />
             <ConfirmationDialog
                 isOpen={confirmDelete}

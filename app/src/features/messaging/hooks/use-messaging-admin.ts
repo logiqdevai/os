@@ -84,7 +84,10 @@ export const useRemoveGuest = () => usePatch(K.admin, s.removeGuest, (id) => id,
 export const useRevokeInvitation = () => usePatch(K.admin, s.revokeInvitation, (id) => id, "remove", { errorTitle: "Could not revoke the invitation" });
 export const useMessagingSettings = (enabled = true) => useQuery({ queryKey: [...K.admin, "settings"], queryFn: s.getMessagingSettings, enabled });
 /** Autosaved settings page: failures show in its <SaveStatus />. */
-export const useUpdateMessagingSettings = () => useAdminMutation(s.updateMessagingSettings, [K.admin, K.calls], { errorToast: false });
+export const useUpdateMessagingSettings = () => useAdminMutation(s.updateMessagingSettings, [K.admin, K.calls, ["messaging", "encryption"]], { errorToast: false });
+/** 12 §56 — who has set up encryption; revoking a key (lost device, offboarding). */
+export const useEncryptionStatus = (enabled = true) => useQuery({ queryKey: [...K.admin, "encryption-status"], queryFn: s.getEncryptionStatus, enabled });
+export const useRevokeEncryptionKey = () => useAdminMutation(s.revokeEncryptionKey, [K.admin], { errorTitle: "Could not revoke the key" });
 export const useIntegrations = () => useQuery({ queryKey: [...K.admin, "integrations"], queryFn: s.getIntegrations });
 export const useCreateIntegration = () => useAdminMutation(s.createIntegration, [K.admin], { errorTitle: "Could not connect the integration" });
 /** Enable / disable shows at once. */

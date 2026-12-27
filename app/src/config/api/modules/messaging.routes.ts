@@ -22,6 +22,18 @@ export const MessagingApiRoutes = {
         typing: (id: string) => `/messaging/channels/${id}/typing`,
         watch: (id: string) => `/messaging/channels/${id}/watch`,
         unwatch: (id: string) => `/messaging/channels/${id}/unwatch`,
+        /** 12 §56 — key state (GET) / turn on encryption (POST). */
+        encryption: (id: string) => `/messaging/channels/${id}/encryption`,
+        key_epochs: (id: string) => `/messaging/channels/${id}/keys/epochs`,
+        key_envelopes: (id: string) => `/messaging/channels/${id}/keys/envelopes`,
+    },
+    /** 12 §56 End-to-end encryption: my key set, public keys, organization key status. */
+    encryption: {
+        my_keys: "/messaging/encryption/keys/me",
+        recovery_used: "/messaging/encryption/keys/me/recovery-used",
+        public_keys: "/messaging/encryption/keys",
+        user_key: (userId: string) => `/messaging/encryption/keys/${userId}`,
+        status: "/messaging/encryption/status",
     },
     attachment_url: (id: string) => `/messaging/attachments/${id}/url`,
     calls: {

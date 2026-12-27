@@ -6,11 +6,18 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { MEMBERSHIP_PERSON_SELECT, MessagingAccessService } from './messaging-access.service';
+import { messageSigningInput, verifyEd25519 } from '../utils/e2ee.utils';
 import { MessagingRealtimeService } from './messaging-realtime.service';
 
 export const REPORT_REASONS = ['spam', 'abuse', 'sensitive_data', 'off_topic', 'other'] as const;
 
-export const ReportMessageSchema = z.object({ reason: z.enum(REPORT_REASONS), details: z.string().trim().max(1000).optional() });
+export const ReportMessageSchema = z.object({
+    reason: z.enum(REPORT_REASONS),
+    details: z.string().trim().max(1000).optional(),
+    /** 12 §56 — encrypted message: the text the reporter's browser decrypted and chose to share with moderators, with the sender's signature. */
+    disclosed_plaintext: z.string().max(40_000).optional(),
+    disclosed_signature: z.string().max(200).regex(/^[A-Za-z0-9+/]+={0,2}$/).optional(),
+});
 export type ReportMessageInput = z.infer<typeof ReportMessageSchema>;
 
 export const ReportQuerySchema = z.object({
@@ -43,7 +50,7 @@ const REPORT_INCLUDE = {
     reporter: { select: MEMBERSHIP_PERSON_SELECT },
     message: {
         select: {
-            id: true, body: true, body_plain: true, created_at: true, deleted_at: true, delete_reason: true, metadata: true, channel_id: true, author_membership_id: true,
+            id: true, body: true, body_plain: true, created_at: true, deleted_at: true, delete_reason: true, metadata: true, channel_id: true, author_membership_id: true, is_encrypted: true,
             author: { select: MEMBERSHIP_PERSON_SELECT },
             channel: { select: { id: true, name: true, kind: true, slug: true } },
         },
@@ -67,14 +74,26 @@ export class MessagingModerationService {
 
     async report(ctx: OrgContext, messageId: string, dto: ReportMessageInput) {
         const me = this.access.requireMembership(ctx);
-        const msg = await this.prisma.message.findFirst({ where: { id: messageId, organization_id: ctx.organization_id, channel: this.access.readableWhere(ctx) }, select: { id: true, channel_id: true, author_membership_id: true, deleted_at: true } });
+        const msg = await this.prisma.message.findFirst({
+            where: { id: messageId, organization_id: ctx.organization_id, channel: this.access.readableWhere(ctx) },
+            select: { id: true, channel_id: true, author_membership_id: true, deleted_at: true, is_encrypted: true, client_message_id: true, sender_key_id: true },
+        });
         if (!msg) throw new NotFoundException({ message: 'Message not found', code: 'message_not_found' });
         if (msg.deleted_at) throw new BadRequestException({ message: 'This message was already removed', code: 'message_deleted' });
         if (msg.author_membership_id === me) throw new BadRequestException({ message: 'You cannot report your own message', code: 'report_own_message' });
         const existing = await this.prisma.messageReport.findFirst({ where: { message_id: messageId, reporter_membership_id: me, status: { in: [MessageReportStatus.OPEN, MessageReportStatus.UNDER_REVIEW] } } });
         if (existing) return { id: existing.id, status: existing.status, duplicate: true };
-        const report = await this.prisma.messageReport.create({ data: { organization_id: ctx.organization_id, message_id: messageId, reporter_membership_id: me, reason: dto.reason, details: dto.details ?? null } });
-        await this.audit.record(ctx, 'message.reported', { resource_type: 'message', resource_id: messageId, metadata: { report_id: report.id, reason: dto.reason, channel_id: msg.channel_id } });
+        // 12 §56 — the server cannot read an encrypted message; the reporter may disclose it. The sender's signature proves who wrote it.
+        let disclosure: { disclosed_plaintext: string; disclosed_signature: string | null; disclosed_verified: boolean } | null = null;
+        if (dto.disclosed_plaintext !== undefined) {
+            if (!msg.is_encrypted) throw new BadRequestException({ message: 'Only encrypted messages are disclosed in a report', code: 'report_disclosure_not_encrypted' });
+            const key = msg.sender_key_id ? await this.prisma.messagingUserKey.findFirst({ where: { id: msg.sender_key_id, organization_id: ctx.organization_id }, select: { public_signing_key: true } }) : null;
+            const verified = !!key && !!dto.disclosed_signature && !!msg.client_message_id
+                && verifyEd25519(key.public_signing_key, messageSigningInput(msg.channel_id, msg.client_message_id, dto.disclosed_plaintext), dto.disclosed_signature);
+            disclosure = { disclosed_plaintext: dto.disclosed_plaintext, disclosed_signature: dto.disclosed_signature ?? null, disclosed_verified: verified };
+        }
+        const report = await this.prisma.messageReport.create({ data: { organization_id: ctx.organization_id, message_id: messageId, reporter_membership_id: me, reason: dto.reason, details: dto.details ?? null, ...disclosure } });
+        await this.audit.record(ctx, 'message.reported', { resource_type: 'message', resource_id: messageId, metadata: { report_id: report.id, reason: dto.reason, channel_id: msg.channel_id, ...(disclosure && { disclosed: true, disclosed_verified: disclosure.disclosed_verified }) } });
         // No PRIVATE content in the event: moderators open the queue.
         this.events.publish(ctx, { event_key: 'messaging.message.reported', module: ModuleKey.MESSAGING, entity_type: RecordEntityType.MESSAGE, entity_id: messageId, payload: { report_id: report.id, reason: dto.reason, link: '/messages/admin/moderation' } });
         return { id: report.id, status: report.status, duplicate: false };
@@ -95,7 +114,8 @@ export class MessagingModerationService {
 
     private serialize(r: Prisma.MessageReportGetPayload<{ include: typeof REPORT_INCLUDE }>) {
         const erased = r.message.delete_reason === 'moderation_deleted';
-        return { ...r, message: { ...r.message, body: erased ? '' : r.message.body, body_plain: erased ? '' : r.message.body_plain, hidden: !!r.message.deleted_at } };
+        const { disclosed_signature: _s, ...rest } = r;
+        return { ...rest, disclosed_plaintext: erased ? null : r.disclosed_plaintext, message: { ...r.message, body: erased ? '' : r.message.body, body_plain: erased ? '' : r.message.body_plain, hidden: !!r.message.deleted_at } };
     }
 
     /** A report with the reported message and up to 3 messages before and after it (context for the reviewer). */
@@ -135,7 +155,7 @@ export class MessagingModerationService {
                             status: 'DELETED',
                             pinned_at: null,
                             metadata: { ...((m.metadata as Record<string, unknown>) ?? {}), moderation: { action: dto.action, reason: dto.reason ?? null, report_id: id, at: now.toISOString() } } as Prisma.InputJsonValue,
-                            ...(dto.action === 'delete' && { body: '', body_plain: '', body_rich: Prisma.DbNull }),
+                            ...(dto.action === 'delete' && { body: '', body_plain: '', body_rich: Prisma.DbNull, ciphertext: null, cipher_iv: null }),
                         },
                     }),
                     this.prisma.channelPin.deleteMany({ where: { message_id: m.id } }),

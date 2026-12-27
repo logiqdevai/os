@@ -18,6 +18,8 @@ const GuestsPage = lazy(() => import("./pages/admin/guests"));
 const RetentionPage = lazy(() => import("./pages/admin/retention"));
 const SettingsPage = lazy(() => import("./pages/admin/settings"));
 const IntegrationsPage = lazy(() => import("./pages/admin/integrations"));
+const EncryptionAdminPage = lazy(() => import("./pages/admin/encryption"));
+const EncryptionPage = lazy(() => import("./pages/encryption"));
 
 /** Full-height region that scrolls on its own: the Messages shell is fixed-height, so plain pages need their own scroll container. */
 const Scroll = ({ children }: { children: ReactNode }) => <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>;
@@ -50,12 +52,14 @@ function MessagesLayout() {
                         <Route path="search" element={<SearchPage />} />
                         <Route path="channels/*" element={<BrowseChannelsPage onCreate={() => navigate(MessagesPaths.create)} />} />
                         <Route path="calls" element={<Scroll><CallsPage /></Scroll>} />
+                        <Route path="encryption" element={<Scroll><EncryptionPage /></Scroll>} />
                         <Route path="admin" element={gate(["messaging.analytics.read", "messaging.settings.manage"], <AdminOverviewPage />)} />
                         <Route path="admin/moderation" element={gate(["messaging.moderation.manage"], <ModerationPage />)} />
                         <Route path="admin/guests" element={gate(["messaging.external_users.manage"], <GuestsPage />)} />
                         <Route path="admin/retention" element={gate(["messaging.retention.manage", "messaging.data.export", "messaging.audit.read"], <RetentionPage />)} />
                         <Route path="admin/settings" element={gate(["messaging.settings.manage", "messaging.audit.read"], <SettingsPage />)} />
                         <Route path="admin/integrations" element={gate(["messaging.integrations.manage"], <IntegrationsPage />)} />
+                        <Route path="admin/encryption" element={gate(["messaging.encryption.manage"], <EncryptionAdminPage />)} />
                         <Route path="*" element={<ConversationNotSelected />} />
                     </Routes>
                 </main>

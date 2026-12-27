@@ -3,7 +3,11 @@ import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Trash2, UserPlus } from "lucide-react";
+import { LockKeyhole, ShieldCheck, Trash2, UserPlus } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { fingerprint, safetyCode } from "@/lib/e2ee/crypto";
+import { useChannelEncryption } from "@/features/messaging/hooks/use-encryption";
+import { useE2EE } from "./encryption/e2ee-context";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -43,9 +47,11 @@ export function CreateChannelDialog({ open, onOpenChange }: { open: boolean; onO
     const [teamId, setTeamId] = useState(NONE);
     const [projectId, setProjectId] = useState(NONE);
     const sources = useChannelSources(open);
+    const [encrypted, setEncrypted] = useState(false);
+    const e2ee = useE2EE();
     const form = useForm<ChannelFormValues>({ resolver: zodResolver(channelSchema), defaultValues: { name: "", kind: "PUBLIC", description: "" } });
     useEffect(() => {
-        if (open) { form.reset(); setMembers([]); setTeamId(NONE); setProjectId(NONE); }
+        if (open) { form.reset(); setMembers([]); setTeamId(NONE); setProjectId(NONE); setEncrypted(false); }
     }, [open, form]);
     /** Picking a team / project selects all its people; changing it takes back only the people it added. */
     const pickSource = (kind: "team" | "project", id: string) => {
@@ -58,7 +64,7 @@ export function CreateChannelDialog({ open, onOpenChange }: { open: boolean; onO
         (kind === "team" ? setTeamId : setProjectId)(id);
     };
     const submit = form.handleSubmit((v) =>
-        create.mutate({ name: v.name, kind: v.kind, description: v.description || undefined, membership_ids: members, team_id: teamId === NONE ? undefined : teamId, project_id: projectId === NONE ? undefined : projectId }, {
+        create.mutate({ name: v.name, kind: v.kind, description: v.description || undefined, membership_ids: members, team_id: teamId === NONE ? undefined : teamId, project_id: projectId === NONE ? undefined : projectId, ...(encrypted && v.kind === "PRIVATE" && { encrypted: true }) }, {
             onSuccess: (c) => { onOpenChange(false); navigate(MessagesPaths.channel(c.id)); },
         }),
     );
@@ -129,6 +135,7 @@ export function CreateChannelDialog({ open, onOpenChange }: { open: boolean; onO
                             <div className="text-[13px] font-medium text-foreground">Add people</div>
                             <PeoplePicker selected={members} onChange={setMembers} />
                         </div>
+                        {form.watch("kind") === "PRIVATE" && <EncryptedSwitch checked={encrypted} onChange={setEncrypted} kind="PRIVATE" e2ee={e2ee} hint="Only members can read messages. Search, AI and integrations can't. Can't be turned off later." />}
                         <DialogFooter>
                             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={create.isPending}>Cancel</Button>
                             <Button type="submit" loading={create.isPending}>Create channel</Button>
@@ -145,9 +152,11 @@ export function NewDmDialog({ open, onOpenChange }: { open: boolean; onOpenChang
     const navigate = useNavigate();
     const openDm = useOpenDm();
     const [people, setPeople] = useState<string[]>([]);
-    useEffect(() => { if (open) setPeople([]); }, [open]);
+    const [encrypted, setEncrypted] = useState(false);
+    const e2ee = useE2EE();
+    useEffect(() => { if (open) { setPeople([]); setEncrypted(false); } }, [open]);
     const start = () =>
-        openDm.mutate(people, {
+        openDm.mutate({ membership_ids: people, ...(encrypted && { encrypted: true }) }, {
             onSuccess: (c) => { onOpenChange(false); navigate(MessagesPaths.channel(c.id)); },
         });
     return (
@@ -158,6 +167,7 @@ export function NewDmDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                     <DialogDescription>Pick one person for a direct message, or several for a group conversation.</DialogDescription>
                 </DialogHeader>
                 <PeoplePicker selected={people} onChange={setPeople} />
+                <EncryptedSwitch checked={encrypted} onChange={setEncrypted} kind={people.length > 1 ? "GROUP_DIRECT" : "DIRECT"} e2ee={e2ee} hint="Encrypt the whole conversation. Without this you can still encrypt single messages with the lock in the message box." />
                 <DialogFooter>
                     <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={openDm.isPending}>Cancel</Button>
                     <Button onClick={start} loading={openDm.isPending} disabled={!people.length}>{people.length > 1 ? "Start group conversation" : "Open conversation"}</Button>
@@ -172,6 +182,8 @@ export function ChannelMembersDialog({ channel, open, onOpenChange }: { channel:
     const { presenceOf, myMembershipId } = useMessaging();
     const canManageMembers = usePermission("messaging.channel_members.manage");
     const members = useChannelMembers(channel.id, open);
+    // 12 §56 — encrypted conversations: who holds the key, and safety codes to compare in person.
+    const keyState = useChannelEncryption(channel.id, open && (channel.is_encrypted || channel.current_key_epoch > 0)).data;
     const add = useAddChannelMembers();
     const remove = useRemoveChannelMember();
     const [adding, setAdding] = useState<string[] | null>(null);
@@ -220,6 +232,7 @@ export function ChannelMembersDialog({ channel, open, onOpenChange }: { channel:
                                             <div className="truncate text-[13px] font-medium text-foreground">{m.name}</div>
                                             <div className="truncate text-xs text-muted-foreground">{m.external ? m.external_label ?? "External" : m.job_title ?? m.email}</div>
                                         </div>
+                                        {keyState && <MemberKeyBadge state={keyState} membershipId={m.membership_id} />}
                                         {m.role !== "MEMBER" && <Badge variant={m.role === "OWNER" ? "violet" : "neutral"}>{getDropdownOptionLabel(ChannelMemberRoleOptions, m.role)}</Badge>}
                                         {canRemove(m) && (
                                             <Button variant="ghost" size="icon-sm" aria-label={`Remove ${m.name}`} onClick={() => setRemoving(m)}><Trash2 /></Button>
@@ -324,5 +337,47 @@ export function ChannelDetailsDialog({ channel, open, onOpenChange }: { channel:
                 </Form>
             </DialogContent>
         </Dialog>
+    );
+}
+
+/**
+ * 12 §56 — "Encrypted" switch of the create-channel and new-message dialogs. Shown only when the organization allows
+ * encryption for this kind and the person may use it; switching it on without keys opens the setup first.
+ * @perm messaging.encryption.use
+ */
+function EncryptedSwitch({ checked, onChange, kind, e2ee, hint }: { checked: boolean; onChange: (v: boolean) => void; kind: string; e2ee: ReturnType<typeof useE2EE>; hint: string }) {
+    if (!e2ee.canUse || !e2ee.policy?.enabled || !(e2ee.policy.allowed_kinds as string[]).includes(kind) || e2ee.status === "unsupported") return null;
+    return (
+        <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 has-[[data-state=checked]]:border-success/60 has-[[data-state=checked]]:bg-success-soft">
+            <LockKeyhole className="mt-0.5 size-4 shrink-0 text-success" />
+            <span className="flex-1">
+                <span className="block text-[13px] font-medium text-foreground">End-to-end encrypted</span>
+                <span className="text-xs text-muted-foreground">{hint}</span>
+            </span>
+            <Switch checked={checked} onCheckedChange={(v) => (v && e2ee.status !== "ready" ? e2ee.openDialog() : onChange(v))} aria-label="End-to-end encrypted" />
+        </label>
+    );
+}
+
+/** Key state of one member in an encrypted conversation: safety code (compare it with them), or why they can't read yet. */
+function MemberKeyBadge({ state, membershipId }: { state: import("@/features/messaging/interfaces/messaging.interfaces").ChannelEncryptionState; membershipId: string | null }) {
+    const row = state.members.find((x) => x.membership_id === membershipId);
+    // Computed here from the public keys (never taken from the server), so a swapped key shows a different code.
+    const [code, setCode] = useState<string | null>(null);
+    const agreement = row?.key?.public_agreement_key;
+    const signing = row?.key?.public_signing_key;
+    useEffect(() => {
+        if (!agreement || !signing) return setCode(null);
+        void fingerprint(agreement, signing).then((hex) => setCode(safetyCode(hex)));
+    }, [agreement, signing]);
+    if (!row) return null;
+    if (row.external) return <Badge variant="neutral">Can't read encrypted</Badge>;
+    if (!row.key) return <Badge variant="neutral" title="They have not set up encryption yet">No keys yet</Badge>;
+    return (
+        <span className="flex items-center gap-1 text-[11px] text-muted-foreground" title={`Safety code: ${code ?? "…"}. Compare it with this person to be sure nobody swapped their key.`}>
+            <ShieldCheck className={row.has_current_key ? "size-3.5 text-success" : "size-3.5 text-warning"} />
+            <span className="hidden font-mono sm:inline">{code?.slice(0, 11) ?? "…"}</span>
+            {!row.has_current_key && state.current_key_epoch > 0 && <span className="text-warning">waiting for key</span>}
+        </span>
     );
 }

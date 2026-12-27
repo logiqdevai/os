@@ -47,6 +47,9 @@ export const MessagingSettingsSchema = z.object({
     file_policy: z.object({ max_file_size_bytes: z.number().int().min(1024).max(2_147_483_647).nullable().optional(), blocked_extensions: z.array(z.string().max(20)).max(100).optional() }).nullable(),
     admin_private_message_access_enabled: z.boolean(),
     notification_previews_include_text: z.boolean(),
+    /** 12 §56 — needs messaging.encryption.manage as well. */
+    encryption_enabled: z.boolean(),
+    encryption_allowed_kinds: z.array(z.enum(['PRIVATE', 'PROJECT', 'DIRECT', 'GROUP_DIRECT'])).max(4),
 }).partial();
 export type MessagingSettingsInput = z.infer<typeof MessagingSettingsSchema>;
 
@@ -180,6 +183,9 @@ export class MessagingAdminService {
     }
 
     async updateSettings(ctx: OrgContext, dto: MessagingSettingsInput) {
+        if ((dto.encryption_enabled !== undefined || dto.encryption_allowed_kinds !== undefined) && !ctx.can('messaging.encryption.manage')) {
+            throw new ForbiddenException({ message: 'Changing the encryption policy needs messaging.encryption.manage', code: 'permission_denied', permissions: ['messaging.encryption.manage'] });
+        }
         const before = await this.prisma.messagingSettings.findUnique({ where: { organization_id: ctx.organization_id } });
         const data = { ...dto, ...(dto.file_policy !== undefined && { file_policy: (dto.file_policy ?? Prisma.DbNull) as Prisma.InputJsonValue }) } as Prisma.MessagingSettingsUncheckedUpdateInput;
         const row = await this.prisma.messagingSettings.upsert({
@@ -188,12 +194,13 @@ export class MessagingAdminService {
             create: { ...(data as Prisma.MessagingSettingsUncheckedCreateInput), organization_id: ctx.organization_id },
         });
         const changed = Object.keys(dto).filter((k) => JSON.stringify((before as Record<string, unknown> | null)?.[k]) !== JSON.stringify((row as Record<string, unknown>)[k]));
-        const sensitive = changed.some((k) => ['external_access_enabled', 'guest_access_enabled', 'admin_private_message_access_enabled', 'file_policy', 'allow_admin_delete_messages'].includes(k));
+        const sensitive = changed.some((k) => ['external_access_enabled', 'guest_access_enabled', 'admin_private_message_access_enabled', 'file_policy', 'allow_admin_delete_messages', 'encryption_enabled', 'encryption_allowed_kinds'].includes(k));
         await this.audit.record(ctx, 'messaging.settings.updated', {
             resource_type: 'messaging_settings', resource_id: ctx.organization_id,
             metadata: { changed, before: before ? Object.fromEntries(changed.map((k) => [k, (before as Record<string, unknown>)[k]])) : null, after: Object.fromEntries(changed.map((k) => [k, (row as Record<string, unknown>)[k]])), sensitive },
         });
         this.events.publish(ctx, { event_key: 'messaging.settings.updated', module: ModuleKey.MESSAGING, entity_kind: 'messaging_settings', entity_id: ctx.organization_id, payload: { changed } });
+        if (changed.some((k) => k.startsWith('encryption_'))) await this.audit.record(ctx, 'messaging.encryption.policy_changed', { resource_type: 'messaging_settings', resource_id: ctx.organization_id, metadata: { encryption_enabled: row.encryption_enabled, encryption_allowed_kinds: row.encryption_allowed_kinds } });
         return row;
     }
 

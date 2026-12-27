@@ -19,18 +19,22 @@ import { MessagingAdminService } from './services/messaging-admin.service';
 import { MessagingRealtimeLifecycle } from './messaging.realtime';
 import { CallMediaService } from './services/call-media.service';
 import { MessagingMcp } from './messaging.mcp';
+import { MessagingEncryptionService } from './services/encryption.service';
+import { MessagingEncryptionController } from './controllers/encryption.controller';
 
 /**
  * 12 Messaging & Team Communication: channels, DMs, messages, threads, reactions, pins, read state, presence + realtime (shared SSE layer, core/realtime);
- * files (17 Documents), huddles / calls, moderation, retention + legal hold + exports, admin (overview, guests, settings, integrations).
+ * files (17 Documents), huddles / calls, moderation, retention + legal hold + exports, admin (overview, guests, settings, integrations),
+ * end-to-end encryption (12 §56: member keys, conversation key epochs and envelopes).
  */
 @Module({
     imports: [FilesModule, NotificationsModule],
-    controllers: [ChannelsController, MessagesController, MessagingWorkspaceController, MessagingAdminController, MessagingHooksController],
+    controllers: [ChannelsController, MessagesController, MessagingWorkspaceController, MessagingAdminController, MessagingHooksController, MessagingEncryptionController],
     providers: [
         MessagingAccessService, MessagingRealtimeService, MessagesService, ChannelsService, PresenceService, MessagingRealtimeLifecycle, CallMediaService, MessagingMcp,
         MessagingAttachmentsService, ChannelCallsService, MessagingModerationService, MessagingGovernanceService, MessagingAdminService, MessageRemindersService,
+        MessagingEncryptionService,
     ],
-    exports: [MessagingAccessService, MessagesService, ChannelsService, MessagingRealtimeService],
+    exports: [MessagingAccessService, MessagesService, ChannelsService, MessagingRealtimeService, MessagingEncryptionService],
 })
 export class MessagingModule { }

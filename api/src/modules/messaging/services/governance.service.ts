@@ -5,6 +5,7 @@ import {
 } from 'generated/prisma';
 import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
+import { toB64 } from '../utils/e2ee.utils';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
@@ -227,7 +228,7 @@ export class MessagingGovernanceService {
             const ops: Prisma.PrismaPromise<unknown>[] = [
                 this.prisma.message.updateMany({
                     where: { id: { in: ids } },
-                    data: { body: '', body_plain: '', body_rich: Prisma.DbNull, deleted_at: new Date(), delete_reason: 'retention', status: 'DELETED', pinned_at: null, ...(p.applies_to_metadata && { metadata: Prisma.DbNull }) },
+                    data: { body: '', body_plain: '', body_rich: Prisma.DbNull, ciphertext: null, cipher_iv: null, deleted_at: new Date(), delete_reason: 'retention', status: 'DELETED', pinned_at: null, ...(p.applies_to_metadata && { metadata: Prisma.DbNull }) },
                 }),
                 this.prisma.channelPin.deleteMany({ where: { message_id: { in: ids } } }),
                 this.prisma.messageVersion.deleteMany({ where: { message_id: { in: ids } } }),
@@ -390,6 +391,7 @@ export class MessagingGovernanceService {
             take: MAX_EXPORT_MESSAGES,
             select: {
                 id: true, channel_id: true, kind: true, body_plain: true, body: true, parent_message_id: true, created_at: true, edited_at: true, deleted_at: true, delete_reason: true,
+                is_encrypted: true, ciphertext: true, cipher_iv: true, key_epoch: true,
                 channel: { select: { name: true, kind: true } },
                 author: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } },
                 ...(f.include_reactions && { reactions: { select: { emoji: true, membership_id: true } } }),
@@ -404,7 +406,9 @@ export class MessagingGovernanceService {
             author_email: r.author?.user.email ?? null,
             created_at: r.created_at.toISOString(),
             thread_root_id: r.parent_message_id,
-            text: r.deleted_at ? `[removed: ${r.delete_reason ?? 'deleted'}]` : r.body_plain ?? r.body,
+            // 12 §56 — end-to-end encrypted messages are exported as ciphertext; nobody but the members can read them.
+            text: r.deleted_at ? `[removed: ${r.delete_reason ?? 'deleted'}]` : r.is_encrypted ? '[end-to-end encrypted]' : r.body_plain ?? r.body,
+            ...(r.is_encrypted && !r.deleted_at && { encrypted: { ciphertext: toB64(r.ciphertext), iv: toB64(r.cipher_iv), epoch: r.key_epoch } }),
             edited_at: r.edited_at?.toISOString() ?? null,
             ...('reactions' in r ? { reactions: (r.reactions as { emoji: string }[]).map((x) => x.emoji).join(' ') } : {}),
             ...('attachments' in r ? { attachments: (r.attachments as { file_name: string }[]).map((a) => a.file_name).join('; ') } : {}),

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AtSign, Plus, SendHorizontal, Smile } from "lucide-react";
+import { AtSign, Lock, LockOpen, Plus, SendHorizontal, Smile } from "lucide-react";
 import { EmojiPicker } from "@/components/ui/emoji-picker";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -8,7 +8,10 @@ import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/compon
 import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
-import { messagingKeys, useDraft, usePostMessage, useSaveDraft } from "@/features/messaging/hooks/use-messaging";
+import { messagingKeys, useChannel, useDraft, usePostMessage, useSaveDraft, useThread } from "@/features/messaging/hooks/use-messaging";
+import { encryptFile, type EncryptedFileRef } from "@/lib/e2ee/crypto";
+import { useE2EE } from "./encryption/e2ee-context";
+import { mentionFields } from "./encryption/mentions";
 import type { Message, UploadedAttachment } from "@/features/messaging/interfaces/messaging.interfaces";
 import { useUploadAttachment } from "@/features/messaging/hooks/use-messaging-admin";
 import { PendingAttachments, type PendingFile } from "./pending-attachments";
@@ -17,6 +20,9 @@ import { personName } from "@/lib/format";
 import { textToTokens, tokensToText, type MentionMap } from "../utils/message-body";
 import { useMessaging } from "./messaging-context";
 import { PersonAvatar } from "./person-avatar";
+
+/** Kind of an encrypted file (the server stores it as OTHER; this one travels inside the message). */
+const fileKind = (mime: string) => (mime.startsWith("image/") ? "IMAGE" : mime.startsWith("video/") ? "VIDEO" : mime.startsWith("audio/") ? "AUDIO" : mime === "application/pdf" ? "PDF" : "OTHER");
 
 const MENTION_QUERY = /(^|\s)@([\p{L}\p{N}._-]{0,40})$/u;
 const BROADCASTS = [
@@ -59,30 +65,68 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
     const uploading = files.some((f) => f.state === "uploading");
     const ready = files.filter((f): f is PendingFile & { uploaded: UploadedAttachment } => f.state === "done" && !!f.uploaded);
 
+    // 12 §56 — encrypted: the whole conversation, or this message in a DM (lock button; thread replies follow the root).
+    const e2ee = useE2EE();
+    const channel = useChannel(channelId).data;
+    const threadRoot = useThread(threadRootId).data?.root;
+    const wholeEncrypted = !!channel?.is_encrypted;
+    const canToggle = !wholeEncrypted && !!channel && (channel.kind === "DIRECT" || channel.kind === "GROUP_DIRECT")
+        && !!e2ee.policy?.enabled && e2ee.policy.allowed_kinds.includes(channel.kind) && e2ee.canUse && e2ee.status !== "unsupported";
+    const [lockOn, setLockOn] = useState(false);
+    useEffect(() => { if (threadRoot?.is_encrypted) setLockOn(true); }, [threadRoot?.is_encrypted]);
+    const encrypting = wholeEncrypted || (canToggle && lockOn);
+    const encryptingRef = useRef(encrypting);
+    encryptingRef.current = encrypting;
+
     const addFiles = (list: FileList | File[]) => {
+        const encrypt = encryptingRef.current;
         for (const file of Array.from(list).slice(0, 10 - files.length)) {
             const key = crypto.randomUUID();
             setFiles((prev) => [...prev, { key, name: file.name, size: file.size, progress: 0, state: "uploading" }]);
-            upload.mutate(
-                { channelId, file, onProgress: (progress) => setFiles((prev) => prev.map((f) => (f.key === key ? { ...f, progress } : f))) },
-                {
-                    onSuccess: (uploaded) => setFiles((prev) => prev.map((f) => (f.key === key ? { ...f, state: "done", progress: 100, uploaded } : f))),
-                    // The chip shows the failure inline; the global toast names the error once.
-                    onError: (e) => setFiles((prev) => prev.map((f) => (f.key === key ? { ...f, state: "failed", error: getApiErrorMessage(e) } : f))),
-                },
-            );
+            void (async () => {
+                let toUpload: File = file;
+                let secret: PendingFile["encrypted"];
+                if (encrypt) {
+                    // The stored file is ciphertext with a neutral name; the real name, type and key travel in the encrypted message.
+                    const enc = await encryptFile(file);
+                    toUpload = new File([enc.blob], "encrypted.bin", { type: "application/octet-stream" });
+                    secret = { name: file.name, mime: file.type || null, size: file.size, kind: fileKind(file.type), key: enc.key, iv: enc.iv };
+                }
+                upload.mutate(
+                    { channelId, file: toUpload, onProgress: (progress) => setFiles((prev) => prev.map((f) => (f.key === key ? { ...f, progress } : f))) },
+                    {
+                        onSuccess: (uploaded) => setFiles((prev) => prev.map((f) => (f.key === key ? { ...f, state: "done", progress: 100, uploaded, encrypted: secret } : f))),
+                        // The chip shows the failure inline; the global toast names the error once.
+                        onError: (e) => setFiles((prev) => prev.map((f) => (f.key === key ? { ...f, state: "failed", error: getApiErrorMessage(e) } : f))),
+                    },
+                );
+            })();
         }
     };
 
     useEffect(() => {
         if (loadedDraft.current || draft.isPending) return;
+        const sealed = draft.data?.encrypted;
+        if (sealed) {
+            if (e2ee.status === "loading") return;
+            loadedDraft.current = true;
+            if (e2ee.status !== "ready") return;
+            setLockOn(true);
+            void e2ee.decryptDraft(channelId, threadRootId, sealed).then((body) => {
+                if (!body) return;
+                const parsed = tokensToText(body);
+                setText((current) => current || parsed.text);
+                setMentions(parsed.mentions);
+            });
+            return;
+        }
         loadedDraft.current = true;
         if (draft.data?.body) {
             const parsed = tokensToText(draft.data.body);
             setText(parsed.text);
             setMentions(parsed.mentions);
         }
-    }, [draft.isPending, draft.data]);
+    }, [draft.isPending, draft.data, e2ee, channelId, threadRootId]);
 
     useEffect(() => () => clearTimeout(saveTimer.current), []);
 
@@ -102,7 +146,10 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
     const scheduleDraftSave = (value: string, map: MentionMap) => {
         clearTimeout(saveTimer.current);
         saveTimer.current = setTimeout(() => {
-            saveDraft.mutate({ channelId, body: textToTokens(value, map), thread_root_message_id: threadRootId });
+            const body = textToTokens(value, map);
+            if (!encryptingRef.current || !body.trim()) return saveDraft.mutate({ channelId, body: encryptingRef.current ? "" : body, thread_root_message_id: threadRootId });
+            // Encrypted conversation: the draft is encrypted too (skipped while the keys are locked).
+            void e2ee.encryptDraft(channelId, threadRootId, body).then((encrypted) => encrypted && saveDraft.mutate({ channelId, body: "", encrypted, thread_root_message_id: threadRootId }));
         }, 800);
     };
 
@@ -157,10 +204,12 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
     const send = () => {
         const trimmed = text.trim();
         if ((!trimmed && !ready.length) || disabled || uploading) return;
+        if (encrypting && e2ee.status !== "ready") return e2ee.openDialog();
         const attachments = ready.map((f) => f.uploaded);
         const body = textToTokens(trimmed, mentions);
         const client_message_id = crypto.randomUUID();
         const user = session?.user;
+        const files: EncryptedFileRef[] = ready.filter((f) => f.encrypted).map((f) => ({ ...f.encrypted!, document_id: f.uploaded.document_id }));
         const optimistic: Message = {
             id: `tmp-${client_message_id}`,
             channel_id: channelId,
@@ -185,6 +234,7 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
             mentioned_membership_ids: Object.values(mentions),
             mentions_channel: false,
             pending: "sending",
+            ...(encrypting && { body: "", body_plain: null, is_encrypted: true, encrypted: null, local_plain: { body, attachments: ready.map((f) => ({ ...f.uploaded, file_name: f.encrypted?.name ?? f.uploaded.file_name, kind: f.encrypted?.kind ?? f.uploaded.kind })) }, encrypted_files: files }),
         };
         clearTimeout(saveTimer.current);
         setText("");
@@ -193,7 +243,10 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
         setFiles([]);
         qc.setQueryData(messagingKeys.draft(channelId, threadRootId), null);
         // Shows in the channel / thread at once ("sending"); a refused message stays there with Retry (see MessageItem).
-        post.mutate({ channelId, body, parent_message_id: threadRootId, client_message_id, ...(attachments.length && { attachments }), optimistic });
+        post.mutate({
+            channelId, body: encrypting ? "" : body, parent_message_id: threadRootId, client_message_id, ...(attachments.length && { attachments }), optimistic,
+            ...(encrypting && { encrypt: async () => ({ encrypted: await e2ee.encryptMessage(channelId, client_message_id, { body, attachments: files }), ...mentionFields(body) }) }),
+        });
     };
 
     const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -213,12 +266,28 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
     if (disabled) {
         return <div className="rounded-lg border border-border bg-secondary px-3 py-2.5 text-[13px] text-muted-foreground">{disabledReason ?? "You can't post here."}</div>;
     }
+    if (wholeEncrypted && e2ee.status !== "ready" && e2ee.status !== "loading") {
+        const reason = e2ee.status === "unsupported"
+            ? "This browser can't send encrypted messages. Use a current version of Chrome, Edge, Firefox or Safari."
+            : !e2ee.canUse && e2ee.status === "not_set_up" ? "This conversation is end-to-end encrypted. Your role can't use encryption." : null;
+        return (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-success/40 bg-success-soft px-3 py-2.5 text-[13px] text-foreground">
+                <Lock className="size-4 text-success" />
+                <span className="flex-1">{reason ?? `This conversation is end-to-end encrypted. ${e2ee.status === "locked" ? "Unlock" : "Set up"} encryption to send messages.`}</span>
+                {!reason && <Button size="sm" onClick={() => e2ee.openDialog()}>{e2ee.status === "locked" ? "Unlock" : "Set up encryption"}</Button>}
+            </div>
+        );
+    }
+    const toggleLock = () => {
+        if (!lockOn && e2ee.status !== "ready") return e2ee.openDialog();
+        setLockOn(!lockOn);
+    };
 
     return (
         <Popover open={open} onOpenChange={(o) => !o && setQuery(null)}>
             <PopoverAnchor asChild>
                 <div
-                    className="rounded-xl border border-border-strong bg-card p-1.5 shadow-xs focus-within:border-muted-foreground"
+                    className={cn("rounded-xl border bg-card p-1.5 shadow-xs", encrypting ? "border-success/60 focus-within:border-success" : "border-border-strong focus-within:border-muted-foreground")}
                     onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }}
                     onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); addFiles(e.dataTransfer.files); } }}
                 >
@@ -252,6 +321,17 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
                                 <EmojiPicker onSelect={insertEmoji} />
                             </PopoverContent>
                         </Popover>
+                        {canToggle && (
+                            <Button
+                                type="button" variant="ghost" size="icon-sm" onClick={toggleLock} disabled={files.length > 0}
+                                aria-pressed={lockOn} aria-label={lockOn ? "Encryption on for this message" : "Encrypt this message"}
+                                title={files.length > 0 ? "Remove the attached files to change encryption" : lockOn ? "Encrypted: only the people in this conversation can read it" : "Encrypt this message"}
+                                className={cn(lockOn && "text-success hover:text-success")}
+                            >
+                                {lockOn ? <Lock /> : <LockOpen />}
+                            </Button>
+                        )}
+                        {encrypting && <span className="ml-1 flex items-center gap-1 text-xs text-success"><Lock className="size-3" /> Encrypted</span>}
                         <Button type="button" size="icon-sm" className="ml-auto" onClick={send} disabled={(!text.trim() && !ready.length) || uploading} aria-label="Send">
                             <SendHorizontal />
                         </Button>

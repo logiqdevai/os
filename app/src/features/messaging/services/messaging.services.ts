@@ -3,6 +3,7 @@ import { ApiRoutes } from "@/config/api/routes";
 import type {
     BrowseChannel, ChannelDetail, ChannelFile, ChannelMemberRow, CreateChannelDto, DirectoryMember, Draft, MentionItem, Message, MessagePage, MessageWithChannel, MyChannel,
     Paginated, PostMessageDto, Presence, ReactionGroup, SavedItem, ThreadInboxItem, ThreadResponse, UpdateChannelDto, ChannelSources,
+    ChannelEncryptionState, EncryptedContent, EnvelopeOut, MyEncryptionKeys, PublicKey,
 } from "../interfaces/messaging.interfaces";
 
 const R = () => ApiRoutes.messaging;
@@ -26,14 +27,15 @@ export const removeGroupDmMember = async ({ id, member_id }: { id: string; membe
 export const deleteGroupDm = async (id: string): Promise<{ success: boolean }> => (await axiosInstance.delete(R().dm(id))).data;
 export const updateChannelPreferences = async ({ id, ...dto }: { id: string; is_favorite?: boolean; muted_until?: string | null }) =>
     (await axiosInstance.patch(R().channels.preferences(id), dto)).data;
-export const openDm = async (membership_ids: string[]): Promise<ChannelDetail> => (await axiosInstance.post(R().dms, { membership_ids })).data;
+export const openDm = async ({ membership_ids, encrypted }: { membership_ids: string[]; encrypted?: boolean }): Promise<ChannelDetail> => (await axiosInstance.post(R().dms, { membership_ids, ...(encrypted && { encrypted }) })).data;
 
 export const getChannelFiles = async (channelId: string): Promise<{ data: ChannelFile[] }> => (await axiosInstance.get(R().channels.files(channelId), { params: { limit: 100 } })).data;
 
 export const getMessages = async (channelId: string, params: { before?: string; after?: string; limit?: number }): Promise<MessagePage> =>
     (await axiosInstance.get(R().channels.messages(channelId), { params })).data;
 export const postMessage = async ({ channelId, ...dto }: PostMessageDto & { channelId: string }): Promise<Message> => (await axiosInstance.post(R().channels.messages(channelId), dto)).data;
-export const editMessage = async ({ id, body }: { id: string; body: string }): Promise<Message> => (await axiosInstance.patch(R().messages.detail(id), { body })).data;
+export const editMessage = async ({ id, ...dto }: { id: string; body: string; encrypted?: EncryptedContent; mentioned_membership_ids?: string[]; mentions_channel?: boolean }): Promise<Message> =>
+    (await axiosInstance.patch(R().messages.detail(id), dto)).data;
 /** `placeholder`: the message stays as "This message was deleted" (organization setting, or it has replies). */
 export const deleteMessage = async (id: string): Promise<{ success: boolean; placeholder: boolean }> => (await axiosInstance.delete(R().messages.detail(id))).data;
 export const getThread = async (id: string): Promise<ThreadResponse> => (await axiosInstance.get(R().messages.thread(id))).data;
@@ -51,8 +53,23 @@ export const markChannelRead = async ({ id, message_id }: { id: string; message_
 
 export const getDraft = async (channelId: string, threadRootId?: string): Promise<Draft | null> =>
     (await axiosInstance.get(R().channels.draft(channelId), { params: { thread_root_message_id: threadRootId } })).data || null;
-export const saveDraft = async ({ channelId, body, thread_root_message_id }: { channelId: string; body: string; thread_root_message_id?: string }) =>
-    (await axiosInstance.put(R().channels.draft(channelId), { body, thread_root_message_id })).data;
+export const saveDraft = async ({ channelId, ...dto }: { channelId: string; body: string; thread_root_message_id?: string; encrypted?: { ciphertext: string; iv: string; epoch: number } }) =>
+    (await axiosInstance.put(R().channels.draft(channelId), dto)).data;
+
+// 12 §56 End-to-end encryption (keys are made and opened in the browser: lib/e2ee)
+export const getMyEncryptionKeys = async (): Promise<MyEncryptionKeys> => (await axiosInstance.get(R().encryption.my_keys)).data;
+export const registerEncryptionKeys = async (body: object): Promise<MyEncryptionKeys> => (await axiosInstance.post(R().encryption.my_keys, body)).data;
+export const rewrapEncryptionKeys = async (body: object): Promise<MyEncryptionKeys> => (await axiosInstance.patch(R().encryption.my_keys, body)).data;
+export const reportRecoveryUsed = async () => (await axiosInstance.post(R().encryption.recovery_used)).data;
+export const getPublicKeys = async (params: { user_ids?: string[]; key_ids?: string[] }): Promise<{ data: PublicKey[] }> =>
+    (await axiosInstance.get(R().encryption.public_keys, { params: { user_ids: params.user_ids?.join(",") || undefined, key_ids: params.key_ids?.join(",") || undefined } })).data;
+export const getChannelEncryption = async (channelId: string): Promise<ChannelEncryptionState> => (await axiosInstance.get(R().channels.encryption(channelId))).data;
+export const enableChannelEncryption = async ({ id, share_history_with_new_members }: { id: string; share_history_with_new_members?: boolean }): Promise<ChannelDetail> =>
+    (await axiosInstance.post(R().channels.encryption(id), { share_history_with_new_members })).data;
+export const createKeyEpoch = async ({ channelId, ...body }: { channelId: string; epoch: number; envelopes: EnvelopeOut[] }): Promise<ChannelEncryptionState> =>
+    (await axiosInstance.post(R().channels.key_epochs(channelId), body)).data;
+export const addKeyEnvelopes = async ({ channelId, envelopes }: { channelId: string; envelopes: (EnvelopeOut & { epoch: number })[] }): Promise<{ added: number }> =>
+    (await axiosInstance.post(R().channels.key_envelopes(channelId), { envelopes })).data;
 
 export const searchMessages = async (params: { q: string; channel_id?: string }): Promise<{ data: MessageWithChannel[] }> => (await axiosInstance.get(R().search, { params })).data;
 export const getThreadsInbox = async (): Promise<{ data: ThreadInboxItem[] }> => (await axiosInstance.get(R().threads)).data;

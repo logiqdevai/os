@@ -10,13 +10,15 @@ import { parseBody, preview } from '../utils/message-format.utils';
 import { ACTIVE_MEMBER, ChannelWithMe, MEMBERSHIP_PERSON_SELECT, MessagingAccessService, USER_PUBLIC_SELECT, personName } from './messaging-access.service';
 import { MessagingRealtimeService } from './messaging-realtime.service';
 import { attachmentKind } from './attachments.service';
+import { MessagingEncryptionService } from './encryption.service';
+import { E2EE_ALGORITHM, fromB64, toB64 } from '../utils/e2ee.utils';
 import { profilePhotoUrl } from '@/shared/media/media-urls';
 
 export const MESSAGE_INCLUDE = {
     author: { select: MEMBERSHIP_PERSON_SELECT },
     author_user: { select: USER_PUBLIC_SELECT },
     reactions: { select: { emoji: true, membership_id: true, external_user_id: true, created_at: true }, orderBy: { created_at: 'asc' } },
-    attachments: { select: { id: true, document_id: true, kind: true, file_name: true, mime_type: true, size_bytes: true, preview: true, duration_seconds: true }, orderBy: { sort_order: 'asc' } },
+    attachments: { select: { id: true, document_id: true, kind: true, file_name: true, mime_type: true, size_bytes: true, preview: true, duration_seconds: true, is_encrypted: true }, orderBy: { sort_order: 'asc' } },
     mentions: { select: { kind: true, membership_id: true } },
 } satisfies Prisma.MessageInclude;
 
@@ -53,6 +55,11 @@ export function serializeMessage(m: MessageRow, extra: { is_saved?: boolean } = 
         integration_source: m.integration_source,
         client_message_id: m.client_message_id,
         has_attachments: m.has_attachments,
+        /** 12 §56 — end-to-end encrypted: `body` is empty and the browser decrypts `encrypted` (null once deleted). */
+        is_encrypted: m.is_encrypted,
+        encrypted: m.is_encrypted && !deleted && m.ciphertext
+            ? { ciphertext: toB64(m.ciphertext), iv: toB64(m.cipher_iv), epoch: m.key_epoch, algorithm: m.cipher_algorithm, sender_key_id: m.sender_key_id }
+            : null,
         created_at: m.created_at,
         author: authorUser
             ? {
@@ -86,6 +93,7 @@ export class MessagesService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly realtime: MessagingRealtimeService,
+        private readonly encryption: MessagingEncryptionService,
     ) { }
 
     // ------------------------------------------------------------------------------------------------
@@ -158,6 +166,8 @@ export class MessagesService {
                 status: { not: 'SCHEDULED' },
                 ...(query.channel_id && { channel_id: query.channel_id }),
                 channel: this.access.readableWhere(ctx),
+                // 12 §56 — encrypted messages are never indexed or searched on the server.
+                is_encrypted: false,
                 body_plain: { contains: query.q, mode: 'insensitive' },
             },
             include: { ...MESSAGE_INCLUDE, channel: { select: { id: true, name: true, kind: true, slug: true } } },
@@ -183,6 +193,15 @@ export class MessagesService {
             if (existing) return serializeMessage(existing, { is_saved: false });
         }
 
+        // 12 §56 — a fully encrypted conversation takes only encrypted messages; DMs may encrypt single messages.
+        const enc = dto.encrypted;
+        if (channel.is_encrypted && !enc) throw new BadRequestException({ message: 'This conversation is end-to-end encrypted: only encrypted messages can be posted (agents and integrations cannot post here)', code: 'encrypted_conversation' });
+        if (enc) {
+            if (dto.body.trim()) throw new BadRequestException({ message: 'An encrypted message carries no plain text', code: 'encrypted_body_plaintext' });
+            if (!dto.client_message_id) throw new BadRequestException({ message: 'Encrypted messages need a client_message_id', code: 'encrypted_client_id_required' });
+            await this.encryption.assertSendable(ctx, channel, enc);
+        }
+
         let parentAuthorId: string | null = null;
         if (dto.parent_message_id) {
             const parent = await this.prisma.message.findFirst({ where: { id: dto.parent_message_id, channel_id: channelId }, select: { parent_message_id: true, deleted_at: true, author_membership_id: true } });
@@ -192,12 +211,14 @@ export class MessagesService {
             parentAuthorId = parent.author_membership_id;
         }
         if (dto.quoted_message_id) {
-            const quoted = await this.prisma.message.findFirst({ where: { id: dto.quoted_message_id, organization_id: ctx.organization_id }, select: { channel_id: true } });
+            const quoted = await this.prisma.message.findFirst({ where: { id: dto.quoted_message_id, organization_id: ctx.organization_id }, select: { channel_id: true, is_encrypted: true } });
             if (!quoted) throw new NotFoundException({ message: 'Quoted message not found', code: 'message_not_found' });
             await this.access.channelForRead(ctx, quoted.channel_id);
+            if (quoted.is_encrypted && !enc) throw new BadRequestException({ message: 'An encrypted message cannot be quoted in a plain message', code: 'encrypted_quote' });
         }
 
-        const parsed = parseBody(dto.body);
+        // Encrypted: the server cannot read the text, so the browser names the people it mentions.
+        const parsed = enc ? { plain: null, has_links: false, mentioned_membership_ids: dto.mentioned_membership_ids ?? [], broadcast: !!dto.mentions_channel } : parseBody(dto.body);
         const memberIds = await this.access.memberIds(channelId);
         const mentionIds = await this.validMentionIds(ctx, parsed.mentioned_membership_ids);
         if (parsed.broadcast) await this.assertBroadcastAllowed(ctx, channel);
@@ -207,7 +228,7 @@ export class MessagesService {
         const notifiedMemberIds = [...notified].filter((id) => memberIds.includes(id));
 
         const attachments = dto.attachments ?? [];
-        if (!dto.body.trim() && !attachments.length) throw new BadRequestException({ message: 'Write a message or attach a file', code: 'message_empty' });
+        if (!enc && !dto.body.trim() && !attachments.length) throw new BadRequestException({ message: 'Write a message or attach a file', code: 'message_empty' });
         if (attachments.length) {
             // Only files uploaded to this channel or owned by the author can be attached (no linking of other people's documents).
             const docs = await this.prisma.document.count({
@@ -231,8 +252,9 @@ export class MessagesService {
                     visibility: dto.visibility ?? 'INTERNAL',
                     status: 'SENT',
                     author_membership_id: authorId,
-                    body: dto.body,
+                    body: enc ? '' : dto.body,
                     body_plain: parsed.plain,
+                    ...(enc && { is_encrypted: true, ciphertext: fromB64(enc.ciphertext), cipher_iv: fromB64(enc.iv), key_epoch: enc.epoch, cipher_algorithm: E2EE_ALGORITHM, sender_key_id: enc.sender_key_id }),
                     parent_message_id: dto.parent_message_id ?? null,
                     quoted_message_id: dto.quoted_message_id ?? null,
                     client_message_id: dto.client_message_id ?? null,
@@ -249,10 +271,12 @@ export class MessagesService {
                         create: attachments.map((a, i) => ({
                             channel_id: channelId,
                             document_id: a.document_id,
-                            kind: a.kind ?? attachmentKind(a.mime_type, a.file_name),
-                            file_name: a.file_name,
-                            mime_type: a.mime_type ?? null,
+                            // 12 §56 — an encrypted file's real name and type travel inside the ciphertext.
+                            kind: enc ? 'OTHER' : a.kind ?? attachmentKind(a.mime_type, a.file_name),
+                            file_name: enc ? 'Encrypted file' : a.file_name,
+                            mime_type: enc ? null : a.mime_type ?? null,
                             size_bytes: a.size_bytes ?? null,
+                            is_encrypted: !!enc,
                             uploaded_by_user_id: ctx.user_id,
                             sort_order: i,
                         })),
@@ -289,7 +313,7 @@ export class MessagesService {
         });
 
         const serialized = serializeMessage(message);
-        await this.audit.record(ctx, 'message.posted', { resource_type: 'message', resource_id: message.id, metadata: { channel_id: channelId, parent_message_id: dto.parent_message_id ?? null, mentions: mentionIds.length, broadcast: parsed.broadcast } });
+        await this.audit.record(ctx, 'message.posted', { resource_type: 'message', resource_id: message.id, metadata: { channel_id: channelId, parent_message_id: dto.parent_message_id ?? null, mentions: mentionIds.length, broadcast: parsed.broadcast, encrypted: !!enc } });
         this.events.publish(ctx, {
             event_key: 'messaging.message.posted',
             module: ModuleKey.MESSAGING,
@@ -303,7 +327,8 @@ export class MessagesService {
                 parent_message_id: dto.parent_message_id ?? null,
                 author_membership_id: authorId,
                 mentioned_membership_ids: notifiedMemberIds,
-                preview: preview(parsed.plain),
+                encrypted: !!enc,
+                preview: enc ? '🔒 Encrypted message' : preview(parsed.plain ?? ''),
             },
         });
         this.realtime.toChannel(channelId, 'message.created', { channel_id: channelId, message: serialized });
@@ -334,23 +359,35 @@ export class MessagesService {
         if (settings.edit_time_limit_minutes != null && Date.now() - m.created_at.getTime() > settings.edit_time_limit_minutes * 60_000) {
             throw new ForbiddenException({ message: `Messages can only be edited within ${settings.edit_time_limit_minutes} minutes`, code: 'edit_window_passed' });
         }
-        if (dto.body === m.body) return (await this.withSaved(ctx, [m]))[0];
-        const parsed = parseBody(dto.body);
+        // 12 §56 — an encrypted message is edited with new ciphertext; a plain one stays plain.
+        const enc = dto.encrypted;
+        if (m.is_encrypted !== !!enc) throw new BadRequestException({ message: m.is_encrypted ? 'Encrypted messages are edited encrypted' : 'A plain message cannot become encrypted', code: 'encrypted_edit_mismatch' });
+        if (enc) {
+            if (dto.body.trim()) throw new BadRequestException({ message: 'An encrypted message carries no plain text', code: 'encrypted_body_plaintext' });
+            await this.encryption.assertSendable(ctx, channel, enc);
+        } else {
+            if (!dto.body.trim()) throw new BadRequestException({ message: 'Write a message', code: 'message_empty' });
+            if (dto.body === m.body) return (await this.withSaved(ctx, [m]))[0];
+        }
+        const parsed = enc ? { plain: null, has_links: false, mentioned_membership_ids: dto.mentioned_membership_ids ?? [], broadcast: !!dto.mentions_channel } : parseBody(dto.body);
         const mentionIds = await this.validMentionIds(ctx, parsed.mentioned_membership_ids);
         if (parsed.broadcast) await this.assertBroadcastAllowed(ctx, channel);
 
         const updated = await this.prisma.$transaction(async (tx) => {
             if (settings.preserve_edit_history) {
                 const count = await tx.messageVersion.count({ where: { message_id: m.id } });
-                await tx.messageVersion.create({ data: { message_id: m.id, version: count + 1, body: m.body, body_rich: m.body_rich ?? undefined, edited_by_user_id: ctx.user_id } });
+                await tx.messageVersion.create({
+                    data: { message_id: m.id, version: count + 1, body: m.body, body_rich: m.body_rich ?? undefined, ciphertext: m.ciphertext, cipher_iv: m.cipher_iv, key_epoch: m.key_epoch, edited_by_user_id: ctx.user_id },
+                });
             }
             await tx.messageMention.deleteMany({ where: { message_id: m.id, kind: { in: [MessageMentionKind.MEMBER, MessageMentionKind.CHANNEL] } } });
             return tx.message.update({
                 where: { id: m.id },
                 data: {
-                    body: dto.body,
+                    body: enc ? '' : dto.body,
                     body_plain: parsed.plain,
                     has_links: parsed.has_links,
+                    ...(enc && { ciphertext: fromB64(enc.ciphertext), cipher_iv: fromB64(enc.iv), key_epoch: enc.epoch, cipher_algorithm: E2EE_ALGORITHM, sender_key_id: enc.sender_key_id }),
                     is_edited: true,
                     edited_at: new Date(),
                     mentions: {
@@ -363,7 +400,7 @@ export class MessagesService {
                 include: MESSAGE_INCLUDE,
             });
         });
-        await this.audit.record(ctx, 'message.edited', { resource_type: 'message', resource_id: m.id, metadata: { channel_id: m.channel_id, before: { body: m.body }, after: { body: dto.body } } });
+        await this.audit.record(ctx, 'message.edited', { resource_type: 'message', resource_id: m.id, metadata: { channel_id: m.channel_id, ...(enc ? { encrypted: true } : { before: { body: m.body }, after: { body: dto.body } }) } });
         this.events.publish(ctx, { event_key: 'messaging.message.updated', module: ModuleKey.MESSAGING, entity_type: RecordEntityType.MESSAGE, entity_id: m.id, payload: { channel_id: m.channel_id, message_id: m.id } });
         const serialized = serializeMessage(updated);
         this.realtime.toChannel(m.channel_id, 'message.updated', { channel_id: m.channel_id, message: serialized });
@@ -386,7 +423,8 @@ export class MessagesService {
         }
         const now = new Date();
         await this.prisma.$transaction(async (tx) => {
-            await tx.message.update({ where: { id: m.id }, data: { deleted_at: now, deleted_by_user_id: ctx.user_id, delete_reason: reason, status: 'DELETED', pinned_at: null } });
+            // 12 §56 — deleting an encrypted message wipes its ciphertext.
+            await tx.message.update({ where: { id: m.id }, data: { deleted_at: now, deleted_by_user_id: ctx.user_id, delete_reason: reason, status: 'DELETED', pinned_at: null, ...(m.is_encrypted && { ciphertext: null, cipher_iv: null }) } });
             await tx.channelPin.deleteMany({ where: { message_id: m.id } });
             if (m.parent_message_id) await tx.message.update({ where: { id: m.parent_message_id }, data: { reply_count: { decrement: 1 } } });
         });
@@ -577,15 +615,22 @@ export class MessagesService {
     async getDraft(ctx: OrgContext, channelId: string, threadRootId?: string) {
         const me = this.access.requireMembership(ctx);
         await this.access.channelForRead(ctx, channelId);
-        return (await this.prisma.messageDraft.findFirst({ where: { channel_id: channelId, membership_id: me, thread_root_message_id: threadRootId ?? null } })) ?? null;
+        const d = await this.prisma.messageDraft.findFirst({ where: { channel_id: channelId, membership_id: me, thread_root_message_id: threadRootId ?? null } });
+        if (!d) return null;
+        const { ciphertext, cipher_iv, ...rest } = d;
+        return { ...rest, encrypted: d.is_encrypted && ciphertext ? { ciphertext: toB64(ciphertext), iv: toB64(cipher_iv), epoch: d.key_epoch } : null };
     }
 
     async saveDraft(ctx: OrgContext, channelId: string, dto: SaveDraftDto) {
         const me = this.access.requireMembership(ctx);
-        await this.access.channelForMember(ctx, channelId);
+        const channel = await this.access.channelForMember(ctx, channelId);
         const threadRoot = dto.thread_root_message_id ?? null;
         const existing = await this.prisma.messageDraft.findFirst({ where: { channel_id: channelId, membership_id: me, thread_root_message_id: threadRoot } });
-        if (!dto.body.trim()) {
+        const enc = dto.encrypted;
+        // 12 §56 — drafts in encrypted conversations are encrypted too; plain text is refused there.
+        if (channel.is_encrypted && dto.body.trim()) throw new BadRequestException({ message: 'Drafts in an encrypted conversation are encrypted', code: 'encrypted_conversation' });
+        if (enc) await this.encryption.assertDraftable(ctx, channel, enc.epoch);
+        if (!enc && !dto.body.trim()) {
             if (existing) await this.prisma.messageDraft.delete({ where: { id: existing.id } });
             return null;
         }
@@ -593,9 +638,14 @@ export class MessagesService {
             const root = await this.prisma.message.findFirst({ where: { id: threadRoot, channel_id: channelId }, select: { id: true } });
             if (!root) throw new NotFoundException({ message: 'Thread not found', code: 'thread_not_found' });
         }
-        return existing
-            ? this.prisma.messageDraft.update({ where: { id: existing.id }, data: { body: dto.body } })
-            : this.prisma.messageDraft.create({ data: { channel_id: channelId, membership_id: me, thread_root_message_id: threadRoot, body: dto.body } });
+        const content = enc
+            ? { body: '', is_encrypted: true, ciphertext: fromB64(enc.ciphertext), cipher_iv: fromB64(enc.iv), key_epoch: enc.epoch }
+            : { body: dto.body, is_encrypted: false, ciphertext: null, cipher_iv: null, key_epoch: null };
+        const saved = existing
+            ? await this.prisma.messageDraft.update({ where: { id: existing.id }, data: content })
+            : await this.prisma.messageDraft.create({ data: { channel_id: channelId, membership_id: me, thread_root_message_id: threadRoot, ...content } });
+        const { ciphertext: _c, cipher_iv: _i, ...rest } = saved;
+        return { ...rest, encrypted: enc ? { ciphertext: enc.ciphertext, iv: enc.iv, epoch: enc.epoch } : null };
     }
 
     async deleteDraft(ctx: OrgContext, channelId: string, threadRootId?: string) {
@@ -609,6 +659,7 @@ export class MessagesService {
         const rows = await this.prisma.messageDraft.findMany({
             where: { membership_id: me, channel: this.access.readableWhere(ctx) },
             include: { channel: { select: { id: true, name: true, kind: true, slug: true } } },
+            omit: { ciphertext: true, cipher_iv: true },
             orderBy: { updated_at: 'desc' },
             take: 100,
         });

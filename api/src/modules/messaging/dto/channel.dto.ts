@@ -57,6 +57,16 @@ export class CreateChannelDto {
     @ArrayMaxSize(200)
     @IsUUID('all', { each: true })
     membership_ids?: string[];
+
+    @ApiProperty({ required: false, description: '12 §56 — end-to-end encrypted channel (private channels only; needs messaging.encryption.use and the organization policy). Cannot be turned off.' })
+    @IsOptional()
+    @IsBoolean()
+    encrypted?: boolean;
+
+    @ApiProperty({ required: false, default: true, description: '12 §56 — people added later can read the earlier encrypted history.' })
+    @IsOptional()
+    @IsBoolean()
+    share_history_with_new_members?: boolean;
 }
 
 export class UpdateChannelDto extends PartialType(PickType(CreateChannelDto, ['name', 'description', 'topic', 'purpose', 'auto_join'] as const)) { }
@@ -96,6 +106,11 @@ export class OpenDmDto {
     @ArrayMaxSize(8)
     @IsUUID('all', { each: true })
     membership_ids: string[];
+
+    @ApiProperty({ required: false, description: '12 §56 — encrypt the whole conversation (an existing conversation with these people is switched on).' })
+    @IsOptional()
+    @IsBoolean()
+    encrypted?: boolean;
 }
 
 /** Zod twins for the MCP tools (same rules as the DTOs). */

@@ -14,7 +14,7 @@ import { formatDateTime, formatNumber, formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useBrowseChannels, useJoinChannel, useMarkMentionsRead, useMentions, useMessageSearch, useSavedMessages, useSetSaved, useThreadsInbox } from "@/features/messaging/hooks/use-messaging";
 import type { MessageWithChannel } from "@/features/messaging/interfaces/messaging.interfaces";
-import { MessageBody } from "../components/message-body";
+import { MessageContent, MessagePreviewText } from "../components/encryption/encrypted-content";
 import { PersonAvatar } from "../components/person-avatar";
 import { MessagesPaths } from "../messages-paths";
 
@@ -50,7 +50,7 @@ function MessageCard({ message, extra, unread, thread }: { message: MessageWithC
                     <span>{formatDateTime(message.created_at)}</span>
                     {message.parent_message_id && <span>· in a thread</span>}
                 </div>
-                <MessageBody body={message.body} className="line-clamp-4" />
+                <MessageContent message={message} bodyClassName="line-clamp-4" showAttachments={false} />
                 {extra}
             </div>
         </Link>
@@ -76,7 +76,7 @@ export function ThreadsInboxPage() {
                         extra={
                             <div className="mt-1.5 space-y-1 border-l-2 border-border pl-3">
                                 {t.last_replies.map((r) => (
-                                    <div key={r.id} className="text-[13px]"><span className="font-medium text-foreground">{r.author?.name}: </span><span className="text-muted-foreground">{r.body_plain ?? r.body}</span></div>
+                                    <div key={r.id} className="text-[13px]"><span className="font-medium text-foreground">{r.author?.name}: </span><span className="text-muted-foreground"><MessagePreviewText message={r} /></span></div>
                                 ))}
                                 <div className="text-xs font-medium text-primary">{t.root.reply_count} {t.root.reply_count === 1 ? "reply" : "replies"}{t.unread && " · new"}</div>
                             </div>

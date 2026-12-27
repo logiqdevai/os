@@ -1,6 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlarmClock, Bookmark, BookmarkCheck, ChevronRight, Flag, MessageSquareReply, MoreHorizontal, Pencil, Pin, PinOff, SmilePlus, Trash2, X } from "lucide-react";
+import { AlarmClock, Bookmark, BookmarkCheck, ChevronRight, Flag, Lock, MessageSquareReply, MoreHorizontal, Pencil, Pin, PinOff, SmilePlus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -14,10 +14,11 @@ import { patchMessageEverywhere, useDeleteMessage, useEditMessage, usePostMessag
 import type { Message } from "@/features/messaging/interfaces/messaging.interfaces";
 import { EmojiPicker } from "@/components/ui/emoji-picker";
 import { textToTokens, tokensToText } from "../utils/message-body";
-import { MessageBody } from "./message-body";
 import { useMessaging } from "./messaging-context";
 import { PersonAvatar } from "./person-avatar";
-import { MessageAttachments } from "./message-attachments";
+import { MessageContent } from "./encryption/encrypted-content";
+import { useDecryptedMessage, useE2EE } from "./encryption/e2ee-context";
+import { mentionFields } from "./encryption/mentions";
 import { ReportMessageDialog } from "./report-message-dialog";
 
 interface MessageItemProps {
@@ -49,18 +50,27 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
     const startEditAfterClose = useRef(false);
     const [reporting, setReporting] = useState(false);
 
+    const e2ee = useE2EE();
+    const decrypted = useDecryptedMessage(m);
+    /** Plain text of the message (decrypted for encrypted ones): edit and report start from it. */
+    const plainBody = decrypted.status === "plain" ? m.body : decrypted.status === "ok" ? decrypted.body : null;
     const mine = !!m.author?.membership_id && m.author.membership_id === myMembershipId;
     const pending = !!m.pending;
     /** Send a refused message again with the same client_message_id (the server dedupes; the row flips back to "sending"). */
-    const retry = () =>
+    const retry = () => {
+        const local = m.local_plain;
+        const attachments = m.attachments.map((a) => ({ document_id: a.document_id, file_name: a.file_name, mime_type: a.mime_type, size_bytes: a.size_bytes ?? 0, kind: a.kind }));
         post.mutate({
             channelId: m.channel_id,
-            body: m.body,
+            body: local ? "" : m.body,
             parent_message_id: m.parent_message_id ?? undefined,
             client_message_id: m.client_message_id ?? undefined,
-            ...(m.attachments.length && { attachments: m.attachments.map((a) => ({ document_id: a.document_id, file_name: a.file_name, mime_type: a.mime_type, size_bytes: a.size_bytes ?? 0, kind: a.kind })) }),
+            ...(attachments.length && { attachments }),
+            // 12 §56 — encrypted again (the conversation key may have changed since).
+            ...(local && m.client_message_id && { encrypt: async () => ({ encrypted: await e2ee.encryptMessage(m.channel_id, m.client_message_id!, { body: local.body, attachments: m.encrypted_files }), ...mentionFields(local.body) }) }),
             optimistic: m,
         });
+    };
 
     if (m.kind === "SYSTEM") {
         return (
@@ -92,7 +102,14 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
         const body = textToTokens(editing.text.trim(), editing.mentions);
         if (!body) return;
         // Optimistic: the new text shows at once and the editor closes; it rolls back if the API refuses.
-        edit.mutate({ id: m.id, body, channel_id: m.channel_id });
+        if (m.is_encrypted) {
+            const files = decrypted.status === "ok" ? decrypted.attachments : [];
+            const clientId = m.client_message_id!;
+            edit.mutate({
+                id: m.id, body, channel_id: m.channel_id,
+                encrypt: async () => ({ body: "", encrypted: await e2ee.encryptMessage(m.channel_id, clientId, { body, attachments: files }), ...mentionFields(body) }),
+            });
+        } else edit.mutate({ id: m.id, body, channel_id: m.channel_id });
         setEditing(null);
     };
     const onEditKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -122,6 +139,7 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
                         {integration && <span className="rounded-xs bg-info-soft px-1 text-[10px] font-medium text-info">App</span>}
                         {m.author?.external && <span className="rounded-xs bg-violet-soft px-1 text-[10px] font-medium text-violet">External</span>}
                         <time className="text-xs text-muted-foreground hover:underline" dateTime={m.created_at} title={formatDateTime(m.created_at)}>{formatDate(m.created_at, "HH:mm")}</time>
+                        {m.is_encrypted && <span className="flex items-center text-success" title="End-to-end encrypted" aria-label="End-to-end encrypted"><Lock className="size-3" /></span>}
                         {m.pinned_at && <span className="flex items-center gap-0.5 text-[11px] text-warning"><Pin className="size-3" /> Pinned</span>}
                     </div>
                 )}
@@ -136,7 +154,7 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
                     </div>
                 ) : (
                     <div className={cn("text-[15px] leading-[1.46]", pending && "opacity-60")}>
-                        <MessageBody body={m.body} className="text-[15px]" />
+                        <MessageContent message={m} bodyClassName="text-[15px]" pending={pending} showAttachments={false} />
                         {m.is_edited && <span className="text-[11px] text-muted-foreground"> (edited)</span>}
                     </div>
                 )}
@@ -148,7 +166,7 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
                     </div>
                 )}
                 {m.pending === "sending" && <span role="status" className="sr-only">Sending…</span>}
-                {m.attachments.length > 0 && <MessageAttachments attachments={m.attachments} pending={pending} />}
+                {m.attachments.length > 0 && !editing && <MessageContent message={m} pending={pending} attachmentsOnly />}
                 {m.reactions.length > 0 && (
                     <div className="mt-1 flex flex-wrap gap-1">
                         {m.reactions.map((r) => {
@@ -204,8 +222,8 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
                     {(
                         <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
                             <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label="More actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" onCloseAutoFocus={(e) => { if (startEditAfterClose.current) { e.preventDefault(); startEditAfterClose.current = false; setEditing(tokensToText(m.body)); } }}>
-                                {mine && canPost && <DropdownMenuItem onSelect={() => { startEditAfterClose.current = true; }}><Pencil /> Edit</DropdownMenuItem>}
+                            <DropdownMenuContent align="end" onCloseAutoFocus={(e) => { if (startEditAfterClose.current) { e.preventDefault(); startEditAfterClose.current = false; if (plainBody !== null) setEditing(tokensToText(plainBody)); } }}>
+                                {mine && canPost && (!m.is_encrypted || (plainBody !== null && e2ee.status === "ready")) && <DropdownMenuItem onSelect={() => { startEditAfterClose.current = true; }}><Pencil /> Edit</DropdownMenuItem>}
                                 {/* @api POST /messaging/messages/:id/reminders {preset} · @mcp messaging_reminders_create · @perm messaging.messages.read */}
                                 <DropdownMenuSub>
                                     <DropdownMenuSubTrigger><AlarmClock /> Remind me</DropdownMenuSubTrigger>
@@ -236,7 +254,7 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
             )}
             {pending && m.pending === "failed" && <X className="absolute right-4 top-2 size-4 text-danger" aria-hidden />}
 
-            {reporting && <ReportMessageDialog messageId={m.id} open={reporting} onOpenChange={setReporting} />}
+            {reporting && <ReportMessageDialog messageId={m.id} open={reporting} onOpenChange={setReporting} disclosure={m.is_encrypted && decrypted.status === "ok" && decrypted.sig ? { body: decrypted.body, signature: decrypted.sig } : undefined} encrypted={!!m.is_encrypted} />}
             <ConfirmationDialog
                 isOpen={deleting}
                 onClose={() => setDeleting(false)}

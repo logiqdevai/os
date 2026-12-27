@@ -5,7 +5,7 @@ order: 40
 keywords: [dm, direct message, private message, group message, chat with colleague, new message]
 permissions: [messaging.messages.post, messaging.messages.read]
 mcp_tools: [messaging_dms_open, messaging_messages_post, messaging_directory_search]
-related: [send-messages-in-a-channel, create-and-join-channels, start-a-huddle-or-call]
+related: [send-messages-in-a-channel, create-and-join-channels, start-a-huddle-or-call, use-end-to-end-encrypted-messages]
 ---
 
 Direct messages are private conversations outside channels. Pick one person for a one-to-one chat, or several people for a group conversation.

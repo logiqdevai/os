@@ -11,12 +11,14 @@ import { slugifyChannel } from '../utils/message-format.utils';
 import { ACTIVE_MEMBER, DM_KINDS, MEMBERSHIP_PERSON_SELECT, MessagingAccessService, OPEN_CHANNEL_KINDS, USER_PUBLIC_SELECT, personName } from './messaging-access.service';
 import { MessagesService } from './messages.service';
 import { MessagingRealtimeService } from './messaging-realtime.service';
+import { MessagingEncryptionService } from './encryption.service';
+import { EnableEncryptionInput } from '../dto/encryption.dto';
 import { profilePhotoUrl } from '@/shared/media/media-urls';
 
 const CHANNEL_LIST_SELECT = {
     id: true, kind: true, visibility: true, status: true, slug: true, name: true, display_name: true, description: true, topic: true, purpose: true, icon: true,
     posting_policy: true, external_access_enabled: true, is_confidential: true, member_count: true, message_count: true, last_message_at: true,
-    project_id: true, company_id: true, archived_at: true, created_at: true, owner_membership_id: true,
+    project_id: true, company_id: true, archived_at: true, created_at: true, owner_membership_id: true, is_encrypted: true, current_key_epoch: true,
 } satisfies Prisma.ChannelSelect;
 
 /**
@@ -32,6 +34,7 @@ export class ChannelsService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly realtime: MessagingRealtimeService,
+        private readonly encryption: MessagingEncryptionService,
     ) { }
 
     /** Sidebar: the caller's channels and DMs with unread / mention counts, favorites and mute state. */
@@ -216,6 +219,12 @@ export class ChannelsService {
         const others = (await this.access.assertOrgMembers(ctx, wanted)).filter((id) => id !== owner);
         const kind = dto.kind ?? 'PUBLIC';
         this.assertAutoJoin(ctx, dto.auto_join, kind);
+        // 12 §56 — encrypted channels are private (members only); the creator's browser starts the first key right after.
+        if (dto.encrypted) {
+            if (kind !== 'PRIVATE') throw new BadRequestException({ message: 'Only private channels can be end-to-end encrypted', code: 'encryption_kind_not_allowed' });
+            await this.encryption.assertCanEnable(ctx, { id: '', kind: ChannelKind.PRIVATE, me: null }, true);
+        }
+        const encryptedAt = dto.encrypted ? new Date() : null;
         try {
             const channel = await this.prisma.$transaction(async (tx) => {
                 const c = await tx.channel.create({
@@ -235,6 +244,7 @@ export class ChannelsService {
                         owner_membership_id: owner,
                         created_by_membership_id: owner,
                         member_count: others.length + 1,
+                        ...(encryptedAt && { is_encrypted: true, encryption_enabled_at: encryptedAt, encryption_enabled_by_user_id: ctx.user_id, share_history_with_new_members: dto.share_history_with_new_members ?? true }),
                     },
                 });
                 await tx.channelMember.createMany({
@@ -246,7 +256,8 @@ export class ChannelsService {
                 await tx.channelReadState.createMany({ data: [owner, ...others].map((id) => ({ channel_id: c.id, membership_id: id })), skipDuplicates: true });
                 return c;
             });
-            await this.audit.record(ctx, 'channel.created', { resource_type: 'channel', resource_id: channel.id, metadata: { after: { name: slug, kind, members: others.length + 1 } } });
+            await this.audit.record(ctx, 'channel.created', { resource_type: 'channel', resource_id: channel.id, metadata: { after: { name: slug, kind, members: others.length + 1, encrypted: !!encryptedAt } } });
+            if (encryptedAt) await this.audit.record(ctx, 'messaging.channel.encryption_enabled', { resource_type: 'channel', resource_id: channel.id, metadata: { on_create: true } });
             this.events.publish(ctx, {
                 event_key: 'messaging.channel.created', module: ModuleKey.MESSAGING, entity_type: RecordEntityType.CHANNEL, entity_id: channel.id,
                 payload: { name: slug, kind, member_ids: [owner, ...others] },
@@ -378,6 +389,8 @@ export class ChannelsService {
         const ids = await this.access.assertOrgMembers(ctx, dto.membership_ids ?? []);
         const externals = [...new Set(dto.external_user_ids ?? [])];
         if (externals.length) {
+            // 12 §56 — guests and external people cannot hold keys yet.
+            if (channel.is_encrypted || channel.current_key_epoch > 0) throw new ForbiddenException({ message: 'Guests and external people cannot take part in encrypted conversations yet', code: 'ENCRYPTION_GUESTS_NOT_SUPPORTED' });
             if (!ctx.can('messaging.external_users.manage')) throw new ForbiddenException({ message: 'You do not have permission to add external people (messaging.external_users.manage)', code: 'permission_denied' });
             if (!channel.external_access_enabled) throw new BadRequestException({ message: 'External access is turned off for this channel', code: 'channel_external_disabled' });
             const portal = await this.prisma.customerPortalMembership.findMany({ where: { organization_id: ctx.organization_id, user_id: { in: externals } }, select: { user_id: true } });
@@ -496,18 +509,24 @@ export class ChannelsService {
         const others = (await this.access.assertOrgMembers(ctx, dto.membership_ids)).filter((id) => id !== me);
         const participants = [me, ...others].sort();
         const dm_key = participants.join(':');
+        const kind = participants.length > 2 ? ChannelKind.GROUP_DIRECT : ChannelKind.DIRECT;
+        // 12 §56 — encrypt the whole conversation (new or existing).
+        if (dto.encrypted) await this.encryption.assertCanEnable(ctx, { id: '', kind, me: null }, true);
         const existing = await this.prisma.channel.findFirst({ where: { organization_id: ctx.organization_id, dm_key } });
         if (existing) {
             // Re-activate my membership if I left a group DM earlier.
             await this.prisma.channelMember.updateMany({ where: { channel_id: existing.id, membership_id: me, NOT: { left_at: null } }, data: { left_at: null } });
+            if (dto.encrypted && !existing.is_encrypted) return this.enableEncryption(ctx, existing.id, {});
             return this.findOne(ctx, existing.id);
         }
-        const kind = participants.length > 2 ? ChannelKind.GROUP_DIRECT : ChannelKind.DIRECT;
         let channelId: string;
         try {
             const created = await this.prisma.$transaction(async (tx) => {
                 const c = await tx.channel.create({
-                    data: { organization_id: ctx.organization_id, kind, visibility: 'HIDDEN', dm_key, created_by_membership_id: me, member_count: participants.length },
+                    data: {
+                        organization_id: ctx.organization_id, kind, visibility: 'HIDDEN', dm_key, created_by_membership_id: me, member_count: participants.length,
+                        ...(dto.encrypted && { is_encrypted: true, encryption_enabled_at: new Date(), encryption_enabled_by_user_id: ctx.user_id }),
+                    },
                 });
                 await tx.channelMember.createMany({ data: participants.map((id) => ({ channel_id: c.id, membership_id: id, role: ChannelMemberRole.MEMBER, source: ChannelMembershipSource.MANUAL })) });
                 await tx.channelReadState.createMany({ data: participants.map((id) => ({ channel_id: c.id, membership_id: id })), skipDuplicates: true });
@@ -521,11 +540,32 @@ export class ChannelsService {
             }
             throw error;
         }
-        await this.audit.record(ctx, 'channel.dm_opened', { resource_type: 'channel', resource_id: channelId, metadata: { kind, participants } });
+        await this.audit.record(ctx, 'channel.dm_opened', { resource_type: 'channel', resource_id: channelId, metadata: { kind, participants, encrypted: !!dto.encrypted } });
         this.events.publish(ctx, { event_key: 'messaging.channel.created', module: ModuleKey.MESSAGING, entity_type: RecordEntityType.CHANNEL, entity_id: channelId, payload: { kind, member_ids: participants } });
         this.realtime.joinChannel(participants, channelId);
         this.realtime.toMembers(participants, 'channel.created', { channel_id: channelId });
         return this.findOne(ctx, channelId);
+    }
+
+    /**
+     * 12 §56 — turn on end-to-end encryption for a whole conversation (one-way). Channels: owner / admin; DMs: any participant.
+     * Earlier messages stay as they were; a system message marks the point; members' browsers start the first key.
+     */
+    async enableEncryption(ctx: OrgContext, id: string, dto: EnableEncryptionInput) {
+        const channel = await this.access.channelForMember(ctx, id);
+        this.access.assertNotArchived(channel);
+        if (channel.is_encrypted) return this.findOne(ctx, id);
+        await this.encryption.assertCanEnable(ctx, channel);
+        await this.prisma.channel.update({
+            where: { id },
+            data: { is_encrypted: true, encryption_enabled_at: new Date(), encryption_enabled_by_user_id: ctx.user_id, ...(dto.share_history_with_new_members !== undefined && { share_history_with_new_members: dto.share_history_with_new_members }) },
+        });
+        await this.audit.record(ctx, 'messaging.channel.encryption_enabled', { resource_type: 'channel', resource_id: id, metadata: { kind: channel.kind } });
+        this.events.publish(ctx, { event_key: 'messaging.channel.encryption_enabled', module: ModuleKey.MESSAGING, entity_type: RecordEntityType.CHANNEL, entity_id: id, payload: { kind: channel.kind, name: channel.name } });
+        await this.messages.postSystem(ctx, id, 'encryption_enabled', 'turned on end-to-end encryption. New messages can only be read by the people in this conversation.');
+        this.realtime.toChannel(id, 'channel.updated', { channel_id: id });
+        this.realtime.toChannel(id, 'encryption.updated', { channel_id: id });
+        return this.findOne(ctx, id);
     }
 
     private async addMemberRows(ctx: OrgContext, channelId: string, membershipIds: string[], source: ChannelMembershipSource) {

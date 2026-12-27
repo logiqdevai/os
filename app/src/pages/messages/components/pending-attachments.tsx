@@ -10,6 +10,8 @@ export interface PendingFile {
     state: "uploading" | "done" | "failed";
     error?: string;
     uploaded?: UploadedAttachment;
+    /** 12 §56 — the file was encrypted before upload: its real name, type and key (sent inside the encrypted message). */
+    encrypted?: Omit<import("@/lib/e2ee/crypto").EncryptedFileRef, "document_id">;
 }
 
 export const formatBytes = (n: number | null | undefined) => {

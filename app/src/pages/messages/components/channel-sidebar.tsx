@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
-import { AtSign, Bookmark, ChevronDown, Hash, Headphones, Loader2, Lock, MessagesSquare, Plus, Search, Shield, SquarePen } from "lucide-react";
+import { AtSign, Bookmark, ChevronDown, Hash, Headphones, KeyRound, Loader2, Lock, LockKeyhole, MessagesSquare, Plus, Search, Shield, SquarePen } from "lucide-react";
+import { useE2EE } from "./encryption/e2ee-context";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/states";
@@ -46,6 +47,7 @@ function ChannelRow({ channel, onNavigate }: { channel: MyChannel; onNavigate?: 
         >
             <ChannelIcon channel={channel} />
             <span className="min-w-0 flex-1 truncate">{channel.label}</span>
+            {channel.is_encrypted && <LockKeyhole className="size-3 shrink-0 text-success" aria-label="End-to-end encrypted" />}
             {channel.mention_count > 0 ? (
                 <span className="grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-semibold text-destructive-foreground tabular">{channel.mention_count}</span>
             ) : unread && !muted ? (
@@ -66,7 +68,7 @@ function PersonRow({ member, onNavigate }: { member: DirectoryMember; onNavigate
     const openDm = useOpenDm();
     const open = () => {
         if (openDm.isPending) return;
-        openDm.mutate([member.membership_id], { onSuccess: (c) => { onNavigate?.(); navigate(MessagesPaths.channel(c.id)); } });
+        openDm.mutate({ membership_ids: [member.membership_id] }, { onSuccess: (c) => { onNavigate?.(); navigate(MessagesPaths.channel(c.id)); } });
     };
     return (
         <button type="button" onClick={open} className="flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-sm text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground">
@@ -102,6 +104,7 @@ export function ChannelSidebar({ onNewDm, onNavigate, className }: { onNewDm: ()
     const { can } = usePermissions();
     const canMessage = can("messaging.messages.post");
     const adminLink = MESSAGING_ADMIN_LINKS.find((l) => l.anyOf.some((k) => can(k)));
+    const e2ee = useE2EE();
     const all = (channels.data?.data ?? []).filter((c) => c.status === "ACTIVE");
     const favorites = all.filter((c) => c.is_favorite);
     const rooms = all.filter((c) => !c.is_favorite && !isDm(c)).sort((a, b) => a.label.localeCompare(b.label));
@@ -133,6 +136,7 @@ export function ChannelSidebar({ onNewDm, onNavigate, className }: { onNewDm: ()
                     {link(MessagesPaths.saved, "Saved", Bookmark)}
                     {link(MessagesPaths.search, "Search", Search)}
                     {link(MessagesPaths.calls, "Huddles & calls", Headphones)}
+                    {(e2ee.bundle || (e2ee.policy?.enabled && e2ee.canUse)) && link(MessagesPaths.encryption, "Encryption", KeyRound)}
                     {adminLink && link(adminLink.to, "Admin", Shield)}
                 </div>
                 {channels.isPending ? (

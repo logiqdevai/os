@@ -435,6 +435,8 @@ model User {
   calendar_bookings              CalendarBooking[]
   platform_events                PlatformEvent[]                      @relation("PlatformEventActor")
   known_devices                  UserDevice[]
+  /// 12 §56 — end-to-end encryption key sets (one per organization).
+  messaging_user_keys            MessagingUserKey[]
 
   @@index([email])
   @@index([phone])
@@ -790,6 +792,7 @@ model Organization {
   comm_daily_stats                 CommDailyStat[]
   comm_ai_generations              CommAiGeneration[]
   messaging_settings               MessagingSettings?
+  messaging_user_keys              MessagingUserKey[]
   messaging_retention_policies     MessagingRetentionPolicy[]
   channel_templates                ChannelTemplate[]
   channels                         Channel[]
@@ -13698,6 +13701,10 @@ model MessagingSettings {
   notification_previews_include_text   Boolean                  @default(true)
   /// 12 §33, §80 — default sidebar sections for new members [{ name, channel_ids[] }].
   default_sections                     Json?
+  /// 12 §56 — end-to-end encrypted conversations may be created (existing ones stay readable when turned off).
+  encryption_enabled                   Boolean                  @default(false)
+  /// 12 §56 — conversation kinds that may be encrypted.
+  encryption_allowed_kinds             ChannelKind[]            @default([PRIVATE, PROJECT, DIRECT, GROUP_DIRECT])
   created_at                           DateTime                 @default(now())
   updated_at                           DateTime                 @updatedAt
 
@@ -13784,75 +13791,83 @@ model ChannelTemplate {
 /// customer channels, announcement channels and record conversations (RECORD, entity_type/entity_id).
 /// Custom fields via custom_field_values, tags via taggings (RecordEntityType.CHANNEL).
 model Channel {
-  id                         String                    @id @default(uuid())
-  organization_id            String
-  kind                       ChannelKind
-  visibility                 ChannelVisibility         @default(DISCOVERABLE)
-  status                     ChannelStatus             @default(ACTIVE)
+  id                             String                    @id @default(uuid())
+  organization_id                String
+  kind                           ChannelKind
+  visibility                     ChannelVisibility         @default(DISCOVERABLE)
+  status                         ChannelStatus             @default(ACTIVE)
   /// 12 §7, §94 — unique handle (#general); null for DMs and record conversations.
-  slug                       String?
+  slug                           String?
   /// 12 §7 — channel name; null for DMs (derived from participants).
-  name                       String?
-  display_name               String?
-  description                String?
-  purpose                    String?
+  name                           String?
+  display_name                   String?
+  description                    String?
+  purpose                        String?
   /// 12 §48 — short current focus.
-  topic                      String?
-  icon_url                   String?
+  topic                          String?
+  icon_url                       String?
   /// Emoji or icon key shown before the name.
-  icon                       String?
-  color                      String?
-  owner_membership_id        String?
-  created_by_membership_id   String?
+  icon                           String?
+  color                          String?
+  owner_membership_id            String?
+  created_by_membership_id       String?
   /// 12 §3, §7 — Team / Branch scope.
-  team_id                    String?
+  team_id                        String?
   /// 12 §9 — automatic membership rules (team / role based): { team_ids: string[], role_ids: string[], sync: boolean }. Members added by these rules get source TEAM / ROLE.
-  membership_rules           Json?
-  branch_id                  String?
+  membership_rules               Json?
+  branch_id                      String?
   /// 12 §7, §26 — associated project (PROJECT channels; also set on RECORD conversations of project items).
-  project_id                 String?
+  project_id                     String?
   /// 12 §7, §27 — associated customer (CRM company) for CUSTOMER channels.
-  company_id                 String?
+  company_id                     String?
   /// 12 §7, §25 — associated business record for RECORD conversations (task, deal, ticket (13), proposal …).
-  entity_type                RecordEntityType?
-  entity_id                  String?
+  entity_type                    RecordEntityType?
+  entity_id                      String?
   /// 12 §7, §29, §49 — posting permissions.
-  posting_policy             ChannelPostingPolicy      @default(ALL_MEMBERS)
+  posting_policy                 ChannelPostingPolicy      @default(ALL_MEMBERS)
   /// 12 §7, §27 — external participants (portal users / guests) may be added.
-  external_access_enabled    Boolean                   @default(false)
+  external_access_enabled        Boolean                   @default(false)
   /// 12 §43 — read receipts for this conversation (null = organization default by kind).
-  read_receipts_enabled      Boolean?
+  read_receipts_enabled          Boolean?
   /// 12 §7, §17 — default notification level for new members (null = organization default).
-  default_notification_level ChannelNotificationLevel?
+  default_notification_level     ChannelNotificationLevel?
   /// 12 §9 — every new organization member is auto-joined (organization-wide channel).
-  auto_join                  Boolean                   @default(false)
+  auto_join                      Boolean                   @default(false)
   /// 12 §29 — announcement messages in this channel require acknowledgement by default.
-  require_acknowledgement    Boolean                   @default(false)
+  require_acknowledgement        Boolean                   @default(false)
   /// 12 §85 — confidential label shown in the UI.
-  is_confidential            Boolean                   @default(false)
+  is_confidential                Boolean                   @default(false)
   /// 12 §5 — stable key for DM de-duplication: sorted participant ids joined with ":".
-  dm_key                     String?
+  dm_key                         String?
   /// 12 §54 — explicit retention policy; null = inherited.
-  retention_policy_id        String?
+  retention_policy_id            String?
   /// 12 §93 — template this channel was created from.
-  template_id                String?
+  template_id                    String?
   /// 12 §2 — temporary conversations expire (12 §95 auto-archive).
-  expires_at                 DateTime?
-  auto_archive_at            DateTime?
-  archived_at                DateTime?
-  archived_by_user_id        String?
+  expires_at                     DateTime?
+  auto_archive_at                DateTime?
+  archived_at                    DateTime?
+  archived_by_user_id            String?
   /// 12 §95 — reason: manual | project_completed | customer_inactive | expired | retention.
-  archive_reason             String?
-  deleted_at                 DateTime?
-  deleted_by_user_id         String?
+  archive_reason                 String?
+  deleted_at                     DateTime?
+  deleted_by_user_id             String?
   /// Denormalized counters (12 §34, §77, §102).
-  member_count               Int                       @default(0)
-  message_count              Int                       @default(0)
-  last_message_at            DateTime?
+  member_count                   Int                       @default(0)
+  message_count                  Int                       @default(0)
+  last_message_at                DateTime?
   /// 12 §37, §103 — integration ids connected to this channel (12 Integrations), plus misc settings.
-  settings                   Json?
-  created_at                 DateTime                  @default(now())
-  updated_at                 DateTime                  @updatedAt
+  settings                       Json?
+  /// 12 §56 — end-to-end encrypted conversation: every message is encrypted in the members' browsers. One-way (never turned off).
+  is_encrypted                   Boolean                   @default(false)
+  encryption_enabled_at          DateTime?
+  encryption_enabled_by_user_id  String?
+  /// 12 §56 — newest conversation key epoch; 0 = no key yet (a DM gets epoch 1 with its first encrypted message).
+  current_key_epoch              Int                       @default(0)
+  /// 12 §56 — members who join later receive the keys of earlier epochs (read the earlier encrypted history).
+  share_history_with_new_members Boolean                   @default(true)
+  created_at                     DateTime                  @default(now())
+  updated_at                     DateTime                  @updatedAt
 
   organization     Organization              @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   owner            Membership?               @relation("ChannelOwner", fields: [owner_membership_id], references: [id], onDelete: SetNull)
@@ -13881,6 +13896,7 @@ model Channel {
 
   invitations     ChannelInvitation[]
   access_requests ChannelAccessRequest[]
+  key_epochs      ChannelKeyEpoch[]
 
   @@unique([organization_id, slug])
   @@unique([organization_id, dm_key])
@@ -14059,6 +14075,16 @@ model Message {
   updated_at                DateTime                 @updatedAt
   /// 12 §30 — Postgres full-text search vector over body_plain; maintained by a database trigger (see migration). Not set by the API.
   search_vector             Unsupported("tsvector")?
+  /// 12 §56 — end-to-end encrypted: body is empty, body_rich / body_plain null; the content is in `ciphertext`.
+  is_encrypted              Boolean                  @default(false)
+  /// 12 §56 — AES-256-GCM ciphertext of { body, attachments[], signature } under the conversation key of `key_epoch`.
+  ciphertext                Bytes?
+  cipher_iv                 Bytes?
+  key_epoch                 Int?
+  /// 12 §56 — e.g. "AES-256-GCM/v1".
+  cipher_algorithm          String?
+  /// 12 §56 — MessagingUserKey the sender encrypted and signed with.
+  sender_key_id             String?
 
   organization   Organization          @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   channel        Channel               @relation(fields: [channel_id], references: [id], onDelete: Cascade)
@@ -14113,6 +14139,10 @@ model MessageVersion {
   version           Int
   body              String
   body_rich         Json?
+  /// 12 §56 — previous ciphertext of an encrypted message (body is empty then).
+  ciphertext        Bytes?
+  cipher_iv         Bytes?
+  key_epoch         Int?
   edited_by_user_id String?
   /// When this version was superseded.
   created_at        DateTime @default(now())
@@ -14191,6 +14221,8 @@ model MessageAttachment {
   duration_seconds    Int?
   /// 12 §22 — preview data: { thumbnail_url, width, height, waveform[] }.
   preview             Json?
+  /// 12 §56 — the stored file is encrypted in the browser; its real name, type, size and key are in the message ciphertext.
+  is_encrypted        Boolean               @default(false)
   uploaded_by_user_id String?
   sort_order          Int                   @default(0)
   created_at          DateTime              @default(now())
@@ -14406,6 +14438,11 @@ model MessageDraft {
   attachment_document_ids String[]  @default([])
   /// Draft of a scheduled message (12 §11).
   scheduled_for           DateTime?
+  /// 12 §56 — draft of an encrypted message: body is empty, the text is in `ciphertext` (conversation key of `key_epoch`).
+  is_encrypted            Boolean   @default(false)
+  ciphertext              Bytes?
+  cipher_iv               Bytes?
+  key_epoch               Int?
   created_at              DateTime  @default(now())
   updated_at              DateTime  @updatedAt
 
@@ -14555,6 +14592,11 @@ model MessageReport {
   /// none | message_deleted | member_muted | member_banned | member_removed | warning
   action_taken           String?
   resolution_note        String?
+  /// 12 §56 — encrypted message: the text the reporter's browser decrypted and chose to disclose, with the sender's signature.
+  disclosed_plaintext    String?
+  disclosed_signature    String?
+  /// 12 §56 — the server checked the signature against the sender's public signing key.
+  disclosed_verified     Boolean?
   created_at             DateTime            @default(now())
   updated_at             DateTime            @updatedAt
 
@@ -14566,6 +14608,108 @@ model MessageReport {
   @@index([message_id])
   @@index([reporter_membership_id])
   @@map("message_reports")
+}
+
+// --- End-to-end encryption (12 §56) -----------------------------------------------------
+
+/// 12 §56 — status of a person's end-to-end encryption key set.
+enum MessagingKeyStatus {
+  ACTIVE
+  REVOKED
+}
+
+/// 12 §56 — why a conversation key epoch was created.
+enum ChannelKeyEpochReason {
+  CREATED
+  MEMBER_REMOVED
+  KEY_REVOKED
+}
+
+/// 12 §56 — a person's end-to-end encryption key set in one organization. Created in the browser: the server stores
+/// the public keys and the private keys encrypted under a master key, which is wrapped by the person's passphrase and by
+/// their recovery key. The server can open none of them. One ACTIVE key set per (organization, user) — partial unique
+/// index in the migration. Keyed by User (not Membership) so portal users and guests can hold keys later.
+model MessagingUserKey {
+  id                       String             @id @default(uuid())
+  organization_id          String
+  user_id                  String
+  /// X25519 public key (raw, base64).
+  public_agreement_key     String
+  /// Ed25519 public key (raw, base64).
+  public_signing_key       String
+  /// SHA-256 over both public keys (hex); the safety code members compare.
+  fingerprint              String
+  /// Private keys encrypted with the master key: { iv, ciphertext } (base64, AES-256-GCM).
+  encrypted_private_keys   Json
+  /// Master key wrapped by the passphrase key: { iv, ciphertext }.
+  master_key_by_passphrase Json
+  /// { algorithm: "PBKDF2-SHA256", iterations, salt }.
+  passphrase_kdf           Json
+  /// Master key wrapped by the recovery key: { iv, ciphertext }.
+  master_key_by_recovery   Json
+  /// { algorithm: "HKDF-SHA256", salt }.
+  recovery_kdf             Json
+  status                   MessagingKeyStatus @default(ACTIVE)
+  revoked_at               DateTime?
+  revoked_by_user_id       String?
+  /// reset | admin_revoked
+  revoke_reason            String?
+  created_at               DateTime           @default(now())
+  updated_at               DateTime           @updatedAt
+
+  organization       Organization         @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  user               User                 @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  envelopes_received ChannelKeyEnvelope[] @relation("EnvelopeRecipientKey")
+  envelopes_wrapped  ChannelKeyEnvelope[] @relation("EnvelopeWrapperKey")
+
+  @@index([organization_id, user_id, status])
+  @@map("messaging_user_keys")
+}
+
+/// 12 §56 — one generation of a conversation's symmetric key. A new epoch starts when encryption begins and after a
+/// member leaves, is removed or loses their key; messages record the epoch they were encrypted with.
+model ChannelKeyEpoch {
+  id                 String                @id @default(uuid())
+  organization_id    String
+  channel_id         String
+  epoch              Int
+  reason             ChannelKeyEpochReason
+  created_by_user_id String?
+  created_at         DateTime              @default(now())
+
+  channel   Channel              @relation(fields: [channel_id], references: [id], onDelete: Cascade)
+  envelopes ChannelKeyEnvelope[]
+
+  @@unique([channel_id, epoch])
+  @@index([organization_id])
+  @@map("channel_key_epochs")
+}
+
+/// 12 §56 — an epoch key wrapped (sealed) for one member key set by another member's browser: ephemeral X25519 +
+/// recipient public key → HKDF → AES-256-GCM, signed by the wrapper's Ed25519 key. The server stores it, never opens it.
+model ChannelKeyEnvelope {
+  id                   String   @id @default(uuid())
+  organization_id      String
+  channel_id           String
+  epoch_id             String
+  recipient_user_id    String
+  recipient_key_id     String
+  /// { iv, ciphertext } of the epoch key (base64).
+  wrapped_key          String
+  ephemeral_public_key String
+  wrapped_by_user_id   String
+  wrapped_by_key_id    String
+  signature            String
+  created_at           DateTime @default(now())
+
+  epoch         ChannelKeyEpoch  @relation(fields: [epoch_id], references: [id], onDelete: Cascade)
+  recipient_key MessagingUserKey @relation("EnvelopeRecipientKey", fields: [recipient_key_id], references: [id], onDelete: Cascade)
+  wrapper_key   MessagingUserKey @relation("EnvelopeWrapperKey", fields: [wrapped_by_key_id], references: [id], onDelete: Cascade)
+
+  @@unique([epoch_id, recipient_key_id])
+  @@index([channel_id, recipient_user_id])
+  @@index([recipient_key_id])
+  @@map("channel_key_envelopes")
 }
 
 // --- Retention & export ----------------------------------------------------------------

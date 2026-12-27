@@ -10,10 +10,13 @@ export const MessagesPaths = {
     browse: "/messages/channels",
     create: "/messages/channels/new",
     calls: "/messages/calls",
+    /** 12 §56 — my end-to-end encryption keys on this device. */
+    encryption: "/messages/encryption",
     admin: "/messages/admin",
     adminModeration: "/messages/admin/moderation",
     adminGuests: "/messages/admin/guests",
     adminRetention: "/messages/admin/retention",
     adminSettings: "/messages/admin/settings",
     adminIntegrations: "/messages/admin/integrations",
+    adminEncryption: "/messages/admin/encryption",
 } as const;

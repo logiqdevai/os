@@ -4,6 +4,8 @@ import { useDirectory, useOnlinePresence } from "@/features/messaging/hooks/use-
 import { useMessagingRealtime, type MessagingRealtimeState } from "@/features/messaging/hooks/use-messaging-realtime";
 import { useCallMedia, type CallMediaState } from "@/features/messaging/hooks/use-call-media";
 import type { DirectoryMember, PresenceState } from "@/features/messaging/interfaces/messaging.interfaces";
+import { E2EEProvider } from "./encryption/e2ee-context";
+import { EncryptionDialog } from "./encryption/encryption-dialog";
 
 interface MessagingContextValue extends MessagingRealtimeState {
     myMembershipId: string | undefined;
@@ -39,7 +41,15 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
         };
     }, [live, call, myMembershipId, directory.data, online.data]);
 
-    return <MessagingContext.Provider value={value}>{children}</MessagingContext.Provider>;
+    return (
+        <MessagingContext.Provider value={value}>
+            {/* 12 §56 — end-to-end encryption keys of this device. */}
+            <E2EEProvider>
+                {children}
+                <EncryptionDialog />
+            </E2EEProvider>
+        </MessagingContext.Provider>
+    );
 }
 
 export function useMessaging() {

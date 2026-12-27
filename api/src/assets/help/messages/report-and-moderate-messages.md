@@ -5,7 +5,7 @@ order: 90
 keywords: [report message, moderation, abuse, harassment, spam, ban, mute user, warn, restriction]
 permissions: [messaging.moderation.manage, messaging.messages.read]
 mcp_tools: [messaging_messages_report, messaging_moderation_reports, messaging_moderation_review]
-related: [send-messages-in-a-channel, set-message-retention-legal-holds-and-exports]
+related: [send-messages-in-a-channel, set-message-retention-legal-holds-and-exports, use-end-to-end-encrypted-messages]
 ---
 
 Anyone can report a message. Moderators review the reports and decide what happens. Every decision is audited.
@@ -18,11 +18,14 @@ Anyone can report a message. Moderators review the reports and decide what happe
 
 The author does not see who reported the message.
 
+### Report an encrypted message
+Moderators can't read end-to-end encrypted messages. When you report one, keep **Share the text of this encrypted message with the moderators** ticked to send them the text. The sender's signature goes with it, so moderators can see it is exactly what the sender wrote. Untick it to report without the text.
+
 ## Review reports (moderators)
 You need permission to manage moderation.
 
 1. Go to [Moderation](/messages/admin/moderation). The **Reports** tab lists reported messages.
-2. Open a report. You see the message with a little context around it.
+2. Open a report. You see the message with a little context around it. For an encrypted message you see the text only if the reporter shared it, marked **signature verified** when it matches what the sender wrote.
 3. Choose the **Action**:
    - **No action** — close the report without changes.
    - **Warn the author** — record a warning; the message stays.

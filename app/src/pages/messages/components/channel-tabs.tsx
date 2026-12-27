@@ -9,7 +9,7 @@ import { useChannelFiles, usePins, useSetPinned } from "@/features/messaging/hoo
 import { useOpenAttachment } from "@/features/messaging/hooks/use-messaging-admin";
 import type { ChannelFile } from "@/features/messaging/interfaces/messaging.interfaces";
 import { apiFileUrl } from "./message-attachments";
-import { MessageBody } from "./message-body";
+import { MessageContent } from "./encryption/encrypted-content";
 import { PersonAvatar } from "./person-avatar";
 import { formatBytes } from "./pending-attachments";
 
@@ -89,7 +89,7 @@ export function ChannelPinsPanel({ channelId }: { channelId: string }) {
                     <PersonAvatar name={p.author?.name ?? "Unknown"} src={p.author?.profile_photo_url} />
                     <div className="min-w-0 flex-1">
                         <div className="text-xs text-muted-foreground"><span className="text-[13px] font-semibold text-foreground">{p.author?.name ?? "Unknown"}</span> · {formatDate(p.created_at, "d MMM HH:mm")}</div>
-                        <MessageBody body={p.body} className="line-clamp-4 text-[13px]" />
+                        <MessageContent message={p} bodyClassName="line-clamp-4 text-[13px]" showAttachments={false} />
                     </div>
                     {canPin && (
                         <Button variant="ghost" size="icon-sm" aria-label="Unpin message" title="Unpin" onClick={() => setPinned.mutate({ id: p.id, pinned: false, channel_id: channelId })}><PinOff /></Button>

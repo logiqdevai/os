@@ -85,7 +85,8 @@ export function upsertChannelMessage(qc: QueryClient, message: Message) {
             data: p.data.map((m) => {
                 if (m.id === message.id || (message.client_message_id && m.client_message_id === message.client_message_id)) {
                     found = true;
-                    return { ...m, ...message, is_saved: message.is_saved ?? m.is_saved, pending: message.pending };
+                    // Client-only plaintext of an encrypted message goes once the server copy arrives (it is decrypted from then on).
+                    return { ...m, ...message, is_saved: message.is_saved ?? m.is_saved, pending: message.pending, local_plain: message.local_plain, encrypted_files: message.encrypted_files };
                 }
                 return m;
             }),
@@ -114,7 +115,7 @@ export function upsertThreadReply(qc: QueryClient, message: Message) {
         const idx = t.replies.findIndex((m) => m.id === message.id || (!!message.client_message_id && m.client_message_id === message.client_message_id));
         if (idx >= 0) {
             const replies = [...t.replies];
-            replies[idx] = { ...replies[idx], ...message, pending: message.pending };
+            replies[idx] = { ...replies[idx], ...message, pending: message.pending, local_plain: message.local_plain, encrypted_files: message.encrypted_files };
             return { ...t, replies };
         }
         return { ...t, replies: [...t.replies, message], root: { ...t.root, reply_count: t.root.reply_count + 1, last_reply_at: message.created_at } };
@@ -177,6 +178,17 @@ function useInvalidating<TVars, TData>(fn: (v: TVars) => Promise<TData>, meta: M
     return useMutation({ mutationFn: fn, meta, onSettled: (d, _e, v) => { for (const queryKey of keys(v, d)) qc.invalidateQueries({ queryKey }); } });
 }
 
+/** 12 §56 — turn on end-to-end encryption for a whole conversation (one-way). */
+export const useEnableEncryption = () => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: service.enableChannelEncryption,
+        meta: { errorTitle: "Could not turn on encryption" },
+        // The header badge and the composer switch at once; the rest refreshes behind.
+        onSuccess: (c) => qc.setQueryData(messagingKeys.channel(c.id), c),
+        onSettled: () => { for (const queryKey of [messagingKeys.mine, [...MESSAGING_KEY, "encryption"]]) qc.invalidateQueries({ queryKey }); },
+    });
+};
 /** Creating is explicit (dialog); the new channel opens. */
 export const useCreateChannel = () => useInvalidating(service.createChannel, { errorTitle: "Could not create the channel" });
 /** Channel name / topic / description edits show at once in the header and the sidebar. */
@@ -258,7 +270,9 @@ export const usePostMessage = () => {
     const put = (m: Message) => (m.parent_message_id ? upsertThreadReply(qc, m) : upsertChannelMessage(qc, m));
     return useMutation({
         meta: { errorTitle: "Message not sent" },
-        mutationFn: ({ optimistic: _o, ...v }: Parameters<typeof service.postMessage>[0] & { optimistic?: Message }) => service.postMessage(v),
+        /** `encrypt` (12 §56): turns the plain content into ciphertext right before sending (also on Retry). */
+        mutationFn: async ({ optimistic: _o, encrypt, ...v }: Parameters<typeof service.postMessage>[0] & { optimistic?: Message; encrypt?: () => Promise<Partial<Parameters<typeof service.postMessage>[0]>> }) =>
+            service.postMessage({ ...v, ...(encrypt && (await encrypt())) }),
         onMutate: (v) => { if (v.optimistic) put({ ...v.optimistic, pending: "sending" }); },
         onSuccess: (m) => put({ ...m, pending: undefined }),
         onError: (_e, v) => { if (v.optimistic) put({ ...v.optimistic, pending: "failed" }); },
@@ -267,11 +281,13 @@ export const usePostMessage = () => {
 /** The new text shows at once ("edited"); the previous text comes back if the API refuses. */
 export const useEditMessage = () =>
     useMessagingOptimistic({
-        mutationFn: ({ channel_id: _c, ...v }: { id: string; body: string; channel_id: string }) => service.editMessage(v),
+        /** Encrypted message (12 §56): `body` is the new plain text shown at once; `encrypt` makes the ciphertext that is sent. */
+        mutationFn: async ({ channel_id: _c, encrypt, ...v }: { id: string; body: string; channel_id: string; encrypt?: () => Promise<Omit<Parameters<typeof service.editMessage>[0], "id">> }) =>
+            service.editMessage(encrypt ? { id: v.id, ...(await encrypt()) } : v),
         meta: { errorTitle: "Could not edit the message" },
         roots: (v) => messageRoots(v.channel_id),
-        apply: (qc, v) => patchMessageEverywhere(qc, v.channel_id, v.id, (m) => ({ ...m, body: v.body, is_edited: true, edited_at: new Date().toISOString() })),
-        onDone: (qc, m) => patchMessageEverywhere(qc, m.channel_id, m.id, (old) => ({ ...old, ...m, is_saved: old.is_saved })),
+        apply: (qc, v) => patchMessageEverywhere(qc, v.channel_id, v.id, (m) => ({ ...m, ...(v.encrypt ? { local_plain: { body: v.body, attachments: [] } } : { body: v.body }), is_edited: true, edited_at: new Date().toISOString() })),
+        onDone: (qc, m) => patchMessageEverywhere(qc, m.channel_id, m.id, (old) => ({ ...old, ...m, local_plain: undefined, is_saved: old.is_saved })),
     });
 /** Turn a message into the "This message was deleted" placeholder (`keep`) or drop it from every cache. */
 export function markMessageDeleted(qc: QueryClient, channelId: string, id: string, keep: boolean) {

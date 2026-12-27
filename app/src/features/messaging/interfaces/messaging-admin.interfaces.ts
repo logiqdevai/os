@@ -83,9 +83,13 @@ export interface MessageReport {
     resolution_note: string | null;
     reviewed_at: string | null;
     created_at: string;
+    /** 12 §56 — encrypted message: the text the reporter's browser decrypted and shared; `disclosed_verified` = the sender's signature checks out. */
+    disclosed_plaintext: string | null;
+    disclosed_verified: boolean | null;
     reporter: MessagingPerson | null;
     message: {
         id: string;
+        is_encrypted: boolean;
         body: string;
         body_plain: string | null;
         created_at: string;
@@ -277,7 +281,19 @@ export interface MessagingSettings {
     file_policy: { max_file_size_bytes?: number | null; blocked_extensions?: string[] } | null;
     admin_private_message_access_enabled: boolean;
     notification_previews_include_text: boolean;
+    /** 12 §56 — end-to-end encrypted conversations may be created; kinds that may be encrypted. */
+    encryption_enabled: boolean;
+    encryption_allowed_kinds: EncryptableKind[];
     updated_at?: string;
+}
+
+export type EncryptableKind = "PRIVATE" | "PROJECT" | "DIRECT" | "GROUP_DIRECT";
+
+/** 12 §56 — who has set up encryption (GET /messaging/encryption/status). */
+export interface EncryptionStatus {
+    policy: { enabled: boolean; allowed_kinds: EncryptableKind[] };
+    summary: { members: number; set_up: number };
+    data: { membership_id: string; user_id: string; name: string; email: string | null; job_title: string | null; key: { key_id: string; fingerprint: string; created_at: string } | null; revoked_count: number }[];
 }
 
 export interface MessagingIntegration {

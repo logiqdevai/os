@@ -317,6 +317,10 @@ const CATALOG_ENTRIES: PermissionSeed[] = [
   { key: 'messaging.moderation.manage', module: ModuleKey.MESSAGING, resource: 'moderation', action: 'manage' },
   { key: 'messaging.templates.manage', module: ModuleKey.MESSAGING, resource: 'templates', action: 'manage' },
   { key: 'messaging.analytics.read', module: ModuleKey.MESSAGING, resource: 'analytics', action: 'read' },
+  /** 12 §56 — set up keys, create and send end-to-end encrypted conversations and messages. */
+  { key: 'messaging.encryption.use', module: ModuleKey.MESSAGING, resource: 'encryption', action: 'use' },
+  /** 12 §56 — organization encryption policy, member key status, revoke a member's keys. */
+  { key: 'messaging.encryption.manage', module: ModuleKey.MESSAGING, resource: 'encryption', action: 'manage', is_sensitive: true },
   { key: 'support.tickets.merge', module: ModuleKey.SUPPORT, resource: 'tickets', action: 'merge' },
   { key: 'support.tickets.escalate', module: ModuleKey.SUPPORT, resource: 'tickets', action: 'escalate' },
   { key: 'support.tickets.convert_to_task', module: ModuleKey.SUPPORT, resource: 'tickets', action: 'convert_to_task' },
@@ -779,7 +783,7 @@ const SELF_SERVICE_PERMISSIONS = [
   'calendar.events.update_own', 'calendar.events.delete_own', 'calendar.sync.manage_own',
   'time.entries.delete_own', 'calendar.availability.manage', 'calendar.bookings.read',
   'finance.expense_claims.create_own', 'finance.expense_claims.read_own',
-  'messaging.channels.read', 'messaging.messages.read', 'messaging.messages.post', 'messaging.calls.start', 'docs.pages.read',
+  'messaging.channels.read', 'messaging.messages.read', 'messaging.messages.post', 'messaging.calls.start', 'messaging.encryption.use', 'docs.pages.read',
   'notifications.activity.read',
 ];
 

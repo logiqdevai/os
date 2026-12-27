@@ -89,3 +89,11 @@ export const OverviewRangeOptions: { id: "7d" | "30d" | "90d"; label: string }[]
     { id: "30d", label: "Last 30 days" },
     { id: "90d", label: "Last 90 days" },
 ];
+
+/** 12 §56 — conversation kinds that may be end-to-end encrypted (public channels never). */
+export const EncryptableKindOptions: { id: "PRIVATE" | "PROJECT" | "DIRECT" | "GROUP_DIRECT"; label: string; description: string }[] = [
+    { id: "PRIVATE", label: "Private channels", description: "Turned on when the channel is created or later by its owner / admins" },
+    { id: "PROJECT", label: "Project channels", description: "Turned on by the channel's owner / admins" },
+    { id: "DIRECT", label: "Direct messages", description: "Whole conversation, or single messages with the lock" },
+    { id: "GROUP_DIRECT", label: "Group messages", description: "Whole conversation, or single messages with the lock" },
+];

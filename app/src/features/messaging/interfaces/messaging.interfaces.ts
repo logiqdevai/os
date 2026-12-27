@@ -46,6 +46,10 @@ export interface ChannelSummary {
     last_message_at: string | null;
     archived_at: string | null;
     created_at: string;
+    /** 12 §56 — the whole conversation is end-to-end encrypted. */
+    is_encrypted: boolean;
+    /** 12 §56 — newest conversation key epoch (0 = never encrypted anything). */
+    current_key_epoch: number;
 }
 
 /** Sidebar row (GET /messaging/channels). */
@@ -114,6 +118,8 @@ export interface MessageAttachment {
     file_name: string;
     mime_type: string | null;
     size_bytes: number | null;
+    /** 12 §56 — stored encrypted; real name / type / key are in the message ciphertext. */
+    is_encrypted?: boolean;
 }
 
 /** A file shared in a channel (GET /messaging/channels/:id/files — the channel Files tab). */
@@ -152,6 +158,9 @@ export interface Message {
     /** INTEGRATION messages: the bot / source shown instead of an author. */
     integration_source?: string | null;
     client_message_id: string | null;
+    /** 12 §56 — end-to-end encrypted: `body` is empty; the browser decrypts `encrypted`. */
+    is_encrypted?: boolean;
+    encrypted?: EncryptedContent | null;
     created_at: string;
     author: { membership_id: string | null; user_id: string; name: string; profile_photo_url: string | null; job_title: string | null; external: boolean } | null;
     reactions: ReactionGroup[];
@@ -161,6 +170,19 @@ export interface Message {
     is_saved?: boolean;
     /** Client-only: optimistic send state. */
     pending?: "sending" | "failed";
+    /** Client-only: the plain content of an encrypted message this browser is sending (shown and re-sent on Retry). */
+    local_plain?: { body: string; attachments: UploadedAttachment[] };
+    /** Client-only: the encrypted files of a message this browser is sending (keys for Retry). */
+    encrypted_files?: import("@/lib/e2ee/crypto").EncryptedFileRef[];
+}
+
+/** 12 §56 — encrypted content as the API returns and accepts it. */
+export interface EncryptedContent {
+    ciphertext: string;
+    iv: string;
+    epoch: number;
+    algorithm: string;
+    sender_key_id: string;
 }
 
 export interface MessageWithChannel extends Message {
@@ -222,6 +244,8 @@ export interface Draft {
     channel_id: string;
     thread_root_message_id: string | null;
     body: string;
+    /** 12 §56 — draft of an encrypted message. */
+    encrypted: { ciphertext: string; iv: string; epoch: number } | null;
     updated_at: string;
 }
 
@@ -239,6 +263,8 @@ export interface CreateChannelDto {
     team_id?: string;
     project_id?: string;
     membership_ids?: string[];
+    /** 12 §56 — private channels only. */
+    encrypted?: boolean;
 }
 export type UpdateChannelDto = Partial<Pick<CreateChannelDto, "name" | "description" | "topic" | "purpose">>;
 
@@ -247,6 +273,89 @@ export interface PostMessageDto {
     parent_message_id?: string;
     client_message_id?: string;
     attachments?: UploadedAttachment[];
+    /** 12 §56 — encrypted message (body ""): content, and who it mentions (the server cannot read the text). */
+    encrypted?: EncryptedContent;
+    mentioned_membership_ids?: string[];
+    mentions_channel?: boolean;
+}
+
+// ------------------------------------------------------------------------------------------------
+// 12 §56 End-to-end encryption
+// ------------------------------------------------------------------------------------------------
+
+export type EncryptableKind = "PRIVATE" | "PROJECT" | "DIRECT" | "GROUP_DIRECT";
+export interface Sealed {
+    iv: string;
+    ciphertext: string;
+}
+
+/** GET /messaging/encryption/keys/me */
+export interface MyEncryptionKeys {
+    policy: { enabled: boolean; allowed_kinds: EncryptableKind[] };
+    can_use: boolean;
+    key: {
+        id: string;
+        public_agreement_key: string;
+        public_signing_key: string;
+        fingerprint: string;
+        encrypted_private_keys: Sealed;
+        master_key_by_passphrase: Sealed;
+        passphrase_kdf: { algorithm: "PBKDF2-SHA256"; iterations: number; salt: string };
+        master_key_by_recovery: Sealed;
+        recovery_kdf: { algorithm: "HKDF-SHA256"; salt: string };
+        created_at: string;
+    } | null;
+    last_revoked: { revoked_at: string | null; revoke_reason: string | null } | null;
+}
+
+export interface PublicKey {
+    id: string;
+    user_id: string;
+    public_agreement_key: string;
+    public_signing_key: string;
+    fingerprint: string;
+    status: "ACTIVE" | "REVOKED";
+}
+
+export interface KeyEnvelope {
+    epoch: number;
+    recipient_key_id: string;
+    wrapped_key: string;
+    ephemeral_public_key: string;
+    wrapped_by_key_id: string;
+    wrapped_by_user_id: string;
+    wrapper_signing_key: string;
+    signature: string;
+}
+
+export interface EnvelopeOut {
+    recipient_key_id: string;
+    wrapped_key: string;
+    ephemeral_public_key: string;
+    signature: string;
+}
+
+/** GET /messaging/channels/:id/encryption */
+export interface ChannelEncryptionState {
+    channel_id: string;
+    kind: ChannelKind;
+    is_encrypted: boolean;
+    current_key_epoch: number;
+    share_history_with_new_members: boolean;
+    available: boolean;
+    can_use: boolean;
+    has_external_members: boolean;
+    rotation_required: boolean;
+    members: {
+        user_id: string;
+        membership_id: string | null;
+        name: string;
+        external: boolean;
+        key: { key_id: string; fingerprint: string; public_agreement_key: string; public_signing_key: string } | null;
+        has_current_key: boolean;
+    }[];
+    my_envelopes: KeyEnvelope[];
+    pending: { recipient_key_id: string; recipient_user_id: string; public_agreement_key: string; epochs: number[] }[];
 }
 
 export interface TypingEvent {
