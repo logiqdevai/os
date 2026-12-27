@@ -78,10 +78,10 @@ const secret = (key: string, label: string, placeholder?: string, help?: string)
 const optSecret = (key: string, label: string, placeholder?: string, help?: string): IntegrationFieldSpec => ({ ...secret(key, label, placeholder, help), required: false });
 const text = (key: string, label: string, required = false, placeholder?: string, help?: string): IntegrationFieldSpec => ({ key, label, input: 'text', required, placeholder, help });
 
-/** OpenAI alias that always points to the newest ChatGPT Instant model (https://developers.openai.com/api/docs/models/chat-latest). */
-export const OPENAI_DEFAULT_MODEL = 'chat-latest';
-/** Anthropic's most capable default model (https://platform.claude.com/docs/en/about-claude/models/overview). */
-export const ANTHROPIC_DEFAULT_MODEL = 'claude-opus-5-6';
+/** Small, low-cost OpenAI model with tool calling ($0.25 / $2 per 1M tokens): good value for the assistant and AI steps. */
+export const OPENAI_DEFAULT_MODEL = 'gpt-5-mini';
+/** Current Haiku: tool calling, 1M context, $0.10 / $0.50 per 1M tokens. Organizations can pick Sonnet or Opus for harder work. */
+export const ANTHROPIC_DEFAULT_MODEL = 'claude-haiku-5-5';
 const monthlySpendLimit = (): IntegrationUsageLimitSpec => ({
     key: 'monthly_spend_limit_usd', label: 'Monthly spend limit', unit: 'usd', max: 1_000_000,
     help: 'AI features pause until the 1st of next month (UTC) once this month\'s estimated spend on this connection reaches the limit. Leave it empty for no limit.',
@@ -103,7 +103,7 @@ export const INTEGRATION_PROVIDERS: Record<IntegrationProvider, IntegrationProvi
             text('organization_id', 'Organization ID', false, 'org-…'),
             text('project_id', 'Project ID', false, 'proj_…'),
             text('base_url', 'Base URL (proxy / Azure)', false, 'https://api.openai.com/v1'),
-            { ...text('default_model', 'Default model', true, OPENAI_DEFAULT_MODEL), default_value: OPENAI_DEFAULT_MODEL },
+            { ...text('default_model', 'Default model', true, OPENAI_DEFAULT_MODEL, 'For example gpt-5-mini (low cost) or a larger GPT model.'), default_value: OPENAI_DEFAULT_MODEL },
             text('embedding_model', 'Embedding model'),
         ],
         hasTestMode: false,
@@ -120,7 +120,7 @@ export const INTEGRATION_PROVIDERS: Record<IntegrationProvider, IntegrationProvi
         description: 'Claude models for the AI assistant, drafting, classification and automation AI steps. Semantic search (embeddings) still needs an OpenAI connection.',
         secrets: [secret('api_key', 'API key', 'sk-ant-…')],
         config: [
-            { ...text('default_model', 'Default model', true, ANTHROPIC_DEFAULT_MODEL, 'For example claude-opus-5-6, claude-sonnet-5-6 or claude-haiku-5-5.'), default_value: ANTHROPIC_DEFAULT_MODEL },
+            { ...text('default_model', 'Default model', true, ANTHROPIC_DEFAULT_MODEL, 'For example claude-haiku-5-5 (lowest cost), claude-sonnet-5-6 or claude-opus-5-6 (most capable, highest cost).'), default_value: ANTHROPIC_DEFAULT_MODEL },
         ],
         hasTestMode: false,
         webhook: false,

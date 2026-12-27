@@ -21,7 +21,7 @@ AI features in Logiqdev OS, such as drafting, classification, automation AI step
 3. Give the connection a **Name**, for example `OpenAI - main`.
 4. Paste the **API key**.
 5. Check the settings:
-   - **Default model**: the model AI features use. OpenAI starts with `chat-latest`; Anthropic starts with `claude-opus-5-6`. Change it to any model your account can use.
+   - **Default model**: the model AI features use. OpenAI starts with `gpt-5-mini`; Anthropic starts with `claude-haiku-5-5`. Both are low-cost models that handle the assistant's tool calls well. For harder work, change it to any model your account can use, such as `claude-sonnet-5-6` or `claude-opus-5-6` (higher cost).
    - OpenAI only: optional **Organization ID**, **Project ID**, **Base URL (proxy / Azure)** and **Embedding model**.
 6. Turn on **Use as the default AI connection** if this is the account AI features should use.
 7. Click **Connect & verify**. Logiqdev OS checks the key with the provider.
