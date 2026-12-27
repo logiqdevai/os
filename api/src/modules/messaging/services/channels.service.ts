@@ -568,6 +568,30 @@ export class ChannelsService {
         return this.findOne(ctx, id);
     }
 
+    /**
+     * 12 §56 — turn end-to-end encryption off again (the same people who may turn it on). New messages are plain from now
+     * on. Earlier encrypted messages stay encrypted and readable by the members who hold the keys; the conversation keys
+     * are kept, so turning it on again continues with them (rotated when someone left meanwhile). Encrypted drafts of a
+     * channel are dropped (only DMs can still encrypt single messages); scheduled encrypted messages of a channel fail.
+     */
+    async disableEncryption(ctx: OrgContext, id: string) {
+        const channel = await this.access.channelForMember(ctx, id);
+        this.access.assertNotArchived(channel);
+        if (!channel.is_encrypted) return this.findOne(ctx, id);
+        await this.encryption.assertCanDisable(ctx, channel);
+        const dm = DM_KINDS.includes(channel.kind);
+        await this.prisma.$transaction(async (tx) => {
+            await tx.channel.update({ where: { id }, data: { is_encrypted: false, encryption_enabled_at: null, encryption_enabled_by_user_id: null } });
+            if (!dm) await tx.messageDraft.deleteMany({ where: { channel_id: id, is_encrypted: true } });
+        });
+        await this.audit.record(ctx, 'messaging.channel.encryption_disabled', { resource_type: 'channel', resource_id: id, metadata: { kind: channel.kind, enabled_at: channel.encryption_enabled_at } });
+        this.events.publish(ctx, { event_key: 'messaging.channel.encryption_disabled', module: ModuleKey.MESSAGING, entity_type: RecordEntityType.CHANNEL, entity_id: id, payload: { kind: channel.kind, name: channel.name } });
+        await this.messages.postSystem(ctx, id, 'encryption_disabled', 'turned off end-to-end encryption. New messages are not encrypted; earlier encrypted messages stay encrypted.');
+        this.realtime.toChannel(id, 'channel.updated', { channel_id: id });
+        this.realtime.toChannel(id, 'encryption.updated', { channel_id: id });
+        return this.findOne(ctx, id);
+    }
+
     private async addMemberRows(ctx: OrgContext, channelId: string, membershipIds: string[], source: ChannelMembershipSource) {
         const added: string[] = [];
         for (const id of membershipIds) {

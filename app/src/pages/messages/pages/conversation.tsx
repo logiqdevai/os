@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Archive, ArchiveRestore, ChevronLeft, LockKeyhole, FolderKanban, Hash, Info, Lock, LogOut, MoreHorizontal, Star, Trash2, Users, Volume2, VolumeX } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronLeft, LockKeyhole, LockOpen, FolderKanban, Hash, Info, Lock, LogOut, MoreHorizontal, Star, Trash2, Users, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/states";
@@ -13,7 +13,7 @@ import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
-    flattenMessages, useChannel, useChannelMessages, useChannelPreferences, useDeleteGroupDm, useEnableEncryption, useJoinChannel, useLeaveChannel, useMarkChannelRead, useSetChannelArchived,
+    flattenMessages, useChannel, useChannelMessages, useChannelPreferences, useDeleteGroupDm, useDisableEncryption, useEnableEncryption, useJoinChannel, useLeaveChannel, useMarkChannelRead, useSetChannelArchived,
 } from "@/features/messaging/hooks/use-messaging";
 import { typingKey } from "@/features/messaging/hooks/use-messaging-realtime";
 import { Composer } from "../components/composer";
@@ -58,6 +58,8 @@ export default function ConversationPage() {
     const [confirmLeave, setConfirmLeave] = useState(false);
     const [confirmEncrypt, setConfirmEncrypt] = useState(false);
     const enableEncryption = useEnableEncryption();
+    const disableEncryption = useDisableEncryption();
+    const [confirmDecrypt, setConfirmDecrypt] = useState(false);
     const e2ee = useE2EE();
     const tab = parseChannelTab(sp.get("tab"));
     const c = channel.data;
@@ -114,6 +116,8 @@ export default function ConversationPage() {
     /** @perm messaging.encryption.use (+ channel owner / admin for channels) · @api POST /messaging/channels/:id/encryption */
     const canEncrypt = !c.is_encrypted && c.is_member && !archived && (isDm || c.can_manage) && e2ee.canUse && !!e2ee.policy?.enabled
         && (e2ee.policy.allowed_kinds as string[]).includes(c.kind) && e2ee.status !== "unsupported";
+    /** 12 §56 — the same people who may turn it on may turn it off (not limited by the organization policy). */
+    const canDecrypt = c.is_encrypted && c.is_member && !archived && (isDm || c.can_manage) && e2ee.canUse;
     const startEncrypt = () => (e2ee.status === "ready" ? setConfirmEncrypt(true) : e2ee.openDialog());
 
     const intro = (
@@ -175,6 +179,8 @@ export default function ConversationPage() {
                         )}
                         {!isDm && c.can_manage && <DropdownMenuItem onSelect={() => setDetailsOpen(true)}><Info /> Edit channel details</DropdownMenuItem>}
                         {canEncrypt && <DropdownMenuItem onSelect={startEncrypt}><LockKeyhole /> Turn on encryption</DropdownMenuItem>}
+                        {/* @api DELETE /messaging/channels/:id/encryption · @perm messaging.encryption.use (+ channel admin) · @audit messaging.channel.encryption_disabled */}
+                        {canDecrypt && <DropdownMenuItem onSelect={() => setConfirmDecrypt(true)}><LockOpen /> Turn off encryption</DropdownMenuItem>}
                         {!isDm && c.can_manage && (
                             <DropdownMenuItem onSelect={() => archive.mutate({ id: c.id, archived: !archived })}>
                                 {archived ? <ArchiveRestore /> : <Archive />} {archived ? "Unarchive" : "Archive channel"}
@@ -272,9 +278,18 @@ export default function ConversationPage() {
                 isOpen={confirmEncrypt}
                 onClose={() => setConfirmEncrypt(false)}
                 title="Turn on end-to-end encryption?"
-                description="New messages can only be read by the people in this conversation. Earlier messages stay as they are. Search, AI, apps and integrations can no longer read new messages, and encryption can't be turned off again."
+                description="New messages can only be read by the people in this conversation. Earlier messages stay as they are. Search, AI, apps and integrations can no longer read new messages. You can turn it off again later."
                 confirmText="Turn on encryption"
                 onConfirm={() => { enableEncryption.mutate({ id: c.id }); setConfirmEncrypt(false); }}
+            />
+            <ConfirmationDialog
+                isOpen={confirmDecrypt}
+                onClose={() => setConfirmDecrypt(false)}
+                title="Turn off end-to-end encryption?"
+                description="New messages are stored unencrypted, so admins, search, AI, apps and integrations can read them. Earlier encrypted messages stay encrypted and readable only by the people who hold the keys. Everyone in the conversation sees that you turned it off."
+                confirmText="Turn off encryption"
+                variant="destructive"
+                onConfirm={() => { disableEncryption.mutate(c.id); setConfirmDecrypt(false); }}
             />
             <ConfirmationDialog
                 isOpen={confirmDelete}

@@ -75,6 +75,8 @@ export const getPublicKeys = async (params: { user_ids?: string[]; key_ids?: str
 export const getChannelEncryption = async (channelId: string): Promise<ChannelEncryptionState> => (await axiosInstance.get(R().channels.encryption(channelId))).data;
 export const enableChannelEncryption = async ({ id, share_history_with_new_members }: { id: string; share_history_with_new_members?: boolean }): Promise<ChannelDetail> =>
     (await axiosInstance.post(R().channels.encryption(id), { share_history_with_new_members })).data;
+/** 12 §56 — turn encryption off again: new messages are plain; earlier encrypted ones stay encrypted. */
+export const disableChannelEncryption = async (id: string): Promise<ChannelDetail> => (await axiosInstance.delete(R().channels.encryption(id))).data;
 export const createKeyEpoch = async ({ channelId, ...body }: { channelId: string; epoch: number; envelopes: EnvelopeOut[] }): Promise<ChannelEncryptionState> =>
     (await axiosInstance.post(R().channels.key_epochs(channelId), body)).data;
 export const addKeyEnvelopes = async ({ channelId, envelopes }: { channelId: string; envelopes: (EnvelopeOut & { epoch: number })[] }): Promise<{ added: number }> =>

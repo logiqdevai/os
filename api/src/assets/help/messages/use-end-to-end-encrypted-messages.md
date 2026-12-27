@@ -25,7 +25,14 @@ You only enter the passphrase once on each device. Signing out locks your keys a
 - **New direct or group message:** in **New message**, switch on **End-to-end encrypted**.
 - **Existing conversation:** open the conversation menu (**⋯**) and click **Turn on encryption**. In channels, only channel owners and admins can do this. Earlier messages stay as they were.
 
-Encryption can't be turned off again. Encrypted conversations show a green lock in the sidebar and an **Encrypted** label in the header.
+Encrypted conversations show a green lock in the sidebar and an **Encrypted** label in the header.
+
+## Turn encryption off
+Open the conversation menu (**⋯**) and click **Turn off encryption**, then confirm. The same people who can turn it on can turn it off: channel owners and admins in channels, anyone in a direct or group message.
+- New messages are no longer encrypted, so search, AI and integrations can read them again.
+- Earlier encrypted messages stay encrypted. Only the people who hold the keys can read them.
+- Everyone sees a line in the conversation saying you turned it off. You can turn it on again later.
+- In a channel, encrypted drafts are discarded and encrypted messages that were scheduled are not sent.
 
 ## Encrypt a single message in a direct message
 1. Open the direct or group message.

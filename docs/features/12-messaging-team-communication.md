@@ -1809,10 +1809,15 @@ Members can hold conversations that **only the members can read**. Messages are 
 | `PUBLIC`, `ANNOUNCEMENT`, `CUSTOMER`, `RECORD` | No | No |
 
 * The organization can narrow this list (see "Organization policy").
-* **Turning on encryption is one-way.** It cannot be turned off.
+* **Turning encryption on and off.**
   * Messages sent before it was turned on stay as they were (plain text).
   * A system message (§91, `system_event = encryption_enabled`) marks the point in the timeline.
   * Every later message is encrypted.
+  * **Turning it off** (`DELETE /messaging/channels/:id/encryption`, `messaging.encryption.use`, same people as turning it on, people only, not limited by the organization policy):
+    * Sets `is_encrypted = false` and clears `encryption_enabled_at` / `encryption_enabled_by_user_id`. Posts a system message (`system_event = encryption_disabled`). Audit and event `messaging.channel.encryption_disabled`.
+    * New messages are plain. Earlier encrypted messages stay encrypted: the epochs and envelopes are kept, so members who hold keys can still read them.
+    * Turning it on again continues with the existing conversation key (rotated first when someone left in the meantime).
+    * In channels, encrypted drafts are deleted and scheduled encrypted messages fail at delivery (`encryption_turned_off`). DMs can still encrypt single messages, so nothing changes for them.
 * **Who can turn it on:**
   * Channels: channel `OWNER` or `ADMIN`.
   * DMs and group DMs: any participant.

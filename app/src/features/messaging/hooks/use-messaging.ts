@@ -191,6 +191,17 @@ export const useEnableEncryption = () => {
         onSettled: () => { for (const queryKey of [messagingKeys.mine, [...MESSAGING_KEY, "encryption"]]) qc.invalidateQueries({ queryKey }); },
     });
 };
+export const useDisableEncryption = () => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: service.disableChannelEncryption,
+        meta: { errorTitle: "Could not turn off encryption" },
+        onSuccess: (c) => qc.setQueryData(messagingKeys.channel(c.id), c),
+        onSettled: (_c, _e, id) => {
+            for (const queryKey of [messagingKeys.mine, [...MESSAGING_KEY, "encryption"], messagingKeys.draft(id)]) qc.invalidateQueries({ queryKey });
+        },
+    });
+};
 /** Creating is explicit (dialog); the new channel opens. */
 export const useCreateChannel = () => useInvalidating(service.createChannel, { errorTitle: "Could not create the channel" });
 /** Channel name / topic / description edits show at once in the header and the sidebar. */

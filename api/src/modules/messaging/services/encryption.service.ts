@@ -100,6 +100,16 @@ export class MessagingEncryptionService {
     }
 
     /**
+     * Turning encryption off: the same people who may turn it on (channel admins; anyone in a DM), people only (not API
+     * keys or agents). Not limited by the organization policy, so conversations can always be turned back to plain.
+     */
+    async assertCanDisable(ctx: OrgContext, channel: Pick<Channel, 'id' | 'kind'> & { me: ChannelMember | null }) {
+        this.requireHuman(ctx);
+        this.assertUse(ctx);
+        if (!DM_KINDS.includes(channel.kind)) this.access.assertChannelAdmin(ctx, channel.me);
+    }
+
+    /**
      * An encrypted message (or edit) may be stored: the conversation is encrypted, or it is a DM where single messages may
      * be encrypted; the sender uses their own active key and the current epoch, and the epoch does not need rotating.
      */

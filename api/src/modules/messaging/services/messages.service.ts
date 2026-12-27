@@ -7,7 +7,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { EditMessageDto, ForwardMessageDto, MarkReadDto, MAX_EXPIRE_SECONDS, MIN_EXPIRE_SECONDS, PostMessageDto, RescheduleMessageDto, SaveDraftDto, SaveMessageDto } from '../dto/message.dto';
 import { InboxQuery, MessageListQuery, SearchMessagesQuery } from '../dto/messaging-query.schema';
 import { parseBody, preview } from '../utils/message-format.utils';
-import { ACTIVE_MEMBER, ChannelWithMe, MEMBERSHIP_PERSON_SELECT, MessagingAccessService, USER_PUBLIC_SELECT, personName } from './messaging-access.service';
+import { ACTIVE_MEMBER, ChannelWithMe, DM_KINDS, MEMBERSHIP_PERSON_SELECT, MessagingAccessService, USER_PUBLIC_SELECT, personName } from './messaging-access.service';
 import { MessagingRealtimeService } from './messaging-realtime.service';
 import { attachmentKind } from './attachments.service';
 import { UNSENT_STATUSES } from '../utils/message-status.utils';
@@ -40,6 +40,7 @@ export const SCHEDULE_FAILURES: Record<string, string> = {
     thread_deleted: 'The thread was deleted',
     key_rotated: 'The conversation key changed (someone left or reset their keys): send it again',
     encrypted_conversation: 'The conversation became end-to-end encrypted: send it again encrypted',
+    encryption_turned_off: 'End-to-end encryption was turned off in this channel: send it again',
 };
 export const messageMeta = (m: { metadata: Prisma.JsonValue }) => (m.metadata && typeof m.metadata === 'object' ? (m.metadata as MessageMeta) : {});
 
@@ -609,6 +610,7 @@ export class MessagesService {
             parentAuthorId = parent.author_membership_id;
         }
         if (m.is_encrypted) {
+            if (!channel.is_encrypted && !DM_KINDS.includes(channel.kind)) return fail('encryption_turned_off');
             if (m.key_epoch !== channel.current_key_epoch || (await this.encryption.rotationRequired(channel))) return fail('key_rotated');
         } else if (channel.is_encrypted) {
             return fail('encrypted_conversation');

@@ -221,6 +221,7 @@ const SCHEDULE_FAILURES: Record<string, string> = {
     thread_deleted: "The thread was deleted.",
     key_rotated: "The conversation key changed (someone left or reset their keys). Copy the text and send it again.",
     encrypted_conversation: "The conversation became end-to-end encrypted. Send it again from the conversation.",
+    encryption_turned_off: "End-to-end encryption was turned off in this channel. Send it again from the conversation.",
 };
 
 /**

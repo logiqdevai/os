@@ -108,9 +108,16 @@ export class MessagingEncryptionController {
 
     @Post('channels/:id/encryption')
     @RequirePermission('messaging.encryption.use')
-    @ApiOperation({ summary: 'Turn on end-to-end encryption for the whole conversation (cannot be turned off)' })
+    @ApiOperation({ summary: 'Turn on end-to-end encryption for the whole conversation' })
     enable(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZBody(EnableEncryptionSchema)) dto: EnableEncryptionInput) {
         return this.channels.enableEncryption(ctx, id, dto);
+    }
+
+    @Delete('channels/:id/encryption')
+    @RequirePermission('messaging.encryption.use')
+    @ApiOperation({ summary: 'Turn off end-to-end encryption: new messages are plain; earlier encrypted messages stay encrypted' })
+    disable(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.channels.disableEncryption(ctx, id);
     }
 
     @Post('channels/:id/keys/epochs')
