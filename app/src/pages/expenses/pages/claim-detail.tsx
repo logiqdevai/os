@@ -15,13 +15,15 @@ import { useSessionData } from "@/features/session/hooks/use-session";
 import { useClaim, useClaimAction, usePaymentMethods } from "@/features/expenses/hooks/use-expenses";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
 import { ClaimStatusBadge } from "../components/ledger-ui";
+import { ClaimReceipt, ClaimReceiptsPreview } from "../components/ledger-files";
+import { claimReceiptFiles } from "../utils/receipts";
 
 const NONE = "__none";
 
 /**
  * /expenses/claims/:id — claim lines, approval and reimbursement.
  * @perm read own or finance.expense_claims.read · submit own · approve/reject/pay finance.expense_claims.approve (never your own)
- * @api GET /ledger/claims/:id · POST /:id/{submit|approve|reject|pay}
+ * @api GET /ledger/claims/:id · POST /:id/{submit|approve|reject|pay} · receipts: POST/DELETE /:id/lines/:lineId/receipt · GET …/receipt/url
  */
 export default function ClaimDetailPage() {
     const { id } = useParams();
@@ -33,11 +35,15 @@ export default function ClaimDetailPage() {
     const [dialog, setDialog] = useState<null | "reject" | "pay">(null);
     const [reason, setReason] = useState("");
     const [method, setMethod] = useState(NONE);
+    const [previewing, setPreviewing] = useState<number | null>(null);
     if (q.isPending) return <PageSkeleton />;
     if (q.error || !q.data) return <Page><ErrorState error={q.error} onRetry={() => q.refetch()} /></Page>;
     const c = q.data;
     // Separation of duties: nobody approves or rejects their own claim (the API refuses it too).
     const canDecide = canApprove && c.membership_id !== myMembershipId;
+    // Receipts change with the lines: only while the claim is a draft or rejected, by the claimant or finance (the API checks too).
+    const canEditReceipts = (c.status === "DRAFT" || c.status === "REJECTED") && (c.membership_id === myMembershipId || canApprove);
+    const receiptFiles = claimReceiptFiles(c);
     return (
         <Page width="wide">
             <PageHeader
@@ -74,7 +80,7 @@ export default function ClaimDetailPage() {
                 <Section title="Receipts">
                     <div className="overflow-x-auto rounded-lg border border-border bg-card">
                         <Table>
-                            <TableHeader><TableRow className="hover:bg-transparent"><TableHead className="text-xs">Date</TableHead><TableHead className="text-xs">Description</TableHead><TableHead className="hidden text-xs md:table-cell">Category</TableHead><TableHead className="text-right text-xs">Amount</TableHead></TableRow></TableHeader>
+                            <TableHeader><TableRow className="hover:bg-transparent"><TableHead className="text-xs">Date</TableHead><TableHead className="text-xs">Description</TableHead><TableHead className="hidden text-xs md:table-cell">Category</TableHead><TableHead className="text-right text-xs">Amount</TableHead><TableHead className="text-right text-xs">Receipt</TableHead></TableRow></TableHeader>
                             <TableBody>
                                 {c.lines.map((l) => (
                                     <TableRow key={l.id} className="border-border-soft">
@@ -82,11 +88,13 @@ export default function ClaimDetailPage() {
                                         <TableCell className="text-[13px]">{l.merchant ? `${l.merchant} — ` : ""}{l.description}</TableCell>
                                         <TableCell className="hidden text-[13px] md:table-cell">{l.category?.name ?? "—"}</TableCell>
                                         <TableCell className="text-right tabular text-[13px]">{formatMoney(l.gross_amount, c.currency)}</TableCell>
+                                        <TableCell className="text-right"><ClaimReceipt claim={c} line={l} canEdit={canEditReceipts} onPreview={() => setPreviewing(receiptFiles.findIndex((f) => f.id === l.id))} /></TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
                         </Table>
                     </div>
+                    <ClaimReceiptsPreview claim={c} index={previewing} onIndexChange={setPreviewing} />
                 </Section>
                 {c.approvals.length > 0 && (
                     <Section title="Approvals">

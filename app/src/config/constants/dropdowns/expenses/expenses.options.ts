@@ -1,6 +1,6 @@
 import type { DropdownOption } from "@/lib/dropdown-option-label.utils";
 import type {
-    BillingInterval, ExpenseClaimStatus, FinancialPeriodStatus, LedgerPaymentStatus, LedgerPlLine, LedgerRecordSource, LedgerRecordStatus, LedgerRecordType, LedgerSettlementKind,
+    BillingInterval, ExpenseClaimStatus, FinancialPeriodStatus, LedgerAttachmentKind, LedgerPaymentStatus, LedgerPlLine, LedgerRecordSource, LedgerRecordStatus, LedgerRecordType, LedgerSettlementKind,
     LedgerVatTreatment, PaymentMethodType, RecurringExpenseStatus, ReportBasis, TaxBehavior,
 } from "@/features/expenses/interfaces/expenses.interfaces";
 
@@ -25,6 +25,10 @@ export const VatTreatmentOptions: DropdownOption<LedgerVatTreatment>[] = [
     { id: "STANDARD", label: "Standard" }, { id: "REDUCED", label: "Reduced" }, { id: "ZERO_RATED", label: "Zero-rated" }, { id: "EXEMPT", label: "Exempt" }, { id: "REVERSE_CHARGE", label: "Reverse charge" }, { id: "OUT_OF_SCOPE", label: "Out of scope" },
 ];
 export const PricingModeOptions: DropdownOption<TaxBehavior>[] = [{ id: "EXCLUSIVE", label: "Amount excludes VAT" }, { id: "INCLUSIVE", label: "Amount includes VAT" }];
+export const AttachmentKindOptions: DropdownOption<LedgerAttachmentKind>[] = [
+    { id: "RECEIPT", label: "Receipt" }, { id: "INVOICE", label: "Invoice" }, { id: "PAYMENT_CONFIRMATION", label: "Payment confirmation" }, { id: "CONTRACT", label: "Contract" },
+    { id: "EXPENSE_DOCUMENTATION", label: "Expense documentation" }, { id: "OTHER", label: "Other" },
+];
 export const SettlementKindOptions: DropdownOption<LedgerSettlementKind>[] = [{ id: "PAYMENT", label: "Payment" }, { id: "REFUND", label: "Refund" }, { id: "WRITE_OFF", label: "Write-off" }, { id: "ADJUSTMENT", label: "Adjustment" }];
 
 export const PlLineOptions: DropdownOption<LedgerPlLine>[] = [

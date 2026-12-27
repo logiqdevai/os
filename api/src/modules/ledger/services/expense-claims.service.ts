@@ -1,5 +1,5 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { ExpenseClaimStatus, FinanceApprovalEntityType, LedgerRecordSource, ModuleKey, PayrollEntryKind, PayrollEntryStatus, Prisma } from 'generated/prisma';
+import { ExpenseClaimStatus, FinanceApprovalEntityType, LedgerAttachmentKind, LedgerRecordSource, ModuleKey, PayrollEntryKind, PayrollEntryStatus, Prisma, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
@@ -8,6 +8,7 @@ import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/paginatio
 import { NumberingService } from '@/modules/numbering/numbering.service';
 import { FinanceApprovalsService } from '@/modules/finance-shared/finance-approvals.service';
 import { dec, round2, sum, todayUtc, toDateOnly } from '@/modules/finance-shared/money.utils';
+import { DocumentsService, type IncomingFile } from '@/modules/files/services/documents.service';
 import { LedgerConfigService } from './ledger-config.service';
 import { LedgerRecordsService } from './ledger-records.service';
 import { ClaimQuery, CreateExpenseClaimDto, UpdateExpenseClaimDto } from '../dto/ledger.schemas';
@@ -41,6 +42,7 @@ export class ExpenseClaimsService {
         private readonly approvals: FinanceApprovalsService,
         private readonly config: LedgerConfigService,
         private readonly records: LedgerRecordsService,
+        private readonly documents: DocumentsService,
     ) { }
 
     /** The claimant behind a membership: its employee profile (optional) and display name. */
@@ -78,8 +80,85 @@ export class ExpenseClaimsService {
         if (!ctx.can(READ_ALL)) {
             if (!ctx.membership_id || ctx.membership_id !== claim.membership_id) throw new NotFoundException({ message: 'Expense claim not found', code: 'expense_claim_not_found' });
         }
-        const approvals = await this.approvals.history(ctx.organization_id, FinanceApprovalEntityType.EXPENSE_CLAIM, id);
-        return { ...claim, approvals };
+        const [approvals, receipts] = await Promise.all([
+            this.approvals.history(ctx.organization_id, FinanceApprovalEntityType.EXPENSE_CLAIM, id),
+            this.receiptDocuments(ctx.organization_id, claim.lines.map((l) => l.document_id)),
+        ]);
+        return { ...claim, lines: claim.lines.map((l) => ({ ...l, receipt: l.document_id ? receipts.get(l.document_id) ?? null : null })), approvals };
+    }
+
+    /** File name, type and size of receipt Documents (17; id-only reference on the line). */
+    private async receiptDocuments(organizationId: string, ids: (string | null)[]) {
+        const wanted = [...new Set(ids.filter((x): x is string => !!x))];
+        if (!wanted.length) return new Map<string, { id: string; filename: string; mimetype: string; size: number | null }>();
+        const docs = await this.prisma.document.findMany({ where: { id: { in: wanted }, organization_id: organizationId, deleted_at: null }, select: { id: true, filename: true, mimetype: true, size: true } });
+        return new Map(docs.map((d) => [d.id, { id: d.id, filename: d.filename, mimetype: d.mimetype, size: d.size !== null ? Number(d.size) : null }]));
+    }
+
+    // --- Receipts (09 "Employee Payments & Payroll Expenses"; files are 17 Documents) ---------------------------------
+
+    /**
+     * Upload a receipt file for one claim line (draft or rejected claims; the claimant or finance). Stored by 17
+     * (DocumentsService.upload, RECORD scope on the EXPENSE_CLAIM), authorized by the claim permission, not documents.*.
+     * Replaces the line's previous receipt link (the old Document stays in Files).
+     */
+    async uploadReceipt(ctx: OrgContext, id: string, lineId: string, file: IncomingFile) {
+        const claim = await this.findEditable(ctx, id);
+        const line = this.lineOf(claim, lineId);
+        const doc = (await this.documents.upload(
+            ctx,
+            file,
+            { entity_type: RecordEntityType.EXPENSE_CLAIM, entity_id: claim.id, project_id: line.project_id ?? undefined, title: file?.originalname } as Parameters<DocumentsService['upload']>[2],
+            { source_module: ModuleKey.INCOME_EXPENSE, role: 'expense_receipt', authorized_by_module: true },
+        )) as { id: string };
+        return this.linkReceipt(ctx, claim, line.id, doc.id);
+    }
+
+    /** Link an existing Document of the organization as a line's receipt (API / MCP). */
+    async setReceipt(ctx: OrgContext, id: string, lineId: string, documentId: string) {
+        const claim = await this.findEditable(ctx, id);
+        const line = this.lineOf(claim, lineId);
+        await this.assertDocuments(ctx, [documentId]);
+        return this.linkReceipt(ctx, claim, line.id, documentId);
+    }
+
+    async removeReceipt(ctx: OrgContext, id: string, lineId: string) {
+        const claim = await this.findEditable(ctx, id);
+        const line = this.lineOf(claim, lineId);
+        if (!line.document_id) throw new NotFoundException({ message: 'This line has no receipt', code: 'receipt_not_found' });
+        await this.prisma.expenseClaimLine.update({ where: { id: line.id }, data: { document_id: null } });
+        await this.audit.record(ctx, 'ledger.expense_claim.receipt_removed', { resource_type: 'expense_claim', resource_id: claim.id, metadata: { line_id: line.id, document_id: line.document_id } });
+        this.events.publish(ctx, { event_key: 'finance.expense_claim.updated', module: ModuleKey.INCOME_EXPENSE, entity_kind: 'expense_claim', entity_id: claim.id });
+        return this.findOne(ctx, claim.id);
+    }
+
+    /** Short-lived signed URL of a line's receipt, for whoever may read the claim (claimant or finance). */
+    async receiptUrl(ctx: OrgContext, id: string, lineId: string, disposition: 'inline' | 'attachment') {
+        const claim = await this.findOne(ctx, id);
+        const line = this.lineOf(claim, lineId);
+        if (!line.document_id) throw new NotFoundException({ message: 'This line has no receipt', code: 'receipt_not_found' });
+        const res = await this.documents.issueRecordDownloadUrl(ctx.organization_id, line.document_id, disposition);
+        return { url: res.path, expires_at: res.expires_at, filename: res.filename, mimetype: res.mimetype, size_bytes: res.size_bytes };
+    }
+
+    private lineOf<L extends { id: string }>(claim: { lines: L[] }, lineId: string): L {
+        const line = claim.lines.find((l) => l.id === lineId);
+        if (!line) throw new NotFoundException({ message: 'Claim line not found', code: 'expense_claim_line_not_found' });
+        return line;
+    }
+
+    private async linkReceipt(ctx: OrgContext, claim: { id: string }, lineId: string, documentId: string) {
+        await this.prisma.expenseClaimLine.update({ where: { id: lineId }, data: { document_id: documentId } });
+        await this.audit.record(ctx, 'ledger.expense_claim.receipt_attached', { resource_type: 'expense_claim', resource_id: claim.id, metadata: { line_id: lineId, document_id: documentId } });
+        this.events.publish(ctx, { event_key: 'finance.expense_claim.updated', module: ModuleKey.INCOME_EXPENSE, entity_kind: 'expense_claim', entity_id: claim.id });
+        return this.findOne(ctx, claim.id);
+    }
+
+    private async assertDocuments(ctx: OrgContext, ids: string[]) {
+        const wanted = [...new Set(ids)];
+        if (!wanted.length) return;
+        const found = await this.prisma.document.count({ where: { id: { in: wanted }, organization_id: ctx.organization_id, deleted_at: null } });
+        if (found !== wanted.length) throw new NotFoundException({ message: 'Receipt document not found', code: 'document_not_found' });
     }
 
     async create(ctx: OrgContext, dto: CreateExpenseClaimDto) {
@@ -201,7 +280,12 @@ export class ExpenseClaimsService {
             },
             { source: LedgerRecordSource.PAYROLL, is_manual: false, skipApproval: true },
         );
+        // The posted expense keeps the claim's receipts as its supporting documents (09 "Attachments & Documentation").
+        const receipts = [...new Set(claim.lines.map((l) => l.document_id).filter((x): x is string => !!x))];
         await this.prisma.$transaction([
+            ...(receipts.length
+                ? [this.prisma.ledgerAttachment.createMany({ data: receipts.map((document_id) => ({ record_id: record.id, document_id, kind: LedgerAttachmentKind.RECEIPT, title: claim.lines.find((l) => l.document_id === document_id)?.receipt?.filename ?? null, added_by_membership_id: ctx.membership_id })), skipDuplicates: true })]
+                : []),
             ...(claim.payroll_entry_id
                 ? [this.prisma.payrollEntry.update({ where: { id: claim.payroll_entry_id }, data: { status: PayrollEntryStatus.POSTED, posted_at: new Date(), payment_date: toDateOnly(paidOn), ledger_record_id: record.id, payment_method_id: input.payment_method_id ?? null } })]
                 : []),
@@ -229,5 +313,6 @@ export class ExpenseClaimsService {
         const projects = [...new Set(lines.map((l) => l.project_id).filter((x): x is string => !!x))];
         if (cats.length && (await this.prisma.ledgerCategory.count({ where: { id: { in: cats }, organization_id: ctx.organization_id, kind: 'EXPENSE' } })) !== cats.length) throw new NotFoundException({ message: 'Expense category not found', code: 'category_not_found' });
         if (projects.length && (await this.prisma.project.count({ where: { id: { in: projects }, organization_id: ctx.organization_id } })) !== projects.length) throw new NotFoundException({ message: 'Project not found', code: 'project_not_found' });
+        await this.assertDocuments(ctx, lines.map((l) => l.document_id).filter((x): x is string => !!x));
     }
 }

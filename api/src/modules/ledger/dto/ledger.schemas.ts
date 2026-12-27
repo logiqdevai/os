@@ -167,6 +167,13 @@ export const CreateAttachmentSchema = z.object({
     is_original: z.boolean().optional(),
 });
 export type CreateAttachmentDto = z.infer<typeof CreateAttachmentSchema>;
+/** Multipart fields sent next to the `file` part of `POST /ledger/records/:id/attachments/upload` (default kind RECEIPT). */
+export const UploadAttachmentSchema = z.object({
+    kind: z.nativeEnum(LedgerAttachmentKind).optional(),
+    title: optText(200),
+});
+export type UploadAttachmentDto = z.infer<typeof UploadAttachmentSchema>;
+export const AttachmentUrlQuerySchema = z.object({ disposition: z.enum(['inline', 'attachment']).optional() });
 
 // --- Suppliers ----------------------------------------------------------------------------
 export const SupplierProfileSchema = z.object({
@@ -237,6 +244,9 @@ export const CreateExpenseClaimSchema = z.object({
     lines: z.array(ClaimLineSchema).min(1).max(100),
     submit: z.boolean().optional(),
 });
+/** Link an existing Document (17) as the receipt of a claim line (MCP / API; the UI uploads a file instead). */
+export const ClaimReceiptSchema = z.object({ document_id: uuid });
+export type ClaimReceiptDto = z.infer<typeof ClaimReceiptSchema>;
 export const UpdateExpenseClaimSchema = CreateExpenseClaimSchema.partial().omit({ membership_id: true });
 export type CreateExpenseClaimDto = z.infer<typeof CreateExpenseClaimSchema>;
 export type UpdateExpenseClaimDto = z.infer<typeof UpdateExpenseClaimSchema>;

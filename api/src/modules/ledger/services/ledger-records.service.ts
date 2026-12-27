@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import {
-    FinanceApprovalEntityType, FinancialPeriodStatus, LedgerPaymentStatus, LedgerRecord, LedgerRecordSource, LedgerRecordStatus, LedgerRecordType,
-    LedgerSettlementKind, LedgerVatTreatment, ModuleKey, Prisma, TaxBehavior,
+    FinanceApprovalEntityType, FinancialPeriodStatus, LedgerAttachmentKind, LedgerPaymentStatus, LedgerRecord, LedgerRecordSource, LedgerRecordStatus, LedgerRecordType,
+    LedgerSettlementKind, LedgerVatTreatment, ModuleKey, Prisma, RecordEntityType, TaxBehavior,
 } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
@@ -12,9 +12,10 @@ import { NumberingService } from '@/modules/numbering/numbering.service';
 import { FinanceApprovalsService } from '@/modules/finance-shared/finance-approvals.service';
 import { computeVat, dec, isZero, max0, round2, todayUtc, toDateOnly } from '@/modules/finance-shared/money.utils';
 import { scopeFilter } from '@/modules/finance-shared/finance-scope.utils';
+import { DocumentsService, type IncomingFile } from '@/modules/files/services/documents.service';
 import { LedgerConfigService } from './ledger-config.service';
 import {
-    CreateAttachmentDto, CreateLedgerRecordDto, CreateSettlementDto, LedgerRecordQuery, UpdateLedgerRecordDto,
+    CreateAttachmentDto, UploadAttachmentDto, CreateLedgerRecordDto, CreateSettlementDto, LedgerRecordQuery, UpdateLedgerRecordDto,
 } from '../dto/ledger.schemas';
 import { withServiceAccountNames } from '@/shared/audit/audit-actors.util';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
@@ -50,6 +51,7 @@ export class LedgerRecordsService {
         private readonly numbering: NumberingService,
         private readonly approvals: FinanceApprovalsService,
         private readonly config: LedgerConfigService,
+        private readonly documents: DocumentsService,
     ) { }
 
     // --- Access helpers -----------------------------------------------------------------------------
@@ -156,7 +158,8 @@ export class LedgerRecordsService {
             }).then((rows) => withServiceAccountNames(this.prisma, ctx.organization_id, rows)),
             this.approvals.history(ctx.organization_id, FinanceApprovalEntityType.LEDGER_RECORD, record.id),
         ]);
-        return { ...record, history, approvals, can_edit_amounts: !SYNCED_SOURCES.includes(record.source) };
+        const attachments = await this.withDocuments(ctx.organization_id, record.attachments);
+        return { ...record, attachments, history, approvals, can_edit_amounts: !SYNCED_SOURCES.includes(record.source) };
     }
 
     // --- Create / update ----------------------------------------------------------------------------------
@@ -386,6 +389,39 @@ export class LedgerRecordsService {
         await this.audit.record(ctx, 'ledger.attachment.added', { resource_type: 'ledger_record', resource_id: before.id, metadata: { document_id: dto.document_id, kind: dto.kind } });
         this.events.publish(ctx, { event_key: 'finance.record.attachment_added', module: ModuleKey.INCOME_EXPENSE, entity_kind: 'ledger_record', entity_id: id, payload: { document_id: dto.document_id } });
         return row;
+    }
+
+    /**
+     * 09 "Attachments & Documentation" — upload a receipt / invoice file and attach it to the record. The bytes are stored by
+     * 17 (DocumentsService.upload, RECORD scope on the FINANCIAL_RECORD), authorized by the record's update permission.
+     */
+    async uploadAttachment(ctx: OrgContext, id: string, file: IncomingFile, dto: UploadAttachmentDto) {
+        const before = await this.getForWrite(ctx, id, 'update');
+        if (before.status === LedgerRecordStatus.VOIDED) throw new ConflictException({ message: 'A voided record cannot be changed', code: 'ledger_record_voided' });
+        const doc = (await this.documents.upload(
+            ctx,
+            file,
+            { entity_type: RecordEntityType.FINANCIAL_RECORD, entity_id: id, project_id: before.project_id ?? undefined, title: dto.title ?? file?.originalname } as Parameters<DocumentsService['upload']>[2],
+            { source_module: ModuleKey.INCOME_EXPENSE, role: 'ledger_attachment', authorized_by_module: true },
+        )) as { id: string };
+        return this.addAttachment(ctx, id, { document_id: doc.id, kind: dto.kind ?? LedgerAttachmentKind.RECEIPT, title: dto.title ?? file.originalname });
+    }
+
+    /** Short-lived signed URL of an attachment (inline for previews, attachment for downloads) after the record read check. */
+    async attachmentUrl(ctx: OrgContext, id: string, attachmentId: string, disposition: 'inline' | 'attachment') {
+        await this.getForWrite(ctx, id, 'read');
+        const att = await this.prisma.ledgerAttachment.findFirst({ where: { id: attachmentId, record_id: id } });
+        if (!att) throw new NotFoundException({ message: 'Attachment not found', code: 'attachment_not_found' });
+        const res = await this.documents.issueRecordDownloadUrl(ctx.organization_id, att.document_id, disposition);
+        return { url: res.path, expires_at: res.expires_at, filename: res.filename, mimetype: res.mimetype, size_bytes: res.size_bytes };
+    }
+
+    /** Attachment rows with the file name, type and size of their Document (17; id-only reference). */
+    private async withDocuments<T extends { document_id: string }>(organizationId: string, rows: T[]) {
+        if (!rows.length) return [];
+        const docs = await this.prisma.document.findMany({ where: { id: { in: rows.map((r) => r.document_id) }, organization_id: organizationId, deleted_at: null }, select: { id: true, filename: true, mimetype: true, size: true } });
+        const byId = new Map(docs.map((d) => [d.id, { id: d.id, filename: d.filename, mimetype: d.mimetype, size: d.size !== null ? Number(d.size) : null }]));
+        return rows.map((r) => ({ ...r, document: byId.get(r.document_id) ?? null }));
     }
 
     async removeAttachment(ctx: OrgContext, id: string, attachmentId: string) {

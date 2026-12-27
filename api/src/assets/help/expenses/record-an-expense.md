@@ -2,9 +2,9 @@
 title: Record an expense
 summary: Add a supplier bill or purchase to the ledger with its category, VAT and payment status.
 order: 10
-keywords: [expense, bill, purchase, cost, supplier invoice, receipt, spend, add expense, vat on expenses]
+keywords: [expense, bill, purchase, cost, supplier invoice, receipt, spend, add expense, vat on expenses, upload receipt, attach invoice, receipt photo]
 permissions: [finance.expenses.create, finance.expenses.update, finance.expenses.read]
-mcp_tools: [finance_records_create, finance_records_update, finance_records_get, finance_categories_read]
+mcp_tools: [finance_records_create, finance_records_update, finance_records_get, finance_categories_read, finance_records_attachments_add, finance_records_attachments_remove, finance_records_attachment_url]
 related: [record-income, mark-a-record-as-paid, manage-categories-and-payment-methods, set-supplier-defaults, approve-expense-records]
 ---
 
@@ -27,10 +27,17 @@ Every expense is a record in the ledger. VAT is calculated from the amount and t
 7. Under **Payment**, pick **Paid from / into**. If it is already paid, turn on **Already paid** and set **Paid on**.
 8. Click **Save and post**, or **Save as draft** to finish it later.
 
+## Attach the receipt or supplier invoice
+1. Open the record from [Ledger](/expenses/ledger).
+2. Under **Receipts & documents**, pick what the file is (**Receipt**, **Invoice**, **Payment confirmation**,
+   **Contract**, **Expense documentation** or **Other**) and click **Upload file**. You can pick several files at once.
+3. Click a file name to preview it, or the download icon to save it. The bin icon removes it from the record.
+
 ## Good to know
 - A draft does not count in reports until you click **Post** on it. Drafts save automatically when you edit them.
 - Large amounts may need a second person: the record waits as **Waiting for approval**. See
   [Approve expense records](/guide/expenses/approve-expense-records).
 - To change a posted record, click **Edit**, then **Save changes**. Every change to a posted record is kept in its **History**.
 - To cancel a posted record, click **Void** and give a reason. It stays in the history but no longer counts in reports.
-- There is no receipt upload on ledger records yet. Keep the receipt number in **Reference**.
+- You need permission to edit expenses to upload or remove files. A voided record's files can be viewed but not changed.
+- Files are stored in [Files](/files) with the record. Removing one from the record does not delete the file.

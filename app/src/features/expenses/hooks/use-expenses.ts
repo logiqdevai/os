@@ -89,6 +89,8 @@ export const useRecordAction = () =>
         },
     });
 export const useAddSettlement = () => useLedgerMutation(s.addSettlement, "Could not record the payment");
+export const useUploadRecordAttachment = () => useLedgerMutation(s.uploadRecordAttachment, "Could not upload the file");
+export const useRemoveRecordAttachment = () => useLedgerMutation(s.removeRecordAttachment, "Could not remove the file");
 /** Optimistic: switches and selects show the new value at once. */
 export const useUpdateLedgerSettings = () =>
     useOptimisticMutation({
@@ -132,6 +134,8 @@ export const useRecurringAction = () =>
     });
 export const useCreateClaim = () => useLedgerMutation(s.createClaim, "Could not save the claim");
 export const useUpdateClaim = () => useLedgerMutation(s.updateClaim, "Could not save the claim");
+export const useUploadClaimReceipt = () => useLedgerMutation(s.uploadClaimReceipt, "Could not upload the receipt");
+export const useRemoveClaimReceipt = () => useLedgerMutation(s.removeClaimReceipt, "Could not remove the receipt");
 /** Submit / approve / reject / pay. Approving or rejecting removes the claim from the approvals inbox at once. */
 export const useClaimAction = () =>
     useOptimisticMutation({

@@ -25,6 +25,7 @@ import { formatDate, formatDateTime, formatMoney, personName } from "@/lib/forma
 import { LedgerPaymentBadge, RecordStatusBadge, TypeBadge } from "../components/ledger-ui";
 import { todayIso } from "../utils/ranges";
 import { MemberAvatar } from "@/components/ui/member-avatar";
+import { RecordAttachments } from "../components/ledger-files";
 
 const NONE = "__none";
 
@@ -32,6 +33,7 @@ const NONE = "__none";
  * /expenses/records/:id — record with VAT breakdown, payments, approvals and change history.
  * @perm VIEW finance.income.read / finance.expenses.read · edit/payments/void .update · approve finance.expenses.approve (never your own) · delete draft .delete
  * @api GET /ledger/records/:id · POST /:id/{post|approve|reject|void} · POST /:id/settlements · DELETE /:id
+ *      · receipts & documents: POST /:id/attachments/upload · GET /:id/attachments/:attId/url · DELETE /:id/attachments/:attId (see RecordAttachments)
  */
 export default function RecordDetailPage() {
     const { id } = useParams();
@@ -104,6 +106,7 @@ export default function RecordDetailPage() {
                         <ul className="divide-y divide-border-soft rounded-lg border border-border bg-card">{r.line_items.map((l, i) => <li key={i} className="flex justify-between gap-2 px-4 py-2 text-[13px]"><span>{l.description}</span><span className="tabular">{l.gross ? formatMoney(l.gross, cur) : ""}</span></li>)}</ul>
                     </Section>
                 )}
+                <RecordAttachments record={r} canEdit={canUpdate} />
                 <Section title="Payments">
                     {r.settlements.length ? (
                         <ul className="divide-y divide-border-soft rounded-lg border border-border bg-card">

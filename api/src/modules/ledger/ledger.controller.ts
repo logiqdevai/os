@@ -1,5 +1,6 @@
-import { Body, Controller, Delete, ForbiddenException, Get, Header, Param, ParseUUIDPipe, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Delete, ForbiddenException, Get, Header, Param, ParseUUIDPipe, Patch, Post, Put, Query, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { LedgerRecordType, LedgerReportBasis } from 'generated/prisma';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
@@ -16,6 +17,14 @@ import { ExpenseClaimsService } from './services/expense-claims.service';
 import { LedgerPlanningService } from './services/ledger-planning.service';
 import { LedgerReportsService } from './services/ledger-reports.service';
 import * as S from './dto/ledger.schemas';
+import type { IncomingFile } from '@/modules/files/services/documents.service';
+import { MAX_UPLOAD_BYTES } from '@/modules/files/utils/file-policy.utils';
+
+/** Multer decodes header values as latin1; restore UTF-8 file names. */
+const utf8Name = (file: IncomingFile | undefined) => {
+    if (file?.originalname) file.originalname = Buffer.from(file.originalname, 'latin1').toString('utf8');
+    return file as IncomingFile;
+};
 
 const READ_ANY = ['finance.income.read', 'finance.expenses.read'];
 const CREATE_ANY = ['finance.income.create', 'finance.expenses.create'];
@@ -121,6 +130,23 @@ export class LedgerRecordsController {
     @ApiOperation({ summary: 'Attach a document (17) to a record' })
     attach(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZBody(S.CreateAttachmentSchema)) dto: S.CreateAttachmentDto) {
         return this.records.addAttachment(ctx, id, dto);
+    }
+
+    @Post('records/:id/attachments/upload')
+    @RequireAnyPermission(...UPDATE_ANY)
+    @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } }))
+    @ApiConsumes('multipart/form-data')
+    @ApiBody({ schema: { type: 'object', required: ['file'], properties: { file: { type: 'string', format: 'binary' }, kind: { type: 'string', description: 'LedgerAttachmentKind (default RECEIPT)' }, title: { type: 'string' } } } })
+    @ApiOperation({ summary: 'Upload a receipt / invoice file (multipart "file") and attach it to the record; stored as a Document (17)' })
+    uploadAttachment(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @UploadedFile() file: IncomingFile, @Body(new ZodValidationPipe(S.UploadAttachmentSchema)) dto: S.UploadAttachmentDto) {
+        return this.records.uploadAttachment(ctx, id, utf8Name(file), dto);
+    }
+
+    @Get('records/:id/attachments/:attachmentId/url')
+    @RequireAnyPermission(...READ_ANY)
+    @ApiOperation({ summary: 'Short-lived signed URL of an attachment (disposition inline for previews, attachment for downloads)' })
+    attachmentUrl(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('attachmentId', ParseUUIDPipe) attachmentId: string, @Query(new ZodValidationPipe(S.AttachmentUrlQuerySchema)) q: z.infer<typeof S.AttachmentUrlQuerySchema>) {
+        return this.records.attachmentUrl(ctx, id, attachmentId, q.disposition ?? 'attachment');
     }
 
     @Delete('records/:id/attachments/:attachmentId')
@@ -315,6 +341,37 @@ export class LedgerRecurringController {
     @RequireAnyPermission('finance.expense_claims.create_own', 'finance.expense_claims.approve')
     updateClaim(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZBody(S.UpdateExpenseClaimSchema)) dto: S.UpdateExpenseClaimDto) {
         return this.claims.update(ctx, id, dto);
+    }
+
+    @Post('claims/:id/lines/:lineId/receipt')
+    @RequireAnyPermission('finance.expense_claims.create_own', 'finance.expense_claims.approve')
+    @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } }))
+    @ApiConsumes('multipart/form-data')
+    @ApiBody({ schema: { type: 'object', required: ['file'], properties: { file: { type: 'string', format: 'binary' } } } })
+    @ApiOperation({ summary: 'Upload the receipt of a claim line (multipart "file"; draft or rejected claims); stored as a Document (17)' })
+    uploadReceipt(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('lineId', ParseUUIDPipe) lineId: string, @UploadedFile() file: IncomingFile) {
+        return this.claims.uploadReceipt(ctx, id, lineId, utf8Name(file));
+    }
+
+    @Put('claims/:id/lines/:lineId/receipt')
+    @RequireAnyPermission('finance.expense_claims.create_own', 'finance.expense_claims.approve')
+    @ApiOperation({ summary: 'Link an existing document (17) as the receipt of a claim line' })
+    setReceipt(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('lineId', ParseUUIDPipe) lineId: string, @Body(ZBody(S.ClaimReceiptSchema)) dto: S.ClaimReceiptDto) {
+        return this.claims.setReceipt(ctx, id, lineId, dto.document_id);
+    }
+
+    @Delete('claims/:id/lines/:lineId/receipt')
+    @RequireAnyPermission('finance.expense_claims.create_own', 'finance.expense_claims.approve')
+    @ApiOperation({ summary: 'Remove the receipt of a claim line (the file stays in Files)' })
+    removeReceipt(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('lineId', ParseUUIDPipe) lineId: string) {
+        return this.claims.removeReceipt(ctx, id, lineId);
+    }
+
+    @Get('claims/:id/lines/:lineId/receipt/url')
+    @RequireAnyPermission('finance.expense_claims.read', 'finance.expense_claims.read_own')
+    @ApiOperation({ summary: 'Short-lived signed URL of a claim line receipt (disposition inline for previews, attachment for downloads)' })
+    receiptUrl(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('lineId', ParseUUIDPipe) lineId: string, @Query(new ZodValidationPipe(S.AttachmentUrlQuerySchema)) q: z.infer<typeof S.AttachmentUrlQuerySchema>) {
+        return this.claims.receiptUrl(ctx, id, lineId, q.disposition ?? 'attachment');
     }
 
     @Post('claims/:id/submit')

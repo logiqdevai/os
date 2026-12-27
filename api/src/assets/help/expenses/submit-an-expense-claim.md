@@ -1,10 +1,10 @@
 ---
 title: Submit an expense claim
-summary: Claim back money you spent for work, with one line per receipt, and send it for approval.
+summary: Claim back money you spent for work, with one line per receipt and a photo or PDF of each receipt, and send it for approval.
 order: 40
-keywords: [expense claim, reimbursement, out of pocket, travel expenses, receipts, claim back, expense report]
+keywords: [expense claim, reimbursement, out of pocket, travel expenses, receipts, claim back, expense report, upload receipt, receipt photo, attach receipt]
 permissions: [finance.expense_claims.create_own, finance.expense_claims.read_own]
-mcp_tools: [finance_expense_claims_create, finance_expense_claims_read]
+mcp_tools: [finance_expense_claims_create, finance_expense_claims_read, finance_expense_claims_get, finance_expense_claims_receipt_set, finance_expense_claims_receipt_remove, finance_expense_claims_receipt_url]
 related: [approve-and-reimburse-an-expense-claim]
 ---
 
@@ -19,7 +19,15 @@ An expense claim collects the out-of-pocket costs you want reimbursed, for examp
 3. For each receipt, fill in **Date**, **Merchant**, **Amount**, **VAT**, **Description** and **Category**. Click
    **Add receipt** for more lines.
 4. Add **Notes** if your approver needs context.
-5. Click **Submit for approval**, or **Save draft** to finish later.
+5. Click **Save draft** so you can attach the receipts first. (Click **Submit for approval** only if you have no
+   receipt files to add.)
+
+## Attach the receipts
+1. The claim opens after you save it. To come back later, open it from [Expense claims](/expenses/claims).
+2. In the **Receipts** table, click **Attach** on a line and pick the photo or PDF of that receipt.
+3. Click the file name to preview it, or the download icon to save it. Use the upload icon to replace a receipt and
+   the bin icon to remove it.
+4. When every line has its receipt, click **Submit**.
 
 ## After you submit
 - The claim shows **Submitted** until someone decides on it.
@@ -28,4 +36,7 @@ An expense claim collects the out-of-pocket costs you want reimbursed, for examp
 
 ## Good to know
 - You cannot approve your own claim.
-- The claim lines are typed in by hand. Uploading receipt images is not available yet.
+- You can attach, replace or remove receipts while the claim is a draft or rejected. After you submit, the receipts
+  are locked.
+- Receipt files are stored in [Files](/files) with the claim. Removing a receipt from a line does not delete the file.
+- When the claim is paid, its receipts are attached to the expense record it creates.

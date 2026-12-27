@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { FinanceSharedModule } from '@/modules/finance-shared/finance-shared.module';
+import { FilesModule } from '@/modules/files/files.module';
 import { LedgerRecordsController, LedgerRecurringController, LedgerReportsController, LedgerSetupController } from './ledger.controller';
 import { LedgerConfigService } from './services/ledger-config.service';
 import { LedgerRecordsService } from './services/ledger-records.service';
@@ -17,7 +18,7 @@ import { LedgerStarterData } from './ledger.starter-data';
  * LedgerSyncService so every invoice and payment has exactly one income record here.
  */
 @Module({
-    imports: [FinanceSharedModule],
+    imports: [FinanceSharedModule, FilesModule],
     controllers: [LedgerRecordsController, LedgerSetupController, LedgerRecurringController, LedgerReportsController],
     providers: [LedgerConfigService, LedgerRecordsService, LedgerSyncService, LedgerSuppliersService, RecurringExpensesService, ExpenseClaimsService, LedgerReportsService, LedgerPlanningService, LedgerMcp, LedgerStarterData],
     exports: [LedgerConfigService, LedgerRecordsService, LedgerSyncService, LedgerReportsService],

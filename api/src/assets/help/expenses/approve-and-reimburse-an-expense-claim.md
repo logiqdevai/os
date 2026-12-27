@@ -4,7 +4,7 @@ summary: Review a team member's expense claim, approve or reject it, and mark it
 order: 50
 keywords: [approve claim, reimburse, expense approval, pay employee expenses, reject claim]
 permissions: [finance.expense_claims.approve, finance.expense_claims.read]
-mcp_tools: [finance_expense_claims_approve, finance_expense_claims_read]
+mcp_tools: [finance_expense_claims_approve, finance_expense_claims_read, finance_expense_claims_get, finance_expense_claims_receipt_url]
 related: [submit-an-expense-claim, approve-expense-records]
 ---
 
@@ -14,7 +14,8 @@ related: [submit-an-expense-claim, approve-expense-records]
 ## Approve or reject
 1. Go to [Approvals](/expenses/approvals). Submitted claims are listed under **Expense claims**. You can click
    **Approve** there, or open the claim.
-2. On the claim, check the **Receipts** table and the totals.
+2. On the claim, check the **Receipts** table and the totals. Click a receipt's file name to preview it, or the
+   download icon to save it. Lines without a file show **No receipt**.
 3. Click **Approve**, or click **Reject**, enter a **Reason** and confirm. The employee can fix a rejected claim and
    resubmit it.
 
@@ -23,7 +24,7 @@ related: [submit-an-expense-claim, approve-expense-records]
 2. Pick **Paid from** (the bank account or cash box) and click **Mark reimbursed**.
 
 This posts an expense for the claim total as paid. The claim's **Expense record** field links to it, and the claim
-status becomes **Paid**.
+status becomes **Paid**. The claim's receipts are attached to that expense record under **Receipts & documents**.
 
 ## Good to know
 - [Expense claims](/expenses/claims) lists everyone's claims if you can read all claims. Use the **Whose claims** and

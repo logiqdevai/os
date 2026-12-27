@@ -2,7 +2,7 @@ import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
 import type {
     Budget, BudgetDetail, ClaimList, ExpenseClaimDetail, FinancialPeriod, LedgerApprovals, LedgerCategory, LedgerDashboard, LedgerInsight, LedgerPaymentMethod, LedgerRecord,
-    LedgerRecordDetail, LedgerRecordInput, LedgerRecordList, LedgerSettings, Paginated, ProfitLoss, Profitability, RecurringExpense, RecurringExpenseDetail, Supplier, SupplierDetail, VatReport,
+    LedgerAttachmentKind, LedgerRecordDetail, LedgerRecordInput, SignedFileUrl, LedgerRecordList, LedgerSettings, Paginated, ProfitLoss, Profitability, RecurringExpense, RecurringExpenseDetail, Supplier, SupplierDetail, VatReport,
 } from "../interfaces/expenses.interfaces";
 
 /** 09 Income & expense service functions (ledger API). */
@@ -13,6 +13,7 @@ const get = async <T>(url: string, params?: Params): Promise<T> => (await axiosI
 const post = async <T>(url: string, body?: unknown): Promise<T> => (await axiosInstance.post(url, body ?? {})).data;
 const patch = async <T>(url: string, body: unknown): Promise<T> => (await axiosInstance.patch(url, body)).data;
 const put = async <T>(url: string, body: unknown): Promise<T> => (await axiosInstance.put(url, body)).data;
+const del = async <T>(url: string): Promise<T> => (await axiosInstance.delete(url)).data;
 
 export const getLedgerDashboard = (params: Params) => get<LedgerDashboard>(R.dashboard, params);
 export const getRecords = (params: Params) => get<LedgerRecordList>(R.records.list, params);
@@ -23,6 +24,16 @@ export const updateRecord = ({ id, ...dto }: Partial<LedgerRecordInput> & { id: 
 export const deleteRecord = async (id: string) => (await axiosInstance.delete(R.records.detail(id))).data;
 export const recordAction = ({ id, action, body }: { id: string; action: "post" | "approve" | "reject" | "void"; body?: Body }) => post<LedgerRecord>(R.records.action(id, action), body);
 export const addSettlement = ({ id, ...dto }: Body & { id: string }) => post<LedgerRecord>(R.records.settlements(id), dto);
+/** Upload a receipt / invoice file and attach it to the record (multipart "file"; stored as a Document by Files). */
+export const uploadRecordAttachment = async ({ id, file, kind }: { id: string; file: File; kind?: LedgerAttachmentKind }) => {
+    const form = new FormData();
+    form.append("file", file);
+    if (kind) form.append("kind", kind);
+    return (await axiosInstance.post(R.records.attachmentUpload(id), form, { headers: { "Content-Type": "multipart/form-data" } })).data;
+};
+export const removeRecordAttachment = ({ id, attId }: { id: string; attId: string }) => del(R.records.attachment(id, attId));
+export const getRecordAttachmentUrl = ({ id, attId, disposition }: { id: string; attId: string; disposition: "inline" | "attachment" }) =>
+    get<SignedFileUrl>(R.records.attachmentUrl(id, attId), { disposition });
 export const getLedgerApprovals = () => get<LedgerApprovals>(R.approvals);
 
 export const getLedgerSettings = () => get<LedgerSettings>(R.settings);
@@ -50,6 +61,15 @@ export const getClaims = (params: Params) => get<ClaimList>(R.claims.list, param
 export const getClaim = (id: string) => get<ExpenseClaimDetail>(R.claims.detail(id));
 export const createClaim = (dto: Body) => post<ExpenseClaimDetail>(R.claims.list, dto);
 export const updateClaim = ({ id, ...dto }: Body & { id: string }) => patch<ExpenseClaimDetail>(R.claims.detail(id), dto);
+/** Upload the receipt of a claim line (multipart "file"; replaces the line's current receipt). */
+export const uploadClaimReceipt = async ({ id, lineId, file }: { id: string; lineId: string; file: File }) => {
+    const form = new FormData();
+    form.append("file", file);
+    return (await axiosInstance.post<ExpenseClaimDetail>(R.claims.receipt(id, lineId), form, { headers: { "Content-Type": "multipart/form-data" } })).data;
+};
+export const removeClaimReceipt = ({ id, lineId }: { id: string; lineId: string }) => del<ExpenseClaimDetail>(R.claims.receipt(id, lineId));
+export const getClaimReceiptUrl = ({ id, lineId, disposition }: { id: string; lineId: string; disposition: "inline" | "attachment" }) =>
+    get<SignedFileUrl>(R.claims.receiptUrl(id, lineId), { disposition });
 export const claimAction = ({ id, action, body }: { id: string; action: "submit" | "approve" | "reject" | "pay"; body?: Body }) => post<ExpenseClaimDetail>(R.claims.action(id, action), body);
 
 export const getBudgets = (params: Params) => get<Budget[]>(R.budgets.list, params);

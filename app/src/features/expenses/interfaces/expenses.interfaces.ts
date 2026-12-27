@@ -51,6 +51,13 @@ export interface LedgerRecord {
     _count?: { attachments: number; settlements: number };
 }
 
+export type LedgerAttachmentKind = "INVOICE" | "RECEIPT" | "PAYMENT_CONFIRMATION" | "CONTRACT" | "EXPENSE_DOCUMENTATION" | "OTHER";
+/** File behind an attachment or receipt (17 Document; null when the document was deleted in Files). */
+export interface AttachedFile { id: string; filename: string; mimetype: string; size: number | null }
+export interface LedgerAttachment { id: string; document_id: string; kind: LedgerAttachmentKind; is_original: boolean; title: string | null; created_at: string; document: AttachedFile | null }
+/** Short-lived signed file URL path (relative to the API base URL). */
+export interface SignedFileUrl { url: string; expires_at: string; filename: string; mimetype: string; size_bytes: number }
+
 export interface LedgerRecordDetail extends LedgerRecord {
     tax_rate?: { id: string; name: string; percentage: Money } | null;
     invoice?: { id: string; number: string; status: string } | null;
@@ -60,7 +67,7 @@ export interface LedgerRecordDetail extends LedgerRecord {
     approved_at: string | null; posted_at: string | null; voided_at: string | null; void_reason: string | null;
     period?: { id: string; name: string; status: FinancialPeriodStatus } | null;
     settlements: LedgerSettlement[];
-    attachments: { id: string; document_id: string; kind: string; title: string | null; created_at: string }[];
+    attachments: LedgerAttachment[];
     line_items: { description: string; quantity?: string; unit_price?: string; net?: string; vat?: string; gross?: string }[] | null;
     history: (ChannelInfo & { id: string; event_type: string; created_at: string; metadata: Record<string, unknown> | null; actor_user?: UserRef | null })[];
     approvals: { id: string; step: number; decision: string; comment: string | null; rejection_reason: string | null; requested_at: string; decided_at: string | null }[];
@@ -115,7 +122,7 @@ export interface SupplierDetail {
     spend_by_month: { month: string; amount: number }[];
 }
 
-export interface ExpenseClaimLine { id?: string; expense_date: string; category_id: string | null; project_id: string | null; description: string; merchant: string | null; gross_amount: Money; vat_amount: Money; category?: Ref | null; project?: Ref | null }
+export interface ExpenseClaimLine { id?: string; expense_date: string; category_id: string | null; project_id: string | null; description: string; merchant: string | null; gross_amount: Money; vat_amount: Money; document_id?: string | null; receipt?: AttachedFile | null; category?: Ref | null; project?: Ref | null }
 export interface ExpenseClaim {
     id: string; number: string; membership_id: string; employee_id: string | null; claimant_name_snapshot: string | null; title: string; status: ExpenseClaimStatus; currency: string; total_amount: Money; vat_total: Money;
     submitted_at: string | null; decided_at: string | null; rejection_reason: string | null; paid_at: string | null; notes: string | null; created_at: string; _count?: { lines: number };
