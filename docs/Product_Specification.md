@@ -45,6 +45,7 @@ Modules are listed in recommended build order. Each links to its detailed spec.
 | 18 | Time Tracking | Time entries, timers, timesheets, billable classification, rates and utilization. | [18](./features/18-time-tracking.md) |
 | 19 | Calendar | Events, meetings, availability, booking links, projected dates from other modules, external sync. | [19](./features/19-calendar.md) |
 | 20 | Automation Engine | Event bus, rules (trigger, condition, action), scheduled jobs and run history for every module. | [20](./features/20-automation-engine.md) |
+| 21 | Boards (Whiteboards, Diagrams & Design) | Excalidraw/Eraser/Figma-style visual workspace on the OpenPencil engine: whiteboards, diagram-as-code, UI design and prototypes, Figma `.fig` import/export, live multiplayer editing, private / shared / organization-public boards for signed-in members only. | [21](./features/21-boards-whiteboard-design.md) |
 
 Modules 14 and 17–20 are **shared concepts**: they are depended on by most other modules and should be built early, alongside module 01. The central authorization service (01 §136) is built first of all: no other module ships endpoints before it exists.
 
@@ -72,6 +73,7 @@ These principles recur across the feature specs.
    - 18 Time Tracking owns effort actuals and rates.
    - 19 Calendar owns events and availability.
    - 20 Automation Engine owns rules, scheduled jobs and the event bus.
+   - 21 Boards owns whiteboards, diagrams, design files, their live collaborative content, sharing and component libraries.
 2. **Core commercial flow.** `CRM Deal → Proposal → Contract (optional) → Project → Tasks / Time / Support / Finance`. A contract is optional per proposal type; a project can exist without a contract.
 3. **Tenancy and isolation.** Organizations are isolated tenants, and branches are units inside one organization. Customer data isolation is enforced everywhere: a user with access to Customer A never automatically sees Customer B.
 4. **Role-based permissions.** Granular, customizable permissions at organization, module, record and field level, with an audit trail for material actions.
@@ -150,6 +152,7 @@ Canonical terms for all specs, Linear issues and code. Synonyms in the right col
 | Time Entry, Timesheet | Effort actuals. | 18 | Attendance (10). |
 | Event (calendar) | A scheduled item. | 19 | Event (14 notification input). Use "calendar event" when ambiguous. |
 | Rule, Trigger, Action, Run | Automation primitives. | 20 | — |
+| Board, Page (board), Frame, Component, Library | Visual canvas content. A board page is a canvas tab inside a board. | 21 | Page (15), Document (17). |
 
 ## 6. Integrations
 
