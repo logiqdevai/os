@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Check, LogOut, Moon, Palette, Plus, Sun, User } from "lucide-react";
+import { LogOut, Moon, Palette, Plus, Sun, User } from "lucide-react";
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -10,17 +10,17 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useLogout, useSessionData, useSwitchOrganization } from "@/features/session/hooks/use-session";
+import { useLogout, useSessionData } from "@/features/session/hooks/use-session";
 import { useTheme } from "@/hooks/use-theme";
 import { initials, personName } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { AccountSpacesMenuGroup } from "./account-spaces-menu";
 import { CreateOrganizationDialog } from "./create-organization-dialog";
 
-/** Avatar menu: profile, organizations, theme, sign out. */
+/** Avatar menu: profile, theme, workspaces and client portals the account can open, sign out. */
 export function UserMenu({ compact }: { compact?: boolean }) {
     const session = useSessionData();
     const logout = useLogout();
-    const switchOrg = useSwitchOrganization();
     const { resolved, toggleTheme } = useTheme();
     const [createOpen, setCreateOpen] = useState(false);
     if (!session) return null;
@@ -58,21 +58,14 @@ export function UserMenu({ compact }: { compact?: boolean }) {
                         </Link>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Organizations</DropdownMenuLabel>
-                    {session.organizations.map((org) => (
-                        <DropdownMenuItem
-                            key={org.id}
-                            disabled={switchOrg.isPending}
-                            onSelect={() => org.id !== session.active_organization?.id && switchOrg.mutate(org.id)}
-                        >
-                            <span className="grid size-5 place-items-center rounded bg-secondary text-[10px] font-semibold">{initials(org.display_name)}</span>
-                            <span className="truncate">{org.display_name}</span>
-                            {org.id === session.active_organization?.id && <Check className="ml-auto" />}
-                        </DropdownMenuItem>
-                    ))}
-                    <DropdownMenuItem onSelect={() => setCreateOpen(true)}>
-                        <Plus /> New organization
-                    </DropdownMenuItem>
+                    <AccountSpacesMenuGroup
+                        current="workspace"
+                        workspaceActions={
+                            <DropdownMenuItem onSelect={() => setCreateOpen(true)}>
+                                <Plus /> New organization
+                            </DropdownMenuItem>
+                        }
+                    />
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onSelect={() => logout.mutate()} className="text-danger focus:text-danger">
                         <LogOut /> Sign out

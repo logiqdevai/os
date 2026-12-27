@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
-import { Bell, Building2, ChevronDown, LogOut, Menu, Repeat } from "lucide-react";
+import { Bell, Building2, ChevronDown, LayoutDashboard, LogOut, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -14,7 +14,8 @@ import { cn } from "@/lib/utils";
 import { personName } from "@/lib/format";
 import { isLoggedIn, useAuthStore } from "@/stores/auth";
 import { usePortalStore } from "@/stores/portal";
-import { useLogout, useSession } from "@/features/session/hooks/use-session";
+import { useLogout, useSession, useSessionData } from "@/features/session/hooks/use-session";
+import { AccountSpacesMenuGroup } from "@/components/layout/account-spaces-menu";
 import { usePortalMemberships, usePortalSession } from "@/features/portal/hooks/use-portal";
 import type { PortalMembershipOption, PortalSession } from "@/features/portal/interfaces/portal.interfaces";
 import { PortalSessionContext } from "./portal-context";
@@ -71,18 +72,20 @@ export default function PortalShell() {
 
     return (
         <PortalSessionContext.Provider value={session.data}>
-            <PortalChrome session={session.data} memberships={list} onSwitch={() => setMembership(null)}>
+            <PortalChrome session={session.data}>
                 <Outlet />
             </PortalChrome>
         </PortalSessionContext.Provider>
     );
 }
 
-function PortalChrome({ session, memberships, onSwitch, children }: { session: PortalSession; memberships: PortalMembershipOption[]; onSwitch: () => void; children: ReactNode }) {
+function PortalChrome({ session, children }: { session: PortalSession; children: ReactNode }) {
     const [menuOpen, setMenuOpen] = useState(false);
     const location = useLocation();
     useEffect(() => setMenuOpen(false), [location.pathname]);
     const logout = useLogout();
+    // The same account may also be a member of agency workspaces: offer a direct way back to the dashboard.
+    const hasWorkspace = (useSessionData()?.organizations.length ?? 0) > 0;
     const nav = PORTAL_NAV.filter((n) => isPortalNavVisible(session, n));
     const { resolved } = useTheme();
     // The agency's brand (/admin/branding, "Use in the client portal"): primary colour for buttons and focus, logo per theme.
@@ -113,12 +116,17 @@ function PortalChrome({ session, memberships, onSwitch, children }: { session: P
                 {accent && <div aria-hidden className="h-0.5" style={{ backgroundColor: accent }} />}
                 <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
                     <Button variant="ghost" size="icon-sm" className="lg:hidden" aria-label="Open menu" onClick={() => setMenuOpen(true)}><Menu /></Button>
-                    <Link to={PORTAL_PATHS.home} className="flex min-w-0 items-center gap-2">
+                    <Link to={PORTAL_PATHS.home} className="flex shrink-0 items-center gap-2">
                         {logo ? <img src={logo} alt="" className="h-7 max-w-28 object-contain" /> : <span className="grid size-7 place-items-center rounded-md bg-primary text-xs font-semibold text-primary-foreground">{portalName.slice(0, 1)}</span>}
-                        <span className="truncate text-[14px] font-medium">{portalName}</span>
+                        <span className="max-w-40 truncate text-[14px] font-medium">{portalName}</span>
                     </Link>
-                    <nav className="ml-4 hidden items-center gap-0.5 lg:flex" aria-label="Portal">{links(false)}</nav>
-                    <div className="ml-auto flex items-center gap-1">
+                    <nav className="ml-4 hidden min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] lg:flex" aria-label="Portal">{links(false)}</nav>
+                    <div className="ml-auto flex shrink-0 items-center gap-1">
+                        {hasWorkspace && (
+                            <Button variant="outline" size="sm" asChild>
+                                <Link to="/home" aria-label="Go to your workspace" title="Go to your workspace"><LayoutDashboard /> <span className="hidden 2xl:inline">Workspace</span></Link>
+                            </Button>
+                        )}
                         <ThemeToggle />
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -136,7 +144,8 @@ function PortalChrome({ session, memberships, onSwitch, children }: { session: P
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem asChild><Link to={PORTAL_PATHS.company}><Building2 /> Company & team</Link></DropdownMenuItem>
                                 <DropdownMenuItem asChild><Link to={PORTAL_PATHS.notifications}><Bell /> Notifications</Link></DropdownMenuItem>
-                                {memberships.length > 1 && <DropdownMenuItem onSelect={onSwitch}><Repeat /> Switch company</DropdownMenuItem>}
+                                <DropdownMenuSeparator />
+                                <AccountSpacesMenuGroup current="portal" />
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem onSelect={() => logout.mutate()}><LogOut /> Sign out</DropdownMenuItem>
                             </DropdownMenuContent>
@@ -160,6 +169,13 @@ function Centered({ children }: { children: ReactNode }) {
     return <div className="grid min-h-dvh place-items-center bg-background p-4 text-foreground">{children}</div>;
 }
 
+/** For accounts that are also agency members: leave the portal for the workspace dashboard. */
+function DashboardButton() {
+    const hasWorkspace = (useSessionData()?.organizations.length ?? 0) > 0;
+    if (!hasWorkspace) return null;
+    return <Button asChild><Link to="/home"><LayoutDashboard /> Go to your workspace</Link></Button>;
+}
+
 function SignOutButton() {
     const logout = useLogout();
     return <Button variant="outline" onClick={() => logout.mutate()} loading={logout.isPending}><LogOut /> Sign out</Button>;
@@ -168,7 +184,7 @@ function SignOutButton() {
 function NoPortalAccess() {
     return (
         <Centered>
-            <EmptyState icon={Building2} title="No client portal access" description="Your account is not linked to a company in any client portal. Ask your agency contact to send you an invitation, then open the link from the email." action={<SignOutButton />} />
+            <EmptyState icon={Building2} title="No client portal access" description="Your account is not linked to a company in any client portal. Ask your agency contact to send you an invitation, then open the link from the email." action={<div className="flex flex-wrap justify-center gap-2"><DashboardButton /><SignOutButton /></div>} />
         </Centered>
     );
 }
@@ -194,7 +210,7 @@ function CompanyPicker({ memberships, onPick }: { memberships: PortalMembershipO
                         </li>
                     ))}
                 </ul>
-                <div className="flex justify-center"><SignOutButton /></div>
+                <div className="flex flex-wrap justify-center gap-2"><DashboardButton /><SignOutButton /></div>
             </div>
         </Centered>
     );
