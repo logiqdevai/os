@@ -53,7 +53,8 @@ the values, and only then is the expense record created, with the original file 
 - The AI call runs on your organization's own key. It counts towards the usage and monthly spend limit of that
   connection in [Integrations](/admin/integrations); when the limit is reached, files wait for manual entry.
 - Net + VAT must equal the gross, and line items must add up to the net amount, before you can approve.
-- The new record follows your approval rules: above the approval threshold it waits for a second person. See
+- The new record follows your approval rules: above the approval threshold it waits for a second person, and with
+  **Require approval for imported invoices** on (the default) it always waits. See
   [Approve expense records](/guide/expenses/approve-expense-records).
 - **Remember this supplier** saves the name and VAT number as aliases and the category as the supplier's default, so
   the next invoice from them is matched and categorized automatically. See

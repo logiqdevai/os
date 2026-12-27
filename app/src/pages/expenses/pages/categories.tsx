@@ -233,6 +233,7 @@ function SettingsPanel() {
                 {toggle("auto_sync_payments", "Sync payments from Billing", "Unallocated payments and processing fees are booked automatically.")}
                 {toggle("auto_categorize_suppliers", "Use supplier defaults", "Expenses from known suppliers get their default category and VAT.")}
                 {toggle("duplicate_detection_enabled", "Detect duplicates", "Flag expenses with the same supplier, amount and reference.")}
+                {toggle("require_approval_for_imports", "Require approval for imported invoices", "Expenses created from an imported supplier invoice or receipt wait for approval, whatever the amount.")}
                 {toggle("ai_enabled", "AI features", "Reading uploaded invoices and receipts, and nightly checks for unusual expenses and budget overruns. Uses your AI connection.")}
             </div>
         </div>

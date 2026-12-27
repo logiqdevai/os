@@ -172,7 +172,13 @@ export class LedgerRecordsService {
         const requested = dto.status ?? 'POSTED';
         if (requested === 'POSTED') await this.assertPeriodOpen(ctx.organization_id, prepared.transaction_date);
 
-        const needsApproval = requested === 'POSTED' && !opts.skipApproval ? await this.approvalNeeded(ctx, dto.type, prepared.gross_amount, prepared.currency, prepared.branch_id, settings.approval_threshold_amount) : null;
+        // Approval rules and the threshold apply to every posting; with "Require approval for imports" on, a record from an
+        // imported supplier invoice / receipt always waits for approval as well, whatever its amount.
+        const needsApproval =
+            requested === 'POSTED' && !opts.skipApproval
+                ? ((await this.approvalNeeded(ctx, dto.type, prepared.gross_amount, prepared.currency, prepared.branch_id, settings.approval_threshold_amount)) ??
+                  (opts.source === LedgerRecordSource.SUPPLIER_INVOICE_IMPORT && settings.require_approval_for_imports ? { rule: null } : null))
+                : null;
         const status = requested === 'DRAFT' ? LedgerRecordStatus.DRAFT : needsApproval ? LedgerRecordStatus.PENDING_REVIEW : LedgerRecordStatus.POSTED;
 
         const record = await this.prisma.$transaction(async (tx) => {

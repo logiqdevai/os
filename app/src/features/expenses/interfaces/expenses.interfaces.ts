@@ -35,7 +35,7 @@ export interface LedgerPaymentMethod {
 
 export interface LedgerSettings {
     organization_id: string; reporting_currency: string | null; effective_reporting_currency: string; default_income_tax_rate_id: string | null; default_expense_tax_rate_id: string | null;
-    default_pricing_mode: TaxBehavior; fiscal_year_start_month: number; approval_threshold_amount: Money | null; auto_sync_invoices: boolean; auto_sync_payments: boolean;
+    default_pricing_mode: TaxBehavior; fiscal_year_start_month: number; approval_threshold_amount: Money | null; require_approval_for_imports: boolean; auto_sync_invoices: boolean; auto_sync_payments: boolean;
     auto_categorize_suppliers: boolean; duplicate_detection_enabled: boolean; upcoming_expense_reminder_days: number; ai_enabled: boolean;
 }
 

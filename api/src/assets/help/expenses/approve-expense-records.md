@@ -11,6 +11,7 @@ related: [record-an-expense, approve-and-reimburse-an-expense-claim]
 ## Set the threshold
 1. Go to [Categories & settings](/expenses/categories) and open the **Settings** tab.
 2. Set **Approval threshold**. Records above this amount wait for a second member. Leave it empty for no approval.
+3. Turn on **Require approval for imported invoices** to make every expense created from an [imported supplier invoice or receipt](/guide/expenses/read-supplier-invoices-with-ai) wait for approval, whatever the amount. It is on by default.
 
 You need permission to manage ledger settings.
 
