@@ -3,7 +3,7 @@ import { ApiRoutes } from "@/config/api/routes";
 import type {
     BrowseChannel, ChannelDetail, ChannelFile, ChannelMemberRow, CreateChannelDto, DirectoryMember, Draft, MentionItem, Message, MessagePage, MessageWithChannel, MyChannel,
     Paginated, PostMessageDto, Presence, ReactionGroup, SavedItem, ThreadInboxItem, ThreadResponse, UpdateChannelDto, ChannelSources,
-    ChannelEncryptionState, EncryptedContent, EnvelopeOut, MyEncryptionKeys, PublicKey,
+    ChannelEncryptionState, EncryptedContent, EnvelopeOut, KeyVerification, MyEncryptionKeys, PublicKey,
 } from "../interfaces/messaging.interfaces";
 
 const R = () => ApiRoutes.messaging;
@@ -57,6 +57,10 @@ export const saveDraft = async ({ channelId, ...dto }: { channelId: string; body
     (await axiosInstance.put(R().channels.draft(channelId), dto)).data;
 
 // 12 §56 End-to-end encryption (keys are made and opened in the browser: lib/e2ee)
+export const getKeyVerifications = async (): Promise<{ data: KeyVerification[] }> => (await axiosInstance.get(R().encryption.verifications)).data;
+export const verifyKey = async ({ userId, ...body }: { userId: string; key_id: string; fingerprint: string; verifier_key_id: string; signature: string }): Promise<{ data: KeyVerification[] }> =>
+    (await axiosInstance.put(R().encryption.verification(userId), body)).data;
+export const unverifyKey = async (userId: string): Promise<{ data: KeyVerification[] }> => (await axiosInstance.delete(R().encryption.verification(userId))).data;
 export const getMyEncryptionKeys = async (): Promise<MyEncryptionKeys> => (await axiosInstance.get(R().encryption.my_keys)).data;
 export const registerEncryptionKeys = async (body: object): Promise<MyEncryptionKeys> => (await axiosInstance.post(R().encryption.my_keys, body)).data;
 export const rewrapEncryptionKeys = async (body: object): Promise<MyEncryptionKeys> => (await axiosInstance.patch(R().encryption.my_keys, body)).data;

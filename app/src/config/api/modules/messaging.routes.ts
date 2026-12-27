@@ -34,6 +34,8 @@ export const MessagingApiRoutes = {
         public_keys: "/messaging/encryption/keys",
         user_key: (userId: string) => `/messaging/encryption/keys/${userId}`,
         status: "/messaging/encryption/status",
+        verifications: "/messaging/encryption/verifications",
+        verification: (userId: string) => `/messaging/encryption/verifications/${userId}`,
     },
     attachment_url: (id: string) => `/messaging/attachments/${id}/url`,
     calls: {

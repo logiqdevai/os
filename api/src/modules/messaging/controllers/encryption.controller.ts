@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
@@ -8,7 +8,7 @@ import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
 import { ZBody } from '@/modules/finance-shared/zod-body.pipe';
 import {
     AddEnvelopesInput, AddEnvelopesSchema, CreateEpochInput, CreateEpochSchema, EnableEncryptionInput, EnableEncryptionSchema, PublicKeysQuery, PublicKeysQuerySchema,
-    RegisterKeysInput, RegisterKeysSchema, RewrapKeysInput, RewrapKeysSchema,
+    RegisterKeysInput, RegisterKeysSchema, RewrapKeysInput, RewrapKeysSchema, VerifyKeyInput, VerifyKeySchema,
 } from '../dto/encryption.dto';
 import { MessagingEncryptionService } from '../services/encryption.service';
 import { ChannelsService } from '../services/channels.service';
@@ -69,6 +69,27 @@ export class MessagingEncryptionController {
     @ApiOperation({ summary: 'Who has set up encryption (no key material)' })
     status(@CurrentOrg() ctx: OrgContext) {
         return this.encryption.status(ctx);
+    }
+
+    @Get('encryption/verifications')
+    @RequirePermission('messaging.messages.read')
+    @ApiOperation({ summary: 'My safety-code verification marks (signed by my key; private to me)' })
+    verifications(@CurrentOrg() ctx: OrgContext) {
+        return this.encryption.verifications(ctx);
+    }
+
+    @Put('encryption/verifications/:userId')
+    @RequirePermission('messaging.encryption.use')
+    @ApiOperation({ summary: "Mark a person's current key as verified (I compared safety codes with them)" })
+    verify(@CurrentOrg() ctx: OrgContext, @Param('userId', ParseUUIDPipe) userId: string, @Body(ZBody(VerifyKeySchema)) dto: VerifyKeyInput) {
+        return this.encryption.verify(ctx, userId, dto);
+    }
+
+    @Delete('encryption/verifications/:userId')
+    @RequirePermission('messaging.messages.read')
+    @ApiOperation({ summary: 'Remove my verification mark for a person' })
+    unverify(@CurrentOrg() ctx: OrgContext, @Param('userId', ParseUUIDPipe) userId: string) {
+        return this.encryption.unverify(ctx, userId);
     }
 
     @Delete('encryption/keys/:userId')

@@ -66,7 +66,7 @@ export default function EncryptionPage() {
                             <div className="flex flex-col gap-1 px-4 py-3">
                                 <p className="flex items-center gap-1.5 text-[13px] font-medium text-foreground"><ShieldCheck className="size-4 text-success" /> Safety code</p>
                                 <code className="font-mono text-sm tracking-wide text-foreground" data-testid="my-safety-code">{code ?? "…"}</code>
-                                <p className="text-xs text-muted-foreground">People in your encrypted conversations see the same code next to your name. Compare it to be sure nobody swapped your key. Created {formatDate(b.created_at)}.</p>
+                                <p className="text-xs text-muted-foreground">People in your encrypted conversations see the same code next to your name. Compare it to be sure nobody swapped your key, then mark each other as verified in the conversation's members list. Created {formatDate(b.created_at)}.</p>
                             </div>
                             <ActionRow icon={KeyRound} label="Change passphrase" hint="Needs your current passphrase." onClick={() => setAction("passphrase")} />
                             <ActionRow icon={RotateCcw} label="New recovery key" hint="The old recovery key stops working." onClick={() => setAction("recovery")} />

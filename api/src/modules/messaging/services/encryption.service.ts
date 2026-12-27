@@ -1,11 +1,12 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import { Channel, ChannelKeyEpochReason, ChannelKind, ChannelMember, ChannelMemberRole, MessagingKeyStatus, ModuleKey, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { AddEnvelopesInput, CreateEpochInput, PublicKeysQuery, RegisterKeysInput, RewrapKeysInput } from '../dto/encryption.dto';
-import { isRawPublicKey, keyFingerprint } from '../utils/e2ee.utils';
+import { AddEnvelopesInput, CreateEpochInput, PublicKeysQuery, RegisterKeysInput, RewrapKeysInput, VerifyKeyInput } from '../dto/encryption.dto';
+import { isRawPublicKey, keyFingerprint, verificationSigningInput, verifyEd25519 } from '../utils/e2ee.utils';
 import { ACTIVE_MEMBER, DM_KINDS, MessagingAccessService, USER_PUBLIC_SELECT, personName } from './messaging-access.service';
 import { MessagingRealtimeService } from './messaging-realtime.service';
 
@@ -49,6 +50,7 @@ export class MessagingEncryptionService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly realtime: MessagingRealtimeService,
+        private readonly moduleRef: ModuleRef,
     ) { }
 
     // ------------------------------------------------------------------------------------------------
@@ -180,11 +182,13 @@ export class MessagingEncryptionService {
                     master_key_by_recovery: json(dto.master_key_by_recovery), recovery_kdf: json(dto.recovery_kdf),
                 },
             });
+            // My verification marks were signed by the old key: they go with it (I compare codes again with the new one).
+            if (revoked.count) await tx.messagingKeyVerification.deleteMany({ where: { organization_id: ctx.organization_id, verifier_user_id: userId } });
             return { created: row, reset: revoked.count > 0 };
         });
         await this.audit.record(ctx, reset ? 'messaging.encryption.keys_reset' : 'messaging.encryption.keys_created', { resource_type: 'messaging_user_key', resource_id: created.id, metadata: { fingerprint } });
         this.events.publish(ctx, { event_key: reset ? 'messaging.encryption.keys_reset' : 'messaging.encryption.keys_created', module: ModuleKey.MESSAGING, entity_kind: 'messaging_user_key', entity_id: created.id, payload: { user_id: userId } });
-        await this.notifyUserConversations(ctx.organization_id, userId);
+        await this.notifyUserConversations(ctx.organization_id, userId, reset ? `${await this.nameOf(userId)} reset their encryption keys. Compare safety codes again before sharing anything sensitive.` : undefined);
         return this.mine(ctx);
     }
 
@@ -469,16 +473,77 @@ export class MessagingEncryptionService {
         await this.prisma.messagingUserKey.update({ where: { id: key.id }, data: { status: MessagingKeyStatus.REVOKED, revoked_at: new Date(), revoked_by_user_id: ctx.user_id, revoke_reason: 'admin_revoked' } });
         await this.audit.record(ctx, 'messaging.encryption.key_revoked', { resource_type: 'messaging_user_key', resource_id: key.id, metadata: { user_id: userId, fingerprint: key.fingerprint, sensitive: true } });
         this.events.publish(ctx, { event_key: 'messaging.encryption.key_revoked', module: ModuleKey.MESSAGING, entity_kind: 'messaging_user_key', entity_id: key.id, payload: { user_id: userId } });
-        await this.notifyUserConversations(ctx.organization_id, userId);
+        await this.notifyUserConversations(ctx.organization_id, userId, `An administrator revoked ${await this.nameOf(userId)}'s encryption keys. Their new keys need a new safety-code check.`, ctx);
         return { success: true };
     }
 
-    /** A key changed: every encrypted conversation of this person refreshes its key state (and shows "security key changed"). */
-    private async notifyUserConversations(organizationId: string, userId: string) {
+    /**
+     * A key changed: every encrypted conversation of this person refreshes its key state, and — for a reset or a
+     * revoke — gets a timeline line so everyone knows to compare safety codes again.
+     */
+    private async notifyUserConversations(organizationId: string, userId: string, notice?: string, actor?: OrgContext) {
         const rows = await this.prisma.channelMember.findMany({
             where: { ...ACTIVE_MEMBER, channel: { organization_id: organizationId, OR: [{ is_encrypted: true }, { current_key_epoch: { gt: 0 } }] }, OR: [{ membership: { user_id: userId } }, { external_user_id: userId }] },
-            select: { channel_id: true },
+            select: { channel_id: true, membership_id: true },
         });
+        if (notice && rows.length) {
+            // Loaded lazily: MessagesService depends on this service.
+            const { MessagesService } = await import('./messages.service');
+            const messages = this.moduleRef.get(MessagesService, { strict: false });
+            for (const r of rows) {
+                // The line is posted as the person whose key changed (an admin is not necessarily in the conversation).
+                const as = { ...(actor ?? ({} as OrgContext)), organization_id: organizationId, membership_id: r.membership_id ?? actor?.membership_id } as OrgContext;
+                await messages.postSystem(as, r.channel_id, 'encryption_key_changed', notice);
+            }
+        }
         for (const r of rows) this.realtime.toChannel(r.channel_id, 'encryption.updated', { channel_id: r.channel_id, user_id: userId, key_changed: true });
+    }
+
+    private async nameOf(userId: string) {
+        const user = await this.prisma.user.findUnique({ where: { id: userId }, select: USER_PUBLIC_SELECT });
+        return user ? personName(user) : 'Someone';
+    }
+
+    // ------------------------------------------------------------------------------------------------
+    // Safety-code verification (private to the verifier)
+    // ------------------------------------------------------------------------------------------------
+
+    /** My verification marks. The browser checks each signature with my own key and compares the fingerprint itself. */
+    async verifications(ctx: OrgContext) {
+        const userId = this.requireHuman(ctx);
+        const rows = await this.prisma.messagingKeyVerification.findMany({
+            where: { organization_id: ctx.organization_id, verifier_user_id: userId },
+            select: { subject_user_id: true, subject_key_id: true, fingerprint: true, verifier_key_id: true, signature: true, created_at: true, updated_at: true },
+        });
+        return { data: rows };
+    }
+
+    /** Mark a person's current key as compared. Signed by my active key over exactly that key and fingerprint. */
+    async verify(ctx: OrgContext, subjectUserId: string, dto: VerifyKeyInput) {
+        const userId = this.requireHuman(ctx);
+        this.assertUse(ctx);
+        if (subjectUserId === userId) throw new BadRequestException({ message: 'You cannot verify your own key', code: 'encryption_verify_self' });
+        const [mine, theirs] = await Promise.all([this.activeKey(ctx.organization_id, userId), this.activeKey(ctx.organization_id, subjectUserId)]);
+        if (!mine || mine.id !== dto.verifier_key_id) throw new ConflictException({ message: 'Your encryption key changed. Unlock again and retry.', code: 'encryption_key_stale' });
+        if (!theirs || theirs.id !== dto.key_id || theirs.fingerprint !== dto.fingerprint) throw new ConflictException({ message: "This person's key changed. Compare the new safety code.", code: 'encryption_subject_key_changed' });
+        if (!verifyEd25519(mine.public_signing_key, verificationSigningInput(ctx.organization_id, subjectUserId, dto.key_id, dto.fingerprint), dto.signature)) {
+            throw new BadRequestException({ message: 'Invalid signature', code: 'encryption_signature_invalid' });
+        }
+        const data = { verifier_key_id: mine.id, subject_key_id: theirs.id, fingerprint: theirs.fingerprint, signature: dto.signature };
+        await this.prisma.messagingKeyVerification.upsert({
+            where: { organization_id_verifier_user_id_subject_user_id: { organization_id: ctx.organization_id, verifier_user_id: userId, subject_user_id: subjectUserId } },
+            create: { organization_id: ctx.organization_id, verifier_user_id: userId, subject_user_id: subjectUserId, ...data },
+            update: data,
+        });
+        await this.audit.record(ctx, 'messaging.encryption.key_verified', { resource_type: 'messaging_user_key', resource_id: theirs.id, metadata: { user_id: subjectUserId, fingerprint: theirs.fingerprint } });
+        return this.verifications(ctx);
+    }
+
+    /** Remove my mark for a person. */
+    async unverify(ctx: OrgContext, subjectUserId: string) {
+        const userId = this.requireHuman(ctx);
+        const { count } = await this.prisma.messagingKeyVerification.deleteMany({ where: { organization_id: ctx.organization_id, verifier_user_id: userId, subject_user_id: subjectUserId } });
+        if (count) await this.audit.record(ctx, 'messaging.encryption.key_verification_removed', { resource_type: 'user', resource_id: subjectUserId });
+        return this.verifications(ctx);
     }
 }

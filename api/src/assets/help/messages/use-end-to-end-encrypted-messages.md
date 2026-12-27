@@ -2,7 +2,7 @@
 title: Use end-to-end encrypted messages
 summary: Set up your encryption keys, then send messages that only the people in the conversation can read.
 order: 120
-keywords: [encryption, encrypted, e2ee, end-to-end, secret message, private, lock, passphrase, recovery key, safety code]
+keywords: [encryption, encrypted, e2ee, end-to-end, secret message, private, lock, passphrase, recovery key, safety code, verify, verified, key changed]
 permissions: [messaging.encryption.use, messaging.messages.read]
 related: [manage-encryption-for-your-organization, send-a-direct-message, create-and-join-channels, report-and-moderate-messages]
 ---
@@ -37,7 +37,17 @@ Encryption can't be turned off again. Encrypted conversations show a green lock 
 - Lost both? Click **Lost both? Reset your keys**. You get new keys. Other members' apps share the conversation history with your new keys when they are online. Messages nobody can share again stay unreadable.
 
 ## Check who you are talking to
-Open **Members** in an encrypted conversation. Each person shows a **safety code**. Compare it with them in person or on a call. If the codes match, nobody swapped their key. Your own code is on [Encryption](/messages/encryption).
+Open **Members** in an encrypted conversation. Each person shows a **safety code**. Your own code is on [Encryption](/messages/encryption).
+
+1. Select **Verify** next to the person. Their code and yours are shown in full.
+2. Compare both codes with them in person or on a call.
+3. If they match, select **Codes match — mark as verified**. A **Verified** mark shows next to their name.
+
+The mark is only for you: other people don't see who you verified. Select **Codes** next to a verified person to see the codes again or **Remove verification**.
+
+If a person you verified gets a new key (they reset their keys, or an administrator revoked them), the mark changes to **Key changed** and the conversation shows a warning. Select **Compare codes**, check the new code with them, and mark them as verified again. Everyone in the conversation also sees a line in the timeline when someone's key changes.
+
+If you reset your own keys, your verification marks are removed. Verify people again with your new key.
 
 ## Good to know
 - Encrypted messages can't be found with search, summarized by AI, read by apps or integrations, or exported as text.

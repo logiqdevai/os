@@ -257,6 +257,13 @@ async function sign(keys: UnlockedKeys, text: string) {
     return toB64(await subtle.sign({ name: "Ed25519" }, keys.signingPrivate, utf8.encode(text)));
 }
 
+/** What a safety-code verification mark signs (same string on the server). */
+export const verificationSigningInput = (organizationId: string, subjectUserId: string, subjectKeyId: string, fingerprintHex: string) =>
+    `lq-e2ee-verify|v1|${organizationId}|${subjectUserId}|${subjectKeyId}|${fingerprintHex}`;
+
+/** Sign "I compared safety codes with this person" over the fingerprint computed here from their public keys. */
+export const signVerification = (keys: UnlockedKeys, input: string) => sign(keys, input);
+
 export async function verify(signingPublicB64: string, text: string, signatureB64: string) {
     try {
         const key = await subtle.importKey("raw", fromB64(signingPublicB64), { name: "Ed25519" }, false, ["verify"]);

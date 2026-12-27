@@ -18,6 +18,9 @@ export const keyFingerprint = (agreementKey: string, signingKey: string) =>
     createHash('sha256').update(Buffer.concat([fromB64(agreementKey), fromB64(signingKey)])).digest('hex');
 
 /** What the sender of an encrypted message signs: the plaintext bound to its conversation and message. */
+/** What a safety-code verification mark signs (same string in the browser). */
+export const verificationSigningInput = (organizationId: string, subjectUserId: string, subjectKeyId: string, fingerprint: string) =>
+    `lq-e2ee-verify|v1|${organizationId}|${subjectUserId}|${subjectKeyId}|${fingerprint}`;
 export const messageSigningInput = (channelId: string, clientMessageId: string, body: string) => `lq-e2ee-msg|v1|${channelId}|${clientMessageId}|${body}`;
 
 const ED25519_SPKI_PREFIX = Buffer.from('302a300506032b6570032100', 'hex');

@@ -99,3 +99,12 @@ export class EncryptedDraftDto {
 
 /** Disclosure of an encrypted message in a report (the reporter's browser decrypted it). */
 export const DisclosureSchema = z.object({ disclosed_plaintext: z.string().max(40_000), disclosed_signature: b64(200) });
+
+/** "I compared safety codes with this person": signed by my key over their key and fingerprint (12 §56). */
+export const VerifyKeySchema = z.object({
+    key_id: z.string().uuid(),
+    fingerprint: z.string().regex(/^[0-9a-f]{64}$/, 'hex SHA-256 expected'),
+    verifier_key_id: z.string().uuid(),
+    signature: b64(200),
+});
+export type VerifyKeyInput = z.infer<typeof VerifyKeySchema>;

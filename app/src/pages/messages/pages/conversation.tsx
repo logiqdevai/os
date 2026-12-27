@@ -18,6 +18,8 @@ import {
 import { typingKey } from "@/features/messaging/hooks/use-messaging-realtime";
 import { Composer } from "../components/composer";
 import { MessageList } from "../components/message-list";
+import { KeyChangedBanner } from "../components/encryption/key-verification";
+import { useChannelEncryption } from "@/features/messaging/hooks/use-encryption";
 import { ChannelFilesPanel, ChannelPinsPanel, ChannelTabs, parseChannelTab, type ChannelTab } from "../components/channel-tabs";
 import { ThreadPanel } from "../components/thread-panel";
 import { TypingIndicator } from "../components/typing-indicator";
@@ -78,6 +80,7 @@ export default function ConversationPage() {
     // 12 §56 — opening an encrypted conversation shares keys with members who still need them (new members, history restore).
     const usesKeys = !!c && (c.is_encrypted || c.current_key_epoch > 0) && c.is_member;
     const { status: e2eeStatus, syncChannel } = e2ee;
+    const keyState = useChannelEncryption(channelId, usesKeys);
     useEffect(() => {
         if (channelId && usesKeys && e2eeStatus === "ready") void syncChannel(channelId).catch(() => undefined);
     }, [channelId, usesKeys, e2eeStatus, syncChannel]);
@@ -194,6 +197,7 @@ export default function ConversationPage() {
             </header>
             <ChannelTabs value={tab} onChange={setTab} pinCount={c.pin_count} />
             <ActiveCallBar channelId={c.id} myMembershipId={myMembershipId ?? null} />
+            {usesKeys && <KeyChangedBanner state={keyState.data} />}
 
             {tab === "files" ? (
                 <ChannelFilesPanel channelId={c.id} onOpenMessage={(f) => (f.parent_message_id ? setSp(new URLSearchParams({ thread: f.parent_message_id })) : setTab("messages"))} />

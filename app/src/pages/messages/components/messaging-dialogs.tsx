@@ -5,9 +5,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { LockKeyhole, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { fingerprint, safetyCode } from "@/lib/e2ee/crypto";
 import { useChannelEncryption } from "@/features/messaging/hooks/use-encryption";
 import { useE2EE } from "./encryption/e2ee-context";
+import { KeyTrustBadge, usePersonTrust, VerifyKeyDialog, type KeyPerson } from "./encryption/key-verification";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -359,25 +359,35 @@ function EncryptedSwitch({ checked, onChange, kind, e2ee, hint }: { checked: boo
     );
 }
 
-/** Key state of one member in an encrypted conversation: safety code (compare it with them), or why they can't read yet. */
+/** Key state of one member in an encrypted conversation: safety code with my verification, or why they can't read yet. */
 function MemberKeyBadge({ state, membershipId }: { state: import("@/features/messaging/interfaces/messaging.interfaces").ChannelEncryptionState; membershipId: string | null }) {
+    const e2ee = useE2EE();
     const row = state.members.find((x) => x.membership_id === membershipId);
+    const person: KeyPerson | null = row && !row.external ? { user_id: row.user_id, name: row.name, key: row.key } : null;
     // Computed here from the public keys (never taken from the server), so a swapped key shows a different code.
-    const [code, setCode] = useState<string | null>(null);
-    const agreement = row?.key?.public_agreement_key;
-    const signing = row?.key?.public_signing_key;
-    useEffect(() => {
-        if (!agreement || !signing) return setCode(null);
-        void fingerprint(agreement, signing).then((hex) => setCode(safetyCode(hex)));
-    }, [agreement, signing]);
+    const { trust, code } = usePersonTrust(person);
+    const [verifying, setVerifying] = useState<KeyPerson | null>(null);
     if (!row) return null;
     if (row.external) return <Badge variant="neutral">Can't read encrypted</Badge>;
     if (!row.key) return <Badge variant="neutral" title="They have not set up encryption yet">No keys yet</Badge>;
+    const isMe = row.key.key_id === e2ee.bundle?.id;
     return (
-        <span className="flex items-center gap-1 text-[11px] text-muted-foreground" title={`Safety code: ${code ?? "…"}. Compare it with this person to be sure nobody swapped their key.`}>
-            <ShieldCheck className={row.has_current_key ? "size-3.5 text-success" : "size-3.5 text-warning"} />
-            <span className="hidden font-mono sm:inline">{code?.slice(0, 11) ?? "…"}</span>
+        <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <span className="flex items-center gap-1" title={`Safety code: ${code ?? "…"}. Compare it with this person to be sure nobody swapped their key.`}>
+                <ShieldCheck className={row.has_current_key ? "size-3.5 text-success" : "size-3.5 text-warning"} />
+                <span className="hidden font-mono sm:inline">{code?.slice(0, 11) ?? "…"}</span>
+            </span>
             {!row.has_current_key && state.current_key_epoch > 0 && <span className="text-warning">waiting for key</span>}
+            {isMe ? <span>You</span> : (
+                <>
+                    <KeyTrustBadge trust={trust} />
+                    {trust !== "verified" && (
+                        <Button variant="ghost" size="sm" className="h-6 px-1.5 text-[11px]" onClick={() => setVerifying(person)}>{trust === "changed" ? "Compare again" : "Verify"}</Button>
+                    )}
+                    {trust === "verified" && <Button variant="ghost" size="sm" className="h-6 px-1.5 text-[11px]" onClick={() => setVerifying(person)}>Codes</Button>}
+                </>
+            )}
+            <VerifyKeyDialog person={verifying} onClose={() => setVerifying(null)} />
         </span>
     );
 }

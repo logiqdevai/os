@@ -4,8 +4,8 @@ import { isAxiosError } from "axios";
 import { useSessionData } from "@/features/session/hooks/use-session";
 import { useRealtimeEvent } from "@/hooks/use-realtime";
 import * as service from "@/features/messaging/services/messaging.services";
-import { encryptionKeys, useMyEncryptionKeys } from "@/features/messaging/hooks/use-encryption";
-import type { ChannelEncryptionState, EncryptedContent, EnvelopeOut, Message, MyEncryptionKeys } from "@/features/messaging/interfaces/messaging.interfaces";
+import { encryptionKeys, useKeyVerifications, useMyEncryptionKeys } from "@/features/messaging/hooks/use-encryption";
+import type { ChannelEncryptionState, EncryptedContent, EnvelopeOut, KeyVerification, Message, MyEncryptionKeys } from "@/features/messaging/interfaces/messaging.interfaces";
 import * as e2ee from "@/lib/e2ee/crypto";
 import { forgetUnlockedKeys, keyScope, loadUnlockedKeys, saveUnlockedKeys } from "@/lib/e2ee/key-store";
 
@@ -59,6 +59,28 @@ interface E2EEValue {
     encryptDraft: (channelId: string, threadRootId: string | undefined, body: string) => Promise<{ ciphertext: string; iv: string; epoch: number } | null>;
     decryptDraft: (channelId: string, threadRootId: string | undefined, sealed: { ciphertext: string; iv: string; epoch: number }) => Promise<string | null>;
     decrypt: (m: Message) => Promise<DecryptedMessage>;
+    /** My verification mark for a person — only marks whose signature checks out with my own key. */
+    verificationOf: (userId: string) => KeyVerification | undefined;
+    /** "I compared safety codes": signs the fingerprint computed here from their public keys. Needs unlocked keys. */
+    verifyPerson: (userId: string, key: PersonKey) => Promise<void>;
+    unverifyPerson: (userId: string) => Promise<void>;
+}
+
+/** A person's current public key, as a conversation's key state gives it. */
+export interface PersonKey {
+    key_id: string;
+    public_agreement_key: string;
+    public_signing_key: string;
+}
+
+/** Trust in a person's current key: compared (verified), compared before but the key changed since, or never compared. */
+export type KeyTrust = "verified" | "changed" | "unverified";
+
+/** Compares a verification mark with the fingerprint computed locally from the person's current public keys. */
+export function keyTrust(mark: KeyVerification | undefined, key: PersonKey | null, fingerprintHex: string | null): KeyTrust {
+    if (!mark) return "unverified";
+    if (!key || !fingerprintHex) return "changed";
+    return mark.subject_key_id === key.key_id && mark.fingerprint === fingerprintHex ? "verified" : "changed";
 }
 
 const E2EEContext = createContext<E2EEValue | null>(null);
@@ -124,6 +146,8 @@ export function E2EEProvider({ children }: { children: ReactNode }) {
     const refreshMine = useCallback(async (next?: MyEncryptionKeys) => {
         if (next) qc.setQueryData(encryptionKeys.mine, next);
         else await qc.invalidateQueries({ queryKey: encryptionKeys.mine });
+        // A reset drops my verification marks (they were signed by the old key).
+        void qc.invalidateQueries({ queryKey: encryptionKeys.verifications });
         return next;
     }, [qc]);
 
@@ -316,6 +340,36 @@ export function E2EEProvider({ children }: { children: ReactNode }) {
         return p;
     }, [epochKey, keys, orgId, signingKeyOf]);
 
+    // Safety-code verification marks: kept only when signed by my current key (the server cannot forge or move them).
+    const verifications = useKeyVerifications(!!bundle);
+    const [marks, setMarks] = useState<Map<string, KeyVerification>>(new Map());
+    useEffect(() => {
+        const rows = verifications.data?.data;
+        if (!rows || !bundle || !orgId) return setMarks(new Map());
+        let alive = true;
+        void (async () => {
+            const ok = new Map<string, KeyVerification>();
+            for (const r of rows) {
+                if (r.verifier_key_id !== bundle.id) continue;
+                const input = e2ee.verificationSigningInput(orgId, r.subject_user_id, r.subject_key_id, r.fingerprint);
+                if (await e2ee.verify(bundle.public_signing_key, input, r.signature)) ok.set(r.subject_user_id, r);
+            }
+            if (alive) setMarks(ok);
+        })();
+        return () => { alive = false; };
+    }, [verifications.data, bundle, orgId]);
+    const verificationOf = useCallback((userId: string) => marks.get(userId), [marks]);
+    const verifyPerson = useCallback(async (userId: string, key: PersonKey) => {
+        if (!keys || !orgId) throw new Error("Unlock encryption first");
+        const fp = await e2ee.fingerprint(key.public_agreement_key, key.public_signing_key);
+        const signature = await e2ee.signVerification(keys, e2ee.verificationSigningInput(orgId, userId, key.key_id, fp));
+        const res = await service.verifyKey({ userId, key_id: key.key_id, fingerprint: fp, verifier_key_id: keys.keyId, signature });
+        qc.setQueryData(encryptionKeys.verifications, res);
+    }, [keys, orgId, qc]);
+    const unverifyPerson = useCallback(async (userId: string) => {
+        qc.setQueryData(encryptionKeys.verifications, await service.unverifyKey(userId));
+    }, [qc]);
+
     // Keys arrived or rotated, members changed: refresh the state, share what others need, retry decrypting.
     const onUpdated = useCallback(({ channel_id }: { channel_id: string }) => {
         if (!qc.getQueryData(encryptionKeys.channel(channel_id))) return;
@@ -346,7 +400,10 @@ export function E2EEProvider({ children }: { children: ReactNode }) {
         encryptDraft,
         decryptDraft,
         decrypt,
-    }), [status, bundle, mine.data, version, dialog, setup, unlock, recover, changePassphrase, newRecoveryKey, lock, syncChannel, encryptMessage, encryptDraft, decryptDraft, decrypt]);
+        verificationOf,
+        verifyPerson,
+        unverifyPerson,
+    }), [status, bundle, mine.data, version, dialog, setup, unlock, recover, changePassphrase, newRecoveryKey, lock, syncChannel, encryptMessage, encryptDraft, decryptDraft, decrypt, verificationOf, verifyPerson, unverifyPerson]);
 
     return <E2EEContext.Provider value={value}>{children}</E2EEContext.Provider>;
 }

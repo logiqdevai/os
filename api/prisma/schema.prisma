@@ -793,6 +793,7 @@ model Organization {
   comm_ai_generations              CommAiGeneration[]
   messaging_settings               MessagingSettings?
   messaging_user_keys              MessagingUserKey[]
+  messaging_key_verifications      MessagingKeyVerification[]
   messaging_retention_policies     MessagingRetentionPolicy[]
   channel_templates                ChannelTemplate[]
   channels                         Channel[]
@@ -14657,13 +14658,42 @@ model MessagingUserKey {
   created_at               DateTime           @default(now())
   updated_at               DateTime           @updatedAt
 
-  organization       Organization         @relation(fields: [organization_id], references: [id], onDelete: Cascade)
-  user               User                 @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  envelopes_received ChannelKeyEnvelope[] @relation("EnvelopeRecipientKey")
-  envelopes_wrapped  ChannelKeyEnvelope[] @relation("EnvelopeWrapperKey")
+  organization       Organization               @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  user               User                       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  envelopes_received ChannelKeyEnvelope[]       @relation("EnvelopeRecipientKey")
+  envelopes_wrapped  ChannelKeyEnvelope[]       @relation("EnvelopeWrapperKey")
+  verified_by        MessagingKeyVerification[] @relation("VerificationSubjectKey")
+  verifications_made MessagingKeyVerification[] @relation("VerificationVerifierKey")
 
   @@index([organization_id, user_id, status])
   @@map("messaging_user_keys")
+}
+
+/// 12 §56 — "I compared safety codes with this person": one mark per (verifier, person), private to the verifier. Signed
+/// by the verifier's own Ed25519 key over the person's key and fingerprint, so the server cannot forge or move a mark.
+/// When the person's key changes the mark no longer matches: the verifier sees "security key changed".
+model MessagingKeyVerification {
+  id               String   @id @default(uuid())
+  organization_id  String
+  verifier_user_id String
+  verifier_key_id  String
+  subject_user_id  String
+  subject_key_id   String
+  /// Fingerprint (hex) of the subject key that was compared.
+  fingerprint      String
+  /// Ed25519 by the verifier key over `lq-e2ee-verify|v1|org|subject_user|subject_key|fingerprint` (base64).
+  signature        String
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+
+  organization Organization     @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  verifier_key MessagingUserKey @relation("VerificationVerifierKey", fields: [verifier_key_id], references: [id], onDelete: Cascade)
+  subject_key  MessagingUserKey @relation("VerificationSubjectKey", fields: [subject_key_id], references: [id], onDelete: Cascade)
+
+  @@unique([organization_id, verifier_user_id, subject_user_id], map: "messaging_key_verifications_verifier_subject_key")
+  @@index([subject_key_id])
+  @@index([verifier_key_id])
+  @@map("messaging_key_verifications")
 }
 
 /// 12 §56 — one generation of a conversation's symmetric key. A new epoch starts when encryption begins and after a

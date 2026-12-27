@@ -317,6 +317,17 @@ export interface PublicKey {
     status: "ACTIVE" | "REVOKED";
 }
 
+/** 12 §56 — my "compared safety codes" mark for a person, signed by my key (checked in the browser). */
+export interface KeyVerification {
+    subject_user_id: string;
+    subject_key_id: string;
+    fingerprint: string;
+    verifier_key_id: string;
+    signature: string;
+    created_at: string;
+    updated_at: string;
+}
+
 export interface KeyEnvelope {
     epoch: number;
     recipient_key_id: string;
