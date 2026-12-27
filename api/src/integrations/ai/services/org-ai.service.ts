@@ -8,7 +8,7 @@ import { decryptJson } from '@/shared/utils/crypto/secret-box.utils';
 import { ANTHROPIC_DEFAULT_MODEL, OPENAI_DEFAULT_MODEL } from '@/shared/constants/integration-providers';
 import { costMicros, OrgAiTokenUsage } from '../utils/org-ai-pricing';
 import { anthropicClient } from '../utils/anthropic.utils';
-import { monthToDateUsage } from '../../integration-usage.utils';
+import { integrationUsageEvents, monthToDateUsage } from '../../integration-usage.utils';
 
 export type OrgAiProvider = 'openai' | 'anthropic';
 
@@ -126,7 +126,8 @@ export class OrgAiService {
 
     /**
      * Add one request to the connection's daily usage (tokens and estimated cost by model) and mark the connection used.
-     * Returns the estimated cost in micro-USD (null for models without a known price).
+     * A priced call then checks the 80% / 100% spend-limit alerts in the background. Returns the estimated cost in micro-USD
+     * (null for models without a known price).
      */
     async recordUsage(conn: Pick<OrgAiConnection, 'id' | 'provider'> & { organization_id: string }, model: string, usage: OrgAiTokenUsage | null, failed = false): Promise<number | null> {
         const cost = usage ? costMicros(conn.provider, model, usage) : null;
@@ -149,6 +150,7 @@ export class OrgAiService {
                 data: { breakdown: breakdown as Prisma.InputJsonValue, ...(cost !== null && row.cost_micros === null && { cost_micros: BigInt(cost) }) },
             });
             await this.prisma.integrationConnection.update({ where: { id: conn.id }, data: { last_used_at: now, ...(!failed && { last_error: null }) } });
+            if (cost) integrationUsageEvents.emit('cost_recorded', conn.id);
         } catch (error) {
             this.logger.warn(`Could not record AI usage: ${(error as Error).message}`);
         }

@@ -144,6 +144,7 @@ export const AUDIT_EVENT_TYPES = {
     'integration.connected': t('integration_connection', 'Integration connected with the organization\'s own credentials', { sensitive: true, notifyAdmins: true }),
     'integration.updated': t('integration_connection', 'Integration name, settings or branch scope changed', { sensitive: true }),
     'integration.usage_limits_changed': t('integration_connection', 'Integration usage limits (e.g. monthly spend limit) changed', { sensitive: true, notifyAdmins: true }),
+    'integration.spend_threshold_reached': t('integration_connection', 'Integration month-to-date spend reached 80% or 100% of its monthly limit; admins were notified'),
     'integration.secret_rotated': t('integration_connection', 'Integration secret replaced', { sensitive: true, notifyAdmins: true }),
     'integration.verified': t('integration_connection', 'Integration credentials verified against the provider'),
     'integration.verification_failed': t('integration_connection', 'Integration verification or a provider call failed', { sensitive: true, notifyAdmins: true }),

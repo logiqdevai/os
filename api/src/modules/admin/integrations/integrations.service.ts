@@ -169,7 +169,12 @@ export class IntegrationsService {
             limits[limit.key] = limit.unit === 'usd' ? Math.round(v * 100) / 100 : v;
         }
         const before = (row.usage_limits ?? {}) as Record<string, number>;
-        await this.prisma.integrationConnection.update({ where: { id }, data: { usage_limits: Object.keys(limits).length ? limits : Prisma.DbNull } });
+        // A new spend limit starts its 80% / 100% alerts afresh (IntegrationSpendAlertsService).
+        const spendLimitChanged = (before.monthly_spend_limit_usd ?? null) !== (limits.monthly_spend_limit_usd ?? null);
+        await this.prisma.integrationConnection.update({
+            where: { id },
+            data: { usage_limits: Object.keys(limits).length ? limits : Prisma.DbNull, ...(spendLimitChanged && { spend_alert_month: null, spend_alert_percent: null }) },
+        });
         await this.audit.record(ctx, 'integration.usage_limits_changed', { resource_type: 'integration_connection', resource_id: id, branch_id: row.branch_id, metadata: { provider: row.provider, before, after: limits } });
         this.events.publish(ctx, { event_key: 'organizations.integration.updated', module: MODULE, entity_kind: 'integration_connection', entity_id: id, payload: { provider: row.provider } });
         return this.findOne(ctx, id);

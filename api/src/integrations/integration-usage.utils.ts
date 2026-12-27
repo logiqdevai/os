@@ -1,4 +1,12 @@
+import { EventEmitter } from 'events';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
+
+/**
+ * In-process signal of the integration layer: `cost_recorded` (connection id) after a priced call was added to
+ * IntegrationUsageDaily. IntegrationSpendAlertsService listens and checks the spend-limit alerts in the background, so
+ * every writer of usage (OrgAiService, also when constructed directly) triggers them without waiting.
+ */
+export const integrationUsageEvents = new EventEmitter();
 
 /** First day of the current calendar month in UTC: usage limits reset then (IntegrationUsageDaily.date is a UTC day). */
 export const monthStartUtc = (now = new Date()) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));

@@ -7,7 +7,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { SetEventPreferenceDto, SetSubscriptionDto, UpdateRecipientSettingsDto } from './dto/notification-preference.dto';
 
 /** Platform event types this area emits itself (others register on first use by their module). */
-const PLATFORM_EVENT_TYPES: { key: string; module: ModuleKey; name: string; category: NotificationCategory; priority?: NotificationPriority; description: string }[] = [
+const PLATFORM_EVENT_TYPES: { key: string; module: ModuleKey; name: string; category: NotificationCategory; priority?: NotificationPriority; description: string; default_channels?: NotificationChannel[] }[] = [
     { key: 'announcement.published', module: ModuleKey.NOTIFICATIONS, name: 'Announcement', category: NotificationCategory.ANNOUNCEMENT, priority: NotificationPriority.IMPORTANT, description: 'An organization announcement was published.' },
     { key: 'calendar.event_created', module: ModuleKey.CALENDAR, name: 'Event invitation', category: NotificationCategory.INVITATION, description: 'You were invited to a calendar event.' },
     { key: 'calendar.event_updated', module: ModuleKey.CALENDAR, name: 'Event updated', category: NotificationCategory.STATUS_CHANGE, description: 'An event you attend was rescheduled or changed.' },
@@ -16,6 +16,8 @@ const PLATFORM_EVENT_TYPES: { key: string; module: ModuleKey; name: string; cate
     { key: 'calendar.attendee_responded', module: ModuleKey.CALENDAR, name: 'RSVP received', category: NotificationCategory.GENERAL, description: 'An attendee answered your invitation.' },
     { key: 'calendar.booking_created', module: ModuleKey.CALENDAR, name: 'New booking', category: NotificationCategory.GENERAL, priority: NotificationPriority.IMPORTANT, description: 'Someone booked time with you through a booking link.' },
     { key: 'calendar.booking_cancelled', module: ModuleKey.CALENDAR, name: 'Booking cancelled', category: NotificationCategory.STATUS_CHANGE, description: 'A booking with you was cancelled.' },
+    // Sent to members who can manage integrations (IntegrationSpendAlertsService); in-app and email by default.
+    { key: 'organizations.integration.spend_threshold_reached', module: ModuleKey.ADMINISTRATION, name: 'AI spend limit alert', category: NotificationCategory.BILLING, priority: NotificationPriority.IMPORTANT, description: "An AI integration's spend this month reached 80% or 100% of its monthly limit.", default_channels: [NotificationChannel.IN_APP, NotificationChannel.EMAIL] },
 ];
 
 /** 14 §6 — the caller's own notification preferences (settings, per event type, follow / mute). */
@@ -37,7 +39,7 @@ export class NotificationPreferencesService implements OnModuleInit {
         const existing = await this.prisma.notificationEventType.findMany({ where: { organization_id: null, key: { in: PLATFORM_EVENT_TYPES.map((t) => t.key) } }, select: { key: true } });
         const have = new Set(existing.map((e) => e.key));
         for (const t of PLATFORM_EVENT_TYPES.filter((x) => !have.has(x.key))) {
-            await this.prisma.notificationEventType.create({ data: { ...t, organization_id: null, default_channels: [NotificationChannel.IN_APP] } });
+            await this.prisma.notificationEventType.create({ data: { ...t, organization_id: null, default_channels: t.default_channels ?? [NotificationChannel.IN_APP] } });
         }
     }
 

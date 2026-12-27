@@ -2022,6 +2022,10 @@ model IntegrationConnection {
   capabilities             Json?
   /// Organization-set guardrails, e.g. { monthly_spend_limit_usd, requests_per_minute }; enforced by the integration layer before calling the provider.
   usage_limits             Json?
+  /// Spend alerts already sent this month: first day (UTC) of the month and the highest threshold sent (80 or 100 percent of
+  /// usage_limits.monthly_spend_limit_usd). Each threshold notifies admins at most once per month; cleared when the limit changes.
+  spend_alert_month        DateTime?                   @db.Date
+  spend_alert_percent      Int?
   /// Public, unguessable id used in the callback URL of providers that send webhooks; resolves organization + secret without exposing ids.
   webhook_token            String?                     @unique
   /// At most one default per organization, category and mode (enforced by the service). Modules resolve a connection by category + default (01 §159).

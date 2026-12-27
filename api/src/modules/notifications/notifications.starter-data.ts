@@ -22,6 +22,7 @@ const STARTER_TEMPLATES: { key: string; module: ModuleKey; category: Notificatio
     { key: 'support.ticket.sla_breached', module: ModuleKey.SUPPORT, category: NotificationCategory.SLA, subject: 'SLA breached: {{entity_label}}', title: 'A ticket missed its SLA', body: '"{{entity_label}}" is past its SLA target. {{body}}', cta: 'Open ticket' },
     { key: 'time.timesheet.approved', module: ModuleKey.TIME_TRACKING, category: NotificationCategory.STATUS_CHANGE, subject: 'Your timesheet was approved', title: 'Timesheet approved', body: '{{actor.name}} approved {{entity_label}}.', cta: 'View timesheet' },
     { key: 'crm.deal.won', module: ModuleKey.CRM, category: NotificationCategory.STATUS_CHANGE, subject: 'Deal won: {{entity_label}}', title: 'A deal was won', body: '{{actor.name}} marked "{{entity_label}}" as won. {{body}}', cta: 'Open deal' },
+    { key: 'organizations.integration.spend_threshold_reached', module: ModuleKey.ADMINISTRATION, category: NotificationCategory.BILLING, subject: '{{title}}', title: '{{title}}', body: '{{body}}', cta: 'Open integration' },
     { key: 'announcement.published', module: ModuleKey.NOTIFICATIONS, category: NotificationCategory.ANNOUNCEMENT, subject: '{{title}}', title: '{{title}}', body: '{{body}}', cta: 'Read announcement' },
 ];
 
