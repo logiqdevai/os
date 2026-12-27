@@ -3,7 +3,7 @@ title: Ask the AI assistant
 summary: Open Ask AI from the top bar to get how-to answers from the Guide, or let the assistant do work for you with your own permissions.
 order: 25
 keywords: [ai, assistant, chat, ask ai, help, copilot, sparkles, chatbot, do it for me]
-related: [set-up-the-ai-assistant, get-help, connect-an-ai-provider, confirm-sensitive-agent-calls]
+related: [set-up-the-ai-assistant, choose-what-ai-agents-may-do, get-help, connect-an-ai-provider, confirm-sensitive-agent-calls]
 ---
 
 The AI assistant is a chat panel inside Logiqdev OS. Ask it how to do something and it answers from this Guide, with links you can click. Ask it to do something and it can act for you, using the same tools that AI agents use, and only what your own permissions allow.
@@ -20,8 +20,12 @@ The AI assistant is a chat panel inside Logiqdev OS. Ask it how to do something 
 ## Let it do the work
 1. In the chat, describe what you want, for example "Create a task to call Acme tomorrow and assign it to me" or "Which invoices are overdue?".
 2. The assistant looks things up and makes changes using your permissions. It cannot see or change anything you could not see or change yourself.
-3. Before any change (creating, editing, sending, deleting…), it shows a card with the action and its details, and **Approve** and **Cancel** buttons. Nothing changes until you click **Approve**. Sensitive actions are marked **Sensitive**: check them with extra care.
-4. Looking things up (lists, records, reports) needs no approval. Click a card to see what the assistant read.
+3. Before any change (creating, editing, sending, deleting…), it shows a card with the action and its details, and **Cancel**, **Always allow** and **Approve** buttons. Nothing changes until you click **Approve**. Sensitive actions are marked **Sensitive**: check them with extra care.
+4. Click **Always allow** to approve the action and let your AI agents (the assistant and your connected MCP clients) run it without asking from now on. Those actions show **Allowed automatically** in the chat. **Always allow** is not offered for sensitive actions, or when your organization requires approval for the action.
+5. Looking things up (lists, records, reports) needs no approval. Click a card to see what the assistant read.
+
+## Choose what it may do
+Click **Tool permissions** (the settings icon at the top of the panel) to set each action to **Always allow**, **Ask** or **Never**. The same choices apply to the MCP clients you connected, such as Claude or ChatGPT. See [Choose what AI agents may do](/guide/ai-and-integrations/choose-what-ai-agents-may-do).
 
 ## Chats
 - Your conversations are private to you.

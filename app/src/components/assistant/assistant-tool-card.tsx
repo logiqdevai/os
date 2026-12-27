@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertTriangle, BookOpen, Check, ChevronDown, CircleSlash, Loader2, Search, ShieldAlert, Wrench, X } from "lucide-react";
+import { AlertTriangle, BookOpen, Check, CheckCheck, ChevronDown, CircleSlash, Loader2, Search, ShieldAlert, Wrench, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -21,9 +21,11 @@ function describe(call: AssistantToolCallPart): { icon: typeof Search; label: st
 
 /**
  * One tool call of the assistant. Reads show as a compact line; a write waiting for approval shows its arguments and
- * Approve / Cancel. Nothing is changed in the organization until the member approves.
+ * Cancel / Always allow / Approve. "Always allow" approves this call and sets the member's mode for the tool to Always
+ * allow; it is hidden for sensitive tools and when the organization policy requires approval (can_always_allow).
+ * Writes the member already set to Always allow run at once and show "Allowed automatically".
  */
-export function AssistantToolCard({ call, onDecide, disabled }: { call: AssistantToolCallPart; onDecide: (decision: "approve" | "reject") => void; disabled?: boolean }) {
+export function AssistantToolCard({ call, onDecide, disabled }: { call: AssistantToolCallPart; onDecide: (decision: "approve" | "reject", alwaysAllow?: boolean) => void; disabled?: boolean }) {
     const [open, setOpen] = useState(call.status === "awaiting_approval");
     const { icon: Icon, label } = describe(call);
     const waiting = call.status === "awaiting_approval";
@@ -36,6 +38,7 @@ export function AssistantToolCard({ call, onDecide, disabled }: { call: Assistan
                 <Icon className="size-3.5 flex-none text-muted-foreground" />
                 <span className="min-w-0 flex-1 truncate text-foreground">{label}</span>
                 {call.sensitive && <Badge variant="warning" className="flex-none">Sensitive</Badge>}
+                {call.auto_approved && <Badge variant="info" className="flex-none" title="You set this action to Always allow in your Tool permissions">Allowed automatically</Badge>}
                 <StatusIcon className={cn("size-3.5 flex-none", (call.status === "running" || call.status === "pending") && "animate-spin text-muted-foreground", call.status === "done" && "text-success", call.status === "failed" && "text-danger", call.status === "rejected" && "text-muted-foreground", waiting && "text-warning")} />
                 <ChevronDown className={cn("size-3.5 flex-none text-muted-foreground transition-transform", open && "rotate-180")} />
             </button>
@@ -54,9 +57,12 @@ export function AssistantToolCard({ call, onDecide, disabled }: { call: Assistan
                 </div>
             )}
             {waiting && (
-                <div className="flex items-center gap-2 border-t border-warning/40 px-2.5 py-2">
-                    <span className="flex-1 text-[12px] text-foreground">{call.sensitive ? "This is a sensitive action. Check it before you approve." : "This will change data. Approve?"}</span>
+                <div className="flex flex-wrap items-center gap-2 border-t border-warning/40 px-2.5 py-2">
+                    <span className="min-w-[8rem] flex-1 text-[12px] text-foreground">{call.sensitive ? "This is a sensitive action. Check it before you approve." : "This will change data. Approve?"}</span>
                     <Button size="sm" variant="outline" disabled={disabled} onClick={() => onDecide("reject")}><X /> Cancel</Button>
+                    {call.can_always_allow && !call.sensitive && (
+                        <Button size="sm" variant="outline" disabled={disabled} onClick={() => onDecide("approve", true)} title="Approve, and run this action without asking from now on"><CheckCheck /> Always allow</Button>
+                    )}
                     <Button size="sm" disabled={disabled} onClick={() => onDecide("approve")}><Check /> Approve</Button>
                 </div>
             )}

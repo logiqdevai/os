@@ -11,7 +11,8 @@ export interface AssistantTextPart {
  * A tool call of the model and, once known, its result (21). `name` is one of the assistant's own tools (ASSISTANT_TOOLS);
  * for `run_tool` the MCP tool it runs is `target_tool`.
  *   pending → (running → done | failed)            reads
- *   pending → awaiting_approval → running → done | failed   writes, after the member clicks Approve
+ *   pending → awaiting_approval → running → done | failed   writes in mode Ask, after the member clicks Approve
+ *   pending → running → done | failed (auto_approved)        writes the member set to Always allow
  *                              ↘ rejected                    the member clicked Cancel or moved on
  */
 export interface AssistantToolCallPart {
@@ -28,6 +29,10 @@ export interface AssistantToolCallPart {
     target_title?: string;
     read_only?: boolean;
     sensitive?: boolean;
+    /** run_tool writes: ran without a card because the member set the tool to Always allow (shown "Allowed automatically"). */
+    auto_approved?: boolean;
+    /** awaiting_approval only: "Always allow" may be offered (not sensitive, not restricted by the organization policy). */
+    can_always_allow?: boolean;
     /** ApiCall row of the run (Admin → Agent & API activity). */
     api_call_id?: string;
 }

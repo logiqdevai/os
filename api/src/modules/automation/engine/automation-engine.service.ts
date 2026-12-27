@@ -17,6 +17,7 @@ import {
 } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
+import { McpToolPermissionsService } from '@/core/mcp/mcp-tool-permissions.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
@@ -94,6 +95,7 @@ export class AutomationEngineService implements OnModuleInit, OnModuleDestroy {
         private readonly audit: AuditService,
         private readonly settings: AutomationSettingsService,
         private readonly mcp: McpRegistry,
+        private readonly toolPermissions: McpToolPermissionsService,
         private readonly deliveries: WebhookDeliveryService,
         private readonly jobHandlers: JobHandlerRegistry,
         private readonly moduleRef: ModuleRef,
@@ -579,6 +581,13 @@ export class AutomationEngineService implements OnModuleInit, OnModuleDestroy {
             case 'mcp.tool': {
                 const name = String(inputs.tool ?? '');
                 const args = typeof inputs.arguments === 'string' ? safeJson(inputs.arguments) : (inputs.arguments as Record<string, unknown>) ?? {};
+                // "Run any tool" is a direct MCP tool call: the organization's MCP tool policy "Never" applies (01 §75).
+                // "Always ask" does not (the workflow has its own approval steps) and members' own modes only cover their
+                // AI agents. Catalog actions that happen to run through an MCP tool are product actions, not affected.
+                const tool = this.mcp.get(name);
+                if (tool && this.toolPermissions.effective(tool, await this.toolPermissions.modes(ctx, false)).mode === 'BLOCK') {
+                    throw new ActionError('tool_blocked', `The organization set "${name}" to Never in Admin → MCP tool permissions`);
+                }
                 return { kind: 'succeeded', output: await this.callTool(ctx, name, args) };
             }
             default:

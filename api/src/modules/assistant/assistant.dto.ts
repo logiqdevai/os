@@ -13,6 +13,11 @@ export const ApprovalDecisionSchema = z.object({
     message_id: z.string().uuid(),
     call_id: z.string().min(1).max(200),
     decision: z.enum(['approve', 'reject']),
+    /**
+     * With approve: also set this tool to Always allow in the member's MCP tool permissions (all their AI agents;
+     * refused for sensitive or organization-restricted tools).
+     */
+    always_allow: z.boolean().optional(),
 });
 export type ApprovalDecisionDto = z.infer<typeof ApprovalDecisionSchema>;
 

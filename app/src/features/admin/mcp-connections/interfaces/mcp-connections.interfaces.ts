@@ -1,4 +1,5 @@
 import type { PaginationMeta } from "@/components/ui/data-table";
+import type { McpToolMode } from "@/features/admin/mcp-tool-permissions/interfaces/mcp-tool-permissions.interfaces";
 
 interface PersonRef {
     id: string;
@@ -37,6 +38,8 @@ export interface McpTool {
     sensitive: boolean;
     /** Only reads data (MCP readOnlyHint). */
     read_only: boolean;
+    /** Effective mode for the member's AI agents (tools set to BLOCK are not returned). */
+    mode: McpToolMode;
 }
 
 /** How to connect an MCP client (GET /mcp-connections/server). */

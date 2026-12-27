@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { AutomationApprovalDecision, AutomationRunMode, AutomationRunStatus, ModuleKey, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
+import { McpToolPermissionsService } from '@/core/mcp/mcp-tool-permissions.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { ACTION_CATALOG } from '../catalog/action-catalog';
 import { TRIGGER_CATALOG } from '../catalog/trigger-catalog';
@@ -16,6 +17,7 @@ export class AutomationInsightsService {
     constructor(
         private readonly prisma: PrismaService,
         private readonly mcp: McpRegistry,
+        private readonly toolPermissions: McpToolPermissionsService,
         private readonly rules: RulesService,
     ) { }
 
@@ -72,9 +74,9 @@ export class AutomationInsightsService {
         });
     }
 
-    /** MCP tools the "Run any tool" action can call (only those the caller holds). */
-    tools(ctx: OrgContext) {
-        return this.mcp.listFor(ctx).map((t) => ({ name: t.name, description: t.description, permission: t.permission, module: t.module, sensitive: !!t.sensitive, input_schema: this.mcp.jsonSchema(t) }));
+    /** MCP tools the "Run any tool" action can call (only those the caller holds; tools the organization set to Never are left out). */
+    async tools(ctx: OrgContext) {
+        return (await this.toolPermissions.visibleTools(ctx)).map(({ tool: t }) => ({ name: t.name, description: t.description, permission: t.permission, module: t.module, sensitive: !!t.sensitive, input_schema: this.mcp.jsonSchema(t) }));
     }
 
     /**

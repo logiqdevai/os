@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowUp, History, Loader2, MessageSquarePlus, Sparkles, Square, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowUp, History, Loader2, MessageSquarePlus, Settings2, Sparkles, Square, Trash2 } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Markdown } from "@/components/ui/markdown";
@@ -11,6 +11,7 @@ import { formatDate } from "@/lib/format";
 import { useAssistantChat, useAssistantConversations, useAssistantStatus, useDeleteAssistantConversation } from "@/features/assistant/hooks/use-assistant";
 import type { AssistantMessage } from "@/features/assistant/interfaces/assistant.interfaces";
 import { AssistantToolCard } from "./assistant-tool-card";
+import { McpToolPermissionsView } from "@/components/mcp/mcp-tool-permissions-view";
 
 const LAST_KEY = "lq.assistant.conversation";
 const SUGGESTIONS = ["How do I issue an invoice to a lead?", "What can you do for me?", "Show my open tasks due this week", "How do I invite a teammate?"];
@@ -18,11 +19,14 @@ const SUGGESTIONS = ["How do I issue an invoice to a lead?", "What can you do fo
 /**
  * In-app AI assistant (21) — right-side panel opened from the app bar (sparkles).
  * Answers "how do I…" from the Guide with links to the screens, and reads or changes data with the member's own
- * permissions; every change waits for Approve. Runs on the organization's default AI connection (OpenAI or Anthropic).
+ * permissions; a change waits for Approve unless the member set that action to Always allow (Tool permissions, the
+ * settings icon — the same MCP tool permissions as Settings → MCP clients, for all the member's AI agents). Runs on the
+ * organization's default AI connection (OpenAI or Anthropic).
  * @perm platform.assistant.use (members only)
  * @api GET /assistant/status · GET /assistant/conversations · GET/DELETE /assistant/conversations/:id
- *      POST /assistant/messages (SSE) · POST /assistant/conversations/:id/approvals (SSE)
- * @states not configured · spend limit · empty chat · streaming · awaiting approval · error
+ *      POST /assistant/messages (SSE) · POST /assistant/conversations/:id/approvals (SSE, always_allow)
+ *      GET/PUT /mcp-tool-permissions[/:tool]
+ * @states not configured · spend limit · empty chat · streaming · awaiting approval · auto-approved · error · permissions view
  */
 export function AssistantPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
     const location = useLocation();
@@ -38,6 +42,7 @@ export function AssistantPanel({ open, onOpenChange }: { open: boolean; onOpenCh
     });
     const chat = useAssistantChat(conversationId, setConversationId);
     const [text, setText] = useState("");
+    const [view, setView] = useState<"chat" | "permissions">("chat");
     const scroller = useRef<HTMLDivElement>(null);
     const input = useRef<HTMLTextAreaElement>(null);
 
@@ -79,7 +84,8 @@ export function AssistantPanel({ open, onOpenChange }: { open: boolean; onOpenCh
             <SheetContent side="right" confirmClose={false} onInteractOutside={(e) => e.preventDefault()} className="flex w-full flex-col gap-0 p-0 sm:max-w-[440px]">
                 <header className="flex h-14 flex-none items-center gap-1 border-b border-border pl-4 pr-12">
                     <Sparkles className="size-4 text-violet" />
-                    <SheetTitle className="ml-1.5 flex-1 truncate text-[15px]">AI assistant</SheetTitle>
+                    {view === "permissions" && <Button variant="ghost" size="icon" aria-label="Back to the chat" onClick={() => setView("chat")}><ArrowLeft /></Button>}
+                    <SheetTitle className="ml-1.5 flex-1 truncate text-[15px]">{view === "permissions" ? "Tool permissions" : "AI assistant"}</SheetTitle>
                     <SheetDescription className="sr-only">Ask how to do something in Logiqdev OS, or ask the assistant to do it for you.</SheetDescription>
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -111,9 +117,15 @@ export function AssistantPanel({ open, onOpenChange }: { open: boolean; onOpenCh
                             ))}
                         </DropdownMenuContent>
                     </DropdownMenu>
-                    <Button variant="ghost" size="icon" aria-label="New chat" disabled={chat.busy} onClick={() => setConversationId(null)}><MessageSquarePlus /></Button>
+                    <Button variant="ghost" size="icon" aria-label="New chat" disabled={chat.busy} onClick={() => { setView("chat"); setConversationId(null); }}><MessageSquarePlus /></Button>
+                    <Button variant={view === "permissions" ? "secondary" : "ghost"} size="icon" aria-label="Tool permissions" aria-pressed={view === "permissions"} onClick={() => setView((v) => (v === "permissions" ? "chat" : "permissions"))}><Settings2 /></Button>
                 </header>
 
+                {view === "permissions" ? (
+                    <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+                        <McpToolPermissionsView compact canManagePolicy={!!st?.can_manage_tool_policy} />
+                    </div>
+                ) : (
                 <div ref={scroller} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
                     {status.isLoading || chat.loading ? (
                         <div className="space-y-3"><Skeleton className="ml-auto h-9 w-2/3" /><Skeleton className="h-24 w-full" /></div>
@@ -128,7 +140,7 @@ export function AssistantPanel({ open, onOpenChange }: { open: boolean; onOpenCh
                         <div className="pt-6 text-center">
                             <span className="mx-auto grid size-11 place-items-center rounded-xl bg-violet-soft text-violet"><Sparkles className="size-5" /></span>
                             <p className="mt-3 font-medium">How can I help?</p>
-                            <p className="mx-auto mt-1 max-w-xs text-[13px] text-muted-foreground">Ask how to do something, or ask me to do it. I always ask before I change anything.</p>
+                            <p className="mx-auto mt-1 max-w-xs text-[13px] text-muted-foreground">Ask how to do something, or ask me to do it. I ask before I change anything, unless you set an action to Always allow.</p>
                             <div className="mt-5 flex flex-col gap-2">
                                 {SUGGESTIONS.map((sug) => (
                                     <button key={sug} type="button" onClick={() => submit(sug)} className="rounded-lg border border-border bg-card px-3 py-2 text-left text-[13px] transition-colors hover:border-border-strong">{sug}</button>
@@ -137,15 +149,17 @@ export function AssistantPanel({ open, onOpenChange }: { open: boolean; onOpenCh
                             <Link to="/guide" target="_blank" className="mt-5 inline-block text-[12.5px] text-info hover:underline">Browse the Guide</Link>
                         </div>
                     ) : (
-                        chat.messages.map((m) => <MessageView key={m.id} message={m} busy={chat.busy} onDecide={(callId, d) => chat.decide(m.id, callId, d)} />)
+                        chat.messages.map((m) => <MessageView key={m.id} message={m} busy={chat.busy} onDecide={(callId, d, always) => chat.decide(m.id, callId, d, always)} />)
                     )}
                     {chat.busy && !chat.messages.some((m) => m.status === "STREAMING" && m.parts.length) && (
                         <div className="flex items-center gap-2 text-[13px] text-muted-foreground"><Loader2 className="size-3.5 animate-spin" /> Thinking…</div>
                     )}
                     {chat.error && <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-[13px] text-danger">{chat.error}</p>}
                 </div>
+                )}
 
                 <form
+                    hidden={view === "permissions"}
                     className="flex-none border-t border-border p-3"
                     onSubmit={(e) => {
                         e.preventDefault();
@@ -191,7 +205,7 @@ function Notice({ title, children }: { title: string; children: React.ReactNode 
     );
 }
 
-function MessageView({ message, busy, onDecide }: { message: AssistantMessage; busy: boolean; onDecide: (callId: string, d: "approve" | "reject") => void }) {
+function MessageView({ message, busy, onDecide }: { message: AssistantMessage; busy: boolean; onDecide: (callId: string, d: "approve" | "reject", alwaysAllow?: boolean) => void }) {
     if (message.role === "USER") {
         const text = message.parts.map((p) => (p.type === "text" ? p.text : "")).join("\n");
         return <div className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-primary px-3.5 py-2 text-[14px] text-primary-foreground">{text}</div>;
@@ -202,7 +216,7 @@ function MessageView({ message, busy, onDecide }: { message: AssistantMessage; b
                 p.type === "text" ? (
                     p.text.trim() && <Markdown key={i} source={p.text} className="break-words text-[14px]" />
                 ) : (
-                    <AssistantToolCard key={p.id} call={p} disabled={busy} onDecide={(d) => onDecide(p.id, d)} />
+                    <AssistantToolCard key={p.id} call={p} disabled={busy} onDecide={(d, always) => onDecide(p.id, d, always)} />
                 )
             )}
             {message.error && <p className="text-[13px] text-danger">{message.error}</p>}

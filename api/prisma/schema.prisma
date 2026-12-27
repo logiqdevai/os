@@ -656,6 +656,8 @@ model Organization {
   api_calls               ApiCall[]
   mcp_oauth_grants        McpOAuthGrant[]
   assistant_conversations AssistantConversation[]
+  mcp_tool_policies       McpToolPolicy[]
+  mcp_tool_permissions    McpToolPermission[]
   access_reviews          AccessReview[]
   integration_connections IntegrationConnection[]
   integration_usage       IntegrationUsageDaily[]
@@ -2480,6 +2482,9 @@ model AssistantConversation {
   output_tokens             Int                  @default(0)
   /// Estimated cost in millionths of USD; null while every turn's price was unknown.
   cost_micros               BigInt?
+  /// Tool index of the system prompt, frozen at the first turn so the prompt stays byte-stable (prompt cache).
+  /// run_tool always enforces the current tool modes (McpToolPolicy / McpToolPermission, checked again by McpService).
+  tool_index                String?
   last_message_at           DateTime             @default(now())
   created_at                DateTime             @default(now())
   updated_at                DateTime             @updatedAt
@@ -2554,6 +2559,64 @@ model McpOAuthToken {
 
   @@index([grant_id])
   @@map("mcp_oauth_tokens")
+}
+
+/// 01 §75 — how an AI agent may run one MCP tool that changes data (read-only tools always run). Enforced in one place
+/// (McpToolPermissionsService in core/mcp, used by McpService.callTool and tools/list) for every caller channel: MCP
+/// clients connected with OAuth (Claude, ChatGPT, Cursor…), the in-app assistant (21), and service accounts / API keys
+/// whose calls go through McpService (plus BLOCK for automation `mcp.tool` steps). The effective mode is the strictest of
+/// the organization policy and — for a member's own AI agents only — the member's choice. Sensitive tools
+/// (McpTool.sensitive) are never ALLOW.
+enum McpToolMode {
+  /// Runs without asking ("Always allow"): OAuth clients get no confirmation hint, the assistant runs it at once.
+  ALLOW
+  /// Asks first: confirmation hint for OAuth clients, approval card in the assistant, "Awaiting confirmation" in
+  /// Agent & API activity for service accounts / API keys. The member default when no row exists.
+  ASK
+  /// Never: left out of tools/list (and the assistant's tool index) and refused on call, for every channel.
+  BLOCK
+}
+
+/// 01 §75 — organization policy for one MCP tool that changes data, set by admins (organizations.mcp_tools.manage).
+/// Applies to every caller. BLOCK: no AI agent, service account, API key or automation can run it. ASK: always
+/// confirmed (members may not choose "Always allow"; service account / API key calls wait in Agent & API activity).
+/// No row: members choose for their own agents; service accounts / API keys ask only for sensitive tools.
+/// REST only, never an MCP tool, so AI agents cannot widen their own permissions.
+model McpToolPolicy {
+  id                       String      @id @default(uuid())
+  organization_id          String
+  /// MCP tool name (McpRegistry), e.g. `crm_deals_update`.
+  tool_name                String
+  /// ASK or BLOCK (ALLOW is never an organization policy: "no row" = members choose).
+  mode                     McpToolMode
+  /// Admin who set it last (plain id).
+  updated_by_membership_id String?
+  created_at               DateTime    @default(now())
+  updated_at               DateTime    @updatedAt
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+
+  @@unique([organization_id, tool_name])
+  @@map("mcp_tool_policies")
+}
+
+/// 01 §75 — one member's own choice for one MCP tool that changes data, for ALL their AI agents in this organization
+/// (every OAuth-connected MCP client and the in-app assistant; not per client). No row = ASK. Self-service (any member).
+/// Does not apply to service accounts, API keys or automations. REST only, never an MCP tool.
+model McpToolPermission {
+  id              String      @id @default(uuid())
+  organization_id String
+  /// The member (plain id); only they read or change their rows.
+  membership_id   String
+  tool_name       String
+  mode            McpToolMode
+  created_at      DateTime    @default(now())
+  updated_at      DateTime    @updatedAt
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+
+  @@unique([organization_id, membership_id, tool_name])
+  @@map("mcp_tool_permissions")
 }
 
 /// 01 §75, §136 — outcome of an API or MCP call.

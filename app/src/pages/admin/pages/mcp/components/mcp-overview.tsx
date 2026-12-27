@@ -14,6 +14,7 @@ import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
 import { useMcpConnections, useMcpServer, useRevokeMcpConnection } from "@/features/admin/mcp-connections/hooks/use-mcp-connections";
+import { McpToolPermissionsView } from "@/components/mcp/mcp-tool-permissions-view";
 import type { McpConnection, McpTool } from "@/features/admin/mcp-connections/interfaces/mcp-connections.interfaces";
 import { McpConnectionScopeOptions, McpConnectionStatusOptions, McpToolKindFilterOptions } from "@/config/constants/dropdowns/admin/developer-form.options";
 import { ModuleKeyOptions } from "@/config/constants/dropdowns/admin/module-key.options";
@@ -22,11 +23,13 @@ import { formatDateTime, formatRelative } from "@/lib/format";
 
 /**
  * MCP overview, shared by Admin → MCP (/admin/mcp) and Settings → MCP clients (/settings/mcp, `personal`).
- * URL state: ?tab=connections|tools&scope=all|mine&status=active|revoked&q= · tools tab: &kind=all|read|write|sensitive (grouped by module)
+ * URL state: ?tab=connections|tools|permissions&scope=all|mine&status=active|revoked&q= · tools tab: &kind=all|read|write|sensitive (grouped by module)
  * How to connect an MCP client (OAuth 2.1 only — API keys are not accepted by /mcp), the MCP connections (OAuth grants:
- * client, member, sessions, last use) and the tools the signed-in member can call. Every member sees and disconnects
+ * client, member, sessions, last use), the tools the signed-in member's clients can call (tools set to Never left out,
+ * "Always allow" badge on writes that run without asking) and the member's own Tool permissions (Always allow / Ask /
+ * Never, for all their AI agents: every connected client and the in-app assistant). Every member sees and disconnects
  * their own connections; everyone's needs organizations.mcp_connections.read, disconnecting anyone's .manage.
- * @api GET /mcp-connections/server · GET /mcp-connections · DELETE /mcp-connections/:id
+ * @api GET /mcp-connections/server · GET /mcp-connections · DELETE /mcp-connections/:id · GET/PUT /mcp-tool-permissions[/:tool]
  * @mcp organizations_mcp_connections_list
  * @audit mcp_connection.revoked
  */
@@ -35,6 +38,7 @@ export function McpOverview({ personal }: { personal?: boolean }) {
     const tab = filters.tab ?? "connections";
     const server = useMcpServer();
     const canReadAll = usePermission("organizations.mcp_connections.read") && !personal;
+    const canManagePolicy = usePermission("organizations.mcp_tools.manage");
 
     return (
         <div className="space-y-6">
@@ -69,9 +73,12 @@ export function McpOverview({ personal }: { personal?: boolean }) {
                     <TabsList>
                         <TabsTrigger value="connections">Connections</TabsTrigger>
                         <TabsTrigger value="tools">Your tools{server.data ? <span className="ml-1.5 text-xs tabular text-muted-foreground">{server.data.tools.length}</span> : null}</TabsTrigger>
+                        <TabsTrigger value="permissions">Tool permissions</TabsTrigger>
                     </TabsList>
                 </Tabs>
-                {tab === "tools" ? (
+                {tab === "permissions" ? (
+                    <McpToolPermissionsView canManagePolicy={canManagePolicy} />
+                ) : tab === "tools" ? (
                     <ToolsList tools={server.data?.tools} loading={server.isPending} error={server.error} onRetry={() => server.refetch()} search={search} setSearch={setSearch} kind={filters.kind ?? "all"} setKind={(v) => setFilter("kind", v)} />
                 ) : (
                     <Connections params={params} setPage={setPage} search={search} setSearch={setSearch} filters={filters} setFilter={setFilter} canReadAll={canReadAll} />
@@ -242,7 +249,7 @@ function ToolsList({ tools, loading, error, onRetry, search, setSearch, kind, se
                     })}
                 </>
             )}
-            <p className="text-xs text-muted-foreground">Tools follow your permissions and the modules enabled for the organization. Sensitive tools ask the MCP client to confirm before they run.</p>
+            <p className="text-xs text-muted-foreground">Tools follow your permissions, the modules enabled for the organization and your Tool permissions (tools set to Never are left out). Actions that change data ask the MCP client to confirm first unless you set them to Always allow; sensitive tools always ask.</p>
         </div>
     );
 }
@@ -256,6 +263,7 @@ function ToolRow({ tool: t }: { tool: McpTool }) {
                     <code className="truncate text-[12.5px] text-foreground">{t.name}</code>
                     {t.read_only ? <Badge variant="neutral" className="h-4 px-1 text-[10.5px]">Read</Badge> : <Badge variant="info" className="h-4 px-1 text-[10.5px]">Change</Badge>}
                     {t.sensitive && <Badge variant="warning" className="h-4 gap-0.5 px-1 text-[10.5px]"><Lock className="size-2.5" /> Sensitive</Badge>}
+                    {!t.read_only && t.mode === "ALLOW" && <Badge variant="success" className="h-4 px-1 text-[10.5px]" title="Runs without asking (Tool permissions)">Always allow</Badge>}
                 </div>
                 <p className="mt-0.5 text-xs text-muted-foreground">{t.description}</p>
             </div>

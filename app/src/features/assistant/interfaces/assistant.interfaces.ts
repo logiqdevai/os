@@ -20,6 +20,10 @@ export interface AssistantToolCallPart {
     target_title?: string;
     read_only?: boolean;
     sensitive?: boolean;
+    /** Ran without a card: the member set the tool to Always allow. */
+    auto_approved?: boolean;
+    /** awaiting_approval: "Always allow" may be offered (not sensitive, not restricted by the organization). */
+    can_always_allow?: boolean;
     api_call_id?: string;
 }
 
@@ -59,6 +63,8 @@ export interface AssistantStatus {
     model: string | null;
     spend_limit_reached: boolean;
     can_manage_integrations: boolean;
+    /** organizations.mcp_tools.manage: link to Admin → MCP tool permissions. */
+    can_manage_tool_policy: boolean;
     message: string | null;
 }
 

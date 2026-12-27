@@ -4,7 +4,7 @@ summary: Add Logiqdev OS as a remote MCP server in your AI client, sign in, and 
 order: 60
 keywords: [mcp, model context protocol, claude, claude code, chatgpt, cursor, ai agent, connector, remote mcp, oauth, connect ai]
 mcp_tools: [organizations_mcp_connections_list]
-related: [manage-mcp-connections, confirm-sensitive-agent-calls, use-the-guide-with-ai-agents, ask-the-ai-assistant]
+related: [manage-mcp-connections, choose-what-ai-agents-may-do, confirm-sensitive-agent-calls, use-the-guide-with-ai-agents, ask-the-ai-assistant]
 ---
 
 AI assistants such as Claude, ChatGPT and Cursor can work in Logiqdev OS through the Model Context Protocol (MCP). The agent signs in as you and can only see and change what you can.
@@ -29,7 +29,8 @@ The agent can now use Logiqdev OS tools. Try "list my open tasks".
 ## What the agent can do
 - It acts as you, with exactly your permissions in that organization, and only in modules your organization has turned on.
 - Open the **Your tools** tab on the same page to see every tool you can call. Filter by **Read only**, **Makes changes** or **Sensitive**.
-- Sensitive tools (such as sending, deleting or payments) are marked so your AI client asks you to confirm before they run.
+- Tools that change data are marked so your AI client asks you to confirm before they run, unless you set them to **Always allow** on the **Tool permissions** tab. Tools you set to **Never** are hidden from the client. Sensitive tools (such as sending, deleting or payments) always ask. See [Choose what AI agents may do](/guide/ai-and-integrations/choose-what-ai-agents-may-do).
+- Your AI client decides how it asks you: it may still ask by its own settings (for example Claude's per-tool **Always allow** or ChatGPT's confirmations), even for tools you set to **Always allow** here.
 - Every call is logged in [Agent & API activity](/admin/api-activity) and changes appear in the [Audit log](/admin/audit).
 
 ## Good to know

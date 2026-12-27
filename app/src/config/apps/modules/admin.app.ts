@@ -1,4 +1,4 @@
-import { Activity, Archive, Bot, BriefcaseBusiness, Building, Building2, ClipboardCheck, FileClock, FlaskConical, Forward, Globe, KeyRound, KeySquare, Layers, LayoutDashboard, List, LockKeyhole, Mail, MonitorSmartphone, Palette, Plug, Shield, Sparkles, Users, UsersRound, Webhook } from "lucide-react";
+import { Activity, Archive, Bot, BriefcaseBusiness, Building, Building2, ClipboardCheck, FileClock, FlaskConical, Forward, Globe, KeyRound, KeySquare, Layers, LayoutDashboard, List, LockKeyhole, Mail, MonitorSmartphone, Palette, Plug, Shield, ShieldCheck, Sparkles, Users, UsersRound, Webhook } from "lucide-react";
 import type { AppDefinition } from "../app.types";
 
 /** Admin (module 01). Every key below exists in api/prisma/seed/permission-catalog.ts. */
@@ -11,7 +11,7 @@ export const adminApp: AppDefinition = {
     viewPermissions: ["users.members.read", "users.roles.read", "organizations.settings.manage", "organizations.audit.read", "organizations.teams.read", "organizations.branches.read",
         "users.sessions.read", "organizations.security.manage", "organizations.domains.manage", "organizations.sso.manage", "users.delegations.manage",
         "organizations.access_reviews.read", "organizations.access_reviews.decide", "organizations.retention.manage", "portal.users.read", "portal.users.manage",
-        "automation.webhooks.read"],
+        "automation.webhooks.read", "organizations.mcp_tools.manage"],
     newAction: { label: "Invite member", to: "/admin/invitations/new", permission: "users.members.invite" },
     hidden: true,
     nav: [
@@ -44,7 +44,8 @@ export const adminApp: AppDefinition = {
             { label: "API keys", to: "/admin/api-keys", icon: KeyRound, permissions: ["organizations.api_keys.manage"] },
             { label: "Service accounts", to: "/admin/service-accounts", icon: Bot, permissions: ["organizations.service_accounts.manage"] },
             { label: "Webhooks", to: "/admin/webhooks", icon: Webhook, permissions: ["automation.webhooks.read"] },
-            { label: "MCP", to: "/admin/mcp", icon: Sparkles, permissions: ["organizations.mcp_connections.read"] },
+            { label: "MCP", to: "/admin/mcp", end: true, icon: Sparkles, permissions: ["organizations.mcp_connections.read"] },
+            { label: "MCP tool permissions", to: "/admin/mcp/tool-permissions", icon: ShieldCheck, permissions: ["organizations.mcp_tools.manage"] },
             { label: "Agent & API activity", to: "/admin/api-activity", icon: Activity, permissions: ["organizations.api_activity.read"] },
         ] },
         { label: "Organization", items: [

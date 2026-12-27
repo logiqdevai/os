@@ -76,6 +76,15 @@ export const AdminApiRoutes = {
         server: "/mcp-connections/server",
         revoke: (id: string) => `/mcp-connections/${id}`,
     },
+    /** MCP tool permissions, every AI agent (REST only, never MCP tools). */
+    mcpToolPermissions: {
+        /** Member level, all my agents (any member): GET list · PUT/DELETE one tool. */
+        mine: "/mcp-tool-permissions",
+        mineItem: (tool: string) => `/mcp-tool-permissions/${tool}`,
+        /** Organization policy (organizations.mcp_tools.manage): GET list · PUT/DELETE one tool. */
+        policy: "/mcp-tool-policy",
+        policyItem: (tool: string) => `/mcp-tool-policy/${tool}`,
+    },
     apiActivity: {
         list: "/api-activity",
         confirm: (id: string) => `/api-activity/${id}/confirm`,

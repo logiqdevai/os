@@ -1591,17 +1591,26 @@ const lnk = (t, ic, cls, h) => '<a href="#admin/' + h + '" class="btn ' + (cls |
   /* =====================================================================================================================
      MCP (spec 01 §75 "MCP authorization (OAuth 2.1)")
      @screen MCP
-     @route  /admin/mcp?tab=connections|tools&scope=all|mine&status=active|revoked&q=  (members: /settings/mcp = same view, own connections only)
+     @route  /admin/mcp?tab=connections|tools|permissions&scope=all|mine&status=active|revoked&q=  (members: /settings/mcp = same view, own connections only)
+             · /admin/mcp/tool-permissions (organization MCP tool policy, Admin → Developers → MCP tool permissions)
      @perm   VIEW organizations.mcp_connections.read (everyone's) · own connections: any member (Settings → MCP clients) · disconnect others organizations.mcp_connections.manage*
-     @api    GET /mcp-connections/server (MCP URL, discovery URLs, tools visible to the caller) · GET /mcp-connections?mine=&status=&search= · DELETE /mcp-connections/:id
+             · own Tool permissions: any member · organization policy organizations.mcp_tools.manage*
+     @api    GET /mcp-connections/server (MCP URL, discovery URLs, tools visible to the caller with their effective mode; Never left out) · GET /mcp-connections?mine=&status=&search= · DELETE /mcp-connections/:id
+             · GET /mcp-tool-permissions · PUT/DELETE /mcp-tool-permissions/:tool { mode: ALLOW|ASK|BLOCK } (member, all their agents)
+             · GET /mcp-tool-policy · PUT /mcp-tool-policy/:tool { mode: ASK|BLOCK } · DELETE /mcp-tool-policy/:tool (organization; REST only, never MCP tools)
              OAuth (MCP SDK router, API root): /.well-known/oauth-protected-resource/mcp · /.well-known/oauth-authorization-server · POST /register · GET /authorize (→ app /oauth/authorize consent) · POST /token · POST /revoke
      @mcp    organizations_mcp_connections_list
      @data   McpOAuthGrant (organization_id, membership_id, user_id, client_id, scopes, created_at, last_used_at, revoked_at, revoked_by_membership_id) · McpOAuthClient (client_name, client_uri, logo_uri, software_id,
              software_version, redirect_uris, token_endpoint_auth_method) · McpOAuthToken (access/refresh hashes, expiries, revoked_at → "sessions" = live refreshable pairs) · ApiCall (oauth_grant_id → calls in 30 days)
-     @ui     Section with copyable MCP URL + `claude mcp add` command + KeyValueList, Tabs (Connections | Your tools), DataTable, Select filters, ConfirmationDialog (disconnect)
+             · McpToolPolicy (organization_id, tool_name, mode ASK|BLOCK, updated_by_membership_id) · McpToolPermission (organization_id, membership_id, tool_name, mode McpToolMode)
+     @ui     Section with copyable MCP URL + `claude mcp add` command + KeyValueList, Tabs (Connections | Your tools | Tool permissions), DataTable, Select filters, ConfirmationDialog (disconnect)
+             Tool permissions: write tools grouped by module (CollapsibleGroup), shadcn Select Always allow · Ask · Never per tool, lock note when the policy or sensitivity limits it
      @states loading · empty (no client connected) · error · no-access
-     @audit  mcp_connection.created (consent screen) · mcp_connection.revoked
+     @audit  mcp_connection.created (consent screen) · mcp_connection.revoked · mcp_tool_permission.changed { level, tool, old_mode, new_mode } · mcp_tool_call.auto_approved
      @note   API keys never authenticate /mcp (401 + WWW-Authenticate resource_metadata). A connection = member + client + organization; tools run with that member's permissions.
+             Tool permissions are enforced in McpService for every channel: BLOCK = not in tools/list + refused; ASK = destructiveHint + description note (OAuth clients),
+             approval card (assistant), Awaiting confirmation (service accounts / API keys); ALLOW = no hint. Effective = strictest of org policy and member mode; sensitive never ALLOW.
+             Member modes cover all the member's agents (one mode per tool, not per client); service accounts / API keys follow the org policy only.
      ===================================================================================================================== */
   function mcp() {
     const rows = [["Claude Desktop", "claude-ai 0.9", "Anna Meyer", "2 days ago", "4m ago", 2, 184], ["Cursor", "cursor 1.4", "Marco Silva", "Nov 30", "1h ago", 1, 52], ["Logiqdev local MCP test client", "lq-mcp-test 1.0.0", "Petros R.", "today", "today", 1, 3]];

@@ -8,6 +8,7 @@ import { AuthorizationService } from '@/shared/authorization/authorization.servi
 import { McpCallContext, OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { AuditService } from '@/shared/audit/audit.service';
 import { isReadOnlyTool, McpRegistry } from './mcp.registry';
+import { McpToolPermissionsService, memberModesApply } from './mcp-tool-permissions.service';
 import { withMediaUrls } from '@/shared/media/media-urls';
 import { summarizeInput } from '@/core/api-calls/api-call.utils';
 
@@ -23,8 +24,12 @@ const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 
 /**
  * MCP server over streamable HTTP (JSON responses). Runs as the caller's own identity: the member behind an
- * OAuth-connected MCP client, or a service account when an automation step calls a tool. The organization always
- * comes from the credential.
+ * OAuth-connected MCP client, the member chatting with the in-app assistant, or a service account / API key whose
+ * parked call a human confirmed. The organization always comes from the credential.
+ *
+ * Tool permissions (McpToolPermissionsService) are enforced here for every channel: BLOCK tools are left out of
+ * tools/list and refused; ASK tools carry a confirmation hint (OAuth clients), wait for the approval card (assistant)
+ * or wait in Agent & API activity (service accounts / API keys); ALLOW tools run without a hint.
  */
 @Injectable()
 export class McpService {
@@ -34,6 +39,7 @@ export class McpService {
         private readonly authorization: AuthorizationService,
         private readonly audit: AuditService,
         private readonly redis: RedisService,
+        private readonly toolPermissions: McpToolPermissionsService,
     ) { }
 
     /** Validated arguments of a call waiting for human confirmation (Admin → Agent & API activity re-runs it with them). */
@@ -88,13 +94,23 @@ export class McpService {
             case 'ping':
                 return {};
             case 'tools/list':
+                // Tools set to Never (organization policy or the member's own choice) are not listed at all. For writes,
+                // `destructiveHint` + the description tell the client whether to ask the person first (ASK) or not (ALLOW);
+                // clients treat these hints as advisory and may still ask by their own settings.
                 return {
-                    tools: this.registry.listFor(ctx).map((t) => ({
-                        name: t.name,
-                        description: t.description + (t.sensitive ? ' (Sensitive: requires human confirmation when called by an agent.)' : ''),
-                        inputSchema: this.registry.jsonSchema(t),
-                        annotations: { readOnlyHint: isReadOnlyTool(t), destructiveHint: !!t.sensitive },
-                    })),
+                    tools: (await this.toolPermissions.visibleTools(ctx)).map(({ tool: t, mode }) => {
+                        const readOnly = isReadOnlyTool(t);
+                        const ask = !readOnly && mode === 'ASK';
+                        const note = !ask ? '' : t.sensitive
+                            ? ' (Sensitive: requires human confirmation. Ask the user to confirm before calling it.)'
+                            : ' (Ask the user to confirm before calling it: their tool permissions require confirmation.)';
+                        return {
+                            name: t.name,
+                            description: t.description + note,
+                            inputSchema: this.registry.jsonSchema(t),
+                            annotations: { readOnlyHint: readOnly, destructiveHint: ask },
+                        };
+                    }),
                 };
             case 'tools/call':
                 return this.callTool(ctx, req.params?.name, req.params?.arguments ?? {}, clientName);
@@ -117,8 +133,9 @@ export class McpService {
     }
 
     /**
-     * Run one tool. `confirmation` is set when a human confirmed a parked sensitive call: the tool runs as the original
-     * caller (`ctx`) and the audit / activity rows also name the confirming member.
+     * Run one tool. `confirmation` is set when a human confirmed a parked call: the tool runs as the original caller
+     * (`ctx`) and the audit / activity rows also name the confirming member. `opts.member_approved`: the member approved
+     * this call in the assistant's approval card (no auto-approved event even when the tool is set to Always allow).
      */
     async callTool(
         requestCtx: OrgContext,
@@ -126,6 +143,7 @@ export class McpService {
         args: Record<string, unknown>,
         clientName?: string,
         confirmation?: { call_id: string; confirmed_by_membership_id: string | null },
+        opts?: { member_approved?: boolean },
     ) {
         const tool = this.registry.get(name);
         if (!tool) throw new NotFoundException(`Unknown tool ${name}`);
@@ -160,11 +178,21 @@ export class McpService {
             ip_address: ctx.ip_address ?? null,
             requires_confirmation: !!tool.sensitive,
         };
+        const readOnly = isReadOnlyTool(tool);
 
         if (!ctx.can(tool.permission) || !ctx.effective.modules.includes(tool.module)) {
             this.audit.recordDenied(ctx, [tool.permission], `mcp:${tool.name}`);
             await this.logCall(confirmedCallId, { ...base, status: ApiCallStatus.DENIED, error_code: 'permission_denied', audit_event_id: mcp.audit_event_ids[0] ?? null });
             throw new ForbiddenException(`Missing permission ${tool.permission}`);
+        }
+
+        // Tool permissions (organization policy + the member's own choice for their agents), checked on EVERY call,
+        // confirmed re-runs included: a tool blocked after a call was parked is still refused.
+        const eff = this.toolPermissions.effective(tool, await this.toolPermissions.modes(ctx));
+        base.requires_confirmation = !readOnly && eff.mode !== 'ALLOW';
+        if (eff.mode === 'BLOCK') {
+            await this.logCall(confirmedCallId, { ...base, status: ApiCallStatus.DENIED, error_code: 'tool_blocked', duration_ms: Date.now() - started });
+            return { isError: true, content: [{ type: 'text', text: this.toolPermissions.blockedMessage(tool.name, eff) }], _meta: { call_id: mcp.call_id, blocked: true } };
         }
 
         const parsed = tool.input.safeParse(args);
@@ -174,8 +202,9 @@ export class McpService {
             return { isError: true, content: [{ type: 'text', text: `Invalid arguments:\n${z.prettifyError(parsed.error)}` }], _meta: { call_id: mcp.call_id } };
         }
 
-        // Non-human callers need a human to confirm sensitive tools (rule §5).
-        if (tool.sensitive && ctx.actor_type === 'SERVICE_ACCOUNT' && !confirmedCallId) {
+        // Service accounts and API keys (no member to ask in a chat or client) wait for a human in Agent & API activity
+        // whenever the tool's mode is ASK: sensitive tools, or the organization policy "Always ask" (rule §5).
+        if (eff.mode === 'ASK' && !readOnly && !memberModesApply(ctx) && !confirmedCallId) {
             const call = await this.prisma.apiCall.create({ data: { ...base, status: ApiCallStatus.AWAITING_CONFIRMATION } });
             await this.redis.set(McpService.pendingArgsKey(call.id), parsed.data, 60 * 60 * 24 * 7);
             return {
@@ -188,6 +217,7 @@ export class McpService {
             // Same image key → URL swap as HTTP JSON (shared/media/media-urls.ts).
             const result = withMediaUrls(await tool.handler(ctx, parsed.data));
             await this.logCall(confirmedCallId, { ...base, status: ApiCallStatus.SUCCEEDED, duration_ms: Date.now() - started, audit_event_id: mcp.audit_event_ids[0] ?? null });
+            await this.recordAutoApproved(ctx, eff.member_mode === 'ALLOW' && eff.mode === 'ALLOW' && !readOnly && !opts?.member_approved);
             return {
                 content: [{ type: 'text', text: JSON.stringify(result ?? { ok: true }, null, 2).slice(0, 100_000) }],
                 structuredContent: (result && typeof result === 'object' && !Array.isArray(result) ? result : { result }) as Record<string, unknown>,
@@ -197,8 +227,22 @@ export class McpService {
         } catch (error) {
             const code = error instanceof HttpException ? (error.getResponse() as any)?.code ?? String(error.getStatus()) : 'error';
             await this.logCall(confirmedCallId, { ...base, status: ApiCallStatus.FAILED, error_code: String(code).slice(0, 100), duration_ms: Date.now() - started });
+            await this.recordAutoApproved(ctx, eff.member_mode === 'ALLOW' && eff.mode === 'ALLOW' && !readOnly && !opts?.member_approved);
             const message = error instanceof HttpException ? (error.getResponse() as any)?.message ?? error.message : (error as Error).message;
             return { isError: true, content: [{ type: 'text', text: Array.isArray(message) ? message.join('; ') : String(message) }], _meta: { call_id: mcp.call_id } };
         }
+    }
+
+    /**
+     * A write ran without anyone confirming it because the member set the tool to Always allow (any of their agents:
+     * OAuth MCP client or the assistant). Written after the call row so ApiCall.audit_event_id keeps the tool's own event.
+     */
+    private async recordAutoApproved(ctx: OrgContext, applies: boolean) {
+        if (!applies || !ctx.mcp) return;
+        await this.audit.record(ctx, 'mcp_tool_call.auto_approved', {
+            resource_type: 'api_call',
+            resource_id: ctx.mcp.call_id,
+            metadata: { tool: ctx.mcp.tool_name, channel: ctx.channel, client_name: ctx.mcp.client_name },
+        });
     }
 }

@@ -1769,7 +1769,8 @@
         "organizations.retention.manage",
         "portal.users.read",
         "portal.users.manage",
-        "automation.webhooks.read"
+        "automation.webhooks.read",
+        "organizations.mcp_tools.manage"
       ],
       "newAction": {
         "label": "Invite member",
@@ -1949,6 +1950,14 @@
         },
         {
           "section": "Developers",
+          "label": "MCP tool permissions",
+          "to": "/admin/mcp/tool-permissions",
+          "permissions": [
+            "organizations.mcp_tools.manage"
+          ]
+        },
+        {
+          "section": "Developers",
           "label": "Agent & API activity",
           "to": "/admin/api-activity",
           "permissions": [
@@ -2009,6 +2018,7 @@
     "/admin/invitations",
     "/admin/invitations/new",
     "/admin/mcp",
+    "/admin/mcp/tool-permissions",
     "/admin/members",
     "/admin/members/:id",
     "/admin/modules",

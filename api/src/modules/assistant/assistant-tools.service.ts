@@ -5,6 +5,8 @@ import { McpService } from '@/core/mcp/mcp.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { Bm25Index, tokenize } from '@/modules/help/help-content.utils';
 import { HelpService } from '@/modules/help/help.service';
+import { McpToolMode } from 'generated/prisma';
+import { McpToolModes, McpToolPermissionsService, mcpToolTitle } from '@/core/mcp/mcp-tool-permissions.service';
 import { AssistantToolCallPart, AssistantToolDefinition } from './assistant.types';
 
 /** MCP client name on the ApiCall, audit and activity rows of the assistant's tool calls. */
@@ -33,8 +35,8 @@ export type AssistantToolName = keyof typeof SCHEMAS;
 const DESCRIPTIONS: Record<AssistantToolName, string> = {
     search_guide: 'Search the Logiqdev OS Guide (product documentation) for how to do something in the app. Use it for every "how do I…" question before answering, and before multi-step tasks. Returns article slugs, titles and summaries.',
     read_guide_article: 'Read one Guide article: exact steps, the screens to link (root-relative paths such as /billing/invoices), the permissions needed and the tools that do the same thing.',
-    find_tools: 'Find ACTIONS (tools) that read or change data in the user\'s organization and get their input schemas. Search by what you want to do ("update task", "list deals"), never by a record\'s name: it does not search records. To find a record the user names (a task, deal, company…), run_tool its list/search tool (for example tasks_tasks_list with a search text) and use the id from the result. Only tools the user is allowed to use are returned.',
-    run_tool: 'Run one tool with the user\'s own permissions. Read tools run immediately. Tools that change data (create, update, send, delete…) are shown to the user to approve first; the result tells you whether they approved.',
+    find_tools: 'Find ACTIONS (tools) that read or change data in the user\'s organization and get their input schemas. Search by what you want to do ("update task", "list deals"), never by a record\'s name: it does not search records. To find a record the user names (a task, deal, company…), run_tool its list/search tool (for example tasks_tasks_list with a search text) and use the id from the result. Only tools the user is allowed to use are returned (tools set to Never are left out); needs_user_approval says whether a run waits for the user.',
+    run_tool: 'Run one tool with the user\'s own permissions. Read tools run immediately. Tools that change data (create, update, send, delete…) are shown to the user to approve first, unless the user set the tool to Always allow; the result tells you whether they approved. Tools set to Never are refused.',
 };
 
 /** The assistant's four tools as JSON Schema (stable for the whole conversation, so the prompt cache keeps working). */
@@ -52,19 +54,14 @@ export function parseAssistantToolInput(name: string, input: unknown): { ok: tru
     return parsed.success ? { ok: true, input: parsed.data as Record<string, unknown> } : { ok: false, error: z.prettifyError(parsed.error) };
 }
 
-/** First sentence of a tool description, used as the card title in the chat. */
-function toolTitle(tool: McpTool) {
-    const first = tool.description.split(/(?<=\.)\s/)[0].replace(/\.$/, '');
-    return first.length > 90 ? `${first.slice(0, 87)}…` : first;
-}
-
 const truncate = (text: string) => (text.length > MAX_RESULT_CHARS ? `${text.slice(0, MAX_RESULT_CHARS)}\n…(truncated; ask for fewer records or a narrower filter)` : text);
 const json = (value: unknown) => truncate(JSON.stringify(value, null, 1));
 
 /**
  * The assistant's tools (21). Guide tools read the product documentation; `find_tools` / `run_tool` expose every MCP tool
- * the member may use (McpRegistry.listFor), and every run goes through McpService.callTool — the same permission check,
- * argument validation, audit trail and ApiCall log as an MCP client, with channel ASSISTANT.
+ * the member may use (McpRegistry.listFor) minus the ones set to Never in the MCP tool permissions, and every run goes
+ * through McpService.callTool — the same permission check, tool-permission check, argument validation, audit trail and
+ * ApiCall log as an MCP client, with channel ASSISTANT. The member's own modes always apply here (it is their agent).
  */
 @Injectable()
 export class AssistantToolsService {
@@ -74,12 +71,19 @@ export class AssistantToolsService {
         private readonly registry: McpRegistry,
         private readonly mcp: McpService,
         private readonly help: HelpService,
+        private readonly permissions: McpToolPermissionsService,
     ) { }
 
-    /** Names of the MCP tools the member may use, grouped by module, for the system prompt (tool index). */
-    toolIndex(ctx: OrgContext) {
+    /**
+     * Names of the MCP tools the member may use, grouped by module, for the system prompt (tool index). Tools set to
+     * Never (member or organization) are left out. Frozen per conversation by the caller (prompt cache); run_tool still
+     * enforces the current modes.
+     */
+    async toolIndex(ctx: OrgContext) {
+        const modes = await this.permissions.modes(ctx, true);
         const byModule = new Map<string, string[]>();
         for (const t of this.registry.listFor(ctx)) {
+            if (this.permissions.effective(t, modes).mode === 'BLOCK') continue;
             const list = byModule.get(t.module) ?? [];
             list.push(t.name);
             byModule.set(t.module, list);
@@ -87,11 +91,20 @@ export class AssistantToolsService {
         return [...byModule.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([module, names]) => `${module}: ${names.sort().join(', ')}`).join('\n');
     }
 
-    /** Classify a run_tool call before running it: does it exist for this member, does it need the member's approval? */
-    describeRun(ctx: OrgContext, input: Record<string, unknown>): { ok: true; tool: McpTool; read_only: boolean; title: string } | { ok: false; error: string } {
+    /**
+     * Classify a run_tool call before running it: does it exist for this member, is it blocked (Never), does it need the
+     * member's approval (Ask) or does it run at once (Always allow / read-only)? Always evaluated against the CURRENT
+     * organization policy and member modes, whatever the conversation's tool index says.
+     */
+    async describeRun(ctx: OrgContext, input: Record<string, unknown>): Promise<
+        | { ok: true; tool: McpTool; read_only: boolean; title: string; mode: McpToolMode; can_always_allow: boolean }
+        | { ok: false; error: string }
+    > {
         const name = String(input.name ?? '');
         const tool = this.registry.listFor(ctx).find((t) => t.name === name);
         if (!tool) return { ok: false, error: `Tool "${name}" does not exist or the user is not allowed to use it. Call find_tools to see the available tools.` };
+        const eff = this.permissions.effective(tool, await this.permissions.modes(ctx, true));
+        if (eff.mode === 'BLOCK') return { ok: false, error: `${this.permissions.blockedMessage(name, eff)} Explain how to do it in the app, using the Guide.` };
         // Check the arguments now, before a write is shown to the member for approval: a card that would only fail after
         // "Approve" wastes their click. Unknown fields are errors too (zod would silently drop them, hiding the intent).
         const args = (input.arguments ?? {}) as Record<string, unknown>;
@@ -102,11 +115,15 @@ export class AssistantToolsService {
             const problems = [unknown.length ? `Unknown fields: ${unknown.join(', ')}.` : null, parsed.success ? null : z.prettifyError(parsed.error)].filter(Boolean).join('\n');
             return { ok: false, error: `Invalid arguments for ${name} (nothing was run):\n${problems}\nInput schema:\n${JSON.stringify(this.registry.jsonSchema(tool))}` };
         }
-        return { ok: true, tool, read_only: isReadOnlyTool(tool), title: toolTitle(tool) };
+        return { ok: true, tool, read_only: isReadOnlyTool(tool), title: mcpToolTitle(tool), mode: eff.mode, can_always_allow: eff.max === 'ALLOW' };
     }
 
-    /** Run a tool call whose input is already valid. run_tool writes must be approved by the caller before this. */
-    async execute(ctx: OrgContext, call: AssistantToolCallPart): Promise<Pick<AssistantToolCallPart, 'result' | 'is_error' | 'api_call_id'>> {
+    /**
+     * Run a tool call whose input is already valid. run_tool writes must be approved by the member (`member_approved`) or
+     * set to Always allow before this; a tool set to Never is refused here and again by McpService, so the current modes
+     * are enforced on every run.
+     */
+    async execute(ctx: OrgContext, call: AssistantToolCallPart, opts?: { member_approved?: boolean }): Promise<Pick<AssistantToolCallPart, 'result' | 'is_error' | 'api_call_id'>> {
         const input = call.input;
         switch (call.name as AssistantToolName) {
             case 'search_guide': {
@@ -125,15 +142,15 @@ export class AssistantToolsService {
             case 'find_tools':
                 return {
                     result: json({
-                        ...this.findTools(ctx, input as z.infer<typeof FindToolsInput>),
+                        ...this.findTools(ctx, input as z.infer<typeof FindToolsInput>, await this.permissions.modes(ctx, true)),
                         note: 'These are actions, not records. To act on a record the user named, first run_tool a list/search tool to get its id, then pass that id.',
                     }),
                 };
             case 'run_tool': {
-                const run = this.describeRun(ctx, input);
+                const run = await this.describeRun(ctx, input);
                 if ('error' in run) return { result: run.error, is_error: true };
                 try {
-                    const res = (await this.mcp.callTool({ ...ctx, channel: 'assistant' }, run.tool.name, (input.arguments ?? {}) as Record<string, unknown>, ASSISTANT_CLIENT_NAME)) as {
+                    const res = (await this.mcp.callTool({ ...ctx, channel: 'assistant' }, run.tool.name, (input.arguments ?? {}) as Record<string, unknown>, ASSISTANT_CLIENT_NAME, undefined, opts)) as {
                         isError?: boolean;
                         content?: { type: string; text?: string }[];
                         _meta?: { call_id?: string };
@@ -150,8 +167,10 @@ export class AssistantToolsService {
         }
     }
 
-    private findTools(ctx: OrgContext, input: z.infer<typeof FindToolsInput>) {
-        const allowed = this.registry.listFor(ctx);
+    private findTools(ctx: OrgContext, input: z.infer<typeof FindToolsInput>, modes: McpToolModes) {
+        const mode = (t: McpTool) => this.permissions.effective(t, modes).mode;
+        // Tools set to Never are not offered at all (as if the user could not use them).
+        const allowed = this.registry.listFor(ctx).filter((t) => mode(t) !== 'BLOCK');
         const byName = new Map(allowed.map((t) => [t.name, t]));
         const picked: McpTool[] = [];
         for (const n of input.names ?? []) {
@@ -179,7 +198,7 @@ export class AssistantToolsService {
                 name: t.name,
                 description: t.description,
                 changes_data: !isReadOnlyTool(t),
-                needs_user_approval: !isReadOnlyTool(t),
+                needs_user_approval: mode(t) === 'ASK',
                 sensitive: !!t.sensitive,
                 input_schema: this.registry.jsonSchema(t),
             })),

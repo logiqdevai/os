@@ -6,6 +6,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { AI_NOT_CONFIGURED_MESSAGE, AI_SPEND_LIMIT_MESSAGE, describeAiError, OrgAiConnection, OrgAiService } from '@/integrations/ai/services/org-ai.service';
 import { HelpService } from '@/modules/help/help.service';
 import { ASSISTANT_TOOLS, AssistantToolsService } from './assistant-tools.service';
+import { McpToolPermissionsService } from '@/core/mcp/mcp-tool-permissions.service';
 import { assistantSystemPrompt, userContextLine } from './assistant-prompt';
 import { runAnthropicTurn } from './providers/anthropic.adapter';
 import { runOpenAiTurn } from './providers/openai.adapter';
@@ -44,6 +45,7 @@ export class AssistantService {
         private readonly ai: OrgAiService,
         private readonly help: HelpService,
         private readonly tools: AssistantToolsService,
+        private readonly permissions: McpToolPermissionsService,
     ) { }
 
     // --- Reads ----------------------------------------------------------------------------------------------------------
@@ -61,6 +63,7 @@ export class AssistantService {
             model: conn?.model ?? null,
             spend_limit_reached: conn ? await this.ai.spendLimitReached(conn) : false,
             can_manage_integrations: ctx.can('organizations.integrations.manage'),
+            can_manage_tool_policy: ctx.can('organizations.mcp_tools.manage'),
             message: conn ? null : AI_NOT_CONFIGURED_MESSAGE,
         };
     }
@@ -138,13 +141,17 @@ export class AssistantService {
             const parts = (message?.parts ?? []) as unknown as AssistantPart[];
             const call = parts.find((p): p is AssistantToolCallPart => p.type === 'tool_call' && p.id === dto.call_id && p.status === 'awaiting_approval');
             if (!message || !call) throw new NotFoundException({ message: 'This action is no longer waiting for approval', code: 'assistant_approval_not_found' });
+            // "Always allow": checked (sensitive, organization policy) and saved in the member's MCP tool permissions (all
+            // their AI agents) before anything runs; this call is then approved like any other. Blocked tools are still
+            // refused (McpService checks the current modes on every call).
+            if (dto.decision === 'approve' && dto.always_allow && call.target_tool) await this.permissions.setMine(ctx, call.target_tool, 'ALLOW');
 
             if (dto.decision === 'approve') {
                 await this.audit.record(ctx, 'assistant_tool_call.approved', { resource_type: 'assistant_conversation', resource_id: conversationId, metadata: { tool: call.target_tool, call_id: call.id } });
                 call.status = 'running';
                 await this.saveParts(message.id, parts);
                 emit({ event: 'message.updated', data: { message: serializeMessage({ ...message, parts: parts as unknown as Prisma.JsonValue }) } });
-                Object.assign(call, await this.tools.execute(ctx, call));
+                Object.assign(call, await this.tools.execute(ctx, call, { member_approved: true }));
                 call.status = call.is_error ? 'failed' : 'done';
             } else {
                 await this.audit.record(ctx, 'assistant_tool_call.rejected', { resource_type: 'assistant_conversation', resource_id: conversationId, metadata: { tool: call.target_tool, call_id: call.id } });
@@ -166,7 +173,10 @@ export class AssistantService {
     // --- The loop -------------------------------------------------------------------------------------------------------
 
     private async loop(ctx: OrgContext, conversationId: string, conn: OrgAiConnection, emit: Emit, signal: AbortSignal) {
-        const system = await this.systemPrompt(ctx);
+        const system = await this.systemPrompt(ctx, conversationId);
+        // Guide / tool searches already made in this run: a model repeating the same search is stuck (typically using
+        // find_tools to look for a record by its name), so the repeat gets a corrective error instead of the same result.
+        const searches = new Set<string>();
         for (let step = 0; step < MAX_STEPS; step++) {
             if (await this.ai.spendLimitReached(conn)) {
                 emit({ event: 'error', data: { message: AI_SPEND_LIMIT_MESSAGE, code: 'ai_spend_limit_reached' } });
@@ -233,19 +243,37 @@ export class AssistantService {
             });
             emit({ event: 'message.updated', data: { message: serializeMessage(message) } });
 
-            // Tool calls: reads and Guide lookups run now; writes wait for the member.
+            // Tool calls: reads and Guide lookups run now; writes wait for the member (Ask), run at once (Always allow) or are
+            // refused (Never) — always by the CURRENT tool modes, whatever the conversation's frozen tool index lists.
             for (const call of parts.filter((p): p is AssistantToolCallPart => p.type === 'tool_call' && p.status === 'pending')) {
                 if (call.name === 'run_tool') {
-                    const run = this.tools.describeRun(ctx, call.input);
+                    const run = await this.tools.describeRun(ctx, call.input);
                     if ('error' in run) {
                         Object.assign(call, { status: 'failed', is_error: true, result: run.error, target_tool: String(call.input.name ?? '') });
                         continue;
                     }
                     Object.assign(call, { target_tool: run.tool.name, target_title: run.title, read_only: run.read_only, sensitive: !!run.tool.sensitive });
-                    if (!run.read_only) {
-                        call.status = 'awaiting_approval';
+                    if (!run.read_only && run.mode === 'ASK') {
+                        Object.assign(call, { status: 'awaiting_approval', can_always_allow: run.can_always_allow });
                         continue;
                     }
+                    // Always allow: runs now; McpService writes mcp_tool_call.auto_approved for it (as for any of the member's agents).
+                    if (!run.read_only) call.auto_approved = true;
+                }
+                if (call.name === 'find_tools' || call.name === 'search_guide') {
+                    const key = `${call.name}:${JSON.stringify(call.input).toLowerCase()}`;
+                    if (searches.has(key)) {
+                        Object.assign(call, {
+                            status: 'failed',
+                            is_error: true,
+                            result:
+                                call.name === 'find_tools'
+                                    ? 'You already ran this search. find_tools finds actions, not records. To find a record by its name, run_tool its list tool (for example tasks_tasks_list, crm_deals_list) with a search text, then use the id from the result. If you cannot find it, ask the user.'
+                                    : 'You already ran this search. Read one of the articles it returned, or answer with what you have.',
+                        });
+                        continue;
+                    }
+                    searches.add(key);
                 }
                 call.status = 'running';
                 await this.saveParts(message.id, parts);
@@ -330,13 +358,24 @@ export class AssistantService {
         });
     }
 
-    private async systemPrompt(ctx: OrgContext) {
+    /**
+     * The system prompt, byte-stable within a conversation (prompt cache): the tool index is computed at the first turn and
+     * kept on the conversation, so changing a tool to Never mid-chat does not rewrite it. run_tool still enforces the
+     * current modes on every call.
+     */
+    private async systemPrompt(ctx: OrgContext, conversationId: string) {
+        const conv = await this.prisma.assistantConversation.findUnique({ where: { id: conversationId }, select: { tool_index: true } });
+        let toolIndex = conv?.tool_index ?? null;
+        if (toolIndex === null) {
+            toolIndex = await this.tools.toolIndex(ctx);
+            await this.prisma.assistantConversation.update({ where: { id: conversationId }, data: { tool_index: toolIndex } });
+        }
         const [org, user] = await Promise.all([
             this.prisma.organization.findUnique({ where: { id: ctx.organization_id }, select: { display_name: true } }),
             ctx.user_id ? this.prisma.user.findUnique({ where: { id: ctx.user_id }, select: { first_name: true, last_name: true, display_name: true } }) : null,
         ]);
         const memberName = user?.display_name || [user?.first_name, user?.last_name].filter(Boolean).join(' ') || 'a member';
-        return assistantSystemPrompt({ organizationName: org?.display_name ?? 'the organization', memberName, membershipId: ctx.membership_id, userId: ctx.user_id, screens: this.help.appMapFor(ctx), toolIndex: this.tools.toolIndex(ctx) });
+        return assistantSystemPrompt({ organizationName: org?.display_name ?? 'the organization', memberName, membershipId: ctx.membership_id, userId: ctx.user_id, screens: this.help.appMapFor(ctx), toolIndex });
     }
 }
 

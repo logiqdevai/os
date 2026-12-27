@@ -73,5 +73,5 @@ async function streamTurn(path: string, body: unknown, onEvent: (e: AssistantStr
 export const sendAssistantMessage = (body: { conversation_id: string | null; text: string; page: { path: string; title: string | null } | null }, onEvent: (e: AssistantStreamEvent) => void, signal: AbortSignal) =>
     streamTurn(R.messages, body, onEvent, signal);
 
-export const decideAssistantAction = (conversationId: string, body: { message_id: string; call_id: string; decision: "approve" | "reject" }, onEvent: (e: AssistantStreamEvent) => void, signal: AbortSignal) =>
+export const decideAssistantAction = (conversationId: string, body: { message_id: string; call_id: string; decision: "approve" | "reject"; always_allow?: boolean }, onEvent: (e: AssistantStreamEvent) => void, signal: AbortSignal) =>
     streamTurn(R.approvals(conversationId), body, onEvent, signal);

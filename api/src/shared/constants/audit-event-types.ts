@@ -173,6 +173,11 @@ export const AUDIT_EVENT_TYPES = {
     // --- MCP connections (01 §75: OAuth consent of an MCP client) ---
     'mcp_connection.created': t('mcp_oauth_grant', 'A member connected an MCP client (OAuth consent)', { sensitive: true }),
     'mcp_connection.revoked': t('mcp_oauth_grant', 'An MCP connection was revoked', { sensitive: true }),
+    // 01 §75 — MCP tool permissions, every caller channel. metadata { level: 'member' | 'organization', tool, old_mode, new_mode }
+    // (null = default: Ask for a member / members choose for the organization).
+    'mcp_tool_permission.changed': t('mcp_tool_permission', 'An MCP tool permission changed (Always allow / Ask / Never)', { sensitive: true }),
+    // metadata { tool, channel (mcp | assistant), client_name }: a write ran without confirmation because the member set it to Always allow.
+    'mcp_tool_call.auto_approved': t('api_call', 'An AI agent ran an action the member set to Always allow'),
     // --- In-app AI assistant (21). Its tool calls are audited by the tools themselves (channel ASSISTANT). ---
     'assistant_conversation.created': t('assistant_conversation', 'A member started a chat with the AI assistant'),
     'assistant_conversation.deleted': t('assistant_conversation', 'A member deleted a chat with the AI assistant'),

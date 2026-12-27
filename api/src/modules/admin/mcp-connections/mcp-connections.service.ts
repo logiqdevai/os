@@ -2,6 +2,7 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import { ModuleKey, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { isReadOnlyTool, McpRegistry } from '@/core/mcp/mcp.registry';
+import { McpToolPermissionsService } from '@/core/mcp/mcp-tool-permissions.service';
 import { McpOAuthProvider } from '@/core/mcp/oauth/mcp-oauth.provider';
 import { MCP_OAUTH } from '@/core/mcp/oauth/mcp-oauth.constants';
 import { AuditService } from '@/shared/audit/audit.service';
@@ -26,11 +27,16 @@ export class McpConnectionsService {
         private readonly provider: McpOAuthProvider,
         private readonly audit: AuditService,
         private readonly events: EventsService,
+        private readonly toolPermissions: McpToolPermissionsService,
     ) { }
 
-    /** How to connect: endpoint + discovery URLs, and the tools the caller would see. */
-    server(ctx: OrgContext) {
+    /**
+     * How to connect: endpoint + discovery URLs, and the tools the caller's MCP clients would see — tools set to Never
+     * (organization policy or the member's own choice) are left out; `mode` is the effective mode for their agents.
+     */
+    async server(ctx: OrgContext) {
         const u = this.provider.urls;
+        const modes = await this.toolPermissions.modes(ctx, true);
         return {
             mcp_url: u.resource.href,
             protected_resource_metadata_url: u.resourceMetadata.href,
@@ -39,7 +45,9 @@ export class McpConnectionsService {
             scopes: [MCP_OAUTH.SCOPE],
             access_token_ttl_seconds: MCP_OAUTH.ACCESS_TOKEN_TTL_SECONDS,
             refresh_token_ttl_days: MCP_OAUTH.REFRESH_TOKEN_TTL_SECONDS / 86400,
-            tools: this.registry.listFor(ctx).map((t) => ({ name: t.name, description: t.description, permission: t.permission, module: t.module, sensitive: !!t.sensitive, read_only: isReadOnlyTool(t) })),
+            tools: this.registry.listFor(ctx)
+                .map((t) => ({ name: t.name, description: t.description, permission: t.permission, module: t.module, sensitive: !!t.sensitive, read_only: isReadOnlyTool(t), mode: this.toolPermissions.effective(t, modes).mode }))
+                .filter((t) => t.mode !== 'BLOCK'),
         };
     }
 

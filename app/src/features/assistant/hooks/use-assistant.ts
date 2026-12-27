@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as s from "../services/assistant.services";
 import type { AssistantMessage, AssistantStreamEvent } from "../interfaces/assistant.interfaces";
+import { invalidateMcpToolPermissions } from "@/features/admin/mcp-tool-permissions/hooks/use-mcp-tool-permissions";
 
 const KEY = ["assistant"] as const;
 
@@ -123,12 +124,16 @@ export function useAssistantChat(conversationId: string | null, onConversation: 
     );
 
     const decide = useCallback(
-        (messageId: string, callId: string, decision: "approve" | "reject") => {
+        (messageId: string, callId: string, decision: "approve" | "reject", alwaysAllow?: boolean) => {
             if (!current.current) return;
             const id = current.current;
-            return run((signal) => s.decideAssistantAction(id, { message_id: messageId, call_id: callId, decision }, apply, signal));
+            return run(async (signal) => {
+                await s.decideAssistantAction(id, { message_id: messageId, call_id: callId, decision, ...(alwaysAllow && { always_allow: true }) }, apply, signal);
+                // "Always allow" saved the member's MCP tool permission (all their agents).
+                if (alwaysAllow) invalidateMcpToolPermissions(qc);
+            });
         },
-        [apply, run]
+        [apply, run, qc]
     );
 
     const stop = useCallback(() => {
