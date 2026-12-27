@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import {
     BillingInterval, ExpenseClaimStatus, FinancialPeriodStatus, FinancialPeriodType, LedgerAttachmentKind, LedgerBudgetScope, LedgerBudgetStatus,
-    LedgerCategoryKind, LedgerInsightKind, LedgerInsightStatus, LedgerPaymentStatus, LedgerPlLine, LedgerRecordSource, LedgerRecordStatus,
+    LedgerCategoryKind, LedgerImportStatus, LedgerInsightKind, LedgerInsightStatus, LedgerPaymentStatus, LedgerPlLine, LedgerRecordSource, LedgerRecordStatus,
     LedgerRecordType, LedgerReportBasis, LedgerSettlementKind, LedgerVatTreatment, PaymentMethodType, RecurringExpenseStatus, TaxBehavior,
 } from 'generated/prisma';
 import { BaseListQuerySchema, boolish, csv } from '@/shared/utils/pagination/pagination.utils';
@@ -252,6 +252,78 @@ export type CreateExpenseClaimDto = z.infer<typeof CreateExpenseClaimSchema>;
 export type UpdateExpenseClaimDto = z.infer<typeof UpdateExpenseClaimSchema>;
 export const ClaimQuerySchema = BaseListQuerySchema.extend({ status: csv(z.nativeEnum(ExpenseClaimStatus)), mine: boolish });
 export type ClaimQuery = z.infer<typeof ClaimQuerySchema>;
+
+// --- Supplier invoice imports (09 "Invoice Upload & Automatic Processing") -----------------------------
+export const ImportQuerySchema = BaseListQuerySchema.extend({
+    status: csv(z.nativeEnum(LedgerImportStatus)),
+    record_type: z.nativeEnum(LedgerRecordType).optional(),
+});
+export type ImportQuery = z.infer<typeof ImportQuerySchema>;
+/** Multipart fields next to the `file` part of `POST /ledger/imports`, or `{document_id}` for a file already in Files (17). */
+export const CreateImportSchema = z.object({
+    record_type: z.nativeEnum(LedgerRecordType).optional(),
+    document_id: uuid.optional(),
+});
+export type CreateImportDto = z.infer<typeof CreateImportSchema>;
+export const ImportLineSchema = z.object({
+    description: z.string().trim().min(1).max(500),
+    quantity: moneyPos.optional(),
+    unit_price: money.optional(),
+    net_amount: money.optional(),
+    vat_percent: percent.nullable().optional(),
+    vat_amount: money.optional(),
+    gross_amount: money.optional(),
+});
+export const PaymentInfoSchema = z.object({
+    iban: optText(64), bank: optText(200), reference: optText(200), terms: optText(200), method: optText(100),
+});
+/** Reviewer edits of the extracted values (every field is editable; `lines` replaces all lines). */
+export const UpdateImportSchema = z.object({
+    record_type: z.nativeEnum(LedgerRecordType).optional(),
+    supplier_name: optText(200),
+    supplier_vat_number: optText(64),
+    customer_name: optText(200),
+    matched_company_id: optUuid,
+    suggested_category_id: optUuid,
+    invoice_number: optText(120),
+    invoice_date: dateStr.nullable().optional(),
+    due_date: dateStr.nullable().optional(),
+    description: optText(500),
+    currency: currency.nullable().optional(),
+    net_amount: money.nullable().optional(),
+    vat_percent: percent.nullable().optional(),
+    vat_amount: money.nullable().optional(),
+    gross_amount: money.nullable().optional(),
+    payment_info: PaymentInfoSchema.nullable().optional(),
+    review_notes: optText(2000),
+    lines: z.array(ImportLineSchema).max(200).optional(),
+});
+export type UpdateImportDto = z.infer<typeof UpdateImportSchema>;
+/**
+ * Approve = create the ledger record from the (edited) values. Extracted fields may be overridden in the same call;
+ * record-only fields (category, project, payment) are chosen here.
+ */
+export const ApproveImportSchema = UpdateImportSchema.extend({
+    category_id: optUuid,
+    subcategory_id: optUuid,
+    project_id: optUuid,
+    branch_id: optUuid,
+    payment_method_id: optUuid,
+    vat_treatment: z.nativeEnum(LedgerVatTreatment).optional(),
+    attachment_kind: z.nativeEnum(LedgerAttachmentKind).optional(),
+    /** DRAFT keeps the record out of reports; POSTED (default) posts it or sends it to review under the approval policy. */
+    status: z.enum(['DRAFT', 'POSTED']).optional(),
+    /** Record the full gross amount as paid on the invoice date. */
+    mark_paid: z.boolean().optional(),
+    /** Remember the supplier mapping (alias + default category) on its ledger supplier profile. */
+    remember_supplier: z.boolean().optional(),
+    /** Create the record even though a record with the same supplier, invoice number and gross exists. */
+    allow_duplicate: z.boolean().optional(),
+});
+export type ApproveImportDto = z.infer<typeof ApproveImportSchema>;
+export const RejectImportSchema = z.object({ review_notes: z.string().trim().min(1).max(2000) });
+export const MarkDuplicateSchema = z.object({ duplicate_of_record_id: optUuid, duplicate_of_import_id: optUuid, review_notes: optText(2000) });
+export type MarkDuplicateDto = z.infer<typeof MarkDuplicateSchema>;
 export const PayClaimSchema = z.object({ payment_method_id: optUuid, paid_on: dateStr.optional(), reference: optText(200) });
 
 // --- Budgets ---------------------------------------------------------------------------------------

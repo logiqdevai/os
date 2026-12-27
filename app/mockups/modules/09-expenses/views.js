@@ -253,15 +253,15 @@
      @route  /finance/imports?status=&q=
      @perm   VIEW finance.invoice_imports.review · upload finance.invoice_imports.review + documents.documents.create (17) · approve into a record needs finance.expenses.create (EXPENSE) / finance.income.create (INCOME)
      @api    GET /ledger/imports?status=&q= · POST /ledger/imports (multipart or {document_id}, record_type) · POST /ledger/imports/:id/retry · DELETE /ledger/imports/:id (UPLOADED/FAILED only)
-     @mcp    finance_invoice_imports_review (list/read) · finance_invoice_imports_upload
+     @mcp    finance_invoice_imports_read · finance_invoice_imports_get · finance_invoice_imports_upload ({document_id}) · finance_invoice_imports_retry
      @data   LedgerInvoiceImport (document_id, file_name, file_hash, status, record_type, uploaded_by_membership_id, extraction_provider, confidence, supplier_name, invoice_number, invoice_date, due_date, gross_amount, currency, matched_company_id,
              suggested_category_id, ledger_record_id, duplicate_of_record_id, duplicate_of_import_id, reviewed_by_membership_id, reviewed_at, error, processing_started_at, processed_at) · Document (17)
      @ui     Table, multi-file Dropzone, Badge, Progress for PROCESSING, DropdownMenu (retry, discard), Tabs per status
      @states loading · empty ("Upload a supplier invoice or receipt to start") · error per row (FAILED with error text and Retry) · no-access
      @audit  import uploaded, extraction finished/failed, approved (links ledger_record_id), rejected, duplicate detected
      @note   Statuses: UPLOADED (queued) -> PROCESSING (OCR/AI running, extraction_provider) -> PENDING_REVIEW (human verification) -> APPROVED (record created) | REJECTED | DUPLICATE | FAILED. Customer invoices issued by 08 are never uploaded.
-             Duplicate detection uses file_hash (same file) and supplier + invoice_number + gross (same invoice) and sets duplicate_of_import_id / duplicate_of_record_id. Extraction uses the organization's own OpenAI key (BYOK,
-             IntegrationConnection provider OPENAI); without it the upload still works and the user types the values in the review screen (ai_enabled off).
+             Duplicate detection uses file_hash (same file) and supplier + invoice_number + gross (same invoice) and sets duplicate_of_import_id / duplicate_of_record_id. Extraction uses the organization's own OpenAI or Anthropic key (BYOK,
+             default AI IntegrationConnection); without it the upload still works and the user types the values in the review screen (ai_enabled off).
      ===================================================================================================================== */
   function imports() {
     const rows = [
@@ -291,7 +291,7 @@
      @route  /finance/imports/:importId
      @perm   finance.invoice_imports.review · approving creates the record: finance.expenses.create / finance.income.create · over the approval threshold the new record goes to PENDING_REVIEW instead of POSTED
      @api    GET /ledger/imports/:id · PATCH /ledger/imports/:id {fields, lines[]} · POST /ledger/imports/:id/approve {category_id, project_id?, ...overrides} -> LedgerRecord · POST /ledger/imports/:id/reject {review_notes} · POST /ledger/imports/:id/mark-duplicate
-     @mcp    finance_invoice_imports_review (read, approve, reject; approve is sensitive: human confirmation for agents)
+     @mcp    finance_invoice_imports_get · finance_invoice_imports_update · finance_invoice_imports_approve · finance_invoice_imports_reject (approve / reject are sensitive: human confirmation for agents)
      @data   LedgerInvoiceImport (all extracted columns, field_confidence Json, extraction_raw Json, payment_info Json, review_notes) · LedgerInvoiceImportLine (description, quantity, unit_price, net_amount, vat_percent, vat_amount, gross_amount,
              confidence, sort_order) · LedgerSupplierProfile (defaults) · LedgerCategory · CrmCompany (matched_company_id) · Document (17, preview) · LedgerRecord (result) · LedgerAttachment (is_original = true)
      @ui     Two panes: document viewer (17) left, form right with Input / Popover+Command (supplier, category) / DatePicker, per-field confidence Badge, Table for line items, Alert for duplicates, sticky action bar

@@ -1,4 +1,4 @@
-import { Building2, CalendarRange, CheckCircle2, Flag, LayoutDashboard, List, Percent, PieChart, ReceiptText, Repeat, Tags, TrendingUp, Wallet } from "lucide-react";
+import { Building2, CalendarRange, CheckCircle2, FileScan, Flag, LayoutDashboard, List, Percent, PieChart, ReceiptText, Repeat, Tags, TrendingUp, Wallet } from "lucide-react";
 import type { AppDefinition } from "../app.types";
 
 export const expensesApp: AppDefinition = {
@@ -13,6 +13,7 @@ export const expensesApp: AppDefinition = {
         { items: [
             { label: "Overview", to: "/expenses", icon: LayoutDashboard, permissions: ["finance.income.read", "finance.expenses.read"], end: true },
             { label: "Ledger", to: "/expenses/ledger", icon: List, permissions: ["finance.income.read", "finance.expenses.read"] },
+            { label: "Invoice imports", to: "/expenses/imports", icon: FileScan, permissions: ["finance.invoice_imports.review"] },
             { label: "Recurring", to: "/expenses/recurring", icon: Repeat, permissions: ["finance.recurring_expenses.read"] },
             { label: "Vendors", to: "/expenses/vendors", icon: Building2, permissions: ["finance.expenses.read"] },
             { label: "Expense claims", to: "/expenses/claims", icon: ReceiptText, permissions: ["finance.expense_claims.read", "finance.expense_claims.read_own"] },

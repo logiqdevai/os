@@ -20,6 +20,8 @@ const Periods = lazy(() => import("./pages/periods"));
 const Profitability = lazy(() => import("./pages/profitability"));
 const Categories = lazy(() => import("./pages/categories"));
 const Approvals = lazy(() => import("./pages/approvals"));
+const Imports = lazy(() => import("./pages/imports"));
+const ImportReview = lazy(() => import("./pages/import-review"));
 
 const READ = ["finance.income.read", "finance.expenses.read"];
 
@@ -32,6 +34,8 @@ export default function ExpensesRoutes() {
             <Route path="new" element={<RequirePermission anyOf={["finance.income.create", "finance.expenses.create"]}><RecordForm /></RequirePermission>} />
             <Route path="records/:id" element={<RequirePermission anyOf={READ}><RecordDetail /></RequirePermission>} />
             <Route path="records/:id/edit" element={<RequirePermission anyOf={["finance.income.update", "finance.expenses.update"]}><RecordForm /></RequirePermission>} />
+            <Route path="imports" element={<RequirePermission permission="finance.invoice_imports.review"><Imports /></RequirePermission>} />
+            <Route path="imports/:id" element={<RequirePermission permission="finance.invoice_imports.review"><ImportReview /></RequirePermission>} />
             <Route path="recurring" element={<RequirePermission permission="finance.recurring_expenses.read"><Recurring /></RequirePermission>} />
             <Route path="vendors" element={<RequirePermission permission="finance.expenses.read"><Vendors /></RequirePermission>} />
             <Route path="vendors/:id" element={<RequirePermission permission="finance.expenses.read"><VendorDetail /></RequirePermission>} />

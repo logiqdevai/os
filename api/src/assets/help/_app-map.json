@@ -1182,6 +1182,14 @@
         },
         {
           "section": null,
+          "label": "Invoice imports",
+          "to": "/expenses/imports",
+          "permissions": [
+            "finance.invoice_imports.review"
+          ]
+        },
+        {
+          "section": null,
           "label": "Recurring",
           "to": "/expenses/recurring",
           "permissions": [
@@ -2149,6 +2157,8 @@
     "/expenses/categories",
     "/expenses/claims",
     "/expenses/claims/:id",
+    "/expenses/imports",
+    "/expenses/imports/:id",
     "/expenses/ledger",
     "/expenses/new",
     "/expenses/periods",

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Download, List, Plus } from "lucide-react";
+import { Download, FileScan, List, Plus } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
@@ -73,6 +73,7 @@ export default function LedgerPage() {
                 actions={
                     <>
                         {p.canAny("finance.income.export", "finance.expenses.export") && <Button variant="outline" loading={exporting} onClick={download}><Download /> Export</Button>}
+                        <Can permission="finance.invoice_imports.review"><Button variant="outline" asChild><Link to="/expenses/imports"><FileScan /> Read invoice with AI</Link></Button></Can>
                         <Can permission="finance.expenses.create"><Button asChild><Link to="/expenses/new"><Plus /> New record</Link></Button></Can>
                     </>
                 }

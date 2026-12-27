@@ -11,6 +11,12 @@ export const ExpensesApiRoutes = {
         attachment: (id: string, attId: string) => `/ledger/records/${id}/attachments/${attId}`,
         attachmentUrl: (id: string, attId: string) => `/ledger/records/${id}/attachments/${attId}/url`,
     },
+    imports: {
+        list: "/ledger/imports",
+        detail: (id: string) => `/ledger/imports/${id}`,
+        action: (id: string, action: string) => `/ledger/imports/${id}/${action}`,
+        fileUrl: (id: string) => `/ledger/imports/${id}/file/url`,
+    },
     approvals: "/ledger/approvals",
     settings: "/ledger/settings",
     categories: { list: "/ledger/categories", detail: (id: string) => `/ledger/categories/${id}`, action: (id: string, action: string) => `/ledger/categories/${id}/${action}` },

@@ -3,22 +3,49 @@ import { generateObject } from 'ai';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
-import { AI_NOT_CONFIGURED_MESSAGE, describeAiError, openAiModel, OrgAiConnection, resolveOrgAiConnection } from '../services/org-ai.service';
+import { AI_NOT_CONFIGURED_MESSAGE, AI_SPEND_LIMIT_MESSAGE, describeAiError, openAiModel, OrgAiConnection, OrgAiProvider, OrgAiService, resolveOrgAiConnection } from '../services/org-ai.service';
 import { anthropicClient } from './anthropic.utils';
-import { costMicros, OrgAiTokenUsage } from './org-ai-pricing';
+import { OrgAiTokenUsage } from './org-ai-pricing';
 
 const logger = new Logger('OrgAiStructured');
 
 export const ORG_AI_NOT_CONFIGURED = AI_NOT_CONFIGURED_MESSAGE;
 
 export type OrgAiObjectResult<T> =
-    | { available: true; object: T; model: string; connection_id: string; input_tokens: number | null; output_tokens: number | null; cost: number | null; latency_ms: number }
-    | { available: false; reason: 'ai_not_configured' | 'ai_provider_error'; message: string };
+    | { available: true; object: T; model: string; provider: OrgAiProvider; connection_id: string; input_tokens: number | null; output_tokens: number | null; cost: number | null; latency_ms: number }
+    | { available: false; reason: 'ai_not_configured' | 'ai_provider_error' | 'ai_spend_limit_reached'; message: string };
+
+/** A file the model reads next to the prompt: a PDF (document) or an image (PNG, JPEG, GIF, WebP). */
+export interface OrgAiFile {
+    data: Buffer;
+    mediaType: string;
+    filename?: string;
+}
+
+/** Media types both providers read as input files (Anthropic document / image blocks, OpenAI file parts). */
+export const ORG_AI_FILE_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/gif', 'image/webp'] as const;
+export const isOrgAiFileType = (mediaType: string) => (ORG_AI_FILE_TYPES as readonly string[]).includes(mediaType.toLowerCase());
+
+type ObjectOptions = { schema: z.ZodTypeAny; system: string; prompt: string; maxTokens?: number; files?: OrgAiFile[] };
+
+/** Anthropic user content: document / image blocks (base64) before the text, as the API recommends. */
+function anthropicContent(options: ObjectOptions) {
+    if (!options.files?.length) return options.prompt;
+    return [
+        ...options.files.map((f) => {
+            const data = f.data.toString('base64');
+            return f.mediaType === 'application/pdf'
+                ? { type: 'document' as const, source: { type: 'base64' as const, media_type: 'application/pdf' as const, data }, ...(f.filename && { title: f.filename }) }
+                : { type: 'image' as const, source: { type: 'base64' as const, media_type: f.mediaType.toLowerCase() as 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp', data } };
+        }),
+        { type: 'text' as const, text: options.prompt },
+    ];
+}
 
 /** Room for adaptive thinking on top of the JSON answer (Claude models think before answering). */
 const ANTHROPIC_MIN_MAX_TOKENS = 16_000;
 
-async function anthropicObject(conn: OrgAiConnection, options: { schema: z.ZodTypeAny; system: string; prompt: string; maxTokens?: number }) {
+async function anthropicObject(conn: OrgAiConnection, options: ObjectOptions) {
     const client = anthropicClient(conn.apiKey);
     // Loosely typed on purpose: inferring parse()'s generics from arbitrary zod schemas is very expensive for tsc.
     const parse = client.messages.parse.bind(client.messages) as unknown as (p: Record<string, unknown>) => Promise<{
@@ -30,7 +57,7 @@ async function anthropicObject(conn: OrgAiConnection, options: { schema: z.ZodTy
         model: conn.model,
         max_tokens: Math.max(options.maxTokens ?? 4000, ANTHROPIC_MIN_MAX_TOKENS),
         system: options.system,
-        messages: [{ role: 'user', content: options.prompt }],
+        messages: [{ role: 'user', content: anthropicContent(options) }],
         output_config: { format: zodOutputFormat(options.schema as never), effort: 'medium' },
     });
     const usage: OrgAiTokenUsage = {
@@ -46,13 +73,16 @@ async function anthropicObject(conn: OrgAiConnection, options: { schema: z.ZodTy
     return { object: options.schema.parse(message.parsed_output), usage };
 }
 
-async function openAiObject(conn: OrgAiConnection, options: { schema: z.ZodTypeAny; system: string; prompt: string; maxTokens?: number }) {
+async function openAiObject(conn: OrgAiConnection, options: ObjectOptions) {
     const run = generateObject as unknown as (o: Record<string, unknown>) => Promise<{ object: unknown; usage?: { inputTokens?: number; outputTokens?: number } }>;
     const { object, usage } = await run({
         model: openAiModel(conn),
         schema: options.schema,
         system: options.system,
-        prompt: options.prompt,
+        // Files go in as AI SDK file parts (PDFs and images) in one user message before the text.
+        ...(options.files?.length
+            ? { messages: [{ role: 'user', content: [...options.files.map((f) => ({ type: 'file', data: f.data, mediaType: f.mediaType, filename: f.filename })), { type: 'text', text: options.prompt }] }] }
+            : { prompt: options.prompt }),
         maxOutputTokens: options.maxTokens ?? 4000,
         // OpenAI's strict mode (the SDK default) rejects any schema with optional fields; our zod schemas have them,
         // and the result is validated against the zod schema anyway.
@@ -63,25 +93,30 @@ async function openAiObject(conn: OrgAiConnection, options: { schema: z.ZodTypeA
 
 /**
  * Structured generation (zod schema → typed object) on the organization's DEFAULT AI connection (01 §157, BYOK): OpenAI
- * or Anthropic, with its encrypted key, never an .env key. Never throws: without a connection or on provider errors it
- * returns `available: false` with a human-readable message (and records `last_error`).
+ * or Anthropic, with its encrypted key, never an .env key. `files` (PDFs, images) are sent to the model with the prompt.
+ * Respects the connection's monthly spend limit and adds every call to its usage (requests, tokens, estimated cost), like
+ * OrgAiService. Never throws: without a connection, over the limit or on provider errors it returns `available: false`
+ * with a human-readable message (and records `last_error`).
  */
 export async function generateOrgAiObject<S extends z.ZodTypeAny>(
     prisma: PrismaService,
     organizationId: string,
-    options: { schema: S; system: string; prompt: string; maxTokens?: number },
+    options: { schema: S; system: string; prompt: string; maxTokens?: number; files?: OrgAiFile[] },
 ): Promise<OrgAiObjectResult<z.infer<S>>> {
     const conn = await resolveOrgAiConnection(prisma, organizationId);
     if (!conn) return { available: false, reason: 'ai_not_configured', message: ORG_AI_NOT_CONFIGURED };
+    const ai = new OrgAiService(prisma);
+    if (await ai.spendLimitReached(conn)) return { available: false, reason: 'ai_spend_limit_reached', message: AI_SPEND_LIMIT_MESSAGE };
+    const meta = { id: conn.id, provider: conn.provider, organization_id: organizationId };
     const started = Date.now();
     try {
         const { object, usage } = conn.provider === 'anthropic' ? await anthropicObject(conn, options) : await openAiObject(conn, options);
-        const micros = costMicros(conn.provider, conn.model, usage);
-        await prisma.integrationConnection.update({ where: { id: conn.id }, data: { last_used_at: new Date(), last_error: null } }).catch(() => undefined);
+        const micros = await ai.recordUsage(meta, conn.model, usage);
         return {
             available: true,
             object: object as z.infer<S>,
             model: conn.model,
+            provider: conn.provider,
             connection_id: conn.id,
             input_tokens: usage.input_tokens,
             output_tokens: usage.output_tokens,
@@ -93,6 +128,7 @@ export async function generateOrgAiObject<S extends z.ZodTypeAny>(
         // Schema mismatches carry the model's raw text and the validation issues; log them (never the prompt or key).
         const detail = error as { text?: string; cause?: { message?: string } };
         logger.warn(`AI call failed: ${message}${detail?.cause?.message ? ` | cause: ${String(detail.cause.message).slice(-900)}` : ''}${detail?.text ? ` | output: ${String(detail.text).slice(0, 400)}` : ''}`);
+        await ai.recordUsage(meta, conn.model, null, true);
         await prisma.integrationConnection.update({ where: { id: conn.id }, data: { last_error: message } }).catch(() => undefined);
         return { available: false, reason: 'ai_provider_error', message: `The AI provider returned an error: ${message}` };
     }

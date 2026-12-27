@@ -223,7 +223,7 @@ export class ProposalAiService {
         // of the first part so the whole document reads as one.
         const prompts = [task(parts[0], true)];
         const firstRes = await generateOrgAiObject(this.prisma, ctx.organization_id, { schema: FirstOutputSchema, system, prompt: prompts[0], maxTokens: MAX_TOKENS_PER_CALL });
-        let failure: { reason: 'ai_not_configured' | 'ai_provider_error'; message: string } | null = firstRes.available === false ? { reason: firstRes.reason, message: firstRes.message } : null;
+        let failure: { reason: 'ai_not_configured' | 'ai_provider_error' | 'ai_spend_limit_reached'; message: string } | null = firstRes.available === false ? { reason: firstRes.reason, message: firstRes.message } : null;
         const drafted: z.infer<typeof DraftSectionSchema>[] = [];
         const assumptions: string[] = [];
         let lineItems: z.infer<typeof DraftLineSchema>[] = [];

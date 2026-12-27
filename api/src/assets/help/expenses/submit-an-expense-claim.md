@@ -18,12 +18,14 @@ An expense claim collects the out-of-pocket costs you want reimbursed, for examp
 2. Fill in a **Title** (for example "Client visit Thessaloniki") and the **Currency**.
 3. For each receipt, fill in **Date**, **Merchant**, **Amount**, **VAT**, **Description** and **Category**. Click
    **Add receipt** for more lines.
-4. Add **Notes** if your approver needs context.
-5. Click **Save draft** so you can attach the receipts first. (Click **Submit for approval** only if you have no
-   receipt files to add.)
+4. On each line, click **Attach receipt** and pick the photo or PDF of that receipt. The file name shows on the line;
+   click the cross to pick another one.
+5. Add **Notes** if your approver needs context.
+6. Click **Submit for approval**, or **Save draft** to finish it later. The receipts are uploaded right after the claim
+   is saved.
 
-## Attach the receipts
-1. The claim opens after you save it. To come back later, open it from [Expense claims](/expenses/claims).
+## Attach or change receipts later
+1. Open the claim from [Expense claims](/expenses/claims).
 2. In the **Receipts** table, click **Attach** on a line and pick the photo or PDF of that receipt.
 3. Click the file name to preview it, or the download icon to save it. Use the upload icon to replace a receipt and
    the bin icon to remove it.
@@ -38,5 +40,7 @@ An expense claim collects the out-of-pocket costs you want reimbursed, for examp
 - You cannot approve your own claim.
 - You can attach, replace or remove receipts while the claim is a draft or rejected. After you submit, the receipts
   are locked.
+- If a receipt cannot be uploaded when you click **Submit for approval**, the claim is saved as a draft instead. Attach
+  the missing receipt on the claim page, then click **Submit**.
 - Receipt files are stored in [Files](/files) with the claim. Removing a receipt from a line does not delete the file.
 - When the claim is paid, its receipts are attached to the expense record it creates.

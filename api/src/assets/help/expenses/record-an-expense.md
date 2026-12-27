@@ -5,10 +5,13 @@ order: 10
 keywords: [expense, bill, purchase, cost, supplier invoice, receipt, spend, add expense, vat on expenses, upload receipt, attach invoice, receipt photo]
 permissions: [finance.expenses.create, finance.expenses.update, finance.expenses.read]
 mcp_tools: [finance_records_create, finance_records_update, finance_records_get, finance_categories_read, finance_records_attachments_add, finance_records_attachments_remove, finance_records_attachment_url]
-related: [record-income, mark-a-record-as-paid, manage-categories-and-payment-methods, set-supplier-defaults, approve-expense-records]
+related: [read-supplier-invoices-with-ai, record-income, mark-a-record-as-paid, manage-categories-and-payment-methods, set-supplier-defaults, approve-expense-records]
 ---
 
 Every expense is a record in the ledger. VAT is calculated from the amount and the rate you pick.
+
+> Have the supplier invoice or receipt as a PDF or photo? Let AI fill in the record for you: see
+> [Read supplier invoices and receipts with AI](/guide/expenses/read-supplier-invoices-with-ai).
 
 ## Before you start
 - You need permission to create expenses.

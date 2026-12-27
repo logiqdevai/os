@@ -74,6 +74,30 @@ export interface LedgerRecordDetail extends LedgerRecord {
     can_edit_amounts: boolean;
 }
 
+/** 09 "Invoice Upload & Automatic Processing" — supplier invoices / receipts read by the organization's AI key. */
+export type LedgerImportStatus = "UPLOADED" | "PROCESSING" | "PENDING_REVIEW" | "APPROVED" | "REJECTED" | "DUPLICATE" | "FAILED";
+export interface InvoiceImportPaymentInfo { iban?: string | null; bank?: string | null; reference?: string | null; terms?: string | null; method?: string | null }
+export interface InvoiceImportLine {
+    id: string; description: string; quantity: Money; unit_price: Money; net_amount: Money; vat_percent: Money | null; vat_amount: Money; gross_amount: Money; confidence: Money | null; sort_order: number;
+}
+/** Whether AI reading can run: the ledger AI switch and an active OpenAI / Anthropic connection. */
+export interface InvoiceImportAi { enabled: boolean; configured: boolean }
+export interface InvoiceImport {
+    id: string; document_id: string; file_name: string | null; status: LedgerImportStatus; record_type: LedgerRecordType; extraction_provider: string | null; confidence: Money | null;
+    supplier_name: string | null; supplier_vat_number: string | null; customer_name: string | null; invoice_number: string | null; invoice_date: string | null; due_date: string | null;
+    description: string | null; currency: string | null; net_amount: Money | null; vat_percent: Money | null; vat_amount: Money | null; gross_amount: Money | null;
+    matched_company_id: string | null; suggested_category_id: string | null; ledger_record_id: string | null; duplicate_of_record_id: string | null; duplicate_of_import_id: string | null;
+    review_notes: string | null; error: string | null; reviewed_at: string | null; processing_started_at: string | null; processed_at: string | null; created_at: string;
+    matched_company?: Ref | null; ledger_record?: { id: string; number: string; status?: LedgerRecordStatus } | null; duplicate_of_record?: { id: string; number: string; description?: string; gross_amount?: Money; currency?: string } | null;
+    uploaded_by?: { id: string; user: UserRef } | null;
+}
+export interface InvoiceImportList extends Paginated<InvoiceImport> { counts: Partial<Record<LedgerImportStatus, number>>; ai: InvoiceImportAi }
+export interface InvoiceImportDetail extends InvoiceImport {
+    field_confidence: Record<string, number> | null; payment_info: InvoiceImportPaymentInfo | null; lines: InvoiceImportLine[];
+    suggested_category?: { id: string; name: string; parent_category_id: string | null } | null; duplicate_of_import?: { id: string; file_name: string | null; status: LedgerImportStatus } | null;
+    reviewed_by?: { id: string; user: UserRef } | null; document: AttachedFile | null; ai: InvoiceImportAi;
+}
+
 export interface LedgerRecordList extends Paginated<LedgerRecord> {
     totals: { type: LedgerRecordType; gross: Money; net: Money; vat: Money; remaining: Money }[];
 }

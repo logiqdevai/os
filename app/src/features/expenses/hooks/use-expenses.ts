@@ -56,6 +56,12 @@ export const usePeriods = (params: P) => useQuery({ queryKey: [...KEY, "periods"
 export const useProfitLoss = (params: P) => useQuery({ queryKey: [...KEY, "pnl", params], queryFn: () => s.getProfitLoss(params), placeholderData: keepPreviousData });
 export const useVatReport = (params: P) => useQuery({ queryKey: [...KEY, "vat", params], queryFn: () => s.getVatReport(params), placeholderData: keepPreviousData });
 export const useProfitability = (params: P) => useQuery({ queryKey: [...KEY, "profitability", params], queryFn: () => s.getProfitability(params), placeholderData: keepPreviousData });
+/** Polls while files are being read (UPLOADED / PROCESSING). */
+const reading = (s: string) => s === "UPLOADED" || s === "PROCESSING";
+export const useImports = (params: P, enabled = true) =>
+    useQuery({ queryKey: [...KEY, "imports", params], queryFn: () => s.getImports(params), enabled, placeholderData: keepPreviousData, refetchInterval: (q) => (q.state.data?.data.some((i) => reading(i.status)) ? 3000 : false) });
+export const useImport = (id: string | undefined) =>
+    useQuery({ queryKey: [...KEY, "import", id], queryFn: () => s.getImport(id as string), enabled: !!id, refetchInterval: (q) => (q.state.data && reading(q.state.data.status) ? 2500 : false) });
 export const useInsights = (params: P, enabled = true) => useQuery({ queryKey: [...KEY, "insights", params], queryFn: () => s.getInsights(params), enabled });
 
 export const useCreateRecord = () => useLedgerMutation(s.createRecord, "Could not save the record");
@@ -100,6 +106,11 @@ export const useUpdateLedgerSettings = () =>
         mutationFn: s.updateLedgerSettings,
         apply: (qc, dto) => qc.setQueriesData<LedgerSettings>({ queryKey: [...CONFIG, "settings"] }, (d) => (d ? ({ ...d, ...dto } as LedgerSettings) : d)),
     });
+export const useUploadImport = () => useLedgerMutation(s.uploadImport, "Could not upload the file");
+export const useUpdateImport = () => useLedgerMutation(s.updateImport, "Could not save the changes");
+export const useApproveImport = () => useLedgerMutation(s.approveImport, "Could not create the record", false);
+export const useImportAction = () => useLedgerMutation(s.importAction, "Could not update the import");
+export const useDeleteImport = () => useEntityRemove({ root: [...KEY, "imports"], mutationFn: s.deleteImport, alsoInvalidate: [KEY], meta: { errorTitle: "Could not discard the import" } });
 export const useCreateCategory = () => useLedgerConfigMutation(s.createCategory, "Could not create the category");
 export const useUpdateCategory = () => useEntityUpdate({ root: CONFIG, alsoInvalidate: [KEY], mutationFn: s.updateCategory, meta: { errorTitle: "Could not save the category" } });
 /** Archive removes the category (and its subcategories) from the tree at once; restore refreshes. */

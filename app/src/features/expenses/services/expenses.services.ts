@@ -1,7 +1,7 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
 import type {
-    Budget, BudgetDetail, ClaimList, ExpenseClaimDetail, FinancialPeriod, LedgerApprovals, LedgerCategory, LedgerDashboard, LedgerInsight, LedgerPaymentMethod, LedgerRecord,
+    Budget, BudgetDetail, ClaimList, InvoiceImportDetail, InvoiceImportList, LedgerRecordType, ExpenseClaimDetail, FinancialPeriod, LedgerApprovals, LedgerCategory, LedgerDashboard, LedgerInsight, LedgerPaymentMethod, LedgerRecord,
     LedgerAttachmentKind, LedgerRecordDetail, LedgerRecordInput, SignedFileUrl, LedgerRecordList, LedgerSettings, Paginated, ProfitLoss, Profitability, RecurringExpense, RecurringExpenseDetail, Supplier, SupplierDetail, VatReport,
 } from "../interfaces/expenses.interfaces";
 
@@ -34,6 +34,21 @@ export const uploadRecordAttachment = async ({ id, file, kind }: { id: string; f
 export const removeRecordAttachment = ({ id, attId }: { id: string; attId: string }) => del(R.records.attachment(id, attId));
 export const getRecordAttachmentUrl = ({ id, attId, disposition }: { id: string; attId: string; disposition: "inline" | "attachment" }) =>
     get<SignedFileUrl>(R.records.attachmentUrl(id, attId), { disposition });
+
+/** 09 supplier invoice imports: upload → AI reads it in the background → review → approve creates the record. */
+export const getImports = (params: Params) => get<InvoiceImportList>(R.imports.list, params);
+export const getImport = (id: string) => get<InvoiceImportDetail>(R.imports.detail(id));
+export const uploadImport = async ({ file, record_type }: { file: File; record_type?: LedgerRecordType }) => {
+    const form = new FormData();
+    form.append("file", file);
+    if (record_type) form.append("record_type", record_type);
+    return (await axiosInstance.post<InvoiceImportDetail>(R.imports.list, form, { headers: { "Content-Type": "multipart/form-data" } })).data;
+};
+export const updateImport = ({ id, ...dto }: Body & { id: string }) => patch<InvoiceImportDetail>(R.imports.detail(id), dto);
+export const approveImport = ({ id, ...dto }: Body & { id: string }) => post<{ import: InvoiceImportDetail; record: LedgerRecord }>(R.imports.action(id, "approve"), dto);
+export const importAction = ({ id, action, body }: { id: string; action: "reject" | "mark-duplicate" | "retry"; body?: Body }) => post<InvoiceImportDetail>(R.imports.action(id, action), body);
+export const deleteImport = (id: string) => del<{ success: boolean }>(R.imports.detail(id));
+export const getImportFileUrl = ({ id, disposition }: { id: string; disposition: "inline" | "attachment" }) => get<SignedFileUrl>(R.imports.fileUrl(id), { disposition });
 export const getLedgerApprovals = () => get<LedgerApprovals>(R.approvals);
 
 export const getLedgerSettings = () => get<LedgerSettings>(R.settings);

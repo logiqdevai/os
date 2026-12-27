@@ -1,6 +1,6 @@
 import type { DropdownOption } from "@/lib/dropdown-option-label.utils";
 import type {
-    BillingInterval, ExpenseClaimStatus, FinancialPeriodStatus, LedgerAttachmentKind, LedgerPaymentStatus, LedgerPlLine, LedgerRecordSource, LedgerRecordStatus, LedgerRecordType, LedgerSettlementKind,
+    BillingInterval, ExpenseClaimStatus, FinancialPeriodStatus, LedgerAttachmentKind, LedgerImportStatus, LedgerPaymentStatus, LedgerPlLine, LedgerRecordSource, LedgerRecordStatus, LedgerRecordType, LedgerSettlementKind,
     LedgerVatTreatment, PaymentMethodType, RecurringExpenseStatus, ReportBasis, TaxBehavior,
 } from "@/features/expenses/interfaces/expenses.interfaces";
 
@@ -28,6 +28,10 @@ export const PricingModeOptions: DropdownOption<TaxBehavior>[] = [{ id: "EXCLUSI
 export const AttachmentKindOptions: DropdownOption<LedgerAttachmentKind>[] = [
     { id: "RECEIPT", label: "Receipt" }, { id: "INVOICE", label: "Invoice" }, { id: "PAYMENT_CONFIRMATION", label: "Payment confirmation" }, { id: "CONTRACT", label: "Contract" },
     { id: "EXPENSE_DOCUMENTATION", label: "Expense documentation" }, { id: "OTHER", label: "Other" },
+];
+export const ImportStatusOptions: DropdownOption<LedgerImportStatus>[] = [
+    { id: "UPLOADED", label: "Queued" }, { id: "PROCESSING", label: "Reading" }, { id: "PENDING_REVIEW", label: "To review" }, { id: "APPROVED", label: "Approved" },
+    { id: "REJECTED", label: "Rejected" }, { id: "DUPLICATE", label: "Duplicate" }, { id: "FAILED", label: "Needs manual entry" },
 ];
 export const SettlementKindOptions: DropdownOption<LedgerSettlementKind>[] = [{ id: "PAYMENT", label: "Payment" }, { id: "REFUND", label: "Refund" }, { id: "WRITE_OFF", label: "Write-off" }, { id: "ADJUSTMENT", label: "Adjustment" }];
 

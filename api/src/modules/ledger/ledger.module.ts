@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { FinanceSharedModule } from '@/modules/finance-shared/finance-shared.module';
 import { FilesModule } from '@/modules/files/files.module';
 import { LedgerRecordsController, LedgerRecurringController, LedgerReportsController, LedgerSetupController } from './ledger.controller';
+import { LedgerImportsController } from './ledger-imports.controller';
+import { LedgerImportsService } from './services/ledger-imports.service';
 import { LedgerConfigService } from './services/ledger-config.service';
 import { LedgerRecordsService } from './services/ledger-records.service';
 import { LedgerSyncService } from './services/ledger-sync.service';
@@ -19,8 +21,8 @@ import { LedgerStarterData } from './ledger.starter-data';
  */
 @Module({
     imports: [FinanceSharedModule, FilesModule],
-    controllers: [LedgerRecordsController, LedgerSetupController, LedgerRecurringController, LedgerReportsController],
-    providers: [LedgerConfigService, LedgerRecordsService, LedgerSyncService, LedgerSuppliersService, RecurringExpensesService, ExpenseClaimsService, LedgerReportsService, LedgerPlanningService, LedgerMcp, LedgerStarterData],
+    controllers: [LedgerRecordsController, LedgerSetupController, LedgerRecurringController, LedgerReportsController, LedgerImportsController],
+    providers: [LedgerConfigService, LedgerRecordsService, LedgerSyncService, LedgerSuppliersService, RecurringExpensesService, ExpenseClaimsService, LedgerReportsService, LedgerPlanningService, LedgerImportsService, LedgerMcp, LedgerStarterData],
     exports: [LedgerConfigService, LedgerRecordsService, LedgerSyncService, LedgerReportsService],
 })
 export class LedgerModule { }

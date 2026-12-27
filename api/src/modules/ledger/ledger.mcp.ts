@@ -9,6 +9,7 @@ import { RecurringExpensesService } from './services/recurring-expenses.service'
 import { ExpenseClaimsService } from './services/expense-claims.service';
 import { LedgerPlanningService } from './services/ledger-planning.service';
 import { LedgerReportsService } from './services/ledger-reports.service';
+import { IMPORT_REVIEW, LedgerImportsService } from './services/ledger-imports.service';
 import * as S from './dto/ledger.schemas';
 
 const M = ModuleKey.INCOME_EXPENSE;
@@ -29,6 +30,7 @@ export class LedgerMcp implements OnModuleInit {
         private readonly claims: ExpenseClaimsService,
         private readonly planning: LedgerPlanningService,
         private readonly reports: LedgerReportsService,
+        private readonly imports: LedgerImportsService,
     ) { }
 
     onModuleInit() {
@@ -44,6 +46,13 @@ export class LedgerMcp implements OnModuleInit {
             { name: 'finance_records_attachments_add', description: 'Attach an existing document (17; upload it first in Files) to a ledger record as a receipt, invoice or other supporting document.', permission: 'finance.expenses.update', module: M, resource_type: 'ledger_record', input: S.CreateAttachmentSchema.extend({ id: z.string().uuid() }), handler: (ctx, { id: rid, ...dto }) => this.records.addAttachment(ctx, rid, dto) },
             { name: 'finance_records_attachments_remove', description: 'Remove an attachment from a ledger record (the document stays in Files).', permission: 'finance.expenses.update', module: M, resource_type: 'ledger_record', input: id.extend({ attachment_id: z.string().uuid() }), handler: (ctx, a) => this.records.removeAttachment(ctx, a.id, a.attachment_id) },
             { name: 'finance_records_attachment_url', description: 'Short-lived signed download URL path of a ledger record attachment (append to the API base URL).', permission: 'finance.expenses.read', module: M, resource_type: 'ledger_record', input: id.extend({ attachment_id: z.string().uuid(), disposition: z.enum(['inline', 'attachment']).optional() }), handler: (ctx, a) => this.records.attachmentUrl(ctx, a.id, a.attachment_id, a.disposition ?? 'attachment') },
+            { name: 'finance_invoice_imports_read', description: 'List supplier invoice / receipt imports (filter by status: UPLOADED, PROCESSING, PENDING_REVIEW, APPROVED, REJECTED, DUPLICATE, FAILED) with counts and whether AI reading is available.', permission: IMPORT_REVIEW, module: M, resource_type: 'ledger_invoice_import', input: S.ImportQuerySchema, handler: (ctx, a) => this.imports.findAll(ctx, a) },
+            { name: 'finance_invoice_imports_get', description: 'Get one invoice import with the values the AI extracted (supplier, invoice number, dates, currency, net / VAT / gross, payment info, lines, confidence) and duplicate hints.', permission: IMPORT_REVIEW, module: M, resource_type: 'ledger_invoice_import', input: id, handler: (ctx, a) => this.imports.findOne(ctx, a.id) },
+            { name: 'finance_invoice_imports_upload', description: 'Start an import from a document already in Files (17; upload it there first). The organization\'s AI key reads it in the background; poll finance_invoice_imports_get.', permission: IMPORT_REVIEW, module: M, resource_type: 'ledger_invoice_import', input: S.CreateImportSchema.extend({ document_id: z.string().uuid() }), handler: (ctx, a) => this.imports.create(ctx, undefined, a) },
+            { name: 'finance_invoice_imports_update', description: 'Correct the extracted values of an import under review (lines replace all lines).', permission: IMPORT_REVIEW, module: M, resource_type: 'ledger_invoice_import', input: S.UpdateImportSchema.extend({ id: z.string().uuid() }), handler: (ctx, { id: iid, ...dto }) => this.imports.update(ctx, iid, dto) },
+            { name: 'finance_invoice_imports_approve', description: 'Create the expense (or income) record from a reviewed import and attach the original file. Also needs finance.expenses.create / finance.income.create.', permission: IMPORT_REVIEW, module: M, resource_type: 'ledger_invoice_import', sensitive: true, input: S.ApproveImportSchema.extend({ id: z.string().uuid() }), handler: (ctx, { id: iid, ...dto }) => this.imports.approve(ctx, iid, dto) },
+            { name: 'finance_invoice_imports_reject', description: 'Reject an import with a note (no record is created).', permission: IMPORT_REVIEW, module: M, resource_type: 'ledger_invoice_import', sensitive: true, input: id.extend(S.RejectImportSchema.shape), handler: (ctx, a) => this.imports.reject(ctx, a.id, a.review_notes) },
+            { name: 'finance_invoice_imports_retry', description: 'Read the file of an import with AI again (failed, duplicate or stuck imports).', permission: IMPORT_REVIEW, module: M, resource_type: 'ledger_invoice_import', input: id, handler: (ctx, a) => this.imports.retry(ctx, a.id) },
             { name: 'finance_categories_read', description: 'List income and expense categories.', permission: 'finance.expenses.read', module: M, resource_type: 'ledger_category', input: S.LedgerCategoryQuerySchema, handler: (ctx, a) => this.config.listCategories(ctx, a) },
             { name: 'finance_categories_manage', description: 'Create an income or expense category or subcategory.', permission: 'finance.categories.manage', module: M, resource_type: 'ledger_category', input: S.CreateLedgerCategorySchema, handler: (ctx, a) => this.config.createCategory(ctx, a) },
             { name: 'finance_suppliers_read', description: 'List suppliers with spend this year.', permission: 'finance.expenses.read', module: M, resource_type: 'ledger_supplier_profile', input: S.SupplierQuerySchema, handler: (ctx, a) => this.suppliers.findAll(ctx, a) },
