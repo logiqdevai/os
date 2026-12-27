@@ -77,9 +77,12 @@ export class McpService {
             case 'initialize':
                 return {
                     protocolVersion: PROTOCOL_VERSIONS.includes(req.params?.protocolVersion) ? req.params.protocolVersion : PROTOCOL_VERSIONS[0],
-                    capabilities: { tools: { listChanged: false } },
+                    capabilities: { tools: { listChanged: false }, resources: { listChanged: false, subscribe: false } },
                     serverInfo: { name: 'logiqdev-os', version: '1.0.0' },
-                    instructions: 'Logiqdev OS tools. Every call runs with your own permissions inside your organization.',
+                    instructions:
+                        'Logiqdev OS tools. Every call runs with your own permissions inside your organization. ' +
+                        'When the user asks how to do something in Logiqdev OS, or before a multi-step task, search the Guide with help_articles_search and read the article with help_articles_get: ' +
+                        'it gives the exact steps, the screens to link (root-relative app paths) and the tools that do the same thing. Guide articles are also resources (guide://articles/<slug>).',
                 };
             case 'notifications/initialized':
             case 'ping':
@@ -95,6 +98,19 @@ export class McpService {
                 };
             case 'tools/call':
                 return this.callTool(ctx, req.params?.name, req.params?.arguments ?? {}, clientName);
+            case 'resources/list':
+                return { resources: this.registry.resourcesFor(ctx).flatMap((p) => p.list(ctx)) };
+            case 'resources/templates/list':
+                return { resourceTemplates: [] };
+            case 'resources/read': {
+                const uri = String(req.params?.uri ?? '');
+                for (const provider of this.registry.resourcesFor(ctx)) {
+                    if (!uri.startsWith(`${provider.scheme}://`)) continue;
+                    const content = provider.read(ctx, uri);
+                    if (content) return { contents: [content] };
+                }
+                throw new NotFoundException(`Resource ${uri} not found`);
+            }
             default:
                 throw new NotFoundException(`Method ${req.method} not found`);
         }
@@ -128,7 +144,8 @@ export class McpService {
         const base = {
             id: mcp.call_id,
             organization_id: ctx.organization_id,
-            channel: DbAccessChannel.MCP,
+            // The in-app assistant calls tools through this same path (21); its rows carry their own channel.
+            channel: ctx.channel === 'assistant' ? DbAccessChannel.ASSISTANT : DbAccessChannel.MCP,
             operation: tool.name,
             permission_key: tool.permission,
             module: tool.module,
@@ -154,7 +171,7 @@ export class McpService {
         if (!parsed.success) {
             // Every call leaves one ApiCall row, including calls refused for bad input (rule §5).
             await this.logCall(confirmedCallId, { ...base, status: ApiCallStatus.FAILED, error_code: 'invalid_arguments', duration_ms: Date.now() - started });
-            return { isError: true, content: [{ type: 'text', text: `Invalid arguments:\n${z.prettifyError(parsed.error)}` }] };
+            return { isError: true, content: [{ type: 'text', text: `Invalid arguments:\n${z.prettifyError(parsed.error)}` }], _meta: { call_id: mcp.call_id } };
         }
 
         // Non-human callers need a human to confirm sensitive tools (rule §5).
@@ -174,12 +191,14 @@ export class McpService {
             return {
                 content: [{ type: 'text', text: JSON.stringify(result ?? { ok: true }, null, 2).slice(0, 100_000) }],
                 structuredContent: (result && typeof result === 'object' && !Array.isArray(result) ? result : { result }) as Record<string, unknown>,
+                // ApiCall id of this call (Admin → Agent & API activity); the in-app assistant links its tool cards to it.
+                _meta: { call_id: mcp.call_id },
             };
         } catch (error) {
             const code = error instanceof HttpException ? (error.getResponse() as any)?.code ?? String(error.getStatus()) : 'error';
             await this.logCall(confirmedCallId, { ...base, status: ApiCallStatus.FAILED, error_code: String(code).slice(0, 100), duration_ms: Date.now() - started });
             const message = error instanceof HttpException ? (error.getResponse() as any)?.message ?? error.message : (error as Error).message;
-            return { isError: true, content: [{ type: 'text', text: Array.isArray(message) ? message.join('; ') : String(message) }] };
+            return { isError: true, content: [{ type: 'text', text: Array.isArray(message) ? message.join('; ') : String(message) }], _meta: { call_id: mcp.call_id } };
         }
     }
 }

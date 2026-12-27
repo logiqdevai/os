@@ -1,0 +1,32 @@
+---
+title: Set billing and cost rates
+summary: Set the hourly price you charge and the hourly cost of your people, for the organization, a project or a person.
+order: 50
+keywords: [hourly rate, billing rate, cost rate, price per hour, rate card, charge out rate]
+permissions: [time.rates.manage, time.rates.read]
+mcp_tools: [time_rates_list, time_rates_resolve]
+related: [bill-tracked-time-to-a-client, see-project-profitability]
+---
+
+Rates value billable time (billing rate) and calculate what time costs you (cost rate). The rate is copied onto each time
+entry when it is saved.
+
+## Before you start
+- You need permission to manage rates.
+
+## Steps
+1. Go to [Billing rates](/time/rates) and click **New rate**.
+2. Pick the **Kind**: **Billing rate** or **Cost rate**.
+3. Pick what it **Applies to**: **Organization default**, **Project**, **Member** or **Member on a project**, then pick the
+   **Project** and/or **Member**.
+4. Optional: pick an **Activity**.
+5. Fill in **Hourly rate**, **Currency**, **Valid from** and optionally **Valid to** and a **Name**.
+6. Click **Create rate**.
+
+## Which rate wins
+The most specific rate is used: member on a project, then project, then member, then the organization default.
+
+## Good to know
+- Start with an organization default. Billable time without a rate is valued at 0.
+- A rate that was already used can't change its price. End-date it with **Valid to** and create a new rate.
+- **Archive** stops a rate from applying to new entries. Entries already priced keep their rate.

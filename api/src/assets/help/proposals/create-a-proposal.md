@@ -1,0 +1,34 @@
+---
+title: Create a proposal
+summary: Start a draft proposal for a CRM company, optionally from a template and linked to a deal, then write its content.
+order: 10
+keywords: [quote, quotation, estimate, offer, new proposal, pitch, bid]
+permissions: [proposals.proposals.create, proposals.proposals.update]
+mcp_tools: [proposals_proposals_create, proposals_proposals_update_content, proposals_ai_generate]
+related: [proposal-pricing-and-payments, proposal-templates, send-a-proposal, lead-to-proposal]
+---
+
+A proposal (or quote) is made for a company in the CRM. It goes through versions: you edit a draft, send it, and every
+sent proposal stays bound to the exact version the customer saw.
+
+## Before you start
+- You need permission to create proposals.
+- The customer must be a company in the CRM. If you only have a lead, [convert it first](/guide/crm/lead-to-proposal).
+
+## Steps
+1. Go to [Proposals](/proposals) and click **New proposal**.
+2. Enter the **Title**, for example "Website redesign and care plan".
+3. Pick the **Customer** (a company) and the **Primary contact** who receives it.
+4. Optional: link a **Deal** and a **Linked project**, and choose the **Owner** and **Branch**.
+5. Pick a **Template**, or keep **Standard sections**. The template's sections, payment terms and validity are copied.
+6. Check **Currency** and **Language**, then click **Create and open editor**.
+7. On the **Content** tab, click **Add** to add sections, or edit the ones from the template. Mark a section **Internal** to keep it out of the customer's view.
+8. Add prices on the **Pricing** tab. See [Pricing and payment schedule](/guide/proposals/proposal-pricing-and-payments).
+
+Changes save automatically while you type.
+
+## Good to know
+- The number is assigned when you create the draft.
+- Later edits to the template never change proposals already created from it.
+- **AI draft** writes sections and line items from the linked deal and your notes, using your organization's OpenAI key. Nothing changes until you click **Apply**.
+- **Preview** shows what the customer will see.

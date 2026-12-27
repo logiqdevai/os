@@ -3,7 +3,7 @@ import { ModuleKey, Prisma, SupportChannelType, TaskPriority, TicketPriority, Ti
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
-import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { isAgentChannel, OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { NumberingService } from '@/modules/numbering/numbering.service';
 import { defaultStatus, ensureTaskStatuses } from '@/modules/tasks/utils/task-defaults.utils';
@@ -221,7 +221,7 @@ export class TicketsService {
         if (dto.conversation_id) conv = await this.conversations.findBase(ctx, dto.conversation_id);
 
         const category = dto.category_id ? await this.prisma.ticketCategory.findFirst({ where: { id: dto.category_id, organization_id: ctx.organization_id } }) : null;
-        const source: TicketSource = portal ? 'PORTAL' : dto.source ?? (conv ? 'CONVERSATION' : ctx.channel === 'mcp' ? 'AI_AGENT' : ctx.channel === 'api' ? 'API' : 'MANUAL');
+        const source: TicketSource = portal ? 'PORTAL' : dto.source ?? (conv ? 'CONVERSATION' : isAgentChannel(ctx.channel) ? 'AI_AGENT' : ctx.channel === 'api' ? 'API' : 'MANUAL');
         const channel = conv?.channel_type ?? SOURCE_CHANNEL[source] ?? null;
         const priority = dto.priority ?? category?.default_priority ?? conv?.priority ?? 'NORMAL';
         const inboxId = dto.inbox_id ?? category?.default_inbox_id ?? conv?.inbox_id ?? settings.default_inbox_id;
@@ -356,7 +356,7 @@ export class TicketsService {
         const before = await this.findBase(ctx, id);
         const to = await this.prisma.ticketStatus.findFirst({ where: { id: dto.status_id, organization_id: ctx.organization_id, archived_at: null } });
         if (!to) throw new NotFoundException({ message: 'Status not found', code: 'ticket_status_not_found' });
-        const result = await this.prisma.$transaction((tx) => this.workflow.transition(tx, id, to, { membership_id: ctx.membership_id, user_id: ctx.user_id }, { via: ctx.channel === 'mcp' ? 'ai' : ctx.channel === 'automation' ? 'automation' : 'manual', reason: dto.reason, enforce: true, resolution: dto.resolution ?? undefined }));
+        const result = await this.prisma.$transaction((tx) => this.workflow.transition(tx, id, to, { membership_id: ctx.membership_id, user_id: ctx.user_id }, { via: isAgentChannel(ctx.channel) ? 'ai' : ctx.channel === 'automation' ? 'automation' : 'manual', reason: dto.reason, enforce: true, resolution: dto.resolution ?? undefined }));
         await this.afterStatusChange(ctx, before, to, result.previous_status?.category ?? null);
         return this.findOne(ctx, id);
     }

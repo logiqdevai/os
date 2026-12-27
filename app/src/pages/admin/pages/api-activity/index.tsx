@@ -63,7 +63,7 @@ export default function ApiActivityPage() {
             cell: (c) => (
                 <div className="min-w-0">
                     <div className="flex min-w-0 items-center gap-2">
-                        <Badge variant={c.channel === "MCP" ? "violet" : "info"} className="flex-none">{getDropdownOptionLabel(ApiCallChannelFormOptions, c.channel)}</Badge>
+                        <Badge variant={c.channel === "API" ? "info" : "violet"} className="flex-none">{getDropdownOptionLabel(ApiCallChannelFormOptions, c.channel)}</Badge>
                         <code className="truncate text-[12.5px] text-foreground">{c.operation}</code>
                     </div>
                     <div className="mt-0.5 truncate text-xs text-muted-foreground">
@@ -120,7 +120,7 @@ export default function ApiActivityPage() {
         <Page width="wide">
             <PageHeader
                 title="Agent & API activity"
-                description="Every call made outside the app: MCP tool calls from AI agents and REST requests from API keys, service accounts and scripts. Sensitive agent calls wait here for a person to confirm them."
+                description="Every call made outside the app's own screens: MCP tool calls from AI agents and the in-app AI assistant, and REST requests from API keys, service accounts and scripts. Sensitive agent calls wait here for a person to confirm them."
                 actions={canSeeMcp && <Button variant="outline" asChild><Link to="/admin/mcp"><Sparkles /> MCP connections</Link></Button>}
             />
             {!!calls.data?.awaiting_confirmation && filters.status !== "AWAITING_CONFIRMATION" && (

@@ -18,62 +18,64 @@
 
 **Platform tables to reuse, not rebuild:** `custom_field_definitions` (custom fields, [02](./02-crm-sales-management.md)) · `taggings` (tags, [02](./02-crm-sales-management.md)) · `saved_views` (saved views, [02](./02-crm-sales-management.md)) · `crm_notes` (notes, polymorphic by entity type, [02](./02-crm-sales-management.md)) · `number_sequences` (document numbering, [03](./03-proposal-quotation-generator.md)) · `signature_requests` (e-signatures, [04](./04-contracts.md)) · `provider_webhook_events` (idempotent provider webhooks, [08](./08-financial-management-stripe-integration.md))
 
-### Owned tables (50)
+### Owned tables (52)
 
 | Model | Table | Schema line | Purpose |
 | -- | -- | -- | -- |
-| `User` | `users` | [L377](../../api/prisma/schema.prisma#L377) | 01 §4 — a global human identity. Never tenant-scoped. |
-| `PasswordResetToken` | `password_reset_tokens` | [L442](../../api/prisma/schema.prisma#L442) |  |
-| `UserAuthMethod` | `user_auth_methods` | [L458](../../api/prisma/schema.prisma#L458) | 01 §6, §74 — configured authentication factors per user (passkeys, OAuth links, MFA). |
-| `UserSession` | `user_sessions` | [L485](../../api/prisma/schema.prisma#L485) | 01 §72 — active sessions, revocable by the user or by security policy. |
-| `UserDevice` | `user_devices` | [L515](../../api/prisma/schema.prisma#L515) | 01 §72, §74 — browsers and devices a User has signed in from, for "trusted device" (skip MFA) and known-device alerts. User-level like UserSession (a device … |
-| `UserPreference` | `user_preferences` | [L537](../../api/prisma/schema.prisma#L537) | 01 §127 — user-specific preferences. These are not permissions. |
-| `UserAppearance` | `user_appearances` | [L558](../../api/prisma/schema.prisma#L558) | 01 §127 — how the app looks for one user inside one organization (Slack-style: every workspace keeps its own theme). Personal preference, not a permission. O… |
-| `Organization` | `organizations` | [L586](../../api/prisma/schema.prisma#L586) | 01 §8 — the tenant. Every major resource belongs to exactly one Organization (01 §9). |
-| `OrganizationSecurityPolicy` | `organization_security_policies` | [L930](../../api/prisma/schema.prisma#L930) | 01 §73–74 — organization security policy. |
-| `OrganizationDomain` | `organization_domains` | [L998](../../api/prisma/schema.prisma#L998) | 01 §70 — verified corporate email domains. |
-| `OrganizationRetentionPolicy` | `organization_retention_policies` | [L1026](../../api/prisma/schema.prisma#L1026) | 01 §134 — retention of platform data (audit events, sessions, invitations, webhook deliveries), one policy per data class. Documents and messages keep their … |
-| `OrganizationPlan` | `organization_plans` | [L1050](../../api/prisma/schema.prisma#L1050) | 01 §105 — the organization's OWN subscription to Logiqdev OS (plan, seats, limits). Not the customer-facing Subscription of module 08. Card data is never sto… |
-| `OrganizationPlanInvoice` | `organization_plan_invoices` | [L1073](../../api/prisma/schema.prisma#L1073) | 01 §105 — invoice issued by Logiqdev OS to the organization for its plan. |
-| `OrganizationStarterDataRun` | `organization_starter_data_runs` | [L1100](../../api/prisma/schema.prisma#L1100) | Starter data applied to an organization: one row per provider (api/src/shared/starter-data). A provider runs once per organization, so starter rows the organ… |
-| `OrganizationModule` | `organization_modules` | [L1113](../../api/prisma/schema.prisma#L1113) | 01 §56 — which products are enabled for the organization. |
-| `OrganizationEntitlement` | `organization_entitlements` | [L1133](../../api/prisma/schema.prisma#L1133) | 01 §56 — what the organization's plan, trial or an operator override allows, per metered key (`documents.storage_bytes`, `automation.runs_per_month`, `automa… |
-| `Branch` | `branches` | [L1182](../../api/prisma/schema.prisma#L1182) | 01 §18 — an organizational unit inside an Organization. Never a tenant. |
-| `BranchManager` | `branch_managers` | [L1273](../../api/prisma/schema.prisma#L1273) | 01 §20 — responsible Members for a branch. |
-| `BranchHoliday` | `branch_holidays` | [L1288](../../api/prisma/schema.prisma#L1288) | 01 §122 — local holiday calendars consumed by Calendar (19) and Employees (10). |
-| `Team` | `teams` | [L1308](../../api/prisma/schema.prisma#L1308) | 01 §40 — functional collaboration group. Not a Branch. |
-| `TeamMembership` | `team_memberships` | [L1381](../../api/prisma/schema.prisma#L1381) | 01 §42 |
-| `Membership` | `memberships` | [L1409](../../api/prisma/schema.prisma#L1409) | 01 §24, 12 §81 — the authorization relationship between a User and an Organization; the subject of every per-module permission check. Employee data (10) is N… |
-| `MembershipBranch` | `membership_branches` | [L1662](../../api/prisma/schema.prisma#L1662) | 01 §21, §90 — a Member can belong to one or many branches. |
-| `MembershipModuleAccess` | `membership_module_access` | [L1681](../../api/prisma/schema.prisma#L1681) | 01 §56–57 — per-member product access, evaluated before feature permissions. |
-| `Permission` | `permissions` | [L1703](../../api/prisma/schema.prisma#L1703) | 01 §46 — the global permission catalog. Keys follow `<module>.<resource>.<action>`. Every module's "Permissions" section registers its keys here (06 §15, 07 … |
-| `Role` | `roles` | [L1726](../../api/prisma/schema.prisma#L1726) | 01 §44–45, §111 — reusable permission bundle. organization_id is null for system roles and platform-provided templates (01 §111) that organizations clone. |
-| `RoleTemplateOverride` | `role_template_overrides` | [L1773](../../api/prisma/schema.prisma#L1773) | 01 §111 — an organization's own permission set for a system role template. Templates (Role.organization_id null) are platform-wide and assigned directly; whe… |
-| `RoleTemplateOverridePermission` | `role_template_override_permissions` | [L1791](../../api/prisma/schema.prisma#L1791) | One permission of an organization's edited system role (RoleTemplateOverride). |
-| `RolePermission` | `role_permissions` | [L1805](../../api/prisma/schema.prisma#L1805) | 01 §44, §53 — permissions bundled in a role, with optional explicit deny. |
-| `RoleAssignment` | `role_assignments` | [L1824](../../api/prisma/schema.prisma#L1824) | 01 §92–93 — a role given to a principal (Member or Service Account) within a scope. scope_id references the Branch, Team, Project (05), Customer (02) or reso… |
-| `PermissionGrant` | `permission_grants` | [L1851](../../api/prisma/schema.prisma#L1851) | 01 §49, §53 — explicit per-member allow or deny for one permission, outside any role. |
-| `Delegation` | `delegations` | [L1875](../../api/prisma/schema.prisma#L1875) | 01 §94 — temporary delegation of selected responsibilities. |
-| `AccessReview` | `access_reviews` | [L1911](../../api/prisma/schema.prisma#L1911) | 01 §98 — periodic access review (certification campaign) over an organization, branch, team or module. |
-| `AccessReviewItem` | `access_review_items` | [L1942](../../api/prisma/schema.prisma#L1942) | 01 §98 — one member's access inside an access review, with the reviewer's decision. |
-| `RoleVersion` | `role_versions` | [L1968](../../api/prisma/schema.prisma#L1968) | 01 §109 — immutable snapshot of a role each time it is published. |
-| `IntegrationConnection` | `integration_connections` | [L1994](../../api/prisma/schema.prisma#L1994) | 01 §157 — one connected third-party service of an organization (OpenAI, Resend, Stripe, Twilio ...) with the organization's OWN credentials, so provider keys… |
-| `IntegrationUsageDaily` | `integration_usage_daily` | [L2049](../../api/prisma/schema.prisma#L2049) | 01 §157 — daily usage of one connection for the usage view and spend guardrails. Written only by the integration layer. |
-| `Invitation` | `invitations` | [L2076](../../api/prisma/schema.prisma#L2076) |  |
-| `SsoConfiguration` | `sso_configurations` | [L2133](../../api/prisma/schema.prisma#L2133) | 01 §69 — identity provider configuration per organization. |
-| `SsoGroupMapping` | `sso_group_mappings` | [L2157](../../api/prisma/schema.prisma#L2157) | 01 §71 — external IdP group → role / team / branch / module access. |
-| `ServiceAccount` | `service_accounts` | [L2181](../../api/prisma/schema.prisma#L2181) | 01 §76 — non-human identity for automation. Permissions come from RoleAssignment. |
-| `ApiKey` | `api_keys` | [L2209](../../api/prisma/schema.prisma#L2209) | 01 §75 — API credential owned by a Member or a Service Account. Never inherits unlimited permissions. |
-| `ApiCall` | `api_calls` | [L2251](../../api/prisma/schema.prisma#L2251) | 01 §75, §136 — one call made from outside the web app: an MCP tool call (channel MCP, by a member through an OAuth-connected MCP client or by an automation s… |
-| `McpOAuthClient` | `mcp_oauth_clients` | [L2310](../../api/prisma/schema.prisma#L2310) | 01 §75 — OAuth client of the MCP server, registered by an MCP client through dynamic client registration (RFC 7591, POST /register). Global: registration hap… |
-| `McpOAuthGrant` | `mcp_oauth_grants` | [L2338](../../api/prisma/schema.prisma#L2338) | 01 §75 — an MCP connection: a member allowed an MCP client to act as them in one organization (consent screen in the app, where the member picks the organiza… |
-| `McpOAuthToken` | `mcp_oauth_tokens` | [L2364](../../api/prisma/schema.prisma#L2364) | 01 §75 — access + refresh token pair issued for an MCP connection. Only SHA-256 hashes are stored. Refreshing rotates the pair (the old row is revoked). |
-| `ApiKeyUsageDaily` | `api_key_usage_daily` | [L2392](../../api/prisma/schema.prisma#L2392) | 01 §75 — daily usage of one API key (requests, rejections, source IPs) for the key detail view and new-IP alerts. Written only by the API gateway; rows are n… |
-| `CustomerPortalMembership` | `customer_portal_memberships` | [L2418](../../api/prisma/schema.prisma#L2418) | 01 §79 — a User's membership to a Customer (a CRM Company owned by docs/features/02, LOG-404) inside an agency Organization. customer_id has no relation unti… |
-| `CustomerPortalMembershipProject` | `customer_portal_membership_projects` | [L2452](../../api/prisma/schema.prisma#L2452) | 07 §2, §4 — restricts a portal user to specific customer-visible projects. No rows = every customer-visible project of the company. |
-| `AuditEvent` | `audit_events` | [L2482](../../api/prisma/schema.prisma#L2482) | Immutable audit event. Identity and access changes are written here by module 01; other modules append their own event types using the same table (06 §3, 07 … |
+| `User` | `users` | [L380](../../api/prisma/schema.prisma#L380) | 01 §4 — a global human identity. Never tenant-scoped. |
+| `PasswordResetToken` | `password_reset_tokens` | [L445](../../api/prisma/schema.prisma#L445) |  |
+| `UserAuthMethod` | `user_auth_methods` | [L461](../../api/prisma/schema.prisma#L461) | 01 §6, §74 — configured authentication factors per user (passkeys, OAuth links, MFA). |
+| `UserSession` | `user_sessions` | [L488](../../api/prisma/schema.prisma#L488) | 01 §72 — active sessions, revocable by the user or by security policy. |
+| `UserDevice` | `user_devices` | [L518](../../api/prisma/schema.prisma#L518) | 01 §72, §74 — browsers and devices a User has signed in from, for "trusted device" (skip MFA) and known-device alerts. User-level like UserSession (a device … |
+| `UserPreference` | `user_preferences` | [L540](../../api/prisma/schema.prisma#L540) | 01 §127 — user-specific preferences. These are not permissions. |
+| `UserAppearance` | `user_appearances` | [L561](../../api/prisma/schema.prisma#L561) | 01 §127 — how the app looks for one user inside one organization (Slack-style: every workspace keeps its own theme). Personal preference, not a permission. O… |
+| `Organization` | `organizations` | [L589](../../api/prisma/schema.prisma#L589) | 01 §8 — the tenant. Every major resource belongs to exactly one Organization (01 §9). |
+| `OrganizationSecurityPolicy` | `organization_security_policies` | [L934](../../api/prisma/schema.prisma#L934) | 01 §73–74 — organization security policy. |
+| `OrganizationDomain` | `organization_domains` | [L1002](../../api/prisma/schema.prisma#L1002) | 01 §70 — verified corporate email domains. |
+| `OrganizationRetentionPolicy` | `organization_retention_policies` | [L1030](../../api/prisma/schema.prisma#L1030) | 01 §134 — retention of platform data (audit events, sessions, invitations, webhook deliveries), one policy per data class. Documents and messages keep their … |
+| `OrganizationPlan` | `organization_plans` | [L1054](../../api/prisma/schema.prisma#L1054) | 01 §105 — the organization's OWN subscription to Logiqdev OS (plan, seats, limits). Not the customer-facing Subscription of module 08. Card data is never sto… |
+| `OrganizationPlanInvoice` | `organization_plan_invoices` | [L1077](../../api/prisma/schema.prisma#L1077) | 01 §105 — invoice issued by Logiqdev OS to the organization for its plan. |
+| `OrganizationStarterDataRun` | `organization_starter_data_runs` | [L1104](../../api/prisma/schema.prisma#L1104) | Starter data applied to an organization: one row per provider (api/src/shared/starter-data). A provider runs once per organization, so starter rows the organ… |
+| `OrganizationModule` | `organization_modules` | [L1117](../../api/prisma/schema.prisma#L1117) | 01 §56 — which products are enabled for the organization. |
+| `OrganizationEntitlement` | `organization_entitlements` | [L1137](../../api/prisma/schema.prisma#L1137) | 01 §56 — what the organization's plan, trial or an operator override allows, per metered key (`documents.storage_bytes`, `automation.runs_per_month`, `automa… |
+| `Branch` | `branches` | [L1186](../../api/prisma/schema.prisma#L1186) | 01 §18 — an organizational unit inside an Organization. Never a tenant. |
+| `BranchManager` | `branch_managers` | [L1277](../../api/prisma/schema.prisma#L1277) | 01 §20 — responsible Members for a branch. |
+| `BranchHoliday` | `branch_holidays` | [L1292](../../api/prisma/schema.prisma#L1292) | 01 §122 — local holiday calendars consumed by Calendar (19) and Employees (10). |
+| `Team` | `teams` | [L1312](../../api/prisma/schema.prisma#L1312) | 01 §40 — functional collaboration group. Not a Branch. |
+| `TeamMembership` | `team_memberships` | [L1385](../../api/prisma/schema.prisma#L1385) | 01 §42 |
+| `Membership` | `memberships` | [L1413](../../api/prisma/schema.prisma#L1413) | 01 §24, 12 §81 — the authorization relationship between a User and an Organization; the subject of every per-module permission check. Employee data (10) is N… |
+| `MembershipBranch` | `membership_branches` | [L1666](../../api/prisma/schema.prisma#L1666) | 01 §21, §90 — a Member can belong to one or many branches. |
+| `MembershipModuleAccess` | `membership_module_access` | [L1685](../../api/prisma/schema.prisma#L1685) | 01 §56–57 — per-member product access, evaluated before feature permissions. |
+| `Permission` | `permissions` | [L1707](../../api/prisma/schema.prisma#L1707) | 01 §46 — the global permission catalog. Keys follow `<module>.<resource>.<action>`. Every module's "Permissions" section registers its keys here (06 §15, 07 … |
+| `Role` | `roles` | [L1730](../../api/prisma/schema.prisma#L1730) | 01 §44–45, §111 — reusable permission bundle. organization_id is null for system roles and platform-provided templates (01 §111) that organizations clone. |
+| `RoleTemplateOverride` | `role_template_overrides` | [L1777](../../api/prisma/schema.prisma#L1777) | 01 §111 — an organization's own permission set for a system role template. Templates (Role.organization_id null) are platform-wide and assigned directly; whe… |
+| `RoleTemplateOverridePermission` | `role_template_override_permissions` | [L1795](../../api/prisma/schema.prisma#L1795) | One permission of an organization's edited system role (RoleTemplateOverride). |
+| `RolePermission` | `role_permissions` | [L1809](../../api/prisma/schema.prisma#L1809) | 01 §44, §53 — permissions bundled in a role, with optional explicit deny. |
+| `RoleAssignment` | `role_assignments` | [L1828](../../api/prisma/schema.prisma#L1828) | 01 §92–93 — a role given to a principal (Member or Service Account) within a scope. scope_id references the Branch, Team, Project (05), Customer (02) or reso… |
+| `PermissionGrant` | `permission_grants` | [L1855](../../api/prisma/schema.prisma#L1855) | 01 §49, §53 — explicit per-member allow or deny for one permission, outside any role. |
+| `Delegation` | `delegations` | [L1879](../../api/prisma/schema.prisma#L1879) | 01 §94 — temporary delegation of selected responsibilities. |
+| `AccessReview` | `access_reviews` | [L1915](../../api/prisma/schema.prisma#L1915) | 01 §98 — periodic access review (certification campaign) over an organization, branch, team or module. |
+| `AccessReviewItem` | `access_review_items` | [L1946](../../api/prisma/schema.prisma#L1946) | 01 §98 — one member's access inside an access review, with the reviewer's decision. |
+| `RoleVersion` | `role_versions` | [L1972](../../api/prisma/schema.prisma#L1972) | 01 §109 — immutable snapshot of a role each time it is published. |
+| `IntegrationConnection` | `integration_connections` | [L1998](../../api/prisma/schema.prisma#L1998) | 01 §157 — one connected third-party service of an organization (OpenAI, Resend, Stripe, Twilio ...) with the organization's OWN credentials, so provider keys… |
+| `IntegrationUsageDaily` | `integration_usage_daily` | [L2053](../../api/prisma/schema.prisma#L2053) | 01 §157 — daily usage of one connection for the usage view and spend guardrails. Written only by the integration layer. |
+| `Invitation` | `invitations` | [L2080](../../api/prisma/schema.prisma#L2080) |  |
+| `SsoConfiguration` | `sso_configurations` | [L2137](../../api/prisma/schema.prisma#L2137) | 01 §69 — identity provider configuration per organization. |
+| `SsoGroupMapping` | `sso_group_mappings` | [L2161](../../api/prisma/schema.prisma#L2161) | 01 §71 — external IdP group → role / team / branch / module access. |
+| `ServiceAccount` | `service_accounts` | [L2185](../../api/prisma/schema.prisma#L2185) | 01 §76 — non-human identity for automation. Permissions come from RoleAssignment. |
+| `ApiKey` | `api_keys` | [L2213](../../api/prisma/schema.prisma#L2213) | 01 §75 — API credential owned by a Member or a Service Account. Never inherits unlimited permissions. |
+| `ApiCall` | `api_calls` | [L2255](../../api/prisma/schema.prisma#L2255) | 01 §75, §136 — one call made from outside the web app: an MCP tool call (channel MCP, by a member through an OAuth-connected MCP client or by an automation s… |
+| `McpOAuthClient` | `mcp_oauth_clients` | [L2314](../../api/prisma/schema.prisma#L2314) | 01 §75 — OAuth client of the MCP server, registered by an MCP client through dynamic client registration (RFC 7591, POST /register). Global: registration hap… |
+| `McpOAuthGrant` | `mcp_oauth_grants` | [L2342](../../api/prisma/schema.prisma#L2342) | 01 §75 — an MCP connection: a member allowed an MCP client to act as them in one organization (consent screen in the app, where the member picks the organiza… |
+| `AssistantConversation` | `assistant_conversations` | [L2369](../../api/prisma/schema.prisma#L2369) | 21 — one chat of one member with the in-app AI assistant. Private to that member (no one else can read it, admins included); the assistant's tool calls are l… |
+| `AssistantMessage` | `assistant_messages` | [L2413](../../api/prisma/schema.prisma#L2413) | 21 — one message of an assistant chat. USER: the member's text (+ the page they were on). ASSISTANT: one model response; its tool calls carry their results, … |
+| `McpOAuthToken` | `mcp_oauth_tokens` | [L2445](../../api/prisma/schema.prisma#L2445) | 01 §75 — access + refresh token pair issued for an MCP connection. Only SHA-256 hashes are stored. Refreshing rotates the pair (the old row is revoked). |
+| `ApiKeyUsageDaily` | `api_key_usage_daily` | [L2473](../../api/prisma/schema.prisma#L2473) | 01 §75 — daily usage of one API key (requests, rejections, source IPs) for the key detail view and new-IP alerts. Written only by the API gateway; rows are n… |
+| `CustomerPortalMembership` | `customer_portal_memberships` | [L2499](../../api/prisma/schema.prisma#L2499) | 01 §79 — a User's membership to a Customer (a CRM Company owned by docs/features/02, LOG-404) inside an agency Organization. customer_id has no relation unti… |
+| `CustomerPortalMembershipProject` | `customer_portal_membership_projects` | [L2533](../../api/prisma/schema.prisma#L2533) | 07 §2, §4 — restricts a portal user to specific customer-visible projects. No rows = every customer-visible project of the company. |
+| `AuditEvent` | `audit_events` | [L2563](../../api/prisma/schema.prisma#L2563) | Immutable audit event. Identity and access changes are written here by module 01; other modules append their own event types using the same table (06 §3, 07 … |
 
-**Owned enums (46):** `AuthRole`, `AppColorMode`, `AppTheme`, `UserStatus`, `AuthMethodType`, `OrganizationStatus`, `BranchStatus`, `BranchKind`, `MembershipType`, `MembershipStatus`, `TeamKind`, `RoleType`, `RoleStatus`, `ScopeType`, `PermissionEffect`, `ModuleKey`, `InvitationStatus`, `ProvisioningSource`, `SsoProtocol`, `DomainVerificationStatus`, `MfaPolicy`, `ServiceAccountStatus`, `DelegationStatus`, `InvitationPolicy`, `InvitationAudience`, `AccessReviewStatus`, `AccessReviewDecision`, `IntegrationProvider`, `IntegrationCategory`, `IntegrationStatus`, `IntegrationMode`, `IntegrationCredentialSource`, `AuditActorType`, `AccessChannel`, `DocumentType`, `DomainTlsStatus`, `OrganizationRetentionDataClass`, `OrganizationRetentionAction`, `OrganizationPlanStatus`, `OrganizationPlanInvoiceStatus`, `EntitlementPeriod`, `EntitlementEnforcement`, `EntitlementSource`, `ReviewerStrategy`, `ApiCallStatus`, `AuditOutcome`
+**Owned enums (48):** `AuthRole`, `AppColorMode`, `AppTheme`, `UserStatus`, `AuthMethodType`, `OrganizationStatus`, `BranchStatus`, `BranchKind`, `MembershipType`, `MembershipStatus`, `TeamKind`, `RoleType`, `RoleStatus`, `ScopeType`, `PermissionEffect`, `ModuleKey`, `InvitationStatus`, `ProvisioningSource`, `SsoProtocol`, `DomainVerificationStatus`, `MfaPolicy`, `ServiceAccountStatus`, `DelegationStatus`, `InvitationPolicy`, `InvitationAudience`, `AccessReviewStatus`, `AccessReviewDecision`, `IntegrationProvider`, `IntegrationCategory`, `IntegrationStatus`, `IntegrationMode`, `IntegrationCredentialSource`, `AuditActorType`, `AccessChannel`, `DocumentType`, `DomainTlsStatus`, `OrganizationRetentionDataClass`, `OrganizationRetentionAction`, `OrganizationPlanStatus`, `OrganizationPlanInvoiceStatus`, `EntitlementPeriod`, `EntitlementEnforcement`, `EntitlementSource`, `ReviewerStrategy`, `AssistantMessageRole`, `AssistantMessageStatus`, `ApiCallStatus`, `AuditOutcome`
 
 ### Reuses from other modules (foreign keys)
 
@@ -124,71 +126,71 @@
 
 Columns in other modules that point at this module by plain string id or JSON (no Prisma relation). Keep them consistent when changing this module.
 
-- `ProposalTemplate.branding` ([03](./03-proposal-quotation-generator.md), [L4062](../../api/prisma/schema.prisma#L4062)) — Branding overrides; organization branding (01 §15) is the fallback.
-- `ProposalAcceptance.customer_user_id` ([03](./03-proposal-quotation-generator.md), [L4526](../../api/prisma/schema.prisma#L4526)) — Customer Portal User (01 §79) when accepted through the portal; id only.
-- `Project.branch_id` ([05](./05-project-management.md), [L5959](../../api/prisma/schema.prisma#L5959)) — Primary branch (01 §32). Participating branches in ProjectBranch.
-- `ProjectStakeholder.portal_visible` ([05](./05-project-management.md), [L6138](../../api/prisma/schema.prisma#L6138)) — Whether the stakeholder sees the project in the Customer Portal (via 01 §79 identity).
-- `ProjectGate.customer_approver_user_id` ([05](./05-project-management.md), [L6530](../../api/prisma/schema.prisma#L6530)) — Customer approval gates are decided by a Customer Portal User (01 §79); id only.
-- `ProjectDeliverableReview.reviewer_user_id` ([05](./05-project-management.md), [L6764](../../api/prisma/schema.prisma#L6764)) — Customer Portal User (01 §79) when decided through the portal.
-- `ProjectStatusUpdateComment.author_user_id` ([05](./05-project-management.md), [L6810](../../api/prisma/schema.prisma#L6810)) — Customer Portal User (01 §79) when written from the portal.
-- `TaskComment.author_user_id` ([06](./06-task-management.md), [L7169](../../api/prisma/schema.prisma#L7169)) — Customer Portal User (01 §79) when written from the portal; id only.
-- `CustomerPortalSettings.branding` ([07](./07-customer-portal.md), [L7336](../../api/prisma/schema.prisma#L7336)) — Branding overrides on top of organization branding (01 §15).
-- `CustomerPortalSettings.default_role_slug` ([07](./07-customer-portal.md), [L7336](../../api/prisma/schema.prisma#L7336)) — Default customer role slug assigned to invited portal users (01 §79); Customer Administrator unless the organization changes it.
-- `Invoice.template_id` ([08](./08-financial-management-stripe-integration.md), [L7824](../../api/prisma/schema.prisma#L7824)) — Template / branding override; organization branding (01 §15) is the fallback.
-- `Invoice.approved_by_user_id` ([08](./08-financial-management-stripe-integration.md), [L7824](../../api/prisma/schema.prisma#L7824)) — 08 "Invoicing" — explicit invoice approval (01 §95); must differ from created_by_user_id (separation of duties, 01 §96). Null = not approved / not required.
-- `PaymentProviderConnection.integration_connection_id` ([08](./08-financial-management-stripe-integration.md), [L8257](../../api/prisma/schema.prisma#L8257)) — 01 §157 — the organization's own credentials for this provider account (API keys, webhook signing secret). Secrets never live on this row.
-- `PaymentProviderConnection.branch_id` ([08](./08-financial-management-stripe-integration.md), [L8257](../../api/prisma/schema.prisma#L8257)) — 01 §34 — limit the connection to one branch; null = whole organization.
-- `FinanceApprovalRule.branch_id` ([08](./08-financial-management-stripe-integration.md), [L8541](../../api/prisma/schema.prisma#L8541)) — 01 §34 — limit to one branch / cost center; null = whole organization.
-- `FinanceApprovalRule.require_distinct_user` ([08](./08-financial-management-stripe-integration.md), [L8541](../../api/prisma/schema.prisma#L8541)) — The requester can never approve their own item (01 §96).
-- `LedgerSettings.reporting_currency` ([09](./09-income-expense-management.md), [L8834](../../api/prisma/schema.prisma#L8834)) — Reporting currency; falls back to Organization.default_currency (01 §14).
-- `LedgerRecord.branch_id` ([09](./09-income-expense-management.md), [L8991](../../api/prisma/schema.prisma#L8991)) — Cost center / branch context (01 §34).
-- `LedgerRecord.department_id` ([09](./09-income-expense-management.md), [L8991](../../api/prisma/schema.prisma#L8991)) — Department = Team of kind DEPARTMENT (01 §43).
-- `RecurringExpense.department_id` ([09](./09-income-expense-management.md), [L9280](../../api/prisma/schema.prisma#L9280)) — Department = Team of kind DEPARTMENT (01 §43).
-- `PayrollSchedule.department_id` ([09](./09-income-expense-management.md), [L9355](../../api/prisma/schema.prisma#L9355)) — Department = Team of kind DEPARTMENT (01 §43).
-- `PayrollEntry.department_id` ([09](./09-income-expense-management.md), [L9402](../../api/prisma/schema.prisma#L9402)) — Department = Team of kind DEPARTMENT (01 §43).
-- `ExpenseClaim.membership_id` ([09](./09-income-expense-management.md), [L9775](../../api/prisma/schema.prisma#L9775)) — 01 Membership of the claimant; id only. Any member can file claims (finance.expense_claims.create_own).
-- `Employee.national_id_number` ([10](./10-employee-management-system.md), [L10293](../../api/prisma/schema.prisma#L10293)) — Sensitive identifiers (01 §60).
-- `Employee.department_team_id` ([10](./10-employee-management-system.md), [L10293](../../api/prisma/schema.prisma#L10293)) — Team of kind DEPARTMENT (01 §43).
-- `EmployeePosition.department_team_id` ([10](./10-employee-management-system.md), [L10442](../../api/prisma/schema.prisma#L10442)) — Team of kind DEPARTMENT (01 §43).
-- `EmployeeDocument.is_confidential` ([10](./10-employee-management-system.md), [L11399](../../api/prisma/schema.prisma#L11399)) — Restricted to HR / explicit grants (01 §60).
-- `CommProviderAccount.integration_connection_id` ([11](./11-communication-center.md), [L11993](../../api/prisma/schema.prisma#L11993)) — 01 §157 — the organization's own credentials (API key, webhook secret) for this provider. Secrets never live on this row.
-- `CommMessage.branding_snapshot` ([11](./11-communication-center.md), [L12267](../../api/prisma/schema.prisma#L12267)) — Branded layout applied (01 §15 / §120 snapshot at send time).
-- `CommMessage.recipient_user_id` ([11](./11-communication-center.md), [L12267](../../api/prisma/schema.prisma#L12267)) — Customer Portal User (01 §79); id only.
-- `CommMessageRecipient.user_id` ([11](./11-communication-center.md), [L12431](../../api/prisma/schema.prisma#L12431)) — Customer Portal User (01 §79); id only.
-- `MessageReaction.external_user_id` ([12](./12-messaging-team-communication.md), [L13885](../../api/prisma/schema.prisma#L13885)) — External participant reactor (01 §79); id only.
-- `MessageMention.external_user_id` ([12](./12-messaging-team-communication.md), [L13905](../../api/prisma/schema.prisma#L13905)) — External participant mentioned (01 §79); id only.
-- `ChannelCallParticipant.external_user_id` ([12](./12-messaging-team-communication.md), [L14454](../../api/prisma/schema.prisma#L14454)) — External participant (01 §79); id only.
-- `SupportConversation.customer_user_id` ([13](./13-customer-support-communication-hub.md), [L14998](../../api/prisma/schema.prisma#L14998)) — Customer Portal User (01 §79) when started from the portal/authenticated widget.
-- `SupportMessage.author_user_id` ([13](./13-customer-support-communication-hub.md), [L15101](../../api/prisma/schema.prisma#L15101)) — Customer Portal User (01 §79) when written from the portal/widget.
-- `SlaPolicy.use_business_hours` ([13](./13-customer-support-communication-hub.md), [L15249](../../api/prisma/schema.prisma#L15249)) — Count only business hours (Organization/Branch business_hours, 01 §14, §120) instead of calendar hours.
-- `Ticket.requester_user_id` ([13](./13-customer-support-communication-hub.md), [L15301](../../api/prisma/schema.prisma#L15301)) — Customer Portal User who opened / may view the ticket (01 §79).
-- `SupportCsatRating.rated_by_user_id` ([13](./13-customer-support-communication-hub.md), [L15638](../../api/prisma/schema.prisma#L15638)) — Customer Portal User who rated (01 §79).
-- `KnowledgeArticleFeedback.user_id` ([13](./13-customer-support-communication-hub.md), [L15818](../../api/prisma/schema.prisma#L15818)) — Customer Portal User (01 §79) when authenticated.
-- `NotificationEvent.actor_service_account_id` ([14](./14-notifications-activity-center.md), [L16191](../../api/prisma/schema.prisma#L16191)) — 01 ServiceAccount id when published by an integration.
-- `Notification.recipient_user_id` ([14](./14-notifications-activity-center.md), [L16252](../../api/prisma/schema.prisma#L16252)) — Customer Portal User (01 §79) — set with portal_membership_id for portal-scoped inboxes (14 §7).
-- `NotificationRecipientSettings.timezone` ([14](./14-notifications-activity-center.md), [L16499](../../api/prisma/schema.prisma#L16499)) — IANA time zone; null = the user's / organization's time zone (01 §127).
-- `NotificationRecipientSettings.language` ([14](./14-notifications-activity-center.md), [L16499](../../api/prisma/schema.prisma#L16499)) — Preferred notification language; null = user language (01 §127).
-- `WikiSpace.department_id` ([15](./15-notion-business-docs.md), [L17143](../../api/prisma/schema.prisma#L17143)) — Department = Team of kind DEPARTMENT (01 §43).
-- `WikiChecklist.department_id` ([15](./15-notion-business-docs.md), [L17531](../../api/prisma/schema.prisma#L17531)) — Department = Team of kind DEPARTMENT (01 §43).
-- `WikiChecklist.role_id` ([15](./15-notion-business-docs.md), [L17531](../../api/prisma/schema.prisma#L17531)) — Role (01) this checklist applies to; null = all roles.
-- `WikiChecklist.auto_assign` ([15](./15-notion-business-docs.md), [L17531](../../api/prisma/schema.prisma#L17531)) — Auto-start on member onboarding/offboarding (01 §130–131) when department/role match.
-- `FormAssignment.target_id` ([15](./15-notion-business-docs.md), [L17727](../../api/prisma/schema.prisma#L17727)) — memberships / teams / branches id or Department = Team of kind DEPARTMENT (01 §43) id; null for ORGANIZATION.
-- `Document.type` ([17](./17-documents-file-management.md), [L18554](../../api/prisma/schema.prisma#L18554)) — Legacy coarse file kind; kept for existing branding uploads (01 §15).
-- `TimeTrackingSettings.week_start` ([18](./18-time-tracking.md), [L19444](../../api/prisma/schema.prisma#L19444)) — 1 = Monday … 7 = Sunday; falls back to Organization.week_start (01 §14).
-- `TimeEntry.membership_id` ([18](./18-time-tracking.md), [L19630](../../api/prisma/schema.prisma#L19630)) — The member who performed the work (Member with an Employee record, 01 §80). Null once that member was removed from the organization (01 §131 "Remove from org…
-- `TimeEntry.branch_id` ([18](./18-time-tracking.md), [L19630](../../api/prisma/schema.prisma#L19630)) — Branch scope for reporting (01 §123–124): the project's primary branch or the member's primary branch.
-- `Timesheet.expected_minutes` ([18](./18-time-tracking.md), [L19920](../../api/prisma/schema.prisma#L19920)) — Expected capacity for the period from working hours, leave and holidays (10, 01 §121–122).
-- `TimeUtilizationPeriod.leave_minutes` ([18](./18-time-tracking.md), [L20002](../../api/prisma/schema.prisma#L20002)) — Minutes of approved leave and holidays removed from capacity (10, 01 §122).
-- `CalendarPreference.timezone` ([19](./19-calendar.md), [L20346](../../api/prisma/schema.prisma#L20346)) — IANA zone override; falls back to User.timezone, then Branch/Organization (01 §120).
-- `CalendarResource.availability` ([19](./19-calendar.md), [L20464](../../api/prisma/schema.prisma#L20464)) — Hours the resource can be booked: { mon: [{start,end}], … }; null = branch business hours (01 §121).
-- `CalendarEvent.branch_id` ([19](./19-calendar.md), [L20505](../../api/prisma/schema.prisma#L20505)) — Branch whose business hours / holidays apply (01 §120–122); null = organization.
-- `CalendarAvailabilitySchedule.honor_holidays` ([19](./19-calendar.md), [L20744](../../api/prisma/schema.prisma#L20744)) — Respect branch holidays (01 §122) and approved leave (10) on top of the rules.
-- `BookingLink.branding` ([19](./19-calendar.md), [L20810](../../api/prisma/schema.prisma#L20810)) — Page branding overrides (01 §15 branding is the default).
-- `CalendarBooking.invitee_user_id` ([19](./19-calendar.md), [L20909](../../api/prisma/schema.prisma#L20909)) — Customer Portal user who booked (01 §79).
-- `AutomationSettings.default_service_account_id` ([20](./20-automation-engine.md), [L21353](../../api/prisma/schema.prisma#L21353)) — 20 §4, §14 — service account used when a rule has none of its own (01 §76).
-- `AutomationRule.run_as_service_account_id` ([20](./20-automation-engine.md), [L21510](../../api/prisma/schema.prisma#L21510)) — 20 §4, §14 — run under a service account instead of the owner (01 §76).
-- `ScheduledJob.branch_id` ([20](./20-automation-engine.md), [L22054](../../api/prisma/schema.prisma#L22054)) — 20 §7 — optional branch scope for branch-level module jobs (01 §34 branch reporting).
-- `OutboundWebhook.previous_secret` ([20](./20-automation-engine.md), [L22166](../../api/prisma/schema.prisma#L22166)) — 01 §138 — secret rotation grace: deliveries are also verifiable with the previous (encrypted) secret until previous_secret_expires_at.
+- `ProposalTemplate.branding` ([03](./03-proposal-quotation-generator.md), [L4143](../../api/prisma/schema.prisma#L4143)) — Branding overrides; organization branding (01 §15) is the fallback.
+- `ProposalAcceptance.customer_user_id` ([03](./03-proposal-quotation-generator.md), [L4607](../../api/prisma/schema.prisma#L4607)) — Customer Portal User (01 §79) when accepted through the portal; id only.
+- `Project.branch_id` ([05](./05-project-management.md), [L6040](../../api/prisma/schema.prisma#L6040)) — Primary branch (01 §32). Participating branches in ProjectBranch.
+- `ProjectStakeholder.portal_visible` ([05](./05-project-management.md), [L6219](../../api/prisma/schema.prisma#L6219)) — Whether the stakeholder sees the project in the Customer Portal (via 01 §79 identity).
+- `ProjectGate.customer_approver_user_id` ([05](./05-project-management.md), [L6611](../../api/prisma/schema.prisma#L6611)) — Customer approval gates are decided by a Customer Portal User (01 §79); id only.
+- `ProjectDeliverableReview.reviewer_user_id` ([05](./05-project-management.md), [L6845](../../api/prisma/schema.prisma#L6845)) — Customer Portal User (01 §79) when decided through the portal.
+- `ProjectStatusUpdateComment.author_user_id` ([05](./05-project-management.md), [L6891](../../api/prisma/schema.prisma#L6891)) — Customer Portal User (01 §79) when written from the portal.
+- `TaskComment.author_user_id` ([06](./06-task-management.md), [L7250](../../api/prisma/schema.prisma#L7250)) — Customer Portal User (01 §79) when written from the portal; id only.
+- `CustomerPortalSettings.branding` ([07](./07-customer-portal.md), [L7417](../../api/prisma/schema.prisma#L7417)) — Branding overrides on top of organization branding (01 §15).
+- `CustomerPortalSettings.default_role_slug` ([07](./07-customer-portal.md), [L7417](../../api/prisma/schema.prisma#L7417)) — Default customer role slug assigned to invited portal users (01 §79); Customer Administrator unless the organization changes it.
+- `Invoice.template_id` ([08](./08-financial-management-stripe-integration.md), [L7905](../../api/prisma/schema.prisma#L7905)) — Template / branding override; organization branding (01 §15) is the fallback.
+- `Invoice.approved_by_user_id` ([08](./08-financial-management-stripe-integration.md), [L7905](../../api/prisma/schema.prisma#L7905)) — 08 "Invoicing" — explicit invoice approval (01 §95); must differ from created_by_user_id (separation of duties, 01 §96). Null = not approved / not required.
+- `PaymentProviderConnection.integration_connection_id` ([08](./08-financial-management-stripe-integration.md), [L8338](../../api/prisma/schema.prisma#L8338)) — 01 §157 — the organization's own credentials for this provider account (API keys, webhook signing secret). Secrets never live on this row.
+- `PaymentProviderConnection.branch_id` ([08](./08-financial-management-stripe-integration.md), [L8338](../../api/prisma/schema.prisma#L8338)) — 01 §34 — limit the connection to one branch; null = whole organization.
+- `FinanceApprovalRule.branch_id` ([08](./08-financial-management-stripe-integration.md), [L8622](../../api/prisma/schema.prisma#L8622)) — 01 §34 — limit to one branch / cost center; null = whole organization.
+- `FinanceApprovalRule.require_distinct_user` ([08](./08-financial-management-stripe-integration.md), [L8622](../../api/prisma/schema.prisma#L8622)) — The requester can never approve their own item (01 §96).
+- `LedgerSettings.reporting_currency` ([09](./09-income-expense-management.md), [L8915](../../api/prisma/schema.prisma#L8915)) — Reporting currency; falls back to Organization.default_currency (01 §14).
+- `LedgerRecord.branch_id` ([09](./09-income-expense-management.md), [L9072](../../api/prisma/schema.prisma#L9072)) — Cost center / branch context (01 §34).
+- `LedgerRecord.department_id` ([09](./09-income-expense-management.md), [L9072](../../api/prisma/schema.prisma#L9072)) — Department = Team of kind DEPARTMENT (01 §43).
+- `RecurringExpense.department_id` ([09](./09-income-expense-management.md), [L9361](../../api/prisma/schema.prisma#L9361)) — Department = Team of kind DEPARTMENT (01 §43).
+- `PayrollSchedule.department_id` ([09](./09-income-expense-management.md), [L9436](../../api/prisma/schema.prisma#L9436)) — Department = Team of kind DEPARTMENT (01 §43).
+- `PayrollEntry.department_id` ([09](./09-income-expense-management.md), [L9483](../../api/prisma/schema.prisma#L9483)) — Department = Team of kind DEPARTMENT (01 §43).
+- `ExpenseClaim.membership_id` ([09](./09-income-expense-management.md), [L9856](../../api/prisma/schema.prisma#L9856)) — 01 Membership of the claimant; id only. Any member can file claims (finance.expense_claims.create_own).
+- `Employee.national_id_number` ([10](./10-employee-management-system.md), [L10374](../../api/prisma/schema.prisma#L10374)) — Sensitive identifiers (01 §60).
+- `Employee.department_team_id` ([10](./10-employee-management-system.md), [L10374](../../api/prisma/schema.prisma#L10374)) — Team of kind DEPARTMENT (01 §43).
+- `EmployeePosition.department_team_id` ([10](./10-employee-management-system.md), [L10523](../../api/prisma/schema.prisma#L10523)) — Team of kind DEPARTMENT (01 §43).
+- `EmployeeDocument.is_confidential` ([10](./10-employee-management-system.md), [L11480](../../api/prisma/schema.prisma#L11480)) — Restricted to HR / explicit grants (01 §60).
+- `CommProviderAccount.integration_connection_id` ([11](./11-communication-center.md), [L12074](../../api/prisma/schema.prisma#L12074)) — 01 §157 — the organization's own credentials (API key, webhook secret) for this provider. Secrets never live on this row.
+- `CommMessage.branding_snapshot` ([11](./11-communication-center.md), [L12348](../../api/prisma/schema.prisma#L12348)) — Branded layout applied (01 §15 / §120 snapshot at send time).
+- `CommMessage.recipient_user_id` ([11](./11-communication-center.md), [L12348](../../api/prisma/schema.prisma#L12348)) — Customer Portal User (01 §79); id only.
+- `CommMessageRecipient.user_id` ([11](./11-communication-center.md), [L12512](../../api/prisma/schema.prisma#L12512)) — Customer Portal User (01 §79); id only.
+- `MessageReaction.external_user_id` ([12](./12-messaging-team-communication.md), [L13966](../../api/prisma/schema.prisma#L13966)) — External participant reactor (01 §79); id only.
+- `MessageMention.external_user_id` ([12](./12-messaging-team-communication.md), [L13986](../../api/prisma/schema.prisma#L13986)) — External participant mentioned (01 §79); id only.
+- `ChannelCallParticipant.external_user_id` ([12](./12-messaging-team-communication.md), [L14535](../../api/prisma/schema.prisma#L14535)) — External participant (01 §79); id only.
+- `SupportConversation.customer_user_id` ([13](./13-customer-support-communication-hub.md), [L15079](../../api/prisma/schema.prisma#L15079)) — Customer Portal User (01 §79) when started from the portal/authenticated widget.
+- `SupportMessage.author_user_id` ([13](./13-customer-support-communication-hub.md), [L15182](../../api/prisma/schema.prisma#L15182)) — Customer Portal User (01 §79) when written from the portal/widget.
+- `SlaPolicy.use_business_hours` ([13](./13-customer-support-communication-hub.md), [L15330](../../api/prisma/schema.prisma#L15330)) — Count only business hours (Organization/Branch business_hours, 01 §14, §120) instead of calendar hours.
+- `Ticket.requester_user_id` ([13](./13-customer-support-communication-hub.md), [L15382](../../api/prisma/schema.prisma#L15382)) — Customer Portal User who opened / may view the ticket (01 §79).
+- `SupportCsatRating.rated_by_user_id` ([13](./13-customer-support-communication-hub.md), [L15719](../../api/prisma/schema.prisma#L15719)) — Customer Portal User who rated (01 §79).
+- `KnowledgeArticleFeedback.user_id` ([13](./13-customer-support-communication-hub.md), [L15899](../../api/prisma/schema.prisma#L15899)) — Customer Portal User (01 §79) when authenticated.
+- `NotificationEvent.actor_service_account_id` ([14](./14-notifications-activity-center.md), [L16272](../../api/prisma/schema.prisma#L16272)) — 01 ServiceAccount id when published by an integration.
+- `Notification.recipient_user_id` ([14](./14-notifications-activity-center.md), [L16333](../../api/prisma/schema.prisma#L16333)) — Customer Portal User (01 §79) — set with portal_membership_id for portal-scoped inboxes (14 §7).
+- `NotificationRecipientSettings.timezone` ([14](./14-notifications-activity-center.md), [L16580](../../api/prisma/schema.prisma#L16580)) — IANA time zone; null = the user's / organization's time zone (01 §127).
+- `NotificationRecipientSettings.language` ([14](./14-notifications-activity-center.md), [L16580](../../api/prisma/schema.prisma#L16580)) — Preferred notification language; null = user language (01 §127).
+- `WikiSpace.department_id` ([15](./15-notion-business-docs.md), [L17224](../../api/prisma/schema.prisma#L17224)) — Department = Team of kind DEPARTMENT (01 §43).
+- `WikiChecklist.department_id` ([15](./15-notion-business-docs.md), [L17612](../../api/prisma/schema.prisma#L17612)) — Department = Team of kind DEPARTMENT (01 §43).
+- `WikiChecklist.role_id` ([15](./15-notion-business-docs.md), [L17612](../../api/prisma/schema.prisma#L17612)) — Role (01) this checklist applies to; null = all roles.
+- `WikiChecklist.auto_assign` ([15](./15-notion-business-docs.md), [L17612](../../api/prisma/schema.prisma#L17612)) — Auto-start on member onboarding/offboarding (01 §130–131) when department/role match.
+- `FormAssignment.target_id` ([15](./15-notion-business-docs.md), [L17808](../../api/prisma/schema.prisma#L17808)) — memberships / teams / branches id or Department = Team of kind DEPARTMENT (01 §43) id; null for ORGANIZATION.
+- `Document.type` ([17](./17-documents-file-management.md), [L18635](../../api/prisma/schema.prisma#L18635)) — Legacy coarse file kind; kept for existing branding uploads (01 §15).
+- `TimeTrackingSettings.week_start` ([18](./18-time-tracking.md), [L19525](../../api/prisma/schema.prisma#L19525)) — 1 = Monday … 7 = Sunday; falls back to Organization.week_start (01 §14).
+- `TimeEntry.membership_id` ([18](./18-time-tracking.md), [L19711](../../api/prisma/schema.prisma#L19711)) — The member who performed the work (Member with an Employee record, 01 §80). Null once that member was removed from the organization (01 §131 "Remove from org…
+- `TimeEntry.branch_id` ([18](./18-time-tracking.md), [L19711](../../api/prisma/schema.prisma#L19711)) — Branch scope for reporting (01 §123–124): the project's primary branch or the member's primary branch.
+- `Timesheet.expected_minutes` ([18](./18-time-tracking.md), [L20001](../../api/prisma/schema.prisma#L20001)) — Expected capacity for the period from working hours, leave and holidays (10, 01 §121–122).
+- `TimeUtilizationPeriod.leave_minutes` ([18](./18-time-tracking.md), [L20083](../../api/prisma/schema.prisma#L20083)) — Minutes of approved leave and holidays removed from capacity (10, 01 §122).
+- `CalendarPreference.timezone` ([19](./19-calendar.md), [L20427](../../api/prisma/schema.prisma#L20427)) — IANA zone override; falls back to User.timezone, then Branch/Organization (01 §120).
+- `CalendarResource.availability` ([19](./19-calendar.md), [L20545](../../api/prisma/schema.prisma#L20545)) — Hours the resource can be booked: { mon: [{start,end}], … }; null = branch business hours (01 §121).
+- `CalendarEvent.branch_id` ([19](./19-calendar.md), [L20586](../../api/prisma/schema.prisma#L20586)) — Branch whose business hours / holidays apply (01 §120–122); null = organization.
+- `CalendarAvailabilitySchedule.honor_holidays` ([19](./19-calendar.md), [L20825](../../api/prisma/schema.prisma#L20825)) — Respect branch holidays (01 §122) and approved leave (10) on top of the rules.
+- `BookingLink.branding` ([19](./19-calendar.md), [L20891](../../api/prisma/schema.prisma#L20891)) — Page branding overrides (01 §15 branding is the default).
+- `CalendarBooking.invitee_user_id` ([19](./19-calendar.md), [L20990](../../api/prisma/schema.prisma#L20990)) — Customer Portal user who booked (01 §79).
+- `AutomationSettings.default_service_account_id` ([20](./20-automation-engine.md), [L21434](../../api/prisma/schema.prisma#L21434)) — 20 §4, §14 — service account used when a rule has none of its own (01 §76).
+- `AutomationRule.run_as_service_account_id` ([20](./20-automation-engine.md), [L21591](../../api/prisma/schema.prisma#L21591)) — 20 §4, §14 — run under a service account instead of the owner (01 §76).
+- `ScheduledJob.branch_id` ([20](./20-automation-engine.md), [L22135](../../api/prisma/schema.prisma#L22135)) — 20 §7 — optional branch scope for branch-level module jobs (01 §34 branch reporting).
+- `OutboundWebhook.previous_secret` ([20](./20-automation-engine.md), [L22247](../../api/prisma/schema.prisma#L22247)) — 01 §138 — secret rotation grace: deliveries are also verifiable with the previous (encrypted) secret until previous_secret_expires_at.
 
 <!-- schema-refs:end -->
 
@@ -208,7 +210,7 @@ Every capability of this module is built for **all access channels at once**. Ea
 | API key / service account | Explicit permission keys and scope, never a human's full access; usable on every endpoint and MCP tool of this module; audit actor `SERVICE_ACCOUNT` |
 | Webhooks and automation | Events, triggers and actions registered with [20](./20-automation-engine.md); automation runs as a service account or membership with the same checks |
 
-**Permission keys in the catalog today** (`api/prisma/seed/permission-catalog.ts`, 46 keys; `*` = sensitive):
+**Permission keys in the catalog today** (`api/prisma/seed/permission-catalog.ts`, 48 keys; `*` = sensitive):
 
 | Resource key prefix | Actions |
 | -- | -- |
@@ -233,7 +235,9 @@ Every capability of this module is built for **all access channels at once**. Ea
 | `organizations.sso` | manage* |
 | `organizations.teams` | read, manage |
 | `organizations.teams.members` | manage |
+| `platform.assistant` | use |
 | `platform.custom_fields` | manage* |
+| `platform.help` | read |
 | `platform.saved_views` | manage_shared |
 | `platform.tags` | manage |
 | `users.delegations` | manage |
@@ -369,7 +373,7 @@ A User may belong to both organizations without causing their data to become sha
 # 4. User Identity
 
 <!-- schema-section:start -->
-> **Schema:** `User` ([users](../../api/prisma/schema.prisma#L377)) — other modules: `CrmContact` ([crm_contacts](../../api/prisma/schema.prisma#L3150)) ([02](./02-crm-sales-management.md))
+> **Schema:** `User` ([users](../../api/prisma/schema.prisma#L380)) — other modules: `CrmContact` ([crm_contacts](../../api/prisma/schema.prisma#L3231)) ([02](./02-crm-sales-management.md))
 <!-- schema-section:end -->
 
 A User represents a human platform identity.
@@ -419,7 +423,7 @@ Deactivation must preserve historical activity, ownership references, comments, 
 # 6. Authentication
 
 <!-- schema-section:start -->
-> **Schema:** `UserAuthMethod` ([user_auth_methods](../../api/prisma/schema.prisma#L458)) · enum `AuthMethodType` ([L86](../../api/prisma/schema.prisma#L86))
+> **Schema:** `UserAuthMethod` ([user_auth_methods](../../api/prisma/schema.prisma#L461)) · enum `AuthMethodType` ([L86](../../api/prisma/schema.prisma#L86))
 <!-- schema-section:end -->
 
 The platform should support configurable authentication methods:
@@ -466,7 +470,7 @@ Each membership can have completely different permissions, roles, teams, branche
 # 8. Organization
 
 <!-- schema-section:start -->
-> **Schema:** `Organization` ([organizations](../../api/prisma/schema.prisma#L586)) — other modules: `CrmCompany` ([crm_companies](../../api/prisma/schema.prisma#L3025)) ([02](./02-crm-sales-management.md))
+> **Schema:** `Organization` ([organizations](../../api/prisma/schema.prisma#L589)) — other modules: `CrmCompany` ([crm_companies](../../api/prisma/schema.prisma#L3106)) ([02](./02-crm-sales-management.md))
 <!-- schema-section:end -->
 
 An Organization represents an entire company / tenant.
@@ -495,7 +499,7 @@ An Organization owns its platform data.
 # 9. Organization Isolation
 
 <!-- schema-section:start -->
-> **Schema:** `Organization` ([organizations](../../api/prisma/schema.prisma#L586))
+> **Schema:** `Organization` ([organizations](../../api/prisma/schema.prisma#L589))
 <!-- schema-section:end -->
 
 Every major platform resource should belong to exactly one Organization unless explicitly designed as a global system resource.
@@ -622,7 +626,7 @@ These roles should be permission-based rather than hardcoded wherever possible.
 # 14. Organization Profile
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `LedgerSettings` ([ledger_settings](../../api/prisma/schema.prisma#L8834)): `reporting_currency` ([09](./09-income-expense-management.md)) · `SlaPolicy` ([sla_policies](../../api/prisma/schema.prisma#L15249)): `use_business_hours` ([13](./13-customer-support-communication-hub.md)) · `TimeTrackingSettings` ([time_tracking_settings](../../api/prisma/schema.prisma#L19444)): `week_start` ([18](./18-time-tracking.md))
+> **Schema:** other modules: `LedgerSettings` ([ledger_settings](../../api/prisma/schema.prisma#L8915)): `reporting_currency` ([09](./09-income-expense-management.md)) · `SlaPolicy` ([sla_policies](../../api/prisma/schema.prisma#L15330)): `use_business_hours` ([13](./13-customer-support-communication-hub.md)) · `TimeTrackingSettings` ([time_tracking_settings](../../api/prisma/schema.prisma#L19525)): `week_start` ([18](./18-time-tracking.md))
 <!-- schema-section:end -->
 
 Organization settings should contain:
@@ -646,7 +650,7 @@ Organization settings should contain:
 # 15. Organization Branding
 
 <!-- schema-section:start -->
-> **Schema:** `Organization` ([organizations](../../api/prisma/schema.prisma#L586)): `branding` · enum `DocumentType` ([L355](../../api/prisma/schema.prisma#L355)) — other modules: `BookingLink` ([booking_links](../../api/prisma/schema.prisma#L20810)): `branding` ([19](./19-calendar.md)) · `CommMessage` ([comm_messages](../../api/prisma/schema.prisma#L12267)): `branding_snapshot` ([11](./11-communication-center.md)) · `CommTemplate` ([comm_templates](../../api/prisma/schema.prisma#L12117)) ([11](./11-communication-center.md)) · `CustomerPortalSettings` ([customer_portal_settings](../../api/prisma/schema.prisma#L7336)): `branding` ([07](./07-customer-portal.md)) · `Invoice` ([invoices](../../api/prisma/schema.prisma#L7824)): `template_id` ([08](./08-financial-management-stripe-integration.md)) · `InvoiceTemplate` ([invoice_templates](../../api/prisma/schema.prisma#L7797)) ([08](./08-financial-management-stripe-integration.md)) · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13402)) ([12](./12-messaging-team-communication.md)) · `NotificationTemplate` ([notification_templates](../../api/prisma/schema.prisma#L16395)) ([14](./14-notifications-activity-center.md)) · `ProposalTemplate` ([proposal_templates](../../api/prisma/schema.prisma#L4062)): `branding` ([03](./03-proposal-quotation-generator.md))
+> **Schema:** `Organization` ([organizations](../../api/prisma/schema.prisma#L589)): `branding` · enum `DocumentType` ([L358](../../api/prisma/schema.prisma#L358)) — other modules: `BookingLink` ([booking_links](../../api/prisma/schema.prisma#L20891)): `branding` ([19](./19-calendar.md)) · `CommMessage` ([comm_messages](../../api/prisma/schema.prisma#L12348)): `branding_snapshot` ([11](./11-communication-center.md)) · `CommTemplate` ([comm_templates](../../api/prisma/schema.prisma#L12198)) ([11](./11-communication-center.md)) · `CustomerPortalSettings` ([customer_portal_settings](../../api/prisma/schema.prisma#L7417)): `branding` ([07](./07-customer-portal.md)) · `Invoice` ([invoices](../../api/prisma/schema.prisma#L7905)): `template_id` ([08](./08-financial-management-stripe-integration.md)) · `InvoiceTemplate` ([invoice_templates](../../api/prisma/schema.prisma#L7878)) ([08](./08-financial-management-stripe-integration.md)) · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13483)) ([12](./12-messaging-team-communication.md)) · `NotificationTemplate` ([notification_templates](../../api/prisma/schema.prisma#L16476)) ([14](./14-notifications-activity-center.md)) · `ProposalTemplate` ([proposal_templates](../../api/prisma/schema.prisma#L4143)): `branding` ([03](./03-proposal-quotation-generator.md))
 <!-- schema-section:end -->
 
 Organizations can configure:
@@ -667,7 +671,7 @@ Modules consume organization branding rather than implementing separate branding
 # 16. Branches
 
 <!-- schema-section:start -->
-> **Schema:** enum `BranchKind` ([L119](../../api/prisma/schema.prisma#L119)) — other modules: `CrmCompany` ([crm_companies](../../api/prisma/schema.prisma#L3025)) ([02](./02-crm-sales-management.md))
+> **Schema:** enum `BranchKind` ([L119](../../api/prisma/schema.prisma#L119)) — other modules: `CrmCompany` ([crm_companies](../../api/prisma/schema.prisma#L3106)) ([02](./02-crm-sales-management.md))
 <!-- schema-section:end -->
 
 Branches are organizational units inside an Organization.
@@ -694,7 +698,7 @@ The important distinction is:
 # 17. Branch Hierarchy
 
 <!-- schema-section:start -->
-> **Schema:** `Branch` ([branches](../../api/prisma/schema.prisma#L1182)): `path`
+> **Schema:** `Branch` ([branches](../../api/prisma/schema.prisma#L1186)): `path`
 <!-- schema-section:end -->
 
 Branches may optionally support hierarchy.
@@ -728,7 +732,7 @@ The hierarchy depth should be configurable.
 # 18. Branch Data Model
 
 <!-- schema-section:start -->
-> **Schema:** `Branch` ([branches](../../api/prisma/schema.prisma#L1182))
+> **Schema:** `Branch` ([branches](../../api/prisma/schema.prisma#L1186))
 <!-- schema-section:end -->
 
 A Branch may contain:
@@ -776,7 +780,7 @@ Archiving a branch must not delete its historical records.
 # 20. Branch Manager
 
 <!-- schema-section:start -->
-> **Schema:** `BranchManager` ([branch_managers](../../api/prisma/schema.prisma#L1273))
+> **Schema:** `BranchManager` ([branch_managers](../../api/prisma/schema.prisma#L1277))
 <!-- schema-section:end -->
 
 A Branch can have one or more responsible Members.
@@ -794,7 +798,7 @@ Branch management permissions should be assignable independently of global organ
 # 21. User Branch Membership
 
 <!-- schema-section:start -->
-> **Schema:** `MembershipBranch` ([membership_branches](../../api/prisma/schema.prisma#L1662))
+> **Schema:** `MembershipBranch` ([membership_branches](../../api/prisma/schema.prisma#L1666))
 <!-- schema-section:end -->
 
 A Member can belong to:
@@ -876,7 +880,7 @@ Can access:
 # 24. Membership
 
 <!-- schema-section:start -->
-> **Schema:** `Membership` ([memberships](../../api/prisma/schema.prisma#L1409)) · enum `MembershipStatus` ([L136](../../api/prisma/schema.prisma#L136)) · enum `MembershipType` ([L129](../../api/prisma/schema.prisma#L129))
+> **Schema:** `Membership` ([memberships](../../api/prisma/schema.prisma#L1413)) · enum `MembershipStatus` ([L136](../../api/prisma/schema.prisma#L136)) · enum `MembershipType` ([L129](../../api/prisma/schema.prisma#L129))
 <!-- schema-section:end -->
 
 Membership is the authorization relationship between User and Organization.
@@ -930,7 +934,7 @@ Switching organizations must change the active data scope.
 # 26. Organization Switcher
 
 <!-- schema-section:start -->
-> **Schema:** `UserSession` ([user_sessions](../../api/prisma/schema.prisma#L485)): `active_organization_id`
+> **Schema:** `UserSession` ([user_sessions](../../api/prisma/schema.prisma#L488)): `active_organization_id`
 <!-- schema-section:end -->
 
 The global application should provide an organization switcher.
@@ -949,7 +953,7 @@ Switching organizations should never merge the navigation state or data context 
 # 27. Active Branch Context
 
 <!-- schema-section:start -->
-> **Schema:** `UserSession` ([user_sessions](../../api/prisma/schema.prisma#L485)): `active_branch_id`, `active_branch_ids`
+> **Schema:** `UserSession` ([user_sessions](../../api/prisma/schema.prisma#L488)): `active_branch_id`, `active_branch_ids`
 <!-- schema-section:end -->
 
 Users with multiple branch memberships should be able to select their active branch context.
@@ -1040,7 +1044,7 @@ Contract → Organization-wide or linked to relevant branch
 # 31. Organization-Wide vs Branch-Level Customers
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `CrmCompanyBranch` ([crm_company_branches](../../api/prisma/schema.prisma#L3133)) ([02](./02-crm-sales-management.md)) · enum `CrmBranchRelationType` ([L2873](../../api/prisma/schema.prisma#L2873)) ([02](./02-crm-sales-management.md))
+> **Schema:** other modules: `CrmCompanyBranch` ([crm_company_branches](../../api/prisma/schema.prisma#L3214)) ([02](./02-crm-sales-management.md)) · enum `CrmBranchRelationType` ([L2954](../../api/prisma/schema.prisma#L2954)) ([02](./02-crm-sales-management.md))
 <!-- schema-section:end -->
 
 The CRM should support both:
@@ -1070,7 +1074,7 @@ Branch relationships should be represented as relationships / ownership rather t
 # 32. Branch-Level Projects
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `Project` ([projects](../../api/prisma/schema.prisma#L5959)): `branch_id` ([05](./05-project-management.md)) · `ProjectBranch` ([project_branches](../../api/prisma/schema.prisma#L6101)) ([05](./05-project-management.md))
+> **Schema:** other modules: `Project` ([projects](../../api/prisma/schema.prisma#L6040)): `branch_id` ([05](./05-project-management.md)) · `ProjectBranch` ([project_branches](../../api/prisma/schema.prisma#L6182)) ([05](./05-project-management.md))
 <!-- schema-section:end -->
 
 Projects can be:
@@ -1086,7 +1090,7 @@ A project can have a primary branch and additional participating branches.
 # 33. Cross-Branch Projects
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `ProjectBranch` ([project_branches](../../api/prisma/schema.prisma#L6101)) ([05](./05-project-management.md))
+> **Schema:** other modules: `ProjectBranch` ([project_branches](../../api/prisma/schema.prisma#L6182)) ([05](./05-project-management.md))
 <!-- schema-section:end -->
 
 Projects involving multiple branches should support:
@@ -1110,7 +1114,7 @@ A global customer implementation may involve:
 # 34. Branch-Level Finance
 
 <!-- schema-section:start -->
-> **Schema:** `Branch` ([branches](../../api/prisma/schema.prisma#L1182)): `cost_center_code` · `IntegrationConnection` ([integration_connections](../../api/prisma/schema.prisma#L1994)): `branch_id` — other modules: `FinanceApprovalRule` ([finance_approval_rules](../../api/prisma/schema.prisma#L8541)): `branch_id` ([08](./08-financial-management-stripe-integration.md)) · `LedgerRecord` ([ledger_records](../../api/prisma/schema.prisma#L8991)): `branch_id` ([09](./09-income-expense-management.md)) · `PaymentProviderConnection` ([payment_provider_connections](../../api/prisma/schema.prisma#L8257)): `branch_id` ([08](./08-financial-management-stripe-integration.md)) · `ScheduledJob` ([scheduled_jobs](../../api/prisma/schema.prisma#L22054)): `branch_id` ([20](./20-automation-engine.md))
+> **Schema:** `Branch` ([branches](../../api/prisma/schema.prisma#L1186)): `cost_center_code` · `IntegrationConnection` ([integration_connections](../../api/prisma/schema.prisma#L1998)): `branch_id` — other modules: `FinanceApprovalRule` ([finance_approval_rules](../../api/prisma/schema.prisma#L8622)): `branch_id` ([08](./08-financial-management-stripe-integration.md)) · `LedgerRecord` ([ledger_records](../../api/prisma/schema.prisma#L9072)): `branch_id` ([09](./09-income-expense-management.md)) · `PaymentProviderConnection` ([payment_provider_connections](../../api/prisma/schema.prisma#L8338)): `branch_id` ([08](./08-financial-management-stripe-integration.md)) · `ScheduledJob` ([scheduled_jobs](../../api/prisma/schema.prisma#L22135)): `branch_id` ([20](./20-automation-engine.md))
 <!-- schema-section:end -->
 
 Finance can consume branch context for:
@@ -1130,7 +1134,7 @@ The identity layer only provides organizational/branch context.
 # 35. Branch-Level Employees
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `Employee` ([employees](../../api/prisma/schema.prisma#L10293)) ([10](./10-employee-management-system.md))
+> **Schema:** other modules: `Employee` ([employees](../../api/prisma/schema.prisma#L10374)) ([10](./10-employee-management-system.md))
 <!-- schema-section:end -->
 
 Employees may have:
@@ -1168,7 +1172,7 @@ A global MSA may be organization-wide while a local SOW is associated with the G
 # 37. Branch-Level Offers
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `CrmCompanyBranch` ([crm_company_branches](../../api/prisma/schema.prisma#L3133)) ([02](./02-crm-sales-management.md))
+> **Schema:** other modules: `CrmCompanyBranch` ([crm_company_branches](../../api/prisma/schema.prisma#L3214)) ([02](./02-crm-sales-management.md))
 <!-- schema-section:end -->
 
 Offers can optionally identify the branch responsible for the commercial relationship.
@@ -1186,7 +1190,7 @@ without duplicating the customer.
 # 38. Branch-Level Support
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `SupportInbox` ([support_inboxes](../../api/prisma/schema.prisma#L14918)) ([13](./13-customer-support-communication-hub.md))
+> **Schema:** other modules: `SupportInbox` ([support_inboxes](../../api/prisma/schema.prisma#L14999)) ([13](./13-customer-support-communication-hub.md))
 <!-- schema-section:end -->
 
 Support tickets may include:
@@ -1203,7 +1207,7 @@ This allows local support queues while retaining centralized customer context.
 # 39. Branch-Level Documents
 
 <!-- schema-section:start -->
-> **Schema:** other modules: enum `DocumentScope` ([L18092](../../api/prisma/schema.prisma#L18092)) ([17](./17-documents-file-management.md))
+> **Schema:** other modules: enum `DocumentScope` ([L18173](../../api/prisma/schema.prisma#L18173)) ([17](./17-documents-file-management.md))
 <!-- schema-section:end -->
 
 Documents may have:
@@ -1220,7 +1224,7 @@ Access is controlled by the permissions layer.
 # 40. Teams
 
 <!-- schema-section:start -->
-> **Schema:** `Team` ([teams](../../api/prisma/schema.prisma#L1308))
+> **Schema:** `Team` ([teams](../../api/prisma/schema.prisma#L1312))
 <!-- schema-section:end -->
 
 Teams are collaborative groups of Members.
@@ -1273,7 +1277,7 @@ Teams should remain independent from physical Branch hierarchy.
 # 42. Team Membership
 
 <!-- schema-section:start -->
-> **Schema:** `TeamMembership` ([team_memberships](../../api/prisma/schema.prisma#L1381)): `is_lead` — other modules: `SupportInbox` ([support_inboxes](../../api/prisma/schema.prisma#L14918)) ([13](./13-customer-support-communication-hub.md))
+> **Schema:** `TeamMembership` ([team_memberships](../../api/prisma/schema.prisma#L1385)): `is_lead` — other modules: `SupportInbox` ([support_inboxes](../../api/prisma/schema.prisma#L14999)) ([13](./13-customer-support-communication-hub.md))
 <!-- schema-section:end -->
 
 Members can belong to multiple teams.
@@ -1290,7 +1294,7 @@ A team membership may include:
 # 43. Departments
 
 <!-- schema-section:start -->
-> **Schema:** enum `TeamKind` ([L144](../../api/prisma/schema.prisma#L144)) — other modules: `Employee` ([employees](../../api/prisma/schema.prisma#L10293)): `department_team_id` ([10](./10-employee-management-system.md)) · `EmployeePosition` ([employee_positions](../../api/prisma/schema.prisma#L10442)): `department_team_id` ([10](./10-employee-management-system.md)) · `FormAssignment` ([form_assignments](../../api/prisma/schema.prisma#L17727)): `target_id` ([15](./15-notion-business-docs.md)) · `LedgerRecord` ([ledger_records](../../api/prisma/schema.prisma#L8991)): `department_id` ([09](./09-income-expense-management.md)) · `PayrollEntry` ([payroll_entries](../../api/prisma/schema.prisma#L9402)): `department_id` ([09](./09-income-expense-management.md)) · `PayrollSchedule` ([payroll_schedules](../../api/prisma/schema.prisma#L9355)): `department_id` ([09](./09-income-expense-management.md)) · `RecurringExpense` ([recurring_expenses](../../api/prisma/schema.prisma#L9280)): `department_id` ([09](./09-income-expense-management.md)) · `WikiChecklist` ([wiki_checklists](../../api/prisma/schema.prisma#L17531)): `department_id` ([15](./15-notion-business-docs.md)) · `WikiPagePermission` ([wiki_page_permissions](../../api/prisma/schema.prisma#L17404)) ([15](./15-notion-business-docs.md)) · `WikiSpace` ([wiki_spaces](../../api/prisma/schema.prisma#L17143)): `department_id` ([15](./15-notion-business-docs.md)) · enum `WikiPrincipalType` ([L16950](../../api/prisma/schema.prisma#L16950)) ([15](./15-notion-business-docs.md))
+> **Schema:** enum `TeamKind` ([L144](../../api/prisma/schema.prisma#L144)) — other modules: `Employee` ([employees](../../api/prisma/schema.prisma#L10374)): `department_team_id` ([10](./10-employee-management-system.md)) · `EmployeePosition` ([employee_positions](../../api/prisma/schema.prisma#L10523)): `department_team_id` ([10](./10-employee-management-system.md)) · `FormAssignment` ([form_assignments](../../api/prisma/schema.prisma#L17808)): `target_id` ([15](./15-notion-business-docs.md)) · `LedgerRecord` ([ledger_records](../../api/prisma/schema.prisma#L9072)): `department_id` ([09](./09-income-expense-management.md)) · `PayrollEntry` ([payroll_entries](../../api/prisma/schema.prisma#L9483)): `department_id` ([09](./09-income-expense-management.md)) · `PayrollSchedule` ([payroll_schedules](../../api/prisma/schema.prisma#L9436)): `department_id` ([09](./09-income-expense-management.md)) · `RecurringExpense` ([recurring_expenses](../../api/prisma/schema.prisma#L9361)): `department_id` ([09](./09-income-expense-management.md)) · `WikiChecklist` ([wiki_checklists](../../api/prisma/schema.prisma#L17612)): `department_id` ([15](./15-notion-business-docs.md)) · `WikiPagePermission` ([wiki_page_permissions](../../api/prisma/schema.prisma#L17485)) ([15](./15-notion-business-docs.md)) · `WikiSpace` ([wiki_spaces](../../api/prisma/schema.prisma#L17224)): `department_id` ([15](./15-notion-business-docs.md)) · enum `WikiPrincipalType` ([L17031](../../api/prisma/schema.prisma#L17031)) ([15](./15-notion-business-docs.md))
 <!-- schema-section:end -->
 
 Organizations may define departments such as:
@@ -1311,7 +1315,7 @@ Departments may be represented through teams or organizational units according t
 # 44. Roles
 
 <!-- schema-section:start -->
-> **Schema:** `Role` ([roles](../../api/prisma/schema.prisma#L1726)) · `RolePermission` ([role_permissions](../../api/prisma/schema.prisma#L1805))
+> **Schema:** `Role` ([roles](../../api/prisma/schema.prisma#L1730)) · `RolePermission` ([role_permissions](../../api/prisma/schema.prisma#L1809))
 <!-- schema-section:end -->
 
 Roles are reusable authorization bundles.
@@ -1339,7 +1343,7 @@ Roles should not be hardcoded to one module.
 # 45. Role Types
 
 <!-- schema-section:start -->
-> **Schema:** `Role` ([roles](../../api/prisma/schema.prisma#L1726)) · enum `RoleType` ([L152](../../api/prisma/schema.prisma#L152)) — other modules: `ProjectMember` ([project_members](../../api/prisma/schema.prisma#L6115)) ([05](./05-project-management.md))
+> **Schema:** `Role` ([roles](../../api/prisma/schema.prisma#L1730)) · enum `RoleType` ([L152](../../api/prisma/schema.prisma#L152)) — other modules: `ProjectMember` ([project_members](../../api/prisma/schema.prisma#L6196)) ([05](./05-project-management.md))
 <!-- schema-section:end -->
 
 Support:
@@ -1371,7 +1375,7 @@ These authorization concepts must remain interoperable.
 # 46. Permissions
 
 <!-- schema-section:start -->
-> **Schema:** `Permission` ([permissions](../../api/prisma/schema.prisma#L1703))
+> **Schema:** `Permission` ([permissions](../../api/prisma/schema.prisma#L1707))
 <!-- schema-section:end -->
 
 Permissions represent individual capabilities.
@@ -1423,7 +1427,7 @@ Modules may define additional domain-specific actions.
 # 48. Permission Resources
 
 <!-- schema-section:start -->
-> **Schema:** `RolePermission` ([role_permissions](../../api/prisma/schema.prisma#L1805)): `conditions`
+> **Schema:** `RolePermission` ([role_permissions](../../api/prisma/schema.prisma#L1809)): `conditions`
 <!-- schema-section:end -->
 
 Permissions may target:
@@ -1443,7 +1447,7 @@ A user may be allowed to read Projects but not read project financial informatio
 # 49. Resource-Level Permissions
 
 <!-- schema-section:start -->
-> **Schema:** `PermissionGrant` ([permission_grants](../../api/prisma/schema.prisma#L1851))
+> **Schema:** `PermissionGrant` ([permission_grants](../../api/prisma/schema.prisma#L1855))
 <!-- schema-section:end -->
 
 Support granular permissions for sensitive records.
@@ -1519,7 +1523,7 @@ Access is allowed only if all relevant conditions are satisfied.
 # 52. Permission Inheritance
 
 <!-- schema-section:start -->
-> **Schema:** `Branch` ([branches](../../api/prisma/schema.prisma#L1182)): `path`
+> **Schema:** `Branch` ([branches](../../api/prisma/schema.prisma#L1186)): `path`
 <!-- schema-section:end -->
 
 Support inheritance where appropriate.
@@ -1545,7 +1549,7 @@ Inheritance must be explicit and visible to administrators.
 # 53. Permission Deny Rules
 
 <!-- schema-section:start -->
-> **Schema:** `PermissionGrant` ([permission_grants](../../api/prisma/schema.prisma#L1851)) · `RolePermission` ([role_permissions](../../api/prisma/schema.prisma#L1805)) · enum `PermissionEffect` ([L179](../../api/prisma/schema.prisma#L179))
+> **Schema:** `PermissionGrant` ([permission_grants](../../api/prisma/schema.prisma#L1855)) · `RolePermission` ([role_permissions](../../api/prisma/schema.prisma#L1809)) · enum `PermissionEffect` ([L179](../../api/prisma/schema.prisma#L179))
 <!-- schema-section:end -->
 
 The system should support explicit deny rules when required.
@@ -1598,7 +1602,7 @@ This is particularly important for enterprise organizations.
 # 56. Module Access
 
 <!-- schema-section:start -->
-> **Schema:** `MembershipModuleAccess` ([membership_module_access](../../api/prisma/schema.prisma#L1681)) · `OrganizationEntitlement` ([organization_entitlements](../../api/prisma/schema.prisma#L1133)) · `OrganizationModule` ([organization_modules](../../api/prisma/schema.prisma#L1113)) · enum `EntitlementEnforcement` ([L1165](../../api/prisma/schema.prisma#L1165)) · enum `EntitlementPeriod` ([L1159](../../api/prisma/schema.prisma#L1159)) · enum `EntitlementSource` ([L1171](../../api/prisma/schema.prisma#L1171)) · enum `ModuleKey` ([L185](../../api/prisma/schema.prisma#L185))
+> **Schema:** `MembershipModuleAccess` ([membership_module_access](../../api/prisma/schema.prisma#L1685)) · `OrganizationEntitlement` ([organization_entitlements](../../api/prisma/schema.prisma#L1137)) · `OrganizationModule` ([organization_modules](../../api/prisma/schema.prisma#L1117)) · enum `EntitlementEnforcement` ([L1169](../../api/prisma/schema.prisma#L1169)) · enum `EntitlementPeriod` ([L1163](../../api/prisma/schema.prisma#L1163)) · enum `EntitlementSource` ([L1175](../../api/prisma/schema.prisma#L1175)) · enum `ModuleKey` ([L185](../../api/prisma/schema.prisma#L185))
 <!-- schema-section:end -->
 
 Organizations should be able to enable or disable access to platform products.
@@ -1624,7 +1628,7 @@ A Member may have access to Projects but not Finance.
 # 57. Product-Level Access
 
 <!-- schema-section:start -->
-> **Schema:** `MembershipModuleAccess` ([membership_module_access](../../api/prisma/schema.prisma#L1681))
+> **Schema:** `MembershipModuleAccess` ([membership_module_access](../../api/prisma/schema.prisma#L1685))
 <!-- schema-section:end -->
 
 Product access should be evaluated before feature permissions.
@@ -1675,7 +1679,7 @@ Projects:
 # 59. Sensitive Permissions
 
 <!-- schema-section:start -->
-> **Schema:** `Permission` ([permissions](../../api/prisma/schema.prisma#L1703)): `is_sensitive`
+> **Schema:** `Permission` ([permissions](../../api/prisma/schema.prisma#L1707)): `is_sensitive`
 <!-- schema-section:end -->
 
 Certain permissions should require elevated roles.
@@ -1696,7 +1700,7 @@ Examples:
 # 60. Field-Level Permissions
 
 <!-- schema-section:start -->
-> **Schema:** `Permission` ([permissions](../../api/prisma/schema.prisma#L1703)): `is_field_level` · `RolePermission` ([role_permissions](../../api/prisma/schema.prisma#L1805)): `conditions` — other modules: `BillingRate` ([billing_rates](../../api/prisma/schema.prisma#L19583)) ([18](./18-time-tracking.md)) · `Employee` ([employees](../../api/prisma/schema.prisma#L10293)): `national_id_number` ([10](./10-employee-management-system.md)) · `EmployeeCompensation` ([employee_compensations](../../api/prisma/schema.prisma#L10476)) ([10](./10-employee-management-system.md)) · `EmployeeDocument` ([employee_documents](../../api/prisma/schema.prisma#L11399)): `is_confidential` ([10](./10-employee-management-system.md)) · `EmployeeHrNote` ([employee_hr_notes](../../api/prisma/schema.prisma#L11444)) ([10](./10-employee-management-system.md))
+> **Schema:** `Permission` ([permissions](../../api/prisma/schema.prisma#L1707)): `is_field_level` · `RolePermission` ([role_permissions](../../api/prisma/schema.prisma#L1809)): `conditions` — other modules: `BillingRate` ([billing_rates](../../api/prisma/schema.prisma#L19664)) ([18](./18-time-tracking.md)) · `Employee` ([employees](../../api/prisma/schema.prisma#L10374)): `national_id_number` ([10](./10-employee-management-system.md)) · `EmployeeCompensation` ([employee_compensations](../../api/prisma/schema.prisma#L10557)) ([10](./10-employee-management-system.md)) · `EmployeeDocument` ([employee_documents](../../api/prisma/schema.prisma#L11480)): `is_confidential` ([10](./10-employee-management-system.md)) · `EmployeeHrNote` ([employee_hr_notes](../../api/prisma/schema.prisma#L11525)) ([10](./10-employee-management-system.md))
 <!-- schema-section:end -->
 
 Sensitive fields may require additional permissions.
@@ -1805,7 +1809,7 @@ Platform-level access must be heavily audited.
 # 65. Invitations
 
 <!-- schema-section:start -->
-> **Schema:** `Invitation` ([invitations](../../api/prisma/schema.prisma#L2076)): `valid_until` · enum `InvitationAudience` ([L270](../../api/prisma/schema.prisma#L270)) · enum `ProvisioningSource` ([L217](../../api/prisma/schema.prisma#L217))
+> **Schema:** `Invitation` ([invitations](../../api/prisma/schema.prisma#L2080)): `valid_until` · enum `InvitationAudience` ([L270](../../api/prisma/schema.prisma#L270)) · enum `ProvisioningSource` ([L217](../../api/prisma/schema.prisma#L217))
 <!-- schema-section:end -->
 
 Organizations can invite users by:
@@ -1832,7 +1836,7 @@ Invitation configuration may specify:
 # 66. Invitation Lifecycle
 
 <!-- schema-section:start -->
-> **Schema:** `Invitation` ([invitations](../../api/prisma/schema.prisma#L2076)): `last_sent_at` · enum `InvitationStatus` ([L208](../../api/prisma/schema.prisma#L208))
+> **Schema:** `Invitation` ([invitations](../../api/prisma/schema.prisma#L2080)): `last_sent_at` · enum `InvitationStatus` ([L208](../../api/prisma/schema.prisma#L208))
 <!-- schema-section:end -->
 
 States:
@@ -1850,7 +1854,7 @@ Invitation history should be preserved.
 # 67. Bulk User Provisioning
 
 <!-- schema-section:start -->
-> **Schema:** `SsoConfiguration` ([sso_configurations](../../api/prisma/schema.prisma#L2133)): `scim_enabled` · enum `ProvisioningSource` ([L217](../../api/prisma/schema.prisma#L217))
+> **Schema:** `SsoConfiguration` ([sso_configurations](../../api/prisma/schema.prisma#L2137)): `scim_enabled` · enum `ProvisioningSource` ([L217](../../api/prisma/schema.prisma#L217))
 <!-- schema-section:end -->
 
 Enterprise organizations should support bulk provisioning.
@@ -1869,7 +1873,7 @@ Provisioned users should receive appropriate organization membership and branch 
 # 68. SCIM
 
 <!-- schema-section:start -->
-> **Schema:** `Membership` ([memberships](../../api/prisma/schema.prisma#L1409)): `external_id` · `SsoConfiguration` ([sso_configurations](../../api/prisma/schema.prisma#L2133)): `scim_enabled`
+> **Schema:** `Membership` ([memberships](../../api/prisma/schema.prisma#L1413)): `external_id` · `SsoConfiguration` ([sso_configurations](../../api/prisma/schema.prisma#L2137)): `scim_enabled`
 <!-- schema-section:end -->
 
 Enterprise identity management should support SCIM where available.
@@ -1889,7 +1893,7 @@ SCIM synchronization must not bypass platform authorization rules.
 # 69. SSO
 
 <!-- schema-section:start -->
-> **Schema:** `SsoConfiguration` ([sso_configurations](../../api/prisma/schema.prisma#L2133)) · enum `SsoProtocol` ([L227](../../api/prisma/schema.prisma#L227))
+> **Schema:** `SsoConfiguration` ([sso_configurations](../../api/prisma/schema.prisma#L2137)) · enum `SsoProtocol` ([L227](../../api/prisma/schema.prisma#L227))
 <!-- schema-section:end -->
 
 Organizations may configure SSO.
@@ -1909,7 +1913,7 @@ Supported concepts:
 # 70. Domain Verification
 
 <!-- schema-section:start -->
-> **Schema:** `OrganizationDomain` ([organization_domains](../../api/prisma/schema.prisma#L998)): `allow_discovery` · enum `DomainVerificationStatus` ([L233](../../api/prisma/schema.prisma#L233)) — other modules: `CommSenderDomain` ([comm_sender_domains](../../api/prisma/schema.prisma#L12024)) ([11](./11-communication-center.md))
+> **Schema:** `OrganizationDomain` ([organization_domains](../../api/prisma/schema.prisma#L1002)): `allow_discovery` · enum `DomainVerificationStatus` ([L233](../../api/prisma/schema.prisma#L233)) — other modules: `CommSenderDomain` ([comm_sender_domains](../../api/prisma/schema.prisma#L12105)) ([11](./11-communication-center.md))
 <!-- schema-section:end -->
 
 Organizations may verify corporate email domains.
@@ -1932,7 +1936,7 @@ Domain ownership does not automatically grant organization membership.
 # 71. Group Mapping
 
 <!-- schema-section:start -->
-> **Schema:** `SsoGroupMapping` ([sso_group_mappings](../../api/prisma/schema.prisma#L2157))
+> **Schema:** `SsoGroupMapping` ([sso_group_mappings](../../api/prisma/schema.prisma#L2161))
 <!-- schema-section:end -->
 
 External identity groups can map to:
@@ -1956,7 +1960,7 @@ Example:
 # 72. User Sessions
 
 <!-- schema-section:start -->
-> **Schema:** `OrganizationSecurityPolicy` ([organization_security_policies](../../api/prisma/schema.prisma#L930)): `members_can_view_sessions` · `UserDevice` ([user_devices](../../api/prisma/schema.prisma#L515)) · `UserSession` ([user_sessions](../../api/prisma/schema.prisma#L485))
+> **Schema:** `OrganizationSecurityPolicy` ([organization_security_policies](../../api/prisma/schema.prisma#L934)): `members_can_view_sessions` · `UserDevice` ([user_devices](../../api/prisma/schema.prisma#L518)) · `UserSession` ([user_sessions](../../api/prisma/schema.prisma#L488))
 <!-- schema-section:end -->
 
 Users should be able to view active sessions where security policy permits.
@@ -1978,7 +1982,7 @@ Users may revoke sessions.
 # 73. Security Policies
 
 <!-- schema-section:start -->
-> **Schema:** `OrganizationSecurityPolicy` ([organization_security_policies](../../api/prisma/schema.prisma#L930)): `allowed_countries` · enum `InvitationPolicy` ([L264](../../api/prisma/schema.prisma#L264))
+> **Schema:** `OrganizationSecurityPolicy` ([organization_security_policies](../../api/prisma/schema.prisma#L934)): `allowed_countries` · enum `InvitationPolicy` ([L264](../../api/prisma/schema.prisma#L264))
 <!-- schema-section:end -->
 
 Organizations may configure:
@@ -1997,7 +2001,7 @@ Organizations may configure:
 # 74. MFA
 
 <!-- schema-section:start -->
-> **Schema:** `OrganizationSecurityPolicy` ([organization_security_policies](../../api/prisma/schema.prisma#L930)) · `UserAuthMethod` ([user_auth_methods](../../api/prisma/schema.prisma#L458)) · `UserDevice` ([user_devices](../../api/prisma/schema.prisma#L515)) · enum `AuthMethodType` ([L86](../../api/prisma/schema.prisma#L86)) · enum `MfaPolicy` ([L241](../../api/prisma/schema.prisma#L241))
+> **Schema:** `OrganizationSecurityPolicy` ([organization_security_policies](../../api/prisma/schema.prisma#L934)) · `UserAuthMethod` ([user_auth_methods](../../api/prisma/schema.prisma#L461)) · `UserDevice` ([user_devices](../../api/prisma/schema.prisma#L518)) · enum `AuthMethodType` ([L86](../../api/prisma/schema.prisma#L86)) · enum `MfaPolicy` ([L241](../../api/prisma/schema.prisma#L241))
 <!-- schema-section:end -->
 
 Support configurable MFA policies.
@@ -2014,7 +2018,7 @@ Examples:
 # 75. API Access
 
 <!-- schema-section:start -->
-> **Schema:** `ApiCall` ([api_calls](../../api/prisma/schema.prisma#L2251)) · `ApiKey` ([api_keys](../../api/prisma/schema.prisma#L2209)): `allowed_ip_ranges`, `rotation_due_at` · `ApiKeyUsageDaily` ([api_key_usage_daily](../../api/prisma/schema.prisma#L2392)) · `McpOAuthClient` ([mcp_oauth_clients](../../api/prisma/schema.prisma#L2310)) · `McpOAuthGrant` ([mcp_oauth_grants](../../api/prisma/schema.prisma#L2338)) · `McpOAuthToken` ([mcp_oauth_tokens](../../api/prisma/schema.prisma#L2364)) · enum `ApiCallStatus` ([L2381](../../api/prisma/schema.prisma#L2381))
+> **Schema:** `ApiCall` ([api_calls](../../api/prisma/schema.prisma#L2255)) · `ApiKey` ([api_keys](../../api/prisma/schema.prisma#L2213)): `allowed_ip_ranges`, `rotation_due_at` · `ApiKeyUsageDaily` ([api_key_usage_daily](../../api/prisma/schema.prisma#L2473)) · `McpOAuthClient` ([mcp_oauth_clients](../../api/prisma/schema.prisma#L2314)) · `McpOAuthGrant` ([mcp_oauth_grants](../../api/prisma/schema.prisma#L2342)) · `McpOAuthToken` ([mcp_oauth_tokens](../../api/prisma/schema.prisma#L2445)) · enum `ApiCallStatus` ([L2462](../../api/prisma/schema.prisma#L2462))
 <!-- schema-section:end -->
 
 Users and organizations may have API credentials where supported.
@@ -2052,7 +2056,7 @@ The MCP server (`POST /mcp`, streamable HTTP, JSON responses) implements the MCP
 # 76. Service Accounts
 
 <!-- schema-section:start -->
-> **Schema:** `ServiceAccount` ([service_accounts](../../api/prisma/schema.prisma#L2181)) · enum `ServiceAccountStatus` ([L249](../../api/prisma/schema.prisma#L249)) — other modules: `AutomationRule` ([automation_rules](../../api/prisma/schema.prisma#L21510)): `run_as_service_account_id` ([20](./20-automation-engine.md)) · `AutomationSettings` ([automation_settings](../../api/prisma/schema.prisma#L21353)): `default_service_account_id` ([20](./20-automation-engine.md))
+> **Schema:** `ServiceAccount` ([service_accounts](../../api/prisma/schema.prisma#L2185)) · enum `ServiceAccountStatus` ([L249](../../api/prisma/schema.prisma#L249)) — other modules: `AutomationRule` ([automation_rules](../../api/prisma/schema.prisma#L21591)): `run_as_service_account_id` ([20](./20-automation-engine.md)) · `AutomationSettings` ([automation_settings](../../api/prisma/schema.prisma#L21434)): `default_service_account_id` ([20](./20-automation-engine.md))
 <!-- schema-section:end -->
 
 Organizations may create non-human service identities for automation.
@@ -2076,7 +2080,7 @@ Service accounts are the identity for unattended automation, integrations and AI
 # 77. External Collaborators
 
 <!-- schema-section:start -->
-> **Schema:** enum `MembershipType` ([L129](../../api/prisma/schema.prisma#L129)) — other modules: `ChannelMember` ([channel_members](../../api/prisma/schema.prisma#L13660)) ([12](./12-messaging-team-communication.md))
+> **Schema:** enum `MembershipType` ([L129](../../api/prisma/schema.prisma#L129)) — other modules: `ChannelMember` ([channel_members](../../api/prisma/schema.prisma#L13741)) ([12](./12-messaging-team-communication.md))
 <!-- schema-section:end -->
 
 External users may be granted limited organization access.
@@ -2095,7 +2099,7 @@ They should have restricted permissions and explicit scope.
 # 78. Guest Access
 
 <!-- schema-section:start -->
-> **Schema:** enum `MembershipType` ([L129](../../api/prisma/schema.prisma#L129)) — other modules: `ChannelMember` ([channel_members](../../api/prisma/schema.prisma#L13660)) ([12](./12-messaging-team-communication.md))
+> **Schema:** enum `MembershipType` ([L129](../../api/prisma/schema.prisma#L129)) — other modules: `ChannelMember` ([channel_members](../../api/prisma/schema.prisma#L13741)) ([12](./12-messaging-team-communication.md))
 <!-- schema-section:end -->
 
 Guest accounts may be restricted to:
@@ -2112,7 +2116,7 @@ Guest access must not imply organization-wide membership.
 # 79. Customer Portal Identity
 
 <!-- schema-section:start -->
-> **Schema:** `CustomerPortalMembership` ([customer_portal_memberships](../../api/prisma/schema.prisma#L2418)): `role_id` · `Invitation` ([invitations](../../api/prisma/schema.prisma#L2076)): `customer_id` · enum `InvitationAudience` ([L270](../../api/prisma/schema.prisma#L270)) · enum `MembershipType` ([L129](../../api/prisma/schema.prisma#L129)) · enum `RoleType` ([L152](../../api/prisma/schema.prisma#L152)) — other modules: `CalendarBooking` ([calendar_bookings](../../api/prisma/schema.prisma#L20909)): `invitee_user_id` ([19](./19-calendar.md)) · `CalendarEventAttendee` ([calendar_event_attendees](../../api/prisma/schema.prisma#L20608)) ([19](./19-calendar.md)) · `ChannelCallParticipant` ([channel_call_participants](../../api/prisma/schema.prisma#L14454)): `external_user_id` ([12](./12-messaging-team-communication.md)) · `ChannelMember` ([channel_members](../../api/prisma/schema.prisma#L13660)) ([12](./12-messaging-team-communication.md)) · `CommMessage` ([comm_messages](../../api/prisma/schema.prisma#L12267)): `recipient_user_id` ([11](./11-communication-center.md)) · `CommMessageRecipient` ([comm_message_recipients](../../api/prisma/schema.prisma#L12431)): `user_id` ([11](./11-communication-center.md)) · `CustomerPortalSettings` ([customer_portal_settings](../../api/prisma/schema.prisma#L7336)): `default_role_slug` ([07](./07-customer-portal.md)) · `KnowledgeArticleFeedback` ([knowledge_article_feedback](../../api/prisma/schema.prisma#L15818)): `user_id` ([13](./13-customer-support-communication-hub.md)) · `MessageMention` ([message_mentions](../../api/prisma/schema.prisma#L13905)): `external_user_id` ([12](./12-messaging-team-communication.md)) · `MessageReaction` ([message_reactions](../../api/prisma/schema.prisma#L13885)): `external_user_id` ([12](./12-messaging-team-communication.md)) · `Notification` ([notifications](../../api/prisma/schema.prisma#L16252)): `recipient_user_id` ([14](./14-notifications-activity-center.md)) · `ProjectDeliverableReview` ([project_deliverable_reviews](../../api/prisma/schema.prisma#L6764)): `reviewer_user_id` ([05](./05-project-management.md)) · `ProjectGate` ([project_gates](../../api/prisma/schema.prisma#L6530)): `customer_approver_user_id` ([05](./05-project-management.md)) · `ProjectStakeholder` ([project_stakeholders](../../api/prisma/schema.prisma#L6138)): `portal_visible` ([05](./05-project-management.md)) · `ProjectStatusUpdateComment` ([project_status_update_comments](../../api/prisma/schema.prisma#L6810)): `author_user_id` ([05](./05-project-management.md)) · `ProposalAcceptance` ([proposal_acceptances](../../api/prisma/schema.prisma#L4526)): `customer_user_id` ([03](./03-proposal-quotation-generator.md)) · `ProposalComment` ([proposal_comments](../../api/prisma/schema.prisma#L4413)) ([03](./03-proposal-quotation-generator.md)) · `SupportConversation` ([support_conversations](../../api/prisma/schema.prisma#L14998)): `customer_user_id` ([13](./13-customer-support-communication-hub.md)) · `SupportCsatRating` ([support_csat_ratings](../../api/prisma/schema.prisma#L15638)): `rated_by_user_id` ([13](./13-customer-support-communication-hub.md)) · `SupportMessage` ([support_messages](../../api/prisma/schema.prisma#L15101)): `author_user_id` ([13](./13-customer-support-communication-hub.md)) · `TaskComment` ([task_comments](../../api/prisma/schema.prisma#L7169)): `author_user_id` ([06](./06-task-management.md)) · `Ticket` ([tickets](../../api/prisma/schema.prisma#L15301)): `requester_user_id` ([13](./13-customer-support-communication-hub.md))
+> **Schema:** `CustomerPortalMembership` ([customer_portal_memberships](../../api/prisma/schema.prisma#L2499)): `role_id` · `Invitation` ([invitations](../../api/prisma/schema.prisma#L2080)): `customer_id` · enum `InvitationAudience` ([L270](../../api/prisma/schema.prisma#L270)) · enum `MembershipType` ([L129](../../api/prisma/schema.prisma#L129)) · enum `RoleType` ([L152](../../api/prisma/schema.prisma#L152)) — other modules: `CalendarBooking` ([calendar_bookings](../../api/prisma/schema.prisma#L20990)): `invitee_user_id` ([19](./19-calendar.md)) · `CalendarEventAttendee` ([calendar_event_attendees](../../api/prisma/schema.prisma#L20689)) ([19](./19-calendar.md)) · `ChannelCallParticipant` ([channel_call_participants](../../api/prisma/schema.prisma#L14535)): `external_user_id` ([12](./12-messaging-team-communication.md)) · `ChannelMember` ([channel_members](../../api/prisma/schema.prisma#L13741)) ([12](./12-messaging-team-communication.md)) · `CommMessage` ([comm_messages](../../api/prisma/schema.prisma#L12348)): `recipient_user_id` ([11](./11-communication-center.md)) · `CommMessageRecipient` ([comm_message_recipients](../../api/prisma/schema.prisma#L12512)): `user_id` ([11](./11-communication-center.md)) · `CustomerPortalSettings` ([customer_portal_settings](../../api/prisma/schema.prisma#L7417)): `default_role_slug` ([07](./07-customer-portal.md)) · `KnowledgeArticleFeedback` ([knowledge_article_feedback](../../api/prisma/schema.prisma#L15899)): `user_id` ([13](./13-customer-support-communication-hub.md)) · `MessageMention` ([message_mentions](../../api/prisma/schema.prisma#L13986)): `external_user_id` ([12](./12-messaging-team-communication.md)) · `MessageReaction` ([message_reactions](../../api/prisma/schema.prisma#L13966)): `external_user_id` ([12](./12-messaging-team-communication.md)) · `Notification` ([notifications](../../api/prisma/schema.prisma#L16333)): `recipient_user_id` ([14](./14-notifications-activity-center.md)) · `ProjectDeliverableReview` ([project_deliverable_reviews](../../api/prisma/schema.prisma#L6845)): `reviewer_user_id` ([05](./05-project-management.md)) · `ProjectGate` ([project_gates](../../api/prisma/schema.prisma#L6611)): `customer_approver_user_id` ([05](./05-project-management.md)) · `ProjectStakeholder` ([project_stakeholders](../../api/prisma/schema.prisma#L6219)): `portal_visible` ([05](./05-project-management.md)) · `ProjectStatusUpdateComment` ([project_status_update_comments](../../api/prisma/schema.prisma#L6891)): `author_user_id` ([05](./05-project-management.md)) · `ProposalAcceptance` ([proposal_acceptances](../../api/prisma/schema.prisma#L4607)): `customer_user_id` ([03](./03-proposal-quotation-generator.md)) · `ProposalComment` ([proposal_comments](../../api/prisma/schema.prisma#L4494)) ([03](./03-proposal-quotation-generator.md)) · `SupportConversation` ([support_conversations](../../api/prisma/schema.prisma#L15079)): `customer_user_id` ([13](./13-customer-support-communication-hub.md)) · `SupportCsatRating` ([support_csat_ratings](../../api/prisma/schema.prisma#L15719)): `rated_by_user_id` ([13](./13-customer-support-communication-hub.md)) · `SupportMessage` ([support_messages](../../api/prisma/schema.prisma#L15182)): `author_user_id` ([13](./13-customer-support-communication-hub.md)) · `TaskComment` ([task_comments](../../api/prisma/schema.prisma#L7250)): `author_user_id` ([06](./06-task-management.md)) · `Ticket` ([tickets](../../api/prisma/schema.prisma#L15382)): `requester_user_id` ([13](./13-customer-support-communication-hub.md))
 <!-- schema-section:end -->
 
 Customer Portal users should be separate from internal Members while still using the underlying identity infrastructure where appropriate.
@@ -2135,7 +2139,7 @@ This module owns the Customer Portal identity model:
 # 80. Employee vs Member
 
 <!-- schema-section:start -->
-> **Schema:** `Membership` ([memberships](../../api/prisma/schema.prisma#L1409)) — other modules: `Employee` ([employees](../../api/prisma/schema.prisma#L10293)) ([10](./10-employee-management-system.md)) · `TimeEntry` ([time_entries](../../api/prisma/schema.prisma#L19630)): `membership_id` ([18](./18-time-tracking.md))
+> **Schema:** `Membership` ([memberships](../../api/prisma/schema.prisma#L1413)) — other modules: `Employee` ([employees](../../api/prisma/schema.prisma#L10374)) ([10](./10-employee-management-system.md)) · `TimeEntry` ([time_entries](../../api/prisma/schema.prisma#L19711)): `membership_id` ([18](./18-time-tracking.md))
 <!-- schema-section:end -->
 
 Employee and Member are not synonymous.
@@ -2157,7 +2161,7 @@ Employee Management remains the source of truth for employment information.
 # 81. User Profile vs Employee Profile
 
 <!-- schema-section:start -->
-> **Schema:** `Membership` ([memberships](../../api/prisma/schema.prisma#L1409)) — other modules: `Employee` ([employees](../../api/prisma/schema.prisma#L10293)) ([10](./10-employee-management-system.md)) · `EmployeeCompensation` ([employee_compensations](../../api/prisma/schema.prisma#L10476)) ([10](./10-employee-management-system.md)) · `PayrollSchedule` ([payroll_schedules](../../api/prisma/schema.prisma#L9355)) ([09](./09-income-expense-management.md))
+> **Schema:** `Membership` ([memberships](../../api/prisma/schema.prisma#L1413)) — other modules: `Employee` ([employees](../../api/prisma/schema.prisma#L10374)) ([10](./10-employee-management-system.md)) · `EmployeeCompensation` ([employee_compensations](../../api/prisma/schema.prisma#L10557)) ([10](./10-employee-management-system.md)) · `PayrollSchedule` ([payroll_schedules](../../api/prisma/schema.prisma#L9436)) ([09](./09-income-expense-management.md))
 <!-- schema-section:end -->
 
 User Profile owns identity and authentication information.
@@ -2248,7 +2252,7 @@ The hierarchy is configurable rather than hardcoded.
 # 85. Resource Visibility
 
 <!-- schema-section:start -->
-> **Schema:** other modules: enum `DocumentScope` ([L18092](../../api/prisma/schema.prisma#L18092)) ([17](./17-documents-file-management.md))
+> **Schema:** other modules: enum `DocumentScope` ([L18173](../../api/prisma/schema.prisma#L18173)) ([17](./17-documents-file-management.md))
 <!-- schema-section:end -->
 
 Every major resource should be able to express visibility:
@@ -2307,7 +2311,7 @@ These teams can operate across branches.
 # 88. Branch-Restricted Teams
 
 <!-- schema-section:start -->
-> **Schema:** `Team` ([teams](../../api/prisma/schema.prisma#L1308)): `branch_id`
+> **Schema:** `Team` ([teams](../../api/prisma/schema.prisma#L1312)): `branch_id`
 <!-- schema-section:end -->
 
 A team may be limited to one branch.
@@ -2342,7 +2346,7 @@ New branch permissions should apply after the transfer.
 # 90. Multi-Branch Membership
 
 <!-- schema-section:start -->
-> **Schema:** `MembershipBranch` ([membership_branches](../../api/prisma/schema.prisma#L1662))
+> **Schema:** `MembershipBranch` ([membership_branches](../../api/prisma/schema.prisma#L1666))
 <!-- schema-section:end -->
 
 Some users may permanently belong to multiple branches.
@@ -2361,7 +2365,7 @@ The system should support multiple branch assignments without duplicating users.
 # 91. Branch Manager Scope
 
 <!-- schema-section:start -->
-> **Schema:** `MembershipBranch` ([membership_branches](../../api/prisma/schema.prisma#L1662)): `include_children`
+> **Schema:** `MembershipBranch` ([membership_branches](../../api/prisma/schema.prisma#L1666)): `include_children`
 <!-- schema-section:end -->
 
 Branch Managers should be able to manage only their assigned branch unless additional permissions are granted.
@@ -2373,7 +2377,7 @@ Child-branch access can be inherited when configured.
 # 92. Role Assignment
 
 <!-- schema-section:start -->
-> **Schema:** `RoleAssignment` ([role_assignments](../../api/prisma/schema.prisma#L1824))
+> **Schema:** `RoleAssignment` ([role_assignments](../../api/prisma/schema.prisma#L1828))
 <!-- schema-section:end -->
 
 Roles may be assigned at:
@@ -2391,7 +2395,7 @@ The effective permission set is calculated from all applicable assignments.
 # 93. Temporary Permissions
 
 <!-- schema-section:start -->
-> **Schema:** `Invitation` ([invitations](../../api/prisma/schema.prisma#L2076)): `valid_until` · `RoleAssignment` ([role_assignments](../../api/prisma/schema.prisma#L1824)): `valid_until`
+> **Schema:** `Invitation` ([invitations](../../api/prisma/schema.prisma#L2080)): `valid_until` · `RoleAssignment` ([role_assignments](../../api/prisma/schema.prisma#L1828)): `valid_until`
 <!-- schema-section:end -->
 
 Support time-limited access.
@@ -2407,7 +2411,7 @@ The permission automatically expires without requiring manual removal.
 # 94. Delegation
 
 <!-- schema-section:start -->
-> **Schema:** `Delegation` ([delegations](../../api/prisma/schema.prisma#L1875)) · enum `DelegationStatus` ([L256](../../api/prisma/schema.prisma#L256))
+> **Schema:** `Delegation` ([delegations](../../api/prisma/schema.prisma#L1879)) · enum `DelegationStatus` ([L256](../../api/prisma/schema.prisma#L256))
 <!-- schema-section:end -->
 
 Users may temporarily delegate selected responsibilities.
@@ -2429,7 +2433,7 @@ Delegation should have:
 # 95. Approval Permissions
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `Invoice` ([invoices](../../api/prisma/schema.prisma#L7824)): `approved_by_user_id` ([08](./08-financial-management-stripe-integration.md)) · `LeaveRequest` ([leave_requests](../../api/prisma/schema.prisma#L10891)) ([10](./10-employee-management-system.md)) · `ProposalApproval` ([proposal_approvals](../../api/prisma/schema.prisma#L4368)) ([03](./03-proposal-quotation-generator.md)) · enum `LeaveApproverStrategy` ([L10238](../../api/prisma/schema.prisma#L10238)) ([10](./10-employee-management-system.md)) · enum `LeaveRequestStatus` ([L9985](../../api/prisma/schema.prisma#L9985)) ([10](./10-employee-management-system.md))
+> **Schema:** other modules: `Invoice` ([invoices](../../api/prisma/schema.prisma#L7905)): `approved_by_user_id` ([08](./08-financial-management-stripe-integration.md)) · `LeaveRequest` ([leave_requests](../../api/prisma/schema.prisma#L10972)) ([10](./10-employee-management-system.md)) · `ProposalApproval` ([proposal_approvals](../../api/prisma/schema.prisma#L4449)) ([03](./03-proposal-quotation-generator.md)) · enum `LeaveApproverStrategy` ([L10319](../../api/prisma/schema.prisma#L10319)) ([10](./10-employee-management-system.md)) · enum `LeaveRequestStatus` ([L10066](../../api/prisma/schema.prisma#L10066)) ([10](./10-employee-management-system.md))
 <!-- schema-section:end -->
 
 Sensitive actions should support explicit approval rights.
@@ -2449,7 +2453,7 @@ Approval permissions are separate from general edit permissions.
 # 96. Separation of Duties
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `FinanceApprovalRule` ([finance_approval_rules](../../api/prisma/schema.prisma#L8541)): `require_distinct_user` ([08](./08-financial-management-stripe-integration.md)) · `Invoice` ([invoices](../../api/prisma/schema.prisma#L7824)): `approved_by_user_id` ([08](./08-financial-management-stripe-integration.md))
+> **Schema:** other modules: `FinanceApprovalRule` ([finance_approval_rules](../../api/prisma/schema.prisma#L8622)): `require_distinct_user` ([08](./08-financial-management-stripe-integration.md)) · `Invoice` ([invoices](../../api/prisma/schema.prisma#L7905)): `approved_by_user_id` ([08](./08-financial-management-stripe-integration.md))
 <!-- schema-section:end -->
 
 The authorization model should support separation-of-duties rules.
@@ -2465,7 +2469,7 @@ The person generating a contract may require a different person to approve it.
 # 97. Permission Conflicts
 
 <!-- schema-section:start -->
-> **Schema:** `Permission` ([permissions](../../api/prisma/schema.prisma#L1703)): `is_sensitive`
+> **Schema:** `Permission` ([permissions](../../api/prisma/schema.prisma#L1707)): `is_sensitive`
 <!-- schema-section:end -->
 
 Administrators should be warned about potentially dangerous combinations.
@@ -2484,7 +2488,7 @@ Policies can define restricted combinations.
 # 98. Access Reviews
 
 <!-- schema-section:start -->
-> **Schema:** `AccessReview` ([access_reviews](../../api/prisma/schema.prisma#L1911)) · `AccessReviewItem` ([access_review_items](../../api/prisma/schema.prisma#L1942)) · enum `AccessReviewDecision` ([L284](../../api/prisma/schema.prisma#L284)) · enum `AccessReviewStatus` ([L276](../../api/prisma/schema.prisma#L276)) · enum `ReviewerStrategy` ([L1903](../../api/prisma/schema.prisma#L1903))
+> **Schema:** `AccessReview` ([access_reviews](../../api/prisma/schema.prisma#L1915)) · `AccessReviewItem` ([access_review_items](../../api/prisma/schema.prisma#L1946)) · enum `AccessReviewDecision` ([L284](../../api/prisma/schema.prisma#L284)) · enum `AccessReviewStatus` ([L276](../../api/prisma/schema.prisma#L276)) · enum `ReviewerStrategy` ([L1907](../../api/prisma/schema.prisma#L1907))
 <!-- schema-section:end -->
 
 Organizations should be able to periodically review access.
@@ -2504,7 +2508,7 @@ Review workflow:
 # 99. Permission Audit
 
 <!-- schema-section:start -->
-> **Schema:** enum `AuditActorType` ([L335](../../api/prisma/schema.prisma#L335)) · enum `AuditOutcome` ([L2473](../../api/prisma/schema.prisma#L2473))
+> **Schema:** enum `AuditActorType` ([L336](../../api/prisma/schema.prisma#L336)) · enum `AuditOutcome` ([L2554](../../api/prisma/schema.prisma#L2554))
 <!-- schema-section:end -->
 
 Audit important authorization changes:
@@ -2528,7 +2532,7 @@ Audit important authorization changes:
 # 100. User Activity Audit
 
 <!-- schema-section:start -->
-> **Schema:** enum `AuditActorType` ([L335](../../api/prisma/schema.prisma#L335))
+> **Schema:** enum `AuditActorType` ([L336](../../api/prisma/schema.prisma#L336))
 <!-- schema-section:end -->
 
 Where platform audit infrastructure supports it, track:
@@ -2574,7 +2578,7 @@ Where possible, modules should prefer archive/deactivation over destructive dele
 # 103. Organization Deletion
 
 <!-- schema-section:start -->
-> **Schema:** `Organization` ([organizations](../../api/prisma/schema.prisma#L586)): `deletion_requested_at`
+> **Schema:** `Organization` ([organizations](../../api/prisma/schema.prisma#L589)): `deletion_requested_at`
 <!-- schema-section:end -->
 
 Organization deletion must be restricted to authorized Owners / platform administrators.
@@ -2605,7 +2609,7 @@ Historical resources should retain their branch association.
 # 105. Organization Settings Permissions
 
 <!-- schema-section:start -->
-> **Schema:** `OrganizationPlan` ([organization_plans](../../api/prisma/schema.prisma#L1050)) · `OrganizationPlanInvoice` ([organization_plan_invoices](../../api/prisma/schema.prisma#L1073)) · enum `OrganizationPlanInvoiceStatus` ([L989](../../api/prisma/schema.prisma#L989)) · enum `OrganizationPlanStatus` ([L981](../../api/prisma/schema.prisma#L981))
+> **Schema:** `OrganizationPlan` ([organization_plans](../../api/prisma/schema.prisma#L1054)) · `OrganizationPlanInvoice` ([organization_plan_invoices](../../api/prisma/schema.prisma#L1077)) · enum `OrganizationPlanInvoiceStatus` ([L993](../../api/prisma/schema.prisma#L993)) · enum `OrganizationPlanStatus` ([L985](../../api/prisma/schema.prisma#L985))
 <!-- schema-section:end -->
 
 Different administrative settings should have independent permissions.
@@ -2722,7 +2726,7 @@ The interface should show the source of each permission.
 # 109. Role Editor
 
 <!-- schema-section:start -->
-> **Schema:** `Role` ([roles](../../api/prisma/schema.prisma#L1726)): `restrictions`, `version` · `RoleVersion` ([role_versions](../../api/prisma/schema.prisma#L1968))
+> **Schema:** `Role` ([roles](../../api/prisma/schema.prisma#L1730)): `restrictions`, `version` · `RoleVersion` ([role_versions](../../api/prisma/schema.prisma#L1972))
 <!-- schema-section:end -->
 
 Role editor should allow administrators to:
@@ -2769,7 +2773,7 @@ Permissions should be grouped by product:
 # 111. Role Templates
 
 <!-- schema-section:start -->
-> **Schema:** `Role` ([roles](../../api/prisma/schema.prisma#L1726)): `template_role_id` · `RoleTemplateOverride` ([role_template_overrides](../../api/prisma/schema.prisma#L1773))
+> **Schema:** `Role` ([roles](../../api/prisma/schema.prisma#L1730)): `template_role_id` · `RoleTemplateOverride` ([role_template_overrides](../../api/prisma/schema.prisma#L1777))
 <!-- schema-section:end -->
 
 Provide reusable default roles.
@@ -2952,7 +2956,7 @@ If legal/accounting separation is required, Finance should support the appropria
 # 120. Localization by Branch
 
 <!-- schema-section:start -->
-> **Schema:** `Branch` ([branches](../../api/prisma/schema.prisma#L1182)): `branding` — other modules: `CalendarEvent` ([calendar_events](../../api/prisma/schema.prisma#L20505)): `branch_id` ([19](./19-calendar.md)) · `CalendarPreference` ([calendar_preferences](../../api/prisma/schema.prisma#L20346)): `timezone` ([19](./19-calendar.md)) · `CommSenderIdentity` ([comm_sender_identities](../../api/prisma/schema.prisma#L12056)) ([11](./11-communication-center.md)) · `SlaPolicy` ([sla_policies](../../api/prisma/schema.prisma#L15249)): `use_business_hours` ([13](./13-customer-support-communication-hub.md))
+> **Schema:** `Branch` ([branches](../../api/prisma/schema.prisma#L1186)): `branding` — other modules: `CalendarEvent` ([calendar_events](../../api/prisma/schema.prisma#L20586)): `branch_id` ([19](./19-calendar.md)) · `CalendarPreference` ([calendar_preferences](../../api/prisma/schema.prisma#L20427)): `timezone` ([19](./19-calendar.md)) · `CommSenderIdentity` ([comm_sender_identities](../../api/prisma/schema.prisma#L12137)) ([11](./11-communication-center.md)) · `SlaPolicy` ([sla_policies](../../api/prisma/schema.prisma#L15330)): `use_business_hours` ([13](./13-customer-support-communication-hub.md))
 <!-- schema-section:end -->
 
 Branches can override organization defaults for:
@@ -2972,7 +2976,7 @@ Organization defaults remain the fallback.
 # 121. Branch Business Hours
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `CalendarEvent` ([calendar_events](../../api/prisma/schema.prisma#L20505)): `branch_id` ([19](./19-calendar.md)) · `CalendarResource` ([calendar_resources](../../api/prisma/schema.prisma#L20464)): `availability` ([19](./19-calendar.md)) · `EmployeeWorkSchedule` ([employee_work_schedules](../../api/prisma/schema.prisma#L10670)) ([10](./10-employee-management-system.md)) · `TimeUtilizationPeriod` ([time_utilization_periods](../../api/prisma/schema.prisma#L20002)) ([18](./18-time-tracking.md)) · `Timesheet` ([timesheets](../../api/prisma/schema.prisma#L19920)): `expected_minutes` ([18](./18-time-tracking.md))
+> **Schema:** other modules: `CalendarEvent` ([calendar_events](../../api/prisma/schema.prisma#L20586)): `branch_id` ([19](./19-calendar.md)) · `CalendarResource` ([calendar_resources](../../api/prisma/schema.prisma#L20545)): `availability` ([19](./19-calendar.md)) · `EmployeeWorkSchedule` ([employee_work_schedules](../../api/prisma/schema.prisma#L10751)) ([10](./10-employee-management-system.md)) · `TimeUtilizationPeriod` ([time_utilization_periods](../../api/prisma/schema.prisma#L20083)) ([18](./18-time-tracking.md)) · `Timesheet` ([timesheets](../../api/prisma/schema.prisma#L20001)): `expected_minutes` ([18](./18-time-tracking.md))
 <!-- schema-section:end -->
 
 Each branch can define:
@@ -2989,7 +2993,7 @@ Calendar and scheduling modules can consume this information.
 # 122. Branch Holidays
 
 <!-- schema-section:start -->
-> **Schema:** `BranchHoliday` ([branch_holidays](../../api/prisma/schema.prisma#L1288)) — other modules: `BookingLink` ([booking_links](../../api/prisma/schema.prisma#L20810)) ([19](./19-calendar.md)) · `CalendarAvailabilitySchedule` ([calendar_availability_schedules](../../api/prisma/schema.prisma#L20744)): `honor_holidays` ([19](./19-calendar.md)) · `CalendarEvent` ([calendar_events](../../api/prisma/schema.prisma#L20505)): `branch_id` ([19](./19-calendar.md)) · `CompanyHoliday` ([company_holidays](../../api/prisma/schema.prisma#L10985)) ([10](./10-employee-management-system.md)) · `TimeUtilizationPeriod` ([time_utilization_periods](../../api/prisma/schema.prisma#L20002)): `leave_minutes` ([18](./18-time-tracking.md)) · `Timesheet` ([timesheets](../../api/prisma/schema.prisma#L19920)): `expected_minutes` ([18](./18-time-tracking.md)) · enum `CompanyHolidayKind` ([L10020](../../api/prisma/schema.prisma#L10020)) ([10](./10-employee-management-system.md))
+> **Schema:** `BranchHoliday` ([branch_holidays](../../api/prisma/schema.prisma#L1292)) — other modules: `BookingLink` ([booking_links](../../api/prisma/schema.prisma#L20891)) ([19](./19-calendar.md)) · `CalendarAvailabilitySchedule` ([calendar_availability_schedules](../../api/prisma/schema.prisma#L20825)): `honor_holidays` ([19](./19-calendar.md)) · `CalendarEvent` ([calendar_events](../../api/prisma/schema.prisma#L20586)): `branch_id` ([19](./19-calendar.md)) · `CompanyHoliday` ([company_holidays](../../api/prisma/schema.prisma#L11066)) ([10](./10-employee-management-system.md)) · `TimeUtilizationPeriod` ([time_utilization_periods](../../api/prisma/schema.prisma#L20083)): `leave_minutes` ([18](./18-time-tracking.md)) · `Timesheet` ([timesheets](../../api/prisma/schema.prisma#L20001)): `expected_minutes` ([18](./18-time-tracking.md)) · enum `CompanyHolidayKind` ([L10101](../../api/prisma/schema.prisma#L10101)) ([10](./10-employee-management-system.md))
 <!-- schema-section:end -->
 
 Branches may have local holiday calendars.
@@ -3005,7 +3009,7 @@ Calendar and employee scheduling can consume branch-specific holiday context.
 # 123. Branch Reporting
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `TimeEntry` ([time_entries](../../api/prisma/schema.prisma#L19630)): `branch_id` ([18](./18-time-tracking.md))
+> **Schema:** other modules: `TimeEntry` ([time_entries](../../api/prisma/schema.prisma#L19711)): `branch_id` ([18](./18-time-tracking.md))
 <!-- schema-section:end -->
 
 Organization reporting should support:
@@ -3029,7 +3033,7 @@ The reporting modules remain responsible for calculations.
 # 124. Branch Filters
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `TimeEntry` ([time_entries](../../api/prisma/schema.prisma#L19630)): `branch_id` ([18](./18-time-tracking.md))
+> **Schema:** other modules: `TimeEntry` ([time_entries](../../api/prisma/schema.prisma#L19711)): `branch_id` ([18](./18-time-tracking.md))
 <!-- schema-section:end -->
 
 Common platform views should support branch filtering where relevant:
@@ -3048,7 +3052,7 @@ Common platform views should support branch filtering where relevant:
 # 125. Default Branch
 
 <!-- schema-section:start -->
-> **Schema:** `Membership` ([memberships](../../api/prisma/schema.prisma#L1409)): `default_branch_id`
+> **Schema:** `Membership` ([memberships](../../api/prisma/schema.prisma#L1413)): `default_branch_id`
 <!-- schema-section:end -->
 
 A Member may have a default branch used for navigation and creation workflows.
@@ -3064,7 +3068,7 @@ The default does not restrict him if he has broader permissions.
 # 126. Default Team
 
 <!-- schema-section:start -->
-> **Schema:** `Membership` ([memberships](../../api/prisma/schema.prisma#L1409)): `default_branch_id`
+> **Schema:** `Membership` ([memberships](../../api/prisma/schema.prisma#L1413)): `default_branch_id`
 <!-- schema-section:end -->
 
 A Member may have a primary team.
@@ -3082,7 +3086,7 @@ This can be used for:
 # 127. User Preferences
 
 <!-- schema-section:start -->
-> **Schema:** `User` ([users](../../api/prisma/schema.prisma#L377)): `default_organization_id` · `UserAppearance` ([user_appearances](../../api/prisma/schema.prisma#L558)) · `UserPreference` ([user_preferences](../../api/prisma/schema.prisma#L537)) · enum `AppColorMode` ([L55](../../api/prisma/schema.prisma#L55)) · enum `AppTheme` ([L62](../../api/prisma/schema.prisma#L62)) — other modules: `NotificationRecipientSettings` ([notification_recipient_settings](../../api/prisma/schema.prisma#L16499)): `language`, `timezone` ([14](./14-notifications-activity-center.md))
+> **Schema:** `User` ([users](../../api/prisma/schema.prisma#L380)): `default_organization_id` · `UserAppearance` ([user_appearances](../../api/prisma/schema.prisma#L561)) · `UserPreference` ([user_preferences](../../api/prisma/schema.prisma#L540)) · enum `AppColorMode` ([L55](../../api/prisma/schema.prisma#L55)) · enum `AppTheme` ([L62](../../api/prisma/schema.prisma#L62)) — other modules: `NotificationRecipientSettings` ([notification_recipient_settings](../../api/prisma/schema.prisma#L16580)): `language`, `timezone` ([14](./14-notifications-activity-center.md))
 <!-- schema-section:end -->
 
 User-specific preferences may include:
@@ -3109,7 +3113,7 @@ These preferences are not permissions.
 # 128. Organization Defaults
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `CommTemplateTranslation` ([comm_template_translations](../../api/prisma/schema.prisma#L12205)) ([11](./11-communication-center.md))
+> **Schema:** other modules: `CommTemplateTranslation` ([comm_template_translations](../../api/prisma/schema.prisma#L12286)) ([11](./11-communication-center.md))
 <!-- schema-section:end -->
 
 Organization defaults may include:
@@ -3149,7 +3153,7 @@ Organization onboarding should guide Owners through:
 # 130. Member Onboarding
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `WikiChecklist` ([wiki_checklists](../../api/prisma/schema.prisma#L17531)): `auto_assign` ([15](./15-notion-business-docs.md))
+> **Schema:** other modules: `WikiChecklist` ([wiki_checklists](../../api/prisma/schema.prisma#L17612)): `auto_assign` ([15](./15-notion-business-docs.md))
 <!-- schema-section:end -->
 
 New Members may receive an onboarding workflow based on role and branch.
@@ -3169,7 +3173,7 @@ Developer:
 # 131. Offboarding
 
 <!-- schema-section:start -->
-> **Schema:** `Membership` ([memberships](../../api/prisma/schema.prisma#L1409)): `offboarding` — other modules: `TimeEntry` ([time_entries](../../api/prisma/schema.prisma#L19630)): `membership_id` ([18](./18-time-tracking.md)) · `WikiChecklist` ([wiki_checklists](../../api/prisma/schema.prisma#L17531)): `auto_assign` ([15](./15-notion-business-docs.md))
+> **Schema:** `Membership` ([memberships](../../api/prisma/schema.prisma#L1413)): `offboarding` — other modules: `TimeEntry` ([time_entries](../../api/prisma/schema.prisma#L19711)): `membership_id` ([18](./18-time-tracking.md)) · `WikiChecklist` ([wiki_checklists](../../api/prisma/schema.prisma#L17612)): `auto_assign` ([15](./15-notion-business-docs.md))
 <!-- schema-section:end -->
 
 When a Member leaves:
@@ -3227,7 +3231,7 @@ The platform must not automatically reassign sensitive resources without policy 
 # 134. Audit History Preservation
 
 <!-- schema-section:start -->
-> **Schema:** `OrganizationRetentionPolicy` ([organization_retention_policies](../../api/prisma/schema.prisma#L1026)) · enum `OrganizationRetentionAction` ([L974](../../api/prisma/schema.prisma#L974)) · enum `OrganizationRetentionDataClass` ([L966](../../api/prisma/schema.prisma#L966))
+> **Schema:** `OrganizationRetentionPolicy` ([organization_retention_policies](../../api/prisma/schema.prisma#L1030)) · enum `OrganizationRetentionAction` ([L978](../../api/prisma/schema.prisma#L978)) · enum `OrganizationRetentionDataClass` ([L970](../../api/prisma/schema.prisma#L970))
 <!-- schema-section:end -->
 
 When a user is deactivated, historical records should continue showing the original actor.
@@ -3255,7 +3259,7 @@ Critical security changes should invalidate relevant sessions or permission cach
 # 136. Authorization API
 
 <!-- schema-section:start -->
-> **Schema:** `ApiCall` ([api_calls](../../api/prisma/schema.prisma#L2251)): `permission_key` · enum `AccessChannel` ([L345](../../api/prisma/schema.prisma#L345)) · enum `ApiCallStatus` ([L2381](../../api/prisma/schema.prisma#L2381))
+> **Schema:** `ApiCall` ([api_calls](../../api/prisma/schema.prisma#L2255)): `permission_key` · enum `AccessChannel` ([L346](../../api/prisma/schema.prisma#L346)) · enum `ApiCallStatus` ([L2462](../../api/prisma/schema.prisma#L2462))
 <!-- schema-section:end -->
 
 Internal modules should consume a centralized authorization service.
@@ -3312,7 +3316,7 @@ UI hiding is not security.
 # 138. Webhooks
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22166)): `previous_secret` ([20](./20-automation-engine.md))
+> **Schema:** other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22247)): `previous_secret` ([20](./20-automation-engine.md))
 <!-- schema-section:end -->
 
 Identity and organization events should support webhooks.
@@ -3343,7 +3347,7 @@ Examples:
 # 139. Audit Events
 
 <!-- schema-section:start -->
-> **Schema:** enum `AuditActorType` ([L335](../../api/prisma/schema.prisma#L335)) · enum `AuditOutcome` ([L2473](../../api/prisma/schema.prisma#L2473))
+> **Schema:** enum `AuditActorType` ([L336](../../api/prisma/schema.prisma#L336)) · enum `AuditOutcome` ([L2554](../../api/prisma/schema.prisma#L2554))
 <!-- schema-section:end -->
 
 Security-sensitive events should produce immutable audit events.
@@ -3840,7 +3844,7 @@ Not covered here:
 # 157. Integration Connection Model
 
 <!-- schema-section:start -->
-> **Schema:** `IntegrationConnection` ([integration_connections](../../api/prisma/schema.prisma#L1994)) · `IntegrationUsageDaily` ([integration_usage_daily](../../api/prisma/schema.prisma#L2049)) · enum `IntegrationCategory` ([L304](../../api/prisma/schema.prisma#L304)) · enum `IntegrationMode` ([L322](../../api/prisma/schema.prisma#L322)) · enum `IntegrationProvider` ([L294](../../api/prisma/schema.prisma#L294)) · enum `IntegrationStatus` ([L313](../../api/prisma/schema.prisma#L313)) — other modules: `CommProviderAccount` ([comm_provider_accounts](../../api/prisma/schema.prisma#L11993)): `integration_connection_id` ([11](./11-communication-center.md)) · `PaymentProviderConnection` ([payment_provider_connections](../../api/prisma/schema.prisma#L8257)): `integration_connection_id` ([08](./08-financial-management-stripe-integration.md))
+> **Schema:** `IntegrationConnection` ([integration_connections](../../api/prisma/schema.prisma#L1998)) · `IntegrationUsageDaily` ([integration_usage_daily](../../api/prisma/schema.prisma#L2053)) · enum `IntegrationCategory` ([L305](../../api/prisma/schema.prisma#L305)) · enum `IntegrationMode` ([L323](../../api/prisma/schema.prisma#L323)) · enum `IntegrationProvider` ([L294](../../api/prisma/schema.prisma#L294)) · enum `IntegrationStatus` ([L314](../../api/prisma/schema.prisma#L314)) — other modules: `CommProviderAccount` ([comm_provider_accounts](../../api/prisma/schema.prisma#L12074)): `integration_connection_id` ([11](./11-communication-center.md)) · `PaymentProviderConnection` ([payment_provider_connections](../../api/prisma/schema.prisma#L8338)): `integration_connection_id` ([08](./08-financial-management-stripe-integration.md))
 <!-- schema-section:end -->
 
 An **Integration Connection** is one connected account of one provider for one organization.
@@ -3881,7 +3885,7 @@ The domain row keeps what is specific to the domain. **Credentials are never sto
 # 158. Credential Security
 
 <!-- schema-section:start -->
-> **Schema:** `IntegrationConnection` ([integration_connections](../../api/prisma/schema.prisma#L1994))
+> **Schema:** `IntegrationConnection` ([integration_connections](../../api/prisma/schema.prisma#L1998))
 <!-- schema-section:end -->
 
 Credentials are the most sensitive data the platform holds for a tenant.
@@ -3921,7 +3925,7 @@ Credentials are the most sensitive data the platform holds for a tenant.
 # 159. Resolving a Connection
 
 <!-- schema-section:start -->
-> **Schema:** `IntegrationConnection` ([integration_connections](../../api/prisma/schema.prisma#L1994)): `is_default`
+> **Schema:** `IntegrationConnection` ([integration_connections](../../api/prisma/schema.prisma#L1998)): `is_default`
 <!-- schema-section:end -->
 
 Modules never read a provider key. They ask the integration layer for a connection:
@@ -3947,7 +3951,7 @@ Resolution order:
 # 160. Platform Environment and Fallback
 
 <!-- schema-section:start -->
-> **Schema:** `IntegrationConnection` ([integration_connections](../../api/prisma/schema.prisma#L1994)) · enum `IntegrationCredentialSource` ([L329](../../api/prisma/schema.prisma#L329))
+> **Schema:** `IntegrationConnection` ([integration_connections](../../api/prisma/schema.prisma#L1998)) · enum `IntegrationCredentialSource` ([L330](../../api/prisma/schema.prisma#L330))
 <!-- schema-section:end -->
 
 **Stays in the platform environment** (infrastructure of the platform itself, not of a tenant):

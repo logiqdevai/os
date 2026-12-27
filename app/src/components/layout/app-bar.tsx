@@ -1,7 +1,10 @@
 import { Link } from "react-router-dom";
-import { Menu, PanelLeftOpen, Plus, Search } from "lucide-react";
+import { useState } from "react";
+import { Menu, PanelLeftOpen, Plus, Search, Sparkles } from "lucide-react";
+import { AssistantPanel } from "@/components/assistant/assistant-panel";
 import type { AppDefinition } from "@/config/apps/app.types";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { usePermissions } from "@/hooks/use-permission";
 import { useSessionData } from "@/features/session/hooks/use-session";
@@ -26,6 +29,8 @@ export function AppBar({ app, panelCollapsed, onExpandPanel, onOpenMobileNav, on
     const { visible } = useVisibleApps();
     const showNotifications = visible.some((a) => a.id === "notifications");
     const session = useSessionData();
+    const [assistantOpen, setAssistantOpen] = useState(false);
+    const canAsk = p.can("platform.assistant.use");
     const action = app?.newAction && (!app.newAction.permission || p.can(app.newAction.permission)) ? app.newAction : null;
 
     return (
@@ -67,6 +72,17 @@ export function AppBar({ app, panelCollapsed, onExpandPanel, onOpenMobileNav, on
             <Button variant="ghost" size="icon" className="md:hidden" onClick={onOpenSearch} aria-label="Search">
                 <Search />
             </Button>
+            {canAsk && (
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <Button variant="ghost" size="sm" aria-label="Ask the AI assistant" onClick={() => setAssistantOpen(true)} className={cn("h-10 rounded-full px-3", assistantOpen && "bg-violet-soft text-violet")}>
+                            <Sparkles />
+                            <span className="hidden lg:inline">Ask AI</span>
+                        </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Ask the AI assistant</TooltipContent>
+                </Tooltip>
+            )}
             {showNotifications && <NotificationsButton unread={unread} active={app?.id === "notifications"} />}
             {action && (
                 <Button asChild size="sm" className="h-10 rounded-full px-4">
@@ -80,6 +96,7 @@ export function AppBar({ app, panelCollapsed, onExpandPanel, onOpenMobileNav, on
                 <ThemeToggle />
                 <UserMenu />
             </div>
+            {canAsk && <AssistantPanel open={assistantOpen} onOpenChange={setAssistantOpen} />}
         </header>
     );
 }

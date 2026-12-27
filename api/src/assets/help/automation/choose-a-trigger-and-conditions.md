@@ -1,0 +1,38 @@
+---
+title: Choose a trigger and conditions
+summary: Start a workflow when something happens, on a schedule, a set number of days before or after a date, from a webhook or by hand, and filter with conditions.
+order: 20
+keywords: [trigger, event trigger, schedule, cron, recurring, date trigger, before due date, webhook trigger, manual run, conditions, filter]
+permissions: [automation.rules.create, automation.rules.update]
+mcp_tools: [automation_catalog_read, automation_rules_update]
+related: [create-a-workflow, send-and-receive-webhooks, test-a-workflow]
+---
+
+The trigger decides when a workflow starts. Conditions decide whether it continues.
+
+## Before you start
+- You need permission to create or update workflows.
+
+## Pick a trigger
+In the workflow builder, under **2. Trigger**, choose one:
+
+| Trigger | When it runs |
+| -- | -- |
+| **When something happens** | When an event happens in a module, for example a deal is won or a ticket is created. Pick the event under **Choose an event**. Events you can't access are marked **no access**. |
+| **On a schedule** | On a **Repeat** schedule such as **Every hour**, **Every day at 09:00**, **Weekdays at 09:00**, **Every Monday at 09:00**, **First day of the month at 09:00**, or a **Custom cron expression**. Set the **Timezone**. |
+| **Days before or after a date** | A number of days before or after a date on a record, for example 7 days before a contract ends. Pick the **Date to watch**, the **Days** and **When**. |
+| **Inbound webhook** | When another system calls one of your inbound endpoints. Pick it under **Inbound endpoint**. See [Send and receive webhooks](/guide/automation/send-and-receive-webhooks). |
+| **Run manually** | Only when someone with permission clicks **Run now**, or through the API or MCP. |
+
+## Add conditions
+1. Under **3. Conditions**, add a condition.
+2. Enter or pick a **Field**, for example `event.payload.amount`.
+3. Pick an operator, such as **equals**, **is greater than**, **contains**, **is one of (comma separated)**, **is set** or **changed**.
+4. Enter the **Value**.
+5. Choose whether **all** or **any** of the conditions must match.
+
+Without conditions, the workflow always continues.
+
+## Good to know
+- When conditions don't match, the run is recorded as **Skipped**. Its details show each condition and the actual value.
+- Support has its own list of support workflows at [Automation](/support/automation) in the Support app. Create them with a Support trigger such as ticket created or SLA at risk.

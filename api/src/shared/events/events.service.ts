@@ -54,6 +54,8 @@ const SOURCE_BY_CHANNEL: Record<string, PlatformEventSource> = {
     ui: PlatformEventSource.MODULE,
     api: PlatformEventSource.API,
     mcp: PlatformEventSource.MCP,
+    // The in-app assistant is an AI agent acting through the MCP tools (21).
+    assistant: PlatformEventSource.MCP,
     automation: PlatformEventSource.AUTOMATION,
 };
 

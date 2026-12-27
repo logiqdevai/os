@@ -43,6 +43,7 @@ export const ApiCallStatusFilterOptions: DropdownOption<ApiCallStatus | "all">[]
 /** ApiCall.channel — only calls made outside the web app are logged. */
 export const ApiCallChannelFormOptions: DropdownOption<ApiCallChannel>[] = [
     { id: "MCP", label: "MCP" },
+    { id: "ASSISTANT", label: "AI assistant" },
     { id: "API", label: "REST API" },
 ];
 export const ApiCallChannelFilterOptions: DropdownOption<ApiCallChannel | "all">[] = [{ id: "all", label: "All channels" }, ...ApiCallChannelFormOptions];

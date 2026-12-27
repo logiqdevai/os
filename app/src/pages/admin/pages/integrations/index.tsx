@@ -34,7 +34,7 @@ export default function IntegrationsPage() {
 
     return (
         <Page width="wide">
-            <PageHeader title="Integrations" description="Connect your own OpenAI, Resend or SMTP, Twilio, Stripe or Viva Wallet accounts. Every module uses the default connection of its category." />
+            <PageHeader title="Integrations" description="Connect your own OpenAI or Anthropic (Claude), Resend or SMTP, Twilio, Stripe or Viva Wallet accounts. Every module uses the default connection of its category." />
             <Tabs value={category} onValueChange={(v) => setFilter("category", v)} className="mb-4">
                 <TabsList aria-label="Filter by category" className="max-w-full overflow-x-auto">
                     {IntegrationCategoryFilterOptions.map((o) => <TabsTrigger key={o.id} value={o.id}>{o.id === "all" ? "All" : o.label}</TabsTrigger>)}

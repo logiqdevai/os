@@ -1,0 +1,45 @@
+---
+title: Set sign-in and security rules
+summary: Require two-step verification, set password and session rules, and restrict sign-in by IP, country or email domain.
+order: 80
+keywords: [security policy, require mfa, enforce 2fa, password policy, session timeout, idle timeout, ip allowlist, ip restriction, email domain, who can invite]
+permissions: [organizations.security.manage]
+mcp_tools: [organizations_security_policy_get, organizations_security_policy_update]
+related: [turn-on-two-step-verification, verify-a-domain-and-set-up-sso, manage-member-sessions, invite-members]
+---
+
+[Sign-in & security](/admin/security) sets the rules for everyone in your organization. Changes save automatically.
+
+## Before you start
+You need permission to manage security.
+
+## Require two-step verification
+Under **Multi-factor authentication**, set the **MFA policy**:
+
+- **Optional**
+- **Required for admins** - members who can manage security, settings, roles, permissions or members.
+- **Required for everyone**
+- **Required for sensitive modules** - anyone holding a sensitive permission.
+
+Set **Customer portal MFA** separately for your clients in the client portal.
+
+Members who must use it and have not set it up are sent to set it up right after sign-in, and cannot use anything else until they do.
+
+## Passwords
+Under **Passwords**, set the **Minimum length**, whether to **Require a symbol**, and the **Password max age**.
+
+## Sessions
+Under **Sessions**, set the **Session duration** and the **Idle timeout** (people are signed out after this long without activity). You can also choose whether members can see and end their own sessions.
+
+## Access restrictions
+- **Allowed IP ranges** - only these addresses may sign in, for example `203.0.113.0/24`. Your own address is shown so you do not lock yourself out.
+- **Allowed email domains** - and optionally **Restrict invitations to allowed domains**.
+- **Who can invite** - **Anyone with the invite permission** or **Administrators only**.
+- **Allowed sign-in countries** - empty means anywhere.
+- **Require SSO** - needs an enabled identity provider and a verified domain.
+
+Risky changes, such as ones that could lock people out, ask you to confirm with **Apply change**.
+
+## Good to know
+- To reset one member's two-step verification, see [Manage a member](/guide/admin/manage-a-member).
+- Every change is recorded in the [Audit log](/admin/audit).

@@ -31,10 +31,13 @@
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
-    "debug:dev": "npx dotenv run -f .env.development -- node --inspect-brk -r tsconfig-paths/register -r ts-node/register ./node_modules/@nestjs/cli/bin/nest.js start --watch"
+    "debug:dev": "npx dotenv run -f .env.development -- node --inspect-brk -r tsconfig-paths/register -r ts-node/register ./node_modules/@nestjs/cli/bin/nest.js start --watch",
+    "help:check": "node scripts/help/check-help.mjs",
+    "help:app-map": "node scripts/help/sync-app-map.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.101",
+    "@anthropic-ai/sdk": "^1.25.0",
     "@apollo/server": "^5.5.1",
     "@bull-board/api": "^9.14.0",
     "@bull-board/express": "^9.14.0",

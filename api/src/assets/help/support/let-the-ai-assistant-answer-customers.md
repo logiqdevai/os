@@ -1,0 +1,44 @@
+---
+title: Let the AI assistant answer customers
+summary: Turn on AI answers per channel (suggest only or auto-reply), review AI drafts, and draft or summarize with AI in the inbox.
+order: 120
+keywords: [ai agent, ai assistant, chatbot, auto reply, ai suggestions, ai review, draft with ai, handover, take over, openai]
+permissions: [support.ai.configure, support.ai.use, support.conversations.reply]
+mcp_tools: [support_channels_ai_agent_update, support_channels_automation_get, support_ai_suggestions_list, support_ai_suggestions_accept, support_ai_suggestions_reject, support_ai_sessions_list, support_ai_take_over]
+related: [publish-help-center-articles, reply-to-support-conversations, add-a-chat-widget-to-your-website]
+---
+
+The support AI assistant answers customers from your published, public help center articles. You choose per channel whether it only suggests replies for a person to check, or replies on its own when it is confident.
+
+## Before you start
+- Your organization must connect its own AI provider key in [Integrations](/admin/integrations). Without it, the assistant does not answer and the screens tell you so.
+- Changing AI answers on a channel needs permission to configure support AI. Using drafts, summaries and the review queue needs permission to use support AI.
+- Write and publish public help center articles first. The assistant only answers from those. See [Publish help center articles for your customers](/guide/support/publish-help-center-articles).
+
+## Turn on AI answers for a channel
+1. Go to [Inboxes & channels](/support/channels) and open the **Channels** tab.
+2. On an email, website widget, live chat or client portal channel, click **AI answers**.
+3. Choose the **Mode**:
+   - **Off** — people answer every message.
+   - **Suggest only (an agent reviews)** — every customer message gets a draft in the AI review queue. Nothing is sent automatically.
+   - **Auto-reply when confident** — the AI replies when it is confident and its answer is grounded in an article. Otherwise it hands over to your team with its draft.
+4. For auto-reply, set **Minimum confidence (%)** and **Hand over after (answers)**.
+5. Add **Extra handover phrases**, separated by commas. Words like "human", "agent" and "a person" always hand over.
+6. Click **Done**. Changes are saved as you edit.
+
+The channel card shows **AI off**, **AI suggests** or **AI auto-replies**.
+
+## Review AI drafts
+1. Go to [AI review](/support/ai-review).
+2. Filter by status (for example **Waiting for review**) and kind (for example **Reply draft**).
+3. For each draft, click **Send reply**, **Save as note** or **Reject**. Click **Edit** to change the text first, then **Send edited reply**.
+
+## When the AI is answering a conversation
+A banner in the conversation says "AI assistant is answering" and how many answers it gave. Click **Take over**, or simply reply, to answer yourself. After a handover, the banner shows why the AI stopped.
+
+## Draft and summarize yourself
+- In the reply composer, click **Draft with AI** to get a suggested reply in the text box. Check it, change it and send. Without an AI provider, the composer shows related help articles instead.
+- In the conversation's details panel, click **Summarize** for a short summary of the thread.
+
+## Good to know
+- AI replies are labelled as AI, link the articles they used and never include internal notes.

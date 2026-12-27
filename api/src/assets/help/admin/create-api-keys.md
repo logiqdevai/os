@@ -1,0 +1,35 @@
+---
+title: Create and manage API keys
+summary: Create a key for scripts and integrations that call the REST API, limit it with scopes and IP addresses, and rotate or revoke it.
+order: 96
+keywords: [api key, token, rest api, developer, integration key, zapier, script, rotate key, revoke key, bearer token]
+permissions: [organizations.api_keys.manage]
+mcp_tools: [organizations_api_keys_list, organizations_api_keys_revoke]
+related: [create-a-service-account, review-agent-and-api-activity, connect-claude-or-chatgpt]
+---
+
+API keys let your own scripts and tools (such as Zapier) call the Logiqdev OS REST API. Send the key as a Bearer token or in the `X-Api-Key` header.
+
+> AI agents such as Claude or ChatGPT do not use API keys. They connect to MCP by signing in. See [Connect Claude, ChatGPT or another AI agent](/guide/ai-and-integrations/connect-claude-or-chatgpt).
+
+## Before you start
+You need permission to manage API keys. A key never has more access than its owner.
+
+## Create a key
+1. Go to [API keys](/admin/api-keys) and click **New key**.
+2. Enter a **Name**, for example `Zapier sync`.
+3. Under **Acts as**, choose **Me** or a service account. For integrations, a service account is better, so the key keeps working when people leave. See [Create a service account](/guide/admin/create-a-service-account).
+4. Choose when it **Expires after** (30 days to 1 year, or **Never**).
+5. Optionally narrow it with **Scopes** (**Add scope**). No scopes means everything the owner can do.
+6. Optionally list **Allowed IP addresses**, for example `203.0.113.10, 10.0.0.0/24`.
+7. Click **Create key**.
+8. Copy the key and store it somewhere safe. It is shown only once. Click **I saved it**.
+
+## Rotate or revoke a key
+In [API keys](/admin/api-keys), open the key's actions:
+- **Rotate** issues a new secret. The current one stops working immediately, so update every place that uses it.
+- **Revoke** stops the key for good. This cannot be undone.
+
+## Good to know
+- Every request made with a key appears in [Agent & API activity](/admin/api-activity).
+- If a key leaks, revoke it at once.

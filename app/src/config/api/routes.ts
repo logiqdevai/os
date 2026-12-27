@@ -17,6 +17,8 @@ import { BillingApiRoutes } from "./modules/billing.routes";
 import { ExpensesApiRoutes } from "./modules/expenses.routes";
 import { SupportApiRoutes } from "./modules/support.routes";
 import { PortalApiRoutes } from "./modules/portal.routes";
+import { GuideApiRoutes } from "./modules/guide.routes";
+import { AssistantApiRoutes } from "./modules/assistant.routes";
 
 /**
  * Central API route map. Each module keeps its routes in `config/api/modules/<module>.routes.ts`
@@ -77,4 +79,6 @@ export const ApiRoutes = {
     expenses: ExpensesApiRoutes,
     support: SupportApiRoutes,
     portal: PortalApiRoutes,
+    guide: GuideApiRoutes,
+    assistant: AssistantApiRoutes,
 };

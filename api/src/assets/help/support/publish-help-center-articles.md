@@ -1,0 +1,49 @@
+---
+title: Publish help center articles for your customers
+summary: Write self-service articles for your own customers, and choose whether they appear on your public help center, in the client portal or only for your agents.
+order: 110
+keywords: [knowledge base, help center, faq, self service, customer articles, public articles, kb, documentation for clients]
+permissions: [support.knowledge.read, support.knowledge.create, support.knowledge.update, support.knowledge.publish, support.knowledge.archive, support.knowledge.delete]
+mcp_tools: [support_knowledge_read, support_knowledge_get, support_knowledge_create, support_knowledge_publish]
+related: [let-the-ai-assistant-answer-customers, add-a-chat-widget-to-your-website, reply-to-support-conversations]
+---
+
+The help center is the knowledge base your organization runs for its own customers. Articles answer common questions so customers can help themselves, and the support AI assistant uses them to answer.
+
+> This is not the Guide you are reading now. The Guide explains how to use Logiqdev OS. The help center holds the articles you write for your customers.
+
+## Before you start
+- You need permission to create help center articles. Publishing, archiving and deleting each need their own permission.
+
+## Write an article
+1. Go to [Articles](/support/knowledge) and click **New article**, or open [New article](/support/knowledge/new).
+2. Enter a **Title**, a one-line **Summary** (shown in search results) and the **Content**. Type `#` for a heading and `-` for a list.
+3. Click **Create draft**. Drafts are visible only to your team.
+4. On the right, set:
+   - **Category** — group the article by topic.
+   - **Visibility** — **Public help center**, **Clients only (portal)** or **Internal (agents)**.
+   - **Show in FAQ** — feature it in the FAQ.
+   - **Keywords** — comma-separated words that help search and reply suggestions.
+5. Use **Preview** to see how it reads.
+
+After the draft is created, changes save as you type. Add a **Change note** to describe what changed; it is saved with the next version.
+
+## Review and publish
+1. If someone should check the article first, click **Send for review**. Its status becomes **In review**.
+2. Click **Publish** to make it live. Click **Unpublish** to take it down again.
+
+## Where customers see it
+- **Public help center** articles are public web pages at `/help/<your organization>/articles/<article>`. No sign-in is needed. The website chat widget and AI answers link to them.
+- **Clients only (portal)** articles appear in the help section of the client portal.
+- **Internal (agents)** articles are only for your team.
+
+Readers can answer **Was this article helpful?**. The **Feedback** section of the article shows its views and how many found it helpful.
+
+## Organize categories
+1. On [Articles](/support/knowledge), click **Category** to add a category.
+2. Click **Categories** to change the order. Drag the rows, or focus a row and press **Alt+↑** / **Alt+↓**. The same order is used in the help center and the portal.
+
+## Good to know
+- The **Versions** section keeps every published version of the article.
+- Archive an article to hide it and keep its history. **Delete** removes the article and all its versions permanently.
+- Filter the list by **Status**, **Visibility** and **Category**, or search it.

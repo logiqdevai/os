@@ -3,7 +3,7 @@ import { AutomationApprovalDecision, AutomationRunStatus, AutomationStepStatus, 
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
-import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { isAgentChannel, OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { AutomationEngineService } from '../engine/automation-engine.service';
 import { RulesService } from '../rules/rules.service';
@@ -155,7 +155,7 @@ export class RunsService {
         const approval = await this.prisma.automationApproval.findFirst({ where: { id, organization_id: ctx.organization_id } });
         if (!approval) throw new NotFoundException({ message: 'Approval not found', code: 'approval_not_found' });
         if (!ctx.membership_id || !eligibleApprovers(approval).includes(ctx.membership_id)) throw new ForbiddenException({ message: 'Only a requested approver can decide', code: 'not_the_approver' });
-        if (ctx.channel === 'mcp' || ctx.service_account_id) throw new ForbiddenException({ message: 'Approvals are decided by a person, not an agent', code: 'human_decision_required' });
+        if (isAgentChannel(ctx.channel) || ctx.service_account_id) throw new ForbiddenException({ message: 'Approvals are decided by a person, not an agent', code: 'human_decision_required' });
         const res = await this.prisma.automationApproval.updateMany({
             where: { id, decision: AutomationApprovalDecision.PENDING },
             data: { decision: dto.decision, approver_membership_id: ctx.membership_id, comment: dto.comment ?? null, decided_at: new Date() },

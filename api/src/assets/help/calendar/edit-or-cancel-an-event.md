@@ -1,0 +1,43 @@
+---
+title: Edit, cancel or delete an event
+summary: Change an event's time, place or people, change one date of a repeating event, or cancel it and tell attendees.
+order: 30
+keywords: [reschedule, move meeting, change time, cancel meeting, delete event, recurring, occurrence, series]
+permissions: [calendar.events.update_own, calendar.events.delete_own]
+mcp_tools: [calendar_events_update, calendar_events_update_occurrence, calendar_events_cancel]
+related: [create-a-calendar-event, respond-to-an-event-invitation]
+---
+
+You can change an event you organize at any time. Attendees are told when the time or place changes. Cancel an event when people were invited; delete it only when nobody needs to be told.
+
+## Before you start
+- You need permission to edit your own events (you must be the organizer, or be able to edit the calendar). Deleting needs permission to delete your own events.
+
+## Edit an event
+1. Go to [Calendar](/calendar) and open the event.
+2. Click **Edit**. The **Edit event** dialog opens with the same fields as when you created it.
+3. Make your changes and click **Save changes**.
+
+To change only the notes, type directly in the **Notes** box on the event page. Notes save on their own.
+
+## Change one date of a repeating event
+1. Open the occurrence you want to change from the calendar (click it on that date).
+2. Click **Edit this one** to change only this date, or **Edit series** to change every date.
+3. In **Edit this occurrence**, change the time or details and click **Save this occurrence**. The rest of the series stays as it is.
+
+## Cancel an event
+1. Open the event and click **Cancel event**.
+2. Optionally enter a reason. It is shared with attendees.
+3. For a single event click **Cancel event**. For a repeating event, click **Only this one** to cancel that date, or **Cancel all** to cancel the whole series. Click **Keep event** to go back.
+
+Attendees are notified. The event stays in the calendar, crossed out and marked **Cancelled**.
+
+## Delete an event
+1. Open the event and click **Delete**.
+2. Confirm with **Delete**.
+
+> Deleting removes the event for everyone without a cancellation notice. Use **Cancel event** when people were invited.
+
+## Good to know
+- A changed occurrence shows "Changed occurrence ... of a repeating series" with a link back to the series.
+- A cancelled event can no longer be edited.

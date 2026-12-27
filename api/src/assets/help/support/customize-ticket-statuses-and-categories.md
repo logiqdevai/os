@@ -1,0 +1,40 @@
+---
+title: Customize ticket statuses, categories and support settings
+summary: Set the ticket prefix, default inbox and SLA, auto-close rules, and the statuses and categories your tickets use.
+order: 130
+keywords: [support settings, ticket status, ticket category, ticket prefix, auto close, reopen, pause sla, default inbox]
+permissions: [support.settings.manage]
+related: [create-and-manage-support-tickets, set-up-sla-policies, set-up-support-inboxes]
+---
+
+Support settings control how tickets are numbered, which statuses and categories they use, and when resolved tickets close.
+
+## Before you start
+- You need permission to manage support settings.
+
+## General settings
+1. Go to [Support settings](/support/settings). The **General** tab opens first.
+2. Set:
+   - **Ticket prefix** — the start of every ticket reference, for example `SUP`.
+   - **Default inbox** and **Default SLA policy** — used when nothing else is chosen.
+   - **Close resolved tickets after (days)** — empty means never.
+   - **Clients may reopen within (days)** — empty means always.
+   - **Default signature** for replies.
+
+Changes are saved as you edit.
+
+## Ticket statuses
+1. Open the **Statuses** tab.
+2. Type a **New status name**, pick the category it belongs to (**New**, **Open**, **Waiting on customer**, **On hold**, **Resolved** or **Closed**) and click **Add**.
+3. Turn on **Pauses SLA** for statuses where the clock should stop, for example while you wait on the customer.
+4. To remove a status, click its archive button. If tickets use it, pick a replacement status first.
+
+## Ticket categories
+1. Open the **Categories** tab.
+2. Type a **New category name**, optionally pick a default priority, and click **Add**.
+
+Categories route tickets and power the reports in [Analytics](/support/analytics).
+
+## Good to know
+- The **Satisfaction** tab holds the customer rating settings. See [Measure support performance and satisfaction](/guide/support/measure-support-performance-and-satisfaction).
+- The default status can't be archived.

@@ -293,6 +293,7 @@ enum AccessReviewDecision {
 /// CommProviderKind (11) already reserve more providers; they stay reserved until their adapter and value are added here.
 enum IntegrationProvider {
   OPENAI
+  ANTHROPIC
   RESEND
   SMTP
   TWILIO
@@ -346,6 +347,8 @@ enum AccessChannel {
   UI
   API
   MCP
+  /// 21 — tool calls the in-app AI assistant makes for the signed-in member.
+  ASSISTANT
   AUTOMATION
   SYSTEM
 }
@@ -642,6 +645,7 @@ model Organization {
   entitlements            OrganizationEntitlement[]
   api_calls               ApiCall[]
   mcp_oauth_grants        McpOAuthGrant[]
+  assistant_conversations AssistantConversation[]
   access_reviews          AccessReview[]
   integration_connections IntegrationConnection[]
   integration_usage       IntegrationUsageDaily[]
@@ -2357,6 +2361,83 @@ model McpOAuthGrant {
   @@index([membership_id])
   @@index([client_id])
   @@map("mcp_oauth_grants")
+}
+
+/// 21 — one chat of one member with the in-app AI assistant. Private to that member (no one else can read it, admins
+/// included); the assistant's tool calls are logged as ApiCall rows with channel ASSISTANT. Token totals are summed from
+/// the messages for the usage view.
+model AssistantConversation {
+  id                        String               @id @default(uuid())
+  organization_id           String
+  /// Owner (plain ids): only this member can open, continue or delete the chat.
+  membership_id             String
+  user_id                   String
+  /// First user message, shortened; null until the first message.
+  title                     String?
+  /// Provider, model and connection of the latest turn (the organization's default AI connection at that time).
+  provider                  IntegrationProvider?
+  model                     String?
+  integration_connection_id String?
+  input_tokens              Int                  @default(0)
+  output_tokens             Int                  @default(0)
+  /// Estimated cost in millionths of USD; null while every turn's price was unknown.
+  cost_micros               BigInt?
+  last_message_at           DateTime             @default(now())
+  created_at                DateTime             @default(now())
+  updated_at                DateTime             @updatedAt
+
+  organization Organization       @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  messages     AssistantMessage[]
+
+  @@index([organization_id, membership_id, last_message_at])
+  @@map("assistant_conversations")
+}
+
+/// 21 — who wrote an assistant message.
+enum AssistantMessageRole {
+  USER
+  ASSISTANT
+}
+
+/// 21 — state of one assistant message (one model response and the results of the tools it called).
+enum AssistantMessageStatus {
+  STREAMING
+  /// A tool call that writes data waits for the member's Approve / Cancel.
+  AWAITING_APPROVAL
+  COMPLETE
+  FAILED
+}
+
+/// 21 — one message of an assistant chat. USER: the member's text (+ the page they were on). ASSISTANT: one model response;
+/// its tool calls carry their results, so the history can be replayed to any provider.
+model AssistantMessage {
+  id               String                 @id @default(uuid())
+  conversation_id  String
+  organization_id  String
+  role             AssistantMessageRole
+  status           AssistantMessageStatus @default(COMPLETE)
+  /// Provider-neutral content shown in the chat and replayed to the model:
+  /// [{ type: 'text', text } | { type: 'tool_call', id, name, input, status, result?, is_error?, sensitive?, api_call_id? }].
+  /// Tool call status: pending · awaiting_approval · running · done · failed · rejected.
+  parts            Json
+  /// ASSISTANT only: the provider's own content blocks of this response (thinking blocks included), replayed unchanged
+  /// when the next turn runs on the same provider and model (Anthropic requires it).
+  provider_content Json?
+  provider         IntegrationProvider?
+  model            String?
+  /// USER only: the screen the member was on ({ path, title }) when they sent the message.
+  page_context     Json?
+  input_tokens     Int?
+  output_tokens    Int?
+  cost_micros      BigInt?
+  error            String?
+  created_at       DateTime               @default(now())
+  updated_at       DateTime               @updatedAt
+
+  conversation AssistantConversation @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+
+  @@index([conversation_id, created_at])
+  @@map("assistant_messages")
 }
 
 /// 01 §75 — access + refresh token pair issued for an MCP connection. Only SHA-256 hashes are stored. Refreshing

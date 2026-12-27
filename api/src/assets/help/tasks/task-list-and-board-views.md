@@ -1,0 +1,44 @@
+---
+title: Use list and board views, filters and saved views
+summary: Switch between list and board, filter and group tasks, choose visible properties and save views to reuse or share.
+order: 50
+keywords: [board, kanban, list view, filter, group by, sort, saved view, my tasks, columns, drag and drop, show completed]
+permissions: [tasks.tasks.read, tasks.tasks.update, platform.saved_views.manage_shared]
+mcp_tools: [tasks_tasks_list, tasks_tasks_lookup]
+related: [bulk-edit-tasks, create-a-task, update-and-assign-a-task]
+---
+
+[All tasks](/tasks/all) is the main place to browse work. It shows tasks as a **List** or a **Board**, and everything you set is kept in the page address, so you can bookmark or share it. [My tasks](/tasks) shows only what is assigned to you.
+
+## Switch between list and board
+1. Open [All tasks](/tasks/all).
+2. Click **List** or **Board** next to the page title.
+
+On the **Board**, each column is a status of one team's workflow. Pick the team in the team selector in the toolbar. Drag a card to another column to change its status, or use the card's **…** menu and choose a status under **Move to**. Moving cards needs permission to edit tasks.
+
+## Filter tasks
+1. Type in the search box to find tasks by title or ID (for example `WEB-142`).
+2. Click **Filter** and choose a field: **Status**, **Priority**, **Assignee**, **Team**, **Labels** or **Due date**.
+3. Use the project picker in the toolbar to show one project's tasks.
+
+Active filters show as chips under the toolbar. Click the **×** on a chip to remove it, or **Clear** to remove all.
+
+## Change the display
+Click **Display** to set:
+- **Grouping** (list only) — status, priority, project, assignee or no grouping.
+- **Ordering** (list only) — priority, last updated, created, due date, number or title, ascending or descending. On a board, cards are ordered by dragging.
+- **Show completed tasks** — done and canceled tasks are hidden by default.
+- **Properties** — click to hide or show priority, ID, status, labels, project, due date, sub-tasks and assignee.
+
+## Save a view
+1. Set up the filters and display you want.
+2. Open the saved views menu in the toolbar (it shows **All tasks** when no view is applied) and click **Save as new view…**.
+3. Enter a **Name** and choose who it is **Visible to**. Turn on **Open this view by default** if you like.
+4. Click **Save**.
+
+Saved views appear in the menu and under **Views** in the Tasks sidebar. Use **Update "…"** to save changes to the current view, **Rename or share…** to change it, or **Delete view** to remove it.
+
+## Good to know
+- Sharing views with a team or the whole organization needs permission to manage shared views.
+- A saved view never shows more than you are allowed to see.
+- On [My tasks](/tasks) you can show **Open**, **Done** or **All** tasks, filter by due date and change the grouping.

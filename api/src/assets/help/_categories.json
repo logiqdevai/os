@@ -1,0 +1,23 @@
+[
+  { "slug": "getting-started", "title": "Getting started", "description": "Find your way around, set up your workspace and invite your team.", "icon": "rocket", "module": null },
+  { "slug": "crm", "title": "CRM", "description": "Leads, contacts, companies, deals, pipelines and sales activity.", "icon": "handshake", "module": "CRM" },
+  { "slug": "proposals", "title": "Proposals", "description": "Build, send and track proposals and quotes.", "icon": "file-text", "module": "PROPOSALS" },
+  { "slug": "contracts", "title": "Contracts", "description": "Draft contracts, collect signatures and track renewals.", "icon": "file-signature", "module": "CONTRACTS" },
+  { "slug": "projects", "title": "Projects", "description": "Plan projects, milestones, budgets and project teams.", "icon": "folder-kanban", "module": "PROJECTS" },
+  { "slug": "tasks", "title": "Tasks", "description": "Create, assign and track tasks, boards, sprints and releases.", "icon": "check-square", "module": "TASKS" },
+  { "slug": "time", "title": "Time tracking", "description": "Track time, submit timesheets and approve hours.", "icon": "timer", "module": "TIME_TRACKING" },
+  { "slug": "calendar", "title": "Calendar", "description": "Events, availability, booking pages and calendar sync.", "icon": "calendar", "module": "CALENDAR" },
+  { "slug": "billing", "title": "Billing & invoices", "description": "Invoices, payments, subscriptions, products and taxes.", "icon": "receipt", "module": "FINANCE" },
+  { "slug": "expenses", "title": "Income & expenses", "description": "Record expenses and income, expense claims and reports.", "icon": "wallet", "module": "INCOME_EXPENSE" },
+  { "slug": "people", "title": "People & HR", "description": "Employee profiles, leave, attendance, skills and performance.", "icon": "users", "module": "EMPLOYEES" },
+  { "slug": "messages", "title": "Team messages", "description": "Channels, direct messages and calls with your team.", "icon": "message-square", "module": "MESSAGING" },
+  { "slug": "support", "title": "Customer support", "description": "Inboxes, conversations, tickets, SLAs and the help center you run for your customers.", "icon": "life-buoy", "module": "SUPPORT" },
+  { "slug": "campaigns", "title": "Email & campaigns", "description": "Send emails and SMS, templates, segments and campaigns.", "icon": "send", "module": "COMMUNICATION" },
+  { "slug": "docs", "title": "Docs & wiki", "description": "Pages, wiki, forms and checklists for your business.", "icon": "book-open", "module": "BUSINESS_DOCS" },
+  { "slug": "files", "title": "Files", "description": "Store, organize and share files and folders.", "icon": "folder", "module": "DOCUMENTS" },
+  { "slug": "notifications", "title": "Notifications", "description": "Notification preferences, the activity feed and announcements.", "icon": "bell", "module": "NOTIFICATIONS" },
+  { "slug": "automation", "title": "Automation", "description": "Rules that run actions for you when something happens.", "icon": "zap", "module": "AUTOMATION" },
+  { "slug": "client-portal", "title": "Client portal", "description": "Give clients a portal to see projects, invoices, files and requests.", "icon": "globe", "module": "CUSTOMER_PORTAL" },
+  { "slug": "admin", "title": "Administration", "description": "Members, roles, permissions, branches, teams, security and settings.", "icon": "shield", "module": "ADMINISTRATION" },
+  { "slug": "ai-and-integrations", "title": "AI, MCP & integrations", "description": "Connect AI providers, email, payments and AI agents like Claude and ChatGPT.", "icon": "sparkles", "module": "ADMINISTRATION" }
+]

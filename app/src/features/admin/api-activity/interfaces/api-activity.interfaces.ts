@@ -2,7 +2,8 @@ import type { PaginationMeta } from "@/components/ui/data-table";
 
 export type ApiCallStatus = "SUCCEEDED" | "FAILED" | "DENIED" | "AWAITING_CONFIRMATION" | "REJECTED" | "EXPIRED";
 /** Calls are logged only from outside the web app. */
-export type ApiCallChannel = "MCP" | "API";
+/** ASSISTANT: tool calls of the in-app AI assistant (run as the member who chats with it). */
+export type ApiCallChannel = "MCP" | "ASSISTANT" | "API";
 export type ApiCallActorKind = "service_account" | "api_key" | "member";
 
 interface PersonName {

@@ -13,5 +13,6 @@ export const PUBLIC_ROUTES: { path: string; Component: LazyExoticComponent<Compo
     { path: "/print/invoices/:id", Component: lazy(() => import("@/pages/billing/print/invoice-print")) },
     { path: "/book/:orgSlug/:slug", Component: lazy(() => import("@/pages/calendar/public/booking-page")) },
     { path: "/help/:orgSlug/articles/:slug", Component: lazy(() => import("@/pages/support/public/help-article-page")) },
+    { path: "/guide/*", Component: lazy(() => import("@/pages/guide/routes")) },
     { path: "/portal/*", Component: lazy(() => import("@/pages/portal/routes")) },
 ];

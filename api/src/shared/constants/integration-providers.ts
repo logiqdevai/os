@@ -2,7 +2,7 @@
  * Registry of the third-party services an organization connects with its OWN credentials
  * (docs/features/01-users-organizations-permissions.md §156-§161, model IntegrationConnection).
  *
- * LAUNCH SET (6): OpenAI (AI), Resend and SMTP (email), Twilio (SMS), Stripe and Viva Wallet (payments).
+ * LAUNCH SET (7): OpenAI and Anthropic (AI), Resend and SMTP (email), Twilio (SMS), Stripe and Viva Wallet (payments).
  * To support another provider: add a value to the `IntegrationProvider` enum (and a category if needed) in prisma/schema.prisma,
  * add its entry here, and add the adapter in the module that consumes it. Nothing else changes: the Admin -> Integrations form
  * and the API validation are generated from this file.
@@ -66,6 +66,8 @@ const text = (key: string, label: string, required = false, placeholder?: string
 
 /** OpenAI alias that always points to the newest ChatGPT Instant model (https://developers.openai.com/api/docs/models/chat-latest). */
 export const OPENAI_DEFAULT_MODEL = 'chat-latest';
+/** Anthropic's most capable default model (https://platform.claude.com/docs/en/about-claude/models/overview). */
+export const ANTHROPIC_DEFAULT_MODEL = 'claude-opus-5-6';
 const fromAddress = (): IntegrationFieldSpec => ({
     key: 'default_from', label: 'From address', input: 'text', required: true, format: 'from_address', placeholder: 'Agency <hello@agency.com>',
     help: 'Every email of the organization (invitations, proposals, contracts, campaigns without their own sender) is sent from this address.',
@@ -91,6 +93,22 @@ export const INTEGRATION_PROVIDERS: Record<IntegrationProvider, IntegrationProvi
         verify: 'GET /v1/models',
         supportsUsageLimits: true,
         docsUrl: 'https://platform.openai.com/api-keys',
+    },
+
+    ANTHROPIC: {
+        provider: 'ANTHROPIC',
+        category: 'AI',
+        label: 'Anthropic',
+        description: 'Claude models for the AI assistant, drafting, classification and automation AI steps. Semantic search (embeddings) still needs an OpenAI connection.',
+        secrets: [secret('api_key', 'API key', 'sk-ant-…')],
+        config: [
+            { ...text('default_model', 'Default model', true, ANTHROPIC_DEFAULT_MODEL, 'For example claude-opus-5-6, claude-sonnet-5-6 or claude-haiku-5-5.'), default_value: ANTHROPIC_DEFAULT_MODEL },
+        ],
+        hasTestMode: false,
+        webhook: false,
+        verify: 'GET /v1/models',
+        supportsUsageLimits: true,
+        docsUrl: 'https://platform.claude.com/settings/keys',
     },
 
     // --- Email: every email the organization sends (module 11 delivery, invitations, proposals, contracts). ---

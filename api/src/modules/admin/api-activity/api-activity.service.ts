@@ -63,7 +63,7 @@ export class ApiActivityService {
             // Calls per channel in the last 24 hours (header stats).
             this.prisma.apiCall.groupBy({ by: ['channel'], where: { organization_id: ctx.organization_id, created_at: { gte: new Date(Date.now() - 86_400_000) } }, _count: { _all: true } }),
         ]);
-        const last24h = Object.fromEntries([AccessChannel.MCP, AccessChannel.API].map((c) => [c, counts.find((x) => x.channel === c)?._count._all ?? 0]));
+        const last24h = Object.fromEntries([AccessChannel.MCP, AccessChannel.ASSISTANT, AccessChannel.API].map((c) => [c, counts.find((x) => x.channel === c)?._count._all ?? 0]));
         const memberIds = [...new Set(items.flatMap((i) => [i.actor_membership_id, i.confirmed_by_membership_id]).filter(Boolean) as string[])];
         const members = memberIds.length
             ? await this.prisma.membership.findMany({ where: { id: { in: memberIds }, organization_id: ctx.organization_id }, select: { id: true, user: { select: USER_SUMMARY_SELECT } } })

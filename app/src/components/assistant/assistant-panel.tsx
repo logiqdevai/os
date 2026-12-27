@@ -1,0 +1,211 @@
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { ArrowUp, History, Loader2, MessageSquarePlus, Sparkles, Square, Trash2 } from "lucide-react";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { Markdown } from "@/components/ui/markdown";
+import { Skeleton } from "@/components/ui/skeleton";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
+import { formatDate } from "@/lib/format";
+import { useAssistantChat, useAssistantConversations, useAssistantStatus, useDeleteAssistantConversation } from "@/features/assistant/hooks/use-assistant";
+import type { AssistantMessage } from "@/features/assistant/interfaces/assistant.interfaces";
+import { AssistantToolCard } from "./assistant-tool-card";
+
+const LAST_KEY = "lq.assistant.conversation";
+const SUGGESTIONS = ["How do I issue an invoice to a lead?", "What can you do for me?", "Show my open tasks due this week", "How do I invite a teammate?"];
+
+/**
+ * In-app AI assistant (21) — right-side panel opened from the app bar (sparkles).
+ * Answers "how do I…" from the Guide with links to the screens, and reads or changes data with the member's own
+ * permissions; every change waits for Approve. Runs on the organization's default AI connection (OpenAI or Anthropic).
+ * @perm platform.assistant.use (members only)
+ * @api GET /assistant/status · GET /assistant/conversations · GET/DELETE /assistant/conversations/:id
+ *      POST /assistant/messages (SSE) · POST /assistant/conversations/:id/approvals (SSE)
+ * @states not configured · spend limit · empty chat · streaming · awaiting approval · error
+ */
+export function AssistantPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+    const location = useLocation();
+    const status = useAssistantStatus(open);
+    const conversations = useAssistantConversations(open);
+    const remove = useDeleteAssistantConversation();
+    const [conversationId, setConversationId] = useState<string | null>(() => {
+        try {
+            return localStorage.getItem(LAST_KEY);
+        } catch {
+            return null;
+        }
+    });
+    const chat = useAssistantChat(conversationId, setConversationId);
+    const [text, setText] = useState("");
+    const scroller = useRef<HTMLDivElement>(null);
+    const input = useRef<HTMLTextAreaElement>(null);
+
+    useEffect(() => {
+        try {
+            if (conversationId) localStorage.setItem(LAST_KEY, conversationId);
+            else localStorage.removeItem(LAST_KEY);
+        } catch {
+            /* ignore */
+        }
+    }, [conversationId]);
+
+    // A remembered chat that was deleted elsewhere: start fresh.
+    useEffect(() => {
+        if (chat.error === "Could not load this chat.") setConversationId(null);
+    }, [chat.error]);
+
+    useEffect(() => {
+        scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
+    }, [chat.messages]);
+
+    useEffect(() => {
+        if (open) setTimeout(() => input.current?.focus(), 50);
+    }, [open]);
+
+    const pageTitle = () => document.title.replace(/\s·\sLogiqdev OS$/, "") || null;
+    const submit = (value = text) => {
+        const t = value.trim();
+        if (!t || chat.busy) return;
+        setText("");
+        chat.send(t, { path: location.pathname + location.search, title: pageTitle() });
+    };
+    const waiting = chat.messages.some((m) => m.status === "AWAITING_APPROVAL");
+    const st = status.data;
+    const unavailable = st && (!st.configured || st.spend_limit_reached);
+
+    return (
+        <Sheet open={open} onOpenChange={onOpenChange} modal={false}>
+            <SheetContent side="right" confirmClose={false} onInteractOutside={(e) => e.preventDefault()} className="flex w-full flex-col gap-0 p-0 sm:max-w-[440px]">
+                <header className="flex h-14 flex-none items-center gap-1 border-b border-border pl-4 pr-12">
+                    <Sparkles className="size-4 text-violet" />
+                    <SheetTitle className="ml-1.5 flex-1 truncate text-[15px]">AI assistant</SheetTitle>
+                    <SheetDescription className="sr-only">Ask how to do something in Logiqdev OS, or ask the assistant to do it for you.</SheetDescription>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" aria-label="Chat history"><History /></Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="max-h-96 w-72 overflow-y-auto">
+                            <DropdownMenuLabel>Your chats</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            {!conversations.data?.items.length && <p className="px-2 py-1.5 text-[13px] text-muted-foreground">No chats yet.</p>}
+                            {conversations.data?.items.map((c) => (
+                                <DropdownMenuItem key={c.id} onSelect={() => setConversationId(c.id)} className={cn("group flex items-center gap-2", c.id === conversationId && "bg-secondary")}>
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block truncate text-[13px]">{c.title || "New chat"}</span>
+                                        <span className="block text-[11px] text-muted-foreground">{formatDate(c.last_message_at)}</span>
+                                    </span>
+                                    <button
+                                        type="button"
+                                        aria-label="Delete chat"
+                                        className="rounded p-1 text-muted-foreground opacity-0 hover:text-danger group-hover:opacity-100"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            e.preventDefault();
+                                            remove.mutate(c.id, { onSuccess: () => c.id === conversationId && setConversationId(null) });
+                                        }}
+                                    >
+                                        <Trash2 className="size-3.5" />
+                                    </button>
+                                </DropdownMenuItem>
+                            ))}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                    <Button variant="ghost" size="icon" aria-label="New chat" disabled={chat.busy} onClick={() => setConversationId(null)}><MessageSquarePlus /></Button>
+                </header>
+
+                <div ref={scroller} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
+                    {status.isLoading || chat.loading ? (
+                        <div className="space-y-3"><Skeleton className="ml-auto h-9 w-2/3" /><Skeleton className="h-24 w-full" /></div>
+                    ) : st && !st.configured ? (
+                        <Notice title="Connect an AI provider first">
+                            The assistant runs on your organization's own OpenAI or Anthropic (Claude) key.{" "}
+                            {st.can_manage_integrations ? <Link to="/admin/integrations" className="text-info hover:underline">Connect one in Integrations</Link> : "Ask an admin to connect one in Admin → Integrations."}
+                        </Notice>
+                    ) : st?.spend_limit_reached ? (
+                        <Notice title="Monthly AI spend limit reached">The AI connection reached its monthly spend limit. An admin can raise it in Admin → Integrations.</Notice>
+                    ) : chat.messages.length === 0 ? (
+                        <div className="pt-6 text-center">
+                            <span className="mx-auto grid size-11 place-items-center rounded-xl bg-violet-soft text-violet"><Sparkles className="size-5" /></span>
+                            <p className="mt-3 font-medium">How can I help?</p>
+                            <p className="mx-auto mt-1 max-w-xs text-[13px] text-muted-foreground">Ask how to do something, or ask me to do it. I always ask before I change anything.</p>
+                            <div className="mt-5 flex flex-col gap-2">
+                                {SUGGESTIONS.map((sug) => (
+                                    <button key={sug} type="button" onClick={() => submit(sug)} className="rounded-lg border border-border bg-card px-3 py-2 text-left text-[13px] transition-colors hover:border-border-strong">{sug}</button>
+                                ))}
+                            </div>
+                            <Link to="/guide" target="_blank" className="mt-5 inline-block text-[12.5px] text-info hover:underline">Browse the Guide</Link>
+                        </div>
+                    ) : (
+                        chat.messages.map((m) => <MessageView key={m.id} message={m} busy={chat.busy} onDecide={(callId, d) => chat.decide(m.id, callId, d)} />)
+                    )}
+                    {chat.busy && !chat.messages.some((m) => m.status === "STREAMING" && m.parts.length) && (
+                        <div className="flex items-center gap-2 text-[13px] text-muted-foreground"><Loader2 className="size-3.5 animate-spin" /> Thinking…</div>
+                    )}
+                    {chat.error && <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-[13px] text-danger">{chat.error}</p>}
+                </div>
+
+                <form
+                    className="flex-none border-t border-border p-3"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        submit();
+                    }}
+                >
+                    <div className="flex items-end gap-2 rounded-xl border border-border bg-card p-2 focus-within:border-border-strong">
+                        <textarea
+                            ref={input}
+                            value={text}
+                            rows={1}
+                            disabled={!!unavailable}
+                            onChange={(e) => setText(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter" && !e.shiftKey) {
+                                    e.preventDefault();
+                                    submit();
+                                }
+                            }}
+                            placeholder={waiting ? "Approve or cancel above, or type to do something else…" : "Ask anything about Logiqdev OS…"}
+                            aria-label="Message the AI assistant"
+                            className="max-h-40 min-h-[36px] flex-1 resize-none bg-transparent px-1.5 py-1.5 text-[14px] text-foreground outline-none placeholder:text-ash [field-sizing:content]"
+                        />
+                        {chat.busy ? (
+                            <Button type="button" size="icon" variant="outline" aria-label="Stop" onClick={chat.stop}><Square className="size-3.5" /></Button>
+                        ) : (
+                            <Button type="submit" size="icon" aria-label="Send" disabled={!text.trim() || !!unavailable}><ArrowUp /></Button>
+                        )}
+                    </div>
+                    <p className="mt-1.5 px-1 text-[11px] text-ash">AI can make mistakes. Check important details.</p>
+                </form>
+            </SheetContent>
+        </Sheet>
+    );
+}
+
+function Notice({ title, children }: { title: string; children: React.ReactNode }) {
+    return (
+        <div className="rounded-xl border border-border bg-card p-4 text-[13px]">
+            <p className="font-medium text-foreground">{title}</p>
+            <p className="mt-1 text-muted-foreground">{children}</p>
+        </div>
+    );
+}
+
+function MessageView({ message, busy, onDecide }: { message: AssistantMessage; busy: boolean; onDecide: (callId: string, d: "approve" | "reject") => void }) {
+    if (message.role === "USER") {
+        const text = message.parts.map((p) => (p.type === "text" ? p.text : "")).join("\n");
+        return <div className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-primary px-3.5 py-2 text-[14px] text-primary-foreground">{text}</div>;
+    }
+    return (
+        <div className="space-y-2">
+            {message.parts.map((p, i) =>
+                p.type === "text" ? (
+                    p.text.trim() && <Markdown key={i} source={p.text} className="break-words text-[14px]" />
+                ) : (
+                    <AssistantToolCard key={p.id} call={p} disabled={busy} onDecide={(d) => onDecide(p.id, d)} />
+                )
+            )}
+            {message.error && <p className="text-[13px] text-danger">{message.error}</p>}
+        </div>
+    );
+}

@@ -1,0 +1,2301 @@
+{
+  "generated_by": "api/scripts/help/sync-app-map.mjs — do not edit by hand",
+  "apps": [
+    {
+      "id": "home",
+      "label": "Home",
+      "basePath": "/home",
+      "module": null,
+      "hidden": false,
+      "viewPermissions": [],
+      "newAction": {
+        "label": "New task",
+        "to": "/tasks/new",
+        "permission": "tasks.tasks.create"
+      },
+      "nav": [
+        {
+          "section": null,
+          "label": "Overview",
+          "to": "/home",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "My work",
+          "to": "/home/my-work",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Favorites & recent",
+          "to": "/home/favorites",
+          "permissions": []
+        }
+      ]
+    },
+    {
+      "id": "projects",
+      "label": "Projects",
+      "basePath": "/projects",
+      "module": "PROJECTS",
+      "hidden": false,
+      "viewPermissions": [
+        "projects.projects.read"
+      ],
+      "newAction": {
+        "label": "New project",
+        "to": "/projects/new",
+        "permission": "projects.projects.create"
+      },
+      "nav": [
+        {
+          "section": null,
+          "label": "Overview",
+          "to": "/projects/overview",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "All projects",
+          "to": "/projects",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Timeline",
+          "to": "/projects/timeline",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Milestones",
+          "to": "/projects/milestones",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "RAID log",
+          "to": "/projects/raid",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Workload",
+          "to": "/projects/workload",
+          "permissions": [
+            "projects.portfolio.read",
+            "projects.members.manage"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Setup",
+          "to": "/projects/settings",
+          "permissions": [
+            "projects.settings.manage"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tasks",
+      "label": "Tasks",
+      "basePath": "/tasks",
+      "module": "TASKS",
+      "hidden": false,
+      "viewPermissions": [
+        "tasks.tasks.read"
+      ],
+      "newAction": {
+        "label": "New task",
+        "to": "/tasks/new",
+        "permission": "tasks.tasks.create"
+      },
+      "nav": [
+        {
+          "section": null,
+          "label": "My tasks",
+          "to": "/tasks",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "All tasks",
+          "to": "/tasks/all",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Cycles",
+          "to": "/tasks/cycles",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Releases",
+          "to": "/tasks/releases",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Workload",
+          "to": "/tasks/workload",
+          "permissions": [
+            "tasks.workload.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Reports",
+          "to": "/tasks/reports",
+          "permissions": [
+            "tasks.tasks.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Setup",
+          "to": "/tasks/settings",
+          "permissions": [
+            "tasks.workflows.manage"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "time",
+      "label": "Time",
+      "basePath": "/time",
+      "module": "TIME_TRACKING",
+      "hidden": false,
+      "viewPermissions": [
+        "time.entries.read_own",
+        "time.entries.read_team",
+        "time.entries.read_all"
+      ],
+      "newAction": {
+        "label": "Add entry",
+        "to": "/time/new",
+        "permission": "time.entries.create_own"
+      },
+      "nav": [
+        {
+          "section": null,
+          "label": "My timesheet",
+          "to": "/time",
+          "permissions": [
+            "time.entries.read_own"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Entries",
+          "to": "/time/entries",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Suggestions",
+          "to": "/time/suggestions",
+          "permissions": [
+            "time.entries.create_own"
+          ]
+        },
+        {
+          "section": "Team",
+          "label": "Team timesheets",
+          "to": "/time/team",
+          "permissions": [
+            "time.entries.read_team",
+            "time.entries.read_all"
+          ]
+        },
+        {
+          "section": "Team",
+          "label": "Approvals",
+          "to": "/time/approvals",
+          "permissions": [
+            "time.timesheets.approve"
+          ]
+        },
+        {
+          "section": "Billing",
+          "label": "Reports",
+          "to": "/time/reports",
+          "permissions": [
+            "time.reports.read"
+          ]
+        },
+        {
+          "section": "Billing",
+          "label": "Scheduled reports",
+          "to": "/time/schedules",
+          "permissions": [
+            "time.entries.export"
+          ]
+        },
+        {
+          "section": "Billing",
+          "label": "Ready to invoice",
+          "to": "/time/unbilled",
+          "permissions": [
+            "time.entries.read_all"
+          ]
+        },
+        {
+          "section": "Billing",
+          "label": "Billing rates",
+          "to": "/time/rates",
+          "permissions": [
+            "time.rates.read"
+          ]
+        },
+        {
+          "section": "Admin",
+          "label": "Project settings",
+          "to": "/time/projects",
+          "permissions": [
+            "time.settings.manage"
+          ]
+        },
+        {
+          "section": "Admin",
+          "label": "Import",
+          "to": "/time/import",
+          "permissions": [
+            "time.imports.manage"
+          ]
+        },
+        {
+          "section": "Admin",
+          "label": "Settings",
+          "to": "/time/settings",
+          "permissions": [
+            "time.settings.manage"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "calendar",
+      "label": "Calendar",
+      "basePath": "/calendar",
+      "module": "CALENDAR",
+      "hidden": false,
+      "viewPermissions": [
+        "calendar.events.read",
+        "calendar.events.read_own"
+      ],
+      "newAction": {
+        "label": "New event",
+        "to": "/calendar/new",
+        "permission": "calendar.events.create"
+      },
+      "nav": [
+        {
+          "section": null,
+          "label": "Calendar",
+          "to": "/calendar",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Team availability",
+          "to": "/calendar/team",
+          "permissions": [
+            "calendar.availability.read"
+          ]
+        },
+        {
+          "section": "Scheduling",
+          "label": "Booking links",
+          "to": "/calendar/booking-links",
+          "permissions": [
+            "calendar.booking_links.manage"
+          ]
+        },
+        {
+          "section": "Scheduling",
+          "label": "Bookings",
+          "to": "/calendar/bookings",
+          "permissions": [
+            "calendar.bookings.read",
+            "calendar.events.read_own"
+          ]
+        },
+        {
+          "section": "Scheduling",
+          "label": "My availability",
+          "to": "/calendar/availability",
+          "permissions": [
+            "calendar.availability.read"
+          ]
+        },
+        {
+          "section": "Resources",
+          "label": "Calendars",
+          "to": "/calendar/calendars",
+          "permissions": []
+        },
+        {
+          "section": "Resources",
+          "label": "Rooms & resources",
+          "to": "/calendar/resources",
+          "permissions": []
+        }
+      ]
+    },
+    {
+      "id": "crm",
+      "label": "CRM",
+      "basePath": "/crm",
+      "module": "CRM",
+      "hidden": false,
+      "viewPermissions": [
+        "crm.dashboards.read",
+        "crm.deals.read",
+        "crm.leads.read",
+        "crm.companies.read",
+        "crm.contacts.read",
+        "crm.activities.read"
+      ],
+      "newAction": {
+        "label": "New deal",
+        "to": "/crm/deals/new",
+        "permission": "crm.deals.create"
+      },
+      "nav": [
+        {
+          "section": null,
+          "label": "Dashboard",
+          "to": "/crm",
+          "permissions": [
+            "crm.dashboards.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Deals",
+          "to": "/crm/deals",
+          "permissions": [
+            "crm.deals.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Leads",
+          "to": "/crm/leads",
+          "permissions": [
+            "crm.leads.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Companies",
+          "to": "/crm/companies",
+          "permissions": [
+            "crm.companies.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Contacts",
+          "to": "/crm/contacts",
+          "permissions": [
+            "crm.contacts.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Activities",
+          "to": "/crm/activities",
+          "permissions": [
+            "crm.activities.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Forecast",
+          "to": "/crm/forecast",
+          "permissions": [
+            "crm.forecast.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Targets",
+          "to": "/crm/targets",
+          "permissions": [
+            "crm.targets.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Reports",
+          "to": "/crm/reports",
+          "permissions": [
+            "crm.dashboards.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Duplicates",
+          "to": "/crm/duplicates",
+          "permissions": [
+            "crm.companies.merge",
+            "crm.contacts.merge",
+            "crm.leads.merge"
+          ]
+        },
+        {
+          "section": "Setup",
+          "label": "Pipelines & stages",
+          "to": "/crm/pipelines",
+          "permissions": [
+            "crm.pipelines.manage"
+          ]
+        },
+        {
+          "section": "Setup",
+          "label": "Settings & tags",
+          "to": "/crm/settings",
+          "permissions": [
+            "crm.settings.manage"
+          ]
+        },
+        {
+          "section": "Setup",
+          "label": "Import",
+          "to": "/crm/imports",
+          "permissions": [
+            "crm.records.import"
+          ]
+        },
+        {
+          "section": "Setup",
+          "label": "Lead rules",
+          "to": "/crm/lead-rules",
+          "permissions": [
+            "crm.settings.manage",
+            "crm.scoring_rules.manage"
+          ]
+        },
+        {
+          "section": "Setup",
+          "label": "Custom fields",
+          "to": "/crm/custom-fields",
+          "permissions": [
+            "platform.custom_fields.manage"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "proposals",
+      "label": "Proposals",
+      "basePath": "/proposals",
+      "module": "PROPOSALS",
+      "hidden": false,
+      "viewPermissions": [
+        "proposals.proposals.read"
+      ],
+      "newAction": {
+        "label": "New proposal",
+        "to": "/proposals/new",
+        "permission": "proposals.proposals.create"
+      },
+      "nav": [
+        {
+          "section": null,
+          "label": "All proposals",
+          "to": "/proposals",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Tracking",
+          "to": "/proposals/tracking",
+          "permissions": [
+            "proposals.proposals.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Analytics",
+          "to": "/proposals/analytics",
+          "permissions": [
+            "proposals.analytics.read"
+          ]
+        },
+        {
+          "section": "Setup",
+          "label": "Templates & rules",
+          "to": "/proposals/templates",
+          "permissions": [
+            "proposals.templates.manage",
+            "proposals.approval_rules.manage"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "contracts",
+      "label": "Contracts",
+      "basePath": "/contracts",
+      "module": "CONTRACTS",
+      "hidden": false,
+      "viewPermissions": [
+        "contracts.contracts.read"
+      ],
+      "newAction": {
+        "label": "New contract",
+        "to": "/contracts/new",
+        "permission": "contracts.contracts.create"
+      },
+      "nav": [
+        {
+          "section": null,
+          "label": "Dashboard",
+          "to": "/contracts/dashboard",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "All contracts",
+          "to": "/contracts",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Signature requests",
+          "to": "/contracts/signatures",
+          "permissions": [
+            "contracts.signatures.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Obligations",
+          "to": "/contracts/obligations",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Renewals",
+          "to": "/contracts/renewals",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Analytics",
+          "to": "/contracts/analytics",
+          "permissions": []
+        },
+        {
+          "section": "Library",
+          "label": "Templates & clauses",
+          "to": "/contracts/templates",
+          "permissions": [
+            "contracts.templates.manage",
+            "contracts.clauses.manage",
+            "contracts.types.manage",
+            "contracts.approval_rules.manage"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "client-portal",
+      "label": "Client portal",
+      "basePath": "/client-portal",
+      "module": "CUSTOMER_PORTAL",
+      "hidden": false,
+      "viewPermissions": [
+        "portal.users.read",
+        "portal.users.manage",
+        "portal.settings.manage",
+        "portal.activity.read"
+      ],
+      "newAction": {
+        "label": "Invite portal user",
+        "to": "/client-portal/users/invite",
+        "permission": "portal.users.manage"
+      },
+      "nav": [
+        {
+          "section": null,
+          "label": "Overview",
+          "to": "/client-portal",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Clients",
+          "to": "/client-portal/clients",
+          "permissions": [
+            "portal.users.read",
+            "portal.users.manage",
+            "portal.settings.manage"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Portal users",
+          "to": "/client-portal/users",
+          "permissions": [
+            "portal.users.read",
+            "portal.users.manage"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Requests",
+          "to": "/client-portal/requests",
+          "permissions": [
+            "support.tickets.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Approvals",
+          "to": "/client-portal/approvals",
+          "permissions": [
+            "projects.projects.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Profile changes",
+          "to": "/client-portal/profile-changes",
+          "permissions": [
+            "portal.profile_changes.review"
+          ]
+        },
+        {
+          "section": "Setup",
+          "label": "Activity",
+          "to": "/client-portal/activity",
+          "permissions": [
+            "portal.activity.read"
+          ]
+        },
+        {
+          "section": "Setup",
+          "label": "Settings & branding",
+          "to": "/client-portal/settings",
+          "permissions": [
+            "portal.users.read",
+            "portal.settings.manage"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "messages",
+      "label": "Messages",
+      "basePath": "/messages",
+      "module": "MESSAGING",
+      "hidden": false,
+      "viewPermissions": [
+        "messaging.channels.read"
+      ],
+      "newAction": {
+        "label": "New channel",
+        "to": "/messages/channels/new",
+        "permission": "messaging.channels.create"
+      },
+      "nav": [
+        {
+          "section": null,
+          "label": "Home",
+          "to": "/messages",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Threads",
+          "to": "/messages/threads",
+          "permissions": [
+            "messaging.messages.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Mentions",
+          "to": "/messages/mentions",
+          "permissions": [
+            "messaging.messages.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Saved",
+          "to": "/messages/saved",
+          "permissions": [
+            "messaging.messages.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Search",
+          "to": "/messages/search",
+          "permissions": [
+            "messaging.messages.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Browse channels",
+          "to": "/messages/channels",
+          "permissions": [
+            "messaging.channels.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Huddles & calls",
+          "to": "/messages/calls",
+          "permissions": [
+            "messaging.channels.read"
+          ]
+        },
+        {
+          "section": "Admin",
+          "label": "Overview",
+          "to": "/messages/admin",
+          "permissions": [
+            "messaging.analytics.read",
+            "messaging.settings.manage"
+          ]
+        },
+        {
+          "section": "Admin",
+          "label": "Moderation",
+          "to": "/messages/admin/moderation",
+          "permissions": [
+            "messaging.moderation.manage"
+          ]
+        },
+        {
+          "section": "Admin",
+          "label": "Guests & external",
+          "to": "/messages/admin/guests",
+          "permissions": [
+            "messaging.external_users.manage"
+          ]
+        },
+        {
+          "section": "Admin",
+          "label": "Retention & export",
+          "to": "/messages/admin/retention",
+          "permissions": [
+            "messaging.retention.manage",
+            "messaging.data.export",
+            "messaging.audit.read"
+          ]
+        },
+        {
+          "section": "Admin",
+          "label": "Settings",
+          "to": "/messages/admin/settings",
+          "permissions": [
+            "messaging.settings.manage",
+            "messaging.audit.read"
+          ]
+        },
+        {
+          "section": "Admin",
+          "label": "Integrations",
+          "to": "/messages/admin/integrations",
+          "permissions": [
+            "messaging.integrations.manage"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "support",
+      "label": "Support",
+      "basePath": "/support",
+      "module": "SUPPORT",
+      "hidden": false,
+      "viewPermissions": [
+        "support.conversations.read",
+        "support.tickets.read",
+        "support.knowledge.read",
+        "support.analytics.read",
+        "support.settings.manage"
+      ],
+      "newAction": {
+        "label": "New ticket",
+        "to": "/support/tickets/new",
+        "permission": "support.tickets.create"
+      },
+      "nav": [
+        {
+          "section": null,
+          "label": "Inbox",
+          "to": "/support",
+          "permissions": [
+            "support.conversations.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Tickets",
+          "to": "/support/tickets",
+          "permissions": [
+            "support.tickets.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Incidents",
+          "to": "/support/incidents",
+          "permissions": [
+            "support.tickets.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "AI review",
+          "to": "/support/ai-review",
+          "permissions": [
+            "support.ai.use"
+          ]
+        },
+        {
+          "section": "Help center",
+          "label": "Articles",
+          "to": "/support/knowledge",
+          "permissions": [
+            "support.knowledge.read"
+          ]
+        },
+        {
+          "section": "Operations",
+          "label": "SLA policies",
+          "to": "/support/sla",
+          "permissions": [
+            "support.tickets.read",
+            "support.sla_policies.manage"
+          ]
+        },
+        {
+          "section": "Operations",
+          "label": "Saved replies",
+          "to": "/support/macros",
+          "permissions": [
+            "support.conversations.reply",
+            "support.canned_responses.manage"
+          ]
+        },
+        {
+          "section": "Operations",
+          "label": "Analytics",
+          "to": "/support/analytics",
+          "permissions": [
+            "support.analytics.read"
+          ]
+        },
+        {
+          "section": "Operations",
+          "label": "Automation",
+          "to": "/support/automation",
+          "permissions": [
+            "automation.rules.read"
+          ]
+        },
+        {
+          "section": "Setup",
+          "label": "Inboxes & channels",
+          "to": "/support/channels",
+          "permissions": [
+            "support.inboxes.read",
+            "support.inboxes.manage"
+          ]
+        },
+        {
+          "section": "Setup",
+          "label": "Settings",
+          "to": "/support/settings",
+          "permissions": [
+            "support.settings.manage"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "campaigns",
+      "label": "Campaigns",
+      "basePath": "/campaigns",
+      "module": "COMMUNICATION",
+      "hidden": false,
+      "viewPermissions": [
+        "communications.campaigns.read",
+        "communications.messages.read"
+      ],
+      "newAction": {
+        "label": "New campaign",
+        "to": "/campaigns/new",
+        "permission": "communications.campaigns.create"
+      },
+      "nav": [
+        {
+          "section": null,
+          "label": "Overview",
+          "to": "/campaigns/overview",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "All campaigns",
+          "to": "/campaigns",
+          "permissions": [
+            "communications.campaigns.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Analytics",
+          "to": "/campaigns/analytics",
+          "permissions": [
+            "communications.analytics.read"
+          ]
+        },
+        {
+          "section": "Audience",
+          "label": "Segments",
+          "to": "/campaigns/segments",
+          "permissions": [
+            "communications.segments.read"
+          ]
+        },
+        {
+          "section": "Audience",
+          "label": "Recipient lists",
+          "to": "/campaigns/lists",
+          "permissions": [
+            "communications.recipient_lists.read"
+          ]
+        },
+        {
+          "section": "Audience",
+          "label": "Suppressions, consent & topics",
+          "to": "/campaigns/suppressions",
+          "permissions": [
+            "communications.suppressions.manage",
+            "communications.consents.read"
+          ]
+        },
+        {
+          "section": "Content",
+          "label": "Templates",
+          "to": "/campaigns/templates",
+          "permissions": [
+            "communications.templates.read"
+          ]
+        },
+        {
+          "section": "Content",
+          "label": "Message log",
+          "to": "/campaigns/messages",
+          "permissions": [
+            "communications.messages.read"
+          ]
+        },
+        {
+          "section": "Content",
+          "label": "Threads",
+          "to": "/campaigns/threads",
+          "permissions": [
+            "communications.messages.read"
+          ]
+        },
+        {
+          "section": "Setup",
+          "label": "Senders & settings",
+          "to": "/campaigns/senders",
+          "permissions": [
+            "communications.sender_identities.manage",
+            "communications.settings.manage"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "billing",
+      "label": "Billing",
+      "basePath": "/billing",
+      "module": "FINANCE",
+      "hidden": false,
+      "viewPermissions": [
+        "finance.invoices.read",
+        "finance.dashboard.read",
+        "finance.payments.read",
+        "finance.catalog.read",
+        "finance.subscriptions.read"
+      ],
+      "newAction": {
+        "label": "New invoice",
+        "to": "/billing/invoices/new",
+        "permission": "finance.invoices.create"
+      },
+      "nav": [
+        {
+          "section": null,
+          "label": "Dashboard",
+          "to": "/billing",
+          "permissions": [
+            "finance.dashboard.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Invoices",
+          "to": "/billing/invoices",
+          "permissions": [
+            "finance.invoices.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Credit notes",
+          "to": "/billing/credit-notes",
+          "permissions": [
+            "finance.invoices.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Approvals",
+          "to": "/billing/approvals",
+          "permissions": [
+            "finance.invoices.approve",
+            "finance.refunds.approve",
+            "finance.adjustments.approve"
+          ]
+        },
+        {
+          "section": "Collect",
+          "label": "Subscriptions",
+          "to": "/billing/subscriptions",
+          "permissions": [
+            "finance.subscriptions.read"
+          ]
+        },
+        {
+          "section": "Collect",
+          "label": "Payments",
+          "to": "/billing/payments",
+          "permissions": [
+            "finance.payments.read"
+          ]
+        },
+        {
+          "section": "Collect",
+          "label": "Payment links",
+          "to": "/billing/links",
+          "permissions": [
+            "finance.payments.read",
+            "finance.payment_links.manage"
+          ]
+        },
+        {
+          "section": "Catalog",
+          "label": "Products & prices",
+          "to": "/billing/catalog",
+          "permissions": [
+            "finance.catalog.read"
+          ]
+        },
+        {
+          "section": "Catalog",
+          "label": "Customer billing",
+          "to": "/billing/customers",
+          "permissions": [
+            "finance.invoices.read"
+          ]
+        },
+        {
+          "section": "Setup",
+          "label": "Tax rates",
+          "to": "/billing/tax",
+          "permissions": [
+            "finance.catalog.read"
+          ]
+        },
+        {
+          "section": "Setup",
+          "label": "Payment providers",
+          "to": "/billing/providers",
+          "permissions": [
+            "finance.payment_providers.manage"
+          ]
+        },
+        {
+          "section": "Setup",
+          "label": "Reports",
+          "to": "/billing/reports",
+          "permissions": [
+            "finance.reports.read"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "expenses",
+      "label": "Income & expenses",
+      "basePath": "/expenses",
+      "module": "INCOME_EXPENSE",
+      "hidden": false,
+      "viewPermissions": [
+        "finance.expenses.read",
+        "finance.income.read",
+        "finance.expense_claims.read_own",
+        "finance.expense_claims.read"
+      ],
+      "newAction": {
+        "label": "Add expense",
+        "to": "/expenses/new",
+        "permission": "finance.expenses.create"
+      },
+      "nav": [
+        {
+          "section": null,
+          "label": "Overview",
+          "to": "/expenses",
+          "permissions": [
+            "finance.income.read",
+            "finance.expenses.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Ledger",
+          "to": "/expenses/ledger",
+          "permissions": [
+            "finance.income.read",
+            "finance.expenses.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Recurring",
+          "to": "/expenses/recurring",
+          "permissions": [
+            "finance.recurring_expenses.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Vendors",
+          "to": "/expenses/vendors",
+          "permissions": [
+            "finance.expenses.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Expense claims",
+          "to": "/expenses/claims",
+          "permissions": [
+            "finance.expense_claims.read",
+            "finance.expense_claims.read_own"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Approvals",
+          "to": "/expenses/approvals",
+          "permissions": [
+            "finance.expenses.approve",
+            "finance.expense_claims.approve"
+          ]
+        },
+        {
+          "section": "Analysis",
+          "label": "Budgets",
+          "to": "/expenses/budgets",
+          "permissions": [
+            "finance.budgets.read"
+          ]
+        },
+        {
+          "section": "Analysis",
+          "label": "Profit & loss",
+          "to": "/expenses/pnl",
+          "permissions": [
+            "finance.profit_loss.read"
+          ]
+        },
+        {
+          "section": "Analysis",
+          "label": "Profitability",
+          "to": "/expenses/profitability",
+          "permissions": [
+            "finance.profitability.read"
+          ]
+        },
+        {
+          "section": "Analysis",
+          "label": "VAT",
+          "to": "/expenses/vat",
+          "permissions": [
+            "finance.vat.read"
+          ]
+        },
+        {
+          "section": "Setup",
+          "label": "Periods",
+          "to": "/expenses/periods",
+          "permissions": [
+            "finance.income.read",
+            "finance.expenses.read"
+          ]
+        },
+        {
+          "section": "Setup",
+          "label": "Categories & settings",
+          "to": "/expenses/categories",
+          "permissions": [
+            "finance.categories.manage",
+            "finance.expenses.read",
+            "finance.income.read"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "people",
+      "label": "People",
+      "basePath": "/people",
+      "module": "EMPLOYEES",
+      "hidden": false,
+      "viewPermissions": [
+        "employees.directory.read",
+        "employees.employees.read",
+        "employees.leave.read_own",
+        "employees.attendance.read_own"
+      ],
+      "newAction": {
+        "label": "Add employee",
+        "to": "/people/new",
+        "permission": "employees.employees.create"
+      },
+      "nav": [
+        {
+          "section": null,
+          "label": "Dashboard",
+          "to": "/people/dashboard",
+          "permissions": [
+            "employees.employees.read",
+            "employees.leave.read_all",
+            "employees.capacity.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Employees",
+          "to": "/people",
+          "permissions": [
+            "employees.employees.read",
+            "employees.directory.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Org chart",
+          "to": "/people/org-chart",
+          "permissions": [
+            "employees.directory.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "My profile",
+          "to": "/people/me",
+          "permissions": [
+            "employees.profile.update_own",
+            "employees.leave.read_own"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Change requests",
+          "to": "/people/changes",
+          "permissions": [
+            "employees.employees.update"
+          ]
+        },
+        {
+          "section": "Leave",
+          "label": "Requests",
+          "to": "/people/leave",
+          "permissions": [
+            "employees.leave.read_own",
+            "employees.leave.read_all",
+            "employees.leave.approve"
+          ]
+        },
+        {
+          "section": "Leave",
+          "label": "Calendar",
+          "to": "/people/leave/calendar",
+          "permissions": [
+            "employees.leave.read_own",
+            "employees.leave.read_all"
+          ]
+        },
+        {
+          "section": "Leave",
+          "label": "Balances",
+          "to": "/people/leave/balances",
+          "permissions": [
+            "employees.leave.read_own",
+            "employees.leave.read_all"
+          ]
+        },
+        {
+          "section": "Time & workload",
+          "label": "Attendance",
+          "to": "/people/attendance",
+          "permissions": [
+            "employees.attendance.read_own",
+            "employees.attendance.read_all",
+            "employees.attendance.record_own"
+          ]
+        },
+        {
+          "section": "Time & workload",
+          "label": "Capacity",
+          "to": "/people/capacity",
+          "permissions": [
+            "employees.capacity.read"
+          ]
+        },
+        {
+          "section": "Growth",
+          "label": "Skills",
+          "to": "/people/skills",
+          "permissions": [
+            "employees.skills.read"
+          ]
+        },
+        {
+          "section": "Growth",
+          "label": "Performance",
+          "to": "/people/performance",
+          "permissions": [
+            "employees.performance.read_own",
+            "employees.performance.read_all"
+          ]
+        },
+        {
+          "section": "Admin",
+          "label": "Import employees",
+          "to": "/people/import",
+          "permissions": [
+            "employees.employees.import"
+          ]
+        },
+        {
+          "section": "Admin",
+          "label": "Settings",
+          "to": "/people/settings",
+          "permissions": [
+            "employees.settings.manage",
+            "employees.leave.manage_policies"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "docs",
+      "label": "Docs",
+      "basePath": "/docs",
+      "module": "BUSINESS_DOCS",
+      "hidden": false,
+      "viewPermissions": [
+        "docs.pages.read"
+      ],
+      "newAction": {
+        "label": "New page",
+        "to": "/docs/pages/new",
+        "permission": "docs.pages.create"
+      },
+      "nav": [
+        {
+          "section": null,
+          "label": "Home",
+          "to": "/docs",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Ask the docs",
+          "to": "/docs/ask",
+          "permissions": [
+            "docs.ai.query"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Spaces",
+          "to": "/docs/spaces",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Templates",
+          "to": "/docs/templates",
+          "permissions": []
+        },
+        {
+          "section": "Knowledge",
+          "label": "Checklists",
+          "to": "/docs/checklists",
+          "permissions": []
+        },
+        {
+          "section": "Knowledge",
+          "label": "Forms",
+          "to": "/docs/forms",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Analytics",
+          "to": "/docs/analytics",
+          "permissions": [
+            "docs.analytics.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Trash",
+          "to": "/docs/trash",
+          "permissions": []
+        }
+      ]
+    },
+    {
+      "id": "files",
+      "label": "Files",
+      "basePath": "/files",
+      "module": "DOCUMENTS",
+      "hidden": false,
+      "viewPermissions": [
+        "documents.documents.read"
+      ],
+      "newAction": {
+        "label": "Upload",
+        "to": "/files/upload",
+        "permission": "documents.documents.create"
+      },
+      "nav": [
+        {
+          "section": null,
+          "label": "Browse",
+          "to": "/files",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Recent & favorites",
+          "to": "/files/recent",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Shared",
+          "to": "/files/shared",
+          "permissions": []
+        },
+        {
+          "section": "Workflow",
+          "label": "Approvals",
+          "to": "/files/approvals",
+          "permissions": []
+        },
+        {
+          "section": "Workflow",
+          "label": "Templates",
+          "to": "/files/templates",
+          "permissions": []
+        },
+        {
+          "section": "Vault",
+          "label": "Credentials",
+          "to": "/files/vault",
+          "permissions": [
+            "documents.vault.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Retention",
+          "to": "/files/retention",
+          "permissions": [
+            "documents.retention.manage"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Trash",
+          "to": "/files/trash",
+          "permissions": []
+        }
+      ]
+    },
+    {
+      "id": "notifications",
+      "label": "Notifications",
+      "basePath": "/notifications",
+      "module": "NOTIFICATIONS",
+      "hidden": false,
+      "viewPermissions": [],
+      "newAction": null,
+      "nav": [
+        {
+          "section": null,
+          "label": "Inbox",
+          "to": "/notifications",
+          "permissions": []
+        },
+        {
+          "section": "Activity",
+          "label": "Activity feed",
+          "to": "/notifications/activity",
+          "permissions": [
+            "notifications.activity.read"
+          ]
+        },
+        {
+          "section": "My settings",
+          "label": "Preferences",
+          "to": "/notifications/preferences",
+          "permissions": [
+            "notifications.preferences.manage_own"
+          ]
+        },
+        {
+          "section": "My settings",
+          "label": "Devices",
+          "to": "/notifications/preferences/devices",
+          "permissions": [
+            "notifications.preferences.manage_own"
+          ]
+        },
+        {
+          "section": "Administration",
+          "label": "Announcements",
+          "to": "/notifications/announcements",
+          "permissions": [
+            "notifications.announcements.manage"
+          ]
+        },
+        {
+          "section": "Administration",
+          "label": "Event catalog",
+          "to": "/notifications/admin/events",
+          "permissions": [
+            "notifications.defaults.manage",
+            "notifications.event_types.manage",
+            "notifications.templates.manage",
+            "notifications.delivery_rules.manage"
+          ]
+        },
+        {
+          "section": "Administration",
+          "label": "Templates",
+          "to": "/notifications/admin/templates",
+          "permissions": [
+            "notifications.templates.manage"
+          ]
+        },
+        {
+          "section": "Administration",
+          "label": "Organization defaults",
+          "to": "/notifications/admin/defaults",
+          "permissions": [
+            "notifications.defaults.manage"
+          ]
+        },
+        {
+          "section": "Administration",
+          "label": "Delivery rules",
+          "to": "/notifications/admin/rules",
+          "permissions": [
+            "notifications.delivery_rules.manage"
+          ]
+        },
+        {
+          "section": "Administration",
+          "label": "Delivery log",
+          "to": "/notifications/admin/log",
+          "permissions": [
+            "notifications.audit.read"
+          ]
+        },
+        {
+          "section": "Administration",
+          "label": "Settings",
+          "to": "/notifications/admin/settings",
+          "permissions": [
+            "notifications.settings.manage"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "automation",
+      "label": "Automation",
+      "basePath": "/automation",
+      "module": "AUTOMATION",
+      "hidden": false,
+      "viewPermissions": [
+        "automation.rules.read"
+      ],
+      "newAction": {
+        "label": "New workflow",
+        "to": "/automation/workflows/new",
+        "permission": "automation.rules.create"
+      },
+      "nav": [
+        {
+          "section": null,
+          "label": "Overview",
+          "to": "/automation",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Workflows",
+          "to": "/automation/workflows",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Approvals",
+          "to": "/automation/approvals",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Approval policies",
+          "to": "/automation/approval-policies",
+          "permissions": [
+            "automation.rules.read"
+          ]
+        },
+        {
+          "section": "Executions",
+          "label": "Runs",
+          "to": "/automation/runs",
+          "permissions": [
+            "automation.runs.read"
+          ]
+        },
+        {
+          "section": "Executions",
+          "label": "Event log",
+          "to": "/automation/events",
+          "permissions": [
+            "automation.runs.read"
+          ]
+        },
+        {
+          "section": "Integrations",
+          "label": "Webhooks",
+          "to": "/automation/webhooks",
+          "permissions": [
+            "automation.webhooks.read"
+          ]
+        },
+        {
+          "section": "Integrations",
+          "label": "Scheduled jobs",
+          "to": "/automation/jobs",
+          "permissions": [
+            "automation.jobs.read"
+          ]
+        },
+        {
+          "section": "Integrations",
+          "label": "AI agents & MCP",
+          "to": "/automation/agents",
+          "permissions": [
+            "automation.rules.read"
+          ]
+        },
+        {
+          "section": null,
+          "label": "Settings",
+          "to": "/automation/settings",
+          "permissions": []
+        }
+      ]
+    },
+    {
+      "id": "admin",
+      "label": "Admin",
+      "basePath": "/admin",
+      "module": "ADMINISTRATION",
+      "hidden": true,
+      "viewPermissions": [
+        "users.members.read",
+        "users.roles.read",
+        "organizations.settings.manage",
+        "organizations.audit.read",
+        "organizations.teams.read",
+        "organizations.branches.read",
+        "users.sessions.read",
+        "organizations.security.manage",
+        "organizations.domains.manage",
+        "organizations.sso.manage",
+        "users.delegations.manage",
+        "organizations.access_reviews.read",
+        "organizations.access_reviews.decide",
+        "organizations.retention.manage",
+        "portal.users.read",
+        "portal.users.manage",
+        "automation.webhooks.read"
+      ],
+      "newAction": {
+        "label": "Invite member",
+        "to": "/admin/invitations/new",
+        "permission": "users.members.invite"
+      },
+      "nav": [
+        {
+          "section": null,
+          "label": "Overview",
+          "to": "/admin",
+          "permissions": []
+        },
+        {
+          "section": "People & structure",
+          "label": "Members",
+          "to": "/admin/members",
+          "permissions": [
+            "users.members.read"
+          ]
+        },
+        {
+          "section": "People & structure",
+          "label": "Invitations",
+          "to": "/admin/invitations",
+          "permissions": [
+            "users.members.read",
+            "users.members.invite"
+          ]
+        },
+        {
+          "section": "People & structure",
+          "label": "Teams",
+          "to": "/admin/teams",
+          "permissions": [
+            "organizations.teams.read"
+          ]
+        },
+        {
+          "section": "People & structure",
+          "label": "Branches",
+          "to": "/admin/branches",
+          "permissions": [
+            "organizations.branches.read"
+          ]
+        },
+        {
+          "section": "People & structure",
+          "label": "Portal users",
+          "to": "/admin/portal-users",
+          "permissions": [
+            "portal.users.read",
+            "portal.users.manage"
+          ]
+        },
+        {
+          "section": "Access control",
+          "label": "Roles",
+          "to": "/admin/roles",
+          "permissions": [
+            "users.roles.read"
+          ]
+        },
+        {
+          "section": "Access control",
+          "label": "Permission catalog",
+          "to": "/admin/permissions",
+          "permissions": [
+            "users.permissions.read"
+          ]
+        },
+        {
+          "section": "Access control",
+          "label": "Simulate access",
+          "to": "/admin/simulate",
+          "permissions": [
+            "users.permissions.simulate"
+          ]
+        },
+        {
+          "section": "Access control",
+          "label": "Module access",
+          "to": "/admin/modules",
+          "permissions": [
+            "organizations.modules.manage"
+          ]
+        },
+        {
+          "section": "Access control",
+          "label": "Delegations",
+          "to": "/admin/delegations",
+          "permissions": [
+            "users.delegations.manage"
+          ]
+        },
+        {
+          "section": "Access control",
+          "label": "Access reviews",
+          "to": "/admin/access-reviews",
+          "permissions": [
+            "organizations.access_reviews.read",
+            "organizations.access_reviews.manage",
+            "organizations.access_reviews.decide"
+          ]
+        },
+        {
+          "section": "Security",
+          "label": "Sign-in & security",
+          "to": "/admin/security",
+          "permissions": [
+            "organizations.security.manage"
+          ]
+        },
+        {
+          "section": "Security",
+          "label": "Domains",
+          "to": "/admin/domains",
+          "permissions": [
+            "organizations.domains.manage"
+          ]
+        },
+        {
+          "section": "Security",
+          "label": "Single sign-on",
+          "to": "/admin/sso",
+          "permissions": [
+            "organizations.sso.manage"
+          ]
+        },
+        {
+          "section": "Security",
+          "label": "Sessions",
+          "to": "/admin/sessions",
+          "permissions": [
+            "users.sessions.read"
+          ]
+        },
+        {
+          "section": "Developers",
+          "label": "Integrations",
+          "to": "/admin/integrations",
+          "permissions": [
+            "organizations.integrations.read"
+          ]
+        },
+        {
+          "section": "Developers",
+          "label": "API keys",
+          "to": "/admin/api-keys",
+          "permissions": [
+            "organizations.api_keys.manage"
+          ]
+        },
+        {
+          "section": "Developers",
+          "label": "Service accounts",
+          "to": "/admin/service-accounts",
+          "permissions": [
+            "organizations.service_accounts.manage"
+          ]
+        },
+        {
+          "section": "Developers",
+          "label": "Webhooks",
+          "to": "/admin/webhooks",
+          "permissions": [
+            "automation.webhooks.read"
+          ]
+        },
+        {
+          "section": "Developers",
+          "label": "MCP",
+          "to": "/admin/mcp",
+          "permissions": [
+            "organizations.mcp_connections.read"
+          ]
+        },
+        {
+          "section": "Developers",
+          "label": "Agent & API activity",
+          "to": "/admin/api-activity",
+          "permissions": [
+            "organizations.api_activity.read"
+          ]
+        },
+        {
+          "section": "Organization",
+          "label": "Profile",
+          "to": "/admin/profile",
+          "permissions": [
+            "organizations.settings.manage"
+          ]
+        },
+        {
+          "section": "Organization",
+          "label": "Branding",
+          "to": "/admin/branding",
+          "permissions": [
+            "organizations.branding.manage"
+          ]
+        },
+        {
+          "section": "Organization",
+          "label": "Data retention",
+          "to": "/admin/retention",
+          "permissions": [
+            "organizations.retention.manage"
+          ]
+        },
+        {
+          "section": "Organization",
+          "label": "Audit log",
+          "to": "/admin/audit",
+          "permissions": [
+            "organizations.audit.read"
+          ]
+        }
+      ]
+    }
+  ],
+  "routes": [
+    "/admin",
+    "/admin/access-reviews",
+    "/admin/access-reviews/:id",
+    "/admin/access-reviews/new",
+    "/admin/api-activity",
+    "/admin/api-keys",
+    "/admin/audit",
+    "/admin/branches",
+    "/admin/branches/:id",
+    "/admin/branding",
+    "/admin/delegations",
+    "/admin/delegations/new",
+    "/admin/domains",
+    "/admin/integrations",
+    "/admin/integrations/:id",
+    "/admin/invitations",
+    "/admin/invitations/new",
+    "/admin/mcp",
+    "/admin/members",
+    "/admin/members/:id",
+    "/admin/modules",
+    "/admin/permissions",
+    "/admin/portal-users",
+    "/admin/profile",
+    "/admin/retention",
+    "/admin/roles",
+    "/admin/roles/:id",
+    "/admin/security",
+    "/admin/service-accounts",
+    "/admin/service-accounts/:id",
+    "/admin/sessions",
+    "/admin/simulate",
+    "/admin/sso",
+    "/admin/teams",
+    "/admin/teams/:id",
+    "/admin/webhooks",
+    "/admin/webhooks/:id",
+    "/automation",
+    "/automation/agents",
+    "/automation/approval-policies",
+    "/automation/approvals",
+    "/automation/events",
+    "/automation/jobs",
+    "/automation/jobs/:id",
+    "/automation/overview",
+    "/automation/runs",
+    "/automation/runs/:id",
+    "/automation/settings",
+    "/automation/webhooks",
+    "/automation/workflows",
+    "/automation/workflows/:id",
+    "/automation/workflows/:id/edit",
+    "/automation/workflows/new",
+    "/billing",
+    "/billing/approvals",
+    "/billing/catalog",
+    "/billing/credit-notes",
+    "/billing/customers",
+    "/billing/customers/:id",
+    "/billing/invoices",
+    "/billing/invoices/:id",
+    "/billing/invoices/:id/edit",
+    "/billing/invoices/new",
+    "/billing/links",
+    "/billing/payments",
+    "/billing/payments/:id",
+    "/billing/providers",
+    "/billing/reports",
+    "/billing/subscriptions",
+    "/billing/subscriptions/:id",
+    "/billing/tax",
+    "/calendar",
+    "/calendar/availability",
+    "/calendar/booking-links",
+    "/calendar/bookings",
+    "/calendar/bookings/:id",
+    "/calendar/calendars",
+    "/calendar/events/:id",
+    "/calendar/new",
+    "/calendar/resources",
+    "/calendar/team",
+    "/campaigns",
+    "/campaigns/:id",
+    "/campaigns/:id/edit",
+    "/campaigns/analytics",
+    "/campaigns/lists",
+    "/campaigns/lists/:id",
+    "/campaigns/messages",
+    "/campaigns/messages/:id",
+    "/campaigns/new",
+    "/campaigns/overview",
+    "/campaigns/segments",
+    "/campaigns/segments/:id",
+    "/campaigns/segments/new",
+    "/campaigns/senders",
+    "/campaigns/suppressions",
+    "/campaigns/templates",
+    "/campaigns/templates/:id",
+    "/campaigns/templates/new",
+    "/campaigns/threads",
+    "/campaigns/threads/:id",
+    "/client-portal",
+    "/client-portal/activity",
+    "/client-portal/approvals",
+    "/client-portal/clients",
+    "/client-portal/clients/:companyId",
+    "/client-portal/profile-changes",
+    "/client-portal/requests",
+    "/client-portal/settings",
+    "/client-portal/users",
+    "/client-portal/users/invite",
+    "/contracts",
+    "/contracts/:id",
+    "/contracts/analytics",
+    "/contracts/dashboard",
+    "/contracts/new",
+    "/contracts/obligations",
+    "/contracts/renewals",
+    "/contracts/signatures",
+    "/contracts/templates",
+    "/crm",
+    "/crm/activities",
+    "/crm/companies",
+    "/crm/companies/:companyId",
+    "/crm/contacts",
+    "/crm/contacts/:contactId",
+    "/crm/custom-fields",
+    "/crm/dashboard",
+    "/crm/deals",
+    "/crm/deals/:dealId",
+    "/crm/deals/new",
+    "/crm/duplicates",
+    "/crm/forecast",
+    "/crm/imports",
+    "/crm/imports/:importId",
+    "/crm/lead-rules",
+    "/crm/leads",
+    "/crm/leads/:leadId",
+    "/crm/merge",
+    "/crm/pipelines",
+    "/crm/reports",
+    "/crm/settings",
+    "/crm/targets",
+    "/docs",
+    "/docs/analytics",
+    "/docs/ask",
+    "/docs/checklist-runs/:id",
+    "/docs/checklists",
+    "/docs/checklists/:id",
+    "/docs/forms",
+    "/docs/forms/:id",
+    "/docs/forms/:id/fill",
+    "/docs/forms/new",
+    "/docs/pages/:id",
+    "/docs/pages/:id/edit",
+    "/docs/pages/new",
+    "/docs/spaces",
+    "/docs/spaces/:id",
+    "/docs/templates",
+    "/docs/trash",
+    "/expenses",
+    "/expenses/approvals",
+    "/expenses/budgets",
+    "/expenses/categories",
+    "/expenses/claims",
+    "/expenses/claims/:id",
+    "/expenses/ledger",
+    "/expenses/new",
+    "/expenses/periods",
+    "/expenses/pnl",
+    "/expenses/profitability",
+    "/expenses/records/:id",
+    "/expenses/records/:id/edit",
+    "/expenses/recurring",
+    "/expenses/vat",
+    "/expenses/vendors",
+    "/expenses/vendors/:id",
+    "/files",
+    "/files/approvals",
+    "/files/documents/:id",
+    "/files/recent",
+    "/files/retention",
+    "/files/shared",
+    "/files/templates",
+    "/files/trash",
+    "/files/upload",
+    "/files/vault",
+    "/home",
+    "/home/favorites",
+    "/home/my-work",
+    "/home/recent",
+    "/messages",
+    "/messages/admin",
+    "/messages/admin/guests",
+    "/messages/admin/integrations",
+    "/messages/admin/moderation",
+    "/messages/admin/retention",
+    "/messages/admin/settings",
+    "/messages/c/:channelId",
+    "/messages/calls",
+    "/messages/channels",
+    "/messages/mentions",
+    "/messages/saved",
+    "/messages/search",
+    "/messages/threads",
+    "/notifications",
+    "/notifications/:id",
+    "/notifications/activity",
+    "/notifications/admin/defaults",
+    "/notifications/admin/events",
+    "/notifications/admin/events/:id",
+    "/notifications/admin/log",
+    "/notifications/admin/rules",
+    "/notifications/admin/settings",
+    "/notifications/admin/templates",
+    "/notifications/announcements",
+    "/notifications/inbox",
+    "/notifications/preferences",
+    "/notifications/preferences/devices",
+    "/people",
+    "/people/attendance",
+    "/people/capacity",
+    "/people/changes",
+    "/people/dashboard",
+    "/people/employees/:employeeId",
+    "/people/import",
+    "/people/leave",
+    "/people/leave/balances",
+    "/people/leave/calendar",
+    "/people/me",
+    "/people/new",
+    "/people/org-chart",
+    "/people/performance",
+    "/people/performance/reviews/:reviewId",
+    "/people/settings",
+    "/people/skills",
+    "/projects",
+    "/projects/:projectId",
+    "/projects/milestones",
+    "/projects/new",
+    "/projects/overview",
+    "/projects/raid",
+    "/projects/settings",
+    "/projects/timeline",
+    "/projects/workload",
+    "/proposals",
+    "/proposals/:id",
+    "/proposals/analytics",
+    "/proposals/new",
+    "/proposals/templates",
+    "/proposals/tracking",
+    "/settings",
+    "/settings/appearance",
+    "/settings/mcp",
+    "/settings/password",
+    "/settings/profile",
+    "/settings/security",
+    "/settings/sessions",
+    "/support",
+    "/support/ai-review",
+    "/support/analytics",
+    "/support/automation",
+    "/support/c/:conversationId",
+    "/support/channels",
+    "/support/incidents",
+    "/support/incidents/:id",
+    "/support/knowledge",
+    "/support/knowledge/:articleId",
+    "/support/knowledge/new",
+    "/support/macros",
+    "/support/settings",
+    "/support/sla",
+    "/support/tickets",
+    "/support/tickets/:reference",
+    "/support/tickets/new",
+    "/tasks",
+    "/tasks/:identifier",
+    "/tasks/all",
+    "/tasks/cycles",
+    "/tasks/cycles/:cycleId",
+    "/tasks/new",
+    "/tasks/releases",
+    "/tasks/releases/:releaseId",
+    "/tasks/reports",
+    "/tasks/settings",
+    "/tasks/workload",
+    "/time",
+    "/time/approvals",
+    "/time/entries",
+    "/time/import",
+    "/time/new",
+    "/time/projects",
+    "/time/rates",
+    "/time/reports",
+    "/time/schedules",
+    "/time/settings",
+    "/time/suggestions",
+    "/time/team",
+    "/time/timesheets/:timesheetId",
+    "/time/unbilled"
+  ],
+  "public_routes": [
+    "/auth/sign-in",
+    "/auth/sign-up",
+    "/book/:orgSlug/:slug",
+    "/f/:formId",
+    "/guide",
+    "/guide/:category",
+    "/guide/:category/:slug",
+    "/help/:orgSlug/articles/:slug",
+    "/p/:token",
+    "/print/invoices/:id",
+    "/share/:token",
+    "/sign/:token"
+  ]
+}

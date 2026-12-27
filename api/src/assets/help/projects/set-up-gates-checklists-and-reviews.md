@@ -1,0 +1,44 @@
+---
+title: Use gates, checklists and reviews
+summary: Add approval and quality gates, phase checklists and review records that keep a project on track.
+order: 80
+keywords: [gate, quality gate, approval gate, sign-off, checklist, retrospective, kickoff, review, governance]
+permissions: [projects.projects.update, projects.gates.decide]
+mcp_tools: [projects_gates_list, projects_gates_create, projects_gates_decide, projects_checklists_list, projects_checklist_items_update, projects_reviews_list, projects_reviews_create]
+related: [complete-and-close-a-project, manage-project-raid]
+---
+
+The **Gates & reviews** tab of a project holds three things: gates that must be passed, checklists for each phase, and a
+record of reviews and retrospectives.
+
+## Before you start
+- Adding and editing gates, checklists and reviews needs permission to edit the project.
+- Passing, failing or waiving a gate needs permission to decide gates.
+- Archived projects are read-only.
+
+## Add and decide a gate
+1. Go to [All projects](/projects), open the project and open the **Gates & reviews** tab.
+2. Under **Gates**, click **Add gate**.
+3. Enter the **Name**, choose the **Kind** (**Approval gate** or **Quality gate**), an optional **Milestone** and the
+   **Approver**, and describe **What must be true**.
+4. Turn on **Blocks project completion** if the project can't be completed until this gate is passed or waived.
+5. Click **Add gate**.
+6. When it's time, the approver clicks **Decide**, chooses **Pass**, **Fail** or **Waive**, adds a comment and confirms.
+   The decision is recorded in the audit log.
+
+## Add a checklist
+1. Under **Checklists**, click **New checklist**.
+2. Enter the **Name**, choose the **Phase** (for example **Kickoff**, **QA** or **Launch**) and type the **Items**, one per line.
+3. Turn on **Every item is required for completion** if the project can't be completed until all items are done.
+4. Click **Create checklist**. Tick items off as they are done.
+
+## Record a review
+1. Under **Reviews & retrospectives**, click **Record review**.
+2. Choose the type, such as **Kickoff**, **Milestone review**, **Retrospective** or **Post-project review**.
+3. Enter the **Title**, **Held on** date and **Facilitator**, add notes, and add follow-up actions with **Add action**.
+4. Click **Record review**.
+
+## Good to know
+- Templates can include checklists, so every new project starts with them. See
+  [Create a project template](/guide/projects/create-a-project-template).
+- Open blocking gates and required items are listed on the **Closeout** tab under **Completion requirements**.

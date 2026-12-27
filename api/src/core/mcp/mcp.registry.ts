@@ -21,6 +21,26 @@ export interface McpTool<S extends z.ZodTypeAny = z.ZodTypeAny> {
     handler: (ctx: OrgContext, args: z.infer<S>) => Promise<unknown>;
 }
 
+/** One readable MCP resource (`resources/list`). */
+export interface McpResource {
+    uri: string;
+    name: string;
+    title?: string;
+    description?: string;
+    mimeType: string;
+}
+
+/**
+ * A source of MCP resources (e.g. the Guide registers `guide://` articles). `permission` gates the whole provider like a
+ * tool's permission; `read` returns null when the URI is not one of its resources.
+ */
+export interface McpResourceProvider {
+    scheme: string;
+    permission: string;
+    list(ctx: OrgContext): McpResource[];
+    read(ctx: OrgContext, uri: string): { uri: string; mimeType: string; text: string } | null;
+}
+
 /** Last name segments (`<module>_<resource>_<verb>`) of tools that only read data. */
 const READ_VERBS = new Set([
     'list', 'get', 'read', 'search', 'lookup', 'preview', 'preflight', 'stats', 'summary', 'counts', 'overview', 'browse', 'tree',
@@ -44,6 +64,17 @@ export function isReadOnlyTool(tool: Pick<McpTool, 'name' | 'read_only'>): boole
 @Injectable()
 export class McpRegistry {
     private readonly tools = new Map<string, McpTool>();
+    private readonly resourceProviders: McpResourceProvider[] = [];
+
+    registerResources(provider: McpResourceProvider) {
+        if (this.resourceProviders.some((p) => p.scheme === provider.scheme)) throw new Error(`MCP resource scheme ${provider.scheme} registered twice`);
+        this.resourceProviders.push(provider);
+    }
+
+    /** Resource providers whose permission the caller holds. */
+    resourcesFor(ctx: OrgContext): McpResourceProvider[] {
+        return this.resourceProviders.filter((p) => ctx.can(p.permission));
+    }
 
     register<S extends z.ZodTypeAny>(tool: McpTool<S>) {
         if (this.tools.has(tool.name)) throw new Error(`MCP tool ${tool.name} registered twice`);

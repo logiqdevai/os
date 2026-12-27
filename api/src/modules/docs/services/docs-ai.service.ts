@@ -124,7 +124,7 @@ export class DocsAiService implements OnModuleInit, OnModuleDestroy {
         const chunks = chunkMarkdown(page.title, page.content_markdown);
         const existing = await this.prisma.wikiAiIndexEntry.findMany({ where: { source_type: WikiAiSourceType.WIKI_PAGE, source_id: pageId }, select: { chunk_index: true, content_hash: true, embedding: true, embedding_model: true } });
         const byIndex = new Map(existing.map((e) => [e.chunk_index, e]));
-        const conn = await this.ai.connection(organizationId);
+        const conn = await this.ai.embeddingConnection(organizationId);
         const toEmbed = conn ? chunks.filter((c) => { const e = byIndex.get(c.chunk_index); return !e || e.content_hash !== hash(c.content_text) || !e.embedding.length || e.embedding_model !== conn.embedding_model; }) : [];
         let vectors = new Map<number, number[]>();
         let model: string | null = null;
@@ -213,7 +213,7 @@ export class DocsAiService implements OnModuleInit, OnModuleDestroy {
             for (const pg of pages) await this.indexPage(ctx.organization_id, pg.id).catch(() => undefined);
         }
 
-        const conn = await this.ai.connection(ctx.organization_id);
+        const conn = await this.ai.embeddingConnection(ctx.organization_id);
         let mode: 'semantic' | 'keyword' = 'keyword';
         let scored: { id: string; page_id: string; heading_path: string | null; content_text: string; score: number }[] = [];
 

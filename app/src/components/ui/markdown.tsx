@@ -84,7 +84,8 @@ function renderBlock(b: Block, key: number, wiki?: (t: string) => string | null)
     switch (b.type) {
         case "heading": {
             const Tag = `h${b.level}` as "h1";
-            return <Tag key={key} className={cn("pt-2 text-foreground", HEADING[b.level - 1])}>{inline(b.text, wiki)}</Tag>;
+            // The id matches the Guide's table of contents (api help-content.utils slugify), so #anchors work.
+            return <Tag key={key} id={headingId(b.text)} className={cn("scroll-mt-20 pt-2 text-foreground", HEADING[b.level - 1])}>{inline(b.text, wiki)}</Tag>;
         }
         case "paragraph":
             return <p key={key}>{b.text.split("\n").map((l, j) => <Fragment key={j}>{j > 0 && <br />}{inline(l, wiki)}</Fragment>)}</p>;
@@ -120,6 +121,10 @@ function renderBlock(b: Block, key: number, wiki?: (t: string) => string | null)
 }
 
 const TOKEN = /(`[^`]+`)|(\*\*[^*]+\*\*)|(~~[^~]+~~)|(\*[^*\s][^*]*\*|_[^_\s][^_]*_)|(\[\[[^\]]+\]\])|(\[[^\]]+\]\([^)\s]+\))|(https?:\/\/[^\s)]+)|(\\[\\`*_{}[\]()#+\-.!|~>])/g;
+
+export function headingId(text: string) {
+    return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
 
 function safeHref(href: string) {
     return /^(https?:|mailto:|\/|#)/i.test(href) ? href : null;

@@ -38,8 +38,8 @@ const AUTH_PATHS = [
     /^\/auth\/me\/password$/,
 ];
 const WEBHOOK_PATHS = [/^\/webhooks\//, /^\/automation\/hooks\//, /^\/messaging\/hooks(\/|$)/, /^\/support\/email\//, /^\/calendar\/feed\//];
-const PUBLIC_PATHS = [/^\/public\//, /^\/support\/widget\//, /^\/files\/public\//, /^\/portal\/(?!admin(\/|$))/, /^\/help\//];
-const EXPENSIVE_PATHS = [/(^|\/)exports?(\/|$)/, /(^|\/)[\w.-]*pdf$/, /(^|\/)ai(\/|$)/];
+const PUBLIC_PATHS = [/^\/public\//, /^\/support\/widget\//, /^\/files\/public\//, /^\/portal\/(?!admin(\/|$))/, /^\/help\//, /^\/guide(\/|$)/];
+const EXPENSIVE_PATHS = [/(^|\/)exports?(\/|$)/, /(^|\/)[\w.-]*pdf$/, /(^|\/)ai(\/|$)/, /^\/assistant\/conversations\/[^/]+\/(messages|approvals)$/];
 
 /** Path without query string and without the `/api` prefix some proxies keep. */
 export function normalizePath(url: string | undefined): string {

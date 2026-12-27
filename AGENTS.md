@@ -26,6 +26,10 @@ Each feature spec has a generated **"Data model (Prisma)"** section near the top
 
 After any change to `api/prisma/schema.prisma`, run `node docs/scripts/sync-feature-schema-refs.mjs` to refresh those sections. Don't edit them by hand.
 
+## Guide (product documentation) — every user-facing change (`api/src/assets/help/**`)
+
+The in-app Guide (`/guide`, public) and the AI assistant answer from the Markdown articles in `api/src/assets/help/<category>/<slug>.md` (format: `api/src/assets/help/_authoring.md`). When a change adds, renames or removes a screen, button, field, permission or MCP tool, update the matching articles in the same change. After changing app routes or nav, run `npm run help:app-map` in `api/`; always finish with `npm run help:check` (checks links, permission keys, MCP tool names and related slugs).
+
 ## Local development
 
 For local API work, use `.env.staging` (`npm run start:staging` in `api/`), not `.env.local` — `.env.local` has empty/placeholder integration keys (e.g. `RESEND_API_KEY`), so flows like email sending fail locally with it. `.env.staging` has working keys.

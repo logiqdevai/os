@@ -1,0 +1,42 @@
+---
+title: Set up email and SMS senders
+summary: Verify your sending domain, add the addresses and numbers you send from, pick a default sender and set the email footer.
+order: 80
+keywords: [sender, from address, sending domain, spf, dkim, dns, verify domain, sms number, twilio, footer, deliverability]
+permissions: [communications.sender_identities.manage, communications.settings.manage]
+mcp_tools: [communications_sender_identities_manage]
+related: [create-and-send-a-campaign, approve-a-campaign, send-a-one-off-email-or-sms]
+---
+
+Senders are the email addresses and phone numbers your campaigns and messages come from. Email senders are verified through their domain, so your mail lands in the inbox instead of spam.
+
+## Before you start
+- You need permission to manage senders. The **Policy** tab needs permission to manage communication settings.
+- Your organization's email provider (and Twilio for SMS) must be connected in [Integrations](/admin/integrations). Provider keys are managed there, never on this page.
+
+## Verify your domain
+1. Go to [Senders & settings](/campaigns/senders) and open the **Domains** tab.
+2. Enter the domain you send from (for example `mail.yourcompany.com`) and click **Add domain**.
+3. Add the DNS records shown (Type, Name, Value) at your domain provider.
+4. Click **Check DNS**. The status changes once the records are found.
+
+## Add a sender
+1. Open the **Senders** tab and click **Add sender**.
+2. Pick the **Channel**. For email, enter the **Email address**; for SMS, the **Number or sender id** (your Twilio number or an alphanumeric id).
+3. Enter a **Display name** and an optional **Reply-to**.
+4. Turn on **Default sender** if messages that don't pick a sender should use this one.
+5. Click **Add sender**.
+
+Use **Re-check**, **Make default** or **Remove** on a sender later.
+
+## Set the policy
+On the **Policy** tab:
+- **Providers** shows whether email and SMS are **Connected**.
+- **Approval** turns on **Campaigns need approval**. See [Require and give campaign approval](/guide/campaigns/approve-a-campaign).
+- **Email footer** holds the postal address shown in the unsubscribe footer of marketing email. Anti-spam law requires it in most countries.
+
+Changes on this tab are saved as you edit.
+
+## Good to know
+- Removing a domain makes its senders unverified for new sends.
+- Campaigns that use a removed sender need another one before they can send.

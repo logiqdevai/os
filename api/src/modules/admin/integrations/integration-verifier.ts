@@ -52,6 +52,11 @@ export async function verifyIntegration(provider: IntegrationProvider, secrets: 
                 if (status !== 200) return failed(status, body);
                 return { ok: true, verified: true, capabilities: { models: (body?.data ?? []).slice(0, 50).map((m: { id: string }) => m.id) } };
             }
+            case 'ANTHROPIC': {
+                const { status, body } = await call('https://api.anthropic.com/v1/models?limit=100', { headers: { 'x-api-key': secrets.api_key, 'anthropic-version': '2023-06-01' } });
+                if (status !== 200) return failed(status, body);
+                return { ok: true, verified: true, capabilities: { models: (body?.data ?? []).slice(0, 50).map((m: { id: string }) => m.id) } };
+            }
             case 'RESEND': {
                 const { status, body } = await call('https://api.resend.com/domains', { headers: { Authorization: `Bearer ${secrets.api_key}` } });
                 // A "sending access" key (the recommended least-privilege key) is refused here but can send mail: it is valid.

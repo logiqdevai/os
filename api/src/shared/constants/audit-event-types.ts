@@ -159,6 +159,11 @@ export const AUDIT_EVENT_TYPES = {
     // --- MCP connections (01 §75: OAuth consent of an MCP client) ---
     'mcp_connection.created': t('mcp_oauth_grant', 'A member connected an MCP client (OAuth consent)', { sensitive: true }),
     'mcp_connection.revoked': t('mcp_oauth_grant', 'An MCP connection was revoked', { sensitive: true }),
+    // --- In-app AI assistant (21). Its tool calls are audited by the tools themselves (channel ASSISTANT). ---
+    'assistant_conversation.created': t('assistant_conversation', 'A member started a chat with the AI assistant'),
+    'assistant_conversation.deleted': t('assistant_conversation', 'A member deleted a chat with the AI assistant'),
+    'assistant_tool_call.approved': t('assistant_conversation', 'A member approved an action the AI assistant proposed'),
+    'assistant_tool_call.rejected': t('assistant_conversation', 'A member cancelled an action the AI assistant proposed'),
 } as const satisfies Record<string, AuditEventTypeMeta>;
 
 export type AuditEventType = keyof typeof AUDIT_EVENT_TYPES;

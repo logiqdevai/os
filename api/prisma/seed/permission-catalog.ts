@@ -133,6 +133,10 @@ const CATALOG_ENTRIES: PermissionSeed[] = [
   { key: 'platform.custom_fields.manage', module: ModuleKey.ADMINISTRATION, resource: 'custom_fields', action: 'manage', is_sensitive: true },
   { key: 'platform.tags.manage', module: ModuleKey.ADMINISTRATION, resource: 'tags', action: 'manage' },
   { key: 'platform.saved_views.manage_shared', module: ModuleKey.ADMINISTRATION, resource: 'saved_views', action: 'manage_shared' },
+  // 21 — the Guide (product documentation) through MCP; the web Guide itself is public.
+  { key: 'platform.help.read', module: ModuleKey.ADMINISTRATION, resource: 'help', action: 'read', description: 'Read the Logiqdev OS Guide (product documentation) through MCP clients and the AI assistant.' },
+  // 21 — the in-app AI assistant. Its tool calls still need each tool's own permission; spend goes to the organization's default AI connection.
+  { key: 'platform.assistant.use', module: ModuleKey.ADMINISTRATION, resource: 'assistant', action: 'use', description: 'Chat with the in-app AI assistant. It answers from the Guide and acts only with your own permissions, using the organization\'s AI key.' },
   // --- 05 Projects (05 §10) ----------------------------------------------------------
   ...crud(ModuleKey.PROJECTS, 'projects', 'projects', ['manage_members', 'manage_budgets', 'complete', 'reopen']),
   { key: 'projects.finance.read', module: ModuleKey.PROJECTS, resource: 'finance', action: 'read', is_sensitive: true },
@@ -765,6 +769,7 @@ export const ROLE_TEMPLATES: RoleTemplateSeed[] = [
  * Applied on top of each template's own list so the templates above stay readable.
  */
 const SELF_SERVICE_PERMISSIONS = [
+  'platform.help.read', 'platform.assistant.use',
   'notifications.preferences.manage_own', 'employees.directory.read', 'employees.profile.update_own',
   'employees.leave.read_own', 'employees.leave.request_own', 'employees.attendance.read_own', 'employees.attendance.record_own',
   'employees.performance.read_own', 'time.entries.create_own', 'time.entries.read_own', 'time.entries.update_own',
@@ -823,8 +828,8 @@ const ROLE_EXTRAS: Record<string, string[]> = {
   ],
   developer: ['tasks.releases.manage'],
   employee: [],
-  viewer: ['notifications.preferences.manage_own', 'employees.directory.read', 'calendar.availability.read', 'messaging.channels.read', 'messaging.messages.read', 'docs.pages.read'],
-  'external-collaborator': ['notifications.preferences.manage_own'],
+  viewer: ['platform.help.read', 'platform.assistant.use', 'notifications.preferences.manage_own', 'employees.directory.read', 'calendar.availability.read', 'messaging.channels.read', 'messaging.messages.read', 'docs.pages.read'],
+  'external-collaborator': ['platform.help.read', 'notifications.preferences.manage_own'],
 };
 
 // Roles that do not receive the standard internal self-service set.

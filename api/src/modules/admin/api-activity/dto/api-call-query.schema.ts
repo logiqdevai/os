@@ -7,7 +7,7 @@ export const ApiCallActorKinds = ['service_account', 'api_key', 'member'] as con
 
 export const ApiCallQuerySchema = BaseListQuerySchema.extend({
     /** MCP or API (UI requests are never logged). */
-    channel: z.enum([AccessChannel.MCP, AccessChannel.API]).optional(),
+    channel: z.enum([AccessChannel.MCP, AccessChannel.ASSISTANT, AccessChannel.API]).optional(),
     status: z.nativeEnum(ApiCallStatus).optional(),
     actor: z.enum(ApiCallActorKinds).optional(),
     operation: z.string().max(200).optional(),

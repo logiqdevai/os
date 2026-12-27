@@ -7,7 +7,7 @@ import { RefundStatus } from 'generated/prisma';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, Public, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
-import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { isAgentChannel, OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
 import { ZBody } from '@/modules/finance-shared/zod-body.pipe';
 import { CatalogService } from './services/catalog.service';
@@ -464,7 +464,7 @@ export class BillingSetupController {
     @RequirePermission('finance.payment_providers.manage')
     @ApiOperation({ summary: 'Connect a provider (BYOK: keys are verified, stored encrypted, never returned)' })
     connect(@CurrentOrg() ctx: OrgContext, @Body(ZBody(S.ConnectProviderSchema)) dto: S.ConnectProviderDto) {
-        if (ctx.channel === 'mcp') throw new ForbiddenException({ message: 'AI agents cannot connect payment providers', code: 'channel_not_allowed' });
+        if (isAgentChannel(ctx.channel)) throw new ForbiddenException({ message: 'AI agents cannot connect payment providers', code: 'channel_not_allowed' });
         return this.providers.connect(ctx, dto);
     }
 

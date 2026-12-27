@@ -95,7 +95,7 @@ export const ACTION_CATALOG: ActionCatalogEntry[] = [
 
     {
         key: 'ai.step', module: ModuleKey.AUTOMATION, name: 'AI step', kind: AutomationActionKind.AI_STEP, executor: { type: 'builtin' },
-        description: "Summarize, classify or draft text with the organization's own OpenAI key. The output is only used by later steps and is never sent by itself. Fails with a clear message when no AI provider is connected.",
+        description: "Summarize, classify or draft text with the organization's own AI key (OpenAI or Anthropic). The output is only used by later steps and is never sent by itself. Fails with a clear message when no AI provider is connected.",
         retryable: true,
         fields: [
             { key: 'operation', label: 'Operation', type: 'select', required: true, default: 'SUMMARIZE', options: [{ id: 'SUMMARIZE', label: 'Summarize' }, { id: 'CLASSIFY', label: 'Classify' }, { id: 'DRAFT', label: 'Draft text' }] },

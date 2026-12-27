@@ -1,0 +1,36 @@
+---
+title: Record an expense
+summary: Add a supplier bill or purchase to the ledger with its category, VAT and payment status.
+order: 10
+keywords: [expense, bill, purchase, cost, supplier invoice, receipt, spend, add expense, vat on expenses]
+permissions: [finance.expenses.create, finance.expenses.update, finance.expenses.read]
+mcp_tools: [finance_records_create, finance_records_update, finance_records_get, finance_categories_read]
+related: [record-income, mark-a-record-as-paid, manage-categories-and-payment-methods, set-supplier-defaults, approve-expense-records]
+---
+
+Every expense is a record in the ledger. VAT is calculated from the amount and the rate you pick.
+
+## Before you start
+- You need permission to create expenses.
+- Set up your expense categories first: see [Manage categories and payment methods](/guide/expenses/manage-categories-and-payment-methods).
+
+## Steps
+1. Go to [Income & expenses](/expenses) and click **Expense** (or click **New record** in [Ledger](/expenses/ledger)).
+2. Under **Record**, fill in **Description** (for example "Office rent October") and pick a **Category**.
+3. Pick the **Supplier**. Known suppliers fill in their default category and VAT.
+4. Fill in **Date**, an optional **Due date**, the supplier's invoice number in **Reference**, and a **Project** if the
+   cost belongs to one.
+5. Under **Amount & VAT**, enter the **Amount** and choose whether **The amount** is **Amount includes VAT** or
+   **Amount excludes VAT**. Pick the **Currency**, a **VAT rate** (or **Custom %** and type the **VAT %**) and the
+   **VAT treatment**. The **Net**, **VAT** and **Gross** preview updates as you type.
+6. If the document shows a different VAT amount because of rounding, turn on **Override VAT amount** and type it.
+7. Under **Payment**, pick **Paid from / into**. If it is already paid, turn on **Already paid** and set **Paid on**.
+8. Click **Save and post**, or **Save as draft** to finish it later.
+
+## Good to know
+- A draft does not count in reports until you click **Post** on it. Drafts save automatically when you edit them.
+- Large amounts may need a second person: the record waits as **Waiting for approval**. See
+  [Approve expense records](/guide/expenses/approve-expense-records).
+- To change a posted record, click **Edit**, then **Save changes**. Every change to a posted record is kept in its **History**.
+- To cancel a posted record, click **Void** and give a reason. It stays in the history but no longer counts in reports.
+- There is no receipt upload on ledger records yet. Keep the receipt number in **Reference**.

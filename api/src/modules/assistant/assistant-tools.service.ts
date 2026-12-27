@@ -1,0 +1,177 @@
+import { HttpException, Injectable } from '@nestjs/common';
+import { z } from 'zod';
+import { McpRegistry, McpTool, isReadOnlyTool } from '@/core/mcp/mcp.registry';
+import { McpService } from '@/core/mcp/mcp.service';
+import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { Bm25Index } from '@/modules/help/help-content.utils';
+import { HelpService } from '@/modules/help/help.service';
+import { AssistantToolCallPart, AssistantToolDefinition } from './assistant.types';
+
+/** MCP client name on the ApiCall, audit and activity rows of the assistant's tool calls. */
+export const ASSISTANT_CLIENT_NAME = 'Logiqdev Assistant';
+/** Most characters of one tool result the model sees. */
+const MAX_RESULT_CHARS = 24_000;
+
+const SearchGuideInput = z.object({
+    query: z.string().min(1).max(200).describe('What the user wants to do, in plain words, e.g. "invoice a lead".'),
+    category: z.string().max(60).optional().describe('Optional Guide category slug, e.g. "billing", "crm".'),
+});
+const ReadGuideInput = z.object({
+    slug: z.string().min(1).max(120).describe('Article slug from search_guide.'),
+});
+const FindToolsInput = z.object({
+    query: z.string().max(200).optional().describe('What you want to do or read, e.g. "create invoice", "list leads", "convert lead".'),
+    names: z.array(z.string().max(120)).max(10).optional().describe('Exact tool names to get the input schema of (from the tool index or the Guide).'),
+});
+const RunToolInput = z.object({
+    name: z.string().min(1).max(120).describe('Exact tool name returned by find_tools.'),
+    arguments: z.record(z.string(), z.unknown()).default({}).describe('Arguments matching the tool\'s input schema.'),
+});
+
+const SCHEMAS = { search_guide: SearchGuideInput, read_guide_article: ReadGuideInput, find_tools: FindToolsInput, run_tool: RunToolInput } as const;
+export type AssistantToolName = keyof typeof SCHEMAS;
+
+const DESCRIPTIONS: Record<AssistantToolName, string> = {
+    search_guide: 'Search the Logiqdev OS Guide (product documentation) for how to do something in the app. Use it for every "how do I…" question before answering, and before multi-step tasks. Returns article slugs, titles and summaries.',
+    read_guide_article: 'Read one Guide article: exact steps, the screens to link (root-relative paths such as /billing/invoices), the permissions needed and the tools that do the same thing.',
+    find_tools: 'Find the tools that read or change data in the user\'s organization and get their input schemas. Search by intent ("create invoice") or ask for exact names. Only tools the user is allowed to use are returned.',
+    run_tool: 'Run one tool with the user\'s own permissions. Read tools run immediately. Tools that change data (create, update, send, delete…) are shown to the user to approve first; the result tells you whether they approved.',
+};
+
+/** The assistant's four tools as JSON Schema (stable for the whole conversation, so the prompt cache keeps working). */
+export const ASSISTANT_TOOLS: AssistantToolDefinition[] = (Object.keys(SCHEMAS) as AssistantToolName[]).map((name) => {
+    const schema = z.toJSONSchema(SCHEMAS[name], { unrepresentable: 'any' }) as Record<string, unknown>;
+    delete schema.$schema;
+    return { name, description: DESCRIPTIONS[name], input_schema: schema };
+});
+
+/** Validate a tool input from the model; null with the reason when it does not match the schema. */
+export function parseAssistantToolInput(name: string, input: unknown): { ok: true; input: Record<string, unknown> } | { ok: false; error: string } {
+    const schema = SCHEMAS[name as AssistantToolName];
+    if (!schema) return { ok: false, error: `Unknown tool ${name}. Use search_guide, read_guide_article, find_tools or run_tool.` };
+    const parsed = schema.safeParse(input ?? {});
+    return parsed.success ? { ok: true, input: parsed.data as Record<string, unknown> } : { ok: false, error: z.prettifyError(parsed.error) };
+}
+
+/** First sentence of a tool description, used as the card title in the chat. */
+function toolTitle(tool: McpTool) {
+    const first = tool.description.split(/(?<=\.)\s/)[0].replace(/\.$/, '');
+    return first.length > 90 ? `${first.slice(0, 87)}…` : first;
+}
+
+const truncate = (text: string) => (text.length > MAX_RESULT_CHARS ? `${text.slice(0, MAX_RESULT_CHARS)}\n…(truncated; ask for fewer records or a narrower filter)` : text);
+const json = (value: unknown) => truncate(JSON.stringify(value, null, 1));
+
+/**
+ * The assistant's tools (21). Guide tools read the product documentation; `find_tools` / `run_tool` expose every MCP tool
+ * the member may use (McpRegistry.listFor), and every run goes through McpService.callTool — the same permission check,
+ * argument validation, audit trail and ApiCall log as an MCP client, with channel ASSISTANT.
+ */
+@Injectable()
+export class AssistantToolsService {
+    private index: Bm25Index | null = null;
+
+    constructor(
+        private readonly registry: McpRegistry,
+        private readonly mcp: McpService,
+        private readonly help: HelpService,
+    ) { }
+
+    /** Names of the MCP tools the member may use, grouped by module, for the system prompt (tool index). */
+    toolIndex(ctx: OrgContext) {
+        const byModule = new Map<string, string[]>();
+        for (const t of this.registry.listFor(ctx)) {
+            const list = byModule.get(t.module) ?? [];
+            list.push(t.name);
+            byModule.set(t.module, list);
+        }
+        return [...byModule.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([module, names]) => `${module}: ${names.sort().join(', ')}`).join('\n');
+    }
+
+    /** Classify a run_tool call before running it: does it exist for this member, does it need the member's approval? */
+    describeRun(ctx: OrgContext, input: Record<string, unknown>): { ok: true; tool: McpTool; read_only: boolean; title: string } | { ok: false; error: string } {
+        const name = String(input.name ?? '');
+        const tool = this.registry.listFor(ctx).find((t) => t.name === name);
+        if (!tool) return { ok: false, error: `Tool "${name}" does not exist or the user is not allowed to use it. Call find_tools to see the available tools.` };
+        return { ok: true, tool, read_only: isReadOnlyTool(tool), title: toolTitle(tool) };
+    }
+
+    /** Run a tool call whose input is already valid. run_tool writes must be approved by the caller before this. */
+    async execute(ctx: OrgContext, call: AssistantToolCallPart): Promise<Pick<AssistantToolCallPart, 'result' | 'is_error' | 'api_call_id'>> {
+        const input = call.input;
+        switch (call.name as AssistantToolName) {
+            case 'search_guide': {
+                const found = this.help.search({ q: String(input.query ?? ''), category: input.category ? String(input.category) : undefined, limit: 6 });
+                if (!found.results.length) return { result: 'No Guide article matches. Try other words, or answer from the tools and say the Guide has no article on it.' };
+                return { result: json(found.results.map((r) => ({ slug: r.slug, title: r.title, summary: r.summary, path: r.path }))) };
+            }
+            case 'read_guide_article': {
+                try {
+                    const a = this.help.article(String(input.slug ?? ''));
+                    return { result: truncate(`# ${a.title}\nGuide link: ${a.path}\nPermissions: ${a.permissions.join(', ') || '—'}\nTools: ${a.mcp_tools.join(', ') || '—'}\n\n${a.body}\n\nRelated: ${a.related.map((r) => `${r.title} (${r.slug})`).join('; ') || '—'}`) };
+                } catch {
+                    return { result: `No Guide article with slug "${String(input.slug)}". Use search_guide first.`, is_error: true };
+                }
+            }
+            case 'find_tools':
+                return { result: json(this.findTools(ctx, input as z.infer<typeof FindToolsInput>)) };
+            case 'run_tool': {
+                const run = this.describeRun(ctx, input);
+                if ('error' in run) return { result: run.error, is_error: true };
+                try {
+                    const res = (await this.mcp.callTool({ ...ctx, channel: 'assistant' }, run.tool.name, (input.arguments ?? {}) as Record<string, unknown>, ASSISTANT_CLIENT_NAME)) as {
+                        isError?: boolean;
+                        content?: { type: string; text?: string }[];
+                        _meta?: { call_id?: string };
+                    };
+                    const text = (res.content ?? []).map((c) => c.text ?? '').join('\n');
+                    return { result: truncate(text || '{"ok":true}'), is_error: !!res.isError, api_call_id: res._meta?.call_id };
+                } catch (error) {
+                    const message = error instanceof HttpException ? (error.getResponse() as { message?: string })?.message ?? error.message : (error as Error).message;
+                    return { result: `Tool failed: ${Array.isArray(message) ? message.join('; ') : String(message)}`, is_error: true };
+                }
+            }
+            default:
+                return { result: `Unknown tool ${call.name}.`, is_error: true };
+        }
+    }
+
+    private findTools(ctx: OrgContext, input: z.infer<typeof FindToolsInput>) {
+        const allowed = this.registry.listFor(ctx);
+        const byName = new Map(allowed.map((t) => [t.name, t]));
+        const picked: McpTool[] = [];
+        for (const n of input.names ?? []) {
+            const t = byName.get(n);
+            if (t && !picked.includes(t)) picked.push(t);
+        }
+        if (input.query?.trim()) {
+            for (const hit of this.toolSearch().search(input.query, 60)) {
+                const t = byName.get(hit.id);
+                if (t && !picked.includes(t)) picked.push(t);
+                if (picked.length >= 8) break;
+            }
+        }
+        const missing = (input.names ?? []).filter((n) => !byName.has(n));
+        return {
+            tools: picked.slice(0, 10).map((t) => ({
+                name: t.name,
+                description: t.description,
+                changes_data: !isReadOnlyTool(t),
+                needs_user_approval: !isReadOnlyTool(t),
+                sensitive: !!t.sensitive,
+                input_schema: this.registry.jsonSchema(t),
+            })),
+            ...(missing.length && { not_available: missing }),
+            ...(!picked.length && { hint: 'No matching tool the user can use. Try other words, or explain the steps from the Guide instead.' }),
+        };
+    }
+
+    /** BM25 index over every registered tool (name words ×3, description ×1), built once. */
+    private toolSearch() {
+        if (!this.index) {
+            this.index = new Bm25Index();
+            for (const t of this.registry.all()) this.index.add(t.name, [{ text: t.name.replace(/_/g, ' '), weight: 3 }, { text: t.description, weight: 1 }]);
+        }
+        return this.index;
+    }
+}

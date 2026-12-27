@@ -66,7 +66,7 @@ export class CommAiService {
 
     async status(ctx: OrgContext) {
         const conn = await this.ai.connection(ctx.organization_id);
-        return { configured: !!conn, model: conn?.model ?? null, message: conn ? null : 'Connect OpenAI in Admin → Integrations to use the writing assistant.' };
+        return { configured: !!conn, model: conn?.model ?? null, message: conn ? null : 'Connect OpenAI or Anthropic in Admin → Integrations to use the writing assistant.' };
     }
 
     private brief(dto: AiGenerateInput) {
@@ -116,7 +116,7 @@ export class CommAiService {
         const input = { subject: dto.subject ?? null, body: dto.body ? dto.body.slice(0, 20_000) : null, tone: dto.tone ?? null, language: dto.language ?? null, campaign_id: dto.campaign_id ?? null };
         const res = await this.ai.generateText(ctx.organization_id, { system: SYSTEM, prompt: this.brief(dto), maxTokens: dto.task === CommAiTaskKind.WRITE_EMAIL ? 1500 : 700 });
         if (res.available === false) {
-            return { available: false as const, reason: res.reason, message: res.reason === 'ai_not_configured' ? 'Connect OpenAI in Admin → Integrations to use the writing assistant. Your organization uses its own key.' : res.message };
+            return { available: false as const, reason: res.reason, message: res.reason === 'ai_not_configured' ? 'Connect OpenAI or Anthropic in Admin → Integrations to use the writing assistant. Your organization uses its own key.' : res.message };
         }
         const json = parseJson(res.text);
         if (!json) return { available: false as const, reason: 'ai_provider_error' as const, message: 'The AI answer could not be used. Try again or rephrase the brief.' };

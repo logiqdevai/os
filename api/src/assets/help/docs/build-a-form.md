@@ -1,0 +1,37 @@
+---
+title: Build and publish a form
+summary: Create a survey, check-in, request or incident report form with the form builder, then publish it.
+order: 80
+keywords: [form, survey, questionnaire, feedback form, check-in, incident report, form builder, questions]
+permissions: [docs.forms.create, docs.forms.update, docs.forms.delete]
+mcp_tools: [docs_forms_list]
+related: [share-a-form-and-review-responses, run-an-onboarding-checklist]
+---
+
+Forms collect structured answers from your team or the public: feedback surveys, check-ins, equipment requests,
+incident reports, exit interviews and more. You build the form, publish it, then assign it or share its link.
+
+## Before you start
+- You need permission to create forms (`docs.forms.create`). Changing an existing form needs `docs.forms.update`.
+
+## Build the form
+1. Go to [Forms](/docs/forms) and click **New form**.
+2. Type the form name and a description at the top.
+3. Add questions from the list on the left (click, or drag onto the form): **Short text**, **Long text**, **Number**, **Email**, **Single choice**, **Multiple choice**, **Checkbox**, **Scale**, **Date**, **File upload** and **Signature**.
+4. Click a question to edit it in the **Field** tab on the right: **Question**, **Help text**, **Type**, **Required** and **Visible to respondents**. Choice questions have **Options**; a **Scale** has a minimum, maximum and labels.
+5. Use **Add section** to group questions under a heading. Move, duplicate or remove questions with the buttons on each question.
+6. In the **Form** tab, set:
+   - **Kind** (for example **Feedback survey** or **Incident report**).
+   - **Confirmation message** shown after submitting.
+   - **Anonymous / public link**: answers are not linked to a person, and the published form gets a public link.
+   - **Allow several responses per person**.
+   - **Responses need review**.
+7. Click **Create form**. From then on, changes save automatically.
+8. Check the **Preview** tab, then click **Publish**.
+
+## Good to know
+- Each publish creates a new version of the form (shown as v1, v2 …).
+- **Close** stops new responses; **Reopen** accepts them again.
+- Removing a question from a form with responses keeps the old answers in the saved responses.
+- The bin button deletes the form with all its versions and responses permanently (`docs.forms.delete`).
+- Next: [Share a form and review responses](/guide/docs/share-a-form-and-review-responses).

@@ -4,7 +4,11 @@ import { ScopeType } from 'generated/prisma';
  * Where a request came from (roles-and-permissions rule §5). Stored in the `channel` column of audit and activity rows.
  * `ui` only when the Logiqdev app sent the request (header `X-Lq-Client: web-app`); a user token used elsewhere is `api`.
  */
-export type AccessChannel = 'ui' | 'api' | 'mcp' | 'automation';
+/** `assistant`: a tool call the in-app AI assistant makes for the signed-in member (21). */
+export type AccessChannel = 'ui' | 'api' | 'mcp' | 'automation' | 'assistant';
+
+/** An AI agent made the call: an MCP client or the in-app assistant (21). Use it where a person must decide, not an agent. */
+export const isAgentChannel = (channel: AccessChannel | null | undefined) => channel === 'mcp' || channel === 'assistant';
 
 /** Header the Logiqdev web app sends on every API request. */
 export const WEB_APP_CLIENT_HEADER = 'x-lq-client';
@@ -12,7 +16,7 @@ export const WEB_APP_CLIENT_VALUE = 'web-app';
 
 /** DB value of a context channel. */
 export const channelColumn = (channel: AccessChannel | null | undefined) =>
-    (channel ? channel.toUpperCase() : 'SYSTEM') as 'UI' | 'API' | 'MCP' | 'AUTOMATION' | 'SYSTEM';
+    (channel ? channel.toUpperCase() : 'SYSTEM') as 'UI' | 'API' | 'MCP' | 'AUTOMATION' | 'ASSISTANT' | 'SYSTEM';
 
 /**
  * Credential that authenticated the request (set on `request.user` by JwtGuard, or by McpOAuthGuard on /mcp).
