@@ -27,6 +27,7 @@ import { BulkDocumentsDto, DocumentQuery, UpdateDocumentDto, UploadFields } from
 import { DownloadTokenPayload, signDownloadToken, verifyDownloadToken } from '../utils/download-token.utils';
 import { ALWAYS_BLOCKED_EXTENSIONS, contentMismatch, extensionOf, looksExecutable, mimeMatches, previewKindFor, safeFilename, TYPE_GROUP_MIME, typeGroupOf } from '../utils/file-policy.utils';
 import { MEMBER_SELECT } from '../utils/serialize.utils';
+import { folderScopeWhere } from './folder-scope.utils';
 
 export const DOC_READ = 'documents.documents.read';
 const DOC_CREATE = 'documents.documents.create';
@@ -625,7 +626,8 @@ export class DocumentsService {
 
     async move(ctx: OrgContext, id: string, folderId: string | null) {
         const before = await this.getAccessible(ctx, id);
-        const folder = folderId ? await this.prisma.folder.findFirst({ where: { id: folderId, organization_id: ctx.organization_id, deleted_at: null } }) : null;
+        // The destination must be a folder the caller can see (same rule as the folder tree).
+        const folder = folderId ? await this.prisma.folder.findFirst({ where: { id: folderId, organization_id: ctx.organization_id, deleted_at: null, ...folderScopeWhere(ctx) } }) : null;
         if (folderId && !folder) throw new NotFoundException({ message: 'Folder not found', code: 'folder_not_found' });
         const doc = await this.prisma.document.update({ where: { id }, data: { folder_id: folder?.id ?? null }, include: LIST_INCLUDE(ctx.membership_id) });
         await this.audit.record(ctx, 'document.moved', { resource_type: 'document', resource_id: id, branch_id: doc.branch_id, metadata: { before: { folder_id: before.folder_id }, after: { folder_id: doc.folder_id } } });

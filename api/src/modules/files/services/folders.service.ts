@@ -5,7 +5,7 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { FileSettingsService } from './file-settings.service';
-import { DOC_READ } from './documents.service';
+import { folderScopeWhere } from './folder-scope.utils';
 import { CreateFolderDto, FolderTreeQuery, UpdateFolderDto } from '../dto/folders.dto';
 
 /**
@@ -21,23 +21,8 @@ export class FoldersService {
         private readonly settings: FileSettingsService,
     ) { }
 
-    /** Folders visible to the caller: organization-wide scope sees all; otherwise folders of their branches/teams/projects/customers. */
     private scopeWhere(ctx: OrgContext): Prisma.FolderWhereInput {
-        const and: Prisma.FolderWhereInput[] = [];
-        if (!ctx.can('employees.documents.read')) and.push({ NOT: { scope: DocumentScope.EMPLOYEE } });
-        const scope = ctx.scopeOf(DOC_READ);
-        if (scope && !scope.organization) {
-            and.push({
-                OR: [
-                    { scope: DocumentScope.ORGANIZATION },
-                    { branch_id: { in: scope.branch_ids } },
-                    { team_id: { in: scope.team_ids } },
-                    { project_id: { in: scope.project_ids } },
-                    { company_id: { in: scope.customer_ids } },
-                ],
-            });
-        }
-        return and.length ? { AND: and } : {};
+        return folderScopeWhere(ctx);
     }
 
     private async get(ctx: OrgContext, id: string) {
