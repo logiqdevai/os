@@ -121,6 +121,26 @@ export class RescheduleMessageDto {
     scheduled_for: string;
 }
 
+/** 12 §11 — change when my message self-destructs: a new timer (from now), a date and time, or `off`. */
+export class SetMessageExpiryDto {
+    @ApiProperty({ required: false, description: 'Disappear this many seconds from now (1 minute to 1 year). For a scheduled message: after it is sent.' })
+    @IsOptional()
+    @IsInt()
+    @Min(MIN_EXPIRE_SECONDS)
+    @Max(MAX_EXPIRE_SECONDS)
+    expire_after_seconds?: number;
+
+    @ApiProperty({ required: false, description: 'Disappear at this time (ISO), instead of expire_after_seconds.' })
+    @IsOptional()
+    @IsDateString()
+    expires_at?: string;
+
+    @ApiProperty({ required: false, description: 'true: the message no longer disappears.' })
+    @IsOptional()
+    @IsBoolean()
+    off?: boolean;
+}
+
 /** 12 §11 — forward a message into other conversations. */
 export class ForwardMessageDto {
     @ApiProperty({ type: [String], description: 'Conversations to forward to (1–10). Encrypted conversations cannot receive forwarded messages.' })
@@ -247,3 +267,9 @@ export const ForwardMessageSchema = z.object({
     comment: z.string().max(MESSAGE_MAX_LENGTH).optional(),
 });
 export const RescheduleMessageSchema = z.object({ id: z.string().uuid(), scheduled_for: z.string().datetime({ offset: true }) });
+export const SetMessageExpirySchema = z.object({
+    id: z.string().uuid(),
+    expire_after_seconds: z.number().int().min(MIN_EXPIRE_SECONDS).max(MAX_EXPIRE_SECONDS).optional().describe('Disappear this many seconds from now (scheduled: after it is sent).'),
+    expires_at: z.string().datetime({ offset: true }).optional().describe('Disappear at this time instead.'),
+    off: z.boolean().optional().describe('true: stop it from disappearing.'),
+});

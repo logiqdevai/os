@@ -529,7 +529,11 @@ The composer should provide a rich messaging experience.
   * A length is stored as `expire_after_seconds`. It is counted from when the message is sent, so a scheduled message starts its timer at delivery.
   * A date is stored as `expires_at`. It must be at least 1 minute after the send time.
   * The timer runs from 1 minute to 1 year.
-* **Display.** The message shows a countdown badge. Every browser hides it at its exact second, and it then reads "This message disappeared." The placeholder is kept only when the message has thread replies.
+* **Change the timer later.** The author changes it from the message menu (**Change timer**, or **Disappear…** on a message without one): Off, In 1 minute … In 1 month, or a custom date and time. `PATCH /messaging/messages/:id/expiry` `{ expire_after_seconds | expires_at | off }`, MCP `messaging_messages_set_expiry`, permission `messaging.messages.self_destruct`, author only.
+  * On a sent message a length counts from now. On a scheduled message it still counts from delivery, and a date must be at least 1 minute after the send time.
+  * It can also give a plain message a timer, or turn a timer off.
+  * Audit `message.expiry_changed`. Realtime `message.updated` (scheduled: `message.scheduled` to the author).
+* **Display.** The message shows a countdown badge, which turns into a lit bomb for the last 10 seconds. At its exact second every browser plays a short explosion (a bomb drops on the message, the message shakes and blows apart) and then shows "This message disappeared." The animation is skipped with reduced motion. The placeholder is kept only when the message has thread replies.
 * **Wipe.** The 10-second sweep calls `expireMessage`. It clears:
   * `body`, `body_plain`, `body_rich`, the ciphertext and `metadata`,
   * versions, reactions, link previews, pins, saved entries and attachment rows.

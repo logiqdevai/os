@@ -4,7 +4,7 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { EditMessageDto, ForwardMessageDto, MarkReadDto, MAX_EXPIRE_SECONDS, MIN_EXPIRE_SECONDS, PostMessageDto, RescheduleMessageDto, SaveDraftDto, SaveMessageDto } from '../dto/message.dto';
+import { EditMessageDto, ForwardMessageDto, MarkReadDto, MAX_EXPIRE_SECONDS, MIN_EXPIRE_SECONDS, PostMessageDto, RescheduleMessageDto, SaveDraftDto, SaveMessageDto, SetMessageExpiryDto } from '../dto/message.dto';
 import { InboxQuery, MessageListQuery, SearchMessagesQuery } from '../dto/messaging-query.schema';
 import { parseBody, preview } from '../utils/message-format.utils';
 import { ACTIVE_MEMBER, ChannelWithMe, DM_KINDS, MEMBERSHIP_PERSON_SELECT, MessagingAccessService, USER_PUBLIC_SELECT, personName } from './messaging-access.service';
@@ -574,6 +574,42 @@ export class MessagesService {
         }
         const serialized = serializeMessage(updated);
         this.realtime.toMembers([me], 'message.scheduled', { channel_id: m.channel_id, message: serialized });
+        return serialized;
+    }
+
+    /**
+     * 12 §11 — change when my message disappears: a new timer (counted from now, or from sending for a scheduled
+     * message), a date and time, or off. Works on sent and scheduled messages, and can give a plain message a timer.
+     */
+    async setExpiry(ctx: OrgContext, messageId: string, dto: SetMessageExpiryDto) {
+        const me = this.access.requireMembership(ctx);
+        const m = await this.messageForRead(ctx, messageId);
+        if (m.author_membership_id !== me || m.kind !== MessageKind.USER) throw new ForbiddenException({ message: 'You can only change the timer of your own messages', code: 'message_not_author' });
+        if (m.deleted_at) throw new BadRequestException({ message: 'This message was deleted', code: 'message_deleted' });
+        const given = [dto.off, dto.expire_after_seconds, dto.expires_at].filter((v) => v !== undefined && v !== false).length;
+        if (given !== 1) throw new BadRequestException({ message: 'Give a timer, a date and time, or off', code: 'expiry_conflict' });
+        const channel = await this.access.channelForMember(ctx, m.channel_id);
+        this.access.assertNotArchived(channel);
+
+        const unsent = UNSENT_STATUSES.includes(m.status);
+        const from = unsent && m.scheduled_for ? m.scheduled_for.getTime() : Date.now();
+        let expires_at: Date | null = null;
+        let expire_after_seconds: number | null = null;
+        if (dto.expires_at) {
+            expires_at = new Date(dto.expires_at);
+            if (expires_at.getTime() < from + MIN_EXPIRE_SECONDS * 1000 - 5_000) throw new BadRequestException({ message: unsent ? 'The message must stay at least a minute after it is sent' : 'Pick a time at least a minute from now', code: 'expiry_too_soon' });
+            if (expires_at.getTime() > from + MAX_EXPIRE_SECONDS * 1000) throw new BadRequestException({ message: 'A message can self-destruct at most a year ahead', code: 'expiry_too_far' });
+        } else if (dto.expire_after_seconds) {
+            expire_after_seconds = dto.expire_after_seconds;
+            // A scheduled message starts its timer when it is sent (deliverScheduled); a sent one starts now.
+            expires_at = unsent ? null : new Date(Date.now() + dto.expire_after_seconds * 1000);
+        }
+
+        const updated = await this.prisma.message.update({ where: { id: m.id }, data: { expires_at, expire_after_seconds }, include: MESSAGE_INCLUDE });
+        await this.audit.record(ctx, 'message.expiry_changed', { resource_type: 'message', resource_id: m.id, metadata: { channel_id: m.channel_id, scheduled: unsent, from: m.expires_at, to: expires_at, after_seconds: expire_after_seconds, off: !!dto.off } });
+        const serialized = serializeMessage(updated);
+        if (unsent) this.realtime.toMembers([me], 'message.scheduled', { channel_id: m.channel_id, message: serialized });
+        else this.realtime.toChannel(m.channel_id, 'message.updated', { channel_id: m.channel_id, message: serialized });
         return serialized;
     }
 

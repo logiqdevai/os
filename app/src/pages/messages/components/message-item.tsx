@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlarmClock, Bookmark, BookmarkCheck, ChevronRight, Flag, Forward, Lock, MessageSquareReply, MoreHorizontal, Pencil, Pin, PinOff, SmilePlus, Trash2, X } from "lucide-react";
+import { AlarmClock, Bookmark, BookmarkCheck, CalendarClock, ChevronRight, Flag, Forward, Lock, MessageSquareReply, MoreHorizontal, Pencil, Pin, PinOff, SmilePlus, Timer, TimerOff, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -10,7 +10,7 @@ import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { usePermissions } from "@/hooks/use-permission";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { markMessageDeleted, patchMessageEverywhere, useDeleteMessage, useEditMessage, usePostMessage, useRemindMessage, useSetPinned, useSetSaved, useToggleReaction } from "@/features/messaging/hooks/use-messaging";
+import { markMessageDeleted, patchMessageEverywhere, useDeleteMessage, useEditMessage, usePostMessage, useRemindMessage, useSetMessageExpiry, useSetPinned, useSetSaved, useToggleReaction } from "@/features/messaging/hooks/use-messaging";
 import type { Message } from "@/features/messaging/interfaces/messaging.interfaces";
 import { EmojiPicker } from "@/components/ui/emoji-picker";
 import { textToTokens, tokensToText } from "../utils/message-body";
@@ -21,7 +21,7 @@ import { useDecryptedMessage, useE2EE } from "./encryption/e2ee-context";
 import { mentionFields } from "./encryption/mentions";
 import { ReportMessageDialog } from "./report-message-dialog";
 import { ForwardMessageDialog } from "./forward-message-dialog";
-import { ExpiryBadge, useSecondsLeft } from "./message-timing";
+import { DateTimeDialog, EXPLOSION_MS, Explosion, ExpiryBadge, TIMER_PRESETS, useSecondsLeft } from "./message-timing";
 
 interface MessageItemProps {
     message: Message;
@@ -52,11 +52,22 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
     const startEditAfterClose = useRef(false);
     const [reporting, setReporting] = useState(false);
     const [forwarding, setForwarding] = useState(false);
+    const [customTime, setCustomTime] = useState<"remind" | "expiry" | null>(null);
+    const setExpiry = useSetMessageExpiry();
+    // Stable, so the date-time dialog does not reset what is being typed on every countdown tick.
+    const customInitial = useMemo(() => (customTime === "expiry" && m.expires_at ? new Date(m.expires_at) : undefined), [customTime, m.expires_at]);
 
     // 12 §11 — self-destructing: counts down and disappears here at its second (the server wipes it within seconds).
     const secondsLeft = useSecondsLeft(m.deleted_at || m.pending ? null : m.expires_at);
+    // At zero it blows up first (EXPLOSION_MS), then turns into "This message disappeared."
+    const [exploding, setExploding] = useState(false);
     useEffect(() => {
-        if (secondsLeft === 0) markMessageDeleted(qc, m.channel_id, m.id, m.reply_count > 0, true);
+        if (secondsLeft !== 0) return;
+        const gone = () => markMessageDeleted(qc, m.channel_id, m.id, m.reply_count > 0, true);
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return gone();
+        setExploding(true);
+        const t = setTimeout(gone, EXPLOSION_MS);
+        return () => clearTimeout(t);
     }, [secondsLeft, qc, m.channel_id, m.id, m.reply_count]);
 
     const e2ee = useE2EE();
@@ -92,7 +103,7 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
     }
     if (m.deleted_at) {
         return (
-            <div className="py-1 pl-[68px] pr-5 text-[13px] italic text-muted-foreground">
+            <div className={cn("py-1 pl-[68px] pr-5 text-[13px] italic text-muted-foreground", m.expired && "msg-after-boom")}>
                 {m.expired ? "This message disappeared." : "This message was deleted."}
                 {!inThread && m.reply_count > 0 && onOpenThread && (
                     <button type="button" className="ml-2 not-italic text-primary hover:underline" onClick={() => onOpenThread(m.id)}>{m.reply_count} {m.reply_count === 1 ? "reply" : "replies"}</button>
@@ -133,10 +144,17 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
     const canReport = !mine && !integration && !!myMembershipId;
     /** Encrypted and self-destructing messages cannot be forwarded. */
     const canForward = can("messaging.messages.forward") && m.kind === "USER" && !m.is_encrypted && !m.expires_at && !m.expire_after_seconds;
+    const canChangeTimer = mine && m.kind === "USER" && can("messaging.messages.self_destruct");
+    const timerSet = !!(m.expires_at || m.expire_after_seconds);
+    const changeTimer = (body: { expire_after_seconds?: number; expires_at?: string; off?: boolean }, label: string) =>
+        setExpiry.mutate({ id: m.id, ...body }, { onSuccess: () => toast({ title: body.off ? "Timer turned off" : "Timer changed", description: label }) });
+    const remindAt = (body: { preset?: "later_today" | "tomorrow" | "next_week"; remind_at?: string }) =>
+        remind.mutate({ id: m.id, ...body }, { onSuccess: (r) => toast({ title: "Reminder set", description: `${formatDateTime(r.remind_at)} · also on your calendar` }) });
     const expiryBadge = secondsLeft !== null && m.expires_at ? <ExpiryBadge secondsLeft={secondsLeft} expiresAt={m.expires_at} /> : null;
 
     return (
-        <div className={cn("group relative flex gap-2.5 px-5 hover:bg-accent/40", compact ? "py-px" : "pt-2 pb-px", m.pinned_at && "bg-warning-soft/40")}>
+        <div className={cn("group relative flex gap-2.5 px-5 hover:bg-accent/40", compact ? "py-px" : "pt-2 pb-px", m.pinned_at && "bg-warning-soft/40", exploding && "msg-boom")}>
+            {exploding && <Explosion />}
             <div className="w-9 shrink-0">
                 {compact ? (
                     <span className="invisible block pt-[3px] text-right text-[11px] text-muted-foreground tabular group-hover:visible">{formatDate(m.created_at, "HH:mm")}</span>
@@ -250,11 +268,29 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
                                     <DropdownMenuPortal>
                                     <DropdownMenuSubContent>
                                         {([["later_today", "In 3 hours"], ["tomorrow", "Tomorrow at 9:00"], ["next_week", "Next week (Monday 9:00)"]] as const).map(([preset, label]) => (
-                                            <DropdownMenuItem key={preset} onSelect={() => remind.mutate({ id: m.id, preset }, { onSuccess: (r) => toast({ title: "Reminder set", description: `${formatDateTime(r.remind_at)} · also on your calendar` }) })}>{label}</DropdownMenuItem>
+                                            <DropdownMenuItem key={preset} onSelect={() => remindAt({ preset })}>{label}</DropdownMenuItem>
                                         ))}
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem onSelect={() => setCustomTime("remind")}><CalendarClock /> Custom date &amp; time…</DropdownMenuItem>
                                     </DropdownMenuSubContent>
                                     </DropdownMenuPortal>
                                 </DropdownMenuSub>
+                                {/* @api PATCH /messaging/messages/:id/expiry · @mcp messaging_messages_set_expiry · @perm messaging.messages.self_destruct */}
+                                {canChangeTimer && (
+                                    <DropdownMenuSub>
+                                        <DropdownMenuSubTrigger><Timer /> {timerSet ? "Change timer" : "Disappear…"}</DropdownMenuSubTrigger>
+                                        <DropdownMenuPortal>
+                                        <DropdownMenuSubContent>
+                                            {timerSet && <DropdownMenuItem onSelect={() => changeTimer({ off: true }, "The message no longer disappears.")}><TimerOff /> Off</DropdownMenuItem>}
+                                            {TIMER_PRESETS.map((p) => (
+                                                <DropdownMenuItem key={p.seconds} onSelect={() => changeTimer({ expire_after_seconds: p.seconds }, `Disappears in ${p.label}.`)}><Timer /> In {p.label}</DropdownMenuItem>
+                                            ))}
+                                            <DropdownMenuSeparator />
+                                            <DropdownMenuItem onSelect={() => setCustomTime("expiry")}><CalendarClock /> Custom date &amp; time…</DropdownMenuItem>
+                                        </DropdownMenuSubContent>
+                                        </DropdownMenuPortal>
+                                    </DropdownMenuSub>
+                                )}
                                 {canPin && !m.parent_message_id && (
                                     <DropdownMenuItem onSelect={() => pin.mutate({ id: m.id, pinned: !m.pinned_at, channel_id: m.channel_id })}>
                                         {m.pinned_at ? <PinOff /> : <Pin />} {m.pinned_at ? "Unpin" : "Pin to channel"}
@@ -276,6 +312,15 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
             )}
             {pending && m.pending === "failed" && <X className="absolute right-4 top-2 size-4 text-danger" aria-hidden />}
 
+            <DateTimeDialog
+                open={customTime !== null}
+                onOpenChange={(o) => !o && setCustomTime(null)}
+                title={customTime === "expiry" ? "Disappear at" : "Remind me at"}
+                description={customTime === "expiry" ? "The message, its files and reactions are deleted for everyone at this time." : "You get a notification at this time; the reminder is also on your calendar."}
+                confirmText={customTime === "expiry" ? "Set timer" : "Set reminder"}
+                initial={customInitial}
+                onConfirm={(at) => (customTime === "expiry" ? changeTimer({ expires_at: at.toISOString() }, `Disappears ${formatDateTime(at.toISOString())}.`) : remindAt({ remind_at: at.toISOString() }))}
+            />
             {forwarding && <ForwardMessageDialog message={m} open={forwarding} onOpenChange={setForwarding} />}
             {reporting && <ReportMessageDialog messageId={m.id} open={reporting} onOpenChange={setReporting} disclosure={m.is_encrypted && decrypted.status === "ok" && decrypted.sig ? { body: decrypted.body, signature: decrypted.sig } : undefined} encrypted={!!m.is_encrypted} />}
             <ConfirmationDialog

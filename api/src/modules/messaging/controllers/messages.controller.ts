@@ -11,7 +11,7 @@ import { MessageRemindersService } from '../services/message-reminders.service';
 import { CreateMessageReminderDto, ListMessageRemindersQuery, UpdateMessageReminderDto } from '../dto/message-reminder.dto';
 import { PresenceService } from '../services/presence.service';
 import { OpenDmDto } from '../dto/channel.dto';
-import { EditMessageDto, ForwardMessageDto, ReactionDto, RescheduleMessageDto, SaveMessageDto, UpdatePresenceDto } from '../dto/message.dto';
+import { EditMessageDto, ForwardMessageDto, ReactionDto, RescheduleMessageDto, SaveMessageDto, SetMessageExpiryDto, UpdatePresenceDto } from '../dto/message.dto';
 import {
     DirectoryQuery, DirectoryQuerySchema, InboxQuery, InboxQuerySchema, PresenceQuery, PresenceQuerySchema, SearchMessagesQuery, SearchMessagesQuerySchema,
 } from '../dto/messaging-query.schema';
@@ -139,6 +139,13 @@ export class MessagesController {
     @ApiOperation({ summary: 'Delete my message, or anyone\'s with messaging.messages.delete_any' })
     remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.messages.remove(ctx, id);
+    }
+
+    @Patch('messages/:id/expiry')
+    @RequirePermission('messaging.messages.self_destruct')
+    @ApiOperation({ summary: 'Change when my message disappears (new timer, date and time, or off)' })
+    setExpiry(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: SetMessageExpiryDto) {
+        return this.messages.setExpiry(ctx, id, dto);
     }
 
     @Get('scheduled')

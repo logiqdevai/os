@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { CalendarClock, ChevronUp, Timer, TimerOff } from "lucide-react";
+import { useEffect, useState, type CSSProperties } from "react";
+import { Bomb, CalendarClock, ChevronUp, Timer, TimerOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -200,11 +200,43 @@ export function shortLeft(seconds: number) {
     return `${Math.floor(seconds / DAY)}d ${Math.floor((seconds % DAY) / HOUR)}h`;
 }
 
-/** On a self-destructing message: time left. */
+/** On a self-destructing message: time left. The last 10 seconds it turns into a lit bomb. */
 export function ExpiryBadge({ secondsLeft, expiresAt }: { secondsLeft: number; expiresAt: string }) {
+    const lit = secondsLeft <= 10;
     return (
-        <span className="inline-flex items-center gap-0.5 rounded-xs bg-warning-soft px-1 text-[11px] font-medium text-warning tabular" title={`Disappears ${formatDateTime(expiresAt)}`} aria-label={`Disappears in ${shortLeft(secondsLeft)}`}>
-            <Timer className="size-3" /> {shortLeft(secondsLeft)}
+        <span
+            className={cn("inline-flex items-center gap-0.5 rounded-xs px-1 text-[11px] font-medium tabular", lit ? "msg-fuse bg-danger-soft text-danger" : "bg-warning-soft text-warning")}
+            title={`Disappears ${formatDateTime(expiresAt)}`}
+            aria-label={`Disappears in ${shortLeft(secondsLeft)}`}
+        >
+            {lit ? <Bomb className="size-3" /> : <Timer className="size-3" />} {shortLeft(secondsLeft)}
+        </span>
+    );
+}
+
+/** How long the explosion plays before the message is replaced by "This message disappeared." */
+export const EXPLOSION_MS = 1100;
+
+const SPARKS = Array.from({ length: 12 }, (_, i) => {
+    const angle = (i / 12) * Math.PI * 2 + (i % 2 ? 0.2 : -0.1);
+    const dist = 46 + (i % 3) * 18;
+    return { dx: Math.round(Math.cos(angle) * dist * 1.8), dy: Math.round(Math.sin(angle) * dist * 0.7), size: 5 + (i % 3) * 2 };
+});
+
+/**
+ * Bomb that drops onto a self-destructing message, wobbles, and blows it away: flash, shockwave and sparks. Sits over
+ * the message (pointer-events off); the message itself shakes and shrinks via `.msg-boom` (see index.css). Colours are
+ * the warning / danger theme tokens, so it works in light and dark. Skipped with prefers-reduced-motion.
+ */
+export function Explosion() {
+    return (
+        <span className="msg-explosion pointer-events-none absolute inset-y-0 left-[68px] z-10 grid w-40 place-items-center overflow-visible" aria-hidden>
+            <span className="msg-explosion-bomb text-foreground"><Bomb className="size-7" /></span>
+            <span className="msg-explosion-flash" />
+            <span className="msg-explosion-ring" />
+            {SPARKS.map((s, i) => (
+                <span key={i} className="msg-explosion-spark" style={{ "--dx": `${s.dx}px`, "--dy": `${s.dy}px`, width: s.size, height: s.size } as CSSProperties} />
+            ))}
         </span>
     );
 }

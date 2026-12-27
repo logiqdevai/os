@@ -81,6 +81,7 @@ export const MessagingApiRoutes = {
         /** 12 §11 — forward, reschedule. */
         forward: (id: string) => `/messaging/messages/${id}/forward`,
         schedule: (id: string) => `/messaging/messages/${id}/schedule`,
+        expiry: (id: string) => `/messaging/messages/${id}/expiry`,
     },
     /** 12 §11 — my scheduled messages. */
     scheduled: "/messaging/scheduled",

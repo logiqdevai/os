@@ -4,7 +4,7 @@ summary: Send a message later, forward it to other conversations, or make it del
 order: 35
 keywords: [schedule message, send later, scheduled send, forward, share message, self-destruct, disappearing message, ephemeral, timer, expire, auto delete]
 permissions: [messaging.messages.schedule, messaging.messages.self_destruct, messaging.messages.forward, messaging.messages.post]
-mcp_tools: [messaging_messages_post, messaging_messages_scheduled, messaging_messages_reschedule, messaging_messages_forward, messaging_messages_delete]
+mcp_tools: [messaging_messages_post, messaging_messages_scheduled, messaging_messages_reschedule, messaging_messages_set_expiry, messaging_messages_forward, messaging_messages_delete]
 related: [send-messages-in-a-channel, use-end-to-end-encrypted-messages, send-a-direct-message]
 ---
 
@@ -34,7 +34,14 @@ A scheduled message is not sent if, by its time, you left the conversation, the 
 2. Choose **1 minute**, **1 hour**, **1 day**, **1 week** or **1 month**, or choose **Custom date & time…**. Choose **Off** to remove the timer.
 3. Send the message as usual. You can also schedule it: the timer then starts when it is sent.
 
-The message shows a countdown. At that time it disappears for everyone, with its files and reactions, and "This message disappeared." takes its place.
+The message shows a countdown, which turns into a bomb for the last 10 seconds. At that time it blows up and disappears for everyone, with its files and reactions, and "This message disappeared." takes its place.
+
+## Change when a message disappears
+1. Hover your message and click **More actions** (the **…** button).
+2. Choose **Change timer**. On a message without a timer, choose **Disappear…**.
+3. Choose **In 1 minute** up to **In 1 month**, choose **Custom date & time…**, or choose **Off** so it stays.
+
+A new length counts from now. On a scheduled message, it still counts from when the message is sent. Only you can change the timer of your own messages.
 
 ## Forward a message
 1. Hover the message and click **More actions** (the **…** button).

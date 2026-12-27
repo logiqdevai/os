@@ -330,6 +330,18 @@ export const useRescheduleMessage = () => {
         onSettled: () => invalidateScheduled(qc),
     });
 };
+/** 12 §11 — change when my message disappears (a new timer, a date and time, or off). */
+export const useSetMessageExpiry = () => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: service.setMessageExpiry,
+        meta: { errorTitle: "Could not change the timer" },
+        onSuccess: (m) => {
+            patchMessageEverywhere(qc, m.channel_id, m.id, (old) => ({ ...old, ...m, is_saved: old.is_saved }));
+            if (m.status !== "SENT") invalidateScheduled(qc);
+        },
+    });
+};
 /** Cancel a scheduled message (it is removed: nobody saw it). */
 export const useCancelScheduled = () => {
     const qc = useQueryClient();

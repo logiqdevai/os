@@ -39,7 +39,11 @@ export class MessageRemindersService {
 
     /** Preset times in the member's zone: later today (+3 h), tomorrow 09:00, next Monday 09:00. */
     private async resolve(ctx: OrgContext, dto: { preset?: string | null; remind_at?: string | null }) {
-        if (dto.remind_at) return new Date(dto.remind_at);
+        if (dto.remind_at) {
+            const at = new Date(dto.remind_at);
+            if (at.getTime() < Date.now() + 30_000) throw new BadRequestException({ message: 'Pick a time in the future', code: 'remind_at_past' });
+            return at;
+        }
         const m = ctx.membership_id ? await this.prisma.membership.findUnique({ where: { id: ctx.membership_id }, select: { user: { select: { timezone: true } } } }) : null;
         const zone = m?.user.timezone && DateTime.local().setZone(m.user.timezone).isValid ? m.user.timezone : 'UTC';
         const now = DateTime.now().setZone(zone);

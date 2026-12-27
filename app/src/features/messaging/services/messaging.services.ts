@@ -41,6 +41,8 @@ export const editMessage = async ({ id, ...dto }: { id: string; body: string; en
 export const getScheduledMessages = async (channelId?: string): Promise<{ data: MessageWithChannel[] }> =>
     (await axiosInstance.get(R().scheduled, { params: channelId ? { channel_id: channelId } : undefined })).data;
 export const rescheduleMessage = async ({ id, scheduled_for }: { id: string; scheduled_for: string }): Promise<Message> => (await axiosInstance.patch(R().messages.schedule(id), { scheduled_for })).data;
+/** 12 §11 — change when my message disappears: a timer from now, a date and time, or off. */
+export const setMessageExpiry = async ({ id, ...body }: { id: string; expire_after_seconds?: number; expires_at?: string; off?: boolean }): Promise<Message> => (await axiosInstance.patch(R().messages.expiry(id), body)).data;
 export const forwardMessage = async ({ id, ...dto }: ForwardMessageDto & { id: string }): Promise<{ data: Message[] }> => (await axiosInstance.post(R().messages.forward(id), dto)).data;
 export const deleteMessage = async (id: string): Promise<{ success: boolean; placeholder: boolean }> => (await axiosInstance.delete(R().messages.detail(id))).data;
 export const getThread = async (id: string): Promise<ThreadResponse> => (await axiosInstance.get(R().messages.thread(id))).data;

@@ -13,7 +13,7 @@ import { DecideReportSchema, MessagingModerationService, ReportMessageSchema, Re
 import { ExportSchema, LegalHoldSchema, MessagingGovernanceService } from './services/governance.service';
 import { MessagingAdminService, MessagingSettingsSchema, OverviewQuerySchema } from './services/messaging-admin.service';
 import { CreateChannelSchema, OpenDmSchema } from './dto/channel.dto';
-import { ForwardMessageSchema, PostMessageSchema, RescheduleMessageSchema } from './dto/message.dto';
+import { ForwardMessageSchema, PostMessageSchema, RescheduleMessageSchema, SetMessageExpirySchema } from './dto/message.dto';
 import { BrowseChannelsQuerySchema, DirectoryQuerySchema, InboxQuerySchema, MessageListQuerySchema, SearchMessagesQuerySchema } from './dto/messaging-query.schema';
 
 const id = z.object({ id: z.string().uuid() });
@@ -77,6 +77,7 @@ export class MessagingMcp implements OnModuleInit {
             { name: 'messaging_messages_forward', description: 'Forward a message to up to 10 conversations, with an optional comment. Not encrypted or self-destructing messages, and not into encrypted conversations.', permission: 'messaging.messages.forward', module: m, resource_type: 'message', input: ForwardMessageSchema, handler: (ctx, { id: mid, ...a }) => this.messages.forward(ctx, mid, a) },
             { name: 'messaging_messages_scheduled', description: 'List my scheduled messages (and ones whose delivery failed), optionally in one channel.', permission: 'messaging.messages.read', module: m, resource_type: 'message', input: z.object({ channel_id: z.string().uuid().optional() }), handler: (ctx, a) => this.messages.scheduledList(ctx, a.channel_id) },
             { name: 'messaging_messages_reschedule', description: 'Move my scheduled message to another time (a past time sends it now). Cancel it with messaging_messages_delete.', permission: 'messaging.messages.schedule', module: m, resource_type: 'message', input: RescheduleMessageSchema, handler: (ctx, { id: mid, ...a }) => this.messages.reschedule(ctx, mid, a) },
+            { name: 'messaging_messages_set_expiry', description: 'Change when my message disappears: a new timer from now, a date and time, or off. Works on sent and scheduled messages.', permission: 'messaging.messages.self_destruct', module: m, resource_type: 'message', input: SetMessageExpirySchema, handler: (ctx, { id: mid, ...a }) => this.messages.setExpiry(ctx, mid, a) },
             { name: 'messaging_messages_search', description: 'Search messages in channels I can read.', permission: 'messaging.messages.read', module: m, resource_type: 'message', input: SearchMessagesQuerySchema, handler: (ctx, a) => this.messages.search(ctx, a) },
             { name: 'messaging_messages_react', description: 'Toggle an emoji reaction on a message.', permission: 'messaging.messages.post', module: m, resource_type: 'message', input: z.object({ id: z.string().uuid(), emoji: z.string().min(1).max(64) }), handler: (ctx, a) => this.messages.toggleReaction(ctx, a.id, a.emoji) },
             { name: 'messaging_messages_pin', description: 'Pin a message to its channel.', permission: 'messaging.messages.pin', module: m, resource_type: 'message', input: id, handler: (ctx, a) => this.messages.pin(ctx, a.id, true) },

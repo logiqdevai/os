@@ -12,7 +12,7 @@ Set a reminder on a message you need to come back to. At the time you choose, yo
 
 ## Steps
 1. Point at the message and click **More actions** (the three dots).
-2. Click **Remind me** and choose **In 3 hours**, **Tomorrow at 9:00** or **Next week (Monday 9:00)**.
+2. Click **Remind me** and choose **In 3 hours**, **Tomorrow at 9:00** or **Next week (Monday 9:00)**. To pick your own time, choose **Custom date & time…**, pick the date and time, and click **Set reminder**.
 
 ## Good to know
 - Only you see your reminders.
