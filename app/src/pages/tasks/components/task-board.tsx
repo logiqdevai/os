@@ -10,7 +10,7 @@ import { useBoard, useMoveTask } from "@/features/tasks/hooks/use-tasks";
 import type { Task, TaskStatus } from "@/features/tasks/interfaces/tasks.interfaces";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { LabelChip, PriorityIcon, StatusIcon, TaskRepeatMarker } from "./task-badges";
+import { LabelChip, PriorityIcon, StatusIcon, TaskRepeatMarker, TaskTypeIcon } from "./task-badges";
 import { TaskSheet } from "./task-sheet";
 import { TaskDeleteDialog, type TaskActionTarget } from "./task-actions-menu";
 import { useQuickCreate } from "./quick-create";
@@ -107,6 +107,7 @@ export function TaskBoard({ team, query, projectId, hidden }: { team: string; qu
                                         }}
                                     >
                                         <div className="mb-1 flex items-center gap-2">
+                                            {show("type") && t.type && <span className="inline-flex" title={t.type.name}><TaskTypeIcon type={t.type} /><span className="sr-only">{t.type.name}</span></span>}
                                             {show("id") && <span className="text-xs text-muted-foreground tabular">{t.identifier}</span>}
                                             <TaskRepeatMarker task={t} />
                                             <span className="ml-auto" />

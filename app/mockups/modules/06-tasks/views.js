@@ -97,7 +97,7 @@
      @route  /tasks/mine?group=status|priority|project&view=
      @perm   VIEW tasks.tasks.read · create tasks.tasks.create · edit inline tasks.tasks.update · assign tasks.tasks.assign · bulk tasks.bulk.execute · delete tasks.tasks.delete*
      @api    GET /tasks?assignee=me&status_category=&label=&cycle=&sort=&cursor= · POST /tasks · PATCH /tasks/:id (status_id, priority, assignees (TaskAssignee), due_date, estimate_points)
-     @mcp    tasks_tasks_read · tasks_tasks_create · tasks_tasks_update · tasks_tasks_assign
+     @mcp    tasks_tasks_list · tasks_tasks_get · tasks_tasks_create · tasks_tasks_update · tasks_tasks_assign
      @data   Task (number, title, status_id, priority, assignees (TaskAssignee), due_date, estimate_points, project_id, blocked) · Team.task_key (key prefix) · TaskStatus.category · TaskLabelAssignment/TaskLabel · TaskAssignee (extra assignees)
      @ui     div-grid rows (not <table>) with roving tabindex, Popover+Command pickers for status/assignee/priority (shadcn), Badge, Avatar, ToggleGroup for the view switch
      @states loading skeleton rows · empty ("Nothing assigned to you") · error · no-access
@@ -341,7 +341,7 @@
      @route  /tasks/all?view=<savedViewId>&filter=<json>&sort=&group=&q=
      @perm   VIEW tasks.tasks.read · bulk tasks.bulk.execute · delete tasks.tasks.delete* · export tasks.tasks.read + a data export permission
      @api    GET /tasks?filter=&sort=&group=&q=&cursor= · POST /tasks/bulk {task_ids|filter, patch|action} · GET/POST/PATCH /saved-views?entity_type=TASK
-     @mcp    tasks_tasks_read (supports the same filter JSON) · tasks_bulk_execute
+     @mcp    tasks_tasks_list (supports the same filter JSON) · tasks_bulk_execute
      @data   Task (all columns selectable) · SavedView (entity_type TASK, layout, visibility, team_id, filters, sorting, grouping, columns, search, is_default)
      @ui     Table with column chooser, filter bar (above), Popover+Command pickers, multi-select checkboxes with a sticky bulk action bar, shadcn DropdownMenu for row actions, "Save view" Dialog
      @states loading skeleton · empty ("No tasks match these filters" + clear filters) · error · no-access · partial results warning when a filter hits a restricted field
