@@ -1,4 +1,4 @@
-import { ApiProperty, PartialType } from '@nestjs/swagger';
+import { ApiProperty, OmitType, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
     ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEmail, IsEnum, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested,
@@ -199,9 +199,18 @@ export class CreateProposalDto {
     @ApiProperty({ required: false, description: 'Initial content (otherwise template sections or a cover section)' })
     @IsOptional() @ValidateNested() @Type(() => SaveProposalContentDto)
     content?: SaveProposalContentDto;
+
+    @ApiProperty({
+        required: false,
+        description: 'With deal_id: copy the deal line items into the first version (default when content.line_items is not sent). '
+            + 'false keeps the template or empty pricing. Needs crm.deals.read on the deal and crm.financials.read, and the proposal currency must match the deal; '
+            + 'when left out and those do not hold, nothing is copied, when true the request fails.',
+    })
+    @IsOptional() @IsBoolean()
+    copy_deal_line_items?: boolean;
 }
 
-export class UpdateProposalDto extends PartialType(CreateProposalDto) {
+export class UpdateProposalDto extends PartialType(OmitType(CreateProposalDto, ['copy_deal_line_items'] as const)) {
     @ApiProperty({ required: false })
     @IsOptional() @IsDateString()
     valid_until?: string | null;
@@ -502,6 +511,8 @@ export const CreateProposalSchema = z.object({
     template_id: z.string().uuid().nullish(),
     requires_contract: z.boolean().optional(),
     content: ContentSchema.optional(),
+    copy_deal_line_items: z.boolean().optional()
+        .describe('With deal_id: copy the deal line items (default when content.line_items is not given). false = keep template or empty pricing. true fails when the caller cannot read the deal financials or the currency differs from the deal.'),
 });
 export const SendProposalSchema = z.object({
     version_id: z.string().uuid().optional(),

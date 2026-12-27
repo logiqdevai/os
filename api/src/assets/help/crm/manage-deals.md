@@ -42,7 +42,7 @@ When the customer accepts a proposal linked to the deal, the deal is marked won 
 
 ## Send a proposal for the deal
 1. Open the deal and click **Create proposal**. You need permission to create proposals.
-2. The title, customer, primary contact and currency come from the deal. Pick a **Template** and click **Create and open editor**.
+2. The title, customer, primary contact and currency come from the deal, and the deal's line items are copied into the proposal pricing. Pick a **Template** and click **Create and open editor**.
 See [From lead to deal to proposal](/guide/crm/lead-to-proposal).
 
 ## Good to know

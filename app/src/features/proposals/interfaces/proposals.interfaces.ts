@@ -491,9 +491,11 @@ export interface CreateProposalDto {
     branch_id?: string | null;
     template_id?: string | null;
     requires_contract?: boolean;
+    /** With deal_id: copy the deal line items into the first version (API default when left out). */
+    copy_deal_line_items?: boolean;
 }
 
-export interface UpdateProposalDto extends Partial<CreateProposalDto> {
+export interface UpdateProposalDto extends Partial<Omit<CreateProposalDto, "copy_deal_line_items">> {
     valid_until?: string | null;
     reminder_days?: number[];
     link_access_mode?: ProposalLinkAccessMode;

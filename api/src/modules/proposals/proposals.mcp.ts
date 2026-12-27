@@ -69,7 +69,7 @@ export class ProposalsMcp implements OnModuleInit {
             {
                 ...base,
                 name: 'proposals_proposals_create',
-                description: 'Create a draft proposal for a CRM company/contact/deal, optionally from a template and with initial sections and line items. Totals are computed by the server.',
+                description: 'Create a draft proposal for a CRM company/contact/deal, optionally from a template and with initial sections and line items. With deal_id the deal line items (product, name, description, quantity, unit price, discount incl. the deal order discount, tax, recurring, sort order) are copied into the pricing unless content.line_items is given or copy_deal_line_items is false; copying needs crm.deals.read on the deal and crm.financials.read and the deal currency (the default). The result has deal_line_items_copied. Totals are computed by the server.',
                 permission: 'proposals.proposals.create',
                 input: CreateProposalSchema,
                 handler: (ctx, args) => this.proposals.create(ctx, args),

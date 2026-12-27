@@ -2,8 +2,8 @@
 title: Create a proposal
 summary: Start a draft proposal for a CRM company, optionally from a template and linked to a deal, then write its content.
 order: 10
-keywords: [quote, quotation, estimate, offer, new proposal, pitch, bid]
-permissions: [proposals.proposals.create, proposals.proposals.update]
+keywords: [quote, quotation, estimate, offer, new proposal, pitch, bid, deal line items, copy products from deal]
+permissions: [proposals.proposals.create, proposals.proposals.update, crm.deals.read, crm.financials.read]
 mcp_tools: [proposals_proposals_create, proposals_proposals_update_content, proposals_ai_generate]
 related: [proposal-pricing-and-payments, proposal-templates, send-a-proposal, lead-to-proposal]
 ---
@@ -19,7 +19,7 @@ sent proposal stays bound to the exact version the customer saw.
 1. Go to [Proposals](/proposals) and click **New proposal**. To quote a deal, open the deal in [Deals](/crm/deals) and click **Create proposal** instead: the deal, customer, primary contact, title and currency are filled in.
 2. Enter the **Title**, for example "Website redesign and care plan".
 3. Pick the **Customer** (a company) and the **Primary contact** who receives it.
-4. Optional: link a **Deal** and a **Linked project**, and choose the **Owner** and **Branch**.
+4. Optional: link a **Deal** and a **Linked project**, and choose the **Owner** and **Branch**. With a deal, **Line items from the deal** shows the deal's products. Keep the switch on to copy them into the pricing, or turn it off.
 5. Pick a **Template**, or keep **Standard sections**. The template's sections, payment terms and validity are copied.
 6. Check **Currency** and **Language**, then click **Create and open editor**.
 7. On the **Content** tab, click **Add** to add sections, or edit the ones from the template. Mark a section **Internal** to keep it out of the customer's view.
@@ -30,6 +30,8 @@ Changes save automatically while you type.
 ## Good to know
 - The number is assigned when you create the draft.
 - When the customer accepts a proposal linked to a deal, the deal is marked won.
+- Copied deal line items keep the product, name, description, quantity, unit price, discount, tax, recurring billing and order. The deal's order discount is added to each line's discount, so the net total matches the deal. They replace the template's default lines.
+- Deal line items are copied only if you can see deal amounts (CRM financials permission) and the proposal uses the deal's currency.
 - Later edits to the template never change proposals already created from it.
 - **AI draft** writes sections and line items from the linked deal and your notes, using your organization's OpenAI key. Nothing changes until you click **Apply**.
 - **Preview** shows what the customer will see.

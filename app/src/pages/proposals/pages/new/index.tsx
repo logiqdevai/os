@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CurrencySelect } from "@/components/ui/currency-select";
 import { LanguageSelect } from "@/components/ui/language-select";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -17,13 +17,16 @@ import { usePermission } from "@/hooks/use-permission";
 import { useDeal } from "@/features/crm/deals/hooks/use-deals";
 import { contactName } from "@/features/crm/common/interfaces/crm-common.interfaces";
 import { LookupPicker } from "../../components/lookup-picker";
+import { DealLinesPreview } from "./components/deal-lines-preview";
+import { canCopyDealLines } from "./utils/deal-lines.utils";
 
 const NONE = "__none";
 
 /**
  * /proposals/new?deal=<id>&company=<id>&project=<id> — create a draft; the number is allocated by the API, totals are server-side.
  * With `deal` (the deal page's "Create proposal"), the deal fills title, customer, primary contact and currency once it loads.
- * @perm proposals.proposals.create · other owner needs proposals.proposals.update · deal prefill crm.deals.read
+ * The selected deal's line items are previewed and copied into the first version by the API (copy_deal_line_items).
+ * @perm proposals.proposals.create · other owner needs proposals.proposals.update · deal prefill crm.deals.read · copying deal lines crm.financials.read
  * @api POST /proposals · GET /proposal-templates · GET /proposals/lookups · GET /crm/deals/:id
  */
 export default function NewProposalPage() {
@@ -35,8 +38,8 @@ export default function NewProposalPage() {
     const create = useCreateProposal();
     const dealId = sp.get("deal");
     const canDeals = usePermission("crm.deals.read");
-    const deal = useDeal(dealId && canDeals ? dealId : undefined);
-    const fromDeal = dealId && deal.data?.id === dealId ? deal.data : null;
+    const canFinancials = usePermission("crm.financials.read");
+    const [copyDealLines, setCopyDealLines] = useState(true);
     const prefilled = useRef(false);
     const form = useForm<ProposalFormValues>({
         resolver: zodResolver(proposalFormSchema),
@@ -55,6 +58,13 @@ export default function NewProposalPage() {
         },
     });
     const companyId = form.watch("company_id");
+    const selectedDealId = form.watch("deal_id");
+    const currency = form.watch("currency");
+    const deal = useDeal(selectedDealId && canDeals ? selectedDealId : undefined);
+    const selectedDeal = selectedDealId && deal.data?.id === selectedDealId ? deal.data : null;
+    const fromDeal = dealId && selectedDeal?.id === dealId ? selectedDeal : null;
+    // What is previewed is what gets copied: the API copies only when this is true.
+    const copiesDealLines = copyDealLines && canCopyDealLines(selectedDeal, currency, canFinancials);
 
     // Deal values fill the empty fields once; anything typed before the deal loaded wins.
     useEffect(() => {
@@ -86,6 +96,7 @@ export default function NewProposalPage() {
                 currency: v.currency,
                 language: v.language,
                 requires_contract: v.requires_contract,
+                ...(v.deal_id ? { copy_deal_line_items: copiesDealLines } : {}),
             },
             { onSuccess: (p) => navigate(`/proposals/${p.id}`) } // the editor opens; failures toast globally
         )
@@ -161,6 +172,7 @@ export default function NewProposalPage() {
                             </FormItem>
                         )} />
                     </div>
+                    {selectedDeal && <DealLinesPreview deal={selectedDeal} currency={currency} canFinancials={canFinancials} copy={copyDealLines} onCopyChange={setCopyDealLines} />}
                     <div className="grid gap-4 sm:grid-cols-3">
                         <FormField control={form.control} name="template_id" render={({ field }) => (
                             <FormItem className="sm:col-span-3">

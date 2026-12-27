@@ -88,7 +88,7 @@ export class ProposalsController {
 
     @Post()
     @RequirePermission('proposals.proposals.create')
-    @ApiOperation({ summary: 'Create a proposal (number allocated from NumberSequence; totals computed by the server)' })
+    @ApiOperation({ summary: 'Create a proposal (number allocated from NumberSequence; totals computed by the server). With deal_id the deal line items are copied unless content.line_items is sent or copy_deal_line_items is false (needs crm.deals.read + crm.financials.read, same currency).' })
     create(@CurrentOrg() ctx: OrgContext, @Body() dto: CreateProposalDto) {
         return this.proposals.create(ctx, dto);
     }

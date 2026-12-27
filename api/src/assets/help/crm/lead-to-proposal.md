@@ -3,7 +3,7 @@ title: From lead to deal to proposal
 summary: Recipe - qualify a lead, convert it into a deal, then send the customer a proposal linked to that deal.
 order: 25
 keywords: [quote a lead, send quote, proposal for lead, quotation, sales process, lead to proposal]
-permissions: [crm.leads.convert, crm.deals.create, proposals.proposals.create, proposals.proposals.send]
+permissions: [crm.leads.convert, crm.deals.create, crm.financials.read, proposals.proposals.create, proposals.proposals.send]
 mcp_tools: [crm_leads_convert, proposals_proposals_create, proposals_proposals_send]
 related: [convert-a-lead, create-a-proposal, send-a-proposal, proposal-to-contract]
 ---
@@ -20,6 +20,7 @@ company and link it to the deal.
 2. Create or link the **Company** and **Contact**, keep **Deal** on and click **Convert lead**. The new deal opens.
 3. On the deal page, click **Create proposal**. The new proposal form opens with the **Deal**, **Title**, **Customer**, **Primary contact** and **Currency** filled in from the deal.
 4. Check the **Primary contact** who receives it. You can also start from [Proposals](/proposals) with **New proposal** and pick the **Deal** yourself.
+   The deal's line items are listed under **Line items from the deal** and are copied into the proposal pricing. Turn the switch off to start from the template's pricing instead.
 5. Choose a **Template** and click **Create and open editor**.
 6. Write the content and pricing. See [Create a proposal](/guide/proposals/create-a-proposal).
 7. Click **Send**. See [Send a proposal](/guide/proposals/send-a-proposal).

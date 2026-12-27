@@ -21,6 +21,8 @@ Pricing and the payment schedule belong to the proposal's draft version. Totals 
 
 Every line needs a name, quantity and price to be saved. Changes save automatically.
 
+A proposal created from a CRM deal already has the deal's line items here. Edit or remove them like any other line.
+
 ## Add a payment schedule
 1. Go to the **Payments** tab.
 2. Add payments such as a deposit or a milestone payment. For each, set the name, when it is due and its share.

@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ModuleKey, Prisma, ProposalEventType, ProposalStatus, ProposalVersionStatus, ProposalSectionType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
@@ -6,7 +6,8 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { NumberingService } from '@/modules/numbering/numbering.service';
-import { CreateProposalDto, CreateVersionDto, MarkLostDto, SaveProposalContentDto, UpdateProposalDto } from './dto/proposal.dto';
+import { CreateProposalDto, CreateVersionDto, MarkLostDto, ProposalLineItemInputDto, SaveProposalContentDto, UpdateProposalDto } from './dto/proposal.dto';
+import { dealScopeWhere } from '@/modules/crm/common/crm-scope.utils';
 import { LookupQuery, ProposalQuery } from './dto/proposal-query.schema';
 import { computeLine, computeTotals, num, revokeAccessTokens } from './utils/proposal.utils';
 import { documentLabels } from '@/shared/i18n/document-labels';
@@ -14,6 +15,8 @@ import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 export const PROPOSAL_READ = 'proposals.proposals.read';
 export const INTERNAL_COMMENTS = 'proposals.comments.internal.read';
+const DEAL_READ = 'crm.deals.read';
+const CRM_FINANCIALS = 'crm.financials.read';
 
 /** Statuses in which the customer currently holds a live sent version. */
 export const LIVE_STATUSES: ProposalStatus[] = [ProposalStatus.SENT, ProposalStatus.VIEWED, ProposalStatus.CHANGES_REQUESTED];
@@ -251,6 +254,8 @@ export class ProposalsService {
         if (dto.template_id && !template) throw new NotFoundException({ message: 'Template not found', code: 'proposal_template_not_found' });
 
         const language = dto.language ?? template?.language ?? 'en';
+        const currency = (dto.currency ?? refs.dealCurrency ?? refs.companyCurrency ?? 'EUR').toUpperCase();
+        const dealLines = await this.dealLineItems(ctx, dto, currency, refs.dealCurrency);
         const defaults = (template?.defaults ?? {}) as { payment_terms?: string; line_items?: unknown[]; payment_schedule?: unknown[] };
         const content: SaveProposalContentDto = {
             payment_terms: defaults.payment_terms ?? null,
@@ -262,9 +267,11 @@ export class ProposalsService {
                     payment_schedule: (defaults.payment_schedule ?? []) as SaveProposalContentDto['payment_schedule'],
                 }
                 : { sections: defaultSections(language) }),
+            // The deal's products replace template default lines; explicit content.line_items always win.
+            ...(dealLines && { line_items: dealLines }),
             ...(dto.content ?? {}),
         };
-        const currency = (dto.currency ?? refs.dealCurrency ?? refs.companyCurrency ?? 'EUR').toUpperCase();
+        const dealLineCount = dealLines?.length ?? 0;
         const effectiveSource = template ? 'template' : dto.deal_id && source === 'blank' ? 'deal' : source;
 
         const proposal = await this.prisma.$transaction(async (tx) => {
@@ -290,15 +297,16 @@ export class ProposalsService {
             const v = await tx.proposalVersion.create({
                 data: { proposal_id: p.id, version_number: 1, template_version: template?.version ?? null, created_by_user_id: ctx.user_id, change_summary: 'First draft' },
             });
-            await this.writeContent(tx, p.id, v.id, content, true);
+            // Point at the version first so refreshTotals mirrors the copied/template line totals onto the proposal.
             await tx.proposal.update({ where: { id: p.id }, data: { current_version_id: v.id } });
+            await this.writeContent(tx, p.id, v.id, content, true);
             await tx.proposalEvent.createMany({
                 data: [
-                    { proposal_id: p.id, version_id: v.id, type: ProposalEventType.CREATED, actor_user_id: ctx.user_id, metadata: { source: effectiveSource } },
+                    { proposal_id: p.id, version_id: v.id, type: ProposalEventType.CREATED, actor_user_id: ctx.user_id, metadata: { source: effectiveSource, ...(dealLineCount > 0 && { deal_line_items_copied: dealLineCount }) } },
                     { proposal_id: p.id, version_id: v.id, type: ProposalEventType.VERSION_CREATED, actor_user_id: ctx.user_id, metadata: { version_number: 1 } },
                 ],
             });
-            await this.audit.record(ctx, 'proposal.created', { resource_type: 'proposal', resource_id: p.id, branch_id: p.branch_id, metadata: { after: { number, title: dto.title, source: effectiveSource, template_id: template?.id ?? null } } }, tx);
+            await this.audit.record(ctx, 'proposal.created', { resource_type: 'proposal', resource_id: p.id, branch_id: p.branch_id, metadata: { after: { number, title: dto.title, source: effectiveSource, template_id: template?.id ?? null, deal_line_items_copied: dealLineCount } } }, tx);
             return tx.proposal.findUniqueOrThrow({ where: { id: p.id } });
         });
         this.events.publish(ctx, {
@@ -309,7 +317,7 @@ export class ProposalsService {
             payload: { number: proposal.number, title: proposal.title, owner_membership_id: proposal.owner_membership_id, company_id: proposal.company_id, deal_id: proposal.deal_id },
             activity: { summary: `Proposal ${proposal.number} created`, entity_label: proposal.title, company_id: proposal.company_id, branch_id: proposal.branch_id, project_id: proposal.project_id },
         });
-        return proposal;
+        return { ...proposal, deal_line_items_copied: dealLineCount };
     }
 
     async update(ctx: OrgContext, id: string, dto: UpdateProposalDto) {
@@ -501,6 +509,8 @@ export class ProposalsService {
             project_id: src.project_id,
             branch_id: src.branch_id,
             requires_contract: src.requires_contract,
+            // A copy repeats the source pricing, never the deal's current products.
+            copy_deal_line_items: false,
             content: v
                 ? {
                     payment_terms: v.payment_terms,
@@ -616,6 +626,53 @@ export class ProposalsService {
     }
 
     // --- Helpers --------------------------------------------------------------------------------
+
+    /**
+     * 03 ↔ 02 — the deal's products as first-version proposal lines, or null when nothing is copied.
+     * Applies with deal_id unless copy_deal_line_items is false or content.line_items is sent. The caller must
+     * read the deal (crm.deals.read, deal scope) and its financials (crm.financials.read), and the proposal
+     * currency must equal the deal's. Left out, a failed condition just skips the copy; `true` makes it an error.
+     * The deal's order-level discount is folded into each line's discount percent so the net matches the deal.
+     */
+    private async dealLineItems(ctx: OrgContext, dto: CreateProposalDto, currency: string, dealCurrency: string | null): Promise<ProposalLineItemInputDto[] | null> {
+        if (!dto.deal_id || dto.copy_deal_line_items === false || dto.content?.line_items !== undefined) return null;
+        const strict = dto.copy_deal_line_items === true;
+        const missing = [DEAL_READ, CRM_FINANCIALS].filter((k) => !ctx.can(k));
+        if (missing.length) {
+            if (!strict) return null;
+            throw new ForbiddenException({ message: `Copying the deal line items needs ${missing.join(' and ')}`, code: 'permission_denied', permissions: missing });
+        }
+        if (dealCurrency && dealCurrency.toUpperCase() !== currency) {
+            if (!strict) return null;
+            throw new BadRequestException({ message: `The deal is in ${dealCurrency.toUpperCase()}; create the proposal in that currency to copy its line items`, code: 'deal_currency_mismatch' });
+        }
+        const deal = await this.prisma.crmDeal.findFirst({
+            where: { id: dto.deal_id, organization_id: ctx.organization_id, ...dealScopeWhere(ctx, DEAL_READ) },
+            select: { discount_percent: true, line_items: { orderBy: { sort_order: 'asc' }, include: { product: { select: { unit: true } } } } },
+        });
+        if (!deal) {
+            if (!strict) return null;
+            throw new NotFoundException({ message: 'Deal not found', code: 'deal_not_found' });
+        }
+        if (!deal.line_items.length) return null;
+        const order = num(deal.discount_percent);
+        return deal.line_items.map((l) => {
+            const line = num(l.discount_percent);
+            const discount = order > 0 ? Math.round((100 - ((100 - line) * (100 - order)) / 100) * 100) / 100 : l.discount_percent === null ? null : line;
+            return {
+                product_id: l.product_id,
+                name: l.name,
+                description: l.description,
+                quantity: num(l.quantity),
+                unit: l.product?.unit ?? null,
+                unit_price: num(l.unit_price),
+                discount_percent: discount || null,
+                tax_percent: l.tax_percent === null ? null : num(l.tax_percent),
+                is_recurring: l.is_recurring,
+                billing_frequency: l.is_recurring ? ((l.billing_frequency ?? 'monthly') as ProposalLineItemInputDto['billing_frequency']) : null,
+            };
+        });
+    }
 
     private async assertRefs(ctx: OrgContext, dto: Partial<CreateProposalDto>) {
         const org = ctx.organization_id;
