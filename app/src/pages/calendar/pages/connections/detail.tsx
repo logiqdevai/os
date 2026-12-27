@@ -5,7 +5,6 @@ import { Page, PageHeader, Section } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
@@ -115,20 +114,21 @@ export default function CalendarConnectionDetailPage() {
                             </span>
                             <Switch checked={c.sync_reminders} disabled={update.isPending} onCheckedChange={(v) => update.mutate({ id: c.id, sync_reminders: v })} aria-label="Sync event reminders" />
                         </label>
-                        {pushOptions.length > 0 && (
-                            <div className="px-4 py-3">
-                                <span className="block text-sm font-medium text-foreground">Also send to my default calendar</span>
-                                <span className="mb-1.5 block text-xs text-muted-foreground">If you move one of these in your provider calendar, it moves in the app too.</span>
-                                {pushOptions.map((o) => (
-                                    <label key={o.key} className="flex cursor-pointer items-center gap-2 py-1 text-[13px]">
-                                        <Checkbox checked={c.push_sources.includes(o.key)} disabled={update.isPending} onCheckedChange={() => togglePush(o.key)} aria-label={o.label} />
-                                        {o.label}
-                                    </label>
-                                ))}
-                            </div>
-                        )}
                     </div>
                 </Section>
+
+                {pushOptions.length > 0 && (
+                    <Section title="Also send to my default calendar" description="If you move one of these in your provider calendar, it moves in the app too.">
+                        <div className="divide-y divide-border rounded-xl border border-border bg-card">
+                            {pushOptions.map((o) => (
+                                <label key={o.key} className="flex cursor-pointer items-center gap-3 px-4 py-3">
+                                    <span className="min-w-0 flex-1 text-sm font-medium text-foreground">{o.label}</span>
+                                    <Switch checked={c.push_sources.includes(o.key)} disabled={update.isPending} onCheckedChange={() => togglePush(o.key)} aria-label={o.label} />
+                                </label>
+                            ))}
+                        </div>
+                    </Section>
+                )}
 
                 <Section title="Recent syncs">
                     {c.runs?.length ? (
