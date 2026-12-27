@@ -3,7 +3,7 @@ title: Create deals and move them through the pipeline
 summary: Create a deal, move it between stages on the board, add line items, and mark it won or lost.
 order: 40
 keywords: [opportunity, sale, pipeline, kanban, board, won, lost, close deal, stage]
-permissions: [crm.deals.create, crm.deals.read, crm.deals.update, crm.deals.change_stage]
+permissions: [crm.deals.create, crm.deals.read, crm.deals.update, crm.deals.change_stage, proposals.proposals.create]
 mcp_tools: [crm_deals_create, crm_deals_board, crm_deals_change_stage, crm_deals_update, crm_deals_get]
 related: [convert-a-lead, set-up-pipelines, forecast-and-targets, deal-to-project, lead-to-proposal]
 ---
@@ -37,6 +37,13 @@ Converting a lead can create the deal for you. See [Convert a lead](/guide/crm/c
 2. For **Won**: set the **Close date** and **Why we won**. Leave **Mark the company as a customer** on to move the company to a customer lifecycle stage. Click **Mark won**.
 3. For **Lost**: pick a **Reason**, optionally the **Competitor** and **Details**, then click **Mark lost**.
 4. Use **Reopen** if you closed it by mistake.
+
+When the customer accepts a proposal linked to the deal, the deal is marked won for you.
+
+## Send a proposal for the deal
+1. Open the deal and click **Create proposal**. You need permission to create proposals.
+2. The title, customer, primary contact and currency come from the deal. Pick a **Template** and click **Create and open editor**.
+See [From lead to deal to proposal](/guide/crm/lead-to-proposal).
 
 ## Good to know
 - Line items need the CRM financials permission. Without it, amounts are hidden.

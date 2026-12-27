@@ -13,6 +13,7 @@ import { CrmLeadsMcp } from './leads/leads.mcp';
 import { CrmDealsController } from './deals/deals.controller';
 import { CrmDealsService } from './deals/deals.service';
 import { CrmDealsMcp } from './deals/deals.mcp';
+import { CrmDealProposalSync } from './deals/deal-proposal-sync.service';
 import { CrmPipelinesController } from './pipelines/pipelines.controller';
 import { CrmPipelinesService } from './pipelines/pipelines.service';
 import { CrmActivitiesController } from './activities/activities.controller';
@@ -73,7 +74,7 @@ const FEATURE_PROVIDERS = [CrmCustomFieldValuesService, CrmCustomFieldsService, 
     ],
     providers: [
         CrmDefaultsService, CrmRefsService, CrmStarterData, CrmActivityUndo,
-        CrmCompaniesService, CrmContactsService, CrmLeadsService, CrmDealsService, CrmPipelinesService,
+        CrmCompaniesService, CrmContactsService, CrmLeadsService, CrmDealsService, CrmDealProposalSync, CrmPipelinesService,
         CrmActivitiesService, CrmNotesService, CrmSettingsService, CrmInsightsService, TagsService, SavedViewsService,
         CrmCompaniesMcp, CrmContactsMcp, CrmLeadsMcp, CrmDealsMcp, CrmActivitiesMcp, CrmMiscMcp,
         ...FEATURE_PROVIDERS,

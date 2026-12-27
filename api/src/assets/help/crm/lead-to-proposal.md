@@ -18,13 +18,13 @@ company and link it to the deal.
 ## Steps
 1. Go to [Leads](/crm/leads), open the lead and click **Convert**.
 2. Create or link the **Company** and **Contact**, keep **Deal** on and click **Convert lead**. The new deal opens.
-3. Go to [Proposals](/proposals) and click **New proposal**.
-4. Pick the **Deal**. The **Customer** is filled in from the deal. Pick the **Primary contact** who receives it.
-5. Choose a **Template**, check **Currency** and click **Create and open editor**.
+3. On the deal page, click **Create proposal**. The new proposal form opens with the **Deal**, **Title**, **Customer**, **Primary contact** and **Currency** filled in from the deal.
+4. Check the **Primary contact** who receives it. You can also start from [Proposals](/proposals) with **New proposal** and pick the **Deal** yourself.
+5. Choose a **Template** and click **Create and open editor**.
 6. Write the content and pricing. See [Create a proposal](/guide/proposals/create-a-proposal).
 7. Click **Send**. See [Send a proposal](/guide/proposals/send-a-proposal).
 
 ## Good to know
 - With the deal linked, **AI draft** in the proposal editor can draft sections and line items from the deal, its notes and activities.
-- When the customer accepts, close the deal as won on the deal page. Acceptance does not close the deal for you.
+- When the customer accepts the proposal, the linked deal moves to the won stage by itself, with the proposal number in **Why we won**. A deal that is already won or lost is left as it is.
 - Next: [turn the accepted proposal into a contract](/guide/proposals/proposal-to-contract).

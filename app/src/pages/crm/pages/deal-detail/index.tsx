@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Archive, Check, FolderPlus, MoreHorizontal, Pencil, RotateCcw, Trash2, UserPlus, X } from "lucide-react";
+import { Archive, Check, FilePlus2, FolderPlus, MoreHorizontal, Pencil, RotateCcw, Trash2, UserPlus, X } from "lucide-react";
 import { Page, PageHeader, KeyValueList } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -35,7 +35,7 @@ const days = (s: number | null) => (s == null ? "—" : s < 86400 ? "< 1 day" : 
 /**
  * Deal page (mockup `deal`).
  * @route /crm/deals/:dealId?tab=activity|notes|items|history
- * @perm VIEW crm.deals.read · edit crm.deals.update · stage crm.deals.change_stage · archive crm.deals.archive · delete crm.deals.delete · money crm.financials.read
+ * @perm VIEW crm.deals.read · edit crm.deals.update · stage crm.deals.change_stage · archive crm.deals.archive · delete crm.deals.delete · money crm.financials.read · create proposal proposals.proposals.create
  * @api GET /crm/deals/:id · POST /crm/deals/:id/stage · POST /crm/deals/:id/reopen · PUT /crm/deals/:id/line-items · POST/DELETE /crm/deals/:id/contacts
  */
 export default function DealDetailPage() {
@@ -84,6 +84,8 @@ export default function DealDetailPage() {
                         {d.status === "OPEN" && canStage && wonStage && <Button variant="outline" onClick={() => setClosing({ deal: d, stage_id: wonStage.id, mode: "won", stage: wonStage })}><Check /> Won</Button>}
                         {d.status === "OPEN" && canStage && lostStage && <Button variant="outline" onClick={() => setClosing({ deal: d, stage_id: lostStage.id, mode: "lost", stage: lostStage })}><X /> Lost</Button>}
                         {d.status !== "OPEN" && p.can("crm.deals.update") && <Button variant="outline" onClick={() => reopen.mutate({ id: d.id })}><RotateCcw /> Reopen</Button>}
+                        {/* 02 → 03: a new proposal prefilled with this deal, its customer and primary contact. Accepting it marks the deal won. */}
+                        {p.can("proposals.proposals.create") && !d.archived_at && <Button asChild variant="outline"><Link to={`/proposals/new?${new URLSearchParams({ deal: d.id, ...(d.company_id && { company: d.company_id }) })}`}><FilePlus2 /> Create proposal</Link></Button>}
                         <Can permission="crm.deals.update"><Button variant="outline" onClick={() => setEditing(true)}><Pencil /> Edit</Button></Can>
                         {(p.can("crm.deals.archive") || p.can("crm.deals.delete")) && (
                             <DropdownMenu>

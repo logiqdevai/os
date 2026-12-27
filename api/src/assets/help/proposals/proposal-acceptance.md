@@ -30,5 +30,5 @@ Customers with portal access can also accept under **Agreements** in the client 
 
 ## Good to know
 - Acceptance is recorded with the signer's typed name, time and the accepted version.
-- Accepting a proposal does not close the CRM deal. Mark the deal won yourself.
+- When the proposal is linked to a CRM deal, acceptance marks the deal won: it moves to the pipeline's won stage, the close date is set and the company becomes a customer. A deal that is already won or lost is not changed.
 - Next: [create the contract](/guide/proposals/proposal-to-contract) or [invoice the customer](/guide/proposals/invoice-from-proposal).

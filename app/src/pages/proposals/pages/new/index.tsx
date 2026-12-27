@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { CurrencySelect } from "@/components/ui/currency-select";
 import { LanguageSelect } from "@/components/ui/language-select";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -14,14 +14,17 @@ import { useSessionData } from "@/features/session/hooks/use-session";
 import { useCreateProposal, useProposalTemplates } from "@/features/proposals/hooks/use-proposals";
 import { proposalFormSchema, type ProposalFormValues } from "@/features/proposals/validation-schemas/proposals.schema";
 import { usePermission } from "@/hooks/use-permission";
+import { useDeal } from "@/features/crm/deals/hooks/use-deals";
+import { contactName } from "@/features/crm/common/interfaces/crm-common.interfaces";
 import { LookupPicker } from "../../components/lookup-picker";
 
 const NONE = "__none";
 
 /**
- * /proposals/new?deal=<id>&company=<id> — create a draft; the number is allocated by the API, totals are server-side.
- * @perm proposals.proposals.create · other owner needs proposals.proposals.update
- * @api POST /proposals · GET /proposal-templates · GET /proposals/lookups
+ * /proposals/new?deal=<id>&company=<id>&project=<id> — create a draft; the number is allocated by the API, totals are server-side.
+ * With `deal` (the deal page's "Create proposal"), the deal fills title, customer, primary contact and currency once it loads.
+ * @perm proposals.proposals.create · other owner needs proposals.proposals.update · deal prefill crm.deals.read
+ * @api POST /proposals · GET /proposal-templates · GET /proposals/lookups · GET /crm/deals/:id
  */
 export default function NewProposalPage() {
     const navigate = useNavigate();
@@ -30,13 +33,18 @@ export default function NewProposalPage() {
     const canAssign = usePermission("proposals.proposals.update");
     const templates = useProposalTemplates({ limit: 100 });
     const create = useCreateProposal();
+    const dealId = sp.get("deal");
+    const canDeals = usePermission("crm.deals.read");
+    const deal = useDeal(dealId && canDeals ? dealId : undefined);
+    const fromDeal = dealId && deal.data?.id === dealId ? deal.data : null;
+    const prefilled = useRef(false);
     const form = useForm<ProposalFormValues>({
         resolver: zodResolver(proposalFormSchema),
         defaultValues: {
             title: "",
             company_id: sp.get("company"),
             contact_id: null,
-            deal_id: sp.get("deal"),
+            deal_id: dealId,
             project_id: sp.get("project"),
             owner_membership_id: session?.active_organization?.membership_id ?? null,
             branch_id: NONE,
@@ -47,6 +55,16 @@ export default function NewProposalPage() {
         },
     });
     const companyId = form.watch("company_id");
+
+    // Deal values fill the empty fields once; anything typed before the deal loaded wins.
+    useEffect(() => {
+        if (!fromDeal || prefilled.current) return;
+        prefilled.current = true;
+        if (!form.getValues("title")) form.setValue("title", fromDeal.name);
+        if (fromDeal.company_id && !form.getValues("company_id")) form.setValue("company_id", fromDeal.company_id);
+        if (fromDeal.primary_contact_id && !form.getValues("contact_id")) form.setValue("contact_id", fromDeal.primary_contact_id);
+        if (fromDeal.currency) form.setValue("currency", fromDeal.currency);
+    }, [fromDeal, form]);
 
     // Preselect the organization default template.
     useEffect(() => {
@@ -75,7 +93,7 @@ export default function NewProposalPage() {
 
     return (
         <Page width="narrow">
-            <PageHeader back={{ to: "/proposals", label: "Proposals" }} title="New proposal" description="Create a draft. The number is assigned when you save; you add content and pricing in the editor." />
+            <PageHeader back={fromDeal ? { to: `/crm/deals/${fromDeal.id}`, label: fromDeal.name } : { to: "/proposals", label: "Proposals" }} title="New proposal" description="Create a draft. The number is assigned when you save; you add content and pricing in the editor." />
             <Form {...form}>
                 <form onSubmit={submit} className="space-y-5 rounded-lg border border-border bg-card p-4 md:p-5">
                     <FormField control={form.control} name="title" render={({ field }) => (
@@ -89,7 +107,7 @@ export default function NewProposalPage() {
                         <FormField control={form.control} name="company_id" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Customer</FormLabel>
-                                <LookupPicker kind="companies" ariaLabel="Customer" value={field.value} placeholder="Choose a company" onChange={(id, o) => {
+                                <LookupPicker kind="companies" ariaLabel="Customer" value={field.value} valueLabel={field.value && field.value === fromDeal?.company?.id ? fromDeal.company.name : undefined} placeholder="Choose a company" onChange={(id, o) => {
                                     field.onChange(id);
                                     form.setValue("contact_id", null);
                                     if (o?.currency) form.setValue("currency", o.currency);
@@ -100,14 +118,14 @@ export default function NewProposalPage() {
                         <FormField control={form.control} name="contact_id" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Primary contact</FormLabel>
-                                <LookupPicker kind="contacts" ariaLabel="Primary contact" value={field.value} companyId={companyId} placeholder="Who receives it" onChange={(id) => field.onChange(id)} />
+                                <LookupPicker kind="contacts" ariaLabel="Primary contact" value={field.value} valueLabel={field.value && field.value === fromDeal?.primary_contact?.id ? contactName(fromDeal.primary_contact) : undefined} companyId={companyId} placeholder="Who receives it" onChange={(id) => field.onChange(id)} />
                                 <FormMessage />
                             </FormItem>
                         )} />
                         <FormField control={form.control} name="deal_id" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Deal</FormLabel>
-                                <LookupPicker kind="deals" ariaLabel="Deal" value={field.value} companyId={companyId} placeholder="Optional" onChange={(id, o) => {
+                                <LookupPicker kind="deals" ariaLabel="Deal" value={field.value} valueLabel={field.value && field.value === fromDeal?.id ? fromDeal.name : undefined} companyId={companyId} placeholder="Optional" onChange={(id, o) => {
                                     field.onChange(id);
                                     if (o?.company_id && !form.getValues("company_id")) form.setValue("company_id", o.company_id);
                                     if (o?.currency) form.setValue("currency", o.currency);

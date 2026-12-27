@@ -16,7 +16,7 @@ sent proposal stays bound to the exact version the customer saw.
 - The customer must be a company in the CRM. If you only have a lead, [convert it first](/guide/crm/lead-to-proposal).
 
 ## Steps
-1. Go to [Proposals](/proposals) and click **New proposal**.
+1. Go to [Proposals](/proposals) and click **New proposal**. To quote a deal, open the deal in [Deals](/crm/deals) and click **Create proposal** instead: the deal, customer, primary contact, title and currency are filled in.
 2. Enter the **Title**, for example "Website redesign and care plan".
 3. Pick the **Customer** (a company) and the **Primary contact** who receives it.
 4. Optional: link a **Deal** and a **Linked project**, and choose the **Owner** and **Branch**.
@@ -29,6 +29,7 @@ Changes save automatically while you type.
 
 ## Good to know
 - The number is assigned when you create the draft.
+- When the customer accepts a proposal linked to a deal, the deal is marked won.
 - Later edits to the template never change proposals already created from it.
 - **AI draft** writes sections and line items from the linked deal and your notes, using your organization's OpenAI key. Nothing changes until you click **Apply**.
 - **Preview** shows what the customer will see.
