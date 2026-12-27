@@ -1,6 +1,6 @@
 import type { DropdownOption } from "@/lib/dropdown-option-label.utils";
 import type { BadgeVariant } from "@/components/ui/badge";
-import type { PortalDigestFrequency } from "@/features/portal/interfaces/portal.interfaces";
+import type { PortalDigestFrequency, PortalProfileChangeTarget } from "@/features/portal/interfaces/portal.interfaces";
 import type { InvitationStatus, PortalClientStatus, PortalContactState, PortalFeature, PortalMembershipStatus, ProfileChangeStatus } from "@/features/client-portal/interfaces/client-portal.interfaces";
 
 /** Canonical labels for 07 Client portal enums. */
@@ -42,6 +42,43 @@ export const ProfileChangeStatusOptions: DropdownOption<ProfileChangeStatus>[] =
     { id: "REJECTED", label: "Rejected" },
     { id: "AUTO_APPLIED", label: "Applied automatically" },
 ];
+/** What a profile change request edits: the CRM company (02), one of its contacts (02) or its billing details (08). */
+export const ProfileChangeTargetOptions: DropdownOption<PortalProfileChangeTarget>[] = [
+    { id: "COMPANY", label: "Company profile" },
+    { id: "CONTACT", label: "Contact profile" },
+    { id: "BILLING_PROFILE", label: "Billing details" },
+];
+export const ProfileChangeTargetTone: Record<PortalProfileChangeTarget, BadgeVariant> = { COMPANY: "neutral", CONTACT: "neutral", BILLING_PROFILE: "info" };
+
+/** Field labels per change target (the fields the API lets customers propose, api portal/common/profile-changes.utils.ts). */
+export const ProfileChangeFieldOptions: Record<PortalProfileChangeTarget, DropdownOption<string>[]> = {
+    COMPANY: [
+        { id: "name", label: "Company name" },
+        { id: "legal_name", label: "Legal name" },
+        { id: "website", label: "Website" },
+        { id: "email", label: "Email" },
+        { id: "phone", label: "Phone" },
+        { id: "vat_number", label: "VAT number" },
+        { id: "tax_id", label: "Tax id" },
+        { id: "registration_number", label: "Registration number" },
+        { id: "address", label: "Address" },
+    ],
+    CONTACT: [
+        { id: "first_name", label: "First name" },
+        { id: "last_name", label: "Last name" },
+        { id: "job_title", label: "Job title" },
+        { id: "email", label: "Email" },
+        { id: "phone", label: "Phone" },
+        { id: "mobile", label: "Mobile" },
+    ],
+    BILLING_PROFILE: [
+        { id: "legal_name", label: "Legal name" },
+        { id: "billing_email", label: "Billing email" },
+        { id: "vat_number", label: "VAT number" },
+        { id: "tax_id", label: "Tax id" },
+        { id: "billing_address", label: "Billing address" },
+    ],
+};
 export const ProfileChangeStatusFilterOptions: DropdownOption<ProfileChangeStatus | "all">[] = [{ id: "all", label: "Any status" }, ...ProfileChangeStatusOptions];
 
 export const PortalFeatureOptions: DropdownOption<PortalFeature>[] = [

@@ -10,13 +10,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ErrorState, ListSkeleton } from "@/components/ui/states";
-import { formatRelative } from "@/lib/format";
+import { formatAddress, formatRelative } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { PortalMembershipStatusOptions, PortalMembershipStatusTone } from "@/config/constants/dropdowns/portal/portal.options";
 import { useCancelColleagueInvitation, useInviteColleagues, usePortalCompany, usePortalTeam, useRequestProfileChange, useUpdateTeamMember } from "@/features/portal/hooks/use-portal";
-import type { PortalAddress, PortalBillingDetails, PortalCompany, PortalProfileChangeTarget } from "@/features/portal/interfaces/portal.interfaces";
+import type { PortalBillingDetails, PortalCompany, PortalProfileChangeTarget } from "@/features/portal/interfaces/portal.interfaces";
 import { CountrySelect } from "@/components/ui/country-select";
-import { countryName } from "@/lib/locale-codes.utils";
 import { cn } from "@/lib/utils";
 import { usePortal } from "../components/portal-context";
 import { PortalCard, PortalHeader } from "../components/portal-ui";
@@ -69,8 +68,6 @@ function billingValues(b: PortalBillingDetails | null): Record<string, string> {
     return { legal_name: b?.legal_name ?? "", billing_email: b?.billing_email ?? "", vat_number: b?.vat_number ?? "", tax_id: b?.tax_id ?? "", line1: a.line1 ?? "", postal_code: a.postal_code ?? "", city: a.city ?? "", country: a.country ?? "" };
 }
 
-const addressText = (a: PortalAddress | null | undefined) => (a ? [a.line1, a.line2, [a.postal_code, a.city].filter(Boolean).join(" "), a.region, a.country ? countryName(a.country) : null].filter(Boolean).join(", ") : "");
-
 function ProfileTab() {
     const { session } = usePortal();
     const company = usePortalCompany();
@@ -118,7 +115,7 @@ function ProfileTab() {
                             { label: "Billing email", value: b.billing_email },
                             { label: "VAT number", value: b.vat_number },
                             { label: "Tax id", value: b.tax_id },
-                            { label: "Billing address", value: addressText(b.billing_address) },
+                            { label: "Billing address", value: formatAddress(b.billing_address) },
                             { label: "Currency", value: b.currency },
                         ].map((f) => <div key={f.label}><dt className="text-xs text-muted-foreground">{f.label}</dt><dd className="truncate text-[13px]">{f.value || "—"}</dd></div>)}
                     </dl>

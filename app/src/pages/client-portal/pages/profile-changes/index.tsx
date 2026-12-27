@@ -10,14 +10,18 @@ import { Pagination } from "@/components/ui/pagination";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useListParams } from "@/hooks/use-list-params";
-import { formatRelative } from "@/lib/format";
+import { formatAddress, formatRelative } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { ProfileChangeStatusFilterOptions, ProfileChangeStatusOptions, ProfileChangeStatusTone } from "@/config/constants/dropdowns/portal/portal.options";
+import { ProfileChangeFieldOptions, ProfileChangeStatusFilterOptions, ProfileChangeStatusOptions, ProfileChangeStatusTone, ProfileChangeTargetOptions, ProfileChangeTargetTone } from "@/config/constants/dropdowns/portal/portal.options";
 import { useApproveProfileChange, useProfileChanges, useRejectProfileChange } from "@/features/client-portal/hooks/use-client-portal";
 import type { ProfileChangeRow } from "@/features/client-portal/interfaces/client-portal.interfaces";
-import { humanizeKey } from "@/lib/humanize";
 
-const show = (v: unknown) => (v === null || v === undefined || v === "" ? "—" : typeof v === "object" ? JSON.stringify(v) : String(v));
+/** A proposed value as text: addresses on one line, empty as a dash. */
+const show = (v: unknown) => {
+    if (v === null || v === undefined || v === "") return "—";
+    if (typeof v === "object") return formatAddress(v as Parameters<typeof formatAddress>[0]) || "—";
+    return String(v);
+};
 
 /**
  * Profile change requests — /client-portal/profile-changes (mockup 07-portal `profile`).
@@ -34,7 +38,7 @@ export default function ProfileChangesPage() {
 
     return (
         <Page width="wide">
-            <PageHeader title="Profile changes" description="Company and contact details clients proposed in the portal. Approving writes them to the CRM." />
+            <PageHeader title="Profile changes" description="Company, contact and billing details clients proposed in the portal. Approving writes them to the CRM or the billing profile." />
             <div className="mb-3 flex justify-end">
                 <Select value={status === "everything" ? "all" : status} onValueChange={(v) => setFilter("status", v === "PENDING" ? null : v === "all" ? "everything" : v)}>
                     <SelectTrigger className="h-8 w-full sm:w-52" aria-label="Status"><SelectValue /></SelectTrigger>
@@ -42,26 +46,26 @@ export default function ProfileChangesPage() {
                 </Select>
             </div>
             {list.isLoading ? <ListSkeleton /> : list.error ? <ErrorState error={list.error} onRetry={() => list.refetch()} /> : !list.data?.data.length ? (
-                <EmptyState card icon={UserRoundPen} title={status === "PENDING" ? "Nothing to review" : "No change requests"} description="When clients edit their company details in the portal they show up here." />
+                <EmptyState card icon={UserRoundPen} title={status === "PENDING" ? "Nothing to review" : "No change requests"} description="When clients edit their company, contact or billing details in the portal they show up here." />
             ) : (
                 <div className="space-y-3">
                     {list.data.data.map((r) => (
                         <div key={r.id} className="rounded-lg border border-border bg-card p-4">
                             <div className="flex flex-wrap items-center gap-2">
                                 <span className="font-medium text-foreground">{r.company.name}</span>
-                                {r.contact && <Badge variant="neutral">Contact: {r.contact.first_name} {r.contact.last_name ?? ""}</Badge>}
+                                <Badge variant={ProfileChangeTargetTone[r.target]}>{getDropdownOptionLabel(ProfileChangeTargetOptions, r.target)}{r.contact ? `: ${r.contact.first_name} ${r.contact.last_name ?? ""}`.trimEnd() : ""}</Badge>
                                 <Badge variant={ProfileChangeStatusTone[r.status]}>{getDropdownOptionLabel(ProfileChangeStatusOptions, r.status)}</Badge>
                                 <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground"><MemberAvatar person={r.requested_by} size="xs" /> {formatRelative(r.created_at)}</span>
                             </div>
                             <div className="mt-3 overflow-x-auto">
-                                <table className="w-full min-w-[420px] text-[13px]">
-                                    <thead><tr className="text-xs text-muted-foreground"><th className="py-1 text-left font-medium">Field</th><th className="py-1 text-left font-medium">Now</th><th className="py-1 text-left font-medium">Proposed</th></tr></thead>
+                                <table className="w-full min-w-[420px] table-fixed text-[13px]">
+                                    <thead><tr className="text-xs text-muted-foreground"><th className="w-1/4 py-1 text-left font-medium">Field</th><th className="py-1 text-left font-medium">Now</th><th className="py-1 text-left font-medium">Proposed</th></tr></thead>
                                     <tbody>
                                         {Object.entries(r.changes).map(([field, v]) => (
                                             <tr key={field} className="border-t border-border-soft">
-                                                <td className="py-1.5 pr-3 text-muted-foreground">{humanizeKey(field)}</td>
-                                                <td className="py-1.5 pr-3 text-muted-foreground line-through">{show(v.from)}</td>
-                                                <td className="py-1.5 text-foreground">{show(v.to)}</td>
+                                                <td className="py-1.5 pr-3 text-muted-foreground">{getDropdownOptionLabel(ProfileChangeFieldOptions[r.target], field)}</td>
+                                                <td className="break-words py-1.5 pr-3 text-muted-foreground line-through">{show(v.from)}</td>
+                                                <td className="break-words py-1.5 text-foreground">{show(v.to)}</td>
                                             </tr>
                                         ))}
                                     </tbody>

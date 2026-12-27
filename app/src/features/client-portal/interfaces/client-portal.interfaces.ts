@@ -1,4 +1,5 @@
 import type { PaginationMeta } from "@/components/ui/data-table";
+import type { PortalProfileChangeTarget } from "@/features/portal/interfaces/portal.interfaces";
 
 export interface Paginated<T> {
     data: T[];
@@ -132,6 +133,8 @@ export interface PortalClientContact {
 export interface ProfileChangeRow {
     id: string;
     status: ProfileChangeStatus;
+    /** What the change edits: CRM company, CRM contact or the company's billing details. */
+    target: PortalProfileChangeTarget;
     changes: Record<string, { from: unknown; to: unknown }>;
     created_at: string;
     reviewed_at: string | null;
