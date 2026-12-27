@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, BookOpen, ChevronRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, FileText } from "lucide-react";
 import { Markdown } from "@/components/ui/markdown";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/states";
@@ -76,9 +76,14 @@ export default function GuideArticlePage() {
                     <p className="text-[15px] text-muted-foreground">{a.summary}</p>
                     <div className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
                         <CopyButton text={a.url} label="Copy link" variant="ghost" size="sm" />
+                        {/* The article as Markdown for AI agents: any Guide page URL + /llms.txt (proxied to the API). */}
+                        <a href={`${a.path}/llms.txt`} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 font-medium hover:bg-accent hover:text-foreground">
+                            <FileText className="size-3.5" /> llms.txt
+                        </a>
+                        <CopyButton text={`${a.url}/llms.txt`} label="Copy llms.txt link" variant="ghost" size="sm" />
                     </div>
                 </header>
-                <Markdown source={a.body} className="break-words text-[15px] [&_li]:my-1" />
+                <Markdown source={a.body} softBreaks className="break-words text-[15px] [&_li]:my-1" />
 
                 {a.related.length > 0 && (
                     <section className="mt-10 rounded-2xl border border-border bg-card p-5">

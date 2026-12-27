@@ -19,6 +19,11 @@ Download the skill file from `/guide/skill.md` and add it to Claude as a skill. 
 ## With llms.txt
 For other AI tools, use `/guide/llms.txt`. It lists every article with a short description and link, in the format many AI tools read.
 
+Every Guide page has its own llms.txt too: add `/llms.txt` to the page's address.
+- An article, for example `/guide/proposals/create-a-proposal/llms.txt`, gives the article as plain Markdown with full links. Use **llms.txt** or **Copy llms.txt link** under the article title.
+- A category, for example `/guide/proposals/llms.txt`, lists its articles.
+- `/guide/llms-full.txt` is the whole Guide in one file.
+
 ## Good to know
 - The Guide only explains how the product works. It never contains your organization's data.
 - The in-app AI assistant uses the same Guide to answer questions. See [Ask the AI assistant](/guide/getting-started/ask-the-ai-assistant).

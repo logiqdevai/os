@@ -6,7 +6,7 @@ This folder is the product documentation of Logiqdev OS. One Markdown file per a
 - the public help center at `/guide` (the web app),
 - the in-app AI assistant (tools `help_articles_search` / `help_articles_get`),
 - MCP clients such as Claude and ChatGPT (the same tools, plus `guide://` resources),
-- the downloadable Agent Skill and `llms.txt` (`GET /guide/skill.md`, `GET /guide/llms.txt`, `GET /guide/llms-full.txt`).
+- the downloadable Agent Skill and `llms.txt` (`GET /guide/skill.md`, `GET /guide/llms.txt`, `GET /guide/llms-full.txt`, and per page `GET /guide/:category/llms.txt` and `GET /guide/:category/:slug/llms.txt`, which the app domain also serves at any Guide page URL + `/llms.txt`).
 
 Check your work with `npm run help:check` (from `api/`). It fails on unknown links, permission keys, MCP tools,
 categories, related slugs and duplicate slugs. Run `npm run help:app-map` first when app navigation or routes changed.

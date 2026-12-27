@@ -32,8 +32,8 @@ export default function GuideShell() {
                         <span>Logiqdev OS Guide</span>
                         <span className="flex-1" />
                         {/* For AI agents: the whole Guide as one Markdown file, an index, and an Agent Skill. */}
-                        <a className="hover:text-foreground" href={`${import.meta.env.VITE_API_URL}/guide/llms.txt`} target="_blank" rel="noreferrer">llms.txt</a>
-                        <a className="hover:text-foreground" href={`${import.meta.env.VITE_API_URL}/guide/llms-full.txt`} target="_blank" rel="noreferrer">llms-full.txt</a>
+                        <a className="hover:text-foreground" href="/guide/llms.txt" target="_blank" rel="noreferrer">llms.txt</a>
+                        <a className="hover:text-foreground" href="/guide/llms-full.txt" target="_blank" rel="noreferrer">llms-full.txt</a>
                         <a className="hover:text-foreground" href={`${import.meta.env.VITE_API_URL}/guide/skill.md`} target="_blank" rel="noreferrer">Agent skill</a>
                     </div>
                 </footer>

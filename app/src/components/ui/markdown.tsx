@@ -7,9 +7,22 @@ import { cn } from "@/lib/utils";
  * Supports headings, paragraphs, bold/italic/strike, inline code, fenced code, links, [[wiki links]],
  * ordered/unordered/task lists, blockquotes, horizontal rules and simple pipe tables.
  */
-export function Markdown({ source, className, resolveWikiLink }: { source: string | null | undefined; className?: string; resolveWikiLink?: (title: string) => string | null }) {
-    const blocks = parseBlocks(source ?? "");
+/**
+ * `softBreaks`: a single line break inside a paragraph or list item is a space, as in standard Markdown (for documents
+ * hard-wrapped at a fixed width, such as the Guide). Off by default: notes, comments and chat keep the line breaks people type.
+ */
+export function Markdown({ source, className, resolveWikiLink, softBreaks = false }: { source: string | null | undefined; className?: string; resolveWikiLink?: (title: string) => string | null; softBreaks?: boolean }) {
+    const parsed = parseBlocks(source ?? "");
+    const blocks = softBreaks ? parsed.map(joinSoftBreaks) : parsed;
     return <div className={cn("space-y-3 text-[14px] leading-relaxed text-foreground", className)}>{blocks.map((b, i) => renderBlock(b, i, resolveWikiLink))}</div>;
+}
+
+const unwrap = (text: string) => text.replace(/\s*\n\s*/g, " ");
+const unwrapList = (b: ListBlock): ListBlock => ({ ...b, items: b.items.map((it) => ({ ...it, text: unwrap(it.text), children: it.children.map(unwrapList) })) });
+function joinSoftBreaks(b: Block): Block {
+    if (b.type === "paragraph") return { ...b, text: unwrap(b.text) };
+    if (b.type === "list") return unwrapList(b);
+    return b;
 }
 
 type ListItem = { text: string; checked: boolean | null; children: ListBlock[] };

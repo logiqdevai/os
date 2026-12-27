@@ -45,6 +45,7 @@ export default function GuideCategoryPage() {
                 <div>
                     <h1 className="text-2xl font-semibold md:text-3xl">{c.title}</h1>
                     <p className="mt-1 text-[15px] text-muted-foreground">{c.description}</p>
+                    <a href={`/guide/${c.slug}/llms.txt`} target="_blank" rel="noreferrer" className="mt-2 inline-block text-[12.5px] text-muted-foreground hover:text-foreground hover:underline">llms.txt</a>
                 </div>
             </header>
             <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">

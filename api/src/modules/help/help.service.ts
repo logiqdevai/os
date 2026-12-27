@@ -201,7 +201,8 @@ export class HelpService implements OnModuleInit {
         ];
         for (const c of this.categories()) {
             lines.push(`## ${c.title}`, '');
-            for (const a of c.articles) lines.push(`- [${a.title}](${this.apiUrl}/guide/articles/${a.slug}.md): ${a.summary}`);
+            lines.push(`Category index: ${this.llmsUrl(c.slug)}`, '');
+            for (const a of c.articles) lines.push(`- [${a.title}](${this.llmsUrl(c.slug, a.slug)}): ${a.summary}`);
             lines.push('');
         }
         return lines.join('\n');
@@ -215,6 +216,35 @@ export class HelpService implements OnModuleInit {
             for (const s of c.articles) parts.push(this.articleMarkdown(s.slug, 2));
         }
         return parts.join('\n');
+    }
+
+    /** The llms.txt URL of a Guide page on the app domain: any Guide page URL + `/llms.txt` (proxied to this API). */
+    llmsUrl(category?: string, slug?: string) {
+        return `${this.appUrl}/guide${category ? `/${category}` : ''}${slug ? `/${slug}` : ''}/llms.txt`;
+    }
+
+    /** `GET /guide/:category/llms.txt`: one category as an llms.txt index (title, description, its articles). */
+    categoryLlmsTxt(categorySlug: string) {
+        const c = this.category(categorySlug);
+        return [
+            `# Logiqdev OS Guide: ${c.title}`,
+            '',
+            `> ${c.description}`,
+            '',
+            `Page: ${this.appUrl}/guide/${c.slug} · Whole Guide: ${this.llmsUrl()}`,
+            '',
+            '## Articles',
+            '',
+            ...c.articles.map((a) => `- [${a.title}](${this.llmsUrl(c.slug, a.slug)}): ${a.summary}`),
+            '',
+        ].join('\n');
+    }
+
+    /** `GET /guide/:category/:slug/llms.txt`: one article as Markdown for AI agents (404 when it is not in that category). */
+    articleLlmsTxt(categorySlug: string, slug: string) {
+        const a = this.articles.get(slug);
+        if (!a || a.category !== categorySlug) throw new NotFoundException({ message: 'Guide article not found', code: 'guide_article_not_found' });
+        return `${this.articleMarkdown(slug)}\n---\nMore in this category: ${this.llmsUrl(categorySlug)} · Whole Guide: ${this.llmsUrl()}\n`;
     }
 
     /** One article as standalone Markdown with absolute links (`GET /guide/articles/:slug.md`, MCP resources). */
@@ -236,7 +266,7 @@ export class HelpService implements OnModuleInit {
      * MCP tools, and the full article index. The articles themselves stay online so the skill never goes stale.
      */
     skillMd() {
-        const index = this.categories().map((c) => `### ${c.title}\n${c.articles.map((a) => `- ${a.title} — ${this.apiUrl}/guide/articles/${a.slug}.md`).join('\n')}`).join('\n\n');
+        const index = this.categories().map((c) => `### ${c.title}\n${c.articles.map((a) => `- ${a.title} — ${this.llmsUrl(c.slug, a.slug)}`).join('\n')}`).join('\n\n');
         return [
             '---',
             'name: logiqdev-os-guide',
@@ -249,7 +279,7 @@ export class HelpService implements OnModuleInit {
             '',
             '## How to answer',
             '1. Find the right article: pick it from the index below, or search with the MCP tool `help_articles_search` (query in plain words) when the Logiqdev MCP server is connected.',
-            '2. Read it: fetch its Markdown URL below, or call `help_articles_get` with its slug.',
+            '2. Read it: fetch its llms.txt URL below (any Guide page URL + `/llms.txt`), or call `help_articles_get` with its slug.',
             `3. Answer with numbered steps and clickable links to the screens. App links in the articles are root-relative; prefix them with ${this.appUrl}.`,
             '4. Mention the permission needed when the article lists one; the user may need to ask an admin.',
             '5. If the Logiqdev MCP server is connected and the user wants it done, use the tools listed in the article (`MCP tools:`) instead of only explaining. Tools run with the user\'s own permissions; sensitive tools need the user\'s confirmation.',

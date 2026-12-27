@@ -69,6 +69,23 @@ export class HelpController {
         return this.help.llmsFullTxt();
     }
 
+    // Any Guide page URL + /llms.txt (the app domain proxies these paths here). Declared after the fixed routes above.
+    @Get(':category/llms.txt')
+    @Public()
+    @Header('Content-Type', 'text/plain; charset=utf-8')
+    @ApiOperation({ summary: 'llms.txt of one Guide category: its articles with their llms.txt URLs' })
+    categoryLlms(@Param('category') category: string) {
+        return this.help.categoryLlmsTxt(category);
+    }
+
+    @Get(':category/:slug/llms.txt')
+    @Public()
+    @Header('Content-Type', 'text/plain; charset=utf-8')
+    @ApiOperation({ summary: 'llms.txt of one Guide article: the article as Markdown with absolute links' })
+    articleLlms(@Param('category') category: string, @Param('slug') slug: string) {
+        return this.help.articleLlmsTxt(category, slug);
+    }
+
     @Get('skill.md')
     @Public()
     @Header('Content-Type', 'text/markdown; charset=utf-8')
