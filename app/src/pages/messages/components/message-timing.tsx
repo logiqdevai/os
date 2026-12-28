@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { Bomb, CalendarClock, ChevronUp, Lock, Timer, TimerOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -180,20 +181,17 @@ export function SendOptionsMenu({ sendDisabled, onSchedule, expiry = null, onExp
                     {encryption && (
                         <>
                             {(onSchedule || onExpiryChange) && <DropdownMenuSeparator className="my-1.5" />}
-                            <DropdownMenuCheckboxItem
-                                checked={encryption.on}
+                            <DropdownMenuItem
+                                className={item}
                                 disabled={!!encryption.disabledReason}
-                                onCheckedChange={(v) => encryption.onChange(v === true)}
-                                onSelect={(e) => e.preventDefault()}
-                                className="gap-2.5 py-2 pr-2.5"
                                 title={encryption.disabledReason}
+                                onSelect={() => encryption.onChange(!encryption.on)}
                             >
-                                <Lock className={cn("size-4", encryption.on && "text-success")} />
-                                <span className="flex-1">
-                                    Encrypt this message
-                                    <span className="block text-xs text-muted-foreground">{encryption.disabledReason ?? "Only the people in this conversation can read it"}</span>
-                                </span>
-                            </DropdownMenuCheckboxItem>
+                                <Lock className={cn(encryption.on && "text-success")} />
+                                <span className="flex-1">Encrypt this message</span>
+                                <Switch checked={encryption.on} tabIndex={-1} aria-hidden className="pointer-events-none" />
+                            </DropdownMenuItem>
+                            {encryption.disabledReason && <p className="px-2.5 pb-1 text-xs text-muted-foreground">{encryption.disabledReason}</p>}
                         </>
                     )}
                 </DropdownMenuContent>
