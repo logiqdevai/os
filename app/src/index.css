@@ -1092,24 +1092,7 @@ html.dark[data-theme="dracula"] {
 .notion-blocks.is-readonly .ProseMirror { min-height: 0; }
 .notion-blocks.is-readonly .ProseMirror p.is-empty::before { content: none; }
 
-/* 12 §11 — self-destructing messages, last 10 seconds: the row heats up and trembles (faster in the last 3), the badge
-   is a lit bomb. The explosion itself is utils/message-explosion.ts. Theme tokens only (light and dark). */
-.msg-ticking { animation: msg-tremble 0.9s linear infinite; box-shadow: inset 3px 0 0 var(--danger); }
-.msg-ticking::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--danger); opacity: 0.04; animation: msg-heat 0.9s ease-in-out infinite; }
-.msg-ticking-fast { animation-duration: 0.18s; }
-.msg-ticking-fast::before { animation-duration: 0.35s; }
-@keyframes msg-heat { 0%, 100% { opacity: 0.03; } 50% { opacity: 0.12; } }
-@keyframes msg-tremble { 0%, 100% { transform: none; } 25% { transform: translateX(-0.5px); } 75% { transform: translateX(0.5px); } }
-.msg-fuse { animation: msg-fuse 0.6s ease-in-out infinite; }
-@keyframes msg-fuse { 0% { box-shadow: 0 0 0 0 var(--danger); } 100% { box-shadow: 0 0 0 5px transparent; } }
-.msg-bomb-wobble { animation: msg-bomb-wobble 0.5s ease-in-out infinite; transform-origin: 50% 60%; }
-@keyframes msg-bomb-wobble { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg) scale(1.08); } }
-.msg-fuse-spark { box-shadow: 0 0 4px 1px var(--warning), 0 0 6px 2px var(--danger); animation: msg-fuse-spark 0.15s steps(2) infinite; }
-@keyframes msg-fuse-spark { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0.5; transform: scale(0.6) translate(1px, -1px); } }
-
+/* 12 §11 — self-destructing messages: the placeholder fades in after the message breaks apart (utils/message-explosion.ts). */
 .msg-after-boom { animation: msg-after-boom 0.35s ease-out both; }
 @keyframes msg-after-boom { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
-
-@media (prefers-reduced-motion: reduce) {
-  .msg-ticking, .msg-ticking::before, .msg-fuse, .msg-bomb-wobble, .msg-fuse-spark, .msg-after-boom { animation: none !important; }
-}
+@media (prefers-reduced-motion: reduce) { .msg-after-boom { animation: none !important; } }

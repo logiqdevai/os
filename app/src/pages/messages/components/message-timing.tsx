@@ -200,21 +200,16 @@ export function shortLeft(seconds: number) {
     return `${Math.floor(seconds / DAY)}d ${Math.floor((seconds % DAY) / HOUR)}h`;
 }
 
-/** On a self-destructing message: time left. The last 10 seconds it turns into a lit bomb. */
+/** On a self-destructing message: time left (red with a bomb for the last 10 seconds). */
 export function ExpiryBadge({ secondsLeft, expiresAt }: { secondsLeft: number; expiresAt: string }) {
     const lit = secondsLeft <= 10;
     return (
         <span
-            className={cn("inline-flex items-center gap-0.5 rounded-xs px-1 text-[11px] font-medium tabular", lit ? "msg-fuse bg-danger-soft text-danger" : "bg-warning-soft text-warning")}
+            className={cn("inline-flex items-center gap-0.5 rounded-xs px-1 text-[11px] font-medium tabular", lit ? "bg-danger-soft text-danger" : "bg-warning-soft text-warning")}
             title={`Disappears ${formatDateTime(expiresAt)}`}
             aria-label={`Disappears in ${shortLeft(secondsLeft)}`}
         >
-            {lit ? (
-                <span className="relative inline-flex">
-                    <Bomb className="msg-bomb-wobble size-3.5" />
-                    <span className="msg-fuse-spark absolute -right-0.5 -top-0.5 size-1.5 rounded-full bg-warning" />
-                </span>
-            ) : <Timer className="size-3" />} {shortLeft(secondsLeft)}
+            {lit ? <Bomb className="size-3" /> : <Timer className="size-3" />} {shortLeft(secondsLeft)}
         </span>
     );
 }

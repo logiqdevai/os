@@ -3,6 +3,7 @@ import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { useRealtime, useRealtimeEvent, useRealtimeResync } from "@/hooks/use-realtime";
 import * as service from "../services/messaging.services";
 import type { Message, MessagePage, MyChannel, Presence, ReactionGroup, TypingEvent } from "../interfaces/messaging.interfaces";
+import { breakApartMessage } from "../utils/message-explosion";
 import { MESSAGING_KEY, bumpReplyCount, markMessageDeleted, messagingKeys, patchMessageEverywhere, patchMyChannel, setReactions, upsertChannelMessage, upsertThreadReply } from "./use-messaging";
 
 const TYPING_TTL_MS = 6000;
@@ -83,7 +84,9 @@ export function useMessagingRealtime(myMembershipId: string | undefined): Messag
         patchMessageEverywhere(qc, channel_id, message.id, (old) => ({ ...old, ...message, is_saved: old.is_saved }));
     });
     useRealtimeEvent<{ channel_id: string; message_id: string; parent_message_id: string | null; placeholder: boolean; expired?: boolean }>("messaging.message.deleted", ({ channel_id, message_id, parent_message_id, placeholder, expired }) => {
-        markMessageDeleted(qc, channel_id, message_id, placeholder, expired);
+        // A self-destructing message on screen breaks apart first (12 §11), then it is replaced.
+        const replace = () => markMessageDeleted(qc, channel_id, message_id, placeholder, expired);
+        if (!expired || !breakApartMessage(message_id, replace)) replace();
         qc.invalidateQueries({ queryKey: messagingKeys.files(channel_id) });
         if (parent_message_id) {
             bumpReplyCount(qc, channel_id, parent_message_id, -1);
