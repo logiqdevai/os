@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AtSign, AudioLines, CalendarClock, LaptopMinimal, Lock, LockOpen, Megaphone, Mic, Plus, SendHorizontal, Smile, TextCursorInput, Timer, Video, X } from "lucide-react";
+import { AtSign, AudioLines, CalendarClock, LaptopMinimal, Lock, Megaphone, Mic, Plus, SendHorizontal, Smile, TextCursorInput, Timer, Video, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { EmojiPicker } from "@/components/ui/emoji-picker";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
-import { DropdownMenu, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import { messagingKeys, useChannel, useChannelMembers, useDraft, usePostMessage, useSaveDraft, useScheduledMessages, useThread } from "@/features/messaging/hooks/use-messaging";
@@ -15,7 +15,7 @@ import { usePermissions } from "@/hooks/use-permission";
 import { toast } from "@/hooks/use-toast";
 import { formatDateTime } from "@/lib/format";
 import { MessagesPaths } from "../messages-paths";
-import { describeExpiry, expiryFields, ScheduleMenu, TimerMenu, type ExpiryChoice } from "./message-timing";
+import { describeExpiry, expiryFields, SendOptionsMenu, type ExpiryChoice } from "./message-timing";
 import { encryptFile, type EncryptedFileRef } from "@/lib/e2ee/crypto";
 import { useE2EE } from "./encryption/e2ee-context";
 import { mentionFields } from "./encryption/mentions";
@@ -27,7 +27,6 @@ import { personName } from "@/lib/format";
 import { textToTokens, tokensToText, type MentionMap } from "../utils/message-body";
 import { useMessaging } from "./messaging-context";
 import { PersonAvatar, PresenceDot } from "./person-avatar";
-import { ComposerMenuContent, ComposerMenuItem, ComposerMenuLabel } from "./composer-menu";
 import { ClipRecorderDialog, canRecordClips, useDictation, type ClipMode } from "./media-capture";
 import { SnippetDialog, type SnippetResult } from "./snippet-dialog";
 import { MENTION_BROADCASTS } from "../utils/mention-broadcasts";
@@ -432,6 +431,7 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
         if (on && e2ee.status !== "ready") return e2ee.openDialog();
         setLockOn(on);
     };
+    const hasSendOptions = canSchedule || canTimer || canToggle;
     const divider = <span className="mx-1 h-5 w-px shrink-0 bg-border" aria-hidden />;
     const clipsOk = canRecordClips();
     const mentionRow = "group gap-2.5 rounded-none px-3 py-1.5 text-[14px] data-[selected=true]:bg-primary data-[selected=true]:text-primary-foreground";
@@ -481,10 +481,14 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
                                     {plusOpen ? <X /> : <Plus />}
                                 </Button>
                             </DropdownMenuTrigger>
-                            <ComposerMenuContent align="start" className="w-80" onCloseAutoFocus={(e) => e.preventDefault()}>
-                                <ComposerMenuItem icon={<TextCursorInput />} hint={`${MOD}Shift+Enter`} onSelect={() => setSnippetOpen(true)}>Text snippet</ComposerMenuItem>
-                                <ComposerMenuItem icon={<LaptopMinimal />} hint={`${MOD}O`} disabled={files.length >= 10} onSelect={() => fileRef.current?.click()}>Upload from your computer</ComposerMenuItem>
-                            </ComposerMenuContent>
+                            <DropdownMenuContent align="start" side="top" sideOffset={8} className="w-72 p-1.5" onCloseAutoFocus={(e) => e.preventDefault()}>
+                                <DropdownMenuItem className="gap-2.5 px-2.5 py-2" onSelect={() => setSnippetOpen(true)}>
+                                    <TextCursorInput /> Text snippet <DropdownMenuShortcut>{MOD}Shift+Enter</DropdownMenuShortcut>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem className="gap-2.5 px-2.5 py-2" disabled={files.length >= 10} onSelect={() => fileRef.current?.click()}>
+                                    <LaptopMinimal /> Upload from your computer <DropdownMenuShortcut>{MOD}O</DropdownMenuShortcut>
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
                         </DropdownMenu>
                         <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
                             <PopoverTrigger asChild>
@@ -517,33 +521,20 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
                                 <AudioLines />
                             </Button>
                         )}
-                        {(canToggle || canTimer) && divider}
-                        {canToggle && (
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <Button
-                                        type="button" variant="ghost" size="icon-sm" disabled={files.length > 0}
-                                        aria-label={lockOn ? "Encryption on for this message" : "Encryption"}
-                                        title={files.length > 0 ? "Remove the attached files to change encryption" : lockOn ? "Encrypted: only the people in this conversation can read it" : "Encrypt this message"}
-                                        className={cn(lockOn && "text-success hover:text-success")}
-                                    >
-                                        {lockOn ? <Lock /> : <LockOpen />}
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <ComposerMenuContent align="start" className="w-80">
-                                    <ComposerMenuLabel>End-to-end encryption</ComposerMenuLabel>
-                                    <ComposerMenuItem checked={lockOn} onSelect={() => chooseEncryption(true)}>Encrypt this message</ComposerMenuItem>
-                                    <ComposerMenuItem checked={!lockOn} onSelect={() => chooseEncryption(false)}>Send without encryption</ComposerMenuItem>
-                                </ComposerMenuContent>
-                            </DropdownMenu>
-                        )}
-                        {canTimer && <TimerMenu value={expiry} onChange={setExpiry} />}
                         {encrypting && <span className="ml-1 hidden items-center gap-1 text-xs text-success sm:flex"><Lock className="size-3" /> Encrypted</span>}
                         <div className="ml-auto flex items-center pl-2">
-                            <Button type="button" size="icon-sm" className={cn("h-8 w-10", canSchedule && "rounded-r-none")} onClick={() => send()} disabled={sendDisabled} aria-label="Send">
+                            <Button type="button" size="icon-sm" className={cn("h-8 w-10", hasSendOptions && "rounded-r-none")} onClick={() => send()} disabled={sendDisabled} aria-label="Send">
                                 <SendHorizontal />
                             </Button>
-                            {canSchedule && <ScheduleMenu disabled={sendDisabled} onSchedule={(at) => send(at)} />}
+                            {hasSendOptions && (
+                                <SendOptionsMenu
+                                    sendDisabled={sendDisabled}
+                                    onSchedule={canSchedule ? (at) => send(at) : undefined}
+                                    expiry={expiry}
+                                    onExpiryChange={canTimer ? setExpiry : undefined}
+                                    encryption={canToggle ? { on: lockOn, onChange: chooseEncryption, disabledReason: files.length > 0 ? "Remove the attached files to change encryption" : undefined } : undefined}
+                                />
+                            )}
                         </div>
                     </div>
                 </div>

@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
-import { Bomb, ChevronDown, Timer } from "lucide-react";
+import { Bomb, CalendarClock, ChevronUp, Lock, Timer, TimerOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { ComposerMenuContent, ComposerMenuItem, ComposerMenuLabel, ComposerMenuSeparator } from "./composer-menu";
 
 /**
  * 12 §11 — scheduled sending and self-destructing messages: the composer's timer and schedule menus, the custom date-time
@@ -48,11 +47,10 @@ const toLocalInput = (d: Date) => {
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 };
 
-/** "9:00 AM" / "09:00" in the viewer's locale. */
-const clock = (d: Date) => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-
-/** Quick send-later times: tomorrow 9:00 and next Monday 9:00. */
+/** Quick send-later times: in 1 hour, tomorrow 9:00, next Monday 9:00. */
 export function schedulePresets(now = new Date()) {
+    const inHour = new Date(now.getTime() + HOUR * 1000);
+    inHour.setSeconds(0, 0);
     const tomorrow = new Date(now);
     tomorrow.setDate(now.getDate() + 1);
     tomorrow.setHours(9, 0, 0, 0);
@@ -60,8 +58,9 @@ export function schedulePresets(now = new Date()) {
     monday.setDate(now.getDate() + (((8 - now.getDay()) % 7) || 7));
     monday.setHours(9, 0, 0, 0);
     return [
-        { at: tomorrow, label: `Tomorrow at ${clock(tomorrow)}` },
-        { at: monday, label: `Next Monday at ${clock(monday)}` },
+        { at: inHour, label: "In 1 hour" },
+        { at: tomorrow, label: "Tomorrow at 9:00" },
+        { at: monday, label: "Monday at 9:00" },
     ];
 }
 
@@ -111,67 +110,112 @@ export function DateTimeDialog({ open, onOpenChange, title, description, confirm
     );
 }
 
-/** Composer: self-destruct timer (Off, quick lengths, custom date and time). */
-export function TimerMenu({ value, onChange }: { value: ExpiryChoice | null; onChange: (v: ExpiryChoice | null) => void }) {
-    const [custom, setCustom] = useState(false);
-    return (
-        <>
-            <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button type="button" variant="ghost" size="icon-sm" aria-label={value ? describeExpiry(value) : "Self-destruct timer"} title={value ? describeExpiry(value) : "Self-destruct timer"} className={cn(value && "text-warning hover:text-warning")}>
-                        <Timer />
-                    </Button>
-                </DropdownMenuTrigger>
-                <ComposerMenuContent align="start">
-                    <ComposerMenuLabel>Disappears after sending</ComposerMenuLabel>
-                    <ComposerMenuItem checked={!value} onSelect={() => onChange(null)}>Off</ComposerMenuItem>
-                    {TIMER_PRESETS.map((p) => (
-                        <ComposerMenuItem key={p.seconds} checked={!!value && "after" in value && value.after === p.seconds} onSelect={() => onChange({ after: p.seconds })}>
-                            {p.label}
-                        </ComposerMenuItem>
-                    ))}
-                    <ComposerMenuSeparator />
-                    <ComposerMenuItem checked={!!value && "at" in value} onSelect={() => setCustom(true)}>
-                        {value && "at" in value ? `Custom time · ${formatDateTime(value.at)}` : "Custom time"}
-                    </ComposerMenuItem>
-                </ComposerMenuContent>
-            </DropdownMenu>
-            <DateTimeDialog
-                open={custom}
-                onOpenChange={setCustom}
-                title="Disappear at"
-                description="The message, its files and reactions are deleted for everyone at this time."
-                confirmText="Set timer"
-                initial={value && "at" in value ? new Date(value.at) : undefined}
-                minLeadSeconds={2 * MINUTE}
-                onConfirm={(at) => onChange({ at: at.toISOString() })}
-            />
-        </>
-    );
+interface SendOptionsMenuProps {
+    /** Nothing to send yet: the send-later times are disabled (timer and encryption can still be set). */
+    sendDisabled?: boolean;
+    /** Send later (needs messaging.messages.schedule). */
+    onSchedule?: (at: Date) => void;
+    /** Self-destruct timer (needs messaging.messages.self_destruct). */
+    expiry?: ExpiryChoice | null;
+    onExpiryChange?: (v: ExpiryChoice | null) => void;
+    /** Per-message encryption in a DM (12 §56); left out when it can't be toggled here. */
+    encryption?: { on: boolean; onChange: (on: boolean) => void; disabledReason?: string };
 }
 
-/** Composer: send-later menu, the chevron half of the send button. */
-export function ScheduleMenu({ disabled, onSchedule }: { disabled?: boolean; onSchedule: (at: Date) => void }) {
-    const [custom, setCustom] = useState(false);
+/**
+ * Composer: the arrow half of the send button. One menu for how the message is sent: later (schedule), as a
+ * self-destructing message (timer) and encrypted. Each part shows only when the person may use it.
+ */
+export function SendOptionsMenu({ sendDisabled, onSchedule, expiry = null, onExpiryChange, encryption }: SendOptionsMenuProps) {
+    const [custom, setCustom] = useState<"schedule" | "timer" | null>(null);
     const [presets, setPresets] = useState(schedulePresets);
+    const item = "gap-2.5 px-2.5 py-2";
+    const active = !!expiry || !!encryption?.on;
     return (
         <>
             <DropdownMenu onOpenChange={(o) => o && setPresets(schedulePresets())}>
                 <DropdownMenuTrigger asChild>
-                    <Button type="button" size="icon-sm" disabled={disabled} aria-label="Schedule message" title="Send later" className="h-8 w-8 rounded-l-none border-l border-primary-foreground/30">
-                        <ChevronDown />
+                    <Button type="button" size="icon-sm" aria-label="Send options" title="Send later, self-destruct timer, encryption" className="relative h-8 w-8 rounded-l-none border-l border-primary-foreground/25">
+                        <ChevronUp />
+                        {active && <span className="absolute right-1 top-1 size-1.5 rounded-full bg-primary-foreground" aria-hidden />}
                     </Button>
                 </DropdownMenuTrigger>
-                <ComposerMenuContent align="end">
-                    <ComposerMenuLabel>Schedule message</ComposerMenuLabel>
-                    {presets.map((p) => (
-                        <ComposerMenuItem key={p.label} onSelect={() => onSchedule(p.at)}>{p.label}</ComposerMenuItem>
-                    ))}
-                    <ComposerMenuSeparator />
-                    <ComposerMenuItem onSelect={() => setCustom(true)}>Custom time</ComposerMenuItem>
-                </ComposerMenuContent>
+                <DropdownMenuContent align="end" side="top" sideOffset={8} className="w-80 p-1.5">
+                    {onSchedule && (
+                        <>
+                            <DropdownMenuLabel className="px-2.5">Send later</DropdownMenuLabel>
+                            {presets.map((p) => (
+                                <DropdownMenuItem key={p.label} className={item} disabled={sendDisabled} onSelect={() => onSchedule(p.at)}>
+                                    <CalendarClock />
+                                    <span className="flex-1 whitespace-nowrap">{p.label}</span>
+                                    <span className="text-xs text-muted-foreground">{formatDateTime(p.at.toISOString())}</span>
+                                </DropdownMenuItem>
+                            ))}
+                            <DropdownMenuItem className={item} disabled={sendDisabled} onSelect={() => setCustom("schedule")}><CalendarClock /> Custom date &amp; time…</DropdownMenuItem>
+                        </>
+                    )}
+                    {onExpiryChange && (
+                        <>
+                            {onSchedule && <DropdownMenuSeparator className="my-1.5" />}
+                            <DropdownMenuSub>
+                                <DropdownMenuSubTrigger className={cn(item, expiry && "text-warning")}>
+                                    <Timer />
+                                    <span className="flex-1">Self-destruct timer</span>
+                                    <span className="max-w-32 truncate text-xs text-muted-foreground">{expiry ? ("after" in expiry ? formatDuration(expiry.after) : formatDateTime(expiry.at)) : "Off"}</span>
+                                </DropdownMenuSubTrigger>
+                                <DropdownMenuSubContent className="w-56 p-1.5">
+                                    <DropdownMenuLabel className="px-2.5">Disappears after sending</DropdownMenuLabel>
+                                    <DropdownMenuItem className={cn(item, !expiry && "font-semibold")} onSelect={() => onExpiryChange(null)}><TimerOff /> Off</DropdownMenuItem>
+                                    {TIMER_PRESETS.map((p) => (
+                                        <DropdownMenuItem key={p.seconds} onSelect={() => onExpiryChange({ after: p.seconds })} className={cn(item, expiry && "after" in expiry && expiry.after === p.seconds && "font-semibold")}>
+                                            <Timer /> {p.label}
+                                        </DropdownMenuItem>
+                                    ))}
+                                    <DropdownMenuSeparator className="my-1.5" />
+                                    <DropdownMenuItem className={cn(item, expiry && "at" in expiry && "font-semibold")} onSelect={() => setCustom("timer")}><CalendarClock /> Custom date &amp; time…</DropdownMenuItem>
+                                </DropdownMenuSubContent>
+                            </DropdownMenuSub>
+                        </>
+                    )}
+                    {encryption && (
+                        <>
+                            {(onSchedule || onExpiryChange) && <DropdownMenuSeparator className="my-1.5" />}
+                            <DropdownMenuCheckboxItem
+                                checked={encryption.on}
+                                disabled={!!encryption.disabledReason}
+                                onCheckedChange={(v) => encryption.onChange(v === true)}
+                                onSelect={(e) => e.preventDefault()}
+                                className="gap-2.5 py-2 pr-2.5"
+                                title={encryption.disabledReason}
+                            >
+                                <Lock className={cn("size-4", encryption.on && "text-success")} />
+                                <span className="flex-1">
+                                    Encrypt this message
+                                    <span className="block text-xs text-muted-foreground">{encryption.disabledReason ?? "Only the people in this conversation can read it"}</span>
+                                </span>
+                            </DropdownMenuCheckboxItem>
+                        </>
+                    )}
+                </DropdownMenuContent>
             </DropdownMenu>
-            <DateTimeDialog open={custom} onOpenChange={setCustom} title="Schedule message" description="It is sent at this time, as if you posted it then." confirmText="Schedule" onConfirm={onSchedule} />
+            <DateTimeDialog
+                open={custom === "schedule"}
+                onOpenChange={(o) => !o && setCustom(null)}
+                title="Schedule message"
+                description="It is sent at this time, as if you posted it then."
+                confirmText="Schedule"
+                onConfirm={(at) => onSchedule?.(at)}
+            />
+            <DateTimeDialog
+                open={custom === "timer"}
+                onOpenChange={(o) => !o && setCustom(null)}
+                title="Disappear at"
+                description="The message, its files and reactions are deleted for everyone at this time."
+                confirmText="Set timer"
+                initial={expiry && "at" in expiry ? new Date(expiry.at) : undefined}
+                minLeadSeconds={2 * MINUTE}
+                onConfirm={(at) => onExpiryChange?.({ at: at.toISOString() })}
+            />
         </>
     );
 }

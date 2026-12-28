@@ -36,7 +36,7 @@ Open the conversation menu (**⋯**) and click **Turn off encryption**, then con
 
 ## Encrypt a single message in a direct message
 1. Open the direct or group message.
-2. Click the lock in the message box and choose **Encrypt this message**. The lock turns green. Choose **Send without encryption** to turn it off again. Replies in a thread under an encrypted message are encrypted too.
+2. Click the arrow next to the **Send** button and tick **Encrypt this message**. The message box turns green and shows **Encrypted**. Untick it to send without encryption. Replies in a thread under an encrypted message are encrypted too.
 
 ## Unlock on a new device
 - Open Messages and click **Unlock**, then enter your passphrase.

@@ -17,7 +17,7 @@ Write a message now and send it later, pass a message on to other conversations,
 ## Send a message later
 1. Write your message in the composer.
 2. Click the arrow next to the **Send** button.
-3. Under **Schedule message**, choose **Tomorrow at 9:00 AM** or **Next Monday at 9:00 AM**, or choose **Custom time** and pick a date and time.
+3. Under **Send later**, choose **In 1 hour**, **Tomorrow at 9:00** or **Monday at 9:00**, or choose **Custom date & time…** and pick a time.
 
 Only you can see the message until it is sent. When it goes out, it appears at that moment in the conversation and notifies people as usual. The composer shows how many messages you have scheduled in that conversation.
 
@@ -30,8 +30,8 @@ Open [Scheduled](/messages/scheduled) from the Messages sidebar. For each messag
 A scheduled message is not sent if, by its time, you left the conversation, the conversation was archived or its thread was deleted. It then shows **Not sent** with the reason, and you get a notification.
 
 ## Make a message disappear
-1. In the composer, click the **Self-destruct timer** button (the stopwatch).
-2. Under **Disappears after sending**, choose **1 minute**, **1 hour**, **1 day**, **1 week** or **1 month**, or choose **Custom time**. Choose **Off** to remove the timer. The current choice has a check mark.
+1. In the composer, click the arrow next to the **Send** button and point to **Self-destruct timer**.
+2. Choose **1 minute**, **1 hour**, **1 day**, **1 week** or **1 month**, or choose **Custom date & time…**. Choose **Off** to remove the timer. The timer also shows above the message box, where you can remove it.
 3. Send the message as usual. You can also schedule it: the timer then starts when it is sent.
 
 The message shows a countdown, red for the last 10 seconds. At that time it breaks into pieces that fall away like confetti, and it disappears for everyone, with its files and reactions, and "This message disappeared." takes its place.
