@@ -14,7 +14,8 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { formatDateTime, formatRelative } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { MfaRequiredReasonOptions } from "@/config/constants/dropdowns/admin/security-form.options";
-import { MfaEnrollment, RecoveryCodesList, cleanTotp } from "../../components/mfa/mfa-enrollment";
+import { PinInput } from "@/components/ui/pin-input";
+import { MfaEnrollment, RecoveryCodesList } from "../../components/mfa/mfa-enrollment";
 
 /**
  * Settings → Security — /settings/security (01 §74)
@@ -109,11 +110,15 @@ function FactorDialog({ mode, onClose }: { mode: "codes" | "disable" | null; onC
         onClose();
     };
 
-    const submit = (e: FormEvent) => {
-        e.preventDefault();
-        const dto: MfaFactorDto = useRecovery ? { recovery_code: value.trim() } : { code: value };
+    const send = (v: string) => {
+        if (pending) return;
+        const dto: MfaFactorDto = useRecovery ? { recovery_code: v.trim() } : { code: v };
         if (mode === "codes") regenerate.mutate(dto, { onSuccess: (r) => setCodes(r.recovery_codes), onError: () => setValue("") });
         else disable.mutate(dto, { onSuccess: () => close(), onError: () => setValue("") });
+    };
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        if (valid) send(value);
     };
 
     const valid = useRecovery ? value.trim().length >= 10 : value.length === 6;
@@ -136,16 +141,30 @@ function FactorDialog({ mode, onClose }: { mode: "codes" | "disable" | null; onC
                     <form onSubmit={submit} className="space-y-4">
                         <div className="space-y-1.5">
                             <Label htmlFor="mfa-factor">{useRecovery ? "Recovery code" : "Authenticator code"}</Label>
-                            <Input
-                                id="mfa-factor"
-                                autoFocus
-                                autoComplete="one-time-code"
-                                inputMode={useRecovery ? "text" : "numeric"}
-                                placeholder={useRecovery ? "abcde-fghjk" : "123456"}
-                                className="font-mono tracking-widest"
-                                value={value}
-                                onChange={(e) => setValue(useRecovery ? e.target.value.slice(0, 24) : cleanTotp(e.target.value))}
-                            />
+                            {useRecovery ? (
+                                <Input
+                                    id="mfa-factor"
+                                    autoFocus
+                                    autoComplete="one-time-code"
+                                    placeholder="abcde-fghjk"
+                                    className="font-mono tracking-widest"
+                                    value={value}
+                                    onChange={(e) => setValue(e.target.value.slice(0, 24))}
+                                />
+                            ) : (
+                                // Sent as soon as the sixth digit is in.
+                                <PinInput
+                                    id="mfa-factor"
+                                    autoFocus
+                                    value={value}
+                                    onChange={setValue}
+                                    onComplete={send}
+                                    disabled={pending}
+                                    invalid={!!error}
+                                    className="flex"
+                                />
+                            )}
+                            {!useRecovery && pending && <p className="text-xs text-muted-foreground">Checking the code…</p>}
                             {error && <p className="text-xs text-danger">{getApiErrorMessage(error)}</p>}
                             <Button type="button" variant="link" className="h-auto p-0 text-xs" onClick={() => { setUseRecovery((v) => !v); setValue(""); }}>
                                 {useRecovery ? "Use an authenticator code" : "Use a recovery code instead"}
@@ -153,9 +172,11 @@ function FactorDialog({ mode, onClose }: { mode: "codes" | "disable" | null; onC
                         </div>
                         <DialogFooter>
                             <Button type="button" variant="ghost" onClick={close} disabled={pending}>Cancel</Button>
-                            <Button type="submit" variant={mode === "disable" ? "destructive" : "default"} disabled={!valid} loading={pending}>
-                                {mode === "codes" ? "Create new codes" : "Turn off"}
-                            </Button>
+                            {useRecovery && (
+                                <Button type="submit" variant={mode === "disable" ? "destructive" : "default"} disabled={!valid} loading={pending}>
+                                    {mode === "codes" ? "Create new codes" : "Turn off"}
+                                </Button>
+                            )}
                         </DialogFooter>
                     </form>
                 )}

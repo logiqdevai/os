@@ -233,17 +233,21 @@ export function useStartTotpSetup() {
 
 /** Refreshes the session too: the enrolment gate opens as soon as MFA is on. */
 function useMfaMutation<TVars, TData>(fn: (v: TVars) => Promise<TData>) {
-    const queryClient = useQueryClient();
-    return useMutation({
-        mutationFn: fn,
-        meta: INLINE,
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: MFA_QUERY_KEY });
-            queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
-        },
-    });
+    const refresh = useRefreshMfa();
+    return useMutation({ mutationFn: fn, meta: INLINE, onSuccess: refresh });
 }
 
-export const useConfirmTotpSetup = () => useMfaMutation(service.confirmTotpSetup);
+/** Refetch MFA status and the session (which carries `mfa.enrollment_required`). */
+export function useRefreshMfa() {
+    const queryClient = useQueryClient();
+    return () =>
+        Promise.all([queryClient.invalidateQueries({ queryKey: MFA_QUERY_KEY }), queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY })]);
+}
+
+/**
+ * No refresh on success: the fresh status ("on") would replace the enrolment screen, and on /mfa-setup the session
+ * would redirect away, before the person has saved the recovery codes. MfaEnrollment refreshes when they click Done.
+ */
+export const useConfirmTotpSetup = () => useMutation({ mutationFn: service.confirmTotpSetup, meta: INLINE });
 export const useRegenerateRecoveryCodes = () => useMfaMutation(service.regenerateRecoveryCodes);
 export const useDisableMfa = () => useMfaMutation(service.disableMfa);

@@ -1,11 +1,10 @@
 import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ErrorState, PageSkeleton } from "@/components/ui/states";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { SESSION_QUERY_KEY, useLogout, useSession } from "@/features/session/hooks/use-session";
+import { useLogout, useSession } from "@/features/session/hooks/use-session";
 import { isLoggedIn, useAuthStore } from "@/stores/auth";
 import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
@@ -27,7 +26,6 @@ export default function MfaSetupPage() {
     const [params] = useSearchParams();
     const session = useSession();
     const logout = useLogout();
-    const queryClient = useQueryClient();
     const next = safeNext(params.get("next"));
 
     if (!isLoggedIn(auth)) return <Navigate to={`/auth/sign-in?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
@@ -60,12 +58,7 @@ export default function MfaSetupPage() {
                             </p>
                         </div>
                         <div className="rounded-lg border border-border bg-card p-5">
-                            <MfaEnrollment
-                                onDone={async () => {
-                                    await queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
-                                    navigate(next, { replace: true });
-                                }}
-                            />
+                            <MfaEnrollment onDone={() => navigate(next, { replace: true })} />
                         </div>
                     </div>
                 </main>

@@ -1,18 +1,15 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { Check, Copy, Download, KeyRound, ShieldCheck, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PinInput } from "@/components/ui/pin-input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { QrCode } from "@/components/ui/qr-code";
 import { CopyField } from "@/pages/admin/components/copy-field";
-import { useConfirmTotpSetup, useStartTotpSetup } from "@/features/session/hooks/use-session";
+import { useConfirmTotpSetup, useRefreshMfa, useStartTotpSetup } from "@/features/session/hooks/use-session";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/hooks/use-toast";
-
-/** Six digits, spaces allowed while typing. */
-export const cleanTotp = (v: string) => v.replace(/\D/g, "").slice(0, 6);
 
 /**
  * Authenticator enrolment (01 §74): start → scan the QR code (or type the key) → confirm with a code → save the
@@ -25,8 +22,21 @@ export function MfaEnrollment({ onDone, onCancel }: { onDone: () => void; onCanc
     const [code, setCode] = useState("");
     const [codes, setCodes] = useState<string[] | null>(null);
     const [showKey, setShowKey] = useState(false);
+    const refresh = useRefreshMfa();
+    const [finishing, setFinishing] = useState(false);
 
-    if (codes) return <RecoveryCodesStep codes={codes} onDone={onDone} />;
+    // Status and session are refreshed only now: earlier, the "on" state would replace this screen before the codes are saved.
+    const finish = async () => {
+        setFinishing(true);
+        try {
+            await refresh();
+        } finally {
+            setFinishing(false);
+        }
+        onDone();
+    };
+
+    if (codes) return <RecoveryCodesStep codes={codes} finishing={finishing} onDone={finish} />;
 
     if (!start.data) {
         return (
@@ -48,17 +58,16 @@ export function MfaEnrollment({ onDone, onCancel }: { onDone: () => void; onCanc
     }
 
     const setup = start.data;
-    const submit = (e: FormEvent) => {
-        e.preventDefault();
-        if (code.length !== 6) return;
-        confirm.mutate(code, {
+    const submit = (value: string) => {
+        if (value.length !== 6 || confirm.isPending) return;
+        confirm.mutate(value, {
             onSuccess: (res) => setCodes(res.recovery_codes),
             onError: () => setCode(""),
         });
     };
 
     return (
-        <form onSubmit={submit} className="space-y-5">
+        <div className="space-y-5">
             <ol className="space-y-5 text-[13px]">
                 <li className="space-y-3">
                     <p className="font-medium text-foreground">1. Scan this code with your authenticator app</p>
@@ -81,29 +90,30 @@ export function MfaEnrollment({ onDone, onCancel }: { onDone: () => void; onCanc
                 </li>
                 <li className="space-y-2">
                     <Label htmlFor="mfa-confirm-code" className="font-medium text-foreground">2. Enter the 6-digit code the app shows</Label>
-                    <Input
+                    <PinInput
                         id="mfa-confirm-code"
-                        inputMode="numeric"
-                        autoComplete="one-time-code"
                         autoFocus
-                        placeholder="123456"
-                        className="max-w-[12rem] font-mono text-base tracking-[0.3em]"
                         value={code}
-                        onChange={(e) => setCode(cleanTotp(e.target.value))}
-                        aria-invalid={confirm.isError || undefined}
+                        onChange={(v) => { setCode(v); if (confirm.isError) confirm.reset(); }}
+                        onComplete={submit}
+                        disabled={confirm.isPending}
+                        invalid={confirm.isError}
+                        aria-label="6-digit code from your authenticator app"
                     />
+                    {confirm.isPending && <p className="text-xs text-muted-foreground">Checking the code…</p>}
                     {confirm.isError && <p className="text-xs text-danger">{getApiErrorMessage(confirm.error)}</p>}
                 </li>
             </ol>
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                {onCancel && <Button type="button" variant="ghost" onClick={onCancel} disabled={confirm.isPending}>Cancel</Button>}
-                <Button type="submit" disabled={code.length !== 6} loading={confirm.isPending}><Check /> Verify and turn on</Button>
-            </div>
-        </form>
+            {onCancel && (
+                <div className="flex justify-end">
+                    <Button type="button" variant="ghost" onClick={onCancel} disabled={confirm.isPending}>Cancel</Button>
+                </div>
+            )}
+        </div>
     );
 }
 
-function RecoveryCodesStep({ codes, onDone }: { codes: string[]; onDone: () => void }) {
+function RecoveryCodesStep({ codes, finishing, onDone }: { codes: string[]; finishing: boolean; onDone: () => void }) {
     const [saved, setSaved] = useState(false);
     return (
         <div className="space-y-4">
@@ -116,7 +126,7 @@ function RecoveryCodesStep({ codes, onDone }: { codes: string[]; onDone: () => v
                 <Label htmlFor="mfa-codes-saved" className="text-[13px] font-normal">I saved my recovery codes somewhere safe</Label>
             </div>
             <div className="flex justify-end">
-                <Button disabled={!saved} onClick={onDone}>Done</Button>
+                <Button disabled={!saved} loading={finishing} onClick={onDone}>Done</Button>
             </div>
         </div>
     );

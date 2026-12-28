@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
+import { PinInput } from "@/components/ui/pin-input";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { invitationAuthPath, useDiscoverSso, useExchangeSsoToken, useInvitation, useSignIn, useVerifyMfa } from "@/features/session/hooks/use-session";
 import { isMfaChallenge, type AuthResponse, type MfaChallenge } from "@/features/session/interfaces/session.interfaces";
@@ -277,13 +278,16 @@ function MfaStep({ challenge, onBack, onSignedIn }: { challenge: MfaChallenge; o
     const expired = (verify.error as { response?: { data?: { code?: string } } } | null)?.response?.data?.code === "mfa_challenge_expired";
     const valid = useRecovery ? value.trim().length >= 10 : value.length === 6;
 
-    const submit = (e: FormEvent) => {
-        e.preventDefault();
-        if (!valid) return;
+    const send = (v: string) => {
+        if (verify.isPending) return;
         verify.mutate(
-            { mfa_token: challenge.mfa_token, ...(useRecovery ? { recovery_code: value.trim() } : { code: value }) },
+            { mfa_token: challenge.mfa_token, ...(useRecovery ? { recovery_code: v.trim() } : { code: v }) },
             { onSuccess: onSignedIn, onError: () => setValue("") }
         );
+    };
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        if (valid) send(value);
     };
 
     return (
@@ -298,25 +302,41 @@ function MfaStep({ challenge, onBack, onSignedIn }: { challenge: MfaChallenge; o
                         <AlertDescription>{getApiErrorMessage(verify.error)}</AlertDescription>
                     </Alert>
                 )}
-                <div className="space-y-1.5">
-                    <Label htmlFor="mfa-code">{useRecovery ? "Recovery code" : "Code"}</Label>
-                    <Input
-                        id="mfa-code"
-                        autoFocus
-                        autoComplete="one-time-code"
-                        inputMode={useRecovery ? "text" : "numeric"}
-                        placeholder={useRecovery ? "abcde-fghjk" : "123456"}
-                        className="font-mono text-base tracking-[0.3em]"
-                        value={value}
-                        disabled={expired}
-                        onChange={(e) => setValue(useRecovery ? e.target.value.slice(0, 24) : e.target.value.replace(/\D/g, "").slice(0, 6))}
-                    />
-                </div>
+                {useRecovery ? (
+                    <div className="space-y-1.5">
+                        <Label htmlFor="mfa-code">Recovery code</Label>
+                        <Input
+                            id="mfa-code"
+                            autoFocus
+                            autoComplete="one-time-code"
+                            placeholder="abcde-fghjk"
+                            className="font-mono text-base tracking-[0.3em]"
+                            value={value}
+                            disabled={expired}
+                            onChange={(e) => setValue(e.target.value.slice(0, 24))}
+                        />
+                    </div>
+                ) : (
+                    // The code is sent as soon as the sixth digit is in: no button to press.
+                    <div className="flex flex-col items-center gap-2">
+                        <PinInput
+                            id="mfa-code"
+                            autoFocus
+                            value={value}
+                            onChange={(v) => { setValue(v); if (verify.isError && !expired) verify.reset(); }}
+                            onComplete={send}
+                            disabled={expired || verify.isPending}
+                            invalid={verify.isError}
+                            aria-label="6-digit code from your authenticator app"
+                        />
+                        {verify.isPending && <p className="text-xs text-muted-foreground">Checking the code…</p>}
+                    </div>
+                )}
                 {expired ? (
                     <Button type="button" className="w-full" size="lg" onClick={onBack}>Enter your password again</Button>
-                ) : (
+                ) : useRecovery ? (
                     <Button type="submit" className="w-full" size="lg" disabled={!valid} loading={verify.isPending}>Verify</Button>
-                )}
+                ) : null}
                 <button type="button" className="text-xs text-muted-foreground hover:text-foreground" onClick={() => { setUseRecovery((v) => !v); setValue(""); verify.reset(); }}>
                     {useRecovery ? "Use your authenticator app instead" : "Lost your phone? Use a recovery code"}
                 </button>

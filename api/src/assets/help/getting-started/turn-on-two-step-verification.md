@@ -15,11 +15,11 @@ Install an authenticator app on your phone, such as Google Authenticator, Micros
 1. Open [Two-step verification](/settings/security) (avatar, **Profile & security**, then **Two-step verification**).
 2. Click **Turn on**, then **Set up authenticator**.
 3. Scan the QR code with your authenticator app. If you cannot scan it, click **Can't scan? Enter a key instead** and type the key into the app.
-4. Enter the 6-digit code the app shows and click **Verify and turn on**.
+4. Type the 6-digit code the app shows into the boxes. It is checked as soon as you enter the last digit; there is no button to press. If the code is wrong, the boxes clear so you can try again.
 5. Save your recovery codes: click **Copy** or **Download** and keep them somewhere safe. Each code signs you in once without your phone.
 6. Tick **I saved my recovery codes somewhere safe** and click **Done**.
 
-From now on, after your password you are asked for a code from the app.
+From now on, after your password you are asked for a code from the app. Type it into the six boxes and you are signed in as soon as the last digit is in.
 
 ## Lost your phone?
 - On the sign-in screen, use one of your recovery codes instead of an app code.
