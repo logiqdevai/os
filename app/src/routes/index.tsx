@@ -66,13 +66,13 @@ export default function AppRoutes() {
             />
 
             <Route element={<AppShell />}>
-                {MODULE_ROUTES.map(({ path, Component }) => (
+                {MODULE_ROUTES.map(({ path, Component, Fallback = PageSkeleton }) => (
                     <Route
                         key={path}
                         path={path}
                         element={
                             <ErrorBoundary>
-                                <Suspense fallback={<PageSkeleton />}>
+                                <Suspense fallback={<Fallback />}>
                                     <Component />
                                 </Suspense>
                             </ErrorBoundary>

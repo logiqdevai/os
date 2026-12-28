@@ -81,9 +81,8 @@ export function detectSnippetType(code: string): string {
     return "text";
 }
 
-/** File name for a snippet: the title (with an extension added when it has none) or snippet.<ext>. */
-export function snippetFileName(title: string, type: string, code: string) {
-    const resolved = type === "auto" ? detectSnippetType(code) : type;
+/** File name for a snippet of a resolved type (not "auto"): the title (with an extension added when it has none) or snippet.<ext>. */
+export function snippetFileName(title: string, resolved: string) {
     const ext = SNIPPET_TYPES.find((t) => t.value === resolved)?.ext || "txt";
     const name = title.trim().replace(/[\\/:*?"<>|]+/g, "-");
     if (!name) return `snippet.${ext}`;

@@ -143,7 +143,14 @@ export function ChannelSidebar({ onNewDm, onNavigate, className }: { onNewDm: ()
                     {adminLink && link(adminLink.to, "Admin", Shield)}
                 </div>
                 {channels.isPending ? (
-                    <div className="space-y-1.5 px-1">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-7 w-full" />)}</div>
+                    <div className="space-y-0.5" aria-busy="true">
+                        {["w-24", "w-32", "w-20", "w-28", "w-24", "w-32"].map((w, i) => (
+                            <div key={i} className="flex h-8 items-center gap-2 px-2">
+                                <Skeleton className="size-4 shrink-0 rounded-[4px]" />
+                                <Skeleton className={cn("h-3.5", w)} />
+                            </div>
+                        ))}
+                    </div>
                 ) : channels.error ? (
                     <ErrorState error={channels.error} onRetry={() => channels.refetch()} />
                 ) : (

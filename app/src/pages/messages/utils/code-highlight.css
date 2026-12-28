@@ -1,0 +1,105 @@
+/*
+ * Code colours for snippets (highlight.js token classes). Light palette by default, dark palette under .dark,
+ * so snippets follow the app theme. Based on the GitHub light / dark code themes.
+ */
+.code-hl {
+    --hl-comment: #6e7781;
+    --hl-keyword: #cf222e;
+    --hl-string: #0a3069;
+    --hl-number: #0550ae;
+    --hl-title: #8250df;
+    --hl-type: #953800;
+    --hl-attr: #0550ae;
+    --hl-tag: #116329;
+    --hl-meta: #0550ae;
+    --hl-deletion-bg: #ffebe9;
+    --hl-deletion: #82071e;
+    --hl-addition-bg: #dafbe1;
+    --hl-addition: #116329;
+}
+
+.dark .code-hl {
+    --hl-comment: #8b949e;
+    --hl-keyword: #ff7b72;
+    --hl-string: #a5d6ff;
+    --hl-number: #79c0ff;
+    --hl-title: #d2a8ff;
+    --hl-type: #ffa657;
+    --hl-attr: #79c0ff;
+    --hl-tag: #7ee787;
+    --hl-meta: #79c0ff;
+    --hl-deletion-bg: rgba(248, 81, 73, 0.15);
+    --hl-deletion: #ffdcd7;
+    --hl-addition-bg: rgba(46, 160, 67, 0.15);
+    --hl-addition: #aff5b4;
+}
+
+.code-hl .hljs-comment,
+.code-hl .hljs-quote {
+    color: var(--hl-comment);
+    font-style: italic;
+}
+.code-hl .hljs-keyword,
+.code-hl .hljs-selector-tag,
+.code-hl .hljs-doctag,
+.code-hl .hljs-template-tag,
+.code-hl .hljs-template-variable,
+.code-hl .hljs-variable.language_,
+.code-hl .hljs-type.hljs-keyword {
+    color: var(--hl-keyword);
+}
+.code-hl .hljs-string,
+.code-hl .hljs-regexp,
+.code-hl .hljs-meta .hljs-string {
+    color: var(--hl-string);
+}
+.code-hl .hljs-number,
+.code-hl .hljs-literal,
+.code-hl .hljs-symbol,
+.code-hl .hljs-bullet,
+.code-hl .hljs-built_in,
+.code-hl .hljs-variable {
+    color: var(--hl-number);
+}
+.code-hl .hljs-title,
+.code-hl .hljs-title.function_,
+.code-hl .hljs-section {
+    color: var(--hl-title);
+}
+.code-hl .hljs-title.class_,
+.code-hl .hljs-type,
+.code-hl .hljs-params {
+    color: var(--hl-type);
+}
+.code-hl .hljs-attr,
+.code-hl .hljs-attribute,
+.code-hl .hljs-property,
+.code-hl .hljs-selector-attr,
+.code-hl .hljs-selector-class,
+.code-hl .hljs-selector-id,
+.code-hl .hljs-selector-pseudo {
+    color: var(--hl-attr);
+}
+.code-hl .hljs-name,
+.code-hl .hljs-tag {
+    color: var(--hl-tag);
+}
+.code-hl .hljs-meta,
+.code-hl .hljs-meta .hljs-keyword {
+    color: var(--hl-meta);
+}
+.code-hl .hljs-section,
+.code-hl .hljs-strong {
+    font-weight: 600;
+}
+.code-hl .hljs-emphasis {
+    font-style: italic;
+}
+.code-hl .hljs-deletion {
+    color: var(--hl-deletion);
+    background: var(--hl-deletion-bg);
+}
+.code-hl .hljs-addition {
+    color: var(--hl-addition);
+    background: var(--hl-addition-bg);
+}

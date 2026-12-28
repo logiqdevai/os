@@ -76,6 +76,7 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
     const [query, setQuery] = useState<string | null>(null);
     const [active, setActive] = useState("");
     const ref = useRef<HTMLTextAreaElement>(null);
+    const boxRef = useRef<HTMLDivElement>(null);
     const loadedDraft = useRef(false);
     const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const fileRef = useRef<HTMLInputElement>(null);
@@ -199,6 +200,11 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
     useEffect(() => {
         if (open && !options.includes(active)) setActive(options[0]);
     }, [open, options, active]);
+    // A new search, or the people arriving after @channel / @here: highlight the first row again.
+    useEffect(() => {
+        if (query !== null && options.length) setActive(options[0]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [query, members.data]);
 
     const scheduleDraftSave = (value: string, map: MentionMap) => {
         clearTimeout(saveTimer.current);
@@ -443,6 +449,7 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
         <Popover open={open} onOpenChange={(o) => !o && setQuery(null)}>
             <PopoverAnchor asChild>
                 <div
+                    ref={boxRef}
                     className={cn("rounded-xl border bg-card p-1.5 shadow-xs", encrypting ? "border-success/60 focus-within:border-success" : "border-border-strong focus-within:border-muted-foreground")}
                     onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }}
                     onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); addFiles(e.dataTransfer.files); } }}
@@ -542,8 +549,10 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
             </PopoverAnchor>
             <PopoverContent
                 side="top" align="start" sideOffset={6}
-                className="w-[min(var(--radix-popover-trigger-width),40rem)] overflow-hidden rounded-lg p-0"
+                className="w-[var(--radix-popover-trigger-width)] overflow-hidden rounded-lg p-0"
                 onOpenAutoFocus={(e) => e.preventDefault()}
+                // Clicks and focus inside the message box (the field, the @ button) keep the list open; the caret decides.
+                onInteractOutside={(e) => { if (boxRef.current?.contains(e.target as Node)) e.preventDefault(); }}
             >
                 <Command shouldFilter={false} value={active} onValueChange={setActive} loop>
                     <CommandList className="max-h-80 py-1">

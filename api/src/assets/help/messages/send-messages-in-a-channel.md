@@ -41,7 +41,7 @@ Use a snippet for code, logs or any longer text you want to keep formatted.
 4. Optionally add a message.
 5. With **Share this file** ticked, pick the conversation and click **Create Snippet**. It is posted right away. Untick it to add the snippet to the message you are writing instead, so you can send it later.
 
-Snippets show in the conversation with line numbers. Click **Show all lines** to expand a long one, or download it. Encrypted conversations other than the one you are in are not offered, because the snippet would have to be encrypted for them.
+The content is coloured for the chosen language while you type, and **Auto Detect Type** picks the language for you. Snippets show in the conversation with line numbers and the same colours. Snippets longer than 15 lines start collapsed: click **Show more lines** to expand and **Collapse** to fold them again. You can also download them. Encrypted conversations other than the one you are in are not offered, because the snippet would have to be encrypted for them.
 
 ## Record an audio or video clip
 1. Click the camera button to record a video clip, or the microphone button to record an audio clip. Your browser asks for access the first time.

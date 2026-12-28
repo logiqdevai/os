@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Hash, Lock, LockKeyhole, Smile } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -14,6 +14,7 @@ import type { MyChannel } from "@/features/messaging/interfaces/messaging.interf
 import { cn } from "@/lib/utils";
 import { PersonAvatar } from "./person-avatar";
 import { SNIPPET_TYPES, detectSnippetType, snippetFileName } from "../utils/snippets";
+import { detectWithHighlighter, highlightCode, useHighlighter } from "../utils/highlight";
 
 export interface SnippetResult {
     file: File;
@@ -70,9 +71,19 @@ export function SnippetDialog({ open, onOpenChange, channelId, onCreate }: Snipp
         [channels, channelId],
     );
     const byId = useMemo(() => new Map(targets.map((c) => [c.id, c])), [targets]);
-    const detected = type === "auto" && code.trim() ? SNIPPET_TYPES.find((t) => t.value === detectSnippetType(code)) : undefined;
-    const placeholderName = snippetFileName("", type, code);
+    const hljs = useHighlighter();
+    const deferredCode = useDeferredValue(code);
+    // Auto: quick content rules first, then highlight.js's own guess.
+    const resolvedType = useMemo(() => {
+        if (type !== "auto") return type;
+        const quick = detectSnippetType(deferredCode);
+        return quick !== "text" ? quick : (hljs && detectWithHighlighter(hljs, deferredCode)) || "text";
+    }, [type, deferredCode, hljs]);
+    const detected = type === "auto" && code.trim() ? SNIPPET_TYPES.find((t) => t.value === resolvedType) : undefined;
+    const placeholderName = snippetFileName("", resolvedType);
     const lines = Math.max(1, code.split("\n").length);
+    const highlighted = useMemo(() => highlightCode(hljs, deferredCode, resolvedType), [hljs, deferredCode, resolvedType]);
+    const codeRef = useRef<HTMLPreElement>(null);
 
     const insertEmoji = (emoji: string) => {
         const el = messageRef.current;
@@ -85,7 +96,7 @@ export function SnippetDialog({ open, onOpenChange, channelId, onCreate }: Snipp
 
     const submit = async () => {
         if (!code.trim() || busy) return;
-        const file = new File([code], snippetFileName(title, type, code), { type: "text/plain" });
+        const file = new File([code], snippetFileName(title, resolvedType), { type: "text/plain" });
         setBusy(true);
         try {
             await onCreate({ file, message: message.trim(), share, channelId: share ? target : channelId });
@@ -136,34 +147,53 @@ export function SnippetDialog({ open, onOpenChange, channelId, onCreate }: Snipp
 
                 <div className="space-y-1.5">
                     <Label htmlFor="snippet-content">Content</Label>
-                    <div className="flex h-64 overflow-hidden rounded-lg border border-input bg-background focus-within:ring-1 focus-within:ring-ring">
+                    <div className="code-hl flex h-64 overflow-hidden rounded-lg border border-input bg-background focus-within:ring-1 focus-within:ring-ring">
                         {!wrap && (
                             <div ref={gutterRef} aria-hidden className="select-none overflow-hidden border-r border-border bg-secondary/60 px-2 py-2 text-right font-mono text-[13px] leading-5 text-muted-foreground">
                                 {Array.from({ length: lines }, (_, i) => <div key={i}>{i + 1}</div>)}
                             </div>
                         )}
-                        <textarea
-                            id="snippet-content"
-                            value={code}
-                            autoFocus
-                            spellCheck={false}
-                            wrap={wrap ? "soft" : "off"}
-                            onChange={(e) => setCode(e.target.value.slice(0, MAX_CHARS))}
-                            onScroll={(e) => { if (gutterRef.current) gutterRef.current.scrollTop = e.currentTarget.scrollTop; }}
-                            onKeyDown={(e) => {
-                                // Tab indents instead of leaving the field.
-                                if (e.key === "Tab" && !e.shiftKey) {
-                                    e.preventDefault();
+                        {/* Highlighted copy under a transparent textarea: the colours show through, typing stays native. */}
+                        <div className="relative min-w-0 flex-1">
+                            <pre
+                                ref={codeRef}
+                                aria-hidden
+                                className={cn("pointer-events-none absolute inset-0 m-0 overflow-hidden px-3 py-2 font-mono text-[13px] leading-5 text-foreground [tab-size:4]", wrap ? "whitespace-pre-wrap break-words" : "whitespace-pre")}
+                            >
+                                <code dangerouslySetInnerHTML={{ __html: `${highlighted}\n` }} />
+                            </pre>
+                            <textarea
+                                id="snippet-content"
+                                value={code}
+                                autoFocus
+                                spellCheck={false}
+                                autoCapitalize="off"
+                                autoCorrect="off"
+                                wrap={wrap ? "soft" : "off"}
+                                onChange={(e) => setCode(e.target.value.slice(0, MAX_CHARS))}
+                                onScroll={(e) => {
                                     const el = e.currentTarget;
-                                    const s = el.selectionStart;
-                                    const next = code.slice(0, s) + "  " + code.slice(el.selectionEnd);
-                                    setCode(next);
-                                    requestAnimationFrame(() => el.setSelectionRange(s + 2, s + 2));
-                                }
-                                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void submit(); }
-                            }}
-                            className={cn("h-full flex-1 resize-none bg-transparent px-3 py-2 font-mono text-[13px] leading-5 text-foreground outline-none", wrap ? "whitespace-pre-wrap break-words" : "whitespace-pre")}
-                        />
+                                    if (gutterRef.current) gutterRef.current.scrollTop = el.scrollTop;
+                                    if (codeRef.current) { codeRef.current.scrollTop = el.scrollTop; codeRef.current.scrollLeft = el.scrollLeft; }
+                                }}
+                                onKeyDown={(e) => {
+                                    // Tab indents instead of leaving the field.
+                                    if (e.key === "Tab" && !e.shiftKey) {
+                                        e.preventDefault();
+                                        const el = e.currentTarget;
+                                        const s = el.selectionStart;
+                                        const next = code.slice(0, s) + "  " + code.slice(el.selectionEnd);
+                                        setCode(next);
+                                        requestAnimationFrame(() => el.setSelectionRange(s + 2, s + 2));
+                                    }
+                                    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void submit(); }
+                                }}
+                                className={cn(
+                                    "absolute inset-0 size-full resize-none bg-transparent px-3 py-2 font-mono text-[13px] leading-5 text-transparent caret-foreground outline-none [tab-size:4] selection:bg-primary/25 selection:text-transparent",
+                                    wrap ? "whitespace-pre-wrap break-words" : "whitespace-pre",
+                                )}
+                            />
+                        </div>
                     </div>
                     <div className="flex items-center gap-2">
                         <Checkbox id="snippet-wrap" checked={wrap} onCheckedChange={(v) => setWrap(v === true)} />

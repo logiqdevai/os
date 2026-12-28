@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronUp, Download, FileArchive, FileCode, FileImage, FileSpreadsheet, FileText, FileVideo, File as FileIcon, Mic, Music } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -8,6 +8,7 @@ import type { MessageAttachment } from "@/features/messaging/interfaces/messagin
 import { cn } from "@/lib/utils";
 import { formatBytes } from "./pending-attachments";
 import { isSnippetFile, snippetTypeLabel } from "../utils/snippets";
+import { highlightCode, snippetTypeFromName, useHighlighter } from "../utils/highlight";
 
 /** Signed API paths (`/files/public/download/…`) → absolute URL on the API host. */
 export const apiFileUrl = (path: string) => `${environments.API_URL.replace(/\/+$/, "")}${path}`;
@@ -60,27 +61,33 @@ function AttachmentMedia({ a, onDownload }: { a: MessageAttachment; onDownload: 
     return <MediaPlayer kind={a.kind} src={apiFileUrl(url.data.path)} name={a.file_name} size={a.size_bytes} onDownload={onDownload} />;
 }
 
-const PREVIEW_LINES = 12;
+/** Snippets longer than this start collapsed (as in Slack), with a fade and "Show N more lines". */
+const COLLAPSED_LINES = 15;
+const LINE_PX = 20;
 
-/** Code / text snippet: file name, type, line-numbered preview that expands, and download. `load` returns the text. */
+/** Code / text snippet: file name, type, highlighted and line-numbered preview that expands, and download. `load` returns the text. */
 export function SnippetCard({ name, size, load, onDownload }: { name: string; size: number | null | undefined; load: () => Promise<string>; onDownload?: () => void }) {
     const [text, setText] = useState<string | null>(null);
     const [failed, setFailed] = useState(false);
     const [expanded, setExpanded] = useState(false);
+    const hljs = useHighlighter();
     useEffect(() => {
         let alive = true;
         load().then((t) => alive && setText(t), () => alive && setFailed(true));
         return () => { alive = false; };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [name]);
-    const lines = text?.replace(/\n$/, "").split("\n") ?? [];
-    const shown = expanded ? lines : lines.slice(0, PREVIEW_LINES);
+    const code = text?.replace(/\n$/, "") ?? "";
+    const lineCount = code ? code.split("\n").length : 0;
+    const html = useMemo(() => (text === null ? "" : highlightCode(hljs, code, snippetTypeFromName(name))), [hljs, code, name, text]);
+    const collapsible = lineCount > COLLAPSED_LINES;
+    const clipped = collapsible && !expanded;
     return (
-        <div className="w-full max-w-2xl overflow-hidden rounded-lg border border-border bg-card">
+        <div className="code-hl w-full max-w-2xl overflow-hidden rounded-lg border border-border bg-card">
             <div className="flex items-center gap-2 border-b border-border px-3 py-2 text-xs">
                 <FileCode className="size-4 shrink-0 text-muted-foreground" />
                 <span className="min-w-0 truncate font-medium text-foreground">{name}</span>
-                <span className="shrink-0 text-muted-foreground">{snippetTypeLabel(name)}{size != null && ` · ${formatBytes(size)}`}</span>
+                <span className="shrink-0 text-muted-foreground">{snippetTypeLabel(name)}{size != null && ` · ${formatBytes(size)}`}{lineCount > 0 && ` · ${lineCount} ${lineCount === 1 ? "line" : "lines"}`}</span>
                 {onDownload && (
                     <button type="button" onClick={onDownload} className="ml-auto rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label={`Download ${name}`}>
                         <Download className="size-3.5" />
@@ -91,19 +98,21 @@ export function SnippetCard({ name, size, load, onDownload }: { name: string; si
                 failed ? <p className="px-3 py-2 text-xs text-muted-foreground">The preview could not be loaded. Download the file to see it.</p> : <Skeleton className="m-3 h-16" />
             ) : (
                 <>
-                    <pre className={cn("overflow-x-auto bg-secondary/40 py-2 font-mono text-[12.5px] leading-5 text-foreground", expanded && "max-h-[32rem] overflow-y-auto")}>
-                        <code className="grid grid-cols-[auto_1fr]">
-                            {shown.map((line, i) => (
-                                <span key={i} className="contents">
-                                    <span className="select-none pl-3 pr-3 text-right text-muted-foreground">{i + 1}</span>
-                                    <span className="whitespace-pre pr-3">{line || " "}</span>
-                                </span>
-                            ))}
-                        </code>
-                    </pre>
-                    {lines.length > PREVIEW_LINES && (
-                        <Button type="button" variant="ghost" size="sm" className="h-8 w-full rounded-none border-t border-border text-xs text-muted-foreground" onClick={() => setExpanded((v) => !v)}>
-                            {expanded ? <><ChevronUp /> Collapse</> : <><ChevronDown /> Show all {lines.length} lines</>}
+                    <div className="relative">
+                        <div
+                            className={cn("flex overflow-x-auto bg-secondary/40 py-2 font-mono text-[12.5px] leading-5", expanded && "max-h-[40rem] overflow-y-auto")}
+                            style={clipped ? { maxHeight: COLLAPSED_LINES * LINE_PX + 16, overflowY: "hidden" } : undefined}
+                        >
+                            <div aria-hidden className="sticky left-0 select-none bg-secondary/80 pl-3 pr-3 text-right text-muted-foreground">
+                                {Array.from({ length: Math.max(1, lineCount) }, (_, i) => <div key={i}>{i + 1}</div>)}
+                            </div>
+                            <pre className="m-0 min-w-0 flex-1 whitespace-pre pr-3 text-foreground [tab-size:4]"><code dangerouslySetInnerHTML={{ __html: html || " " }} /></pre>
+                        </div>
+                        {clipped && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-card to-transparent" />}
+                    </div>
+                    {collapsible && (
+                        <Button type="button" variant="ghost" size="sm" className="h-8 w-full rounded-none border-t border-border text-xs text-muted-foreground" onClick={() => setExpanded((v) => !v)} aria-expanded={expanded}>
+                            {expanded ? <><ChevronUp /> Collapse</> : <><ChevronDown /> Show {lineCount - COLLAPSED_LINES} more {lineCount - COLLAPSED_LINES === 1 ? "line" : "lines"}</>}
                         </Button>
                     )}
                 </>

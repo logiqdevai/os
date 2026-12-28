@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Archive, ArchiveRestore, ChevronLeft, LockKeyhole, LockOpen, FolderKanban, Hash, Info, Lock, LogOut, MoreHorizontal, Star, Trash2, Users, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ConversationSkeleton, MessageRowsSkeleton } from "../components/messages-skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -94,12 +94,7 @@ export default function ConversationPage() {
     }, [channelId, lastId, c?.is_member, markChannel]);
 
     if (channel.isPending) {
-        return (
-            <div className="flex h-full flex-col">
-                <div className="flex h-12 items-center border-b border-border px-4"><Skeleton className="h-5 w-40" /></div>
-                <div className="flex-1 space-y-4 p-4">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="flex gap-3"><Skeleton className="size-8" /><div className="flex-1 space-y-1.5"><Skeleton className="h-3 w-32" /><Skeleton className="h-4 w-3/4" /></div></div>)}</div>
-            </div>
-        );
+        return <ConversationSkeleton />;
     }
     if (channel.error || !c) return <div className="p-4"><ErrorState error={channel.error} onRetry={() => channel.refetch()} /></div>;
 
@@ -212,7 +207,7 @@ export default function ConversationPage() {
             ) : messages.error ? (
                 <div className="flex-1 p-4"><ErrorState error={messages.error} onRetry={() => messages.refetch()} /></div>
             ) : messages.isPending ? (
-                <div className="flex-1 space-y-4 p-4">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
+                <MessageRowsSkeleton />
             ) : (
                 <MessageList
                     key={c.id}
