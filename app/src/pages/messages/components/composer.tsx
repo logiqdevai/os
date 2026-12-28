@@ -26,15 +26,14 @@ import { personName } from "@/lib/format";
 import { textToTokens, tokensToText, type MentionMap } from "../utils/message-body";
 import { useMessaging } from "./messaging-context";
 import { PersonAvatar } from "./person-avatar";
+import { MentionDialog } from "./mention-dialog";
+import { MENTION_BROADCASTS } from "../utils/mention-broadcasts";
 
 /** Kind of an encrypted file (the server stores it as OTHER; this one travels inside the message). */
 const fileKind = (mime: string) => (mime.startsWith("image/") ? "IMAGE" : mime.startsWith("video/") ? "VIDEO" : mime.startsWith("audio/") ? "AUDIO" : mime === "application/pdf" ? "PDF" : "OTHER");
 
 const MENTION_QUERY = /(^|\s)@([\p{L}\p{N}._-]{0,40})$/u;
-const BROADCASTS = [
-    { key: "channel", label: "@channel", hint: "Notify everyone in this conversation" },
-    { key: "here", label: "@here", hint: "Notify everyone who is online" },
-];
+const BROADCASTS = MENTION_BROADCASTS;
 
 interface ComposerProps {
     channelId: string;
@@ -46,7 +45,8 @@ interface ComposerProps {
 }
 
 /**
- * Message composer: Enter sends, Shift+Enter adds a line, `@` opens member autocomplete (Popover + Command), the draft is
+ * Message composer: Enter sends, Shift+Enter adds a line, typing `@` opens member autocomplete (Popover + Command) and the
+ * @ button opens a dialog to pick a member of the conversation (MentionDialog), the draft is
  * saved to the server while typing (PUT /messaging/channels/:id/draft) and typing is broadcast over the realtime stream.
  * Sends optimistically with a client_message_id so the realtime echo and the REST response merge into one message.
  */
@@ -59,6 +59,8 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
     const post = usePostMessage();
     const [text, setText] = useState("");
     const [emojiOpen, setEmojiOpen] = useState(false);
+    const [mentionOpen, setMentionOpen] = useState(false);
+    const caretAfterDialog = useRef<number | null>(null);
     const [mentions, setMentions] = useState<MentionMap>({});
     const [query, setQuery] = useState<string | null>(null);
     const [active, setActive] = useState("");
@@ -141,7 +143,22 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
         }
     }, [draft.isPending, draft.data, e2ee, channelId, threadRootId]);
 
-    useEffect(() => () => clearTimeout(saveTimer.current), []);
+    // Drafts live on the server (one per person per conversation / thread), so they follow you to other devices.
+    // Leaving the conversation or closing the tab saves the pending draft at once instead of dropping it.
+    const pendingSave = useRef<(() => void) | null>(null);
+    const flushDraft = () => {
+        clearTimeout(saveTimer.current);
+        const run = pendingSave.current;
+        pendingSave.current = null;
+        run?.();
+    };
+    const flushRef = useRef(flushDraft);
+    flushRef.current = flushDraft;
+    useEffect(() => {
+        const onHide = () => flushRef.current();
+        window.addEventListener("pagehide", onHide);
+        return () => { window.removeEventListener("pagehide", onHide); flushRef.current(); };
+    }, []);
 
     const suggestions = useMemo(() => {
         if (query === null) return [];
@@ -158,12 +175,13 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
 
     const scheduleDraftSave = (value: string, map: MentionMap) => {
         clearTimeout(saveTimer.current);
-        saveTimer.current = setTimeout(() => {
+        pendingSave.current = () => {
             const body = textToTokens(value, map);
             if (!encryptingRef.current || !body.trim()) return saveDraft.mutate({ channelId, body: encryptingRef.current ? "" : body, thread_root_message_id: threadRootId });
             // Encrypted conversation: the draft is encrypted too (skipped while the keys are locked).
             void e2ee.encryptDraft(channelId, threadRootId, body).then((encrypted) => encrypted && saveDraft.mutate({ channelId, body: "", encrypted, thread_root_message_id: threadRootId }));
-        }, 800);
+        };
+        saveTimer.current = setTimeout(flushDraft, 800);
     };
 
     const onChange = (value: string) => {
@@ -214,6 +232,30 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
         });
     };
 
+    /** From the @ button dialog: insert the mention at the caret (the field keeps its selection while the dialog is open). */
+    const insertMention = (choice: { member: { name: string; membership_id: string | null } } | { broadcast: string }) => {
+        const el = ref.current;
+        const start = el?.selectionStart ?? text.length;
+        const end = el?.selectionEnd ?? start;
+        const before = text.slice(0, start);
+        let nextMentions = mentions;
+        let label: string;
+        if ("broadcast" in choice) label = `@${choice.broadcast}`;
+        else {
+            label = `@${choice.member.name}`;
+            nextMentions = { ...mentions, [choice.member.name]: choice.member.membership_id! };
+            setMentions(nextMentions);
+        }
+        const insert = `${before && !/\s$/.test(before) ? " " : ""}${label} `;
+        const next = `${before}${insert}${text.slice(end)}`;
+        setText(next);
+        setQuery(null);
+        setMentionOpen(false);
+        scheduleDraftSave(next, nextMentions);
+        if (next.trim()) sendTyping(channelId, threadRootId);
+        caretAfterDialog.current = before.length + insert.length;
+    };
+
     const send = (scheduleAt?: Date) => {
         const trimmed = text.trim();
         if ((!trimmed && !ready.length) || disabled || uploading) return;
@@ -254,6 +296,7 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
         const timing = { ...expiryFields(expiry), ...(scheduleAt && { scheduled_for: scheduleAt.toISOString() }) };
         const restore = { text, mentions, files, expiry };
         clearTimeout(saveTimer.current);
+        pendingSave.current = null;
         setText("");
         setMentions({});
         setQuery(null);
@@ -351,7 +394,7 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
                         <Button type="button" variant="ghost" size="icon-sm" aria-label="Attach files" onClick={() => fileRef.current?.click()} disabled={files.length >= 10}>
                             <Plus />
                         </Button>
-                        <Button type="button" variant="ghost" size="icon-sm" aria-label="Mention someone" onClick={() => { onChange(`${text}${text && !text.endsWith(" ") ? " " : ""}@`); ref.current?.focus(); }}>
+                        <Button type="button" variant="ghost" size="icon-sm" aria-label="Mention someone" onClick={() => { setQuery(null); setMentionOpen(true); }}>
                             <AtSign />
                         </Button>
                         <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
@@ -413,6 +456,20 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
                 </Command>
             </PopoverContent>
         </Popover>
+        <MentionDialog
+            channelId={channelId}
+            open={mentionOpen}
+            onOpenChange={setMentionOpen}
+            onPick={insertMention}
+            onCloseAutoFocus={(e) => {
+                e.preventDefault();
+                const el = ref.current;
+                const pos = caretAfterDialog.current;
+                caretAfterDialog.current = null;
+                el?.focus();
+                if (pos !== null) el?.setSelectionRange(pos, pos);
+            }}
+        />
         </>
     );
 }

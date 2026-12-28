@@ -19,10 +19,11 @@ Messages in channels and direct messages appear for everyone in the conversation
 2. Type in the composer at the bottom.
 3. Press **Enter** to send. Press **Shift+Enter** for a new line.
 
-Your unfinished text is kept as a draft while you type.
+Your unfinished text is saved as a draft while you type. The draft is stored with your account, so it is there when you open the conversation on another device. Sending the message clears it.
 
 ## Mention people
-- Type `@` and pick a person from the list, or click the **Mention someone** button.
+- Type `@` and pick a person from the list.
+- Or click the **Mention someone** button (@). A window opens with the people in this conversation. Search by name, then pick a person, `@channel` or `@here`. The mention is added where your cursor is.
 - Use `@channel` to notify everyone in the conversation, or `@here` to notify everyone who is online. Your organization can limit who may use these.
 
 People you mention find the message under [Mentions](/messages/mentions).
