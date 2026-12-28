@@ -1,8 +1,8 @@
 ---
 title: Send messages in a channel
-summary: Write messages, @mention people, add emoji and files, react, and edit or delete your messages.
+summary: Write messages, @mention people, add emoji, files, snippets and audio or video clips, dictate, react, and edit or delete your messages.
 order: 30
-keywords: [send message, post, chat, mention, at mention, @channel, @here, emoji, reaction, attach file, edit message, delete message]
+keywords: [send message, post, chat, mention, at mention, @channel, @here, emoji, reaction, attach file, upload, snippet, code snippet, audio clip, voice message, video clip, record, dictate, dictation, speech to text, edit message, delete message]
 permissions: [messaging.messages.read, messaging.messages.post]
 mcp_tools: [messaging_messages_post, messaging_messages_list, messaging_messages_react, messaging_messages_delete]
 related: [reply-in-a-thread, send-a-direct-message, find-mentions-saved-messages-and-search, schedule-forward-and-self-destructing-messages]
@@ -22,15 +22,36 @@ Messages in channels and direct messages appear for everyone in the conversation
 Your unfinished text is saved as a draft while you type. The draft is stored with your account, so it is there when you open the conversation on another device. Sending the message clears it.
 
 ## Mention people
-- Type `@` and pick a person from the list.
-- Or click the **Mention someone** button (@). A window opens with the people in this conversation. Search by name, then pick a person, `@channel` or `@here`. The mention is added where your cursor is.
+- Type `@`, or click the **Mention someone** button (@), which types it for you. A list opens above the message box.
+- Keep typing to narrow the list, use the arrow keys to move, and press **Enter** or **Tab** to pick. **Esc** closes the list.
+- People in this conversation come first, then `@channel` and `@here`, then other people in your organization marked **Not in channel**. You can mention them, but they are not notified until they are added to the conversation.
 - Use `@channel` to notify everyone in the conversation, or `@here` to notify everyone who is online. Your organization can limit who may use these.
 
 People you mention find the message under [Mentions](/messages/mentions).
 
 ## Add emoji and files
 - Click **Add emoji** to insert an emoji.
-- Click **Attach files**, or drag files onto the composer. Shared files also appear on the channel's **Files** tab.
+- Click **+** and choose **Upload from your computer** (or press **Ctrl+O**), drag files onto the composer, or paste them. You can add up to 10 files to one message. Shared files also appear on the channel's **Files** tab.
+
+## Share a text snippet
+Use a snippet for code, logs or any longer text you want to keep formatted.
+1. Click **+** and choose **Text snippet**, or press **Ctrl+Shift+Enter** in the message box.
+2. Optionally enter a **Title**. Leave **Type** on **Auto Detect Type**, or pick a language.
+3. Paste or type the **Content**. Tick **Wrap** to wrap long lines.
+4. Optionally add a message.
+5. With **Share this file** ticked, pick the conversation and click **Create Snippet**. It is posted right away. Untick it to add the snippet to the message you are writing instead, so you can send it later.
+
+Snippets show in the conversation with line numbers. Click **Show all lines** to expand a long one, or download it. Encrypted conversations other than the one you are in are not offered, because the snippet would have to be encrypted for them.
+
+## Record an audio or video clip
+1. Click the camera button to record a video clip, or the microphone button to record an audio clip. Your browser asks for access the first time.
+2. Click **Start recording**, then **Stop**. A clip can be up to 5 minutes long.
+3. Play it back. Click **Record again** to start over, or **Add to message**, then send the message.
+
+Clips play right in the conversation. In an encrypted conversation they are encrypted like any other file.
+
+## Dictate a message
+Click the **Dictate** button (the sound wave) and speak. Your words are typed where your cursor is. Click it again to stop. Dictation uses your browser's speech recognition, so the button only shows in browsers that support it, such as Chrome, Edge and Safari.
 
 ## React, edit and delete
 Hover a message to show its toolbar:

@@ -1,14 +1,20 @@
-import { Download, FileArchive, FileImage, FileSpreadsheet, FileText, FileVideo, File as FileIcon, Music } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ChevronDown, ChevronUp, Download, FileArchive, FileCode, FileImage, FileSpreadsheet, FileText, FileVideo, File as FileIcon, Mic, Music } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { environments } from "@/config/environments";
 import { useAttachmentUrl, useOpenAttachment } from "@/features/messaging/hooks/use-messaging-admin";
 import type { MessageAttachment } from "@/features/messaging/interfaces/messaging.interfaces";
+import { cn } from "@/lib/utils";
 import { formatBytes } from "./pending-attachments";
+import { isSnippetFile, snippetTypeLabel } from "../utils/snippets";
 
 /** Signed API paths (`/files/public/download/…`) → absolute URL on the API host. */
 export const apiFileUrl = (path: string) => `${environments.API_URL.replace(/\/+$/, "")}${path}`;
 
-const ICONS: Record<string, typeof FileIcon> = { IMAGE: FileImage, PDF: FileText, DOCUMENT: FileText, SPREADSHEET: FileSpreadsheet, VIDEO: FileVideo, AUDIO: Music, VOICE_MESSAGE: Music, ARCHIVE: FileArchive };
+const ICONS: Record<string, typeof FileIcon> = { IMAGE: FileImage, PDF: FileText, DOCUMENT: FileText, SPREADSHEET: FileSpreadsheet, VIDEO: FileVideo, AUDIO: Music, VOICE_MESSAGE: Mic, ARCHIVE: FileArchive };
+
+export const isAudioKind = (kind: string) => kind === "AUDIO" || kind === "VOICE_MESSAGE";
 
 function ImagePreview({ a }: { a: MessageAttachment }) {
     const url = useAttachmentUrl(a.id, "inline");
@@ -21,19 +27,129 @@ function ImagePreview({ a }: { a: MessageAttachment }) {
     );
 }
 
+/** Video clip or audio clip / voice message player (also used for decrypted files of encrypted messages). */
+export function MediaPlayer({ kind, src, name, size, onDownload }: { kind: string; src: string; name: string; size: number | null | undefined; onDownload?: () => void }) {
+    if (kind === "VIDEO") {
+        return (
+            <div className="w-full max-w-md overflow-hidden rounded-lg border border-border bg-black">
+                <video src={src} controls preload="metadata" playsInline className="aspect-video w-full object-contain" aria-label={name} />
+            </div>
+        );
+    }
+    return (
+        <div className="flex w-full max-w-md flex-col gap-1.5 rounded-lg border border-border bg-card p-2.5">
+            <div className="flex items-center gap-2 text-xs">
+                {kind === "VOICE_MESSAGE" ? <Mic className="size-3.5 shrink-0 text-muted-foreground" /> : <Music className="size-3.5 shrink-0 text-muted-foreground" />}
+                <span className="min-w-0 flex-1 truncate text-foreground">{name}</span>
+                <span className="shrink-0 text-muted-foreground tabular">{formatBytes(size)}</span>
+                {onDownload && (
+                    <button type="button" onClick={onDownload} className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label={`Download ${name}`}>
+                        <Download className="size-3.5" />
+                    </button>
+                )}
+            </div>
+            <audio src={src} controls preload="metadata" className="h-9 w-full" aria-label={name} />
+        </div>
+    );
+}
+
+function AttachmentMedia({ a, onDownload }: { a: MessageAttachment; onDownload: () => void }) {
+    const url = useAttachmentUrl(a.id, "inline");
+    if (url.isPending) return <Skeleton className={cn("w-full max-w-md rounded-lg", a.kind === "VIDEO" ? "aspect-video" : "h-20")} />;
+    if (url.error || !url.data) return null;
+    return <MediaPlayer kind={a.kind} src={apiFileUrl(url.data.path)} name={a.file_name} size={a.size_bytes} onDownload={onDownload} />;
+}
+
+const PREVIEW_LINES = 12;
+
+/** Code / text snippet: file name, type, line-numbered preview that expands, and download. `load` returns the text. */
+export function SnippetCard({ name, size, load, onDownload }: { name: string; size: number | null | undefined; load: () => Promise<string>; onDownload?: () => void }) {
+    const [text, setText] = useState<string | null>(null);
+    const [failed, setFailed] = useState(false);
+    const [expanded, setExpanded] = useState(false);
+    useEffect(() => {
+        let alive = true;
+        load().then((t) => alive && setText(t), () => alive && setFailed(true));
+        return () => { alive = false; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [name]);
+    const lines = text?.replace(/\n$/, "").split("\n") ?? [];
+    const shown = expanded ? lines : lines.slice(0, PREVIEW_LINES);
+    return (
+        <div className="w-full max-w-2xl overflow-hidden rounded-lg border border-border bg-card">
+            <div className="flex items-center gap-2 border-b border-border px-3 py-2 text-xs">
+                <FileCode className="size-4 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 truncate font-medium text-foreground">{name}</span>
+                <span className="shrink-0 text-muted-foreground">{snippetTypeLabel(name)}{size != null && ` · ${formatBytes(size)}`}</span>
+                {onDownload && (
+                    <button type="button" onClick={onDownload} className="ml-auto rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label={`Download ${name}`}>
+                        <Download className="size-3.5" />
+                    </button>
+                )}
+            </div>
+            {text === null ? (
+                failed ? <p className="px-3 py-2 text-xs text-muted-foreground">The preview could not be loaded. Download the file to see it.</p> : <Skeleton className="m-3 h-16" />
+            ) : (
+                <>
+                    <pre className={cn("overflow-x-auto bg-secondary/40 py-2 font-mono text-[12.5px] leading-5 text-foreground", expanded && "max-h-[32rem] overflow-y-auto")}>
+                        <code className="grid grid-cols-[auto_1fr]">
+                            {shown.map((line, i) => (
+                                <span key={i} className="contents">
+                                    <span className="select-none pl-3 pr-3 text-right text-muted-foreground">{i + 1}</span>
+                                    <span className="whitespace-pre pr-3">{line || " "}</span>
+                                </span>
+                            ))}
+                        </code>
+                    </pre>
+                    {lines.length > PREVIEW_LINES && (
+                        <Button type="button" variant="ghost" size="sm" className="h-8 w-full rounded-none border-t border-border text-xs text-muted-foreground" onClick={() => setExpanded((v) => !v)}>
+                            {expanded ? <><ChevronUp /> Collapse</> : <><ChevronDown /> Show all {lines.length} lines</>}
+                        </Button>
+                    )}
+                </>
+            )}
+        </div>
+    );
+}
+
+function AttachmentSnippet({ a, onDownload }: { a: MessageAttachment; onDownload: () => void }) {
+    const url = useAttachmentUrl(a.id, "inline");
+    if (url.isPending) return <Skeleton className="h-24 w-full max-w-2xl rounded-lg" />;
+    if (url.error || !url.data) return null;
+    const path = url.data.path;
+    return (
+        <SnippetCard
+            name={a.file_name}
+            size={a.size_bytes}
+            onDownload={onDownload}
+            load={async () => {
+                const res = await fetch(apiFileUrl(path));
+                if (!res.ok) throw new Error("preview_failed");
+                return res.text();
+            }}
+        />
+    );
+}
+
 /**
- * Files of a message: image previews (signed inline URL) and download chips. Files live in 17 Documents;
- * every link is issued after the channel read check (GET /messaging/attachments/:id/url).
+ * Files of a message: image previews, players for video / audio clips and voice messages, code previews for snippets
+ * (signed inline URL), and download chips for everything else. Files live in 17 Documents; every link is issued after
+ * the channel read check (GET /messaging/attachments/:id/url).
  */
 export function MessageAttachments({ attachments, pending }: { attachments: MessageAttachment[]; pending?: boolean }) {
     const open = useOpenAttachment();
     const download = (a: MessageAttachment) =>
         open.mutate({ id: a.id, disposition: "attachment" }, { onSuccess: (r) => window.open(apiFileUrl(r.path), "_blank", "noopener") });
-    const images = attachments.filter((a) => a.kind === "IMAGE" && !pending);
-    const others = attachments.filter((a) => a.kind !== "IMAGE" || pending);
+    const live = pending ? [] : attachments;
+    const images = live.filter((a) => a.kind === "IMAGE");
+    const media = live.filter((a) => a.kind === "VIDEO" || isAudioKind(a.kind));
+    const snippets = live.filter((a) => !images.includes(a) && !media.includes(a) && isSnippetFile(a.file_name, a.mime_type, a.size_bytes));
+    const others = attachments.filter((a) => !images.includes(a) && !media.includes(a) && !snippets.includes(a));
     return (
         <div className="mt-1 space-y-1.5">
             {images.length > 0 && <div className="flex flex-wrap gap-2">{images.map((a) => <ImagePreview key={a.id} a={a} />)}</div>}
+            {media.map((a) => <AttachmentMedia key={a.id} a={a} onDownload={() => download(a)} />)}
+            {snippets.map((a) => <AttachmentSnippet key={a.id} a={a} onDownload={() => download(a)} />)}
             {others.length > 0 && (
                 <ul className="flex flex-wrap gap-2">
                     {others.map((a) => {

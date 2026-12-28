@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AtSign, CalendarClock, Lock, LockOpen, Plus, SendHorizontal, Smile, Timer, X } from "lucide-react";
+import { AtSign, AudioLines, CalendarClock, LaptopMinimal, Lock, LockOpen, Megaphone, Mic, Plus, SendHorizontal, Smile, TextCursorInput, Timer, Video, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { EmojiPicker } from "@/components/ui/emoji-picker";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
+import { Command, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
+import { DropdownMenu, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
-import { messagingKeys, useChannel, useDraft, usePostMessage, useSaveDraft, useScheduledMessages, useThread } from "@/features/messaging/hooks/use-messaging";
+import { messagingKeys, useChannel, useChannelMembers, useDraft, usePostMessage, useSaveDraft, useScheduledMessages, useThread } from "@/features/messaging/hooks/use-messaging";
 import { usePermissions } from "@/hooks/use-permission";
 import { toast } from "@/hooks/use-toast";
 import { formatDateTime } from "@/lib/format";
@@ -25,8 +26,10 @@ import { useSessionData } from "@/features/session/hooks/use-session";
 import { personName } from "@/lib/format";
 import { textToTokens, tokensToText, type MentionMap } from "../utils/message-body";
 import { useMessaging } from "./messaging-context";
-import { PersonAvatar } from "./person-avatar";
-import { MentionDialog } from "./mention-dialog";
+import { PersonAvatar, PresenceDot } from "./person-avatar";
+import { ComposerMenuContent, ComposerMenuItem, ComposerMenuLabel } from "./composer-menu";
+import { ClipRecorderDialog, canRecordClips, useDictation, type ClipMode } from "./media-capture";
+import { SnippetDialog, type SnippetResult } from "./snippet-dialog";
 import { MENTION_BROADCASTS } from "../utils/mention-broadcasts";
 
 /** Kind of an encrypted file (the server stores it as OTHER; this one travels inside the message). */
@@ -34,6 +37,11 @@ const fileKind = (mime: string) => (mime.startsWith("image/") ? "IMAGE" : mime.s
 
 const MENTION_QUERY = /(^|\s)@([\p{L}\p{N}._-]{0,40})$/u;
 const BROADCASTS = MENTION_BROADCASTS;
+/** Rows per group in the mention list (it scrolls). */
+const MENTION_LIMIT = 30;
+const MOD = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
+
+type ReadyFile = PendingFile & { uploaded: UploadedAttachment };
 
 interface ComposerProps {
     channelId: string;
@@ -45,10 +53,13 @@ interface ComposerProps {
 }
 
 /**
- * Message composer: Enter sends, Shift+Enter adds a line, typing `@` opens member autocomplete (Popover + Command) and the
- * @ button opens a dialog to pick a member of the conversation (MentionDialog), the draft is
- * saved to the server while typing (PUT /messaging/channels/:id/draft) and typing is broadcast over the realtime stream.
+ * Message composer: Enter sends, Shift+Enter adds a line. Typing `@` (or the @ button, which types it) opens the mention
+ * list above the field: people in the conversation, @channel / @here, then people who are not in it (they are not
+ * notified). The + menu creates a text snippet (Ctrl+Shift+Enter) or uploads files (Ctrl+O); the camera and microphone
+ * buttons record video / audio clips (12 §45) and the dictation button types what you say. The draft is saved to the
+ * server while typing (PUT /messaging/channels/:id/draft) and typing is broadcast over the realtime stream.
  * Sends optimistically with a client_message_id so the realtime echo and the REST response merge into one message.
+ * @perm posting rules of the conversation (files and clips are attachments: POST /messaging/channels/:id/attachments)
  */
 export function Composer({ channelId, threadRootId, placeholder, disabled, disabledReason, autoFocus }: ComposerProps) {
     const qc = useQueryClient();
@@ -59,8 +70,9 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
     const post = usePostMessage();
     const [text, setText] = useState("");
     const [emojiOpen, setEmojiOpen] = useState(false);
-    const [mentionOpen, setMentionOpen] = useState(false);
-    const caretAfterDialog = useRef<number | null>(null);
+    const [plusOpen, setPlusOpen] = useState(false);
+    const [snippetOpen, setSnippetOpen] = useState(false);
+    const [clipMode, setClipMode] = useState<ClipMode | null>(null);
     const [mentions, setMentions] = useState<MentionMap>({});
     const [query, setQuery] = useState<string | null>(null);
     const [active, setActive] = useState("");
@@ -71,7 +83,7 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
     const upload = useUploadAttachment();
     const [files, setFiles] = useState<PendingFile[]>([]);
     const uploading = files.some((f) => f.state === "uploading");
-    const ready = files.filter((f): f is PendingFile & { uploaded: UploadedAttachment } => f.state === "done" && !!f.uploaded);
+    const ready = files.filter((f): f is ReadyFile => f.state === "done" && !!f.uploaded);
 
     // 12 §56 — encrypted: the whole conversation, or this message in a DM (lock button; thread replies follow the root).
     const e2ee = useE2EE();
@@ -93,29 +105,30 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
     const [expiry, setExpiry] = useState<ExpiryChoice | null>(null);
     const scheduled = useScheduledMessages(channelId, canSchedule && !threadRootId).data?.data ?? [];
 
-    const addFiles = (list: FileList | File[]) => {
+    /** Upload one file to a conversation; in an encrypted one it is encrypted first (the real name and key travel in the message). */
+    const uploadFile = async (file: File, target: string, encrypt: boolean, kind?: string, onProgress?: (pct: number) => void) => {
+        let toUpload: File = file;
+        let secret: PendingFile["encrypted"];
+        if (encrypt) {
+            const enc = await encryptFile(file);
+            toUpload = new File([enc.blob], "encrypted.bin", { type: "application/octet-stream" });
+            secret = { name: file.name, mime: file.type || null, size: file.size, kind: kind ?? fileKind(file.type), key: enc.key, iv: enc.iv };
+        }
+        const uploaded = await upload.mutateAsync({ channelId: target, file: toUpload, onProgress });
+        return { uploaded: kind && !encrypt ? { ...uploaded, kind } : uploaded, encrypted: secret };
+    };
+
+    /** Attach files to the message being written. `kind` overrides the stored kind (VOICE_MESSAGE for audio clips). */
+    const addFiles = (list: FileList | File[], kind?: string) => {
         const encrypt = encryptingRef.current;
         for (const file of Array.from(list).slice(0, 10 - files.length)) {
             const key = crypto.randomUUID();
             setFiles((prev) => [...prev, { key, name: file.name, size: file.size, progress: 0, state: "uploading" }]);
-            void (async () => {
-                let toUpload: File = file;
-                let secret: PendingFile["encrypted"];
-                if (encrypt) {
-                    // The stored file is ciphertext with a neutral name; the real name, type and key travel in the encrypted message.
-                    const enc = await encryptFile(file);
-                    toUpload = new File([enc.blob], "encrypted.bin", { type: "application/octet-stream" });
-                    secret = { name: file.name, mime: file.type || null, size: file.size, kind: fileKind(file.type), key: enc.key, iv: enc.iv };
-                }
-                upload.mutate(
-                    { channelId, file: toUpload, onProgress: (progress) => setFiles((prev) => prev.map((f) => (f.key === key ? { ...f, progress } : f))) },
-                    {
-                        onSuccess: (uploaded) => setFiles((prev) => prev.map((f) => (f.key === key ? { ...f, state: "done", progress: 100, uploaded, encrypted: secret } : f))),
-                        // The chip shows the failure inline; the global toast names the error once.
-                        onError: (e) => setFiles((prev) => prev.map((f) => (f.key === key ? { ...f, state: "failed", error: getApiErrorMessage(e) } : f))),
-                    },
-                );
-            })();
+            uploadFile(file, channelId, encrypt, kind, (progress) => setFiles((prev) => prev.map((f) => (f.key === key ? { ...f, progress } : f)))).then(
+                ({ uploaded, encrypted }) => setFiles((prev) => prev.map((f) => (f.key === key ? { ...f, state: "done", progress: 100, uploaded, encrypted } : f))),
+                // The chip shows the failure inline; the global toast names the error once.
+                (e) => setFiles((prev) => prev.map((f) => (f.key === key ? { ...f, state: "failed", error: getApiErrorMessage(e) } : f))),
+            );
         }
     };
 
@@ -160,13 +173,28 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
         return () => { window.removeEventListener("pagehide", onHide); flushRef.current(); };
     }, []);
 
-    const suggestions = useMemo(() => {
+    // Mention list: people in this conversation first, then @channel / @here, then everyone else ("Not in channel").
+    const members = useChannelMembers(channelId, query !== null);
+    const memberIds = useMemo(() => new Set((members.data?.data ?? []).map((m) => m.membership_id).filter(Boolean) as string[]), [members.data]);
+    const matches = (q: string, name: string, email?: string | null) => name.toLowerCase().includes(q) || !!email?.toLowerCase().startsWith(q);
+    const inChannel = useMemo(() => {
         if (query === null) return [];
         const q = query.toLowerCase();
-        return directory.filter((m) => !m.is_me && (m.name.toLowerCase().includes(q) || m.email.toLowerCase().startsWith(q))).slice(0, 8);
-    }, [query, directory]);
+        return (members.data?.data ?? [])
+            .filter((m) => m.membership_id && m.membership_id !== myMembershipId && matches(q, m.name, m.email))
+            .slice(0, MENTION_LIMIT)
+            .map((m) => ({ membership_id: m.membership_id!, name: m.name, job_title: m.job_title, profile_photo_url: m.profile_photo_url }));
+    }, [query, members.data, myMembershipId]);
+    const notInChannel = useMemo(() => {
+        if (query === null || !members.data) return [];
+        const q = query.toLowerCase();
+        return directory.filter((m) => !m.is_me && !memberIds.has(m.membership_id) && matches(q, m.name, m.email)).slice(0, MENTION_LIMIT);
+    }, [query, directory, members.data, memberIds]);
     const broadcasts = useMemo(() => (query === null ? [] : BROADCASTS.filter((b) => b.key.startsWith(query.toLowerCase()))), [query]);
-    const options = useMemo(() => [...suggestions.map((s) => s.membership_id), ...broadcasts.map((b) => `@${b.key}`)], [suggestions, broadcasts]);
+    const options = useMemo(
+        () => [...inChannel.map((s) => s.membership_id), ...broadcasts.map((b) => `@${b.key}`), ...notInChannel.map((s) => s.membership_id)],
+        [inChannel, broadcasts, notInChannel],
+    );
     const open = query !== null && options.length > 0;
 
     useEffect(() => {
@@ -215,7 +243,7 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
         let nextMentions = mentions;
         if (option.startsWith("@")) insert = `${option} `;
         else {
-            const member = directory.find((m) => m.membership_id === option);
+            const member = inChannel.find((m) => m.membership_id === option) ?? directory.find((m) => m.membership_id === option);
             if (!member) return;
             insert = `@${member.name} `;
             nextMentions = { ...mentions, [member.name]: member.membership_id };
@@ -232,39 +260,53 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
         });
     };
 
-    /** From the @ button dialog: insert the mention at the caret (the field keeps its selection while the dialog is open). */
-    const insertMention = (choice: { member: { name: string; membership_id: string | null } } | { broadcast: string }) => {
+    /** The @ button types "@" at the caret, which opens the mention list (as in Slack). */
+    const startMention = () => {
         const el = ref.current;
         const start = el?.selectionStart ?? text.length;
         const end = el?.selectionEnd ?? start;
         const before = text.slice(0, start);
-        let nextMentions = mentions;
-        let label: string;
-        if ("broadcast" in choice) label = `@${choice.broadcast}`;
-        else {
-            label = `@${choice.member.name}`;
-            nextMentions = { ...mentions, [choice.member.name]: choice.member.membership_id! };
-            setMentions(nextMentions);
-        }
-        const insert = `${before && !/\s$/.test(before) ? " " : ""}${label} `;
+        const insert = `${before && !/\s$/.test(before) ? " " : ""}@`;
         const next = `${before}${insert}${text.slice(end)}`;
         setText(next);
-        setQuery(null);
-        setMentionOpen(false);
-        scheduleDraftSave(next, nextMentions);
-        if (next.trim()) sendTyping(channelId, threadRootId);
-        caretAfterDialog.current = before.length + insert.length;
+        setQuery("");
+        scheduleDraftSave(next, mentions);
+        requestAnimationFrame(() => {
+            const pos = before.length + insert.length;
+            el?.focus();
+            el?.setSelectionRange(pos, pos);
+        });
     };
 
-    const send = (scheduleAt?: Date) => {
-        const trimmed = text.trim();
-        if ((!trimmed && !ready.length) || disabled || uploading) return;
-        if (encrypting && e2ee.status !== "ready") return e2ee.openDialog();
-        const attachments = ready.map((f) => f.uploaded);
-        const body = textToTokens(trimmed, mentions);
+    /** Dictation: each finished phrase is typed at the caret. */
+    const dictation = useDictation((phrase) => {
+        if (!phrase) return;
+        const el = ref.current;
+        const current = el?.value ?? text;
+        const start = el?.selectionStart ?? current.length;
+        const end = el?.selectionEnd ?? start;
+        const before = current.slice(0, start);
+        const insert = `${before && !/\s$/.test(before) ? " " : ""}${phrase}`;
+        const next = `${before}${insert}${current.slice(end)}`;
+        setText(next);
+        scheduleDraftSave(next, mentions);
+        sendTyping(channelId, threadRootId);
+        requestAnimationFrame(() => {
+            const pos = before.length + insert.length;
+            el?.setSelectionRange(pos, pos);
+        });
+    });
+
+    interface Outgoing { text: string; mentions: MentionMap; ready: ReadyFile[]; expiry: ExpiryChoice | null; scheduleAt?: Date }
+
+    /** Post a message to this conversation (optimistic; scheduled ones only after the API accepts them). */
+    const deliver = ({ text: raw, mentions: map, ready: list, expiry: timer, scheduleAt }: Outgoing, onScheduleError?: () => void) => {
+        const trimmed = raw.trim();
+        const attachments = list.map((f) => f.uploaded);
+        const body = textToTokens(trimmed, map);
         const client_message_id = crypto.randomUUID();
         const user = session?.user;
-        const encFiles: EncryptedFileRef[] = ready.filter((f) => f.encrypted).map((f) => ({ ...f.encrypted!, document_id: f.uploaded.document_id }));
+        const encFiles: EncryptedFileRef[] = list.filter((f) => f.encrypted).map((f) => ({ ...f.encrypted!, document_id: f.uploaded.document_id }));
         const optimistic: Message = {
             id: `tmp-${client_message_id}`,
             channel_id: channelId,
@@ -286,14 +328,32 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
             author: { membership_id: myMembershipId ?? null, user_id: user?.id ?? "", name: personName(user), profile_photo_url: user?.profile_photo_url ?? null, job_title: null, external: false },
             reactions: [],
             attachments: attachments.map((a) => ({ id: a.document_id, document_id: a.document_id, kind: a.kind, file_name: a.file_name, mime_type: a.mime_type, size_bytes: a.size_bytes })),
-            mentioned_membership_ids: Object.values(mentions),
+            mentioned_membership_ids: Object.values(map),
             mentions_channel: false,
             pending: "sending",
-            ...(expiry && "after" in expiry && { expire_after_seconds: expiry.after }),
-            ...(expiry && "at" in expiry && { expires_at: expiry.at }),
-            ...(encrypting && { body: "", body_plain: null, is_encrypted: true, encrypted: null, local_plain: { body, attachments: ready.map((f) => ({ ...f.uploaded, file_name: f.encrypted?.name ?? f.uploaded.file_name, kind: f.encrypted?.kind ?? f.uploaded.kind })) }, encrypted_files: encFiles }),
+            ...(timer && "after" in timer && { expire_after_seconds: timer.after }),
+            ...(timer && "at" in timer && { expires_at: timer.at }),
+            ...(encrypting && { body: "", body_plain: null, is_encrypted: true, encrypted: null, local_plain: { body, attachments: list.map((f) => ({ ...f.uploaded, file_name: f.encrypted?.name ?? f.uploaded.file_name, kind: f.encrypted?.kind ?? f.uploaded.kind })) }, encrypted_files: encFiles }),
         };
-        const timing = { ...expiryFields(expiry), ...(scheduleAt && { scheduled_for: scheduleAt.toISOString() }) };
+        const timing = { ...expiryFields(timer), ...(scheduleAt && { scheduled_for: scheduleAt.toISOString() }) };
+        const encrypt = encrypting ? { encrypt: async () => ({ encrypted: await e2ee.encryptMessage(channelId, client_message_id, { body, attachments: encFiles }), ...mentionFields(body) }) } : {};
+        const payload = { channelId, body: encrypting ? "" : body, parent_message_id: threadRootId, client_message_id, ...(attachments.length && { attachments }), ...timing, ...encrypt };
+        if (scheduleAt) {
+            // Not shown in the conversation until it is sent: the text comes back if the API refuses.
+            post.mutate(payload, {
+                onSuccess: (m) => toast({ title: "Message scheduled", description: `Sends ${formatDateTime(m.scheduled_for ?? scheduleAt.toISOString())}` }),
+                onError: () => onScheduleError?.(),
+            });
+            return;
+        }
+        // Shows in the channel / thread at once ("sending"); a refused message stays there with Retry (see MessageItem).
+        post.mutate({ ...payload, optimistic });
+    };
+
+    /** Send what is in the composer now, or schedule it. */
+    const send = (scheduleAt?: Date) => {
+        if ((!text.trim() && !ready.length) || disabled || uploading) return;
+        if (encrypting && e2ee.status !== "ready") return e2ee.openDialog();
         const restore = { text, mentions, files, expiry };
         clearTimeout(saveTimer.current);
         pendingSave.current = null;
@@ -303,20 +363,32 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
         setFiles([]);
         setExpiry(null);
         qc.setQueryData(messagingKeys.draft(channelId, threadRootId), null);
-        const encrypt = encrypting ? { encrypt: async () => ({ encrypted: await e2ee.encryptMessage(channelId, client_message_id, { body, attachments: encFiles }), ...mentionFields(body) }) } : {};
-        if (scheduleAt) {
-            // Not shown in the conversation until it is sent: the text comes back if the API refuses.
-            post.mutate(
-                { channelId, body: encrypting ? "" : body, parent_message_id: threadRootId, client_message_id, ...(attachments.length && { attachments }), ...timing, ...encrypt },
-                {
-                    onSuccess: (m) => toast({ title: "Message scheduled", description: `Sends ${formatDateTime(m.scheduled_for ?? scheduleAt.toISOString())}` }),
-                    onError: () => { setText(restore.text); setMentions(restore.mentions); setFiles(restore.files); setExpiry(restore.expiry); },
-                },
-            );
+        deliver({ text, mentions, ready, expiry, scheduleAt }, () => { setText(restore.text); setMentions(restore.mentions); setFiles(restore.files); setExpiry(restore.expiry); });
+    };
+
+    /**
+     * Create snippet: shared now (here, or in another conversation the person is in) or added to the message being
+     * written. A snippet is a text file attachment. Throws on failure so the dialog stays open.
+     */
+    const createSnippet = async ({ file, message, share, channelId: target }: SnippetResult) => {
+        if (!share) {
+            addFiles([file]);
+            if (message) {
+                const next = text.trim() ? `${text.trimEnd()}\n${message}` : message;
+                setText(next);
+                scheduleDraftSave(next, mentions);
+            }
             return;
         }
-        // Shows in the channel / thread at once ("sending"); a refused message stays there with Retry (see MessageItem).
-        post.mutate({ channelId, body: encrypting ? "" : body, parent_message_id: threadRootId, client_message_id, ...(attachments.length && { attachments }), ...timing, optimistic, ...encrypt });
+        if (target === channelId) {
+            if (encrypting && e2ee.status !== "ready") { e2ee.openDialog(); throw new Error("locked"); }
+            const { uploaded, encrypted } = await uploadFile(file, channelId, encrypting);
+            deliver({ text: message, mentions: {}, ready: [{ key: uploaded.document_id, name: file.name, size: file.size, progress: 100, state: "done", uploaded, encrypted }], expiry: null });
+            return;
+        }
+        const { uploaded } = await uploadFile(file, target, false);
+        await post.mutateAsync({ channelId: target, body: textToTokens(message, {}), client_message_id: crypto.randomUUID(), attachments: [uploaded] });
+        toast({ title: "Snippet shared", description: <Link to={MessagesPaths.channel(target)} className="underline">Open the conversation</Link> });
     };
 
     const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -327,6 +399,8 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
             if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); pick(active || options[0]); return; }
             if (e.key === "Escape") { e.preventDefault(); setQuery(null); return; }
         }
+        if (e.key === "Enter" && e.shiftKey && (e.ctrlKey || e.metaKey)) { e.preventDefault(); setSnippetOpen(true); return; }
+        if (e.key.toLowerCase() === "o" && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) { e.preventDefault(); if (files.length < 10) fileRef.current?.click(); return; }
         if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
             send();
@@ -354,10 +428,14 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
             </div>
         );
     }
-    const toggleLock = () => {
-        if (!lockOn && e2ee.status !== "ready") return e2ee.openDialog();
-        setLockOn(!lockOn);
+    const chooseEncryption = (on: boolean) => {
+        if (on && e2ee.status !== "ready") return e2ee.openDialog();
+        setLockOn(on);
     };
+    const divider = <span className="mx-1 h-5 w-px shrink-0 bg-border" aria-hidden />;
+    const clipsOk = canRecordClips();
+    const mentionRow = "group gap-2.5 rounded-none px-3 py-1.5 text-[14px] data-[selected=true]:bg-primary data-[selected=true]:text-primary-foreground";
+    const mutedInRow = "truncate text-muted-foreground group-data-[selected=true]:text-primary-foreground/80";
 
     return (
         <>
@@ -389,14 +467,25 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
                         aria-label={placeholder}
                         className="max-h-60 min-h-10 resize-none border-0 bg-transparent px-2 py-2 text-[15px] shadow-none focus-visible:ring-0 [field-sizing:content]"
                     />
+                    {dictation.listening && (
+                        <div className="mx-2 mb-1 flex items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
+                            <span className="size-2 shrink-0 animate-pulse rounded-full bg-danger" />
+                            <span className="truncate">{dictation.interim ? dictation.interim : "Listening… speak and your words are typed here."}</span>
+                        </div>
+                    )}
                     <input ref={fileRef} type="file" multiple className="hidden" onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} />
                     <div className="flex items-center gap-0.5 px-0.5 pt-0.5">
-                        <Button type="button" variant="ghost" size="icon-sm" aria-label="Attach files" onClick={() => fileRef.current?.click()} disabled={files.length >= 10}>
-                            <Plus />
-                        </Button>
-                        <Button type="button" variant="ghost" size="icon-sm" aria-label="Mention someone" onClick={() => { setQuery(null); setMentionOpen(true); }}>
-                            <AtSign />
-                        </Button>
+                        <DropdownMenu open={plusOpen} onOpenChange={setPlusOpen}>
+                            <DropdownMenuTrigger asChild>
+                                <Button type="button" variant="ghost" size="icon-sm" aria-label="Attach" className={cn("rounded-full", plusOpen && "bg-accent")}>
+                                    {plusOpen ? <X /> : <Plus />}
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <ComposerMenuContent align="start" className="w-80" onCloseAutoFocus={(e) => e.preventDefault()}>
+                                <ComposerMenuItem icon={<TextCursorInput />} hint={`${MOD}Shift+Enter`} onSelect={() => setSnippetOpen(true)}>Text snippet</ComposerMenuItem>
+                                <ComposerMenuItem icon={<LaptopMinimal />} hint={`${MOD}O`} disabled={files.length >= 10} onSelect={() => fileRef.current?.click()}>Upload from your computer</ComposerMenuItem>
+                            </ComposerMenuContent>
+                        </DropdownMenu>
                         <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
                             <PopoverTrigger asChild>
                                 <Button type="button" variant="ghost" size="icon-sm" aria-label="Add emoji"><Smile /></Button>
@@ -405,20 +494,53 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
                                 <EmojiPicker onSelect={insertEmoji} />
                             </PopoverContent>
                         </Popover>
-                        {canToggle && (
+                        <Button type="button" variant="ghost" size="icon-sm" aria-label="Mention someone" title="Mention someone" onClick={startMention}>
+                            <AtSign />
+                        </Button>
+                        {(clipsOk || dictation.supported) && divider}
+                        {clipsOk && (
+                            <>
+                                <Button type="button" variant="ghost" size="icon-sm" aria-label="Record a video clip" title="Record a video clip" onClick={() => setClipMode("video")} disabled={files.length >= 10}>
+                                    <Video />
+                                </Button>
+                                <Button type="button" variant="ghost" size="icon-sm" aria-label="Record an audio clip" title="Record an audio clip" onClick={() => setClipMode("audio")} disabled={files.length >= 10}>
+                                    <Mic />
+                                </Button>
+                            </>
+                        )}
+                        {dictation.supported && (
                             <Button
-                                type="button" variant="ghost" size="icon-sm" onClick={toggleLock} disabled={files.length > 0}
-                                aria-pressed={lockOn} aria-label={lockOn ? "Encryption on for this message" : "Encrypt this message"}
-                                title={files.length > 0 ? "Remove the attached files to change encryption" : lockOn ? "Encrypted: only the people in this conversation can read it" : "Encrypt this message"}
-                                className={cn(lockOn && "text-success hover:text-success")}
+                                type="button" variant="ghost" size="icon-sm" onClick={() => { dictation.toggle(); ref.current?.focus(); }}
+                                aria-pressed={dictation.listening} aria-label={dictation.listening ? "Stop dictation" : "Dictate"} title={dictation.listening ? "Stop dictation" : "Dictate: type with your voice"}
+                                className={cn(dictation.listening && "bg-danger-soft text-danger hover:bg-danger-soft hover:text-danger")}
                             >
-                                {lockOn ? <Lock /> : <LockOpen />}
+                                <AudioLines />
                             </Button>
                         )}
+                        {(canToggle || canTimer) && divider}
+                        {canToggle && (
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button
+                                        type="button" variant="ghost" size="icon-sm" disabled={files.length > 0}
+                                        aria-label={lockOn ? "Encryption on for this message" : "Encryption"}
+                                        title={files.length > 0 ? "Remove the attached files to change encryption" : lockOn ? "Encrypted: only the people in this conversation can read it" : "Encrypt this message"}
+                                        className={cn(lockOn && "text-success hover:text-success")}
+                                    >
+                                        {lockOn ? <Lock /> : <LockOpen />}
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <ComposerMenuContent align="start" className="w-80">
+                                    <ComposerMenuLabel>End-to-end encryption</ComposerMenuLabel>
+                                    <ComposerMenuItem checked={lockOn} onSelect={() => chooseEncryption(true)}>Encrypt this message</ComposerMenuItem>
+                                    <ComposerMenuItem checked={!lockOn} onSelect={() => chooseEncryption(false)}>Send without encryption</ComposerMenuItem>
+                                </ComposerMenuContent>
+                            </DropdownMenu>
+                        )}
                         {canTimer && <TimerMenu value={expiry} onChange={setExpiry} />}
-                        {encrypting && <span className="ml-1 flex items-center gap-1 text-xs text-success"><Lock className="size-3" /> Encrypted</span>}
-                        <div className="ml-auto flex items-center">
-                            <Button type="button" size="icon-sm" className={cn(canSchedule && "rounded-r-none")} onClick={() => send()} disabled={sendDisabled} aria-label="Send">
+                        {encrypting && <span className="ml-1 hidden items-center gap-1 text-xs text-success sm:flex"><Lock className="size-3" /> Encrypted</span>}
+                        <div className="ml-auto flex items-center pl-2">
+                            <Button type="button" size="icon-sm" className={cn("h-8 w-10", canSchedule && "rounded-r-none")} onClick={() => send()} disabled={sendDisabled} aria-label="Send">
                                 <SendHorizontal />
                             </Button>
                             {canSchedule && <ScheduleMenu disabled={sendDisabled} onSchedule={(at) => send(at)} />}
@@ -427,27 +549,45 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
                 </div>
                 </div>
             </PopoverAnchor>
-            <PopoverContent side="top" align="start" className="w-72 p-0" onOpenAutoFocus={(e) => e.preventDefault()}>
-                <Command shouldFilter={false} value={active} onValueChange={setActive}>
-                    <CommandList>
-                        <CommandEmpty>No one found.</CommandEmpty>
-                        {suggestions.length > 0 && (
-                            <CommandGroup heading="People">
-                                {suggestions.map((m) => (
-                                    <CommandItem key={m.membership_id} value={m.membership_id} onSelect={pick} className={cn("gap-2")}>
-                                        <PersonAvatar size="sm" name={m.name} src={m.profile_photo_url} presence={presenceOf(m.membership_id)} />
-                                        <span className="min-w-0 flex-1 truncate">{m.name}</span>
-                                        <span className="truncate text-xs text-muted-foreground">{m.job_title ?? ""}</span>
+            <PopoverContent
+                side="top" align="start" sideOffset={6}
+                className="w-[min(var(--radix-popover-trigger-width),40rem)] overflow-hidden rounded-lg p-0"
+                onOpenAutoFocus={(e) => e.preventDefault()}
+            >
+                <Command shouldFilter={false} value={active} onValueChange={setActive} loop>
+                    <CommandList className="max-h-80 py-1">
+                        {inChannel.length > 0 && (
+                            <CommandGroup className="p-0">
+                                {inChannel.map((m) => (
+                                    <CommandItem key={m.membership_id} value={m.membership_id} onSelect={pick} className={mentionRow}>
+                                        <PersonAvatar size="sm" name={m.name} src={m.profile_photo_url} />
+                                        <span className="truncate font-semibold">{m.name}</span>
+                                        <PresenceDot state={presenceOf(m.membership_id)} />
+                                        {m.job_title && <span className={mutedInRow}>{m.job_title}</span>}
                                     </CommandItem>
                                 ))}
                             </CommandGroup>
                         )}
                         {broadcasts.length > 0 && (
-                            <CommandGroup heading="Everyone">
+                            <CommandGroup className="p-0">
                                 {broadcasts.map((b) => (
-                                    <CommandItem key={b.key} value={`@${b.key}`} onSelect={pick}>
-                                        <span className="font-medium">{b.label}</span>
-                                        <span className="truncate text-xs text-muted-foreground">{b.hint}</span>
+                                    <CommandItem key={b.key} value={`@${b.key}`} onSelect={pick} className={mentionRow}>
+                                        <Megaphone className="!size-5 px-0.5" />
+                                        <span className="font-semibold">{b.label}</span>
+                                        <span className={mutedInRow}>{b.hint}.</span>
+                                    </CommandItem>
+                                ))}
+                            </CommandGroup>
+                        )}
+                        {notInChannel.length > 0 && (
+                            <CommandGroup className="p-0">
+                                {notInChannel.map((m) => (
+                                    <CommandItem key={m.membership_id} value={m.membership_id} onSelect={pick} className={mentionRow} title="Not in this conversation: they won't be notified unless they are added">
+                                        <PersonAvatar size="sm" name={m.name} src={m.profile_photo_url} />
+                                        <span className="truncate font-semibold">{m.name}</span>
+                                        <PresenceDot state={presenceOf(m.membership_id)} />
+                                        {m.job_title && <span className={mutedInRow}>{m.job_title}</span>}
+                                        <span className={cn("ml-auto shrink-0 pl-3 text-xs", mutedInRow)}>Not in channel</span>
                                     </CommandItem>
                                 ))}
                             </CommandGroup>
@@ -456,20 +596,8 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
                 </Command>
             </PopoverContent>
         </Popover>
-        <MentionDialog
-            channelId={channelId}
-            open={mentionOpen}
-            onOpenChange={setMentionOpen}
-            onPick={insertMention}
-            onCloseAutoFocus={(e) => {
-                e.preventDefault();
-                const el = ref.current;
-                const pos = caretAfterDialog.current;
-                caretAfterDialog.current = null;
-                el?.focus();
-                if (pos !== null) el?.setSelectionRange(pos, pos);
-            }}
-        />
+        <SnippetDialog open={snippetOpen} onOpenChange={setSnippetOpen} channelId={channelId} onCreate={createSnippet} />
+        <ClipRecorderDialog mode={clipMode} onClose={() => setClipMode(null)} onDone={(file, mode) => addFiles([file], mode === "audio" ? "VOICE_MESSAGE" : undefined)} />
         </>
     );
 }

@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
-import { Bomb, CalendarClock, ChevronUp, Timer, TimerOff } from "lucide-react";
+import { Bomb, ChevronDown, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { ComposerMenuContent, ComposerMenuItem, ComposerMenuLabel, ComposerMenuSeparator } from "./composer-menu";
 
 /**
  * 12 §11 — scheduled sending and self-destructing messages: the composer's timer and schedule menus, the custom date-time
@@ -47,10 +48,11 @@ const toLocalInput = (d: Date) => {
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 };
 
-/** Quick send-later times: in 1 hour, tomorrow 9:00, next Monday 9:00. */
+/** "9:00 AM" / "09:00" in the viewer's locale. */
+const clock = (d: Date) => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+/** Quick send-later times: tomorrow 9:00 and next Monday 9:00. */
 export function schedulePresets(now = new Date()) {
-    const inHour = new Date(now.getTime() + HOUR * 1000);
-    inHour.setSeconds(0, 0);
     const tomorrow = new Date(now);
     tomorrow.setDate(now.getDate() + 1);
     tomorrow.setHours(9, 0, 0, 0);
@@ -58,9 +60,8 @@ export function schedulePresets(now = new Date()) {
     monday.setDate(now.getDate() + (((8 - now.getDay()) % 7) || 7));
     monday.setHours(9, 0, 0, 0);
     return [
-        { at: inHour, label: "In 1 hour" },
-        { at: tomorrow, label: "Tomorrow at 9:00" },
-        { at: monday, label: "Monday at 9:00" },
+        { at: tomorrow, label: `Tomorrow at ${clock(tomorrow)}` },
+        { at: monday, label: `Next Monday at ${clock(monday)}` },
     ];
 }
 
@@ -121,17 +122,19 @@ export function TimerMenu({ value, onChange }: { value: ExpiryChoice | null; onC
                         <Timer />
                     </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" side="top" className="w-56">
-                    <DropdownMenuLabel>Disappears after sending</DropdownMenuLabel>
-                    <DropdownMenuItem onSelect={() => onChange(null)}><TimerOff /> Off</DropdownMenuItem>
+                <ComposerMenuContent align="start">
+                    <ComposerMenuLabel>Disappears after sending</ComposerMenuLabel>
+                    <ComposerMenuItem checked={!value} onSelect={() => onChange(null)}>Off</ComposerMenuItem>
                     {TIMER_PRESETS.map((p) => (
-                        <DropdownMenuItem key={p.seconds} onSelect={() => onChange({ after: p.seconds })} className={cn(value && "after" in value && value.after === p.seconds && "font-semibold")}>
-                            <Timer /> {p.label}
-                        </DropdownMenuItem>
+                        <ComposerMenuItem key={p.seconds} checked={!!value && "after" in value && value.after === p.seconds} onSelect={() => onChange({ after: p.seconds })}>
+                            {p.label}
+                        </ComposerMenuItem>
                     ))}
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onSelect={() => setCustom(true)}><CalendarClock /> Custom date &amp; time…</DropdownMenuItem>
-                </DropdownMenuContent>
+                    <ComposerMenuSeparator />
+                    <ComposerMenuItem checked={!!value && "at" in value} onSelect={() => setCustom(true)}>
+                        {value && "at" in value ? `Custom time · ${formatDateTime(value.at)}` : "Custom time"}
+                    </ComposerMenuItem>
+                </ComposerMenuContent>
             </DropdownMenu>
             <DateTimeDialog
                 open={custom}
@@ -147,7 +150,7 @@ export function TimerMenu({ value, onChange }: { value: ExpiryChoice | null; onC
     );
 }
 
-/** Composer: send-later menu next to the send button. */
+/** Composer: send-later menu, the chevron half of the send button. */
 export function ScheduleMenu({ disabled, onSchedule }: { disabled?: boolean; onSchedule: (at: Date) => void }) {
     const [custom, setCustom] = useState(false);
     const [presets, setPresets] = useState(schedulePresets);
@@ -155,22 +158,18 @@ export function ScheduleMenu({ disabled, onSchedule }: { disabled?: boolean; onS
         <>
             <DropdownMenu onOpenChange={(o) => o && setPresets(schedulePresets())}>
                 <DropdownMenuTrigger asChild>
-                    <Button type="button" size="icon-sm" disabled={disabled} aria-label="Schedule message" title="Send later" className="w-6 rounded-l-none border-l border-primary-foreground/25">
-                        <ChevronUp />
+                    <Button type="button" size="icon-sm" disabled={disabled} aria-label="Schedule message" title="Send later" className="h-8 w-8 rounded-l-none border-l border-primary-foreground/30">
+                        <ChevronDown />
                     </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" side="top" className="w-80">
-                    <DropdownMenuLabel>Send later</DropdownMenuLabel>
+                <ComposerMenuContent align="end">
+                    <ComposerMenuLabel>Schedule message</ComposerMenuLabel>
                     {presets.map((p) => (
-                        <DropdownMenuItem key={p.label} onSelect={() => onSchedule(p.at)}>
-                            <CalendarClock />
-                            <span className="flex-1 whitespace-nowrap">{p.label}</span>
-                            <span className="text-xs text-muted-foreground">{formatDateTime(p.at.toISOString())}</span>
-                        </DropdownMenuItem>
+                        <ComposerMenuItem key={p.label} onSelect={() => onSchedule(p.at)}>{p.label}</ComposerMenuItem>
                     ))}
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onSelect={() => setCustom(true)}><CalendarClock /> Custom date &amp; time…</DropdownMenuItem>
-                </DropdownMenuContent>
+                    <ComposerMenuSeparator />
+                    <ComposerMenuItem onSelect={() => setCustom(true)}>Custom time</ComposerMenuItem>
+                </ComposerMenuContent>
             </DropdownMenu>
             <DateTimeDialog open={custom} onOpenChange={setCustom} title="Schedule message" description="It is sent at this time, as if you posted it then." confirmText="Schedule" onConfirm={onSchedule} />
         </>

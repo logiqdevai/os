@@ -9,7 +9,8 @@ import { toast } from "@/hooks/use-toast";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { MessageBody } from "../message-body";
 import { tokensToText } from "../../utils/message-body";
-import { MessageAttachments, apiFileUrl } from "../message-attachments";
+import { MediaPlayer, MessageAttachments, SnippetCard, apiFileUrl, isAudioKind } from "../message-attachments";
+import { isSnippetFile } from "../../utils/snippets";
 import { formatBytes } from "../pending-attachments";
 import { useDecryptedMessage, useE2EE, type DecryptState } from "./e2ee-context";
 
@@ -41,6 +42,23 @@ function EncryptedImage({ attachmentId, file }: { attachmentId: string; file: En
     );
 }
 
+/** Video / audio clip of an encrypted message: decrypted on this device, then played from memory. */
+function EncryptedMedia({ attachmentId, file, onDownload }: { attachmentId: string; file: EncryptedFileRef; onDownload: () => void }) {
+    const [src, setSrc] = useState<string | null>(null);
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+        let url: string | null = null;
+        let alive = true;
+        fetchDecrypted(attachmentId, file)
+            .then((blob) => { if (alive) setSrc((url = URL.createObjectURL(file.mime ? new Blob([blob], { type: file.mime }) : blob))); })
+            .catch(() => alive && setFailed(true));
+        return () => { alive = false; if (url) URL.revokeObjectURL(url); };
+    }, [attachmentId, file]);
+    if (failed) return null;
+    if (!src) return <Skeleton className={cn("w-full max-w-md rounded-lg", file.kind === "VIDEO" ? "aspect-video" : "h-20")} />;
+    return <MediaPlayer kind={file.kind} src={src} name={file.name} size={file.size} onDownload={onDownload} />;
+}
+
 /** Files of an encrypted message: real names and keys come from the decrypted payload; bytes are decrypted on download. */
 export function EncryptedAttachments({ files, rows }: { files: EncryptedFileRef[]; rows: MessageAttachment[] }) {
     const [busy, setBusy] = useState<string | null>(null);
@@ -63,10 +81,14 @@ export function EncryptedAttachments({ files, rows }: { files: EncryptedFileRef[
         }
     };
     const images = files.filter((f) => f.kind === "IMAGE" && idOf(f));
-    const others = files.filter((f) => !(f.kind === "IMAGE" && idOf(f)));
+    const media = files.filter((f) => (f.kind === "VIDEO" || isAudioKind(f.kind)) && idOf(f));
+    const snippets = files.filter((f) => !images.includes(f) && !media.includes(f) && idOf(f) && isSnippetFile(f.name, f.mime, f.size));
+    const others = files.filter((f) => !images.includes(f) && !media.includes(f) && !snippets.includes(f));
     return (
         <div className="mt-1 space-y-1.5">
             {images.length > 0 && <div className="flex flex-wrap gap-2">{images.map((f) => <EncryptedImage key={f.document_id} attachmentId={idOf(f)!} file={f} />)}</div>}
+            {media.map((f) => <EncryptedMedia key={f.document_id} attachmentId={idOf(f)!} file={f} onDownload={() => void download(f)} />)}
+            {snippets.map((f) => <SnippetCard key={f.document_id} name={f.name} size={f.size} onDownload={() => void download(f)} load={async () => (await fetchDecrypted(idOf(f)!, f)).text()} />)}
             {others.length > 0 && (
                 <ul className="flex flex-wrap gap-2">
                     {others.map((f) => (
