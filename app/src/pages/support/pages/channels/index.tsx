@@ -27,6 +27,7 @@ import { useSearchParams } from "react-router-dom";
 import { WidgetSetup } from "./components/widget-setup";
 import { EmailSetup } from "./components/email-setup";
 import { ChannelAutomationRow } from "./components/channel-automation";
+import { SignatureField } from "../../components/signature-field";
 
 /**
  * Inboxes and channels — /support/channels?tab=inboxes|channels (mockup 13-support `channels`, `channel-create`, `widget`).
@@ -139,7 +140,7 @@ function InboxDialog({ open, onOpenChange, inbox }: { open: boolean; onOpenChang
                                     <SelectContent>{RoutingStrategyOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent></Select></FormItem>
                         )} />
                         <FormField control={form.control} name="auto_reply_body" render={({ field }) => (<FormItem><FormLabel>Automatic reply</FormLabel><FormControl><Textarea rows={3} placeholder="Thanks for reaching out — we usually reply within a few hours." {...field} /></FormControl><FormDescription>Sent on the first customer message. Leave empty for none.</FormDescription></FormItem>)} />
-                        <FormField control={form.control} name="signature" render={({ field }) => (<FormItem><FormLabel>Signature</FormLabel><FormControl><Textarea rows={2} {...field} /></FormControl></FormItem>)} />
+                        <FormField control={form.control} name="signature" render={({ field }) => (<FormItem><FormLabel>Email signature</FormLabel><FormControl><SignatureField value={field.value} onChange={field.onChange} onBlur={field.onBlur} /></FormControl><FormDescription>Added below every email reply your team or the AI assistant sends from this inbox. Plain text or HTML (paste one from a signature generator for links and a logo). Chat widget replies don&apos;t include it. Leave empty to use the default signature from Support settings.</FormDescription><FormMessage /></FormItem>)} />
                         <DialogFooter>
                             {inbox ? (
                                 <Button type="button" onClick={close}>Done</Button>

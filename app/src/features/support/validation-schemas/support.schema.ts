@@ -51,7 +51,7 @@ export const inboxFormSchema = z.object({
     name: z.string().trim().min(1, "Enter a name").max(120),
     description: z.string().trim().max(1000).optional(),
     routing_strategy: z.enum(["MANUAL", "ROUND_ROBIN", "LOAD_BALANCED", "SKILL_BASED"]),
-    signature: z.string().max(4000).optional(),
+    signature: z.string().max(20000).optional(),
     auto_reply_body: z.string().max(4000).optional(),
 });
 export type InboxFormValues = z.infer<typeof inboxFormSchema>;

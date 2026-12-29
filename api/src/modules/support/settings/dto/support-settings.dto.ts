@@ -84,11 +84,11 @@ export class UpdateSupportSettingsDto {
     @Max(5)
     csat_follow_up_threshold?: number | null;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Added below email replies from inboxes that have no signature of their own. Plain text or HTML.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsString()
-    @MaxLength(4000)
+    @MaxLength(20000)
     default_signature?: string | null;
 
     @ApiProperty({ required: false, nullable: true, description: 'Ticket priority → task priority' })
@@ -148,5 +148,5 @@ export const SupportSettingsSchema = z.object({
     reopen_window_days: z.number().int().min(1).max(365).nullable().optional(),
     csat_enabled: z.boolean().optional(),
     csat_delay_minutes: z.number().int().min(0).max(10080).optional(),
-    default_signature: z.string().max(4000).nullable().optional(),
+    default_signature: z.string().max(20000).nullable().optional(),
 });

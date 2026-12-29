@@ -7,7 +7,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EmptyState, ErrorState, ListSkeleton, PageSkeleton } from "@/components/ui/states";
@@ -31,6 +30,7 @@ import {
 } from "@/features/support/hooks/use-support";
 import type { SupportSettings, TicketStatusCategory, TicketStatusRow } from "@/features/support/interfaces/support.interfaces";
 import { TicketStatusBadge } from "../../components/support-badges";
+import { SignatureField } from "../../components/signature-field";
 
 const NONE = "__none";
 
@@ -106,7 +106,7 @@ function GeneralTab({ s }: { s: SupportSettings }) {
                 <div className="space-y-1.5"><Label htmlFor="autoclose">Close resolved tickets after (days)</Label><Input id="autoclose" type="number" min={1} max={365} value={form.autoClose} onChange={(e) => setForm({ ...form, autoClose: e.target.value })} placeholder="Never" /></div>
                 <div className="space-y-1.5"><Label htmlFor="reopen">Clients may reopen within (days)</Label><Input id="reopen" type="number" min={1} max={365} value={form.reopen} onChange={(e) => setForm({ ...form, reopen: e.target.value })} placeholder="Always" /></div>
             </div>
-            <div className="space-y-1.5"><Label htmlFor="signature">Default signature</Label><Textarea id="signature" rows={3} value={form.signature} onChange={(e) => setForm({ ...form, signature: e.target.value })} /></div>
+            <div className="space-y-1.5"><Label htmlFor="signature">Default email signature</Label><SignatureField id="signature" value={form.signature} onChange={(signature) => setForm({ ...form, signature })} /><p className="text-xs text-muted-foreground">Added below email replies from inboxes that have no signature of their own. Plain text or HTML. Chat widget replies don&apos;t include it.</p></div>
         </Card>
     );
 }

@@ -27,6 +27,7 @@ An email channel receives the messages sent to your support address and turns ea
 - Until a signing secret is set, inbound email is rejected. The card says "No signing secret yet" while this is the case.
 - A forwarder that uses a generated secret must sign each request with the header `X-Logiq-Signature`, as shown in the dialog.
 - Changing the secret makes the old one stop working at once.
-- The **Sending replies** section on the card shows how replies leave the platform.
+- Replies go out **from the inbound address** you entered (for example `support@yourcompany.com`), with the agent’s name and your organization name as the sender name, through your organization’s email provider connection. The **Sending replies** section on the card shows which connection is used, or why sending isn’t set up yet. The address’s domain must be verified with that provider.
+- Customer replies come back to the same address, so the thread stays in one conversation.
 - Use the **Active** switch on the card to pause a channel without deleting it.
 - You can also let the AI assistant answer email. See [Let the AI assistant answer customers](/guide/support/let-the-ai-assistant-answer-customers).

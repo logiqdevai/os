@@ -50,11 +50,11 @@ export class CreateInboxDto {
     @IsEnum(SupportRoutingStrategy)
     routing_strategy?: SupportRoutingStrategy;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Added below every email reply sent from this inbox. Plain text or HTML (links, images, inline styles). Empty = use the organization default signature.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsString()
-    @MaxLength(4000)
+    @MaxLength(20000)
     signature?: string | null;
 
     @ApiProperty({ required: false, nullable: true })

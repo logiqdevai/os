@@ -98,6 +98,28 @@ export function textToHtml(text: string): string {
     return esc.split(/\n{2,}/).map((p) => `<p style="margin:0 0 12px">${p.replace(/\n/g, '<br/>')}</p>`).join('');
 }
 
+/** True when a value is HTML (has at least one tag) rather than plain text. */
+export const looksLikeHtml = (value: string) => /<([a-z][a-z0-9]*)\b[^>]*>/i.test(value);
+
+/**
+ * An email reply body with the inbox signature appended. The signature may be plain text or HTML (links, images, inline
+ * styles from a signature generator); scripts, iframes and inline event handlers are removed from HTML ones.
+ */
+export function withSignature(body: string, signature: string | null | undefined): { text: string; html: string } {
+    const sig = signature?.trim();
+    if (!sig) return { text: body, html: textToHtml(body) };
+    if (!looksLikeHtml(sig)) {
+        const text = `${body}\n\n${sig}`;
+        return { text, html: textToHtml(text) };
+    }
+    const safe = sig
+        .replace(/<(script|iframe|object|embed|form)\b[\s\S]*?<\/\1\s*>/gi, '')
+        .replace(/<(script|iframe|object|embed|form|meta|link|base)\b[^>]*>/gi, '')
+        .replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+        .replace(/(href|src)\s*=\s*(["'])\s*javascript:[^"']*\2/gi, '$1="#"');
+    return { text: `${body}\n\n${htmlToPlain(safe).trim()}`, html: `${textToHtml(body)}<div class="signature" style="margin-top:16px">${safe}</div>` };
+}
+
 /** HMAC signature of the generic inbound format: header `X-Logiq-Signature: t=<unix>,v1=<hex sha256(secret, "<t>.<raw body>")>`. */
 export function verifyGenericSignature(secret: string, header: string | undefined, rawBody: string, toleranceSec = 300): boolean {
     if (!header) return false;

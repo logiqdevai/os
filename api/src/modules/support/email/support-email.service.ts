@@ -13,7 +13,7 @@ import { CommProviderService } from '@/modules/communications/delivery/comm-prov
 import { externalContext, RateLimiter } from '@/modules/proposals/utils/system-context.utils';
 import { ConversationsService } from '../conversations/conversations.service';
 import {
-    domainOf, htmlToPlain, messageIds, parseAddress, parseReplyToken, plusAddress, replyToken, stripQuotedReply, textToHtml, tokenCandidates, verifyGenericSignature, verifySvixSignature,
+    domainOf, htmlToPlain, messageIds, parseAddress, parseReplyToken, plusAddress, replyToken, stripQuotedReply, tokenCandidates, verifyGenericSignature, verifySvixSignature, withSignature,
 } from './email-threading.utils';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
@@ -181,8 +181,9 @@ export class SupportEmailService implements OnModuleInit, OnModuleDestroy {
         const baseSubject = (conv.subject ?? 'Your request').replace(/\s*\[#[0-9a-f]{42}\]\s*$/i, '');
         const subject = `${/^re:/i.test(baseSubject) ? '' : 'Re: '}${baseSubject} [#${token}]`;
         const agentName = msg.author?.user.display_name || [msg.author?.user.first_name, msg.author?.user.last_name].filter(Boolean).join(' ') || null;
-        const signature = conv.inbox?.signature ? `\n\n${conv.inbox.signature}` : '';
-        const text = `${msg.body}${signature}`;
+        const signature = conv.inbox?.signature?.trim()
+            || (await this.prisma.supportSettings.findUnique({ where: { organization_id: organizationId }, select: { default_signature: true } }))?.default_signature;
+        const { text, html } = withSignature(msg.body, signature);
         const fromName = agentName ? `${agentName} · ${conv.organization.display_name}` : conv.organization.display_name;
 
         const comm = await this.prisma.commMessage.create({
@@ -194,7 +195,7 @@ export class SupportEmailService implements OnModuleInit, OnModuleDestroy {
                 status: CommMessageStatus.QUEUED,
                 subject,
                 body_text: text,
-                body_html: textToHtml(text),
+                body_html: html,
                 sender_identity_id: channel.sender_identity_id,
                 from_address: channel.email_address,
                 from_name: fromName,

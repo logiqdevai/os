@@ -19,7 +19,7 @@ Support settings control how tickets are numbered, which statuses and categories
    - **Default inbox** and **Default SLA policy** — used when nothing else is chosen.
    - **Close resolved tickets after (days)** — empty means never.
    - **Clients may reopen within (days)** — empty means always.
-   - **Default signature** for replies.
+   - **Default email signature** — added below email replies from inboxes that have no signature of their own. Plain text or HTML.
 
 Changes are saved as you edit.
 
