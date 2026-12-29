@@ -17,12 +17,14 @@ import { useTrackLastAppPath } from "./use-last-app-path";
 import { useNotificationCounts } from "@/features/notifications/hooks/use-notifications";
 import { useNotificationsRealtime } from "@/features/notifications/hooks/use-notifications-realtime";
 import { RealtimeProvider } from "@/components/providers/realtime-provider";
+import { AssistantPanel } from "@/components/assistant/assistant-panel";
+import { usePermissions } from "@/hooks/use-permission";
 
 const PANEL_KEY = "lq.panel-collapsed";
 
 /**
- * Production shell (mockups core/shell.css): 60px rail | 236px context panel | main (app bar + routed content).
- * Below lg the panel moves into a sheet; below md the rail does too.
+ * Production shell (mockups core/shell.css): 60px rail | 236px context panel | main (app bar + routed content) | AI assistant.
+ * Below lg the panel and the assistant move into sheets; below md the rail does too.
  */
 export default function AppShell() {
     const auth = useAuthStore();
@@ -42,6 +44,8 @@ export default function AppShell() {
     });
     const [mobileOpen, setMobileOpen] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
+    const [assistantOpen, setAssistantOpen] = useState(false);
+    const canAsk = usePermissions().can("platform.assistant.use");
 
     useEffect(() => {
         try {
@@ -109,6 +113,8 @@ export default function AppShell() {
                         onOpenMobileNav={() => setMobileOpen(true)}
                         onOpenSearch={() => setSearchOpen(true)}
                         unread={unread}
+                        assistantOpen={assistantOpen}
+                        onToggleAssistant={() => setAssistantOpen((o) => !o)}
                     />
                     <main
                         className={cn(
@@ -119,6 +125,8 @@ export default function AppShell() {
                         {allowed ? <Outlet /> : <NoAccessState />}
                     </main>
                 </div>
+                {/* lg+: a column next to <main> that pushes the page; below lg a sheet. */}
+                {canAsk && <AssistantPanel open={assistantOpen} onOpenChange={setAssistantOpen} />}
                 <MobileNav open={mobileOpen} onOpenChange={setMobileOpen} app={app} />
                 <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
             </div>

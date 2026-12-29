@@ -130,6 +130,13 @@ export interface ChannelFile extends MessageAttachment {
     author: { membership_id: string; name: string } | null;
 }
 
+/** 12 §24 — a business record shared in a message. Only the reference: readers load it with their own permissions. */
+export type ShareableRecordType = "WIKI_PAGE" | "WIKI_CHECKLIST" | "CUSTOM_FORM";
+export interface RecordShare {
+    entity_type: ShareableRecordType;
+    entity_id: string;
+}
+
 /** File uploaded for a message (POST /messaging/channels/:id/attachments), posted with the message. */
 export interface UploadedAttachment {
     document_id: string;
@@ -184,13 +191,15 @@ export interface Message {
     author: { membership_id: string | null; user_id: string; name: string; profile_photo_url: string | null; job_title: string | null; external: boolean } | null;
     reactions: ReactionGroup[];
     attachments: MessageAttachment[];
+    /** 12 §24 — shared Docs pages, checklists and forms (in encrypted messages: inside the ciphertext, so empty here). */
+    record_shares: RecordShare[];
     mentioned_membership_ids: string[];
     mentions_channel: boolean;
     is_saved?: boolean;
     /** Client-only: optimistic send state. */
     pending?: "sending" | "failed";
     /** Client-only: the plain content of an encrypted message this browser is sending (shown and re-sent on Retry). */
-    local_plain?: { body: string; attachments: UploadedAttachment[] };
+    local_plain?: { body: string; attachments: UploadedAttachment[]; records?: RecordShare[] };
     /** Client-only: the encrypted files of a message this browser is sending (keys for Retry). */
     encrypted_files?: import("@/lib/e2ee/crypto").EncryptedFileRef[];
 }
@@ -292,6 +301,8 @@ export interface PostMessageDto {
     parent_message_id?: string;
     client_message_id?: string;
     attachments?: UploadedAttachment[];
+    /** 12 §24 — shared records (plain messages only; encrypted ones carry them inside the ciphertext). */
+    record_shares?: RecordShare[];
     /** 12 §56 — encrypted message (body ""): content, and who it mentions (the server cannot read the text). */
     encrypted?: EncryptedContent;
     mentioned_membership_ids?: string[];

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowLeft, ArrowUp, History, Loader2, MessageSquarePlus, Settings2, Sparkles, Square, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowUp, History, Loader2, MessageSquarePlus, Settings2, Sparkles, Square, Trash2, X } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Markdown } from "@/components/ui/markdown";
@@ -17,7 +17,8 @@ const LAST_KEY = "lq.assistant.conversation";
 const SUGGESTIONS = ["How do I issue an invoice to a lead?", "What can you do for me?", "Show my open tasks due this week", "How do I invite a teammate?"];
 
 /**
- * In-app AI assistant (21) — right-side panel opened from the app bar (sparkles).
+ * In-app AI assistant (21) — right-side panel opened from the app bar (sparkles). From lg up it is docked as a column
+ * of the shell (like the context panel), so it pushes the page instead of covering it; below lg it opens as a sheet.
  * Answers "how do I…" from the Guide with links to the screens, and reads or changes data with the member's own
  * permissions; a change waits for Approve unless the member set that action to Always allow (Tool permissions, the
  * settings icon — the same MCP tool permissions as Settings → MCP clients, for all the member's AI agents). Runs on the
@@ -29,6 +30,39 @@ const SUGGESTIONS = ["How do I issue an invoice to a lead?", "What can you do fo
  * @states not configured · spend limit · empty chat · streaming · awaiting approval · auto-approved · error · permissions view
  */
 export function AssistantPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+    const docked = useIsDocked();
+    if (docked) {
+        if (!open) return null;
+        return (
+            <aside aria-label="AI assistant" className="flex h-full w-[420px] flex-none flex-col overflow-hidden border-l border-border bg-[var(--shell-sidebar)] animate-in fade-in-0 slide-in-from-right-2 duration-150">
+                <AssistantBody open docked onClose={() => onOpenChange(false)} />
+            </aside>
+        );
+    }
+    return (
+        <Sheet open={open} onOpenChange={onOpenChange} modal={false}>
+            <SheetContent side="right" confirmClose={false} onInteractOutside={(e) => e.preventDefault()} className="flex w-full flex-col gap-0 p-0 sm:max-w-[440px]">
+                <AssistantBody open={open} onClose={() => onOpenChange(false)} />
+            </SheetContent>
+        </Sheet>
+    );
+}
+
+const DOCK_QUERY = "(min-width: 1024px)";
+
+/** True from Tailwind's lg breakpoint up: the assistant is a shell column there, a sheet below. */
+function useIsDocked() {
+    const [docked, setDocked] = useState(() => typeof window !== "undefined" && window.matchMedia(DOCK_QUERY).matches);
+    useEffect(() => {
+        const mql = window.matchMedia(DOCK_QUERY);
+        const onChange = () => setDocked(mql.matches);
+        mql.addEventListener("change", onChange);
+        return () => mql.removeEventListener("change", onChange);
+    }, []);
+    return docked;
+}
+
+function AssistantBody({ open, docked, onClose }: { open: boolean; docked?: boolean; onClose: () => void }) {
     const location = useLocation();
     const status = useAssistantStatus(open);
     const conversations = useAssistantConversations(open);
@@ -79,14 +113,15 @@ export function AssistantPanel({ open, onOpenChange }: { open: boolean; onOpenCh
     const st = status.data;
     const unavailable = st && (!st.configured || st.spend_limit_reached);
 
+    const Title = docked ? "h2" : SheetTitle;
+
     return (
-        <Sheet open={open} onOpenChange={onOpenChange} modal={false}>
-            <SheetContent side="right" confirmClose={false} onInteractOutside={(e) => e.preventDefault()} className="flex w-full flex-col gap-0 p-0 sm:max-w-[440px]">
-                <header className="flex h-14 flex-none items-center gap-1 border-b border-border pl-4 pr-12">
+        <>
+                <header className={cn("flex flex-none items-center gap-1 border-b border-border pl-4", docked ? "h-16 pr-3" : "h-14 pr-12")}>
                     <Sparkles className="size-4 text-violet" />
                     {view === "permissions" && <Button variant="ghost" size="icon" aria-label="Back to the chat" onClick={() => setView("chat")}><ArrowLeft /></Button>}
-                    <SheetTitle className="ml-1.5 flex-1 truncate text-[15px]">{view === "permissions" ? "Tool permissions" : "AI assistant"}</SheetTitle>
-                    <SheetDescription className="sr-only">Ask how to do something in Logiqdev OS, or ask the assistant to do it for you.</SheetDescription>
+                    <Title className="ml-1.5 flex-1 truncate text-[15px] font-semibold text-foreground">{view === "permissions" ? "Tool permissions" : "AI assistant"}</Title>
+                    {!docked && <SheetDescription className="sr-only">Ask how to do something in Logiqdev OS, or ask the assistant to do it for you.</SheetDescription>}
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon" aria-label="Chat history"><History /></Button>
@@ -119,6 +154,7 @@ export function AssistantPanel({ open, onOpenChange }: { open: boolean; onOpenCh
                     </DropdownMenu>
                     <Button variant="ghost" size="icon" aria-label="New chat" disabled={chat.busy} onClick={() => { setView("chat"); setConversationId(null); }}><MessageSquarePlus /></Button>
                     <Button variant={view === "permissions" ? "secondary" : "ghost"} size="icon" aria-label="Tool permissions" aria-pressed={view === "permissions"} onClick={() => setView((v) => (v === "permissions" ? "chat" : "permissions"))}><Settings2 /></Button>
+                    {docked && <Button variant="ghost" size="icon" aria-label="Close the assistant" onClick={onClose}><X /></Button>}
                 </header>
 
                 {view === "permissions" ? (
@@ -191,8 +227,7 @@ export function AssistantPanel({ open, onOpenChange }: { open: boolean; onOpenCh
                     </div>
                     <p className="mt-1.5 px-1 text-[11px] text-ash">AI can make mistakes. Check important details.</p>
                 </form>
-            </SheetContent>
-        </Sheet>
+        </>
     );
 }
 

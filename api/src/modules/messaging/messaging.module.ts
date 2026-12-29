@@ -18,6 +18,8 @@ import { MessagingGovernanceService } from './services/governance.service';
 import { MessagingAdminService } from './services/messaging-admin.service';
 import { MessagingRealtimeLifecycle } from './messaging.realtime';
 import { CallMediaService } from './services/call-media.service';
+import { DocsModule } from '../docs/docs.module';
+import { MessageRecordSharesService } from './services/record-shares.service';
 import { MessagingMcp } from './messaging.mcp';
 import { MessagingEncryptionService } from './services/encryption.service';
 import { MessagingEncryptionController } from './controllers/encryption.controller';
@@ -30,12 +32,12 @@ import { MessagingEncryptionController } from './controllers/encryption.controll
 import { MessageTimersService } from './services/message-timers.service';
 
 @Module({
-    imports: [FilesModule, NotificationsModule],
+    imports: [FilesModule, NotificationsModule, DocsModule],
     controllers: [ChannelsController, MessagesController, MessagingWorkspaceController, MessagingAdminController, MessagingHooksController, MessagingEncryptionController],
     providers: [
         MessagingAccessService, MessagingRealtimeService, MessagesService, ChannelsService, PresenceService, MessagingRealtimeLifecycle, CallMediaService, MessagingMcp,
         MessagingAttachmentsService, ChannelCallsService, MessagingModerationService, MessagingGovernanceService, MessagingAdminService, MessageRemindersService,
-        MessagingEncryptionService, MessageTimersService,
+        MessagingEncryptionService, MessageTimersService, MessageRecordSharesService,
     ],
     exports: [MessagingAccessService, MessagesService, ChannelsService, MessagingRealtimeService, MessagingEncryptionService],
 })

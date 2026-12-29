@@ -13,6 +13,7 @@ import { attachmentKind } from '../utils/attachment-kind.utils';
 import { UNSENT_STATUSES } from '../utils/message-status.utils';
 import { systemContext } from '@/modules/notifications/utils/system-context';
 import { MessagingEncryptionService } from './encryption.service';
+import { MessageRecordSharesService } from './record-shares.service';
 import { E2EE_ALGORITHM, fromB64, toB64 } from '../utils/e2ee.utils';
 import { profilePhotoUrl } from '@/shared/media/media-urls';
 
@@ -22,6 +23,8 @@ export const MESSAGE_INCLUDE = {
     reactions: { select: { emoji: true, membership_id: true, external_user_id: true, created_at: true }, orderBy: { created_at: 'asc' } },
     attachments: { select: { id: true, document_id: true, kind: true, file_name: true, mime_type: true, size_bytes: true, preview: true, duration_seconds: true, is_encrypted: true }, orderBy: { sort_order: 'asc' } },
     mentions: { select: { kind: true, membership_id: true } },
+    /** 12 §24 — references only; readers load each record with their own permissions. */
+    record_shares: { select: { entity_type: true, entity_id: true }, orderBy: { sort_order: 'asc' } },
 } satisfies Prisma.MessageInclude;
 
 type MessageRow = Prisma.MessageGetPayload<{ include: typeof MESSAGE_INCLUDE }>;
@@ -102,6 +105,7 @@ export function serializeMessage(m: MessageRow, extra: { is_saved?: boolean } = 
             : null,
         reactions: deleted ? [] : [...groups.values()],
         attachments: deleted ? [] : m.attachments,
+        record_shares: deleted ? [] : m.record_shares,
         mentioned_membership_ids: m.mentions.filter((x) => x.kind === MessageMentionKind.MEMBER && x.membership_id).map((x) => x.membership_id as string),
         mentions_channel: m.mentions.some((x) => x.kind === MessageMentionKind.CHANNEL || x.kind === MessageMentionKind.EVERYONE),
         ...(extra.is_saved !== undefined ? { is_saved: extra.is_saved } : {}),
@@ -123,6 +127,7 @@ export class MessagesService {
         private readonly events: EventsService,
         private readonly realtime: MessagingRealtimeService,
         private readonly encryption: MessagingEncryptionService,
+        private readonly recordShares: MessageRecordSharesService,
     ) { }
 
     // ------------------------------------------------------------------------------------------------
@@ -259,7 +264,10 @@ export class MessagesService {
         const notifiedMemberIds = [...notified].filter((id) => memberIds.includes(id));
 
         const attachments = dto.attachments ?? [];
-        if (!enc && !dto.body.trim() && !attachments.length) throw new BadRequestException({ message: 'Write a message or attach a file', code: 'message_empty' });
+        // 12 §24, §56 — in an encrypted message the shared records travel inside the ciphertext, never in the clear.
+        if (enc && dto.record_shares?.length) throw new BadRequestException({ message: 'An encrypted message carries its shared records inside the ciphertext', code: 'encrypted_record_shares' });
+        const recordShares = dto.record_shares?.length ? await this.recordShares.validate(ctx, dto.record_shares) : [];
+        if (!enc && !dto.body.trim() && !attachments.length && !recordShares.length) throw new BadRequestException({ message: 'Write a message, attach a file or share a record', code: 'message_empty' });
         if (attachments.length) {
             // Only files uploaded to this channel or owned by the author can be attached (no linking of other people's documents).
             const docs = await this.prisma.document.count({
@@ -301,6 +309,7 @@ export class MessagesService {
                     expire_after_seconds: timing.expire_after_seconds ?? null,
                     has_links: parsed.has_links,
                     has_attachments: attachments.length > 0,
+                    ...(recordShares.length && { record_shares: { create: recordShares } }),
                     // Mentions of a scheduled message are created when it is sent (so nobody sees them in Mentions before).
                     ...(scheduled ? { metadata: { pending_mentions: { membership_ids: mentionIds, broadcast: parsed.broadcast } } } : { mentions: { create: mentionRows } }),
                     attachments: {
@@ -407,7 +416,7 @@ export class MessagesService {
                 author_membership_id: message.author_membership_id,
                 mentioned_membership_ids: p.notifiedMemberIds,
                 encrypted: enc,
-                preview: enc ? '🔒 Encrypted message' : message.expires_at ? '⏱ Self-destructing message' : preview(p.plain ?? ''),
+                preview: enc ? '🔒 Encrypted message' : message.expires_at ? '⏱ Self-destructing message' : preview(p.plain || (message.record_shares.length ? `Shared ${message.record_shares.length === 1 ? 'an item' : `${message.record_shares.length} items`} from Docs` : '')),
             },
         });
         this.realtime.toChannel(channel.id, 'message.created', { channel_id: channel.id, message: serialized });
@@ -832,6 +841,8 @@ export class MessagesService {
                                 preview: a.preview ?? undefined, duration_seconds: a.duration_seconds, uploaded_by_user_id: ctx.user_id, sort_order: i,
                             })),
                         },
+                        // 12 §24 — the shared records come along (references only: readers still need access to open them).
+                        record_shares: { create: src.record_shares.map((r, i) => ({ entity_type: r.entity_type, entity_id: r.entity_id, shared_by_user_id: ctx.user_id, sort_order: i })) },
                     },
                     include: MESSAGE_INCLUDE,
                 });

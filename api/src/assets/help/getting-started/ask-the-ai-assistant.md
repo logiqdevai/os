@@ -13,7 +13,7 @@ The AI assistant is a chat panel inside Logiqdev OS. Ask it how to do something 
 - You need permission to use the assistant (permission key `platform.assistant.use`). If you do not see **Ask AI**, ask an administrator.
 
 ## Ask a question
-1. Click **Ask AI** (the sparkles icon) in the top bar. The chat panel opens on the right.
+1. Click **Ask AI** (the sparkles icon) in the top bar. The chat panel opens on the right, next to the page, so you can keep working while you chat. Click **Ask AI** again, or the close button in the panel, to close it.
 2. Type your question, for example "How do I invite a colleague?" or "How do I turn on dark mode?".
 3. Read the answer. Click a link in it to open the right page or the full Guide article.
 

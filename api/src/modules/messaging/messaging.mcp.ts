@@ -70,7 +70,7 @@ export class MessagingMcp implements OnModuleInit {
             { name: 'messaging_messages_thread', description: 'Read a thread (root message and replies).', permission: 'messaging.messages.read', module: m, resource_type: 'message', input: id, handler: (ctx, a) => this.messages.thread(ctx, a.id) },
             {
                 name: 'messaging_messages_post',
-                description: 'Post a message in a channel or reply in a thread (parent_message_id). Mention people with @[Name](membership_id); @channel notifies everyone. Optional: scheduled_for (send later), expire_after_seconds / expires_at (self-destruct). Not into end-to-end encrypted conversations.',
+                description: 'Post a message in a channel or reply in a thread (parent_message_id). Mention people with @[Name](membership_id); @channel notifies everyone. Share Docs pages, checklists or forms as cards with record_shares. Optional: scheduled_for (send later), expire_after_seconds / expires_at (self-destruct). Not into end-to-end encrypted conversations.',
                 permission: 'messaging.messages.post', module: m, resource_type: 'message', sensitive: false,
                 input: PostMessageSchema, handler: (ctx, a) => this.messages.post(ctx, a.channel_id, a),
             },

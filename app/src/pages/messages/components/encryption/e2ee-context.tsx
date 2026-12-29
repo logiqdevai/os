@@ -5,7 +5,7 @@ import { useSessionData } from "@/features/session/hooks/use-session";
 import { useRealtimeEvent } from "@/hooks/use-realtime";
 import * as service from "@/features/messaging/services/messaging.services";
 import { encryptionKeys, useKeyVerifications, useMyEncryptionKeys } from "@/features/messaging/hooks/use-encryption";
-import type { ChannelEncryptionState, EncryptedContent, EnvelopeOut, KeyVerification, Message, MyEncryptionKeys } from "@/features/messaging/interfaces/messaging.interfaces";
+import type { ChannelEncryptionState, EncryptedContent, EnvelopeOut, KeyVerification, Message, MyEncryptionKeys, RecordShare } from "@/features/messaging/interfaces/messaging.interfaces";
 import * as e2ee from "@/lib/e2ee/crypto";
 import { forgetUnlockedKeys, keyScope, loadUnlockedKeys, saveUnlockedKeys } from "@/lib/e2ee/key-store";
 
@@ -18,6 +18,11 @@ import { forgetUnlockedKeys, keyScope, loadUnlockedKeys, saveUnlockedKeys } from
 export type E2EEStatus = "loading" | "unsupported" | "not_set_up" | "locked" | "ready";
 export type E2EEDialog = "setup" | "unlock" | "reset" | null;
 
+const SHAREABLE = new Set(["WIKI_PAGE", "WIKI_CHECKLIST", "CUSTOM_FORM"]);
+/** Records from a decrypted payload: only known types and well-formed ids (the payload comes from another browser). */
+const sharedRecords = (records: e2ee.MessagePayload["records"]): RecordShare[] =>
+    (records ?? []).filter((r) => SHAREABLE.has(r?.entity_type) && /^[0-9a-f-]{36}$/i.test(r?.entity_id ?? "")).slice(0, 10) as RecordShare[];
+
 /** I hold no key for this epoch (joined later without shared history, or a member still has to share it). */
 export class NoEpochKeyError extends Error {
     constructor() {
@@ -28,6 +33,8 @@ export class NoEpochKeyError extends Error {
 export interface DecryptedMessage {
     body: string;
     attachments: e2ee.EncryptedFileRef[];
+    /** 12 §24 — records shared in the message. */
+    records: RecordShare[];
     /** The sender's signature checks out against their published key. */
     verified: boolean;
     /** The sender's signature (shared with moderators when the message is reported). */
@@ -55,7 +62,7 @@ interface E2EEValue {
     /** Share keys with members who need them (and refresh the state); returns the state. */
     syncChannel: (channelId: string) => Promise<ChannelEncryptionState | null>;
     /** Encrypt a message (starts or rotates the conversation key first when due). */
-    encryptMessage: (channelId: string, clientMessageId: string, content: { body: string; attachments?: e2ee.EncryptedFileRef[] }) => Promise<EncryptedContent>;
+    encryptMessage: (channelId: string, clientMessageId: string, content: { body: string; attachments?: e2ee.EncryptedFileRef[]; records?: RecordShare[] }) => Promise<EncryptedContent>;
     encryptDraft: (channelId: string, threadRootId: string | undefined, body: string) => Promise<{ ciphertext: string; iv: string; epoch: number } | null>;
     decryptDraft: (channelId: string, threadRootId: string | undefined, sealed: { ciphertext: string; iv: string; epoch: number }) => Promise<string | null>;
     decrypt: (m: Message) => Promise<DecryptedMessage>;
@@ -290,7 +297,7 @@ export function E2EEProvider({ children }: { children: ReactNode }) {
         throw new Error("The conversation key keeps changing. Try again in a moment.");
     }, [epochKey, keys, qc, syncChannel]);
 
-    const encryptMessage = useCallback(async (channelId: string, clientMessageId: string, content: { body: string; attachments?: e2ee.EncryptedFileRef[] }) => {
+    const encryptMessage = useCallback(async (channelId: string, clientMessageId: string, content: { body: string; attachments?: e2ee.EncryptedFileRef[]; records?: RecordShare[] }) => {
         if (!keys || !orgId) throw new Error("Unlock encryption first");
         const { epoch, key } = await sendKey(channelId);
         return e2ee.encryptMessage(key, { organizationId: orgId, channelId, clientMessageId, epoch, senderKeyId: keys.keyId }, keys, content);
@@ -333,7 +340,7 @@ export function E2EEProvider({ children }: { children: ReactNode }) {
             const payload = await e2ee.decryptMessage(key, { organizationId: orgId, channelId: m.channel_id, clientMessageId: m.client_message_id!, epoch: enc.epoch, senderKeyId: enc.sender_key_id }, enc);
             const signing = await signingKeyOf(enc.sender_key_id).catch(() => null);
             const verified = !!signing && (await e2ee.verify(signing, e2ee.messageSigningInput(m.channel_id, m.client_message_id!, payload.body), payload.sig));
-            return { body: payload.body, attachments: payload.attachments ?? [], verified, sig: payload.sig };
+            return { body: payload.body, attachments: payload.attachments ?? [], records: sharedRecords(payload.records), verified, sig: payload.sig };
         })();
         decrypted.current.set(id, p);
         p.catch(() => decrypted.current.delete(id));
@@ -417,7 +424,7 @@ export function useE2EE() {
 export type DecryptState =
     | { status: "plain" }
     | { status: "pending" }
-    | { status: "ok"; body: string; attachments: e2ee.EncryptedFileRef[]; verified: boolean; sig?: string }
+    | { status: "ok"; body: string; attachments: e2ee.EncryptedFileRef[]; records: RecordShare[]; verified: boolean; sig?: string }
     | { status: "locked" | "not_set_up" | "no_key" | "error" | "unsupported" };
 
 /** Decrypt one message for display (cached per message and ciphertext; retried when keys arrive). */
@@ -438,6 +445,6 @@ export function useDecryptedMessage(m: Message): DecryptState {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [m.id, enc?.iv, enc?.ciphertext, status, version, local]);
     if (!m.is_encrypted) return { status: "plain" };
-    if (local) return { status: "ok", body: local.body, attachments: [], verified: true };
+    if (local) return { status: "ok", body: local.body, attachments: [], records: local.records ?? [], verified: true };
     return state;
 }

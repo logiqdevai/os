@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AtSign, AudioLines, CalendarClock, LaptopMinimal, Lock, Megaphone, Mic, Plus, SendHorizontal, Smile, TextCursorInput, Timer, Video, X } from "lucide-react";
+import { AtSign, AudioLines, CalendarClock, ClipboardList, FileText, LaptopMinimal, ListChecks, Lock, Megaphone, Mic, Plus, SendHorizontal, Smile, TextCursorInput, Timer, Video, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { EmojiPicker } from "@/components/ui/emoji-picker";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import { messagingKeys, useChannel, useChannelMembers, useDraft, usePostMessage, useSaveDraft, useScheduledMessages, useThread } from "@/features/messaging/hooks/use-messaging";
@@ -19,7 +19,8 @@ import { describeExpiry, expiryFields, SendOptionsMenu, type ExpiryChoice } from
 import { encryptFile, type EncryptedFileRef } from "@/lib/e2ee/crypto";
 import { useE2EE } from "./encryption/e2ee-context";
 import { mentionFields } from "./encryption/mentions";
-import type { Message, UploadedAttachment } from "@/features/messaging/interfaces/messaging.interfaces";
+import type { Message, RecordShare, ShareableRecordType, UploadedAttachment } from "@/features/messaging/interfaces/messaging.interfaces";
+import { PendingRecordShares, ShareRecordDialog, type PendingRecord } from "./record-shares";
 import { useUploadAttachment } from "@/features/messaging/hooks/use-messaging-admin";
 import { PendingAttachments, type PendingFile } from "./pending-attachments";
 import { useSessionData } from "@/features/session/hooks/use-session";
@@ -82,6 +83,9 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
     const fileRef = useRef<HTMLInputElement>(null);
     const upload = useUploadAttachment();
     const [files, setFiles] = useState<PendingFile[]>([]);
+    /** 12 §24 — Docs pages, checklists and forms to share with the message. */
+    const [records, setRecords] = useState<PendingRecord[]>([]);
+    const [shareType, setShareType] = useState<ShareableRecordType | null>(null);
     const uploading = files.some((f) => f.state === "uploading");
     const ready = files.filter((f): f is ReadyFile => f.state === "done" && !!f.uploaded);
 
@@ -100,6 +104,8 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
 
     // 12 §11 — send later and self-destruct timer (permission-gated; encrypted messages can use both).
     const { can } = usePermissions();
+    const canSharePages = can("docs.pages.read");
+    const canShareForms = can("docs.forms.read");
     const canSchedule = can("messaging.messages.schedule");
     const canTimer = can("messaging.messages.self_destruct");
     const [expiry, setExpiry] = useState<ExpiryChoice | null>(null);
@@ -302,12 +308,14 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
         });
     });
 
-    interface Outgoing { text: string; mentions: MentionMap; ready: ReadyFile[]; expiry: ExpiryChoice | null; scheduleAt?: Date }
+    interface Outgoing { text: string; mentions: MentionMap; ready: ReadyFile[]; records?: PendingRecord[]; expiry: ExpiryChoice | null; scheduleAt?: Date }
 
     /** Post a message to this conversation (optimistic; scheduled ones only after the API accepts them). */
-    const deliver = ({ text: raw, mentions: map, ready: list, expiry: timer, scheduleAt }: Outgoing, onScheduleError?: () => void) => {
+    const deliver = ({ text: raw, mentions: map, ready: list, records: picked = [], expiry: timer, scheduleAt }: Outgoing, onScheduleError?: () => void) => {
         const trimmed = raw.trim();
         const attachments = list.map((f) => f.uploaded);
+        // Only the references go out; in an encrypted message they travel inside the ciphertext.
+        const shares: RecordShare[] = picked.map((r) => ({ entity_type: r.entity_type, entity_id: r.entity_id }));
         const body = textToTokens(trimmed, map);
         const client_message_id = crypto.randomUUID();
         const user = session?.user;
@@ -333,16 +341,17 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
             author: { membership_id: myMembershipId ?? null, user_id: user?.id ?? "", name: personName(user), profile_photo_url: user?.profile_photo_url ?? null, job_title: null, external: false },
             reactions: [],
             attachments: attachments.map((a) => ({ id: a.document_id, document_id: a.document_id, kind: a.kind, file_name: a.file_name, mime_type: a.mime_type, size_bytes: a.size_bytes })),
+            record_shares: encrypting ? [] : shares,
             mentioned_membership_ids: Object.values(map),
             mentions_channel: false,
             pending: "sending",
             ...(timer && "after" in timer && { expire_after_seconds: timer.after }),
             ...(timer && "at" in timer && { expires_at: timer.at }),
-            ...(encrypting && { body: "", body_plain: null, is_encrypted: true, encrypted: null, local_plain: { body, attachments: list.map((f) => ({ ...f.uploaded, file_name: f.encrypted?.name ?? f.uploaded.file_name, kind: f.encrypted?.kind ?? f.uploaded.kind })) }, encrypted_files: encFiles }),
+            ...(encrypting && { body: "", body_plain: null, is_encrypted: true, encrypted: null, local_plain: { body, attachments: list.map((f) => ({ ...f.uploaded, file_name: f.encrypted?.name ?? f.uploaded.file_name, kind: f.encrypted?.kind ?? f.uploaded.kind })), records: shares }, encrypted_files: encFiles }),
         };
         const timing = { ...expiryFields(timer), ...(scheduleAt && { scheduled_for: scheduleAt.toISOString() }) };
-        const encrypt = encrypting ? { encrypt: async () => ({ encrypted: await e2ee.encryptMessage(channelId, client_message_id, { body, attachments: encFiles }), ...mentionFields(body) }) } : {};
-        const payload = { channelId, body: encrypting ? "" : body, parent_message_id: threadRootId, client_message_id, ...(attachments.length && { attachments }), ...timing, ...encrypt };
+        const encrypt = encrypting ? { encrypt: async () => ({ encrypted: await e2ee.encryptMessage(channelId, client_message_id, { body, attachments: encFiles, records: shares }), ...mentionFields(body) }) } : {};
+        const payload = { channelId, body: encrypting ? "" : body, parent_message_id: threadRootId, client_message_id, ...(attachments.length && { attachments }), ...(!encrypting && shares.length && { record_shares: shares }), ...timing, ...encrypt };
         if (scheduleAt) {
             // Not shown in the conversation until it is sent: the text comes back if the API refuses.
             post.mutate(payload, {
@@ -357,18 +366,19 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
 
     /** Send what is in the composer now, or schedule it. */
     const send = (scheduleAt?: Date) => {
-        if ((!text.trim() && !ready.length) || disabled || uploading) return;
+        if ((!text.trim() && !ready.length && !records.length) || disabled || uploading) return;
         if (encrypting && e2ee.status !== "ready") return e2ee.openDialog();
-        const restore = { text, mentions, files, expiry };
+        const restore = { text, mentions, files, records, expiry };
         clearTimeout(saveTimer.current);
         pendingSave.current = null;
         setText("");
         setMentions({});
         setQuery(null);
         setFiles([]);
+        setRecords([]);
         setExpiry(null);
         qc.setQueryData(messagingKeys.draft(channelId, threadRootId), null);
-        deliver({ text, mentions, ready, expiry, scheduleAt }, () => { setText(restore.text); setMentions(restore.mentions); setFiles(restore.files); setExpiry(restore.expiry); });
+        deliver({ text, mentions, ready, records, expiry, scheduleAt }, () => { setText(restore.text); setMentions(restore.mentions); setFiles(restore.files); setRecords(restore.records); setExpiry(restore.expiry); });
     };
 
     /**
@@ -415,7 +425,7 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
     if (disabled) {
         return <div className="rounded-lg border border-border bg-secondary px-3 py-2.5 text-[13px] text-muted-foreground">{disabledReason ?? "You can't post here."}</div>;
     }
-    const sendDisabled = (!text.trim() && !ready.length) || uploading;
+    const sendDisabled = (!text.trim() && !ready.length && !records.length) || uploading;
     const scheduledNote = scheduled.length > 0 && (
         <Link to={MessagesPaths.scheduled} className="mb-1 flex items-center gap-1.5 px-1 text-xs text-muted-foreground hover:text-foreground hover:underline">
             <CalendarClock className="size-3.5" /> {scheduled.length} scheduled {scheduled.length === 1 ? "message" : "messages"} in this conversation{scheduled.some((m) => m.status === "FAILED") && <span className="text-danger">· not sent</span>}
@@ -455,6 +465,7 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
                     onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); addFiles(e.dataTransfer.files); } }}
                 >
                 <PendingAttachments files={files} onRemove={(key) => setFiles((prev) => prev.filter((f) => f.key !== key))} />
+                <PendingRecordShares records={records} onRemove={(r) => setRecords((prev) => prev.filter((x) => !(x.entity_type === r.entity_type && x.entity_id === r.entity_id)))} />
                 {expiry && (
                     <div className="mx-1 mt-0.5 flex w-fit items-center gap-1 rounded-md bg-warning-soft px-1.5 py-0.5 text-xs text-warning">
                         <Timer className="size-3.5" /> {describeExpiry(expiry)}
@@ -495,6 +506,10 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
                                 <DropdownMenuItem className="gap-2.5 px-2.5 py-2" disabled={files.length >= 10} onSelect={() => fileRef.current?.click()}>
                                     <LaptopMinimal /> Upload from your computer <DropdownMenuShortcut>{MOD}O</DropdownMenuShortcut>
                                 </DropdownMenuItem>
+                                {(canSharePages || canShareForms) && <DropdownMenuSeparator />}
+                                {canSharePages && <DropdownMenuItem className="gap-2.5 px-2.5 py-2" disabled={records.length >= 10} onSelect={() => setShareType("WIKI_PAGE")}><FileText /> Share a doc</DropdownMenuItem>}
+                                {canSharePages && <DropdownMenuItem className="gap-2.5 px-2.5 py-2" disabled={records.length >= 10} onSelect={() => setShareType("WIKI_CHECKLIST")}><ListChecks /> Share a checklist</DropdownMenuItem>}
+                                {canShareForms && <DropdownMenuItem className="gap-2.5 px-2.5 py-2" disabled={records.length >= 10} onSelect={() => setShareType("CUSTOM_FORM")}><ClipboardList /> Share a form</DropdownMenuItem>}
                             </DropdownMenuContent>
                         </DropdownMenu>
                         <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
@@ -597,6 +612,7 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
             </PopoverContent>
         </Popover>
         <SnippetDialog open={snippetOpen} onOpenChange={setSnippetOpen} channelId={channelId} onCreate={createSnippet} />
+        <ShareRecordDialog open={!!shareType} onOpenChange={(o) => !o && setShareType(null)} initialType={shareType ?? "WIKI_PAGE"} selected={records} onPick={(r) => setRecords((prev) => (prev.length >= 10 ? prev : [...prev, r]))} />
         <ClipRecorderDialog mode={clipMode} onClose={() => setClipMode(null)} onDone={(file, mode) => addFiles([file], mode === "audio" ? "VOICE_MESSAGE" : undefined)} />
         </>
     );

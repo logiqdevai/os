@@ -350,6 +350,8 @@ export interface MessagePayload {
     v: 1;
     body: string;
     attachments?: EncryptedFileRef[];
+    /** 12 §24 — shared records (references only: readers open them with their own permissions). */
+    records?: { entity_type: string; entity_id: string }[];
     /** Sender's Ed25519 signature over `messageSigningInput`. */
     sig: string;
 }
@@ -367,9 +369,9 @@ export interface MessageContext {
 
 const messageAad = (c: MessageContext) => `lq-e2ee-msg-aad|v1|${c.organizationId}|${c.channelId}|${c.clientMessageId}|${c.epoch}|${c.senderKeyId}`;
 
-export async function encryptMessage(epochKey: Uint8Array, ctx: MessageContext, signer: UnlockedKeys, content: { body: string; attachments?: EncryptedFileRef[] }) {
+export async function encryptMessage(epochKey: Uint8Array, ctx: MessageContext, signer: UnlockedKeys, content: { body: string; attachments?: EncryptedFileRef[]; records?: MessagePayload["records"] }) {
     const sig = await sign(signer, messageSigningInput(ctx.channelId, ctx.clientMessageId, content.body));
-    const payload: MessagePayload = { v: 1, body: content.body, ...(content.attachments?.length && { attachments: content.attachments }), sig };
+    const payload: MessagePayload = { v: 1, body: content.body, ...(content.attachments?.length && { attachments: content.attachments }), ...(content.records?.length && { records: content.records }), sig };
     const sealed = await seal(await aesKey(epochKey), utf8.encode(JSON.stringify(payload)), messageAad(ctx));
     return { ciphertext: sealed.ciphertext, iv: sealed.iv, epoch: ctx.epoch, algorithm: E2EE_ALGORITHM, sender_key_id: ctx.senderKeyId };
 }

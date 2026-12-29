@@ -69,6 +69,13 @@ Legend: **New** = specced 2026-12-29 · **P2 / P3** = Phase 2 / Phase 3 in the s
 ### Recruitment note in HR: [10](./features/10-employee-management-system.md#recruitment-and-hiring-see-22)
 * Hired candidates become Employees through 22 §7.
 
+### Data migration and sync with Slack, Linear and Notion (Composio): [23](./features/23-data-migration-imports.md)
+* One-way imports through Composio-managed OAuth: Slack → Messaging (§5), Linear → Projects & Tasks (§6), Notion → Docs (§7).
+* Wizard with scan, people and field mapping, dry run, report, delta re-run, undo and disconnect (§3, §8, §10).
+* BullMQ background jobs with a "running in the background" notice, a top-bar Background tasks indicator and a done notification (§9).
+* Phase 2: ongoing sync one way or both ways per chosen item: Slack channels and personal chats, Linear teams and projects, Notion page trees (one way) and databases as tasks (both ways) (§18). Also personal Slack DM import, Notion databases → tasks, and the Jira, Asana, ClickUp, Trello, Confluence, HubSpot, Pipedrive, Google Drive and Intercom sources (§12, §17).
+* Phase 3: other Composio sources and their sync, file-based fallbacks (Slack export ZIP, Linear CSV, Jira XML) (§13).
+
 ---
 
 ## Users, Organizations & Permissions (01)

@@ -1259,6 +1259,8 @@ The messaging system should support integrations with the rest of the Agency OS 
 
 ### External integrations
 
+Moving history in from Slack (channels, threads, reactions, files, and each member's own DMs) is specified in [23 Data Migration](./23-data-migration-imports.md) §5. Keeping chosen Slack channels and chats in sync afterwards, one way or both ways, is 23 §18.
+
 Potential integrations:
 
 * GitHub

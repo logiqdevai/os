@@ -1,9 +1,9 @@
 ---
 title: Send messages in a channel
-summary: Write messages, @mention people, add emoji, files, snippets and audio or video clips, dictate, react, and edit or delete your messages.
+summary: Write messages, @mention people, add emoji, files, snippets, Docs pages, checklists, forms and audio or video clips, dictate, react, and edit or delete your messages.
 order: 30
-keywords: [send message, post, chat, mention, at mention, @channel, @here, emoji, reaction, attach file, upload, snippet, code snippet, edit snippet, audio clip, voice message, video clip, record, dictate, dictation, speech to text, edit message, delete message]
-permissions: [messaging.messages.read, messaging.messages.post]
+keywords: [send message, post, chat, mention, at mention, @channel, @here, emoji, reaction, attach file, upload, snippet, code snippet, edit snippet, share doc, share page, share checklist, share form, docs card, audio clip, voice message, video clip, record, dictate, dictation, speech to text, edit message, delete message]
+permissions: [messaging.messages.read, messaging.messages.post, docs.pages.read, docs.forms.read]
 mcp_tools: [messaging_messages_post, messaging_messages_list, messaging_messages_edit, messaging_messages_react, messaging_messages_delete]
 related: [reply-in-a-thread, send-a-direct-message, find-mentions-saved-messages-and-search, schedule-forward-and-self-destructing-messages]
 ---
@@ -46,6 +46,22 @@ The content is coloured for the chosen language while you type, and **Auto Detec
 To change a snippet you sent, click **Edit snippet** (the pencil) in its header. The same editor opens with the title, type and content. Change them and click **Save changes**. The message shows "(edited)" and everyone sees the new content. The same rules apply as for editing a message, so you can only change your own snippets, within the edit time your admins allow. The previous file is kept.
 
 Encrypted conversations other than the one you are in are not offered, because the snippet would have to be encrypted for them.
+
+## Share a doc, checklist or form
+1. Click **+** and choose **Share a doc**, **Share a checklist** or **Share a form**.
+2. Switch between the **Docs**, **Checklists** and **Forms** tabs if you like, and type to search. Only what you can open is listed.
+3. Click one to add it to the message. Add more the same way (up to 10), or remove one with the **×** on its chip.
+4. Write a message if you like, and send. A shared item can be sent without any text.
+
+Each shared item shows as a card with its icon, title, type and a line of detail (the space and last update for a doc, the
+kind and number of items for a checklist, whether a form is open). Click the card to open it. An open form also has a
+**Fill in** button.
+
+Everyone opens shared items with their own access. Someone who can't see the page, checklist or form gets a card that
+says so, without its title. In end-to-end encrypted conversations the shared items are encrypted with the message.
+Forwarding a message forwards its shared items too.
+
+You need permission to read Docs (`docs.pages.read`) to share docs and checklists, and to read forms (`docs.forms.read`) to share forms.
 
 ## Record an audio or video clip
 1. Click the camera button to record a video clip, or the microphone button to record an audio clip. Your browser asks for access the first time.

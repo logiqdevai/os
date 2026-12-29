@@ -1,7 +1,5 @@
 import { Link } from "react-router-dom";
-import { useState } from "react";
 import { Menu, PanelLeftOpen, Plus, Search, Sparkles } from "lucide-react";
-import { AssistantPanel } from "@/components/assistant/assistant-panel";
 import type { AppDefinition } from "@/config/apps/app.types";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -21,15 +19,17 @@ interface AppBarProps {
     onOpenSearch: () => void;
     /** Unseen notifications (badge on the bell). */
     unread?: number;
+    /** The AI assistant panel (rendered by the shell) is open. */
+    assistantOpen: boolean;
+    onToggleAssistant: () => void;
 }
 
 /** Top bar: navigation toggle, breadcrumb, search, notifications, primary action (gated), account. */
-export function AppBar({ app, panelCollapsed, onExpandPanel, onOpenMobileNav, onOpenSearch, unread }: AppBarProps) {
+export function AppBar({ app, panelCollapsed, onExpandPanel, onOpenMobileNav, onOpenSearch, unread, assistantOpen, onToggleAssistant }: AppBarProps) {
     const p = usePermissions();
     const { visible } = useVisibleApps();
     const showNotifications = visible.some((a) => a.id === "notifications");
     const session = useSessionData();
-    const [assistantOpen, setAssistantOpen] = useState(false);
     const canAsk = p.can("platform.assistant.use");
     const action = app?.newAction && (!app.newAction.permission || p.can(app.newAction.permission)) ? app.newAction : null;
 
@@ -75,7 +75,7 @@ export function AppBar({ app, panelCollapsed, onExpandPanel, onOpenMobileNav, on
             {canAsk && (
                 <Tooltip>
                     <TooltipTrigger asChild>
-                        <Button variant="ghost" size="sm" aria-label="Ask the AI assistant" onClick={() => setAssistantOpen(true)} className={cn("h-10 rounded-full px-3", assistantOpen && "bg-violet-soft text-violet")}>
+                        <Button variant="ghost" size="sm" aria-label="Ask the AI assistant" aria-pressed={assistantOpen} onClick={onToggleAssistant} className={cn("h-10 rounded-full px-3", assistantOpen && "bg-violet-soft text-violet")}>
                             <Sparkles />
                             <span className="hidden lg:inline">Ask AI</span>
                         </Button>
@@ -96,7 +96,6 @@ export function AppBar({ app, panelCollapsed, onExpandPanel, onOpenMobileNav, on
                 <ThemeToggle />
                 <UserMenu />
             </div>
-            {canAsk && <AssistantPanel open={assistantOpen} onOpenChange={setAssistantOpen} />}
         </header>
     );
 }

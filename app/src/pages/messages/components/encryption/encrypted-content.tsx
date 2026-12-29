@@ -12,6 +12,7 @@ import { tokensToText } from "../../utils/message-body";
 import { MediaPlayer, MessageAttachments, SnippetCard, apiFileUrl, isAudioKind, type SnippetEditTarget } from "../message-attachments";
 import { isSnippetFile } from "../../utils/snippets";
 import { formatBytes } from "../pending-attachments";
+import { MessageRecordShares } from "../record-shares";
 import { useDecryptedMessage, useE2EE, type DecryptState } from "./e2ee-context";
 
 /** Download an encrypted file (ciphertext from 17 Documents) and decrypt it in the browser. */
@@ -155,6 +156,7 @@ export function MessageContent({ message: m, bodyClassName, pending, showAttachm
             <>
                 {showBody && <MessageBody body={m.body} className={bodyClassName} />}
                 {showFiles && m.attachments.length > 0 && <MessageAttachments attachments={m.attachments} pending={pending} onEditSnippet={onEditSnippet} />}
+                {showFiles && <MessageRecordShares shares={m.record_shares ?? []} />}
             </>
         );
     }
@@ -167,6 +169,7 @@ export function MessageContent({ message: m, bodyClassName, pending, showAttachm
             {showFiles && (local
                 ? local.attachments.length > 0 && <MessageAttachments attachments={local.attachments.map((a) => ({ id: a.document_id, document_id: a.document_id, kind: a.kind, file_name: a.file_name, mime_type: a.mime_type, size_bytes: a.size_bytes }))} pending />
                 : state.attachments.length > 0 && <EncryptedAttachments files={state.attachments} rows={m.attachments} onEditSnippet={onEditSnippet} />)}
+            {showFiles && <MessageRecordShares shares={state.records} />}
         </>
     );
 }
@@ -174,7 +177,8 @@ export function MessageContent({ message: m, bodyClassName, pending, showAttachm
 /** One-line text of a message for previews (inbox replies, pins). */
 export function MessagePreviewText({ message: m }: { message: Message }) {
     const state = useDecryptedMessage(m);
-    if (state.status === "plain") return <>{m.body_plain ?? m.body}</>;
-    if (state.status === "ok") return <>{tokensToText(state.body).text}</>;
+    const shared = (n: number) => (n ? `Shared ${n === 1 ? "an item" : `${n} items`} from Docs` : "");
+    if (state.status === "plain") return <>{m.body_plain || m.body || shared(m.record_shares?.length ?? 0)}</>;
+    if (state.status === "ok") return <>{tokensToText(state.body).text || shared(state.records.length)}</>;
     return <span className="inline-flex items-center gap-1 italic"><Lock className="size-3" /> Encrypted message</span>;
 }

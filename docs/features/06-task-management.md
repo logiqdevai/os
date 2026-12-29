@@ -129,6 +129,8 @@ Definition of done for each resource of this module: permission keys in the cata
 
 Develop a **Linear-inspired task management system** that provides a fast and highly responsive experience for planning, tracking and delivering work. The module covers the lifecycle of a work item from backlog to release.
 
+Teams moving from Linear (and later Jira, Asana, ClickUp, Trello) bring their issues, cycles, labels and comments in with the migration wizard in [23 Data Migration](./23-data-migration-imports.md) §6, §12.
+
 ### Work hierarchy
 
 **Organization → Team → Project → Workstream / Milestone → Task → Subtask**
