@@ -2,7 +2,7 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import { restore, snapshot } from "@/lib/query/optimistic";
 import { STALE } from "@/lib/query/stale";
 import * as service from "../services/messaging.services";
-import type { Message, MessagePage, MyChannel, ReactionGroup, ThreadResponse } from "../interfaces/messaging.interfaces";
+import type { Message, MessagePage, MyChannel, ReactionGroup, ReplaceAttachment, ThreadResponse, UploadedAttachment } from "../interfaces/messaging.interfaces";
 
 export const MESSAGING_KEY = ["messaging"] as const;
 export const messagingKeys = {
@@ -298,12 +298,15 @@ export const usePostMessage = () => {
 /** The new text shows at once ("edited"); the previous text comes back if the API refuses. */
 export const useEditMessage = () =>
     useMessagingOptimistic({
-        /** Encrypted message (12 §56): `body` is the new plain text shown at once; `encrypt` makes the ciphertext that is sent. */
-        mutationFn: async ({ channel_id: _c, encrypt, ...v }: { id: string; body: string; channel_id: string; encrypt?: () => Promise<Omit<Parameters<typeof service.editMessage>[0], "id">> }) =>
-            service.editMessage(encrypt ? { id: v.id, ...(await encrypt()) } : v),
+        /**
+         * Encrypted message (12 §56): `body` is the new plain text shown at once, `local_files` its files meanwhile; `encrypt`
+         * makes the ciphertext that is sent. `replace_attachments`: files swapped for new uploads (an edited snippet).
+         */
+        mutationFn: async ({ channel_id: _c, encrypt, local_files: _f, ...v }: { id: string; body: string; channel_id: string; replace_attachments?: ReplaceAttachment[]; local_files?: UploadedAttachment[]; encrypt?: () => Promise<Omit<Parameters<typeof service.editMessage>[0], "id" | "replace_attachments">> }) =>
+            service.editMessage(encrypt ? { id: v.id, replace_attachments: v.replace_attachments, ...(await encrypt()) } : v),
         meta: { errorTitle: "Could not edit the message" },
         roots: (v) => messageRoots(v.channel_id),
-        apply: (qc, v) => patchMessageEverywhere(qc, v.channel_id, v.id, (m) => ({ ...m, ...(v.encrypt ? { local_plain: { body: v.body, attachments: [] } } : { body: v.body }), is_edited: true, edited_at: new Date().toISOString() })),
+        apply: (qc, v) => patchMessageEverywhere(qc, v.channel_id, v.id, (m) => ({ ...m, ...(v.encrypt ? { local_plain: { body: v.body, attachments: v.local_files ?? [] } } : { body: v.body }), is_edited: true, edited_at: new Date().toISOString() })),
         onDone: (qc, m) => patchMessageEverywhere(qc, m.channel_id, m.id, (old) => ({ ...old, ...m, local_plain: undefined, is_saved: old.is_saved })),
     });
 /** Turn a message into the "This message was deleted" placeholder (`keep`) or drop it from every cache. */

@@ -2,7 +2,7 @@ import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
 import type {
     BrowseChannel, ChannelDetail, ChannelFile, ChannelMemberRow, CreateChannelDto, DirectoryMember, Draft, ForwardMessageDto, MentionItem, Message, MessagePage, MessageWithChannel, MyChannel,
-    Paginated, PostMessageDto, Presence, ReactionGroup, SavedItem, ThreadInboxItem, ThreadResponse, UpdateChannelDto, ChannelSources,
+    Paginated, PostMessageDto, Presence, ReactionGroup, ReplaceAttachment, SavedItem, ThreadInboxItem, ThreadResponse, UpdateChannelDto, ChannelSources,
     ChannelEncryptionState, EncryptedContent, EnvelopeOut, KeyVerification, MyEncryptionKeys, PublicKey,
 } from "../interfaces/messaging.interfaces";
 
@@ -34,7 +34,8 @@ export const getChannelFiles = async (channelId: string): Promise<{ data: Channe
 export const getMessages = async (channelId: string, params: { before?: string; after?: string; limit?: number }): Promise<MessagePage> =>
     (await axiosInstance.get(R().channels.messages(channelId), { params })).data;
 export const postMessage = async ({ channelId, ...dto }: PostMessageDto & { channelId: string }): Promise<Message> => (await axiosInstance.post(R().channels.messages(channelId), dto)).data;
-export const editMessage = async ({ id, ...dto }: { id: string; body: string; encrypted?: EncryptedContent; mentioned_membership_ids?: string[]; mentions_channel?: boolean }): Promise<Message> =>
+/** `replace_attachments`: files of the message swapped for new uploads (an edited snippet). */
+export const editMessage = async ({ id, ...dto }: { id: string; body: string; encrypted?: EncryptedContent; mentioned_membership_ids?: string[]; mentions_channel?: boolean; replace_attachments?: ReplaceAttachment[] }): Promise<Message> =>
     (await axiosInstance.patch(R().messages.detail(id), dto)).data;
 /** `placeholder`: the message stays as "This message was deleted" (organization setting, or it has replies). */
 /** 12 §11 — scheduled messages and forwarding. */

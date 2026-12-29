@@ -2,9 +2,9 @@
 title: Send messages in a channel
 summary: Write messages, @mention people, add emoji, files, snippets and audio or video clips, dictate, react, and edit or delete your messages.
 order: 30
-keywords: [send message, post, chat, mention, at mention, @channel, @here, emoji, reaction, attach file, upload, snippet, code snippet, audio clip, voice message, video clip, record, dictate, dictation, speech to text, edit message, delete message]
+keywords: [send message, post, chat, mention, at mention, @channel, @here, emoji, reaction, attach file, upload, snippet, code snippet, edit snippet, audio clip, voice message, video clip, record, dictate, dictation, speech to text, edit message, delete message]
 permissions: [messaging.messages.read, messaging.messages.post]
-mcp_tools: [messaging_messages_post, messaging_messages_list, messaging_messages_react, messaging_messages_delete]
+mcp_tools: [messaging_messages_post, messaging_messages_list, messaging_messages_edit, messaging_messages_react, messaging_messages_delete]
 related: [reply-in-a-thread, send-a-direct-message, find-mentions-saved-messages-and-search, schedule-forward-and-self-destructing-messages]
 ---
 
@@ -41,7 +41,11 @@ Use a snippet for code, logs or any longer text you want to keep formatted.
 4. Optionally add a message.
 5. With **Share this file** ticked, pick the conversation and click **Create Snippet**. It is posted right away. Untick it to add the snippet to the message you are writing instead, so you can send it later.
 
-The content is coloured for the chosen language while you type, and **Auto Detect Type** picks the language for you. Snippets show in the conversation with line numbers and the same colours. Snippets longer than 15 lines start collapsed: click **Show more lines** to expand and **Collapse** to fold them again. You can also download them. Encrypted conversations other than the one you are in are not offered, because the snippet would have to be encrypted for them.
+The content is coloured for the chosen language while you type, and **Auto Detect Type** picks the language for you. Snippets show in the conversation with line numbers and the same colours. Snippets longer than 15 lines start collapsed: click **Show more lines** to expand and **Collapse** to fold them again. You can also download them.
+
+To change a snippet you sent, click **Edit snippet** (the pencil) in its header. The same editor opens with the title, type and content. Change them and click **Save changes**. The message shows "(edited)" and everyone sees the new content. The same rules apply as for editing a message, so you can only change your own snippets, within the edit time your admins allow. The previous file is kept.
+
+Encrypted conversations other than the one you are in are not offered, because the snippet would have to be encrypted for them.
 
 ## Record an audio or video clip
 1. Click the camera button to record a video clip, or the microphone button to record an audio clip. Your browser asks for access the first time.

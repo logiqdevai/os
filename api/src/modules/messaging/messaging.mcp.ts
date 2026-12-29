@@ -13,7 +13,7 @@ import { DecideReportSchema, MessagingModerationService, ReportMessageSchema, Re
 import { ExportSchema, LegalHoldSchema, MessagingGovernanceService } from './services/governance.service';
 import { MessagingAdminService, MessagingSettingsSchema, OverviewQuerySchema } from './services/messaging-admin.service';
 import { CreateChannelSchema, OpenDmSchema } from './dto/channel.dto';
-import { ForwardMessageSchema, PostMessageSchema, RescheduleMessageSchema, SetMessageExpirySchema } from './dto/message.dto';
+import { EditMessageSchema, ForwardMessageSchema, PostMessageSchema, RescheduleMessageSchema, SetMessageExpirySchema } from './dto/message.dto';
 import { BrowseChannelsQuerySchema, DirectoryQuerySchema, InboxQuerySchema, MessageListQuerySchema, SearchMessagesQuerySchema } from './dto/messaging-query.schema';
 
 const id = z.object({ id: z.string().uuid() });
@@ -73,6 +73,12 @@ export class MessagingMcp implements OnModuleInit {
                 description: 'Post a message in a channel or reply in a thread (parent_message_id). Mention people with @[Name](membership_id); @channel notifies everyone. Optional: scheduled_for (send later), expire_after_seconds / expires_at (self-destruct). Not into end-to-end encrypted conversations.',
                 permission: 'messaging.messages.post', module: m, resource_type: 'message', sensitive: false,
                 input: PostMessageSchema, handler: (ctx, a) => this.messages.post(ctx, a.channel_id, a),
+            },
+            {
+                name: 'messaging_messages_edit',
+                description: 'Edit my message: new text and / or new content for its snippets (code / text files). Same rules as editing in the app (edit time limit, archived channels). Not end-to-end encrypted messages.',
+                permission: 'messaging.messages.post', module: m, resource_type: 'message',
+                input: EditMessageSchema, handler: (ctx, { id: mid, ...a }) => this.attachments.editWithSnippets(ctx, mid, a),
             },
             { name: 'messaging_messages_forward', description: 'Forward a message to up to 10 conversations, with an optional comment. Not encrypted or self-destructing messages, and not into encrypted conversations.', permission: 'messaging.messages.forward', module: m, resource_type: 'message', input: ForwardMessageSchema, handler: (ctx, { id: mid, ...a }) => this.messages.forward(ctx, mid, a) },
             { name: 'messaging_messages_scheduled', description: 'List my scheduled messages (and ones whose delivery failed), optionally in one channel.', permission: 'messaging.messages.read', module: m, resource_type: 'message', input: z.object({ channel_id: z.string().uuid().optional() }), handler: (ctx, a) => this.messages.scheduledList(ctx, a.channel_id) },

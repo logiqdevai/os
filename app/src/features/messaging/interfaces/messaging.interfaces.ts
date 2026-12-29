@@ -139,6 +139,15 @@ export interface UploadedAttachment {
     kind: string;
 }
 
+/** 12 §22 — a file of a message replaced on edit (an edited snippet) by a new upload to the same channel. */
+export interface ReplaceAttachment {
+    attachment_id: string;
+    document_id: string;
+    file_name: string;
+    mime_type?: string;
+    size_bytes?: number;
+}
+
 export interface Message {
     id: string;
     channel_id: string;

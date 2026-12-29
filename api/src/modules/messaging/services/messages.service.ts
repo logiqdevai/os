@@ -4,7 +4,7 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { EditMessageDto, ForwardMessageDto, MarkReadDto, MAX_EXPIRE_SECONDS, MIN_EXPIRE_SECONDS, PostMessageDto, RescheduleMessageDto, SaveDraftDto, SaveMessageDto, SetMessageExpiryDto } from '../dto/message.dto';
+import { EditMessageDto, ReplaceAttachmentDto, ForwardMessageDto, MarkReadDto, MAX_EXPIRE_SECONDS, MIN_EXPIRE_SECONDS, PostMessageDto, RescheduleMessageDto, SaveDraftDto, SaveMessageDto, SetMessageExpiryDto } from '../dto/message.dto';
 import { InboxQuery, MessageListQuery, SearchMessagesQuery } from '../dto/messaging-query.schema';
 import { parseBody, preview } from '../utils/message-format.utils';
 import { ACTIVE_MEMBER, ChannelWithMe, DM_KINDS, MEMBERSHIP_PERSON_SELECT, MessagingAccessService, USER_PUBLIC_SELECT, personName } from './messaging-access.service';
@@ -446,9 +446,12 @@ export class MessagesService {
         if (enc) {
             if (dto.body.trim()) throw new BadRequestException({ message: 'An encrypted message carries no plain text', code: 'encrypted_body_plaintext' });
             await this.encryption.assertSendable(ctx, channel, enc);
-        } else {
-            if (!dto.body.trim()) throw new BadRequestException({ message: 'Write a message', code: 'message_empty' });
-            if (dto.body === m.body) return (await this.withSaved(ctx, [m]))[0];
+        }
+        const replacements = await this.validReplacements(ctx, m, dto.replace_attachments ?? []);
+        if (!enc) {
+            // A message that keeps a file (an edited snippet) may have no text.
+            if (!dto.body.trim() && !m.attachments.length) throw new BadRequestException({ message: 'Write a message', code: 'message_empty' });
+            if (dto.body === m.body && !replacements.length) return (await this.withSaved(ctx, [m]))[0];
         }
         const parsed = enc ? { plain: null, has_links: false, mentioned_membership_ids: dto.mentioned_membership_ids ?? [], broadcast: !!dto.mentions_channel } : parseBody(dto.body);
         const mentionIds = await this.validMentionIds(ctx, parsed.mentioned_membership_ids);
@@ -462,6 +465,18 @@ export class MessagesService {
                 });
             }
             await tx.messageMention.deleteMany({ where: { message_id: m.id, kind: { in: [MessageMentionKind.MEMBER, MessageMentionKind.CHANNEL] } } });
+            // 12 §22 — an edited file points at its new document; the previous one stays in 17 Documents as history.
+            for (const r of replacements) {
+                await tx.messageAttachment.update({
+                    where: { id: r.attachment_id },
+                    data: {
+                        document_id: r.document_id,
+                        // 12 §56 — an encrypted file's real name and type travel inside the ciphertext.
+                        ...(m.is_encrypted ? { size_bytes: r.size_bytes ?? null } : { file_name: r.file_name, mime_type: r.mime_type ?? null, size_bytes: r.size_bytes ?? null, kind: attachmentKind(r.mime_type, r.file_name) }),
+                        uploaded_by_user_id: ctx.user_id,
+                    },
+                });
+            }
             return tx.message.update({
                 where: { id: m.id },
                 data: {
@@ -485,7 +500,8 @@ export class MessagesService {
                 include: MESSAGE_INCLUDE,
             });
         });
-        await this.audit.record(ctx, 'message.edited', { resource_type: 'message', resource_id: m.id, metadata: { channel_id: m.channel_id, scheduled: unsent, ...(enc ? { encrypted: true } : { before: { body: m.body }, after: { body: dto.body } }) } });
+        const files = replacements.map((r) => ({ attachment_id: r.attachment_id, before_document_id: m.attachments.find((a) => a.id === r.attachment_id)?.document_id, after_document_id: r.document_id }));
+        await this.audit.record(ctx, 'message.edited', { resource_type: 'message', resource_id: m.id, metadata: { channel_id: m.channel_id, scheduled: unsent, ...(files.length && { files }), ...(enc ? { encrypted: true } : { before: { body: m.body }, after: { body: dto.body } }) } });
         if (unsent) {
             this.realtime.toMembers([me], 'message.scheduled', { channel_id: m.channel_id, message: serializeMessage(updated) });
             return (await this.withSaved(ctx, [updated]))[0];
@@ -494,6 +510,32 @@ export class MessagesService {
         const serialized = serializeMessage(updated);
         this.realtime.toChannel(m.channel_id, 'message.updated', { channel_id: m.channel_id, message: serialized });
         return (await this.withSaved(ctx, [updated]))[0];
+    }
+
+    /**
+     * 12 §22 — files of a message replaced on edit (an edited snippet): each attachment must belong to the message and each
+     * new document must have been uploaded to this channel by the caller, not linked to another message yet.
+     */
+    private async validReplacements(ctx: OrgContext, m: MessageRow, list: ReplaceAttachmentDto[]) {
+        if (!list.length) return [];
+        const ids = new Set(m.attachments.map((a) => a.id));
+        if (list.some((r) => !ids.has(r.attachment_id)) || new Set(list.map((r) => r.attachment_id)).size !== list.length) {
+            throw new NotFoundException({ message: 'That file is not part of this message', code: 'attachment_not_found' });
+        }
+        const docIds = [...new Set(list.map((r) => r.document_id))];
+        if (docIds.length !== list.length) throw new BadRequestException({ message: 'Each file needs its own upload', code: 'document_reused' });
+        const docs = await this.prisma.document.count({
+            where: {
+                id: { in: docIds },
+                organization_id: ctx.organization_id,
+                deleted_at: null,
+                created_by_user_id: ctx.user_id,
+                attachments: { some: { entity_type: RecordEntityType.CHANNEL, entity_id: m.channel_id } },
+            },
+        });
+        const used = await this.prisma.messageAttachment.count({ where: { document_id: { in: docIds } } });
+        if (docs !== docIds.length || used) throw new NotFoundException({ message: 'Upload the new file to this conversation first', code: 'document_not_found' });
+        return list;
     }
 
     async remove(ctx: OrgContext, messageId: string) {

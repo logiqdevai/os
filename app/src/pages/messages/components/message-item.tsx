@@ -12,6 +12,8 @@ import { formatDate, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { markMessageDeleted, patchMessageEverywhere, useDeleteMessage, useEditMessage, usePostMessage, useRemindMessage, useSetMessageExpiry, useSetPinned, useSetSaved, useToggleReaction } from "@/features/messaging/hooks/use-messaging";
 import type { Message } from "@/features/messaging/interfaces/messaging.interfaces";
+import { useUploadAttachment } from "@/features/messaging/hooks/use-messaging-admin";
+import { encryptFile, type EncryptedFileRef } from "@/lib/e2ee/crypto";
 import { EmojiPicker } from "@/components/ui/emoji-picker";
 import { textToTokens, tokensToText } from "../utils/message-body";
 import { useMessaging } from "./messaging-context";
@@ -23,6 +25,8 @@ import { ReportMessageDialog } from "./report-message-dialog";
 import { ForwardMessageDialog } from "./forward-message-dialog";
 import { DateTimeDialog, ExpiryBadge, TIMER_PRESETS, useSecondsLeft } from "./message-timing";
 import { explodeMessageRow } from "@/features/messaging/utils/message-explosion";
+import type { SnippetEditTarget } from "./message-attachments";
+import { SnippetDialog } from "./snippet-dialog";
 
 interface MessageItemProps {
     message: Message;
@@ -55,6 +59,8 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
     const [forwarding, setForwarding] = useState(false);
     const [customTime, setCustomTime] = useState<"remind" | "expiry" | null>(null);
     const setExpiry = useSetMessageExpiry();
+    const upload = useUploadAttachment();
+    const [snippetEdit, setSnippetEdit] = useState<SnippetEditTarget | null>(null);
     // Stable, so the date-time dialog does not reset what is being typed on every countdown tick.
     const customInitial = useMemo(() => (customTime === "expiry" && m.expires_at ? new Date(m.expires_at) : undefined), [customTime, m.expires_at]);
 
@@ -119,17 +125,52 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
     const saveEdit = () => {
         if (!editing) return;
         const body = textToTokens(editing.text.trim(), editing.mentions);
-        if (!body) return;
+        if (!body && !m.attachments.length) return;
         // Optimistic: the new text shows at once and the editor closes; it rolls back if the API refuses.
         if (m.is_encrypted) {
             const files = decrypted.status === "ok" ? decrypted.attachments : [];
             const clientId = m.client_message_id!;
             edit.mutate({
                 id: m.id, body, channel_id: m.channel_id,
+                local_files: files.map((f) => ({ document_id: f.document_id, file_name: f.name, mime_type: f.mime, size_bytes: f.size, kind: f.kind })),
                 encrypt: async () => ({ body: "", encrypted: await e2ee.encryptMessage(m.channel_id, clientId, { body, attachments: files }), ...mentionFields(body) }),
             });
         } else edit.mutate({ id: m.id, body, channel_id: m.channel_id });
         setEditing(null);
+    };
+    /** Author edits (text, snippets): own message, can post, and an encrypted one only once it is decrypted here. */
+    const canEdit = mine && canPost && m.kind === "USER" && (!m.is_encrypted || (plainBody !== null && e2ee.status === "ready"));
+    /**
+     * 12 §22 — save an edited snippet: the new text is uploaded as a new file of the conversation (encrypted first in an
+     * encrypted one, with its key in the new ciphertext), then the message edit swaps it in. Throws so the dialog stays open.
+     */
+    const saveSnippet = async (file: File) => {
+        if (!snippetEdit) return;
+        const row = m.attachments.find((a) => a.id === snippetEdit.attachmentId);
+        if (!row) return;
+        if (m.is_encrypted) {
+            if (decrypted.status !== "ok") throw new Error("locked");
+            const enc = await encryptFile(file);
+            const up = await upload.mutateAsync({ channelId: m.channel_id, file: new File([enc.blob], "encrypted.bin", { type: "application/octet-stream" }) });
+            const files: EncryptedFileRef[] = decrypted.attachments.map((f) =>
+                f.document_id === row.document_id ? { document_id: up.document_id, name: file.name, mime: file.type || "text/plain", size: file.size, kind: f.kind, key: enc.key, iv: enc.iv } : f,
+            );
+            const body = decrypted.body;
+            const clientId = m.client_message_id!;
+            await edit.mutateAsync({
+                id: m.id, body, channel_id: m.channel_id,
+                replace_attachments: [{ attachment_id: row.id, document_id: up.document_id, file_name: up.file_name, size_bytes: up.size_bytes }],
+                local_files: files.map((f) => ({ document_id: f.document_id, file_name: f.name, mime_type: f.mime, size_bytes: f.size, kind: f.kind })),
+                encrypt: async () => ({ body: "", encrypted: await e2ee.encryptMessage(m.channel_id, clientId, { body, attachments: files }), ...mentionFields(body) }),
+            });
+        } else {
+            const up = await upload.mutateAsync({ channelId: m.channel_id, file });
+            await edit.mutateAsync({
+                id: m.id, body: m.body, channel_id: m.channel_id,
+                replace_attachments: [{ attachment_id: row.id, document_id: up.document_id, file_name: up.file_name, mime_type: up.mime_type ?? undefined, size_bytes: up.size_bytes }],
+            });
+        }
+        toast({ title: "Snippet updated" });
     };
     const onEditKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
         if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); saveEdit(); }
@@ -206,7 +247,7 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
                     </div>
                 )}
                 {m.pending === "sending" && <span role="status" className="sr-only">Sending…</span>}
-                {m.attachments.length > 0 && !editing && <MessageContent message={m} pending={pending} attachmentsOnly />}
+                {m.attachments.length > 0 && !editing && <MessageContent message={m} pending={pending} attachmentsOnly onEditSnippet={canEdit && !pending ? setSnippetEdit : undefined} />}
                 {m.reactions.length > 0 && (
                     <div className="mt-1 flex flex-wrap gap-1">
                         {m.reactions.map((r) => {
@@ -263,7 +304,7 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
                         <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
                             <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label="More actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
                             <DropdownMenuContent align="end" onCloseAutoFocus={(e) => { if (startEditAfterClose.current) { e.preventDefault(); startEditAfterClose.current = false; if (plainBody !== null) setEditing(tokensToText(plainBody)); } }}>
-                                {mine && canPost && (!m.is_encrypted || (plainBody !== null && e2ee.status === "ready")) && <DropdownMenuItem onSelect={() => { startEditAfterClose.current = true; }}><Pencil /> Edit</DropdownMenuItem>}
+                                {canEdit && <DropdownMenuItem onSelect={() => { startEditAfterClose.current = true; }}><Pencil /> Edit</DropdownMenuItem>}
                                 {/* @api POST /messaging/messages/:id/reminders {preset} · @mcp messaging_reminders_create · @perm messaging.messages.read */}
                                 <DropdownMenuSub>
                                     <DropdownMenuSubTrigger><AlarmClock /> Remind me</DropdownMenuSubTrigger>
@@ -323,6 +364,15 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
                 initial={customInitial}
                 onConfirm={(at) => (customTime === "expiry" ? changeTimer({ expires_at: at.toISOString() }, `Disappears ${formatDateTime(at.toISOString())}.`) : remindAt({ remind_at: at.toISOString() }))}
             />
+            {snippetEdit && (
+                <SnippetDialog
+                    open
+                    onOpenChange={(o) => !o && setSnippetEdit(null)}
+                    channelId={m.channel_id}
+                    edit={{ name: snippetEdit.name, text: snippetEdit.text }}
+                    onSave={saveSnippet}
+                />
+            )}
             {forwarding && <ForwardMessageDialog message={m} open={forwarding} onOpenChange={setForwarding} />}
             {reporting && <ReportMessageDialog messageId={m.id} open={reporting} onOpenChange={setReporting} disclosure={m.is_encrypted && decrypted.status === "ok" && decrypted.sig ? { body: decrypted.body, signature: decrypted.sig } : undefined} encrypted={!!m.is_encrypted} />}
             <ConfirmationDialog

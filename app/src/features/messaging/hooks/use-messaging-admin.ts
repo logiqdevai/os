@@ -34,8 +34,9 @@ const usePatch = <TVars, TData>(root: readonly string[], fn: (v: TVars) => Promi
 // files
 /** The composer shows a failed upload inline on the file chip. */
 export const useUploadAttachment = () => useMutation({ mutationFn: s.uploadAttachment, meta: { errorTitle: "A file was not uploaded" } });
-export const useAttachmentUrl = (id: string | undefined, disposition: "inline" | "attachment", enabled = true) =>
-    useQuery({ queryKey: ["messaging", "attachment-url", id, disposition], queryFn: () => s.getAttachmentUrl({ id: id as string, disposition }), enabled: !!id && enabled, staleTime: 4 * 60_000 });
+/** `documentId` is part of the key: an edited snippet keeps its attachment id but points at a new file. */
+export const useAttachmentUrl = (id: string | undefined, disposition: "inline" | "attachment", enabled = true, documentId?: string) =>
+    useQuery({ queryKey: ["messaging", "attachment-url", id, disposition, documentId], queryFn: () => s.getAttachmentUrl({ id: id as string, disposition }), enabled: !!id && enabled, staleTime: 4 * 60_000 });
 export const useOpenAttachment = () => useMutation({ mutationFn: s.getAttachmentUrl, meta: { errorTitle: "Could not open the file" } });
 
 // calls: the realtime stream pushes messaging.call.updated (→ refetch); active calls are polled only while it is disconnected.

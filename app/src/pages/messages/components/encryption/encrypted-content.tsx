@@ -9,7 +9,7 @@ import { toast } from "@/hooks/use-toast";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { MessageBody } from "../message-body";
 import { tokensToText } from "../../utils/message-body";
-import { MediaPlayer, MessageAttachments, SnippetCard, apiFileUrl, isAudioKind } from "../message-attachments";
+import { MediaPlayer, MessageAttachments, SnippetCard, apiFileUrl, isAudioKind, type SnippetEditTarget } from "../message-attachments";
 import { isSnippetFile } from "../../utils/snippets";
 import { formatBytes } from "../pending-attachments";
 import { useDecryptedMessage, useE2EE, type DecryptState } from "./e2ee-context";
@@ -60,7 +60,7 @@ function EncryptedMedia({ attachmentId, file, onDownload }: { attachmentId: stri
 }
 
 /** Files of an encrypted message: real names and keys come from the decrypted payload; bytes are decrypted on download. */
-export function EncryptedAttachments({ files, rows }: { files: EncryptedFileRef[]; rows: MessageAttachment[] }) {
+export function EncryptedAttachments({ files, rows, onEditSnippet }: { files: EncryptedFileRef[]; rows: MessageAttachment[]; onEditSnippet?: (target: SnippetEditTarget) => void }) {
     const [busy, setBusy] = useState<string | null>(null);
     const idOf = (f: EncryptedFileRef) => rows.find((r) => r.document_id === f.document_id)?.id;
     const download = async (f: EncryptedFileRef) => {
@@ -88,7 +88,16 @@ export function EncryptedAttachments({ files, rows }: { files: EncryptedFileRef[
         <div className="mt-1 space-y-1.5">
             {images.length > 0 && <div className="flex flex-wrap gap-2">{images.map((f) => <EncryptedImage key={f.document_id} attachmentId={idOf(f)!} file={f} />)}</div>}
             {media.map((f) => <EncryptedMedia key={f.document_id} attachmentId={idOf(f)!} file={f} onDownload={() => void download(f)} />)}
-            {snippets.map((f) => <SnippetCard key={f.document_id} name={f.name} size={f.size} onDownload={() => void download(f)} load={async () => (await fetchDecrypted(idOf(f)!, f)).text()} />)}
+            {snippets.map((f) => (
+                <SnippetCard
+                    key={f.document_id}
+                    name={f.name}
+                    size={f.size}
+                    onDownload={() => void download(f)}
+                    onEdit={onEditSnippet && ((text) => onEditSnippet({ attachmentId: idOf(f)!, name: f.name, text }))}
+                    load={async () => (await fetchDecrypted(idOf(f)!, f)).text()}
+                />
+            ))}
             {others.length > 0 && (
                 <ul className="flex flex-wrap gap-2">
                     {others.map((f) => (
@@ -136,7 +145,8 @@ export function EncryptedPlaceholder({ state, className }: { state: DecryptState
 }
 
 /** Body and / or files of any message: plain ones as before, encrypted ones decrypted on this device. */
-export function MessageContent({ message: m, bodyClassName, pending, showAttachments = true, attachmentsOnly }: { message: Message; bodyClassName?: string; pending?: boolean; showAttachments?: boolean; attachmentsOnly?: boolean }) {
+/** `onEditSnippet`: the author can edit the message's snippets (12 §22). */
+export function MessageContent({ message: m, bodyClassName, pending, showAttachments = true, attachmentsOnly, onEditSnippet }: { message: Message; bodyClassName?: string; pending?: boolean; showAttachments?: boolean; attachmentsOnly?: boolean; onEditSnippet?: (target: SnippetEditTarget) => void }) {
     const state = useDecryptedMessage(m);
     const showBody = !attachmentsOnly;
     const showFiles = showAttachments || attachmentsOnly;
@@ -144,7 +154,7 @@ export function MessageContent({ message: m, bodyClassName, pending, showAttachm
         return (
             <>
                 {showBody && <MessageBody body={m.body} className={bodyClassName} />}
-                {showFiles && m.attachments.length > 0 && <MessageAttachments attachments={m.attachments} pending={pending} />}
+                {showFiles && m.attachments.length > 0 && <MessageAttachments attachments={m.attachments} pending={pending} onEditSnippet={onEditSnippet} />}
             </>
         );
     }
@@ -156,7 +166,7 @@ export function MessageContent({ message: m, bodyClassName, pending, showAttachm
             {showBody && !state.verified && <span className="flex items-center gap-1 text-[11px] text-warning"><ShieldAlert className="size-3" /> The sender's signature could not be verified.</span>}
             {showFiles && (local
                 ? local.attachments.length > 0 && <MessageAttachments attachments={local.attachments.map((a) => ({ id: a.document_id, document_id: a.document_id, kind: a.kind, file_name: a.file_name, mime_type: a.mime_type, size_bytes: a.size_bytes }))} pending />
-                : state.attachments.length > 0 && <EncryptedAttachments files={state.attachments} rows={m.attachments} />)}
+                : state.attachments.length > 0 && <EncryptedAttachments files={state.attachments} rows={m.attachments} onEditSnippet={onEditSnippet} />)}
         </>
     );
 }

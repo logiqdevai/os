@@ -157,11 +157,47 @@ export class ForwardMessageDto {
     comment?: string;
 }
 
+/** 12 §22 — an edited file of the message (a snippet changed in place): the new file was uploaded to the channel first. */
+export class ReplaceAttachmentDto {
+    @ApiProperty({ description: 'Attachment of this message to replace.' })
+    @IsUUID()
+    attachment_id: string;
+
+    @ApiProperty({ description: '17 Document id of the new file (POST /messaging/channels/:id/attachments).' })
+    @IsUUID()
+    document_id: string;
+
+    @ApiProperty()
+    @IsString()
+    @MaxLength(255)
+    file_name: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    @MaxLength(150)
+    mime_type?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsInt()
+    @Min(0)
+    size_bytes?: number;
+}
+
 export class EditMessageDto {
-    @ApiProperty({ description: 'New text; empty for an encrypted message (the new text is in `encrypted`).' })
+    @ApiProperty({ description: 'New text; empty for an encrypted message (the new text is in `encrypted`), or for a message that keeps only its files.' })
     @IsString()
     @MaxLength(MESSAGE_MAX_LENGTH)
     body: string;
+
+    @ApiProperty({ required: false, type: [ReplaceAttachmentDto], description: 'Files of the message replaced by new versions (an edited snippet). In an encrypted message the new file is encrypted and its key is in `encrypted`.' })
+    @IsOptional()
+    @IsArray()
+    @ArrayMaxSize(10)
+    @ValidateNested({ each: true })
+    @Type(() => ReplaceAttachmentDto)
+    replace_attachments?: ReplaceAttachmentDto[];
 
     @ApiProperty({ required: false, type: EncryptedPayloadDto })
     @IsOptional()
@@ -266,6 +302,19 @@ export const ForwardMessageSchema = z.object({
     channel_ids: z.array(z.string().uuid()).min(1).max(10),
     comment: z.string().max(MESSAGE_MAX_LENGTH).optional(),
 });
+/** 12 §22 — edit my message for MCP: new text and / or new content for its snippets (text file attachments). */
+export const EditMessageSchema = z.object({
+    id: z.string().uuid(),
+    body: z.string().max(MESSAGE_MAX_LENGTH).optional().describe('New text (Markdown, mentions as @[Name](membership_id)). Leave out to keep the text.'),
+    snippets: z
+        .array(z.object({
+            attachment_id: z.string().uuid().describe('Attachment id of the snippet (from the message attachments).'),
+            content: z.string().max(512 * 1024).describe('Full new content of the snippet.'),
+            file_name: z.string().max(255).optional().describe('New file name, e.g. "query.sql" (the extension sets the language). Leave out to keep it.'),
+        }))
+        .max(10)
+        .optional(),
+}).refine((v) => v.body !== undefined || !!v.snippets?.length, { message: 'Give a new body or snippets' });
 export const RescheduleMessageSchema = z.object({ id: z.string().uuid(), scheduled_for: z.string().datetime({ offset: true }) });
 export const SetMessageExpirySchema = z.object({
     id: z.string().uuid(),

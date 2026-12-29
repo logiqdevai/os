@@ -14,7 +14,7 @@ import type { MyChannel } from "@/features/messaging/interfaces/messaging.interf
 import { cn } from "@/lib/utils";
 import { PersonAvatar } from "./person-avatar";
 import { SNIPPET_TYPES, detectSnippetType, snippetFileName } from "../utils/snippets";
-import { detectWithHighlighter, highlightCode, useHighlighter } from "../utils/highlight";
+import { detectWithHighlighter, highlightCode, snippetTypeFromName, useHighlighter } from "../utils/highlight";
 
 export interface SnippetResult {
     file: File;
@@ -28,18 +28,30 @@ interface SnippetDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     channelId: string;
-    onCreate: (result: SnippetResult) => Promise<void> | void;
+    onCreate?: (result: SnippetResult) => Promise<void> | void;
+    /** Edit an existing snippet of a message instead: its file name and text. */
+    edit?: { name: string; text: string };
+    /** Edit mode: store the changed snippet (throws on failure so the dialog stays open). */
+    onSave?: (file: File) => Promise<void> | void;
+}
+
+/** An edited snippet's name without the extension of its type (the type picker adds it back), and that type. */
+function editStart(name: string) {
+    const type = snippetTypeFromName(name);
+    const ext = SNIPPET_TYPES.find((t) => t.value === type)?.ext;
+    const title = ext && name.toLowerCase().endsWith(`.${ext}`) ? name.slice(0, -(ext.length + 1)) : name;
+    return { title: title === "snippet" ? "" : title, type };
 }
 
 const MAX_CHARS = 1_000_000;
 
 /**
- * Create snippet: a title, a type (auto-detected by default), the code with line numbers and optional wrapping, an
+ * Create snippet (or, with `edit`, change a snippet already sent — 12 §22: same editor, no message or sharing): a title, a type (auto-detected by default), the code with line numbers and optional wrapping, an
  * optional message and where to share it. The snippet is a text file attached to a message, so it follows the
  * conversation's posting rules and file policy (and encryption, in the current conversation).
  * @api POST /messaging/channels/:id/attachments · POST /messaging/channels/:id/messages
  */
-export function SnippetDialog({ open, onOpenChange, channelId, onCreate }: SnippetDialogProps) {
+export function SnippetDialog({ open, onOpenChange, channelId, onCreate, edit, onSave }: SnippetDialogProps) {
     const [title, setTitle] = useState("");
     const [type, setType] = useState("auto");
     const [code, setCode] = useState("");
@@ -55,14 +67,16 @@ export function SnippetDialog({ open, onOpenChange, channelId, onCreate }: Snipp
 
     useEffect(() => {
         if (!open) return;
-        setTitle("");
-        setType("auto");
-        setCode("");
+        const start = edit ? editStart(edit.name) : { title: "", type: "auto" };
+        setTitle(start.title);
+        setType(start.type);
+        setCode(edit?.text.replace(/\n$/, "") ?? "");
         setWrap(false);
         setMessage("");
         setShare(true);
         setTarget(channelId);
         setBusy(false);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when the dialog opens
     }, [open, channelId]);
 
     // Encrypted conversations other than this one are left out: the snippet would have to be encrypted for them.
@@ -99,7 +113,8 @@ export function SnippetDialog({ open, onOpenChange, channelId, onCreate }: Snipp
         const file = new File([code], snippetFileName(title, resolvedType), { type: "text/plain" });
         setBusy(true);
         try {
-            await onCreate({ file, message: message.trim(), share, channelId: share ? target : channelId });
+            if (edit) await onSave?.(file);
+            else await onCreate?.({ file, message: message.trim(), share, channelId: share ? target : channelId });
             onOpenChange(false);
         } catch {
             // The error is shown by the caller (toast); keep the dialog open with the content.
@@ -120,9 +135,9 @@ export function SnippetDialog({ open, onOpenChange, channelId, onCreate }: Snipp
 
     return (
         <Dialog open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
-            <DialogContent className="max-h-[92dvh] gap-5 overflow-y-auto sm:max-w-2xl" dirty={!!code.trim() || !!message.trim()}>
+            <DialogContent className="max-h-[92dvh] gap-5 overflow-y-auto sm:max-w-2xl" dirty={edit ? code !== edit.text.replace(/\n$/, "") : !!code.trim() || !!message.trim()}>
                 <DialogHeader>
-                    <DialogTitle className="text-xl">Create snippet</DialogTitle>
+                    <DialogTitle className="text-xl">{edit ? "Edit snippet" : "Create snippet"}</DialogTitle>
                 </DialogHeader>
 
                 <div className="grid gap-4 sm:grid-cols-[1fr_16rem]">
@@ -201,6 +216,13 @@ export function SnippetDialog({ open, onOpenChange, channelId, onCreate }: Snipp
                     </div>
                 </div>
 
+                {edit ? (
+                    <div className="flex justify-end gap-2">
+                        <Button type="button" variant="outline" className="h-10" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
+                        <Button type="button" className="h-10" onClick={() => void submit()} disabled={!code.trim()} loading={busy}>Save changes</Button>
+                    </div>
+                ) : (
+                <>
                 <div className="rounded-lg border border-input bg-background focus-within:ring-1 focus-within:ring-ring">
                     <Textarea
                         ref={messageRef}
@@ -246,6 +268,8 @@ export function SnippetDialog({ open, onOpenChange, channelId, onCreate }: Snipp
                         <Button type="button" className="h-10" onClick={() => void submit()} disabled={!code.trim()} loading={busy}>Create Snippet</Button>
                     </div>
                 </div>
+                </>
+                )}
             </DialogContent>
         </Dialog>
     );

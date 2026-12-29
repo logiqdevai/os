@@ -7,6 +7,7 @@ import { DocumentsService, IncomingFile } from '@/modules/files/services/documen
 import { MessagingAccessService, personName } from './messaging-access.service';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 import { UNSENT_STATUSES } from '../utils/message-status.utils';
+import { MessagesService } from './messages.service';
 
 /** Attachment kind from the MIME type (12 §22). */
 export function attachmentKind(mime: string | null | undefined, filename = ''): MessageAttachmentKind {
@@ -35,7 +36,27 @@ export class MessagingAttachmentsService {
         private readonly access: MessagingAccessService,
         private readonly documents: DocumentsService,
         private readonly audit: AuditService,
+        private readonly messages: MessagesService,
     ) { }
+
+    /**
+     * Edit my message with new text and / or new content for its snippets (text files), for agents (MCP) that cannot
+     * upload: each snippet is stored as a new file in the channel, then the message edit swaps it in (same checks as
+     * PATCH /messaging/messages/:id). Not for encrypted messages: their files are encrypted in the browser.
+     */
+    async editWithSnippets(ctx: OrgContext, messageId: string, input: { body?: string; snippets?: { attachment_id: string; content: string; file_name?: string }[] }) {
+        const m = await this.messages.findOne(ctx, messageId);
+        if (m.is_encrypted) throw new BadRequestException({ message: 'Encrypted messages can only be edited in the app', code: 'encrypted_edit_unsupported' });
+        const replace_attachments = [];
+        for (const s of input.snippets ?? []) {
+            const current = m.attachments.find((a) => a.id === s.attachment_id);
+            if (!current) throw new NotFoundException({ message: 'That file is not part of this message', code: 'attachment_not_found' });
+            const name = s.file_name?.trim() || current.file_name;
+            const up = await this.upload(ctx, m.channel_id, { buffer: Buffer.from(s.content, 'utf8'), originalname: name, mimetype: 'text/plain' });
+            replace_attachments.push({ attachment_id: current.id, document_id: up.document_id, file_name: up.file_name, mime_type: up.mime_type ?? undefined, size_bytes: up.size_bytes });
+        }
+        return this.messages.edit(ctx, messageId, { body: input.body ?? m.body, replace_attachments });
+    }
 
     async upload(ctx: OrgContext, channelId: string, file: IncomingFile | undefined) {
         if (!file?.buffer?.length) throw new BadRequestException({ message: 'Choose a file (multipart field "file")', code: 'file_required' });

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronUp, Download, FileArchive, FileCode, FileImage, FileSpreadsheet, FileText, FileVideo, File as FileIcon, Mic, Music } from "lucide-react";
+import { ChevronDown, ChevronUp, Download, Pencil, FileArchive, FileCode, FileImage, FileSpreadsheet, FileText, FileVideo, File as FileIcon, Mic, Music } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { environments } from "@/config/environments";
@@ -65,8 +65,18 @@ function AttachmentMedia({ a, onDownload }: { a: MessageAttachment; onDownload: 
 const COLLAPSED_LINES = 15;
 const LINE_PX = 20;
 
-/** Code / text snippet: file name, type, highlighted and line-numbered preview that expands, and download. `load` returns the text. */
-export function SnippetCard({ name, size, load, onDownload }: { name: string; size: number | null | undefined; load: () => Promise<string>; onDownload?: () => void }) {
+/** What the snippet editor needs to change a snippet of a message (12 §22). */
+export interface SnippetEditTarget {
+    attachmentId: string;
+    name: string;
+    text: string;
+}
+
+/**
+ * Code / text snippet: file name, type, highlighted and line-numbered preview that expands, download, and Edit for the
+ * author (`onEdit` gets the current text). `load` returns the text; remount (key) to load a new file.
+ */
+export function SnippetCard({ name, size, load, onDownload, onEdit }: { name: string; size: number | null | undefined; load: () => Promise<string>; onDownload?: () => void; onEdit?: (text: string) => void }) {
     const [text, setText] = useState<string | null>(null);
     const [failed, setFailed] = useState(false);
     const [expanded, setExpanded] = useState(false);
@@ -88,11 +98,19 @@ export function SnippetCard({ name, size, load, onDownload }: { name: string; si
                 <FileCode className="size-4 shrink-0 text-muted-foreground" />
                 <span className="min-w-0 truncate font-medium text-foreground">{name}</span>
                 <span className="shrink-0 text-muted-foreground">{snippetTypeLabel(name)}{size != null && ` · ${formatBytes(size)}`}{lineCount > 0 && ` · ${lineCount} ${lineCount === 1 ? "line" : "lines"}`}</span>
-                {onDownload && (
-                    <button type="button" onClick={onDownload} className="ml-auto rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label={`Download ${name}`}>
-                        <Download className="size-3.5" />
-                    </button>
-                )}
+                <span className="ml-auto flex shrink-0 items-center gap-0.5">
+                    {/* @api POST /messaging/channels/:id/attachments · PATCH /messaging/messages/:id {replace_attachments} · @mcp messaging_messages_edit · @perm messaging.messages.post */}
+                    {onEdit && text !== null && (
+                        <button type="button" onClick={() => onEdit(text)} className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label={`Edit ${name}`} title="Edit snippet">
+                            <Pencil className="size-3.5" />
+                        </button>
+                    )}
+                    {onDownload && (
+                        <button type="button" onClick={onDownload} className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label={`Download ${name}`}>
+                            <Download className="size-3.5" />
+                        </button>
+                    )}
+                </span>
             </div>
             {text === null ? (
                 failed ? <p className="px-3 py-2 text-xs text-muted-foreground">The preview could not be loaded. Download the file to see it.</p> : <Skeleton className="m-3 h-16" />
@@ -121,8 +139,8 @@ export function SnippetCard({ name, size, load, onDownload }: { name: string; si
     );
 }
 
-function AttachmentSnippet({ a, onDownload }: { a: MessageAttachment; onDownload: () => void }) {
-    const url = useAttachmentUrl(a.id, "inline");
+function AttachmentSnippet({ a, onDownload, onEdit }: { a: MessageAttachment; onDownload: () => void; onEdit?: (target: SnippetEditTarget) => void }) {
+    const url = useAttachmentUrl(a.id, "inline", true, a.document_id);
     if (url.isPending) return <Skeleton className="h-24 w-full max-w-2xl rounded-lg" />;
     if (url.error || !url.data) return null;
     const path = url.data.path;
@@ -131,6 +149,7 @@ function AttachmentSnippet({ a, onDownload }: { a: MessageAttachment; onDownload
             name={a.file_name}
             size={a.size_bytes}
             onDownload={onDownload}
+            onEdit={onEdit && ((text) => onEdit({ attachmentId: a.id, name: a.file_name, text }))}
             load={async () => {
                 const res = await fetch(apiFileUrl(path));
                 if (!res.ok) throw new Error("preview_failed");
@@ -145,7 +164,7 @@ function AttachmentSnippet({ a, onDownload }: { a: MessageAttachment; onDownload
  * (signed inline URL), and download chips for everything else. Files live in 17 Documents; every link is issued after
  * the channel read check (GET /messaging/attachments/:id/url).
  */
-export function MessageAttachments({ attachments, pending }: { attachments: MessageAttachment[]; pending?: boolean }) {
+export function MessageAttachments({ attachments, pending, onEditSnippet }: { attachments: MessageAttachment[]; pending?: boolean; onEditSnippet?: (target: SnippetEditTarget) => void }) {
     const open = useOpenAttachment();
     const download = (a: MessageAttachment) =>
         open.mutate({ id: a.id, disposition: "attachment" }, { onSuccess: (r) => window.open(apiFileUrl(r.path), "_blank", "noopener") });
@@ -158,7 +177,7 @@ export function MessageAttachments({ attachments, pending }: { attachments: Mess
         <div className="mt-1 space-y-1.5">
             {images.length > 0 && <div className="flex flex-wrap gap-2">{images.map((a) => <ImagePreview key={a.id} a={a} />)}</div>}
             {media.map((a) => <AttachmentMedia key={a.id} a={a} onDownload={() => download(a)} />)}
-            {snippets.map((a) => <AttachmentSnippet key={a.id} a={a} onDownload={() => download(a)} />)}
+            {snippets.map((a) => <AttachmentSnippet key={a.document_id} a={a} onDownload={() => download(a)} onEdit={onEditSnippet} />)}
             {others.length > 0 && (
                 <ul className="flex flex-wrap gap-2">
                     {others.map((a) => {
