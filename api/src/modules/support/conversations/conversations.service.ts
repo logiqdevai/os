@@ -7,7 +7,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { SupportSetupService } from '../common/support-setup.service';
 import { conversationScopeWhere } from '../common/support-scope.utils';
-import { MEMBER_SELECT, SUPPORT_PERMS, USER_PUBLIC_SELECT } from '../common/support.constants';
+import { INBOX_PROJECT_SELECT, MEMBER_SELECT, SUPPORT_PERMS, USER_PUBLIC_SELECT } from '../common/support.constants';
 import { SlaService } from '../sla/sla.service';
 import { TicketWorkflowService } from '../tickets/ticket-workflow.service';
 import { CsatService } from '../csat/csat.service';
@@ -40,7 +40,7 @@ export interface AddMessageInput {
 }
 
 const LIST_INCLUDE = {
-    inbox: { select: { id: true, name: true, color: true } },
+    inbox: { select: { id: true, name: true, color: true, project: { select: INBOX_PROJECT_SELECT } } },
     assignee: { select: MEMBER_SELECT },
     company: { select: { id: true, name: true } },
     contact: { select: { id: true, first_name: true, last_name: true, email: true } },
@@ -151,7 +151,7 @@ export class ConversationsService {
         const conv = await this.prisma.supportConversation.findFirst({
             where: { AND: [{ id, organization_id: ctx.organization_id }, conversationScopeWhere(ctx, READ)] },
             include: {
-                inbox: { select: { id: true, name: true, signature: true } },
+                inbox: { select: { id: true, name: true, signature: true, project: { select: INBOX_PROJECT_SELECT } } },
                 channel: { select: { id: true, name: true, type: true, email_address: true } },
                 assignee: { select: MEMBER_SELECT },
                 team: { select: { id: true, name: true } },

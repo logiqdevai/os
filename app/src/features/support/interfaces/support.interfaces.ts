@@ -73,7 +73,7 @@ export interface ConversationListItem {
     last_message_at: string | null;
     created_at: string;
     snoozed_until: string | null;
-    inbox: { id: string; name: string; color: string | null } | null;
+    inbox: { id: string; name: string; color: string | null; project?: SupportProjectRef | null } | null;
     assignee: MemberRef | null;
     company: { id: string; name: string } | null;
     contact: { id: string; first_name: string; last_name: string | null; email: string | null } | null;
@@ -260,6 +260,14 @@ export interface TicketCategoryRow {
     _count?: { tickets: number };
 }
 
+/** A project (05) with its client company, as shown on inboxes, conversations and knowledge articles. */
+export interface SupportProjectRef {
+    id: string;
+    name: string;
+    code: string | null;
+    company: { id: string; name: string } | null;
+}
+
 export interface Inbox {
     id: string;
     name: string;
@@ -277,6 +285,9 @@ export interface Inbox {
     team: { id: string; name: string } | null;
     branch: { id: string; name: string } | null;
     default_assignee: MemberRef | null;
+    /** Project (and client) this inbox serves; agents and the AI assistant see it on its conversations. */
+    project_id?: string | null;
+    project?: SupportProjectRef | null;
     channels: { id: string; type: SupportChannelType; name: string; is_active: boolean; verified_at: string | null }[];
     _count?: { conversations: number; tickets: number };
 }
@@ -428,6 +439,8 @@ export interface ArticleListItem {
     published_at: string | null;
     updated_at: string;
     category: { id: string; name: string } | null;
+    /** Project the article is about; null = applies to every customer. */
+    project?: SupportProjectRef | null;
     author: MemberRef | null;
 }
 
@@ -446,6 +459,7 @@ export interface ArticleDto {
     summary?: string;
     body: string;
     category_id?: string | null;
+    project_id?: string | null;
     visibility?: KnowledgeVisibility;
     is_faq?: boolean;
     keywords?: string[];

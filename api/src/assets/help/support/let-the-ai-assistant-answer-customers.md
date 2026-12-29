@@ -42,3 +42,4 @@ A banner in the conversation says "AI assistant is answering" and how many answe
 
 ## Good to know
 - AI replies are labelled as AI, link the articles they used and never include internal notes.
+- When the conversation's inbox serves a project, the assistant is told the project and client, and uses only general articles plus articles of that project. It never uses another project's articles.

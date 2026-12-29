@@ -88,10 +88,10 @@ Columns in other modules that point at this module by plain string id or JSON (n
 
 - `ProposalVersion.contracts` ([03](./03-proposal-quotation-generator.md), [L4475](../../api/prisma/schema.prisma#L4475)) — Contracts generated from this exact proposal version (04 §7, §55).
 - `ProposalAcceptance.signature_request_id` ([03](./03-proposal-quotation-generator.md), [L4783](../../api/prisma/schema.prisma#L4783)) — Signature request id from the in-house e-signature service (04 §33–38); id only.
-- `ProjectChangeRequest.proposal_id` ([05](./05-project-management.md), [L6745](../../api/prisma/schema.prisma#L6745)) — Commercial links (03, 04) and the contract change request this originated (04 §26, §43).
-- `DocumentRetentionPolicy.enforced_by_module` ([17](./17-documents-file-management.md), [L18798](../../api/prisma/schema.prisma#L18798)) — Module that mandates this policy (e.g. CONTRACTS for 04 §84); null for organization policies.
-- `DocumentVersion.checksum_sha256` ([17](./17-documents-file-management.md), [L19086](../../api/prisma/schema.prisma#L19086)) — SHA-256 of the stored bytes (integrity, dedupe, 04 §17 hashes).
-- `TimeProjectSettings.contract_id` ([18](./18-time-tracking.md), [L19912](../../api/prisma/schema.prisma#L19912)) — Contract that defines the billing context (04 §54).
+- `ProjectChangeRequest.proposal_id` ([05](./05-project-management.md), [L6747](../../api/prisma/schema.prisma#L6747)) — Commercial links (03, 04) and the contract change request this originated (04 §26, §43).
+- `DocumentRetentionPolicy.enforced_by_module` ([17](./17-documents-file-management.md), [L18810](../../api/prisma/schema.prisma#L18810)) — Module that mandates this policy (e.g. CONTRACTS for 04 §84); null for organization policies.
+- `DocumentVersion.checksum_sha256` ([17](./17-documents-file-management.md), [L19098](../../api/prisma/schema.prisma#L19098)) — SHA-256 of the stored bytes (integrity, dedupe, 04 §17 hashes).
+- `TimeProjectSettings.contract_id` ([18](./18-time-tracking.md), [L19924](../../api/prisma/schema.prisma#L19924)) — Contract that defines the billing context (04 §54).
 
 <!-- schema-refs:end -->
 
@@ -554,7 +554,7 @@ Errors should identify the exact missing input.
 ## 17. Rendered Document
 
 <!-- schema-section:start -->
-> **Schema:** `ContractVersion` ([contract_versions](../../api/prisma/schema.prisma#L5431)): `content_hash`, `variables` — other modules: `DocumentVersion` ([document_versions](../../api/prisma/schema.prisma#L19086)): `checksum_sha256` ([17](./17-documents-file-management.md))
+> **Schema:** `ContractVersion` ([contract_versions](../../api/prisma/schema.prisma#L5431)): `content_hash`, `variables` — other modules: `DocumentVersion` ([document_versions](../../api/prisma/schema.prisma#L19098)): `checksum_sha256` ([17](./17-documents-file-management.md))
 <!-- schema-section:end -->
 
 Every finalized generation creates a document artifact containing:
@@ -724,7 +724,7 @@ Every negotiation round remains traceable.
 ## 26. Contract Change Requests
 
 <!-- schema-section:start -->
-> **Schema:** `ContractChangeRequest` ([contract_change_requests](../../api/prisma/schema.prisma#L5600)): `decision_note` · enum `ContractChangeRequestStatus` ([L4938](../../api/prisma/schema.prisma#L4938)) — other modules: `ProjectChangeRequest` ([project_change_requests](../../api/prisma/schema.prisma#L6745)): `proposal_id` ([05](./05-project-management.md)) · enum `ProjectChangeRequestStatus` ([L6045](../../api/prisma/schema.prisma#L6045)) ([05](./05-project-management.md))
+> **Schema:** `ContractChangeRequest` ([contract_change_requests](../../api/prisma/schema.prisma#L5600)): `decision_note` · enum `ContractChangeRequestStatus` ([L4938](../../api/prisma/schema.prisma#L4938)) — other modules: `ProjectChangeRequest` ([project_change_requests](../../api/prisma/schema.prisma#L6747)): `proposal_id` ([05](./05-project-management.md)) · enum `ProjectChangeRequestStatus` ([L6045](../../api/prisma/schema.prisma#L6045)) ([05](./05-project-management.md))
 <!-- schema-section:end -->
 
 A Contract Change Request asks for a change to contract language or terms. It is distinct from a Project Change Request (05 §45), which changes delivery scope; an approved Project Change Request may originate a Contract Change Request and an Amendment (§43).
@@ -1056,7 +1056,7 @@ If content changes, create a new version first.
 ## 43. Amendments
 
 <!-- schema-section:start -->
-> **Schema:** `Contract` ([contracts](../../api/prisma/schema.prisma#L5253)): `parent_contract_id`, `project_change_request_id` · enum `ContractRelationKind` ([L4880](../../api/prisma/schema.prisma#L4880)) — other modules: `ProjectChangeRequest` ([project_change_requests](../../api/prisma/schema.prisma#L6745)): `proposal_id` ([05](./05-project-management.md))
+> **Schema:** `Contract` ([contracts](../../api/prisma/schema.prisma#L5253)): `parent_contract_id`, `project_change_request_id` · enum `ContractRelationKind` ([L4880](../../api/prisma/schema.prisma#L4880)) — other modules: `ProjectChangeRequest` ([project_change_requests](../../api/prisma/schema.prisma#L6747)): `proposal_id` ([05](./05-project-management.md))
 <!-- schema-section:end -->
 
 An amendment is a first-class record linked to the original signed
@@ -1179,7 +1179,7 @@ Each SOW may link to a Project.
 ## 49. Contract Obligations
 
 <!-- schema-section:start -->
-> **Schema:** `ContractObligation` ([contract_obligations](../../api/prisma/schema.prisma#L5825)) · enum `ContractObligationType` ([L4948](../../api/prisma/schema.prisma#L4948)) — other modules: `TaskLink` ([task_links](../../api/prisma/schema.prisma#L7472)) ([06](./06-task-management.md))
+> **Schema:** `ContractObligation` ([contract_obligations](../../api/prisma/schema.prisma#L5825)) · enum `ContractObligationType` ([L4948](../../api/prisma/schema.prisma#L4948)) — other modules: `TaskLink` ([task_links](../../api/prisma/schema.prisma#L7474)) ([06](./06-task-management.md))
 <!-- schema-section:end -->
 
 Authorized users may track operational obligations such as:
@@ -1284,7 +1284,7 @@ The chosen impact handling (obligations, child contracts) is kept in `ContractTe
 ## 54. Contract Value / Payment Context
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `TimeProjectSettings` ([time_project_settings](../../api/prisma/schema.prisma#L19912)): `contract_id` ([18](./18-time-tracking.md))
+> **Schema:** other modules: `TimeProjectSettings` ([time_project_settings](../../api/prisma/schema.prisma#L19924)): `contract_id` ([18](./18-time-tracking.md))
 <!-- schema-section:end -->
 
 Contracts may store structured contractual context:
@@ -1951,7 +1951,7 @@ When a contract expires or terminates:
 ## 84. Data Retention
 
 <!-- schema-section:start -->
-> **Schema:** `ContractType` ([contract_types](../../api/prisma/schema.prisma#L5090)): `retention_days` — other modules: `DocumentRetentionPolicy` ([document_retention_policies](../../api/prisma/schema.prisma#L18798)) ([17](./17-documents-file-management.md))
+> **Schema:** `ContractType` ([contract_types](../../api/prisma/schema.prisma#L5090)): `retention_days` — other modules: `DocumentRetentionPolicy` ([document_retention_policies](../../api/prisma/schema.prisma#L18810)) ([17](./17-documents-file-management.md))
 <!-- schema-section:end -->
 
 Retention policies should be configurable by organization and contract

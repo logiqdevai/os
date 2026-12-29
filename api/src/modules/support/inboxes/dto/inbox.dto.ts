@@ -63,6 +63,12 @@ export class CreateInboxDto {
     @IsString()
     @MaxLength(4000)
     auto_reply_body?: string | null;
+
+    @ApiProperty({ required: false, nullable: true, description: 'Project (and its client) this inbox serves, e.g. the support bubble inside that client\'s app. Agents and the AI assistant see it on every conversation; tickets default to it.' })
+    @IsOptional()
+    @ValidateIf((_, v) => v !== null)
+    @IsUUID()
+    project_id?: string | null;
 }
 
 export class UpdateInboxDto extends PartialType(CreateInboxDto) { }

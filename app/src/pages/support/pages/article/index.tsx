@@ -36,6 +36,7 @@ import {
 import { articleFormSchema, type ArticleFormValues } from "@/features/support/validation-schemas/support.schema";
 import type { ArticleDetail } from "@/features/support/interfaces/support.interfaces";
 import { SUPPORT_PATHS } from "../../support-paths";
+import { TicketProjectPicker } from "../../components/support-pickers";
 
 const NONE = "__none";
 
@@ -44,6 +45,7 @@ const toArticleDto = (v: ArticleFormValues) => ({
     summary: v.summary || undefined,
     body: v.body,
     category_id: v.category_id && v.category_id !== NONE ? v.category_id : null,
+    project_id: v.project_id || null,
     visibility: v.visibility,
     is_faq: v.is_faq,
     keywords: (v.keywords ?? "").split(",").map((k) => k.trim()).filter(Boolean),
@@ -75,7 +77,7 @@ function Editor({ article }: { article: ArticleDetail | null }) {
     const canEdit = usePermission(article ? "support.knowledge.update" : "support.knowledge.create");
     const [preview, setPreview] = useState(false);
     const [deleting, setDeleting] = useState(false);
-    const form = useForm<ArticleFormValues>({ resolver: zodResolver(articleFormSchema), mode: "onChange", defaultValues: { title: "", summary: "", body: "", category_id: NONE, visibility: "PUBLIC", is_faq: false, keywords: "", change_note: "" } });
+    const form = useForm<ArticleFormValues>({ resolver: zodResolver(articleFormSchema), mode: "onChange", defaultValues: { title: "", summary: "", body: "", category_id: NONE, project_id: null, visibility: "PUBLIC", is_faq: false, keywords: "", change_note: "" } });
 
     useEffect(() => {
         form.reset({
@@ -83,6 +85,7 @@ function Editor({ article }: { article: ArticleDetail | null }) {
             summary: article?.summary ?? "",
             body: article?.body ?? "",
             category_id: article?.category_id ?? NONE,
+            project_id: article?.project?.id ?? null,
             visibility: article?.visibility ?? "PUBLIC",
             is_faq: article?.is_faq ?? false,
             keywords: article?.keywords.join(", ") ?? "",
@@ -190,6 +193,11 @@ function Editor({ article }: { article: ArticleDetail | null }) {
                                 <FormItem><FormLabel>Category</FormLabel>
                                     <Select value={field.value} onValueChange={field.onChange} disabled={!canEdit}><FormControl><SelectTrigger aria-label="Category"><SelectValue /></SelectTrigger></FormControl>
                                         <SelectContent><SelectItem value={NONE}>Uncategorized</SelectItem>{categories.data?.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select></FormItem>
+                            )} />
+                            <FormField control={form.control} name="project_id" render={({ field }) => (
+                                <FormItem><FormLabel>Project (optional)</FormLabel>
+                                    <FormControl><TicketProjectPicker value={field.value} onChange={(id) => field.onChange(id)} known={article?.project} disabled={!canEdit} /></FormControl>
+                                    <FormDescription>For help about one client project. The AI assistant then uses it only in conversations of that project&apos;s inbox. Leave empty for articles that apply to every customer.</FormDescription></FormItem>
                             )} />
                             <FormField control={form.control} name="visibility" render={({ field }) => (
                                 <FormItem><FormLabel>Visibility</FormLabel>

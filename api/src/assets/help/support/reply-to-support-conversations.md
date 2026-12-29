@@ -34,6 +34,8 @@ The support inbox collects every customer conversation from your channels: email
 ## The details panel
 On wide screens the details panel is on the right. On smaller screens, open it with the panel button in the header. It shows:
 - **Customer** — name, email, company and the channel and inbox the conversation came from.
+- **Project** — the project and client of the inbox, when the inbox serves one project.
+- **From the app** — for website widget chats from a logged-in user: the app's user id, **Verified** or **Unverified**, and the details the app sent.
 - **Tickets** — linked tickets with their SLA state. Click **Ticket** (the button with a plus) to create a ticket from this conversation.
 - **Summary** — click **Summarize** for an AI summary of the thread (needs an AI provider and permission to use support AI).
 - **Satisfaction** — the customer's rating, if they gave one.

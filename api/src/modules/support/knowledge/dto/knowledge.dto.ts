@@ -8,6 +8,8 @@ export const ArticleQuerySchema = BaseListQuerySchema.extend({
     status: z.nativeEnum(KnowledgeArticleStatus).optional(),
     visibility: z.nativeEnum(KnowledgeVisibility).optional(),
     category_id: z.string().uuid().optional(),
+    /** A project id, or "none" for articles that apply to every customer. */
+    project_id: z.union([z.string().uuid(), z.literal('none')]).optional(),
     locale: z.string().max(10).optional(),
     is_faq: boolish,
     archived: boolish,
@@ -83,6 +85,12 @@ export class CreateArticleDto {
     @ValidateIf((_, v) => v !== null)
     @IsUUID()
     category_id?: string | null;
+
+    @ApiProperty({ required: false, nullable: true, description: 'Project (05) the article is about. Null = applies to every customer. The AI assistant only uses it for conversations of that project.' })
+    @IsOptional()
+    @ValidateIf((_, v) => v !== null)
+    @IsUUID()
+    project_id?: string | null;
 
     @ApiProperty({ required: false, enum: KnowledgeVisibility })
     @IsOptional()
@@ -181,6 +189,7 @@ export const CreateArticleSchema = z.object({
     summary: z.string().max(500).optional(),
     body: z.string().max(200000),
     category_id: z.string().uuid().optional(),
+    project_id: z.string().uuid().optional().describe('Project the article is about; omit for an article that applies to every customer'),
     visibility: z.nativeEnum(KnowledgeVisibility).optional(),
     is_faq: z.boolean().optional(),
     keywords: z.array(z.string()).optional(),

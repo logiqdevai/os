@@ -21,6 +21,7 @@ The help center is the knowledge base your organization runs for its own custome
 3. Click **Create draft**. Drafts are visible only to your team.
 4. On the right, set:
    - **Category** — group the article by topic.
+   - **Project (optional)** — for help about one client project. The AI assistant then uses the article only in conversations from that project's inbox. Leave it empty for articles that apply to every customer.
    - **Visibility** — **Public help center**, **Clients only (portal)** or **Internal (agents)**.
    - **Show in FAQ** — feature it in the FAQ.
    - **Keywords** — comma-separated words that help search and reply suggestions.

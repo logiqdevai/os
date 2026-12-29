@@ -66,3 +66,6 @@ export const USER_PUBLIC_SELECT = USER_SUMMARY_SELECT;
 
 /** Customer-facing label on every automatic AI answer (13 §3: AI replies are clearly marked). */
 export const AI_REPLY_LABEL = 'Answered by our AI assistant. Reply "human" to talk to a person.';
+
+/** Project (05) a support inbox or knowledge article belongs to, with its client company (02). */
+export const INBOX_PROJECT_SELECT = { id: true, name: true, code: true, company: { select: { id: true, name: true } } } as const;

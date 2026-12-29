@@ -229,9 +229,13 @@ export class TicketsService {
         const priority = dto.priority ?? category?.default_priority ?? conv?.priority ?? 'NORMAL';
         const inboxId = dto.inbox_id ?? category?.default_inbox_id ?? conv?.inbox_id ?? settings.default_inbox_id;
         const teamId = dto.team_id ?? category?.default_team_id ?? conv?.team_id ?? null;
-        const projectId = dto.project_id ?? null;
+        // An inbox that serves one project (13 §2) gives its tickets that project and, through it, the client company.
+        const inboxProject = !dto.project_id && inboxId
+            ? (await this.prisma.supportInbox.findFirst({ where: { id: inboxId, organization_id: ctx.organization_id }, select: { project: { select: { id: true, company_id: true } } } }))?.project ?? null
+            : null;
+        const projectId = dto.project_id ?? inboxProject?.id ?? null;
 
-        let companyId = portal?.customer_id ?? dto.company_id ?? conv?.company_id ?? null;
+        let companyId = portal?.customer_id ?? dto.company_id ?? conv?.company_id ?? inboxProject?.company_id ?? null;
         let requesterEmail = portal?.email ?? dto.requester_email?.toLowerCase() ?? conv?.customer_email ?? null;
         let requesterName = portal?.name ?? dto.requester_name ?? conv?.customer_name ?? null;
         const contactId = dto.requester_contact_id ?? conv?.contact_id ?? null;

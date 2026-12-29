@@ -39,7 +39,7 @@ export default function KnowledgePage() {
             cell: (a) => (
                 <div className="min-w-0">
                     <Link to={SUPPORT_PATHS.article(a.id)} className="block truncate font-medium text-foreground hover:underline">{a.title}</Link>
-                    <div className="truncate text-xs text-muted-foreground">{a.category?.name ?? "Uncategorized"}{a.is_faq ? " · FAQ" : ""}</div>
+                    <div className="truncate text-xs text-muted-foreground">{a.category?.name ?? "Uncategorized"}{a.project ? ` · ${a.project.name}` : ""}{a.is_faq ? " · FAQ" : ""}</div>
                 </div>
             ),
         },

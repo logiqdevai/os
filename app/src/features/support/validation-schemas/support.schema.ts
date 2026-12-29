@@ -20,6 +20,7 @@ export const articleFormSchema = z.object({
     summary: z.string().trim().max(500).optional(),
     body: z.string().max(200000),
     category_id: z.string().optional(),
+    project_id: z.string().nullable(),
     visibility: z.enum(["PUBLIC", "CUSTOMERS", "INTERNAL"]),
     is_faq: z.boolean(),
     keywords: z.string().optional(),
@@ -53,6 +54,7 @@ export const inboxFormSchema = z.object({
     routing_strategy: z.enum(["MANUAL", "ROUND_ROBIN", "LOAD_BALANCED", "SKILL_BASED"]),
     signature: z.string().max(20000).optional(),
     auto_reply_body: z.string().max(4000).optional(),
+    project_id: z.string().nullable(),
 });
 export type InboxFormValues = z.infer<typeof inboxFormSchema>;
 

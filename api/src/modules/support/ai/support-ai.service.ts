@@ -60,12 +60,18 @@ export class SupportAiService {
         return { configured, agent_enabled: settings?.ai_agent_enabled ?? false, require_reply_approval: settings?.ai_require_reply_approval ?? true, pending_suggestions: pending };
     }
 
-    /** Knowledge-base matches for the conversation text (works without AI). */
-    async relatedArticles(ctx: OrgContext, text: string, take = 5) {
+    /** Knowledge-base matches for the conversation text (works without AI): general articles plus those of `projectId`, never another project's. */
+    async relatedArticles(ctx: OrgContext, text: string, take = 5, projectId: string | null = null) {
         const words = [...new Set(text.toLowerCase().match(/[a-zà-ÿ0-9]{4,}/g) ?? [])].filter((w) => !STOP.has(w)).slice(0, 8);
         if (!words.length) return [];
         const rows = await this.prisma.knowledgeArticle.findMany({
-            where: { organization_id: ctx.organization_id, status: 'PUBLISHED', archived_at: null, OR: words.flatMap((w) => [{ title: { contains: w, mode: 'insensitive' as const } }, { keywords: { has: w } }]) },
+            where: {
+                organization_id: ctx.organization_id, status: 'PUBLISHED', archived_at: null,
+                AND: [
+                    { OR: projectId ? [{ project_id: null }, { project_id: projectId }] : [{ project_id: null }] },
+                    { OR: words.flatMap((w) => [{ title: { contains: w, mode: 'insensitive' as const } }, { keywords: { has: w } }]) },
+                ],
+            },
             select: { id: true, title: true, slug: true, summary: true, visibility: true },
             take: 20,
         });
@@ -77,7 +83,8 @@ export class SupportAiService {
         const conv = await this.conversations.findOne(ctx, conversationId);
         const thread = conv.messages.filter((m) => m.kind !== 'SYSTEM').slice(-12);
         const lastCustomer = [...thread].reverse().find((m) => m.kind === 'CUSTOMER');
-        const articles = await this.relatedArticles(ctx, `${conv.subject ?? ''} ${lastCustomer?.body ?? ''}`);
+        const project = conv.inbox?.project ?? null;
+        const articles = await this.relatedArticles(ctx, `${conv.subject ?? ''} ${lastCustomer?.body ?? ''}`, 5, project?.id ?? null);
         const transcript = thread.map((m) => `${m.kind === 'CUSTOMER' ? 'Customer' : m.kind === 'INTERNAL_NOTE' ? 'Internal note' : 'Agent'}: ${m.body}`).join('\n\n');
         const kb = articles.map((a) => `- ${a.title}: ${a.summary ?? ''}`).join('\n');
         const [langs, org] = await Promise.all([
@@ -86,7 +93,7 @@ export class SupportAiService {
         ]);
         const language = replyLanguageInstruction({ conversationLanguage: langs?.language, contactLanguage: langs?.contact?.language, orgLanguage: org?.default_language, hasCustomerText: !!lastCustomer?.body?.trim() });
         const res = await this.ai.generateText(ctx.organization_id, {
-            system: `You are a helpful, concise customer support agent for a software agency. Write the next reply to the customer. ${language} Never reveal internal notes. Use the knowledge base when relevant. Do not invent facts; ask a clarifying question when needed.`,
+            system: `You are a helpful, concise customer support agent for a software agency. Write the next reply to the customer. ${language} Never reveal internal notes. Use the knowledge base when relevant. Do not invent facts; ask a clarifying question when needed.${project ? ` This conversation comes from the customer's project "${project.code ? `${project.name} (${project.code})` : project.name}"${project.company ? ` for the client ${project.company.name}` : ''}; answer about this project.` : ''}`,
             prompt: `Conversation:\n${transcript}\n\nKnowledge base:\n${kb || '(none)'}\n\nWrite the agent's next reply.`,
             maxTokens: 500,
         });

@@ -6326,6 +6326,8 @@ model Project {
   messaging_channels             Channel[]
   channel                        Channel?                          @relation("ProjectPrimaryChannel", fields: [channel_id], references: [id], onDelete: SetNull)
   support_tickets                Ticket[]
+  support_inboxes                SupportInbox[]
+  knowledge_articles             KnowledgeArticle[]
   wiki_spaces                    WikiSpace[]
   runbook_page                   WikiPage?                         @relation(fields: [runbook_page_id], references: [id], onDelete: SetNull)
   folders                        Folder[]
@@ -15345,6 +15347,9 @@ model SupportInbox {
   signature                      String?
   /// 13 §7 — automatic reply sent on first customer message (markdown); null = none.
   auto_reply_body                String?
+  /// 05 Project (and through it the client company) this inbox serves, e.g. the support bubble inside a client's app.
+  /// Shown to agents on its conversations, given to the AI assistant, and used as the default project of its tickets.
+  project_id                     String?
   archived_at                    DateTime?
   created_at                     DateTime               @default(now())
   updated_at                     DateTime               @updatedAt
@@ -15353,6 +15358,7 @@ model SupportInbox {
   team             Team?                 @relation(fields: [team_id], references: [id], onDelete: SetNull)
   branch           Branch?               @relation(fields: [branch_id], references: [id], onDelete: SetNull)
   default_assignee Membership?           @relation("SupportInboxDefaultAssignee", fields: [default_assignee_membership_id], references: [id], onDelete: SetNull)
+  project          Project?              @relation(fields: [project_id], references: [id], onDelete: SetNull)
   channels         SupportChannel[]
   conversations    SupportConversation[]
   tickets          Ticket[]
@@ -15360,6 +15366,7 @@ model SupportInbox {
   @@unique([organization_id, slug])
   @@index([organization_id])
   @@index([team_id])
+  @@index([project_id])
   @@map("support_inboxes")
 }
 
@@ -16177,6 +16184,9 @@ model KnowledgeArticle {
   attachment_document_ids String[]                 @default([])
   /// 06 Release whose notes this article publishes, when applicable; id only.
   release_id              String?
+  /// 05 Project this article is about (client-specific help); null = applies to every customer. The AI assistant only
+  /// grounds answers on articles of the conversation's project (its inbox's project) or on general ones.
+  project_id              String?
   /// 13 §6 — AI-generated draft from a resolved ticket.
   ai_generated            Boolean                  @default(false)
   source_ticket_id        String?
@@ -16202,6 +16212,7 @@ model KnowledgeArticle {
   category         KnowledgeCategory?         @relation(fields: [category_id], references: [id], onDelete: SetNull)
   author           Membership?                @relation("KnowledgeArticleAuthor", fields: [author_membership_id], references: [id], onDelete: SetNull)
   source_ticket    Ticket?                    @relation("KnowledgeArticleSourceTicket", fields: [source_ticket_id], references: [id], onDelete: SetNull)
+  project          Project?                   @relation(fields: [project_id], references: [id], onDelete: SetNull)
   versions         KnowledgeArticleVersion[]
   feedback         KnowledgeArticleFeedback[]
   ai_index_entries WikiAiIndexEntry[]
@@ -16213,6 +16224,7 @@ model KnowledgeArticle {
   @@index([search_vector], type: Gin)
   @@index([category_id, sort_order])
   @@index([source_ticket_id])
+  @@index([project_id])
   @@map("knowledge_articles")
 }
 

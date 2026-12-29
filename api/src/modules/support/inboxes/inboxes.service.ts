@@ -7,7 +7,7 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { slugify } from '@/modules/auth/services/organization-setup.service';
 import { SupportSetupService } from '../common/support-setup.service';
-import { MEMBER_SELECT, SUPPORT_PERMS } from '../common/support.constants';
+import { INBOX_PROJECT_SELECT, MEMBER_SELECT, SUPPORT_PERMS } from '../common/support.constants';
 import { CreateChannelDto, CreateInboxDto, UpdateAgentProfileDto, UpdateChannelDto, UpdateInboxDto } from './dto/inbox.dto';
 import { ChannelAiConfig, mergeOwnedConfigKeys, OfficeHoursConfig, officeHoursStatus, PageRules, presentChannel, readAiConfig, readOfficeHours, readPageRules, withConfigKey } from '../common/channel-config.utils';
 import { encryptSecret } from '@/shared/utils/crypto/secret-box.utils';
@@ -34,6 +34,7 @@ export class InboxesService {
                 team: { select: { id: true, name: true } },
                 branch: { select: { id: true, name: true } },
                 default_assignee: { select: MEMBER_SELECT },
+                project: { select: INBOX_PROJECT_SELECT },
                 channels: { select: { id: true, type: true, name: true, is_active: true, verified_at: true } },
                 _count: { select: { conversations: { where: { status: { in: ['OPEN', 'PENDING'] } } }, tickets: { where: { closed_at: null, resolved_at: null } } } },
             },
@@ -44,7 +45,7 @@ export class InboxesService {
     async findOne(ctx: OrgContext, id: string) {
         const inbox = await this.prisma.supportInbox.findFirst({
             where: { id, organization_id: ctx.organization_id },
-            include: { team: { select: { id: true, name: true } }, branch: { select: { id: true, name: true } }, default_assignee: { select: MEMBER_SELECT }, channels: true },
+            include: { team: { select: { id: true, name: true } }, branch: { select: { id: true, name: true } }, default_assignee: { select: MEMBER_SELECT }, project: { select: INBOX_PROJECT_SELECT }, channels: true },
         });
         if (!inbox) throw new NotFoundException({ message: 'Inbox not found', code: 'inbox_not_found' });
         return inbox;
@@ -62,7 +63,7 @@ export class InboxesService {
         const before = await this.findOne(ctx, id);
         await this.assertRefs(ctx, dto);
         const inbox = await this.prisma.supportInbox.update({ where: { id }, data: dto });
-        await this.audit.record(ctx, 'support_inbox.updated', { resource_type: 'support_inbox', resource_id: id, branch_id: inbox.branch_id, metadata: { before: { name: before.name, routing_strategy: before.routing_strategy, team_id: before.team_id }, after: dto } });
+        await this.audit.record(ctx, 'support_inbox.updated', { resource_type: 'support_inbox', resource_id: id, branch_id: inbox.branch_id, metadata: { before: { name: before.name, routing_strategy: before.routing_strategy, team_id: before.team_id, project_id: before.project_id }, after: dto } });
         this.events.publish(ctx, { event_key: 'support.inbox.updated', module: ModuleKey.SUPPORT, entity_kind: 'support_inbox', entity_id: id, changes: dto as Record<string, unknown> });
         return inbox;
     }
@@ -302,10 +303,11 @@ export class InboxesService {
         if (dto.branch_id) checks.push(this.prisma.branch.findFirstOrThrow({ where: { id: dto.branch_id, organization_id: org } }));
         if (dto.default_assignee_membership_id) checks.push(this.prisma.membership.findFirstOrThrow({ where: { id: dto.default_assignee_membership_id, organization_id: org } }));
         if (dto.default_sla_policy_id) checks.push(this.prisma.slaPolicy.findFirstOrThrow({ where: { id: dto.default_sla_policy_id, organization_id: org } }));
+        if (dto.project_id) checks.push(this.prisma.project.findFirstOrThrow({ where: { id: dto.project_id, organization_id: org } }));
         try {
             await Promise.all(checks);
         } catch {
-            throw new NotFoundException({ message: 'Team, branch, member or SLA policy not found', code: 'reference_not_found' });
+            throw new NotFoundException({ message: 'Team, branch, member, SLA policy or project not found', code: 'reference_not_found' });
         }
     }
 

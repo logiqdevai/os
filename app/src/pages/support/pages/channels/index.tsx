@@ -26,6 +26,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ChannelDialog } from "./components/channel-dialog";
 import { SUPPORT_PATHS } from "../../support-paths";
 import { SignatureField } from "../../components/signature-field";
+import { TicketProjectPicker } from "../../components/support-pickers";
 
 /**
  * Inboxes and channels — /support/channels?tab=inboxes|channels (mockup 13-support `channels`, `channel-create`, `widget`).
@@ -82,6 +83,7 @@ function InboxesTab() {
                                 )}
                             </div>
                             <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
+                                {i.project && <Badge variant="info" title="Project this inbox serves">{i.project.name}{i.project.company ? ` · ${i.project.company.name}` : ""}</Badge>}
                                 <Badge variant="neutral">{getDropdownOptionLabel(RoutingStrategyOptions, i.routing_strategy)}</Badge>
                                 {i.team && <Badge variant="neutral">{i.team.name}</Badge>}
                                 <Badge variant="outline" className="tabular">{i._count?.conversations ?? 0} open conversations</Badge>
@@ -106,15 +108,15 @@ function InboxesTab() {
     );
 }
 
-const toInboxDto = (v: InboxFormValues) => ({ name: v.name, description: v.description || undefined, routing_strategy: v.routing_strategy, signature: v.signature || null, auto_reply_body: v.auto_reply_body || null });
+const toInboxDto = (v: InboxFormValues) => ({ name: v.name, description: v.description || undefined, routing_strategy: v.routing_strategy, signature: v.signature || null, auto_reply_body: v.auto_reply_body || null, project_id: v.project_id || null });
 
 /** New inbox: explicit Create. Existing inbox: valid changes are saved as you edit (no Save button). */
 function InboxDialog({ open, onOpenChange, inbox }: { open: boolean; onOpenChange: (o: boolean) => void; inbox: Inbox | null }) {
     const create = useCreateInbox();
     const update = useUpdateInbox();
-    const form = useForm<InboxFormValues>({ resolver: zodResolver(inboxFormSchema), defaultValues: { name: "", description: "", routing_strategy: "MANUAL", signature: "", auto_reply_body: "" } });
+    const form = useForm<InboxFormValues>({ resolver: zodResolver(inboxFormSchema), defaultValues: { name: "", description: "", routing_strategy: "MANUAL", signature: "", auto_reply_body: "", project_id: null } });
     useEffect(() => {
-        if (open) form.reset({ name: inbox?.name ?? "", description: inbox?.description ?? "", routing_strategy: inbox?.routing_strategy ?? "MANUAL", signature: inbox?.signature ?? "", auto_reply_body: inbox?.auto_reply_body ?? "" });
+        if (open) form.reset({ name: inbox?.name ?? "", description: inbox?.description ?? "", routing_strategy: inbox?.routing_strategy ?? "MANUAL", signature: inbox?.signature ?? "", auto_reply_body: inbox?.auto_reply_body ?? "", project_id: inbox?.project_id ?? null });
         // Only when the dialog opens or switches inbox: a background refresh after an autosave must not reset typing.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open, inbox?.id, form]);
@@ -132,6 +134,11 @@ function InboxDialog({ open, onOpenChange, inbox }: { open: boolean; onOpenChang
                         <DialogHeader><DialogTitle className="flex flex-wrap items-center gap-2">{inbox ? "Edit inbox" : "New inbox"}{inbox && <SaveStatus state={autosave} className="font-normal" />}</DialogTitle><DialogDescription>Conversations and tickets are routed into inboxes.</DialogDescription></DialogHeader>
                         <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel>Name</FormLabel><FormControl><Input autoFocus {...field} /></FormControl><FormMessage /></FormItem>)} />
                         <FormField control={form.control} name="description" render={({ field }) => (<FormItem><FormLabel>Description</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
+                        <FormField control={form.control} name="project_id" render={({ field }) => (
+                            <FormItem><FormLabel>Project (optional)</FormLabel>
+                                <FormControl><TicketProjectPicker value={field.value} onChange={(id) => field.onChange(id)} known={inbox?.project} enabled={open} /></FormControl>
+                                <FormDescription>For an inbox that serves one client project, e.g. the support bubble inside that client&apos;s app. Agents and the AI assistant see the project and client on every conversation, the AI only uses general articles or articles of this project, and tickets default to it.</FormDescription></FormItem>
+                        )} />
                         <FormField control={form.control} name="routing_strategy" render={({ field }) => (
                             <FormItem><FormLabel>Assignment</FormLabel>
                                 <Select value={field.value} onValueChange={field.onChange}><FormControl><SelectTrigger aria-label="Assignment"><SelectValue /></SelectTrigger></FormControl>

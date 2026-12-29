@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Building2, Mail, Plus, ShieldCheck, Sparkles, Ticket } from "lucide-react";
+import { Building2, FolderKanban, Mail, Plus, ShieldCheck, Sparkles, Ticket } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Section } from "@/components/ui/page";
@@ -38,6 +38,20 @@ export function ConversationDetails({ conversation: c }: { conversation: Convers
                     </div>
                 </div>
             </Section>
+
+            {c.inbox?.project && (
+                <Section title="Project">
+                    <div className="space-y-1.5 text-[13px]">
+                        <Link to={`/projects/${c.inbox.project.id}`} className="flex items-center gap-1.5 text-info hover:underline">
+                            <FolderKanban className="size-3.5" /> {c.inbox.project.name}{c.inbox.project.code ? ` (${c.inbox.project.code})` : ""}
+                        </Link>
+                        {c.inbox.project.company && (
+                            <Link to={`/crm/companies/${c.inbox.project.company.id}`} className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground hover:underline"><Building2 className="size-3.5" /> Client: {c.inbox.project.company.name}</Link>
+                        )}
+                        <p className="text-xs text-muted-foreground">From the {c.inbox.name} inbox. The AI assistant answers about this project.</p>
+                    </div>
+                </Section>
+            )}
 
             {(c.external_user_id || (c.visitor_attributes && Object.keys(c.visitor_attributes).length > 0)) && (
                 <Section title="From the app">

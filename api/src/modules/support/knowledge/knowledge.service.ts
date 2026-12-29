@@ -6,7 +6,7 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { slugify } from '@/modules/auth/services/organization-setup.service';
-import { MEMBER_SELECT, SUPPORT_PERMS } from '../common/support.constants';
+import { INBOX_PROJECT_SELECT, MEMBER_SELECT, SUPPORT_PERMS } from '../common/support.constants';
 import { ArticleFeedbackDto, ArticleQuery, CreateArticleDto, CreateKnowledgeCategoryDto, PublicArticleQuery, UpdateArticleDto, UpdateKnowledgeCategoryDto } from './dto/knowledge.dto';
 import { organizationLogoUrl } from '@/shared/media/media-urls';
 
@@ -76,6 +76,11 @@ export class KnowledgeService {
         return this.categories(ctx);
     }
 
+    private async assertProject(ctx: OrgContext, id: string) {
+        const p = await this.prisma.project.findFirst({ where: { id, organization_id: ctx.organization_id }, select: { id: true } });
+        if (!p) throw new NotFoundException({ message: 'Project not found', code: 'project_not_found' });
+    }
+
     private async category(ctx: OrgContext, id: string) {
         const c = await this.prisma.knowledgeCategory.findFirst({ where: { id, organization_id: ctx.organization_id } });
         if (!c) throw new NotFoundException({ message: 'Category not found', code: 'knowledge_category_not_found' });
@@ -91,6 +96,7 @@ export class KnowledgeService {
             ...(q.status && { status: q.status }),
             ...(q.visibility && { visibility: q.visibility }),
             ...(q.category_id && { category_id: q.category_id }),
+            ...(q.project_id && { project_id: q.project_id === 'none' ? null : q.project_id }),
             ...(q.locale && { locale: q.locale }),
             ...(q.is_faq !== undefined && { is_faq: q.is_faq }),
             ...(q.search && { OR: [{ title: { contains: q.search, mode: 'insensitive' } }, { summary: { contains: q.search, mode: 'insensitive' } }, { body: { contains: q.search, mode: 'insensitive' } }, { keywords: { has: q.search.toLowerCase() } }] }),
@@ -104,6 +110,7 @@ export class KnowledgeService {
                     id: true, title: true, slug: true, summary: true, status: true, visibility: true, is_faq: true, locale: true, current_version: true,
                     view_count: true, helpful_count: true, not_helpful_count: true, published_at: true, updated_at: true, created_at: true, ai_generated: true,
                     category: { select: { id: true, name: true } },
+                    project: { select: INBOX_PROJECT_SELECT },
                     author: { select: MEMBER_SELECT },
                 },
             }),
@@ -118,6 +125,7 @@ export class KnowledgeService {
             where: { id, organization_id: ctx.organization_id },
             include: {
                 category: { select: { id: true, name: true, slug: true } },
+                project: { select: INBOX_PROJECT_SELECT },
                 author: { select: MEMBER_SELECT },
                 source_ticket: { select: { id: true, reference: true, subject: true } },
                 versions: { orderBy: { version: 'desc' }, take: 50, select: { id: true, version: true, title: true, change_note: true, author_membership_id: true, ai_generated: true, created_at: true } },
@@ -131,6 +139,7 @@ export class KnowledgeService {
 
     async create(ctx: OrgContext, dto: CreateArticleDto) {
         if (dto.category_id) await this.category(ctx, dto.category_id);
+        if (dto.project_id) await this.assertProject(ctx, dto.project_id);
         if (dto.source_ticket_id) await this.prisma.ticket.findFirstOrThrow({ where: { id: dto.source_ticket_id, organization_id: ctx.organization_id } }).catch(() => { throw new NotFoundException({ message: 'Ticket not found', code: 'ticket_not_found' }); });
         const locale = dto.locale ?? 'en';
         const slug = dto.slug ?? (await this.uniqueArticleSlug(ctx, dto.title, locale));
@@ -143,6 +152,7 @@ export class KnowledgeService {
                     summary: dto.summary,
                     body: dto.body,
                     category_id: dto.category_id ?? null,
+                    project_id: dto.project_id ?? null,
                     visibility: dto.visibility ?? 'PUBLIC',
                     is_faq: dto.is_faq ?? false,
                     locale,
@@ -167,6 +177,7 @@ export class KnowledgeService {
     async update(ctx: OrgContext, id: string, dto: UpdateArticleDto) {
         const before = await this.findOne(ctx, id);
         if (dto.category_id) await this.category(ctx, dto.category_id);
+        if (dto.project_id) await this.assertProject(ctx, dto.project_id);
         // Changing a published article's visibility is publishing-level control.
         if (before.status === 'PUBLISHED' && dto.visibility && dto.visibility !== before.visibility && !ctx.can(SUPPORT_PERMS.knowledgePublish)) {
             throw new ForbiddenException({ message: 'Changing the visibility of a published article needs support.knowledge.publish', code: 'permission_denied', permissions: [SUPPORT_PERMS.knowledgePublish] });

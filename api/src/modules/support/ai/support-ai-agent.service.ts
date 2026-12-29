@@ -40,6 +40,16 @@ const AiAnswerSchema = z.object({
     reason: z.string().optional(),
 });
 
+/** Project (and client) of the conversation's inbox, given to the model so it answers about the right product. */
+const AI_PROJECT_SELECT = { id: true, name: true, code: true, description: true, company: { select: { name: true } } } as const;
+type AiProject = { id: string; name: string; code: string | null; description: string | null; company: { name: string } | null };
+
+export function projectLine(p: AiProject) {
+    const name = p.code ? `${p.name} (${p.code})` : p.name;
+    const about = p.description ? ` About it: ${p.description.replace(/\s+/g, ' ').slice(0, 400)}` : '';
+    return `This conversation comes from the customer's project "${name}"${p.company ? ` for the client ${p.company.name}` : ''}. Answer about this project only.${about}`;
+}
+
 interface GroundingArticle {
     id: string;
     title: string;
@@ -122,7 +132,7 @@ export class SupportAiAgentService implements OnModuleInit, OnModuleDestroy {
     private async process(organizationId: string, conversationId: string) {
         const conv = await this.prisma.supportConversation.findFirst({
             where: { id: conversationId, organization_id: organizationId, merged_into_conversation_id: null },
-            include: { channel: true, organization: { select: { slug: true, display_name: true } } },
+            include: { channel: true, organization: { select: { slug: true, display_name: true } }, inbox: { select: { project: { select: AI_PROJECT_SELECT } } } },
         });
         if (!conv?.channel?.ai_agent_enabled || !conv.channel.is_active) return;
         const cfg = readAiConfig(conv.channel.config);
@@ -175,14 +185,15 @@ export class SupportAiAgentService implements OnModuleInit, OnModuleDestroy {
             return;
         }
 
-        const articles = await this.groundingArticles(organizationId, conv.organization.slug, `${thread.length <= 1 ? conv.subject ?? '' : ''} ${last.body}`);
+        const project = conv.inbox?.project ?? null;
+        const articles = await this.groundingArticles(organizationId, conv.organization.slug, `${thread.length <= 1 ? conv.subject ?? '' : ''} ${last.body}`, project?.id ?? null);
         if (!articles.length) {
             await this.handover(ctx, conv, session.id, 'no_grounding', true);
             return;
         }
 
         this.typing(conversationId, true);
-        const res = await this.ai.generateText(organizationId, { system: systemPrompt(conv.organization.display_name), prompt: userPrompt(thread, articles), maxTokens: 700 });
+        const res = await this.ai.generateText(organizationId, { system: systemPrompt(conv.organization.display_name, project), prompt: userPrompt(thread, articles), maxTokens: 700 });
         if (res.available === false) {
             await this.fail(ctx, conversationId, session.id, res.reason, res.message);
             return;
@@ -254,11 +265,12 @@ export class SupportAiAgentService implements OnModuleInit, OnModuleDestroy {
     }
 
     /** SUGGEST mode: a REPLY suggestion for an agent (review queue + composer), never sent to the customer. */
-    private async suggest(ctx: OrgContext, conv: { id: string; organization_id: string; subject: string | null; organization: { slug: string; display_name: string } }, thread: { id: string; kind: string; body: string }[], last: { id: string; body: string }, cfg: ChannelAiConfig) {
+    private async suggest(ctx: OrgContext, conv: { id: string; organization_id: string; subject: string | null; organization: { slug: string; display_name: string }; inbox: { project: AiProject | null } | null }, thread: { id: string; kind: string; body: string }[], last: { id: string; body: string }, cfg: ChannelAiConfig) {
         const dup = await this.prisma.supportAiSuggestion.count({ where: { conversation_id: conv.id, source_message_id: last.id, kind: 'REPLY' } });
         if (dup) return;
-        const articles = await this.groundingArticles(conv.organization_id, conv.organization.slug, `${conv.subject ?? ''} ${last.body}`);
-        const res = await this.ai.generateText(conv.organization_id, { system: systemPrompt(conv.organization.display_name), prompt: userPrompt(thread, articles), maxTokens: 700 });
+        const project = conv.inbox?.project ?? null;
+        const articles = await this.groundingArticles(conv.organization_id, conv.organization.slug, `${conv.subject ?? ''} ${last.body}`, project?.id ?? null);
+        const res = await this.ai.generateText(conv.organization_id, { system: systemPrompt(conv.organization.display_name, project), prompt: userPrompt(thread, articles), maxTokens: 700 });
         if (res.available === false) {
             await this.fail(ctx, conv.id, null, res.reason, res.message);
             return;
@@ -349,7 +361,8 @@ export class SupportAiAgentService implements OnModuleInit, OnModuleDestroy {
     }
 
     /** PUBLISHED + PUBLIC articles matching the question (anonymous visitors may open every link we send). */
-    private async groundingArticles(organizationId: string, orgSlug: string, text: string): Promise<GroundingArticle[]> {
+    /** Published public articles that match the text: general ones plus those of the conversation's project (never another client's). */
+    private async groundingArticles(organizationId: string, orgSlug: string, text: string, projectId: string | null): Promise<GroundingArticle[]> {
         const words = keywords(text);
         if (!words.length) return [];
         const rows = await this.prisma.knowledgeArticle.findMany({
@@ -358,7 +371,10 @@ export class SupportAiAgentService implements OnModuleInit, OnModuleDestroy {
                 status: 'PUBLISHED',
                 visibility: 'PUBLIC',
                 archived_at: null,
-                OR: words.flatMap((w) => [{ title: { contains: w, mode: 'insensitive' as const } }, { keywords: { has: w } }, { summary: { contains: w, mode: 'insensitive' as const } }, { body: { contains: w, mode: 'insensitive' as const } }]),
+                AND: [
+                    { OR: projectId ? [{ project_id: null }, { project_id: projectId }] : [{ project_id: null }] },
+                    { OR: words.flatMap((w) => [{ title: { contains: w, mode: 'insensitive' as const } }, { keywords: { has: w } }, { summary: { contains: w, mode: 'insensitive' as const } }, { body: { contains: w, mode: 'insensitive' as const } }]) },
+                ],
             },
             select: { id: true, title: true, slug: true, summary: true, body: true, keywords: true },
             take: 30,
@@ -416,9 +432,10 @@ export function wantsHuman(text: string, extra: string[]) {
     return [...HANDOVER_PHRASES, ...extra.map((p) => p.toLowerCase().trim()).filter(Boolean)].some((p) => t.includes(` ${p} `));
 }
 
-function systemPrompt(orgName: string) {
+function systemPrompt(orgName: string, project: AiProject | null) {
     return [
         `You are the first-line AI support assistant of ${orgName}.`,
+        ...(project ? [projectLine(project)] : []),
         'Answer the customer ONLY with facts from the knowledge-base articles provided. Never invent features, prices, dates or promises.',
         'If the articles do not clearly answer the question, or the customer needs account-specific help, set needs_human to true.',
         'Write in the language the customer used, short and friendly, plain text (no markdown links; links are added for you).',

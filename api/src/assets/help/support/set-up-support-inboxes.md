@@ -17,6 +17,7 @@ An inbox is a shared queue for one team, for example "Customer success" or "Tech
 2. Click **New inbox**.
 3. Fill in the form:
    - **Name** and an optional **Description**.
+   - **Project (optional)** — the client project this inbox serves, for example when you put a support bubble inside that client's app. Your team sees the project and client on every conversation, the AI assistant answers about that project and only uses general articles or articles of that project, and new tickets get the project.
    - **Assignment** — how new conversations get an owner: **Manual**, **Round robin**, **Load balanced** or **Skill based**.
    - **Automatic reply** — sent on the first customer message. Leave it empty if you don't want one.
    - **Email signature** — added below every email reply sent from this inbox, by your team or the AI assistant. Use plain text, or paste HTML from a signature generator to add links and a logo; a preview appears under the field. Chat widget replies don’t include it. Leave it empty to use the **Default email signature** from [Support settings](/support/settings).
@@ -27,5 +28,6 @@ To change an inbox later, open it from the list. Changes are saved as you type; 
 ## Good to know
 - One inbox is marked **Default**. Client portal requests always arrive there, and new tickets use it unless you pick another. You can change the default inbox in [Support settings](/support/settings) on the **General** tab.
 - Replies are sent from the address of the inbox’s email channel, through your organization’s email provider connection. See [Connect a support email address](/guide/support/connect-a-support-email-address).
+- For one inbox per client project, give each project its own inbox and website widget channel. The inbox list shows each inbox's project and client.
 - Archiving an inbox stops its channels from receiving new conversations. Existing conversations stay where they are.
 - Next, connect the channels customers use to reach this inbox: [Connect a support email address](/guide/support/connect-a-support-email-address) or [Add a chat widget to your website](/guide/support/add-a-chat-widget-to-your-website).
