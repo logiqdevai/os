@@ -13,7 +13,7 @@ import { CommProviderService } from '@/modules/communications/delivery/comm-prov
 import { externalContext, RateLimiter } from '@/modules/proposals/utils/system-context.utils';
 import { ConversationsService } from '../conversations/conversations.service';
 import {
-    domainOf, htmlToPlain, messageIds, parseAddress, parseReplyToken, plusAddress, replyToken, stripQuotedReply, tokenCandidates, verifyGenericSignature, verifySvixSignature, withSignature,
+    domainOf, htmlToPlain, messageIds, parseAddress, parseReplyToken, plusAddress, replyToken, recipientHeaders, sameMailbox, stripQuotedReply, tokenCandidates, verifyGenericSignature, verifySvixSignature, withSignature,
 } from './email-threading.utils';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
@@ -27,6 +27,8 @@ export interface InboundEmail {
     message_id?: string | null;
     in_reply_to?: string | null;
     references?: string | string[] | null;
+    /** Every address the email was delivered to (To, Cc and forwarding headers), for matching the channel address. */
+    recipients?: string[];
 }
 
 export interface InboundRequest {
@@ -281,6 +283,10 @@ export class SupportEmailService implements OnModuleInit, OnModuleDestroy {
         }
         const email = await this.normalize(channel.organization_id, payload);
         if (!email) return { received: true, ignored: 'not_an_email' };
+        // A Resend webhook fires for every email the account receives: keep only mail sent to this channel's address.
+        if (email.recipients && channel.email_address && !email.recipients.some((r) => sameMailbox(r, channel.email_address as string))) {
+            return { received: true, ignored: 'not_for_this_channel' };
+        }
         return this.ingest(channel, email, req);
     }
 
@@ -302,7 +308,11 @@ export class SupportEmailService implements OnModuleInit, OnModuleDestroy {
                 in_reply_to: str(d.in_reply_to) ?? str(headers['in-reply-to']),
                 references: str(d.references) ?? str(headers['references']),
             };
-            if (!email.text && !email.html && typeof d.email_id === 'string') Object.assign(email, await this.fetchResendBody(organizationId, d.email_id));
+            email.recipients = [...list(d.to), ...list(d.cc), ...list(d.bcc), ...recipientHeaders(headers)];
+            if (!email.text && !email.html && typeof d.email_id === 'string') {
+                const fetched = await this.fetchResendBody(organizationId, d.email_id);
+                Object.assign(email, { ...fetched, recipients: [...email.recipients, ...(fetched.recipients ?? [])] });
+            }
             return email.from ? email : null;
         }
         const from = str(payload.from);
@@ -328,7 +338,15 @@ export class SupportEmailService implements OnModuleInit, OnModuleDestroy {
             const d = (await res.json()) as Record<string, unknown>;
             const headers = (d.headers ?? {}) as Record<string, unknown>;
             const s = (v: unknown) => (typeof v === 'string' ? v : null);
-            return { text: s(d.text), html: s(d.html), in_reply_to: s(headers['in-reply-to']), references: s(headers['references']), message_id: s(d.message_id) ?? s(headers['message-id']) };
+            const l = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : typeof v === 'string' ? [v] : []);
+            return {
+                text: s(d.text),
+                html: s(d.html),
+                in_reply_to: s(headers['in-reply-to']),
+                references: s(headers['references']),
+                message_id: s(d.message_id) ?? s(headers['message-id']),
+                recipients: [...l(d.to), ...l(d.cc), ...recipientHeaders(headers)],
+            };
         } catch (error) {
             this.logger.warn(`Resend inbound body fetch failed: ${(error as Error).message}`);
             return {};

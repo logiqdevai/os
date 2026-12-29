@@ -42,6 +42,29 @@ export function plusAddress(address: string, token: string) {
     return `${local.split('+')[0]}+r${token}@${domain}`;
 }
 
+/** Same mailbox, ignoring case, display names and a `+tag` (so `support+r123@x.com` matches `support@x.com`). */
+export function sameMailbox(a: string, b: string) {
+    const norm = (v: string) => {
+        const [local, domain] = (parseAddress(v).email ?? '').split('@');
+        return local && domain ? `${local.split('+')[0]}@${domain}` : '';
+    };
+    const x = norm(a);
+    return !!x && x === norm(b);
+}
+
+/** Recipient addresses from headers that keep the original address when mail is forwarded (To, Cc, Delivered-To, X-Original-To…). */
+export function recipientHeaders(headers: unknown): string[] {
+    const NAMES = new Set(['to', 'cc', 'delivered-to', 'x-original-to', 'x-forwarded-to', 'x-forwarded-for', 'envelope-to', 'x-envelope-to', 'resent-to']);
+    const pairs: [string, unknown][] = Array.isArray(headers)
+        ? headers.map((h) => [String((h as { name?: unknown })?.name ?? ''), (h as { value?: unknown })?.value])
+        : Object.entries((headers ?? {}) as Record<string, unknown>);
+    return pairs
+        .filter(([name]) => NAMES.has(name.toLowerCase()))
+        .flatMap(([, v]) => (Array.isArray(v) ? v : [v]))
+        .filter((v): v is string => typeof v === 'string')
+        .flatMap((v) => v.match(/[^\s<>,;"']+@[^\s<>,;"']+/g) ?? []);
+}
+
 export const domainOf = (address: string | null | undefined) => address?.split('@')[1]?.toLowerCase() || 'support.local';
 
 /** `<a@b> <c@d>` / `a@b` → ['<a@b>', '<c@d>'] (angle brackets normalized). */
