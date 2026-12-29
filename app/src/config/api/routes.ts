@@ -10,6 +10,7 @@ import { ProposalsApiRoutes } from "./modules/proposals.routes";
 import { CommunicationsApiRoutes } from "./modules/communications.routes";
 import { AutomationApiRoutes } from "./modules/automation.routes";
 import { DocsApiRoutes } from "./modules/docs.routes";
+import { BoardsApiRoutes } from "./modules/boards.routes";
 import { FilesApiRoutes } from "./modules/files.routes";
 import { NotificationsApiRoutes } from "./modules/notifications.routes";
 import { CalendarApiRoutes } from "./modules/calendar.routes";
@@ -74,6 +75,7 @@ export const ApiRoutes = {
     crm: CrmApiRoutes,
     automation: AutomationApiRoutes,
     docs: DocsApiRoutes,
+    boards: BoardsApiRoutes,
     files: FilesApiRoutes,
     notifications: NotificationsApiRoutes,
     calendar: CalendarApiRoutes,

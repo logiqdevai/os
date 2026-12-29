@@ -14,6 +14,7 @@ import { billingApp } from "./modules/billing.app";
 import { expensesApp } from "./modules/expenses.app";
 import { peopleApp } from "./modules/people.app";
 import { docsApp } from "./modules/docs.app";
+import { boardsApp } from "./modules/boards.app";
 import { filesApp } from "./modules/files.app";
 import { notificationsApp } from "./modules/notifications.app";
 import { automationApp } from "./modules/automation.app";
@@ -38,6 +39,7 @@ export const APPS: AppDefinition[] = [
     expensesApp,
     peopleApp,
     docsApp,
+    boardsApp,
     filesApp,
     notificationsApp,
     automationApp,

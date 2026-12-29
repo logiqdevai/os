@@ -11,6 +11,18 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: 'dist',
     },
+    // Boards engine (OpenPencil, 21 Boards): these packages load their .wasm next to themselves with
+    // `new URL('./x.wasm', import.meta.url)`. Pre-bundling moves them into .vite/deps, where that file is
+    // missing (the dev server then answers index.html), so they are served as they are.
+    optimizeDeps: {
+      exclude: ['@open-pencil/taffy', '@open-pencil/canvaskit', 'harfbuzzjs'],
+    },
+    // The Boards canvas is a small Vue island; Vue's esm-bundler build reads these flags.
+    define: {
+      __VUE_OPTIONS_API__: 'true',
+      __VUE_PROD_DEVTOOLS__: 'false',
+      __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',
+    },
     server: {
       open: true,
       // Guide llms.txt files are served by the API; any Guide page URL + /llms.txt works on the app domain too

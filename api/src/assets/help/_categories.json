@@ -14,6 +14,7 @@
   { "slug": "support", "title": "Customer support", "description": "Inboxes, conversations, tickets, SLAs and the help center you run for your customers.", "icon": "life-buoy", "module": "SUPPORT" },
   { "slug": "campaigns", "title": "Email & campaigns", "description": "Send emails and SMS, templates, segments and campaigns.", "icon": "send", "module": "COMMUNICATION" },
   { "slug": "docs", "title": "Docs & wiki", "description": "Pages, wiki, forms and checklists for your business.", "icon": "book-open", "module": "BUSINESS_DOCS" },
+  { "slug": "boards", "title": "Boards", "description": "Whiteboards, diagrams and design files you edit together live.", "icon": "pen-tool", "module": "BOARDS" },
   { "slug": "files", "title": "Files", "description": "Store, organize and share files and folders.", "icon": "folder", "module": "DOCUMENTS" },
   { "slug": "notifications", "title": "Notifications", "description": "Notification preferences, the activity feed and announcements.", "icon": "bell", "module": "NOTIFICATIONS" },
   { "slug": "automation", "title": "Automation", "description": "Rules that run actions for you when something happens.", "icon": "zap", "module": "AUTOMATION" },

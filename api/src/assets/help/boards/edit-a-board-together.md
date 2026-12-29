@@ -1,0 +1,29 @@
+---
+title: Edit a board together
+summary: Draw, add sticky notes, shapes, connectors and pages, and see everyone's changes live.
+order: 20
+keywords: [collaborate, live, real time, sticky note, connector, shapes, draw, pages, undo, presence, mermaid, diagram from text]
+permissions: [boards.boards.update]
+mcp_tools: [boards_content_outline, boards_nodes_create, boards_stickies_add, boards_diagram_create, boards_connectors_create, boards_tools_run]
+related: [create-a-board, comment-on-a-board, board-version-history]
+---
+
+Everyone who opens a board sees the others' edits as they happen. Their avatars show in the header.
+
+## Before you start
+You need permission to edit boards, and the **Can edit** role on the board (or be its owner). With **Can view** or **Can comment** the canvas is read-only.
+
+## Steps
+1. Open a board from [Boards](/boards).
+2. Pick a tool in the tool bar at the bottom: **Select**, **Hand**, **Sticky note**, **Section**, **Frame**, **Rectangle**, **Ellipse**, **Connector**, **Text**, **Pen** or **Draw**. The tools shown depend on the kind of board.
+3. Click or drag on the canvas to add the item. Double-click a sticky note or text to type.
+4. Select sticky notes to change their color in the color bar above the tools.
+5. Use **Undo** and **Redo** in the tool bar, or the usual keyboard shortcuts.
+6. Switch or add pages with the page button at the top left.
+
+To add many things at once, click **Diagram from text** in the tool bar (or **Add from text…** in the board menu). Paste a Mermaid flowchart to draw shapes and connectors, or paste lines of text to get one sticky note per line.
+
+## Good to know
+- Changes save automatically. If your connection drops, keep working: your edits are sent when you are back online.
+- Zoom with the controls at the bottom right, pinch on a phone, or hold Space and drag to pan.
+- AI agents and automations can edit boards through the API and MCP; you see their changes live too.

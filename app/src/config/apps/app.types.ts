@@ -21,6 +21,7 @@ export type ModuleKey =
     | "TIME_TRACKING"
     | "CALENDAR"
     | "AUTOMATION"
+    | "BOARDS"
     | "ADMINISTRATION";
 
 export interface AppNavItem {

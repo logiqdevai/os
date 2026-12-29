@@ -20,6 +20,7 @@ import { LedgerModule } from './ledger/ledger.module';
 import { BillingModule } from './billing/billing.module';
 import { HelpModule } from './help/help.module';
 import { AssistantModule } from './assistant/assistant.module';
+import { BoardsModule } from './boards/boards.module';
 
 /**
  * Every product feature module (docs/features/NN-*). Add a module here once; app.module.ts spreads this list.
@@ -48,4 +49,5 @@ export const FEATURE_MODULES: any[] = [
     AutomationModule,
     HelpModule,
     AssistantModule,
+    BoardsModule,
 ];

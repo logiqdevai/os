@@ -1498,6 +1498,79 @@
       ]
     },
     {
+      "id": "boards",
+      "label": "Boards",
+      "basePath": "/boards",
+      "module": "BOARDS",
+      "hidden": false,
+      "viewPermissions": [
+        "boards.boards.read"
+      ],
+      "newAction": {
+        "label": "New board",
+        "to": "/boards?new=1",
+        "permission": "boards.boards.create"
+      },
+      "nav": [
+        {
+          "section": null,
+          "label": "Recent",
+          "to": "/boards",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "My boards",
+          "to": "/boards/mine",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Shared with me",
+          "to": "/boards/shared",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Organization",
+          "to": "/boards/organization",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Favorites",
+          "to": "/boards/favorites",
+          "permissions": []
+        },
+        {
+          "section": "Library",
+          "label": "Spaces",
+          "to": "/boards/spaces",
+          "permissions": []
+        },
+        {
+          "section": "Library",
+          "label": "Templates",
+          "to": "/boards/templates",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Trash",
+          "to": "/boards/trash",
+          "permissions": []
+        },
+        {
+          "section": null,
+          "label": "Settings",
+          "to": "/boards/settings",
+          "permissions": [
+            "boards.settings.manage"
+          ]
+        }
+      ]
+    },
+    {
       "id": "files",
       "label": "Files",
       "basePath": "/files",
@@ -2089,6 +2162,17 @@
     "/billing/subscriptions",
     "/billing/subscriptions/:id",
     "/billing/tax",
+    "/boards",
+    "/boards/:id",
+    "/boards/favorites",
+    "/boards/mine",
+    "/boards/organization",
+    "/boards/settings",
+    "/boards/shared",
+    "/boards/spaces",
+    "/boards/spaces/:id",
+    "/boards/templates",
+    "/boards/trash",
     "/calendar",
     "/calendar/availability",
     "/calendar/booking-links",

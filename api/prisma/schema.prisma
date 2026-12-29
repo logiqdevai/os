@@ -202,6 +202,7 @@ enum ModuleKey {
   CALENDAR
   AUTOMATION
   ADMINISTRATION
+  BOARDS
 }
 
 /// 01 §66
@@ -939,6 +940,11 @@ model Organization {
   messaging_legal_holds         MessagingLegalHold[]
   proposal_access_tokens        ProposalAccessToken[]
   user_appearances              UserAppearance[]
+  board_settings                BoardSettings?
+  board_spaces                  BoardSpace[]
+  board_folders                 BoardFolder[]
+  boards                        Board[]
+  board_transfer_jobs           BoardTransferJob[]
 
   @@index([status])
   @@map("organizations")
@@ -2830,6 +2836,9 @@ enum RecordEntityType {
   AUTOMATION_RUN
   SCHEDULED_JOB
   SUBSCRIPTION
+  /// 21 — a board, and a frame (node) inside a board (BoardRecordLink, task links).
+  BOARD
+  BOARD_FRAME
 }
 
 /// 02 §24 — supported field types.
@@ -22654,4 +22663,527 @@ model AutomationInboundWebhook {
   @@index([rule_id])
   @@index([created_by_membership_id])
   @@map("automation_inbound_webhooks")
+}
+
+// =====================================================================
+// 21 Boards (Whiteboards, Diagrams & Design) — docs/features/21-boards-whiteboard-design.md
+// Owns: boards and their live collaborative content (Yjs updates + compacted snapshots in the shape
+// @open-pencil/collab defines), pages mirrored for lists, board sharing (private / shared / public to the
+// organization), access requests, canvas comments and reactions, versions (90-day checkpoints, named),
+// team spaces and folders, templates (boards flagged is_template), favorites and recent views, the derived
+// search index, platform record links, image assets and import/export jobs, per-organization settings.
+// Does not own: file storage (17 Documents: assets, imports and exports are Documents), tasks (06),
+// notifications (14), automation (20), long-form pages (15). Membership, team, branch, project and service
+// account ids are plain references to 01 / 05.
+// =====================================================================
+
+/// 21 §4 — picks the default toolbar, style and template gallery; every tool works on every board.
+enum BoardKind {
+  WHITEBOARD
+  DIAGRAM
+  DESIGN
+}
+
+/// 21 §12 — RESTRICTED = owner + explicit shares; ORGANIZATION = every full member (or of one branch).
+enum BoardGeneralAccess {
+  RESTRICTED
+  ORGANIZATION
+}
+
+/// 21 §12 — role on one board. Exactly one OWNER (Board.owner_membership_id); shares grant the others.
+enum BoardRole {
+  OWNER
+  EDITOR
+  COMMENTER
+  VIEWER
+}
+
+/// 21 §12 — who a share or space membership is granted to. Always resolves to principals of this organization.
+enum BoardPrincipalType {
+  MEMBER
+  TEAM
+  BRANCH
+  PROJECT
+  SERVICE_ACCOUNT
+}
+
+/// 21 §12 — access request lifecycle (expires after 30 days).
+enum BoardAccessRequestStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  EXPIRED
+}
+
+/// 21 §13 — AUTO checkpoints expire after the retention period; NAMED are kept; RESTORE marks a restore.
+enum BoardVersionKind {
+  AUTO
+  NAMED
+  RESTORE
+}
+
+/// 21 §15
+enum BoardTransferDirection {
+  IMPORT
+  EXPORT
+}
+
+/// 21 §15 — formats of imports and exports.
+enum BoardTransferFormat {
+  FIG
+  EXCALIDRAW
+  MERMAID
+  DRAWIO
+  SVG
+  PNG
+  PDF
+  PPTX
+  TOKENS
+  CODE
+  CSV
+}
+
+/// 21 §15
+enum BoardTransferStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+/// 21 §12, §13 — organization policy for Boards (one row per organization; defaults when missing).
+model BoardSettings {
+  id                             String             @id @default(uuid())
+  organization_id                String             @unique
+  /// Off = "Public (organization)" general access cannot be chosen (regulated organizations).
+  allow_organization_wide_boards Boolean            @default(true)
+  /// General access of new boards.
+  default_general_access         BoardGeneralAccess @default(RESTRICTED)
+  default_general_access_role    BoardRole          @default(VIEWER)
+  /// Automatic checkpoints are kept this many days (decision 2026-12-27: 90).
+  checkpoint_retention_days      Int                @default(90)
+  /// Largest stored document per board (bytes of the compacted Yjs state).
+  max_board_bytes                Int                @default(52428800)
+  /// Concurrent editors allowed on one board.
+  max_editors_per_board          Int                @default(50)
+  updated_by_membership_id       String?
+  created_at                     DateTime           @default(now())
+  updated_at                     DateTime           @updatedAt
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+
+  @@map("board_settings")
+}
+
+/// 21 §4 — team space: boards created in it start with its members' roles.
+model BoardSpace {
+  id                       String    @id @default(uuid())
+  organization_id          String
+  name                     String
+  description              String?
+  icon                     String?
+  color                    String?
+  /// Optional link to a Team / Department or Branch (01) or a Project (05) the space is for.
+  team_id                  String?
+  branch_id                String?
+  project_id               String?
+  /// Role members of the space get on its boards unless a board says otherwise.
+  default_role             BoardRole @default(EDITOR)
+  created_by_membership_id String?
+  archived_at              DateTime?
+  created_at               DateTime  @default(now())
+  updated_at               DateTime  @updatedAt
+
+  organization Organization       @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  members      BoardSpaceMember[]
+  folders      BoardFolder[]
+  boards       Board[]
+
+  @@index([organization_id, archived_at])
+  @@map("board_spaces")
+}
+
+/// 21 §4 — principal + role in a space.
+model BoardSpaceMember {
+  id                     String             @id @default(uuid())
+  space_id               String
+  principal_type         BoardPrincipalType
+  principal_id           String
+  role                   BoardRole          @default(EDITOR)
+  added_by_membership_id String?
+  created_at             DateTime           @default(now())
+
+  space BoardSpace @relation(fields: [space_id], references: [id], onDelete: Cascade)
+
+  @@unique([space_id, principal_type, principal_id])
+  @@index([principal_type, principal_id])
+  @@map("board_space_members")
+}
+
+/// 21 §4 — nested folder in a space, or in a member's personal area (space_id null, owner_membership_id set).
+model BoardFolder {
+  id                  String   @id @default(uuid())
+  organization_id     String
+  space_id            String?
+  owner_membership_id String?
+  parent_id           String?
+  name                String
+  sort_order          Int      @default(0)
+  created_at          DateTime @default(now())
+  updated_at          DateTime @updatedAt
+
+  organization Organization  @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  space        BoardSpace?   @relation(fields: [space_id], references: [id], onDelete: Cascade)
+  parent       BoardFolder?  @relation("BoardFolderTree", fields: [parent_id], references: [id], onDelete: Cascade)
+  children     BoardFolder[] @relation("BoardFolderTree")
+  boards       Board[]
+
+  @@index([organization_id, space_id])
+  @@index([organization_id, owner_membership_id])
+  @@index([parent_id])
+  @@map("board_folders")
+}
+
+/// 21 §2, §12 — a board: metadata, sharing settings and one live collaborative document (board_document_updates
+/// + board_snapshots). Templates are boards with is_template (organization templates; built-in ones are code).
+model Board {
+  id                           String             @id @default(uuid())
+  organization_id              String
+  title                        String
+  description                  String?
+  kind                         BoardKind          @default(WHITEBOARD)
+  /// The one OWNER (21 §12). Transfer changes it.
+  owner_membership_id          String
+  space_id                     String?
+  folder_id                    String?
+  /// Project board (05 Boards tab): project members get project_default_role unless null.
+  project_id                   String?
+  project_default_role         BoardRole?
+  general_access               BoardGeneralAccess @default(RESTRICTED)
+  /// Role everyone reached by general access gets.
+  general_access_role          BoardRole          @default(VIEWER)
+  /// Limit "Public (organization)" to one branch.
+  general_access_branch_id     String?
+  editors_can_share            Boolean            @default(true)
+  viewers_can_export           Boolean            @default(true)
+  viewers_can_duplicate        Boolean            @default(true)
+  /// Hand-drawn rendering for whiteboard shapes (21 §5); a board-wide toggle.
+  hand_drawn                   Boolean            @default(true)
+  is_template                  Boolean            @default(false)
+  template_category            String?
+  /// Built-in template key or template board this board was created from.
+  created_from_template        String?
+  /// @open-pencil/* version that last wrote the document.
+  engine_version               String?
+  /// Moves on when the document is replaced (version restore): tabs holding an older epoch reload.
+  document_epoch               Int                @default(0)
+  /// Size of the latest compacted state (bytes).
+  document_bytes               Int                @default(0)
+  /// Updates appended since the last snapshot (compaction trigger).
+  pending_updates              Int                @default(0)
+  /// 17 Documents with the page thumbnail (light / dark theme).
+  thumbnail_document_id        String?
+  thumbnail_dark_document_id   String?
+  /// Small inline SVG preview for lists (derived, refreshed asynchronously).
+  preview_svg                  String?
+  last_edited_at               DateTime?
+  last_edited_by_membership_id String?
+  last_checkpoint_at           DateTime?
+  created_by_membership_id     String?
+  deleted_at                   DateTime?
+  deleted_by_membership_id     String?
+  created_at                   DateTime           @default(now())
+  updated_at                   DateTime           @updatedAt
+
+  organization    Organization          @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  space           BoardSpace?           @relation(fields: [space_id], references: [id], onDelete: SetNull)
+  folder          BoardFolder?          @relation(fields: [folder_id], references: [id], onDelete: SetNull)
+  pages           BoardPage[]
+  updates         BoardDocumentUpdate[]
+  snapshots       BoardSnapshot[]
+  versions        BoardVersion[]
+  shares          BoardShare[]
+  access_requests BoardAccessRequest[]
+  comments        BoardComment[]
+  record_links    BoardRecordLink[]
+  assets          BoardAsset[]
+  favorites       BoardFavorite[]
+  views           BoardView[]
+  search_entries  BoardSearchEntry[]
+  transfer_jobs   BoardTransferJob[]
+
+  @@index([organization_id, deleted_at])
+  @@index([organization_id, owner_membership_id])
+  @@index([organization_id, general_access])
+  @@index([organization_id, is_template])
+  @@index([space_id])
+  @@index([folder_id])
+  @@index([project_id])
+  @@map("boards")
+}
+
+/// 21 §2 — page metadata mirrored from the document for lists and ?page= deep links.
+model BoardPage {
+  id         String   @id @default(uuid())
+  board_id   String
+  /// Page node id in the document.
+  page_key   String
+  name       String
+  sort_order Int      @default(0)
+  updated_at DateTime @updatedAt
+
+  board Board @relation(fields: [board_id], references: [id], onDelete: Cascade)
+
+  @@unique([board_id, page_key])
+  @@map("board_pages")
+}
+
+/// 21 §9 — append-only Yjs (V2) updates after the latest snapshot; id orders them. Written before broadcast.
+model BoardDocumentUpdate {
+  id                       BigInt   @id @default(autoincrement())
+  board_id                 String
+  data                     Bytes
+  actor_membership_id      String?
+  actor_service_account_id String?
+  actor_api_key_id         String?
+  /// UI, API, MCP, AUTOMATION, ASSISTANT, SYSTEM.
+  channel                  String?
+  created_at               DateTime @default(now())
+
+  board Board @relation(fields: [board_id], references: [id], onDelete: Cascade)
+
+  @@index([board_id, id])
+  @@map("board_document_updates")
+}
+
+/// 21 §9 — compacted Yjs (V2) state including every update with id <= upto_update_id.
+model BoardSnapshot {
+  id             String   @id @default(uuid())
+  board_id       String
+  upto_update_id BigInt   @default(0)
+  data           Bytes
+  byte_size      Int
+  created_at     DateTime @default(now())
+
+  board Board @relation(fields: [board_id], references: [id], onDelete: Cascade)
+
+  @@index([board_id, created_at])
+  @@map("board_snapshots")
+}
+
+/// 21 §13 — immutable snapshot of the whole board. AUTO expires (retention), NAMED kept, RESTORE marks a restore.
+model BoardVersion {
+  id                            String           @id @default(uuid())
+  board_id                      String
+  kind                          BoardVersionKind @default(AUTO)
+  name                          String?
+  description                   String?
+  data                          Bytes
+  byte_size                     Int
+  restored_from_version_id      String?
+  created_by_membership_id      String?
+  created_by_service_account_id String?
+  expires_at                    DateTime?
+  created_at                    DateTime         @default(now())
+
+  board Board @relation(fields: [board_id], references: [id], onDelete: Cascade)
+
+  @@index([board_id, created_at])
+  @@index([kind, expires_at])
+  @@map("board_versions")
+}
+
+/// 21 §12 — explicit grant of a board role to a member, team, branch, project's members or service account.
+model BoardShare {
+  id                       String             @id @default(uuid())
+  board_id                 String
+  principal_type           BoardPrincipalType
+  principal_id             String
+  role                     BoardRole          @default(VIEWER)
+  expires_at               DateTime?
+  created_by_membership_id String?
+  created_at               DateTime           @default(now())
+  updated_at               DateTime           @updatedAt
+
+  board Board @relation(fields: [board_id], references: [id], onDelete: Cascade)
+
+  @@unique([board_id, principal_type, principal_id])
+  @@index([principal_type, principal_id])
+  @@map("board_shares")
+}
+
+/// 21 §12 — "Request access" from a member who opened a board link without access.
+model BoardAccessRequest {
+  id                       String                   @id @default(uuid())
+  board_id                 String
+  requester_membership_id  String
+  message                  String?
+  requested_role           BoardRole                @default(VIEWER)
+  status                   BoardAccessRequestStatus @default(PENDING)
+  granted_role             BoardRole?
+  decided_by_membership_id String?
+  decided_at               DateTime?
+  expires_at               DateTime
+  created_at               DateTime                 @default(now())
+
+  board Board @relation(fields: [board_id], references: [id], onDelete: Cascade)
+
+  @@index([board_id, status])
+  @@index([requester_membership_id, status])
+  @@map("board_access_requests")
+}
+
+/// 21 §11 — comment pinned to the canvas (point, node or frame) or a reply (parent_id).
+model BoardComment {
+  id                        String    @id @default(uuid())
+  board_id                  String
+  parent_id                 String?
+  page_key                  String?
+  /// Anchored node (the pin follows it); x/y are canvas coordinates (offset inside the node when node_id is set).
+  node_id                   String?
+  x                         Float?
+  y                         Float?
+  body                      String
+  /// Mentioned membership ids.
+  mentions                  String[]  @default([])
+  author_membership_id      String?
+  author_service_account_id String?
+  resolved_at               DateTime?
+  resolved_by_membership_id String?
+  /// Task (06) created from this comment ("Convert to task").
+  task_id                   String?
+  edited_at                 DateTime?
+  deleted_at                DateTime?
+  created_at                DateTime  @default(now())
+  updated_at                DateTime  @updatedAt
+
+  board     Board                  @relation(fields: [board_id], references: [id], onDelete: Cascade)
+  parent    BoardComment?          @relation("BoardCommentThread", fields: [parent_id], references: [id], onDelete: Cascade)
+  replies   BoardComment[]         @relation("BoardCommentThread")
+  reactions BoardCommentReaction[]
+
+  @@index([board_id, created_at])
+  @@index([parent_id])
+  @@map("board_comments")
+}
+
+/// 21 §11 — emoji per member per comment.
+model BoardCommentReaction {
+  id            String   @id @default(uuid())
+  comment_id    String
+  membership_id String
+  emoji         String
+  created_at    DateTime @default(now())
+
+  comment BoardComment @relation(fields: [comment_id], references: [id], onDelete: Cascade)
+
+  @@unique([comment_id, membership_id, emoji])
+  @@map("board_comment_reactions")
+}
+
+/// 21 §16 — board or node → platform record (RecordEntityType + id), so each module shows its boards.
+model BoardRecordLink {
+  id                       String           @id @default(uuid())
+  board_id                 String
+  node_id                  String?
+  entity_type              RecordEntityType
+  entity_id                String
+  label                    String?
+  created_by_membership_id String?
+  created_at               DateTime         @default(now())
+
+  board Board @relation(fields: [board_id], references: [id], onDelete: Cascade)
+
+  @@index([board_id])
+  @@index([entity_type, entity_id])
+  @@map("board_record_links")
+}
+
+/// 21 §9 — image / font used on a board: content hash → Document (17). Never stored in the Yjs document.
+model BoardAsset {
+  id          String   @id @default(uuid())
+  board_id    String
+  hash        String
+  document_id String
+  kind        String   @default("IMAGE")
+  mimetype    String?
+  created_at  DateTime @default(now())
+
+  board Board @relation(fields: [board_id], references: [id], onDelete: Cascade)
+
+  @@unique([board_id, hash])
+  @@map("board_assets")
+}
+
+/// 21 §4 — starred boards.
+model BoardFavorite {
+  id            String   @id @default(uuid())
+  board_id      String
+  membership_id String
+  created_at    DateTime @default(now())
+
+  board Board @relation(fields: [board_id], references: [id], onDelete: Cascade)
+
+  @@unique([board_id, membership_id])
+  @@index([membership_id])
+  @@map("board_favorites")
+}
+
+/// 21 §4 — opens per member, for Recent (90 days).
+model BoardView {
+  id             String   @id @default(uuid())
+  board_id       String
+  membership_id  String
+  view_count     Int      @default(1)
+  last_viewed_at DateTime @default(now())
+
+  board Board @relation(fields: [board_id], references: [id], onDelete: Cascade)
+
+  @@unique([board_id, membership_id])
+  @@index([membership_id, last_viewed_at])
+  @@map("board_views")
+}
+
+/// 21 §9 — derived searchable text per node (text content, layer / frame / component names), refreshed asynchronously.
+model BoardSearchEntry {
+  id         String   @id @default(uuid())
+  board_id   String
+  page_key   String
+  node_id    String
+  node_type  String
+  name       String?
+  text       String?
+  updated_at DateTime @updatedAt
+
+  board Board @relation(fields: [board_id], references: [id], onDelete: Cascade)
+
+  @@unique([board_id, node_id])
+  @@index([board_id])
+  @@map("board_search_entries")
+}
+
+/// 21 §15 — import / export job: sources and results are Documents (17).
+model BoardTransferJob {
+  id                       String                 @id @default(uuid())
+  organization_id          String
+  board_id                 String?
+  direction                BoardTransferDirection
+  format                   BoardTransferFormat
+  status                   BoardTransferStatus    @default(QUEUED)
+  source_document_id       String?
+  result_document_id       String?
+  options                  Json?
+  /// Fidelity report (unsupported features, counts) or export warnings.
+  report                   Json?
+  error                    String?
+  created_by_membership_id String?
+  created_at               DateTime               @default(now())
+  completed_at             DateTime?
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  board        Board?       @relation(fields: [board_id], references: [id], onDelete: SetNull)
+
+  @@index([organization_id, created_at])
+  @@index([board_id])
+  @@map("board_transfer_jobs")
 }

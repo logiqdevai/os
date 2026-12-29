@@ -425,6 +425,24 @@ const CATALOG_ENTRIES: PermissionSeed[] = [
   { key: 'automation.rules.run', module: ModuleKey.AUTOMATION, resource: 'rules', action: 'run', description: 'Run a MANUAL rule on demand ("Run now").' },
   { key: 'automation.approval_policies.manage', module: ModuleKey.AUTOMATION, resource: 'approval_policies', action: 'manage', is_sensitive: true },
   { key: 'projects.members.manage', module: ModuleKey.PROJECTS, resource: 'members', action: 'manage' },
+
+  // --- 21 Boards (docs/features/21-boards-whiteboard-design.md §18) -----------------------------------------
+  { key: 'boards.boards.read', module: ModuleKey.BOARDS, resource: 'boards', action: 'read', description: 'Open the Boards app; see boards you own, are shared on, or that are public to the organization.' },
+  { key: 'boards.boards.create', module: ModuleKey.BOARDS, resource: 'boards', action: 'create', description: 'Create boards, use templates and import files (.fig, Mermaid, SVG).' },
+  { key: 'boards.boards.update', module: ModuleKey.BOARDS, resource: 'boards', action: 'update', description: 'Edit boards where your board role is Editor or Owner.' },
+  { key: 'boards.boards.delete', module: ModuleKey.BOARDS, resource: 'boards', action: 'delete', is_sensitive: true, description: 'Move your own boards to the trash and purge them.' },
+  { key: 'boards.boards.share', module: ModuleKey.BOARDS, resource: 'boards', action: 'share', description: 'Share boards with members, teams, branches and projects; make a board public to the organization.' },
+  { key: 'boards.boards.export', module: ModuleKey.BOARDS, resource: 'boards', action: 'export', is_sensitive: true, description: 'Export and download boards, frames, .fig files and SVG.' },
+  { key: 'boards.boards.manage_all', module: ModuleKey.BOARDS, resource: 'boards', action: 'manage_all', is_sensitive: true, description: 'Admin: list every board, transfer ownership, change sharing and delete any board.' },
+  { key: 'boards.comments.create', module: ModuleKey.BOARDS, resource: 'comments', action: 'create', description: 'Comment and react on boards where your role is Commenter or higher.' },
+  { key: 'boards.reviews.manage', module: ModuleKey.BOARDS, resource: 'reviews', action: 'manage', description: 'Request design reviews and approve or reject frames.' },
+  { key: 'boards.spaces.manage', module: ModuleKey.BOARDS, resource: 'spaces', action: 'manage', description: 'Create and manage team spaces, their members and default roles.' },
+  { key: 'boards.templates.manage', module: ModuleKey.BOARDS, resource: 'templates', action: 'manage', description: 'Publish and edit organization board templates.' },
+  { key: 'boards.libraries.manage', module: ModuleKey.BOARDS, resource: 'libraries', action: 'manage', description: 'Publish component libraries, icon sets and fonts.' },
+  { key: 'boards.ai.use', module: ModuleKey.BOARDS, resource: 'ai', action: 'use', description: 'AI generation and summaries on boards you can edit.' },
+  { key: 'boards.scripts.run', module: ModuleKey.BOARDS, resource: 'scripts', action: 'run', is_sensitive: true, description: 'Run Figma Plugin API scripts on boards you can edit.' },
+  { key: 'boards.settings.manage', module: ModuleKey.BOARDS, resource: 'settings', action: 'manage', description: 'Organization Boards settings (organization-wide boards, default access, checkpoint retention).' },
+  { key: 'boards.analytics.read', module: ModuleKey.BOARDS, resource: 'analytics', action: 'read', description: 'Board usage analytics.' },
 ];
 
 // --- Descriptions ------------------------------------------------------------------------------------------------
@@ -436,7 +454,7 @@ const MODULE_LABELS: Record<ModuleKey, string> = {
   CRM: 'CRM', PROPOSALS: 'proposal', CONTRACTS: 'contract', PROJECTS: 'project', TASKS: 'task', CUSTOMER_PORTAL: 'client portal',
   FINANCE: 'billing', INCOME_EXPENSE: 'income & expense', EMPLOYEES: 'People', COMMUNICATION: 'campaign', MESSAGING: 'messaging',
   SUPPORT: 'support', NOTIFICATIONS: 'notification', BUSINESS_DOCS: 'docs', DOCUMENTS: 'file', TIME_TRACKING: 'time tracking',
-  CALENDAR: 'calendar', AUTOMATION: 'automation', ADMINISTRATION: 'organization',
+  CALENDAR: 'calendar', AUTOMATION: 'automation', ADMINISTRATION: 'organization', BOARDS: 'board',
 };
 
 /** Resources whose name only makes sense with the module in front ("CRM settings", "proposal templates"). */
@@ -807,6 +825,18 @@ const MESSAGING_OPERATIONAL = [
   'messaging.messages.forward', 'messaging.messages.schedule', 'messaging.messages.self_destruct',
   'messaging.calls.start', 'messaging.moderation.manage', 'messaging.templates.manage', 'messaging.analytics.read',
 ];
+/** 21 §18 — Member template for Boards (also the base of every internal role below). */
+const BOARDS_MEMBER = [
+  'boards.boards.read', 'boards.boards.create', 'boards.boards.update', 'boards.boards.delete', 'boards.boards.share',
+  'boards.boards.export', 'boards.comments.create', 'boards.reviews.manage', 'boards.ai.use',
+];
+/** 21 §18 — Manager: everything except manage_all, scripts.run and settings.manage. */
+const BOARDS_MANAGER = [
+  ...BOARDS_MEMBER, 'boards.spaces.manage', 'boards.templates.manage', 'boards.libraries.manage', 'boards.analytics.read',
+];
+/** 21 §18 — Designer-type roles add libraries, templates and scripts. */
+const BOARDS_DESIGNER = [...BOARDS_MEMBER, 'boards.libraries.manage', 'boards.templates.manage', 'boards.scripts.run'];
+
 const DOCS_OPERATIONAL = [
   'docs.pages.*', 'docs.forms.read', 'docs.forms.create', 'docs.forms.update', 'docs.forms.assign', 'docs.forms.review',
   'docs.checklists.manage', 'docs.ai.query', 'docs.analytics.read',
@@ -814,38 +844,43 @@ const DOCS_OPERATIONAL = [
 
 const ROLE_EXTRAS: Record<string, string[]> = {
   'branch-admin': [
-    ...COMMUNICATIONS_OPERATIONAL, ...MESSAGING_OPERATIONAL, ...DOCS_OPERATIONAL, 'documents.folders.manage',
+    ...BOARDS_MANAGER, ...COMMUNICATIONS_OPERATIONAL, ...MESSAGING_OPERATIONAL, ...DOCS_OPERATIONAL, 'documents.folders.manage',
     'employees.leave.read_all', 'employees.attendance.read_all', 'employees.capacity.read',
   ],
   manager: [
-    'portal.users.read', 'portal.activity.read',
+    ...BOARDS_MANAGER, 'portal.users.read', 'portal.activity.read',
     ...COMMUNICATIONS_OPERATIONAL, ...MESSAGING_OPERATIONAL, ...DOCS_OPERATIONAL, 'documents.folders.manage',
     'employees.leave.read_all', 'employees.attendance.read_all', 'employees.capacity.read', 'employees.skills.read',
     'finance.dashboard.read', 'automation.rules.read', 'automation.runs.read',
     'finance.expense_claims.approve',
   ],
   'project-manager': [
+    ...BOARDS_MANAGER,
     'time.entries.read_team', 'time.reports.read', 'time.timesheets.approve', 'employees.capacity.read', 'employees.skills.read',
     'time.entries.create_team', 'time.entries.update_team', 'time.entries.export',
     'docs.pages.create', 'docs.pages.update', 'documents.folders.manage', 'messaging.channels.create', 'messaging.messages.pin',
     'support.tickets.convert_to_task',
   ],
   'sales-manager': [
+    ...BOARDS_MEMBER,
     ...COMMUNICATIONS_OPERATIONAL, 'docs.pages.create', 'docs.pages.update', 'messaging.channels.create', 'automation.rules.read',
   ],
   'finance-manager': [
+    ...BOARDS_MEMBER,
     'time.rates.read', 'time.reports.read', 'employees.compensation.read', 'communications.messages.read',
     'time.entries.export',
     'communications.messages.create', 'communications.messages.send', 'communications.templates.read',
   ],
   'support-agent': [
+    ...BOARDS_MEMBER,
     'communications.messages.read', 'communications.messages.create', 'communications.messages.send',
     'communications.templates.read', 'support.tickets.convert_to_task', 'support.ai.use', 'support.inboxes.read',
   ],
-  developer: ['tasks.releases.manage'],
-  employee: [],
-  viewer: ['platform.help.read', 'platform.assistant.use', 'notifications.preferences.manage_own', 'employees.directory.read', 'calendar.availability.read', 'messaging.channels.read', 'messaging.messages.read', 'docs.pages.read'],
-  'external-collaborator': ['platform.help.read', 'notifications.preferences.manage_own'],
+  developer: ['tasks.releases.manage', ...BOARDS_DESIGNER],
+  employee: [...BOARDS_MEMBER],
+  viewer: ['boards.boards.read', 'boards.comments.create', 'platform.help.read', 'platform.assistant.use', 'notifications.preferences.manage_own', 'employees.directory.read', 'calendar.availability.read', 'messaging.channels.read', 'messaging.messages.read', 'docs.pages.read'],
+  // 21 §18 — guests reach boards only through explicit shares.
+  'external-collaborator': ['platform.help.read', 'notifications.preferences.manage_own', 'boards.boards.read', 'boards.comments.create'],
 };
 
 // Roles that do not receive the standard internal self-service set.
@@ -854,6 +889,8 @@ const NO_SELF_SERVICE = new Set(['owner', 'admin', 'viewer', 'external-collabora
 for (const template of ROLE_TEMPLATES) {
   if (template.type === RoleType.CUSTOMER_PORTAL) continue;
   if (!NO_SELF_SERVICE.has(template.slug)) template.permissions.push(...SELF_SERVICE_PERMISSIONS);
+  // 21 Boards is part of every internal role (access to each board still comes from its sharing).
+  if (!template.modules.includes(ModuleKey.BOARDS)) template.modules.push(ModuleKey.BOARDS);
   template.permissions.push(...(ROLE_EXTRAS[template.slug] ?? []));
 }
 

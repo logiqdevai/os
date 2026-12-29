@@ -24,6 +24,7 @@ export const MODULE_ROUTES: { path: string; Component: LazyExoticComponent<Compo
     { path: "expenses/*", Component: lazy(() => import("@/pages/expenses/routes")) },
     { path: "people/*", Component: lazy(() => import("@/pages/people/routes")) },
     { path: "docs/*", Component: lazy(() => import("@/pages/docs/routes")) },
+    { path: "boards/*", Component: lazy(() => import("@/pages/boards/routes")) },
     { path: "files/*", Component: lazy(() => import("@/pages/files/routes")) },
     { path: "notifications/*", Component: lazy(() => import("@/pages/notifications/routes")) },
     { path: "automation/*", Component: lazy(() => import("@/pages/automation/routes")) },

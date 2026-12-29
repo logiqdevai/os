@@ -20,8 +20,43 @@
 
 **Platform tables to reuse, not rebuild:** `audit_events` (activity & change history, [01](./01-users-organizations-permissions.md)) · `custom_field_definitions` (custom fields, [02](./02-crm-sales-management.md)) · `taggings` (tags, [02](./02-crm-sales-management.md)) · `saved_views` (saved views, [02](./02-crm-sales-management.md)) · `crm_notes` (notes, polymorphic by entity type, [02](./02-crm-sales-management.md)) · `number_sequences` (document numbering, [03](./03-proposal-quotation-generator.md)) · `signature_requests` (e-signatures, [04](./04-contracts.md)) · `provider_webhook_events` (idempotent provider webhooks, [08](./08-financial-management-stripe-integration.md))
 
-**Owned tables:** none yet — this module is not modelled in the schema. Add its tables in a new banner section
-`// NN Module name — docs/features/21-boards-whiteboard-design.md` and re-run the script.
+### Owned tables (19)
+
+| Model | Table | Schema line | Purpose |
+| -- | -- | -- | -- |
+| `BoardSettings` | `board_settings` | [L22755](../../api/prisma/schema.prisma#L22755) | 21 §12, §13 — organization policy for Boards (one row per organization; defaults when missing). |
+| `BoardSpace` | `board_spaces` | [L22779](../../api/prisma/schema.prisma#L22779) | 21 §4 — team space: boards created in it start with its members' roles. |
+| `BoardSpaceMember` | `board_space_members` | [L22807](../../api/prisma/schema.prisma#L22807) | 21 §4 — principal + role in a space. |
+| `BoardFolder` | `board_folders` | [L22824](../../api/prisma/schema.prisma#L22824) | 21 §4 — nested folder in a space, or in a member's personal area (space_id null, owner_membership_id set). |
+| `Board` | `boards` | [L22849](../../api/prisma/schema.prisma#L22849) | 21 §2, §12 — a board: metadata, sharing settings and one live collaborative document (board_document_updates + board_snapshots). Templates are boards with is… |
+| `BoardPage` | `board_pages` | [L22926](../../api/prisma/schema.prisma#L22926) | 21 §2 — page metadata mirrored from the document for lists and ?page= deep links. |
+| `BoardDocumentUpdate` | `board_document_updates` | [L22942](../../api/prisma/schema.prisma#L22942) | 21 §9 — append-only Yjs (V2) updates after the latest snapshot; id orders them. Written before broadcast. |
+| `BoardSnapshot` | `board_snapshots` | [L22960](../../api/prisma/schema.prisma#L22960) | 21 §9 — compacted Yjs (V2) state including every update with id <= upto_update_id. |
+| `BoardVersion` | `board_versions` | [L22975](../../api/prisma/schema.prisma#L22975) | 21 §13 — immutable snapshot of the whole board. AUTO expires (retention), NAMED kept, RESTORE marks a restore. |
+| `BoardShare` | `board_shares` | [L22997](../../api/prisma/schema.prisma#L22997) | 21 §12 — explicit grant of a board role to a member, team, branch, project's members or service account. |
+| `BoardAccessRequest` | `board_access_requests` | [L23016](../../api/prisma/schema.prisma#L23016) | 21 §12 — "Request access" from a member who opened a board link without access. |
+| `BoardComment` | `board_comments` | [L23037](../../api/prisma/schema.prisma#L23037) | 21 §11 — comment pinned to the canvas (point, node or frame) or a reply (parent_id). |
+| `BoardCommentReaction` | `board_comment_reactions` | [L23071](../../api/prisma/schema.prisma#L23071) | 21 §11 — emoji per member per comment. |
+| `BoardRecordLink` | `board_record_links` | [L23085](../../api/prisma/schema.prisma#L23085) | 21 §16 — board or node → platform record (RecordEntityType + id), so each module shows its boards. |
+| `BoardAsset` | `board_assets` | [L23103](../../api/prisma/schema.prisma#L23103) | 21 §9 — image / font used on a board: content hash → Document (17). Never stored in the Yjs document. |
+| `BoardFavorite` | `board_favorites` | [L23119](../../api/prisma/schema.prisma#L23119) | 21 §4 — starred boards. |
+| `BoardView` | `board_views` | [L23133](../../api/prisma/schema.prisma#L23133) | 21 §4 — opens per member, for Recent (90 days). |
+| `BoardSearchEntry` | `board_search_entries` | [L23148](../../api/prisma/schema.prisma#L23148) | 21 §9 — derived searchable text per node (text content, layer / frame / component names), refreshed asynchronously. |
+| `BoardTransferJob` | `board_transfer_jobs` | [L23166](../../api/prisma/schema.prisma#L23166) | 21 §15 — import / export job: sources and results are Documents (17). |
+
+**Owned enums (9):** `BoardKind`, `BoardGeneralAccess`, `BoardRole`, `BoardPrincipalType`, `BoardAccessRequestStatus`, `BoardVersionKind`, `BoardTransferDirection`, `BoardTransferFormat`, `BoardTransferStatus`
+
+### Reuses from other modules (foreign keys)
+
+| Module | Model (table) | Referenced by |
+| -- | -- | -- |
+| [01](./01-users-organizations-permissions.md) | `Organization` (`organizations`) | `Board.organization`, `BoardFolder.organization`, `BoardSettings.organization`, `BoardSpace.organization` +1 more |
+
+**Reused enums:** `RecordEntityType` ([02](./02-crm-sales-management.md))
+
+### Referenced by other modules
+
+- [01](./01-users-organizations-permissions.md): `Organization`
 
 <!-- schema-refs:end -->
 
@@ -75,7 +110,7 @@ Core rules:
 ## 2. Core Concepts
 
 <!-- schema-section:start -->
-> **Schema:** no dedicated tables — this section is behaviour, UI or policy over the tables listed under "Data model (Prisma)" above.
+> **Schema:** `Board` ([boards](../../api/prisma/schema.prisma#L22849)) · `BoardPage` ([board_pages](../../api/prisma/schema.prisma#L22926))
 <!-- schema-section:end -->
 
 ### Board
@@ -153,7 +188,7 @@ Other MIT building blocks: `yjs`, `y-protocols`, `y-indexeddb` (CRDT, awareness,
 * **Pinned and wrapped.** Installed from npm at exact pinned versions (no ranges; decision §29.7; 0.x moves fast); all engine calls go through one adapter in the app (`BoardEngine`: load, render, tools, selection, undo, export, import) and one in the API (`HeadlessBoardEngine`). The rest of the code never imports `@open-pencil/*` directly. Upgrades are a deliberate change with the visual regression suite (§24).
 * **Fork-ready.** If we need a fix upstream does not take, we fork the package under our scope (MIT allows it) and keep the attribution and license notices. Contributions go upstream when possible.
 * **Our own React UI.** The app (HeroUI, light/dark tokens) renders the toolbar, layers panel, inspector, comments, sharing, presence and code panel; the engine owns the `<canvas>`.
-* **Our own realtime server.** OpenPencil's peer-to-peer (Trystero/WebRTC) and cloud transports are not used. We implement its `CollabRoomTransport` over our Socket.IO gateway (§9), so every update is authorized, persisted and audited by the API.
+* **Our own realtime server.** OpenPencil's peer-to-peer (Trystero/WebRTC) and cloud transports are not used. We implement its `CollabRoomTransport` over the platform's realtime stream (SSE) plus REST posts (§9), so every update is authorized, persisted and audited by the API.
 * **Headless in the API.** The same scene-graph, fig, kiwi and collab packages run in Node for REST/MCP edits, `.fig` import/export, thumbnails and exports (CanvasKit runs in Node too), so API and MCP callers never need a browser.
 * **Whiteboard and diagram extensions** are our code on top: hand-drawn style (rough.js paths), sticky notes, connectors with binding and orthogonal routing, stamps and voting, diagram-as-code blocks, record cards.
 
@@ -173,7 +208,7 @@ Engine WASM (CanvasKit, Taffy) is lazy-loaded only on board routes so the rest o
 ## 4. Board Kinds, Spaces & Templates
 
 <!-- schema-section:start -->
-> **Schema:** no dedicated tables — this section is behaviour, UI or policy over the tables listed under "Data model (Prisma)" above.
+> **Schema:** `BoardFavorite` ([board_favorites](../../api/prisma/schema.prisma#L23119)) · `BoardFolder` ([board_folders](../../api/prisma/schema.prisma#L22824)) · `BoardSpace` ([board_spaces](../../api/prisma/schema.prisma#L22779)) · `BoardSpaceMember` ([board_space_members](../../api/prisma/schema.prisma#L22807)) · `BoardView` ([board_views](../../api/prisma/schema.prisma#L23133)) · enum `BoardKind` ([L22681](../../api/prisma/schema.prisma#L22681))
 <!-- schema-section:end -->
 
 ### Board kinds
@@ -202,7 +237,7 @@ The kind can be changed at any time; nothing on the canvas is lost because every
 ## 5. Whiteboard Tools (Excalidraw / FigJam style)
 
 <!-- schema-section:start -->
-> **Schema:** no dedicated tables — this section is behaviour, UI or policy over the tables listed under "Data model (Prisma)" above.
+> **Schema:** `Board` ([boards](../../api/prisma/schema.prisma#L22849)): `hand_drawn`
 <!-- schema-section:end -->
 
 * **Infinite canvas** with smooth pan (space-drag, trackpad, middle mouse) and zoom (0.02×–256×, zoom to fit / selection, minimap).
@@ -322,7 +357,7 @@ Figma's FigJam (`.jam`) files are out of scope for the MVP; whiteboards export t
 ## 9. Real-time Collaboration
 
 <!-- schema-section:start -->
-> **Schema:** no dedicated tables — this section is behaviour, UI or policy over the tables listed under "Data model (Prisma)" above.
+> **Schema:** `BoardAsset` ([board_assets](../../api/prisma/schema.prisma#L23103)) · `BoardDocumentUpdate` ([board_document_updates](../../api/prisma/schema.prisma#L22942)) · `BoardSearchEntry` ([board_search_entries](../../api/prisma/schema.prisma#L23148)) · `BoardSnapshot` ([board_snapshots](../../api/prisma/schema.prisma#L22960))
 <!-- schema-section:end -->
 
 ### What people see
@@ -338,9 +373,9 @@ Figma's FigJam (`.jam`) files are out of scope for the MVP; whiteboards export t
 
 * Board content is a **Yjs document** in the shape `@open-pencil/collab` defines (meta map with pages and root, a nodes map of per-node `Y.Map`s written per field, a shared tree with parent and order keys, variables and document data, an image map keyed by hash). Concurrent edits to different fields of the same node merge; last-writer-wins applies per field.
 * Images are **not** stored in the Yjs doc: the image map holds the hash and Document id (17) only.
-* **Transport:** our implementation of `CollabRoomTransport` over a Socket.IO namespace `/boards` on the existing NestJS gateway stack (`@nestjs/websockets`, `@nestjs/platform-socket.io`, Redis adapter over `ioredis`). It carries the Yjs sync protocol (step 1/2, updates) and the awareness protocol (presence). One room per board; updates fan out across API instances through Redis.
+* **Transport:** our implementation of `CollabRoomTransport` over the platform realtime service (`core/realtime`: one SSE stream per browser, Redis fan-out across API instances). A tab joins with `POST /boards/:id/room/join {connection_id, peer_id}` and sends batched messages with `POST /boards/:id/room/messages` (sync step 1 is answered in the response; updates are stored, then broadcast as the SSE event `boards.room.message`). Presence is `boards.room.peer`; metadata, access, deletion and restores are `boards.board.changed`. Tabs of one browser share the SSE connection, so each tab has its own `peer_id`, and the room entry of a connection lists its tabs. One room per board; the server is the only document peer for clients.
 * **The server is authoritative:** every client update passes through the API, which checks the connection's board role, validates the update (size, structure), appends it to storage and only then broadcasts it. VIEWER and COMMENTER connections cannot change content (comments go over REST).
-* **Authorization:** the socket authenticates with the same session or API key as REST; joining a room calls the central authorization service (01 §136) and resolves the board role (§12). When a share is revoked, a role lowered, a membership suspended or the board deleted, the server downgrades or disconnects the affected sockets within seconds.
+* **Authorization:** the room endpoints authenticate with the same session or API key as REST; joining a room calls the central authorization service (01 §136) and resolves the board role (§12). When a share is revoked, a role lowered, a membership suspended or the board deleted, the server tells the affected tabs (`boards.board.changed`) and they re-check their role or close the board.
 * **Persistence:** updates are appended to `board_document_updates` (batched every ~500 ms per board) and compacted into `board_snapshots` every N updates and when the last person leaves. Loading = latest snapshot + later updates. Compaction and thumbnails run as BullMQ jobs.
 * **Offline and reconnection:** the client keeps the doc in IndexedDB (`y-indexeddb`) and merges offline edits on reconnect.
 * **Undo/redo is per person** (Yjs UndoManager scoped to the local origin): undoing never reverts a colleague's edit.
@@ -358,7 +393,7 @@ Every board can show a Markdown **document panel** next to the canvas (Eraser's 
 ## 11. Comments, Review & Approval
 
 <!-- schema-section:start -->
-> **Schema:** no dedicated tables — this section is behaviour, UI or policy over the tables listed under "Data model (Prisma)" above.
+> **Schema:** `BoardComment` ([board_comments](../../api/prisma/schema.prisma#L23037)) · `BoardCommentReaction` ([board_comment_reactions](../../api/prisma/schema.prisma#L23071))
 <!-- schema-section:end -->
 
 * **Comments pinned to the canvas:** on a point, a node or a frame; the pin follows the node. Threaded replies, `@mentions` of Members and Teams who can access the board (mentioning someone without access offers to share), reactions, attachments (17).
@@ -371,7 +406,7 @@ Every board can show a Markdown **document panel** next to the canvas (Eraser's 
 ## 12. Visibility, Sharing & Access
 
 <!-- schema-section:start -->
-> **Schema:** no dedicated tables — this section is behaviour, UI or policy over the tables listed under "Data model (Prisma)" above.
+> **Schema:** `Board` ([boards](../../api/prisma/schema.prisma#L22849)): `owner_membership_id` · `BoardAccessRequest` ([board_access_requests](../../api/prisma/schema.prisma#L23016)) · `BoardSettings` ([board_settings](../../api/prisma/schema.prisma#L22755)) · `BoardShare` ([board_shares](../../api/prisma/schema.prisma#L22997)) · enum `BoardAccessRequestStatus` ([L22711](../../api/prisma/schema.prisma#L22711)) · enum `BoardGeneralAccess` ([L22688](../../api/prisma/schema.prisma#L22688)) · enum `BoardPrincipalType` ([L22702](../../api/prisma/schema.prisma#L22702)) · enum `BoardRole` ([L22694](../../api/prisma/schema.prisma#L22694))
 <!-- schema-section:end -->
 
 Only authenticated users with a membership in the organization can ever open a board. Boards has **no** public links, anonymous access, email invites or Customer Portal surface.
@@ -414,7 +449,7 @@ A member who opens a board link without access sees **Request access** with an o
 ## 13. Versions & History
 
 <!-- schema-section:start -->
-> **Schema:** no dedicated tables — this section is behaviour, UI or policy over the tables listed under "Data model (Prisma)" above.
+> **Schema:** `BoardSettings` ([board_settings](../../api/prisma/schema.prisma#L22755)) · `BoardVersion` ([board_versions](../../api/prisma/schema.prisma#L22975)) · enum `BoardVersionKind` ([L22719](../../api/prisma/schema.prisma#L22719))
 <!-- schema-section:end -->
 
 * **Automatic checkpoints** every 10 minutes of active editing and when the last person leaves, kept **90 days** (decision 2026-12-27; organization setting), then thinned to one per day for older history up to the retention limit.
@@ -442,7 +477,7 @@ Uses the shared AI layer with the organization's own key (Product Specification 
 ## 15. Import & Export
 
 <!-- schema-section:start -->
-> **Schema:** no dedicated tables — this section is behaviour, UI or policy over the tables listed under "Data model (Prisma)" above.
+> **Schema:** `BoardTransferJob` ([board_transfer_jobs](../../api/prisma/schema.prisma#L23166)) · enum `BoardTransferDirection` ([L22726](../../api/prisma/schema.prisma#L22726)) · enum `BoardTransferFormat` ([L22732](../../api/prisma/schema.prisma#L22732)) · enum `BoardTransferStatus` ([L22747](../../api/prisma/schema.prisma#L22747))
 <!-- schema-section:end -->
 
 | Direction | Formats |
@@ -455,7 +490,7 @@ Imports and exports are BullMQ jobs in the headless engine; sources and results 
 ## 16. Links to the Platform
 
 <!-- schema-section:start -->
-> **Schema:** no dedicated tables — this section is behaviour, UI or policy over the tables listed under "Data model (Prisma)" above.
+> **Schema:** `BoardRecordLink` ([board_record_links](../../api/prisma/schema.prisma#L23085))
 <!-- schema-section:end -->
 
 * **Record cards:** paste or `@`-insert a Project (05), Task (06), Deal or Company (02), Ticket (13), Document (17) or wiki page (15); the card shows live data the viewer may read and a locked placeholder otherwise.
@@ -514,7 +549,7 @@ Organization permission keys gate what a person (or API key, service account, ag
 | Channel | Boards provides |
 | -- | -- |
 | UI | `/boards` (lists, spaces, templates), `/boards/:id` (editor; `?page=`, `?node=` deep links), `/boards/:id/present`, `/boards/:id/inspect`, Admin → Boards settings. Every button and panel gated by key and board role; request-access state for `403`, plain `404` for other organizations. |
-| Realtime | Socket.IO `/boards` namespace (§9), same authentication and authorization as REST. |
+| Realtime | SSE stream + `/boards/:id/room/*` endpoints (§9), same authentication and authorization as REST. |
 | REST API | §20, documented in the OpenAPI spec like every module. |
 | MCP | §21, thin adapters over the same services. |
 | API keys / service accounts | Every REST endpoint and MCP tool; audit actor `SERVICE_ACCOUNT` / API key. |
@@ -680,7 +715,7 @@ Add `api/src/assets/help/boards/*.md` in the same change as each screen: getting
 * Whiteboard tools (§5) with hand-drawn style, sticky notes, connectors with binding, images, frames, pages
 * Design core: frames, auto layout (flex + grid), layers panel, inspector, fills/strokes/effects, text, pen tool, boolean ops, components and instances
 * **Figma compatibility:** `.fig` import and export, clipboard both ways
-* Real-time multiplayer over our Socket.IO transport: cursors, avatars, follow, per-person undo, offline merge, snapshots
+* Real-time multiplayer over our SSE + REST transport: cursors, avatars, follow, per-person undo, offline merge, snapshots
 * Sharing: Private, Shared, Public (organization); board roles enforced server-side; access requests
 * Comments with mentions and notifications; convert to Task
 * Diagram-as-code (flowchart, sequence, ERD) and Mermaid; cloud icon library
@@ -729,3 +764,15 @@ Add `api/src/assets/help/boards/*.md` in the same change as each screen: getting
 6. **API and MCP:** every capability available through REST and MCP from the first release, using a headless engine on the server.
 7. **Dependency policy:** the `@open-pencil/*` packages are installed from npm at exact pinned versions (no `^`/`~` ranges, lockfile committed), not vendored. Upgrades are deliberate changes that pass the visual regression suite (§24); forking a package is the fallback only when a needed fix is not accepted upstream.
 8. **Guests:** External Collaborator and Guest memberships (01 §77–78) can be given access to a board by an explicit share (member-level principal), with any board role. They are never reached by "Public (organization)" general access, cannot create boards in team spaces they are not shared on, and only see people and records the board role and their own permissions allow.
+
+## 30. Implementation notes (2026-12-29)
+
+<!-- schema-section:start -->
+> **Schema:** no dedicated tables — this section is behaviour, UI or policy over the tables listed under "Data model (Prisma)" above.
+<!-- schema-section:end -->
+
+* **API:** `api/src/modules/boards` (controllers `boards` and `board-spaces`, services per area, `boards.mcp.ts`, `boards.lifecycle.ts`). The headless engine (`engine/headless-board-engine.ts`) loads the OpenPencil ESM packages once and runs every server-side edit, export and template through them.
+* **Document epoch:** `boards.document_epoch` changes when the document is replaced (version restore). Open tabs see the new epoch on join, or get `boards.board.changed {kind: "reload"}`, and load the board again.
+* **App:** `app/src/pages/boards`. The canvas is a small Vue island (`engine/board-live.ts`) mounting OpenPencil's precompiled canvas components inside the React page. It loads in a lazy chunk, so CanvasKit only downloads on the editor page. The editor covers the whole window (portal above the app shell); the side panels become a bottom sheet on phones and the tool bar scrolls sideways.
+* **Dev server:** packages that load `.wasm` relative to themselves (`@open-pencil/taffy`, `@open-pencil/canvaskit`, `harfbuzzjs`) are excluded from Vite's dependency pre-bundling.
+* **Theme:** the page color of a board is document data (shared by everyone, as in FigJam); the UI around the canvas follows the light/dark theme.
