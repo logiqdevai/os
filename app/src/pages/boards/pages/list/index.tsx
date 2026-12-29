@@ -11,9 +11,9 @@ import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { usePermission } from "@/hooks/use-permission";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { BoardKindFilterOptions, BoardSortOptions, BoardTabOptions } from "@/config/constants/dropdowns/boards/boards.options";
+import { BoardKindFilterOptions, BoardSharedAccessOptions, BoardSortOptions, BoardTabOptions } from "@/config/constants/dropdowns/boards/boards.options";
 import { useBoards, useDuplicateBoard, usePurgeBoard, useRestoreBoard, useToggleFavorite, useTrashBoard } from "@/features/boards/hooks/use-boards";
-import type { BoardKind, BoardSummary, BoardTab } from "@/features/boards/interfaces/boards.interfaces";
+import type { BoardKind, BoardSharedAccess, BoardSummary, BoardTab } from "@/features/boards/interfaces/boards.interfaces";
 import { BoardCard } from "../../components/board-card";
 import { NewBoardDialog } from "../../components/new-board-dialog";
 
@@ -22,8 +22,7 @@ const GRID = "grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3 2xl:
 const DESCRIPTIONS: Record<BoardTab, string> = {
     recent: "Boards you opened lately.",
     mine: "Boards you own.",
-    shared: "Boards people shared with you, your teams, spaces or projects.",
-    organization: "Boards public to the organization.",
+    shared: "Boards other people shared with you, your teams, spaces or projects, and boards public to the organization.",
     favorites: "Boards you starred.",
     templates: "Template boards of your organization.",
     trash: "Boards in the trash are deleted permanently after 30 days.",
@@ -31,7 +30,7 @@ const DESCRIPTIONS: Record<BoardTab, string> = {
 };
 
 /**
- * /boards, /boards/{mine,shared,organization,favorites,templates,trash} — the board browser (21 §4, §12): search
+ * /boards, /boards/{mine,shared,favorites,templates,trash} — the board browser (21 §4, §12): search
  * (title, or text on boards with "deep"), kind filter, sort, grid of cards; "New board" opens the template gallery.
  * @perm VIEW boards.boards.read · create boards.boards.create · trash/restore/purge boards.boards.delete (owner)
  * @api GET /boards?tab= · POST /boards · PUT /boards/:id/favorite · POST /boards/:id/duplicate · DELETE /boards/:id
@@ -46,7 +45,9 @@ export default function BoardsListPage({ tab }: { tab: BoardTab }) {
     const [sort, setSort] = useState<string>(tab === "recent" ? "viewed" : "updated");
     const [page, setPage] = useState(1);
     const canCreate = usePermission("boards.boards.create");
-    const boards = useBoards({ tab, q: debounced || undefined, deep: debounced ? true : undefined, kind: kind === "all" ? undefined : kind, sort: tab === "recent" ? "viewed" : sort, page, limit: 48 });
+    const access = (tab === "shared" ? sp.get("access") : null) as BoardSharedAccess | null;
+    const setAccess = (v: BoardSharedAccess) => { setSp((p) => { if (v === "all") p.delete("access"); else p.set("access", v); return p; }, { replace: true }); setPage(1); };
+    const boards = useBoards({ tab, ...(access && access !== "all" ? { access } : {}), q: debounced || undefined, deep: debounced ? true : undefined, kind: kind === "all" ? undefined : kind, sort: tab === "recent" ? "viewed" : sort, page, limit: 48 });
     const favorite = useToggleFavorite();
     const duplicate = useDuplicateBoard();
     const trash = useTrashBoard();
@@ -75,6 +76,12 @@ export default function BoardsListPage({ tab }: { tab: BoardTab }) {
                     <Input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Search boards and their content" className="pl-8" aria-label="Search boards" />
                 </div>
                 <div className="flex gap-2">
+                    {tab === "shared" && (
+                        <Select value={access ?? "all"} onValueChange={(v) => setAccess(v as BoardSharedAccess)}>
+                            <SelectTrigger className="w-full sm:w-48" aria-label="Access"><SelectValue /></SelectTrigger>
+                            <SelectContent>{BoardSharedAccessOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                        </Select>
+                    )}
                     <Select value={kind} onValueChange={(v) => { setKind(v as BoardKind | "all"); setPage(1); }}>
                         <SelectTrigger className="w-full sm:w-36" aria-label="Kind"><SelectValue /></SelectTrigger>
                         <SelectContent>{BoardKindFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>

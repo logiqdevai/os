@@ -1526,14 +1526,8 @@
         },
         {
           "section": null,
-          "label": "Shared with me",
+          "label": "Shared",
           "to": "/boards/shared",
-          "permissions": []
-        },
-        {
-          "section": null,
-          "label": "Organization",
-          "to": "/boards/organization",
           "permissions": []
         },
         {

@@ -8,7 +8,7 @@ import { NotificationsService } from '@/modules/notifications/notifications.serv
 import { BOARD_PERMS, BoardsAccessService } from './boards-access.service';
 import { BoardDocumentService } from './board-document.service';
 import { CreateAccessRequestDto, CreateShareDto, UpdateShareDto } from '../dto/boards.dto';
-import { boardLink, memberName, membersById } from '../utils/boards.utils';
+import { boardLink, memberName, membersById, toMemberSummary } from '../utils/boards.utils';
 
 const M = ModuleKey.BOARDS;
 const E = RecordEntityType.BOARD;
@@ -201,13 +201,15 @@ export class BoardSharesService {
         const [members, teams, branches, projects] = await Promise.all([
             this.prisma.membership.findMany({
                 where: { organization_id: ctx.organization_id, status: { in: ['ACTIVE', 'INVITED'] }, ...(like ? { user: { OR: [{ display_name: like }, { first_name: like }, { last_name: like }, { email: like }] } } : {}) },
-                take: 20, select: { id: true, type: true, job_title: true, user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } } },
+                // Without a search the picker lists the organization's people (21 §12 share dialog).
+                take: term ? 20 : 200, orderBy: [{ user: { first_name: 'asc' } }, { user: { last_name: 'asc' } }],
+                select: { id: true, type: true, job_title: true, user: { select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } } },
             }),
-            this.prisma.team.findMany({ where: { organization_id: ctx.organization_id, ...(like ? { name: like } : {}) }, take: 10, select: { id: true, name: true } }),
-            this.prisma.branch.findMany({ where: { organization_id: ctx.organization_id, ...(like ? { name: like } : {}) }, take: 10, select: { id: true, name: true } }),
-            this.prisma.project.findMany({ where: { organization_id: ctx.organization_id, ...(like ? { name: like } : {}) }, take: 10, select: { id: true, name: true } }),
+            this.prisma.team.findMany({ where: { organization_id: ctx.organization_id, ...(like ? { name: like } : {}) }, take: term ? 10 : 50, orderBy: { name: 'asc' }, select: { id: true, name: true } }),
+            this.prisma.branch.findMany({ where: { organization_id: ctx.organization_id, ...(like ? { name: like } : {}) }, take: term ? 10 : 50, orderBy: { name: 'asc' }, select: { id: true, name: true } }),
+            this.prisma.project.findMany({ where: { organization_id: ctx.organization_id, ...(like ? { name: like } : {}) }, take: term ? 10 : 50, orderBy: { name: 'asc' }, select: { id: true, name: true } }),
         ]);
         void BOARD_PERMS;
-        return { members, teams, branches, projects };
+        return { members: members.map((m) => ({ ...toMemberSummary(m), type: m.type })), teams, branches, projects };
     }
 }

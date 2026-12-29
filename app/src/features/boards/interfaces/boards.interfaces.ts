@@ -8,7 +8,9 @@ export type BoardShareRole = Exclude<BoardRole, "OWNER">;
 export type BoardGeneralAccess = "RESTRICTED" | "ORGANIZATION";
 export type BoardPrincipalType = "MEMBER" | "TEAM" | "BRANCH" | "PROJECT" | "SERVICE_ACCOUNT";
 export type BoardVisibility = "private" | "shared" | "organization";
-export type BoardTab = "mine" | "shared" | "organization" | "favorites" | "recent" | "trash" | "templates" | "all";
+export type BoardTab = "mine" | "shared" | "favorites" | "recent" | "trash" | "templates" | "all";
+/** Narrows the Shared tab: shared with me, or public to the organization. */
+export type BoardSharedAccess = "all" | "direct" | "organization";
 export type BoardVersionKind = "AUTO" | "NAMED" | "RESTORE";
 
 export interface BoardMember {
@@ -186,7 +188,19 @@ export interface BoardSettings {
     max_editors_per_board: number;
 }
 
-export interface BoardExportResult { job_id: string; document_id: string; download_path: string; filename: string; size_bytes: number; expires_at: string }
+/** 21 §15 — export formats (API `ExportSchema`). CODE = Tailwind JSX (plain JSX with `code: "jsx"`), TOKENS = W3C design tokens JSON. */
+export type BoardExportFormat = "FIG" | "SVG" | "PNG" | "JPG" | "WEBP" | "PDF" | "PPTX" | "DRAWIO" | "HTML" | "CODE" | "TOKENS";
+/** 21 §15 — import formats (API `ImportSchema`). */
+export type BoardImportFormat = "FIG" | "SKETCH" | "PEN" | "DRAWIO" | "EXCALIDRAW" | "SVG" | "MERMAID" | "CSV";
+/** Text formats that can be sent inline (`importBoardText`). */
+export type BoardTextImportFormat = Exclude<BoardImportFormat, "FIG" | "SKETCH">;
+/** Formats that can be added to an open board (`board_id`); the others always create a new board. */
+export const BOARD_IMPORT_INTO_FORMATS: readonly BoardImportFormat[] = ["SVG", "MERMAID", "CSV", "EXCALIDRAW"];
+/** File extensions the upload endpoint recognises (for the file picker `accept`). */
+export const BOARD_IMPORT_ACCEPT = ".fig,.sketch,.pen,.drawio,.dio,.xml,.excalidraw,.svg,.csv,.mmd,.mermaid";
+export interface BoardExportOptions { id: string; format: BoardExportFormat; page?: string; node?: string; /** PNG / JPG / WEBP: 0.5–4 */ scale?: number; /** JPG / WEBP: 1–100 */ quality?: number; code?: "tailwind" | "jsx" }
+
+export interface BoardExportResult { job_id: string; document_id: string; download_path: string; filename: string; size_bytes: number; expires_at: string; warnings?: string[] }
 export interface BoardImportResult { job_id: string; board_id: string; format: string; report: Record<string, unknown> }
 
 /** Live room (21 §9). */
@@ -194,4 +208,4 @@ export interface RoomPeer { peer: string; membership_id: string; name?: string |
 export interface RoomJoinResult { role: BoardRole | null; can_edit: boolean; can_comment: boolean; epoch: number; state_vector: string; peers: RoomPeer[] }
 export interface RoomMessageEvent { board_id: string; from: string; ns: string; data: string; to?: string | null }
 export interface RoomPeerEvent { board_id: string; peer: string; joined: boolean; member?: { membership_id: string; name?: string | null; color?: string | null; peer_id?: string } }
-export interface BoardChangedEvent { board_id: string; kind: "metadata" | "access" | "deleted" | "reload" }
+export interface BoardChangedEvent { board_id: string; kind: "metadata" | "access" | "deleted" | "reload" | "reviews" | "frames" | "votes" | "facilitation" | "libraries" }

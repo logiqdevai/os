@@ -1,5 +1,5 @@
 import { lazy } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { RequirePermission } from "@/components/access/can";
 
 const BoardsListPage = lazy(() => import("./pages/list"));
@@ -17,7 +17,8 @@ export default function BoardsRoutes() {
             <Route index element={<RequirePermission permission={READ}><BoardsListPage tab="recent" /></RequirePermission>} />
             <Route path="mine" element={<RequirePermission permission={READ}><BoardsListPage tab="mine" /></RequirePermission>} />
             <Route path="shared" element={<RequirePermission permission={READ}><BoardsListPage tab="shared" /></RequirePermission>} />
-            <Route path="organization" element={<RequirePermission permission={READ}><BoardsListPage tab="organization" /></RequirePermission>} />
+            {/* Shared and Organization were one list in two places: the old link opens the Shared list filtered to the organization. */}
+            <Route path="organization" element={<Navigate to="/boards/shared?access=organization" replace />} />
             <Route path="favorites" element={<RequirePermission permission={READ}><BoardsListPage tab="favorites" /></RequirePermission>} />
             <Route path="templates" element={<RequirePermission permission={READ}><BoardsListPage tab="templates" /></RequirePermission>} />
             <Route path="trash" element={<RequirePermission permission={READ}><BoardsListPage tab="trash" /></RequirePermission>} />

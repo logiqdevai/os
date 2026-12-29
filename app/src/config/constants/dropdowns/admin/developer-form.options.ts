@@ -98,6 +98,7 @@ export const IntegrationCategoryFormOptions: DropdownOption<IntegrationCategory>
     { id: "EMAIL", label: "Email" },
     { id: "SMS", label: "SMS" },
     { id: "PAYMENTS", label: "Payments" },
+    { id: "DESIGN", label: "Design" },
 ];
 export const IntegrationCategoryFilterOptions: DropdownOption<IntegrationCategory | "all">[] = [{ id: "all", label: "All categories" }, ...IntegrationCategoryFormOptions];
 

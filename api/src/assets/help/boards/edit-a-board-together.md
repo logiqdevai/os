@@ -15,11 +15,20 @@ You need permission to edit boards, and the **Can edit** role on the board (or b
 
 ## Steps
 1. Open a board from [Boards](/boards).
-2. Pick a tool in the tool bar at the bottom: **Select**, **Hand**, **Sticky note**, **Section**, **Frame**, **Rectangle**, **Ellipse**, **Connector**, **Text**, **Pen** or **Draw**. The tools shown depend on the kind of board.
+2. Pick a tool in the tool bar at the bottom: **Select**, **Hand**, **Sticky note**, **Section**, **Frame**, **Scale**, **Rectangle**, **Ellipse**, **Connector**, **Text**, **Pen** or **Draw**. The tools shown depend on the kind of board.
 3. Click or drag on the canvas to add the item. Double-click a sticky note or text to type.
 4. Select sticky notes to change their color in the color bar above the tools.
 5. Use **Undo** and **Redo** in the tool bar, or the usual keyboard shortcuts.
 6. Switch or add pages with the page button at the top left.
+
+## Every action has a menu
+You never need a keyboard shortcut. Right-click the canvas or a selection, or click **More actions** (⋯) at the end of the tool bar (use this on a phone or tablet). The menu has:
+- **Undo**, **Redo**, **Cut**, **Copy**, **Paste**, **Duplicate** and **Delete**.
+- For a selection: bring forward or send backward, group, frame, add auto layout, mask, flatten, outline stroke, create component or instance, hide or show, lock or unlock, flip, move to another page and auto-arrange.
+- **Select**: select all, select inverse, the parent, the children, or the next or previous layer.
+- **View**: zoom, go to the next or previous frame or page, and show or hide guides and the pixel grid.
+
+Each item shows its shortcut, so you can learn them as you go. The zoom percentage at the bottom right opens the same **View** options.
 
 To add many things at once, click **Diagram from text** in the tool bar (or **Add from text…** in the board menu). Paste a Mermaid flowchart to draw shapes and connectors, or paste lines of text to get one sticky note per line.
 

@@ -34,5 +34,6 @@ The connection appears under **Connected** with the status **Connected**, and a 
 
 ## Good to know
 - Keys are stored encrypted. After saving, only a short hint of the key is shown.
+- If AI features say the saved key cannot be read, the key was encrypted on a different environment of the app (for example, a test copy that shares the database). Enter the key again.
 - To replace a key, test the connection, set a monthly spend limit or see usage, see [Manage an integration](/guide/ai-and-integrations/manage-an-integration).
 - The AI assistant also uses the default AI connection. See [Set up the AI assistant](/guide/ai-and-integrations/set-up-the-ai-assistant).

@@ -39,6 +39,7 @@ export type OrgAiEmbedResult =
 
 export const AI_NOT_CONFIGURED_MESSAGE = 'No AI provider connected. Connect your OpenAI or Anthropic key in Admin → Integrations.';
 export const AI_EMBEDDINGS_NOT_CONFIGURED_MESSAGE = 'Semantic search needs an OpenAI connection in Admin → Integrations (Anthropic has no embeddings).';
+export const AI_KEY_UNREADABLE_MESSAGE = 'The saved AI key cannot be read on this server: it was encrypted with a different server secret (for example, saved on another environment). Enter the key again in Admin → Integrations.';
 export const AI_SPEND_LIMIT_MESSAGE = 'The monthly AI spend limit of this connection is reached. An admin can raise it in Admin → Integrations.';
 
 const PROVIDER_KEY: Record<string, OrgAiProvider> = { OPENAI: 'openai', ANTHROPIC: 'anthropic' };
@@ -48,6 +49,15 @@ const PROVIDER_KEY: Record<string, OrgAiProvider> = { OPENAI: 'openai', ANTHROPI
  * active one. `provider` narrows the search (embeddings need OpenAI). Returns null without a usable key.
  */
 export async function resolveOrgAiConnection(prisma: PrismaService, organizationId: string, opts: { provider?: IntegrationProvider } = {}): Promise<OrgAiConnection | null> {
+    return (await lookupOrgAiConnection(prisma, organizationId, opts)).conn;
+}
+
+/**
+ * Like resolveOrgAiConnection, and says why there is no usable connection: `none` (nothing connected, or no key) or
+ * `unreadable` (a key is saved but cannot be decrypted here, e.g. it was saved where the server secret differs). The
+ * AI calls use it to tell "connect a provider" apart from "enter the key again".
+ */
+export async function lookupOrgAiConnection(prisma: PrismaService, organizationId: string, opts: { provider?: IntegrationProvider } = {}): Promise<{ conn: OrgAiConnection; missing?: never } | { conn: null; missing: 'none' | 'unreadable' }> {
     const conn = await prisma.integrationConnection.findFirst({
         where: {
             organization_id: organizationId,
@@ -58,28 +68,29 @@ export async function resolveOrgAiConnection(prisma: PrismaService, organization
         },
         orderBy: [{ is_default: 'desc' }, { created_at: 'asc' }],
     });
-    if (!conn?.secret_ciphertext) return null;
+    if (!conn?.secret_ciphertext) return { conn: null, missing: 'none' };
     const provider = PROVIDER_KEY[conn.provider];
-    if (!provider) return null;
+    if (!provider) return { conn: null, missing: 'none' };
+    let secret: Record<string, string>;
     try {
-        const secret = decryptJson(conn.secret_ciphertext);
-        if (!secret.api_key) return null;
-        const config = (conn.config ?? {}) as Record<string, unknown>;
-        const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
-        return {
-            id: conn.id,
-            provider,
-            apiKey: secret.api_key,
-            model: text(config.default_model) ?? (provider === 'anthropic' ? ANTHROPIC_DEFAULT_MODEL : OPENAI_DEFAULT_MODEL),
-            embedding_model: text(config.embedding_model) ?? 'text-embedding-3-small',
-            baseUrl: text(config.base_url),
-            openaiOrganization: text(config.organization_id),
-            openaiProject: text(config.project_id),
-            usage_limits: (conn.usage_limits ?? null) as OrgAiConnection['usage_limits'],
-        };
+        secret = decryptJson(conn.secret_ciphertext);
     } catch {
-        return null;
+        return { conn: null, missing: 'unreadable' };
     }
+    if (!secret.api_key) return { conn: null, missing: 'none' };
+    const config = (conn.config ?? {}) as Record<string, unknown>;
+    const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
+    return { conn: {
+        id: conn.id,
+        provider,
+        apiKey: secret.api_key,
+        model: text(config.default_model) ?? (provider === 'anthropic' ? ANTHROPIC_DEFAULT_MODEL : OPENAI_DEFAULT_MODEL),
+        embedding_model: text(config.embedding_model) ?? 'text-embedding-3-small',
+        baseUrl: text(config.base_url),
+        openaiOrganization: text(config.organization_id),
+        openaiProject: text(config.project_id),
+        usage_limits: (conn.usage_limits ?? null) as OrgAiConnection['usage_limits'],
+    } };
 }
 
 /** Vercel AI SDK model of an OpenAI connection. */
@@ -158,8 +169,8 @@ export class OrgAiService {
     }
 
     async generateText(organizationId: string, options: { system: string; prompt: string; maxTokens?: number }): Promise<OrgAiTextResult> {
-        const conn = await this.connection(organizationId);
-        if (!conn) return { available: false, reason: 'ai_not_configured', message: AI_NOT_CONFIGURED_MESSAGE };
+        const { conn, missing } = await lookupOrgAiConnection(this.prisma, organizationId);
+        if (!conn) return missing === 'unreadable' ? { available: false, reason: 'ai_provider_error', message: AI_KEY_UNREADABLE_MESSAGE } : { available: false, reason: 'ai_not_configured', message: AI_NOT_CONFIGURED_MESSAGE };
         if (await this.spendLimitReached(conn)) return { available: false, reason: 'ai_spend_limit_reached', message: AI_SPEND_LIMIT_MESSAGE };
         const started = Date.now();
         const meta = { id: conn.id, provider: conn.provider, organization_id: organizationId };
@@ -192,7 +203,10 @@ export class OrgAiService {
 
     async embed(organizationId: string, texts: string[]): Promise<OrgAiEmbedResult> {
         const conn = await this.embeddingConnection(organizationId);
-        if (!conn) return { available: false, reason: 'ai_not_configured', message: AI_EMBEDDINGS_NOT_CONFIGURED_MESSAGE };
+        if (!conn) {
+            const { missing } = await lookupOrgAiConnection(this.prisma, organizationId, { provider: IntegrationProvider.OPENAI });
+            return missing === 'unreadable' ? { available: false, reason: 'ai_provider_error', message: AI_KEY_UNREADABLE_MESSAGE } : { available: false, reason: 'ai_not_configured', message: AI_EMBEDDINGS_NOT_CONFIGURED_MESSAGE };
+        }
         if (!texts.length) return { available: true, vectors: [], model: conn.embedding_model, input_tokens: 0 };
         try {
             const openai = createOpenAI({ apiKey: conn.apiKey, baseURL: conn.baseUrl, organization: conn.openaiOrganization, project: conn.openaiProject });

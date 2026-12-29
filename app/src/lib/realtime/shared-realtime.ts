@@ -49,6 +49,7 @@ export class SharedRealtimeSource implements RealtimeSource {
         this.channel = new BroadcastChannel(`lq-realtime:${this.key}`);
         this.channel.onmessage = (e: MessageEvent<Message>) => this.onMessage(e.data);
         this.channel.postMessage({ type: "hello" } satisfies Message);
+        document.addEventListener("visibilitychange", this.onVisible);
         this.lockAbort = new AbortController();
         navigator.locks
             .request(`lq-realtime:${this.key}`, { signal: this.lockAbort.signal }, () => new Promise<void>((release) => {
@@ -61,6 +62,7 @@ export class SharedRealtimeSource implements RealtimeSource {
 
     stop() {
         this.started = false;
+        document.removeEventListener("visibilitychange", this.onVisible);
         this.lockAbort?.abort();
         this.client?.stop();
         this.client = null;
@@ -83,6 +85,10 @@ export class SharedRealtimeSource implements RealtimeSource {
         return () => { this.statusListeners.delete(listener); };
     }
 
+    private onVisible = () => {
+        if (document.visibilityState === "visible" && !this.client && this.status !== "open") this.channel?.postMessage({ type: "hello" } satisfies Message);
+    };
+
     /** This tab holds the lock: open the stream and relay it. */
     private lead() {
         const client = new RealtimeClient(this.options);
@@ -102,7 +108,9 @@ export class SharedRealtimeSource implements RealtimeSource {
 
     private onMessage(m: Message) {
         if (m.type === "hello") {
-            // A new tab: tell it the current state (only the leader has a client).
+            // A new tab, or one shown again: tell it the current state (only the leader has a client). A hidden leader's
+            // retry timer is throttled by the browser, so a tab that needs the stream makes it retry now.
+            this.client?.reconnectNow();
             if (this.client) this.channel?.postMessage({ type: "status", status: this.status, ready: this.ready, last_id: this.lastId } satisfies Message);
             return;
         }

@@ -16,6 +16,7 @@ export const BOARD_PERMS = {
     templates: 'boards.templates.manage',
     settings: 'boards.settings.manage',
     ai: 'boards.ai.use',
+    scripts: 'boards.scripts.run',
 } as const;
 
 const RANK: Record<BoardRole, number> = { VIEWER: 1, COMMENTER: 2, EDITOR: 3, OWNER: 4 };
@@ -184,11 +185,14 @@ export class BoardsAccessService {
         const effective = role ?? (admin ? BoardRole.OWNER : null);
         const rank = roleRank(effective);
         const editorLike = rank >= RANK.EDITOR;
+        // Facilitation lock (21 §5): only the owner and the facilitator who locked the board edit until it is unlocked.
+        const lock = board.facilitation as { locked?: boolean; locked_by?: string | null } | null;
+        const lockedOut = !!lock?.locked && effective !== BoardRole.OWNER && (!ctx.membership_id || lock.locked_by !== ctx.membership_id);
         return {
             role: effective,
             break_glass: breakGlass,
             can_view: rank >= RANK.VIEWER && ctx.can(BOARD_PERMS.read),
-            can_edit: editorLike && ctx.can(BOARD_PERMS.update) && !board.deleted_at,
+            can_edit: editorLike && ctx.can(BOARD_PERMS.update) && !board.deleted_at && !lockedOut,
             can_comment: rank >= RANK.COMMENTER && ctx.can(BOARD_PERMS.comment) && !board.deleted_at,
             can_share: ctx.can(BOARD_PERMS.share) && (effective === BoardRole.OWNER || (effective === BoardRole.EDITOR && board.editors_can_share) || admin),
             can_export: ctx.can(BOARD_PERMS.export) && (editorLike || board.viewers_can_export),

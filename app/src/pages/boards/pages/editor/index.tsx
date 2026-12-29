@@ -3,7 +3,8 @@ import { createPortal } from "react-dom";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-    ArrowLeft, Copy, Download, Eye, FileUp, History, LayoutTemplate, Loader2, Maximize, MessageSquare, Minus, MoreHorizontal, Plus, Share2, Star, Trash2, WifiOff, Workflow,
+    ArrowLeft, Braces, ClipboardCheck, Copy, Download, Eye, Figma, FileUp, History, Layers, LayoutTemplate, Loader2, Maximize, MessageSquare, Minus, MoreHorizontal, Play, Plus, Puzzle, Share2,
+    SlidersHorizontal, Sparkles, Star, Trash2, WifiOff, Workflow, X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,19 +23,35 @@ import { cn } from "@/lib/utils";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { BoardKindFormOptions, BoardRoleFormOptions } from "@/config/constants/dropdowns/boards/boards.options";
 import {
-    boardKey, useBoard, useDuplicateBoard, useExportBoard, useImportBoardFile, useToggleFavorite, useTrashBoard, useUpdateBoard,
+    boardKey, useBoard, useDuplicateBoard, useExportBoard, useImportBoardFile, useRestoreBoard, useToggleFavorite, useTrashBoard, useUpdateBoard,
 } from "@/features/boards/hooks/use-boards";
-import type { BoardDetail, RoomPeer } from "@/features/boards/interfaces/boards.interfaces";
+import { useBoardFacilitation, useBoardVotes, useCollabLiveRefresh } from "@/features/boards/hooks/use-board-collab";
+import { useBoardPlugins } from "@/features/boards/hooks/use-board-extensions";
+import { BOARD_IMPORT_ACCEPT, type BoardDetail, type BoardExportFormat, type RoomPeer } from "@/features/boards/interfaces/boards.interfaces";
 import type { BoardLive, BoardLiveStatus, BoardTool } from "../../engine/board-live";
 import { BoardToolbar } from "../../components/board-toolbar";
 import { ShareDialog } from "../../components/share-dialog";
 import { CommentsPanel } from "../../components/comments-panel";
 import { VersionsPanel } from "../../components/versions-panel";
 import { QuickAddDialog } from "../../components/quick-add-dialog";
+import { CommentBubbles } from "../../components/comment-bubbles";
+import { CollabOverlays } from "../../components/collab-overlays";
+import { CanvasActionsButton, CanvasContextMenu, ZoomMenu } from "../../components/canvas-menus";
+import { FacilitationMenu } from "../../components/facilitation-menu";
+import { ReviewsPanel } from "../../components/reviews-panel";
+import { AiDialog } from "../../components/ai-dialog";
+import { FigmaImportDialog } from "../../components/figma-import-dialog";
+import { ExtensionsDialog } from "../../components/extensions-dialog";
+import { DesignPanel } from "../../components/design/design-panel";
+import { PrototypePanel } from "../../components/design/prototype-panel";
+import { InspectPanel } from "../../components/design/inspect-panel";
+import { LayersPanel } from "../../components/design/layers-panel";
+import { AssetsPanel } from "../../components/design/assets-panel";
+import { VariablesDialog } from "../../components/design/variables-dialog";
+import { PresentPlayer } from "../../components/design/present-player";
 import { RequestAccess } from "./request-access";
 import { PagesBar } from "./pages-bar";
 
-type Panel = "comments" | "versions" | null;
 const PEER_COLORS = ["#E5484D", "#3E63DD", "#30A46C", "#F76B15", "#8E4EC6", "#12A594", "#D6409F", "#FFB224"];
 
 function hexToRgb(hex: string) {
@@ -74,9 +91,16 @@ export default function BoardEditorPage() {
             </div>
         );
     }
+    if (board.data.deleted_at) return <TrashedBoard board={board.data} />;
     return <Editor key={`${id}:${board.data.document_epoch}`} board={board.data} initialPage={sp.get("page")} initialNode={sp.get("node")} initialComment={sp.get("comment")} openShare={sp.get("share") === "requests"}
         onReload={() => void qc.invalidateQueries({ queryKey: boardKey(id) })} />;
 }
+
+type RightPanel = "design" | "prototype" | "inspect" | "comments" | "versions" | "reviews" | null;
+type LeftPanel = "layers" | "assets" | null;
+const DESIGN_TABS: { id: "design" | "prototype" | "inspect"; label: string }[] = [{ id: "design", label: "Design" }, { id: "prototype", label: "Prototype" }, { id: "inspect", label: "Inspect" }];
+const COLLAB_KINDS = new Set(["reviews", "frames", "votes", "facilitation", "libraries"]);
+const RECENT_RESULTS_MS = 30 * 60 * 1000;
 
 function Editor({ board, initialNode, initialComment, openShare, onReload }: { board: BoardDetail; initialPage: string | null; initialNode: string | null; initialComment: string | null; openShare: boolean; onReload: () => void }) {
     const navigate = useNavigate();
@@ -86,9 +110,13 @@ function Editor({ board, initialNode, initialComment, openShare, onReload }: { b
     const { client } = useRealtime();
     const canCreate = usePermission("boards.boards.create");
     const canTemplates = usePermission("boards.templates.manage");
+    const canAi = usePermission("boards.ai.use");
+    const canScripts = usePermission("boards.scripts.run");
     const caps = board.capabilities;
+    const isDesign = board.kind === "DESIGN";
     const containerRef = useRef<HTMLDivElement>(null);
     const liveRef = useRef<BoardLive | null>(null);
+    const [live, setLive] = useState<BoardLive | null>(null);
     const [status, setStatus] = useState<BoardLiveStatus>("connecting");
     const [peers, setPeers] = useState<RoomPeer[]>([]);
     const [tool, setTool] = useState<BoardTool>("SELECT");
@@ -99,9 +127,17 @@ function Editor({ board, initialNode, initialComment, openShare, onReload }: { b
     const [currentPage, setCurrentPage] = useState("");
     const [canEdit, setCanEdit] = useState(false);
     const [engineError, setEngineError] = useState<string | null>(null);
-    const [panel, setPanel] = useState<Panel>(initialComment ? "comments" : null);
+    const [panel, setPanel] = useState<RightPanel>(initialComment ? "comments" : isDesign && !isMobile ? "design" : null);
+    const [left, setLeft] = useState<LeftPanel>(isDesign && !isMobile ? "layers" : null);
+    const [focusThread, setFocusThread] = useState<string | null>(initialComment);
     const [shareOpen, setShareOpen] = useState(openShare);
     const [quickAdd, setQuickAdd] = useState(false);
+    const [variablesOpen, setVariablesOpen] = useState(false);
+    const [aiOpen, setAiOpen] = useState(false);
+    const [figmaOpen, setFigmaOpen] = useState(false);
+    const [extensions, setExtensions] = useState<{ plugin: string | null; tab?: "plugins" | "script" } | null>(null);
+    const [present, setPresent] = useState<{ mode: "prototype" | "slides"; startId?: string } | null>(null);
+    const [following, setFollowing] = useState(true);
     const [trashing, setTrashing] = useState(false);
     const [title, setTitle] = useState(board.title);
     const update = useUpdateBoard();
@@ -111,6 +147,10 @@ function Editor({ board, initialNode, initialComment, openShare, onReload }: { b
     const exportBoard = useExportBoard();
     const importFile = useImportBoardFile();
     const fileRef = useRef<HTMLInputElement>(null);
+    const facilitation = useBoardFacilitation(board.id);
+    const votes = useBoardVotes(board.id);
+    const plugins = useBoardPlugins({ enabled: true }, canEdit);
+    useCollabLiveRefresh(board.id);
 
     useEffect(() => setTitle(board.title), [board.title]);
     const myName = session ? personName(session.user) : "Someone";
@@ -120,11 +160,11 @@ function Editor({ board, initialNode, initialComment, openShare, onReload }: { b
     useEffect(() => {
         if (!client || !containerRef.current) return;
         let disposed = false;
-        let live: BoardLive | null = null;
+        let mounted: BoardLive | null = null;
         void import("../../engine/board-live").then(({ mountBoardLive }) => {
             if (disposed || !containerRef.current) return;
             try {
-                live = mountBoardLive({
+                mounted = mountBoardLive({
                     container: containerRef.current, boardId: board.id, realtime: client, name: myName, color: myColor,
                     onStatus: (s) => setStatus(s),
                     onPeers: (p) => setPeers([...p]),
@@ -136,18 +176,29 @@ function Editor({ board, initialNode, initialComment, openShare, onReload }: { b
                     onHistory: (u, r) => setHistory({ undo: u, redo: r }),
                     onBoardChanged: (e) => {
                         if (e.kind === "deleted") { toast({ title: "This board was moved to the trash" }); navigate("/boards"); return; }
+                        if (COLLAB_KINDS.has(e.kind)) { window.dispatchEvent(new CustomEvent("board:collab", { detail: { board_id: e.board_id, kind: e.kind } })); return; }
+                        if (e.kind === "access") liveRef.current?.refreshRole();
                         onReload();
                     },
                 });
-                liveRef.current = live;
-                if (initialNode) setTimeout(() => live?.selectNode(initialNode), 1200);
+                liveRef.current = mounted;
+                setLive(mounted);
+                if (initialNode) setTimeout(() => mounted?.selectNode(initialNode), 1200);
             } catch (e) {
                 setEngineError((e as Error).message);
             }
         }).catch((e: Error) => setEngineError(e.message));
-        return () => { disposed = true; live?.dispose(); liveRef.current = null; };
+        return () => { disposed = true; mounted?.dispose(); liveRef.current = null; setLive(null); };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [client, board.id]);
+
+    // Spotlight: follow the presenter unless I stopped following.
+    const spotlight = facilitation.data?.spotlight ?? null;
+    useEffect(() => { setFollowing(true); }, [spotlight?.peer_id]);
+    useEffect(() => {
+        if (!live) return;
+        live.follow(spotlight && spotlight.peer_id !== live.peerId && following ? spotlight.peer_id : null);
+    }, [live, spotlight, following]);
 
     const saveTitle = useCallback(() => {
         const t = title.trim();
@@ -155,8 +206,9 @@ function Editor({ board, initialNode, initialComment, openShare, onReload }: { b
         update.mutate({ id: board.id, title: t });
     }, [title, board.id, board.title, update]);
 
-    const doExport = async (format: "FIG" | "SVG") => {
-        const res = await exportBoard.mutateAsync({ id: board.id, format, page: format === "SVG" ? currentPage || undefined : undefined });
+    const doExport = async (format: BoardExportFormat, opts: { page?: boolean; scale?: number; code?: "tailwind" | "jsx" } = {}) => {
+        const node = selection.length === 1 && ["PNG", "JPG", "WEBP", "SVG", "PDF", "HTML", "CODE"].includes(format) ? selection[0] : undefined;
+        const res = await exportBoard.mutateAsync({ id: board.id, format, page: opts.page || node ? currentPage || undefined : undefined, node, scale: opts.scale, code: opts.code });
         const url = URL.createObjectURL(res.blob);
         const a = document.createElement("a");
         a.href = url;
@@ -166,54 +218,81 @@ function Editor({ board, initialNode, initialComment, openShare, onReload }: { b
     };
     const onImport = async (file: File | undefined) => {
         if (!file) return;
-        if (file.name.toLowerCase().endsWith(".fig")) {
-            const res = await importFile.mutateAsync({ file });
-            toast({ title: "Imported as a new board" });
-            navigate(`/boards/${res.board_id}`);
-        } else {
-            await importFile.mutateAsync({ file, board_id: board.id });
-            toast({ title: "Added to the board" });
-        }
+        const ext = file.name.toLowerCase().split(".").pop() ?? "";
+        const into = ["svg", "csv", "mmd", "mermaid", "excalidraw"].includes(ext) && canEdit;
+        const res = await importFile.mutateAsync({ file, ...(into ? { board_id: board.id } : {}) });
+        if (into) toast({ title: "Added to the board" });
+        else { toast({ title: "Imported as a new board" }); navigate(`/boards/${res.board_id}`); }
     };
 
     const stickySelected = useMemo(() => {
-        const live = liveRef.current;
         if (!live || !selection.length) return false;
         return selection.every((sid) => (live.editor.graph.getNode(sid) as { type?: string } | undefined)?.type === "STICKY");
-    }, [selection]);
+    }, [selection, live]);
 
-    const panelBody = panel === "comments"
-        ? <CommentsPanel board={board} selectedNodeId={selection[0] ?? null} onFocusNode={(nid) => liveRef.current?.selectNode(nid)} focusThreadId={initialComment} />
-        : panel === "versions" ? <VersionsPanel board={board} /> : null;
+    const openVote = votes.data?.find((v) => v.status === "OPEN");
+    const recentVote = openVote ?? votes.data?.find((v) => v.status === "CLOSED" && v.closed_at && Date.now() - Date.parse(v.closed_at) < RECENT_RESULTS_MS);
+    const menuPlugins = (plugins.data?.items ?? []).filter((p) => p.enabled);
+
+    const designTabs = (
+        <div className="flex shrink-0 items-center gap-0.5 border-b px-2 py-1.5" role="tablist" aria-label="Design panels">
+            {DESIGN_TABS.map((t) => (
+                <button key={t.id} type="button" role="tab" aria-selected={panel === t.id} onClick={() => setPanel(t.id)}
+                    className={cn("rounded-md px-2 py-1 text-xs font-medium", panel === t.id ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground")}>{t.label}</button>
+            ))}
+            {!isMobile && <Button variant="ghost" size="icon" className="ml-auto size-7" aria-label="Close panel" onClick={() => setPanel(null)}><X className="size-3.5" /></Button>}
+        </div>
+    );
+    const panelBody = !live && (panel === "design" || panel === "prototype" || panel === "inspect") ? <div className="space-y-2 p-3"><Skeleton className="h-6" /><Skeleton className="h-24" /></div>
+        : panel === "design" ? <div className="flex h-full min-h-0 flex-col">{designTabs}<div className="min-h-0 flex-1 overflow-y-auto"><DesignPanel live={live!} canEdit={canEdit} onOpenVariables={() => setVariablesOpen(true)} /></div></div>
+            : panel === "prototype" ? <div className="flex h-full min-h-0 flex-col">{designTabs}<div className="min-h-0 flex-1 overflow-y-auto"><PrototypePanel live={live!} canEdit={canEdit} currentPage={currentPage} onPresent={(mode, startId) => setPresent({ mode, startId })} /></div></div>
+                : panel === "inspect" ? <div className="flex h-full min-h-0 flex-col">{designTabs}<div className="min-h-0 flex-1 overflow-y-auto"><InspectPanel live={live!} boardId={board.id} canEdit={canEdit} canExport={caps.can_export} /></div></div>
+                    : panel === "comments" ? <CommentsPanel board={board} selectedNodeId={selection[0] ?? null} onFocusNode={(nid) => liveRef.current?.selectNode(nid)} focusThreadId={focusThread} />
+                        : panel === "versions" ? <VersionsPanel board={board} />
+                            : panel === "reviews" ? <ReviewsPanel board={board} live={live} /> : null;
+    const leftBody = !live ? <div className="space-y-2 p-3"><Skeleton className="h-6" /><Skeleton className="h-40" /></div> : (
+        <div className="flex h-full min-h-0 flex-col">
+            <div className="flex shrink-0 items-center gap-0.5 border-b px-2 py-1.5" role="tablist" aria-label="Layers and assets">
+                {(["layers", "assets"] as const).map((t) => (
+                    <button key={t} type="button" role="tab" aria-selected={left === t} onClick={() => setLeft(t)} className={cn("rounded-md px-2 py-1 text-xs font-medium capitalize", left === t ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground")}>{t}</button>
+                ))}
+                {!isMobile && <Button variant="ghost" size="icon" className="ml-auto size-7" aria-label="Close panel" onClick={() => setLeft(null)}><X className="size-3.5" /></Button>}
+            </div>
+            <div className="min-h-0 flex-1">{left === "assets" ? <AssetsPanel live={live} boardId={board.id} canEdit={canEdit} currentPage={currentPage} /> : <LayersPanel live={live} canEdit={canEdit} />}</div>
+        </div>
+    );
     const readOnly = !canEdit;
     const uniquePeers = useMemo(() => {
         const seen = new Map<string, RoomPeer>();
         for (const p of peers) if (!seen.has(p.membership_id)) seen.set(p.membership_id, p);
         return [...seen.values()];
     }, [peers]);
+    const toggle = (p: Exclude<RightPanel, null>) => setPanel(panel === p ? null : p);
+    const designOpen = panel === "design" || panel === "prototype" || panel === "inspect";
 
     return (
         <FullScreen className="flex flex-col bg-background text-foreground">
             {/* Header */}
-            <header className="flex h-12 shrink-0 items-center gap-1 border-b bg-background/95 px-2 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:gap-2 sm:px-3">
+            <header className="flex h-12 shrink-0 items-center gap-1 border-b bg-background/95 px-2 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:gap-1.5 sm:px-3">
                 <Tooltip>
                     <TooltipTrigger asChild>
                         <Button variant="ghost" size="icon" className="size-8 shrink-0" asChild aria-label="All boards"><Link to="/boards"><ArrowLeft className="size-4" /></Link></Button>
                     </TooltipTrigger>
                     <TooltipContent>All boards</TooltipContent>
                 </Tooltip>
+                <HeaderToggle label="Layers and assets" active={!!left} onClick={() => setLeft(left ? null : "layers")} icon={<Layers className="size-4" />} />
                 <div className="flex min-w-0 flex-1 items-center gap-2">
                     {caps.can_edit ? (
                         <input value={title} onChange={(e) => setTitle(e.target.value)} onBlur={saveTitle} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") { setTitle(board.title); (e.target as HTMLInputElement).blur(); } }}
                             className="h-8 min-w-0 max-w-[16rem] flex-1 truncate rounded-md bg-transparent px-1.5 text-sm font-semibold outline-none hover:bg-accent focus:bg-accent focus-visible:ring-2 focus-visible:ring-ring sm:max-w-xs" aria-label="Board name" maxLength={200} />
                     ) : <span className="truncate px-1.5 text-sm font-semibold">{board.title}</span>}
-                    <span className="hidden shrink-0 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground md:inline">{getDropdownOptionLabel(BoardKindFormOptions, board.kind)}</span>
-                    {readOnly && status !== "connecting" && <span className="hidden shrink-0 items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground sm:inline-flex"><Eye className="size-3" />{caps.role === "COMMENTER" ? "Can comment" : "View only"}</span>}
+                    <span className="hidden shrink-0 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground lg:inline">{getDropdownOptionLabel(BoardKindFormOptions, board.kind)}</span>
+                    {readOnly && status !== "connecting" && <span className="hidden shrink-0 items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground sm:inline-flex"><Eye className="size-3" />{facilitation.data?.locked && (caps.role === "EDITOR" || caps.role === "OWNER") ? "Locked" : caps.role === "COMMENTER" ? "Can comment" : "View only"}</span>}
                     {status === "offline" && <span className="inline-flex shrink-0 items-center gap-1 rounded bg-destructive/10 px-1.5 py-0.5 text-[11px] text-destructive"><WifiOff className="size-3" /><span className="hidden sm:inline">Offline — changes are kept</span></span>}
                     {status === "connecting" && <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" aria-label="Connecting" />}
                 </div>
                 {/* Presence */}
-                <div className="hidden items-center -space-x-1.5 sm:flex" aria-label="People on this board">
+                <div className="hidden items-center -space-x-1.5 md:flex" aria-label="People on this board">
                     {uniquePeers.slice(0, 4).map((p) => (
                         <Tooltip key={p.peer}>
                             <TooltipTrigger asChild>
@@ -224,8 +303,24 @@ function Editor({ board, initialNode, initialComment, openShare, onReload }: { b
                     ))}
                     {uniquePeers.length > 4 && <span className="flex size-7 items-center justify-center rounded-full border-2 border-background bg-muted text-[10px]">+{uniquePeers.length - 4}</span>}
                 </div>
-                <Button variant={panel === "comments" ? "secondary" : "ghost"} size="icon" className="size-8 shrink-0" aria-label="Comments" aria-pressed={panel === "comments"} onClick={() => setPanel(panel === "comments" ? null : "comments")}><MessageSquare className="size-4" /></Button>
-                <Button variant={panel === "versions" ? "secondary" : "ghost"} size="icon" className="hidden size-8 shrink-0 sm:inline-flex" aria-label="Version history" aria-pressed={panel === "versions"} onClick={() => setPanel(panel === "versions" ? null : "versions")}><History className="size-4" /></Button>
+                {facilitation.data?.can_facilitate && live && <span className="hidden sm:inline-flex"><FacilitationMenu boardId={board.id} facilitation={facilitation.data} vote={recentVote} peerId={live.peerId} currentPage={currentPage} /></span>}
+                {canAi && <span className="hidden sm:inline-flex"><HeaderToggle label="AI" active={aiOpen} onClick={() => setAiOpen(true)} icon={<Sparkles className="size-4" />} /></span>}
+                <DropdownMenu>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="hidden size-8 shrink-0 sm:inline-flex" aria-label="Present"><Play className="size-4" /></Button></DropdownMenuTrigger>
+                        </TooltipTrigger>
+                        <TooltipContent>Present</TooltipContent>
+                    </Tooltip>
+                    <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => setPresent({ mode: "slides" })}>Present slides (frames)</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setPresent({ mode: "prototype" })}>Play prototype</DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+                <HeaderToggle label="Design" active={designOpen} onClick={() => setPanel(designOpen ? null : "design")} icon={<SlidersHorizontal className="size-4" />} />
+                <HeaderToggle label="Comments" active={panel === "comments"} onClick={() => toggle("comments")} icon={<MessageSquare className="size-4" />} />
+                <span className="hidden lg:inline-flex"><HeaderToggle label="Design reviews" active={panel === "reviews"} onClick={() => toggle("reviews")} icon={<ClipboardCheck className="size-4" />} /></span>
+                <span className="hidden sm:inline-flex"><HeaderToggle label="Version history" active={panel === "versions"} onClick={() => toggle("versions")} icon={<History className="size-4" />} /></span>
                 <Button size="sm" className="h-8 shrink-0" onClick={() => setShareOpen(true)}>
                     <Share2 className="size-4" /><span className="hidden sm:inline">Share</span>
                     {board.pending_access_requests > 0 && <span className="ml-0.5 rounded-full bg-primary-foreground/20 px-1.5 text-[10px]">{board.pending_access_requests}</span>}
@@ -234,18 +329,52 @@ function Editor({ board, initialNode, initialComment, openShare, onReload }: { b
                     <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon" className="size-8 shrink-0" aria-label="Board menu"><MoreHorizontal className="size-4" /></Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-56">
+                    <DropdownMenuContent align="end" className="w-60">
                         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Your role: {getDropdownOptionLabel(BoardRoleFormOptions, caps.role ?? "VIEWER")}{caps.break_glass ? " (admin)" : ""}</DropdownMenuLabel>
                         <DropdownMenuItem onClick={() => favorite.mutate({ id: board.id, favorite: !board.is_favorite })}><Star className={cn("size-4", board.is_favorite && "fill-current")} />{board.is_favorite ? "Remove from favorites" : "Add to favorites"}</DropdownMenuItem>
                         <DropdownMenuItem className="sm:hidden" onClick={() => setPanel("versions")}><History className="size-4" />Version history</DropdownMenuItem>
+                        <DropdownMenuItem className="lg:hidden" onClick={() => setPanel("reviews")}><ClipboardCheck className="size-4" />Design reviews</DropdownMenuItem>
+                        <DropdownMenuItem className="sm:hidden" onClick={() => setPresent({ mode: "slides" })}><Play className="size-4" />Present</DropdownMenuItem>
+                        {canAi && <DropdownMenuItem className="sm:hidden" onClick={() => setAiOpen(true)}><Sparkles className="size-4" />AI…</DropdownMenuItem>}
+                        {live && <DropdownMenuItem onClick={() => setVariablesOpen(true)}><Braces className="size-4" />Local variables…</DropdownMenuItem>}
+                        <DropdownMenuSeparator />
                         {canEdit && <DropdownMenuItem onClick={() => setQuickAdd(true)}><Workflow className="size-4" />Add from text…</DropdownMenuItem>}
-                        {canEdit && <DropdownMenuItem onClick={() => fileRef.current?.click()}><FileUp className="size-4" />Import file…</DropdownMenuItem>}
+                        {(canEdit || canCreate) && (
+                            <DropdownMenuSub>
+                                <DropdownMenuSubTrigger><FileUp className="size-4" />Import</DropdownMenuSubTrigger>
+                                <DropdownMenuSubContent className="w-52">
+                                    {canEdit && <DropdownMenuItem onClick={() => fileRef.current?.click()}><FileUp className="size-4" />From a file…</DropdownMenuItem>}
+                                    <DropdownMenuItem onClick={() => setFigmaOpen(true)}><Figma className="size-4" />From Figma…</DropdownMenuItem>
+                                </DropdownMenuSubContent>
+                            </DropdownMenuSub>
+                        )}
                         {caps.can_export && (
                             <DropdownMenuSub>
                                 <DropdownMenuSubTrigger><Download className="size-4" />Export</DropdownMenuSubTrigger>
-                                <DropdownMenuSubContent>
+                                <DropdownMenuSubContent className="w-56">
+                                    <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{selection.length === 1 ? "Selected layer or this page" : "This page or the whole board"}</DropdownMenuLabel>
+                                    <DropdownMenuItem onClick={() => void doExport("PDF", { page: true })}>PDF</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => void doExport("PPTX")}>PowerPoint (.pptx)</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => void doExport("PNG", { page: true, scale: 2 })}>PNG (2×)</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => void doExport("JPG", { page: true, scale: 2 })}>JPG (2×)</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => void doExport("SVG", { page: true })}>SVG</DropdownMenuItem>
+                                    <DropdownMenuSeparator />
                                     <DropdownMenuItem onClick={() => void doExport("FIG")}>Figma file (.fig)</DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => void doExport("SVG")}>SVG of this page</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => void doExport("DRAWIO")}>draw.io</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => void doExport("HTML", { page: true })}>HTML</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => void doExport("CODE", { page: true, code: "tailwind" })}>React + Tailwind code</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => void doExport("TOKENS")}>Design tokens (CSS, Tailwind, JSON)</DropdownMenuItem>
+                                </DropdownMenuSubContent>
+                            </DropdownMenuSub>
+                        )}
+                        {canEdit && (
+                            <DropdownMenuSub>
+                                <DropdownMenuSubTrigger><Puzzle className="size-4" />Plugins</DropdownMenuSubTrigger>
+                                <DropdownMenuSubContent className="w-56">
+                                    {menuPlugins.map((p) => <DropdownMenuItem key={p.id} onClick={() => setExtensions({ plugin: p.id })}>{p.name}</DropdownMenuItem>)}
+                                    {menuPlugins.length > 0 && <DropdownMenuSeparator />}
+                                    <DropdownMenuItem onClick={() => setExtensions({ plugin: null, tab: "plugins" })}>All plugins…</DropdownMenuItem>
+                                    {canScripts && <DropdownMenuItem onClick={() => setExtensions({ plugin: null, tab: "script" })}>Run script…</DropdownMenuItem>}
                                 </DropdownMenuSubContent>
                             </DropdownMenuSub>
                         )}
@@ -267,13 +396,18 @@ function Editor({ board, initialNode, initialComment, openShare, onReload }: { b
                         )}
                     </DropdownMenuContent>
                 </DropdownMenu>
-                <input ref={fileRef} type="file" accept=".fig,.svg,.csv,.mmd,.mermaid" className="hidden" onChange={(e) => { void onImport(e.target.files?.[0]); e.target.value = ""; }} />
+                <input ref={fileRef} type="file" accept={BOARD_IMPORT_ACCEPT} className="hidden" onChange={(e) => { void onImport(e.target.files?.[0]); e.target.value = ""; }} />
             </header>
 
             {/* Body */}
             <div className="relative flex min-h-0 flex-1">
+                {left && !isMobile && <aside className="w-60 shrink-0 border-r bg-background">{leftBody}</aside>}
                 <div className="relative min-w-0 flex-1 overflow-hidden bg-[color:var(--shell-content)]">
-                    <div ref={containerRef} className="absolute inset-0" data-board-canvas />
+                    <CanvasContextMenu live={live} canEdit={canEdit}>
+                        <div ref={containerRef} className="absolute inset-0" data-board-canvas />
+                    </CanvasContextMenu>
+                    {live && <CommentBubbles live={live} board={board} currentPage={currentPage} onOpenPanel={(tid) => { setFocusThread(tid); setPanel("comments"); }} />}
+                    {live && <CollabOverlays live={live} facilitation={facilitation.data} vote={recentVote} myName={myName} boardId={board.id} canVote={caps.can_comment} following={following} onStopFollowing={() => setFollowing((f) => !f)} />}
                     {status === "connecting" && !engineError && (
                         <div className="pointer-events-none absolute inset-0 flex items-center justify-center"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
                     )}
@@ -288,32 +422,45 @@ function Editor({ board, initialNode, initialComment, openShare, onReload }: { b
                     {/* Zoom */}
                     <div className="absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 z-20 hidden items-center rounded-lg border bg-popover shadow-sm md:flex">
                         <Button variant="ghost" size="icon" className="size-8" aria-label="Zoom out" onClick={() => liveRef.current?.zoomOut()}><Minus className="size-4" /></Button>
-                        <button type="button" className="w-12 text-center text-xs tabular-nums" onClick={() => liveRef.current?.zoomToFit()} aria-label="Zoom to fit">{Math.round(zoom * 100)}%</button>
+                        {live ? <ZoomMenu live={live} zoom={zoom} /> : <span className="w-12 text-center text-xs tabular-nums">{Math.round(zoom * 100)}%</span>}
                         <Button variant="ghost" size="icon" className="size-8" aria-label="Zoom in" onClick={() => liveRef.current?.zoomIn()}><Plus className="size-4" /></Button>
                         <Button variant="ghost" size="icon" className="size-8" aria-label="Fit to screen" onClick={() => liveRef.current?.zoomToFit()}><Maximize className="size-4" /></Button>
                     </div>
                     <BoardToolbar
+                        actions={live ? <CanvasActionsButton live={live} canEdit={canEdit} /> : null}
                         kind={board.kind} tool={tool} canEdit={canEdit} canUndo={history.undo} canRedo={history.redo} stickySelected={stickySelected}
                         onTool={(t) => liveRef.current?.setTool(t)} onUndo={() => liveRef.current?.undo()} onRedo={() => liveRef.current?.redo()}
                         onStickyColor={(hex) => liveRef.current?.setStickyColor(hexToRgb(hex))}
                         onDiagram={() => setQuickAdd(true)}
                     />
                 </div>
-                {panel && !isMobile && <aside className="w-80 shrink-0 border-l bg-background">{panelBody}</aside>}
+                {panel && !isMobile && <aside className={cn("shrink-0 border-l bg-background", designOpen ? "w-72" : "w-80")}>{panelBody}</aside>}
             </div>
             {isMobile && (
-                <Sheet open={!!panel} onOpenChange={(o) => !o && setPanel(null)}>
-                    <SheetContent side="bottom" className="z-50 h-[75dvh] p-0">
-                        <SheetTitle className="sr-only">{panel === "comments" ? "Comments" : "Version history"}</SheetTitle>
-                        {/* Room above the panel's own header for the sheet's close button. */}
-                        <div className="flex h-full flex-col pt-10 [&>*]:min-h-0 [&>*]:flex-1">{panelBody}</div>
-                    </SheetContent>
-                </Sheet>
+                <>
+                    <Sheet open={!!panel} onOpenChange={(o) => !o && setPanel(null)}>
+                        <SheetContent side="bottom" className="z-50 h-[75dvh] p-0">
+                            <SheetTitle className="sr-only">Board panel</SheetTitle>
+                            <div className="flex h-full flex-col pt-10 [&>*]:min-h-0 [&>*]:flex-1">{panelBody}</div>
+                        </SheetContent>
+                    </Sheet>
+                    <Sheet open={!!left} onOpenChange={(o) => !o && setLeft(null)}>
+                        <SheetContent side="left" className="z-50 w-[85vw] max-w-xs p-0">
+                            <SheetTitle className="sr-only">Layers and assets</SheetTitle>
+                            <div className="flex h-full flex-col pt-10 [&>*]:min-h-0 [&>*]:flex-1">{leftBody}</div>
+                        </SheetContent>
+                    </Sheet>
+                </>
             )}
 
             <ShareDialog board={board} open={shareOpen} onOpenChange={setShareOpen} />
-            {/* The new layers arrive over the live room a moment later: then show everything. */}
-            <QuickAddDialog boardId={board.id} open={quickAdd} onOpenChange={setQuickAdd} onAdded={() => setTimeout(() => liveRef.current?.zoomToFit(), 600)} />
+            {/* Added on this tab's canvas (one undo step); without the engine it falls back to the server. */}
+            <QuickAddDialog boardId={board.id} open={quickAdd} onOpenChange={setQuickAdd} local={live} onAdded={() => setTimeout(() => liveRef.current?.zoomToFit(), 600)} />
+            {live && <VariablesDialog live={live} open={variablesOpen} onOpenChange={setVariablesOpen} canEdit={canEdit} />}
+            {canAi && <AiDialog open={aiOpen} onOpenChange={setAiOpen} boardId={board.id} live={live} canEdit={canEdit} currentPage={currentPage} />}
+            <FigmaImportDialog open={figmaOpen} onOpenChange={setFigmaOpen} boardId={board.id} canEdit={canEdit} />
+            {canEdit && <ExtensionsDialog open={!!extensions} onOpenChange={(o) => !o && setExtensions(null)} boardId={board.id} live={live} currentPage={currentPage} initialPlugin={extensions?.plugin} initialTab={extensions?.tab} />}
+            {present && live && <PresentPlayer live={live} pageId={currentPage} mode={present.mode} startId={present.startId ?? selection[0]} onClose={() => setPresent(null)} />}
             <ConfirmationDialog
                 isOpen={trashing}
                 onClose={() => setTrashing(false)}
@@ -325,6 +472,34 @@ function Editor({ board, initialNode, initialComment, openShare, onReload }: { b
                 isLoading={trash.isPending}
             />
         </FullScreen>
+    );
+}
+
+function HeaderToggle({ label, active, onClick, icon }: { label: string; active: boolean; onClick: () => void; icon: ReactNode }) {
+    return (
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <Button variant={active ? "secondary" : "ghost"} size="icon" className="size-8 shrink-0" aria-label={label} aria-pressed={active} onClick={onClick}>{icon}</Button>
+            </TooltipTrigger>
+            <TooltipContent>{label}</TooltipContent>
+        </Tooltip>
+    );
+}
+
+/** A board in the trash opens as a notice (21 §4): the owner restores it; nobody edits it there. */
+function TrashedBoard({ board }: { board: BoardDetail }) {
+    const navigate = useNavigate();
+    const restore = useRestoreBoard();
+    return (
+        <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+            <Trash2 className="size-8 text-muted-foreground" />
+            <div className="text-lg font-semibold">“{board.title}” is in the trash</div>
+            <p className="max-w-sm text-sm text-muted-foreground">{board.capabilities.can_manage ? "Restore it to open and edit it again." : "Only its owner can restore it."}</p>
+            <div className="flex gap-2">
+                <Button variant="outline" onClick={() => navigate("/boards/trash")}><ArrowLeft className="size-4" />Trash</Button>
+                {board.capabilities.can_manage && <Button onClick={() => restore.mutate(board.id)} disabled={restore.isPending}>{restore.isPending && <Loader2 className="size-4 animate-spin" />}Restore</Button>}
+            </div>
+        </div>
     );
 }
 

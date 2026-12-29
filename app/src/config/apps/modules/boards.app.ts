@@ -1,4 +1,4 @@
-import { Clock, Folders, LayoutTemplate, PenTool, Settings, Share2, Star, Trash2, User, Users } from "lucide-react";
+import { Clock, Folders, LayoutTemplate, PenTool, Settings, Share2, Star, Trash2, User } from "lucide-react";
 import type { AppDefinition } from "../app.types";
 
 /** Module 21 Boards — whiteboards, diagrams and design files. Every key below exists in api/prisma/seed/permission-catalog.ts. */
@@ -14,8 +14,7 @@ export const boardsApp: AppDefinition = {
         { items: [
             { label: "Recent", to: "/boards", icon: Clock, end: true },
             { label: "My boards", to: "/boards/mine", icon: User },
-            { label: "Shared with me", to: "/boards/shared", icon: Share2 },
-            { label: "Organization", to: "/boards/organization", icon: Users },
+            { label: "Shared", to: "/boards/shared", icon: Share2 },
             { label: "Favorites", to: "/boards/favorites", icon: Star },
         ] },
         { label: "Library", items: [

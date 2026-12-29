@@ -21,5 +21,6 @@ You need permission to comment, and the **Can comment** role or higher on the bo
 
 ## Good to know
 - The owner of the board is notified about new comments; people in a thread are notified about replies.
+- Layers with comments show a comment bubble on the canvas, with the number of replies. Click the bubble to read the thread, reply or resolve it right there.
 - Click the target icon on a pinned comment to jump to that layer on the canvas.
 - New comments from others appear right away while the panel is open.

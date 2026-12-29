@@ -46,6 +46,9 @@ Modules are listed in recommended build order. Each links to its detailed spec.
 | 19 | Calendar | Events, meetings, availability, booking links, projected dates from other modules, external sync. | [19](./features/19-calendar.md) |
 | 20 | Automation Engine | Event bus, rules (trigger, condition, action), scheduled jobs and run history for every module. | [20](./features/20-automation-engine.md) |
 | 21 | Boards (Whiteboards, Diagrams & Design) | Excalidraw/Eraser/Figma-style visual workspace on the OpenPencil engine: whiteboards, diagram-as-code, UI design and prototypes, Figma `.fig` import/export, live multiplayer editing, private / shared / organization-public boards for signed-in members only. | [21](./features/21-boards-whiteboard-design.md) |
+| 22 | Recruitment & AI Candidate Screening | Job openings with rich-text public posts on a public link, job-application forms (15) with CV upload, candidates and hiring pipeline, interviews, scorecards and offers, AI CV analysis that scores candidates against configurable criteria, weights, knock-outs and instructions and proposes the best ones (people decide), consent-based retention, and hire → Member + Employee with pre-filled data. | [22](./features/22-recruitment.md) |
+
+Pending and future work across all modules, with links to the spec sections: [Future Features](./Future_Features.md).
 
 Modules 14 and 17–20 are **shared concepts**: they are depended on by most other modules and should be built early, alongside module 01. The central authorization service (01 §136) is built first of all: no other module ships endpoints before it exists.
 

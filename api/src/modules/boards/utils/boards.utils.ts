@@ -1,15 +1,22 @@
 import { Board, BoardGeneralAccess } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { profilePhotoUrl } from '@/shared/media/media-urls';
 
-export type MemberSummary = { id: string; job_title: string | null; user: { id: string; email: string; display_name: string | null; first_name: string | null; last_name: string | null; profile_photo_key: string | null } };
+export type MemberSummary = { id: string; job_title: string | null; user: { id: string; email: string; display_name: string | null; first_name: string | null; last_name: string | null; profile_photo_url: string | null } };
 
-/** Member summaries by membership id (boards store plain membership ids, 21 §22). */
+/** Member summaries by membership id (boards store plain membership ids, 21 §22); the photo goes out as its public URL. */
 export async function membersById(prisma: PrismaService, ids: (string | null | undefined)[]): Promise<Map<string, MemberSummary>> {
     const unique = [...new Set(ids.filter((v): v is string => !!v))];
     if (!unique.length) return new Map();
     const rows = await prisma.membership.findMany({ where: { id: { in: unique } }, select: MEMBER_SUMMARY_SELECT });
-    return new Map(rows.map((r) => [r.id, r as MemberSummary]));
+    return new Map(rows.map((r) => [r.id, toMemberSummary(r)]));
+}
+
+/** A membership row (MEMBER_SUMMARY_SELECT) as a summary: `profile_photo_key` becomes `profile_photo_url`. */
+export function toMemberSummary(r: { id: string; job_title: string | null; user: { id: string; email: string; display_name: string | null; first_name: string | null; last_name: string | null; profile_photo_key: string | null } }): MemberSummary {
+    const { profile_photo_key, ...user } = r.user;
+    return { id: r.id, job_title: r.job_title, user: { ...user, profile_photo_url: profilePhotoUrl(profile_photo_key) } };
 }
 
 export const memberName = (m: MemberSummary | undefined | null) =>

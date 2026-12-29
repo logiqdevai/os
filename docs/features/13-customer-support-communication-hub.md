@@ -40,45 +40,45 @@ self-service.
 | Model | Table | Schema line | Purpose |
 | -- | -- | -- | -- |
 | **Settings** | | | |
-| `SupportSettings` | `support_settings` | [L15271](../../api/prisma/schema.prisma#L15271) | 13 §2, §3, §7 — per-organization support configuration: ticket numbering, auto-close / inactivity periods, CSAT, AI thresholds and approval requirements. Rul… |
+| `SupportSettings` | `support_settings` | [L15275](../../api/prisma/schema.prisma#L15275) | 13 §2, §3, §7 — per-organization support configuration: ticket numbering, auto-close / inactivity periods, CSAT, AI thresholds and approval requirements. Rul… |
 | **Inboxes & channels** | | | |
-| `SupportInbox` | `support_inboxes` | [L15324](../../api/prisma/schema.prisma#L15324) | 13 §1 — team / shared inbox. Conversations and tickets are routed into an inbox; an inbox can belong to a Team (01 §42) and to a Branch for branch-level supp… |
-| `SupportChannel` | `support_channels` | [L15364](../../api/prisma/schema.prisma#L15364) | 13 §1, §5 — a connected channel feeding an inbox: inbound email address, website/in-app widget, live chat, portal request form, API. Widget appearance lives … |
+| `SupportInbox` | `support_inboxes` | [L15328](../../api/prisma/schema.prisma#L15328) | 13 §1 — team / shared inbox. Conversations and tickets are routed into an inbox; an inbox can belong to a Team (01 §42) and to a Branch for branch-level supp… |
+| `SupportChannel` | `support_channels` | [L15368](../../api/prisma/schema.prisma#L15368) | 13 §1, §5 — a connected channel feeding an inbox: inbound email address, website/in-app widget, live chat, portal request form, API. Widget appearance lives … |
 | **Conversations** | | | |
-| `SupportConversation` | `support_conversations` | [L15404](../../api/prisma/schema.prisma#L15404) | 13 §1, §14 — the communication thread between a customer and the team (chat, email, widget, portal). Identity resolves to a CRM Contact/Company (02) and/or a… |
-| `SupportConversationParticipant` | `support_conversation_participants` | [L15490](../../api/prisma/schema.prisma#L15490) | 13 §1 — internal members collaborating on a conversation (assignee, collaborators, @mentioned); `last_read_at` drives agent-side read receipts and unread cou… |
-| `SupportMessage` | `support_messages` | [L15507](../../api/prisma/schema.prisma#L15507) | 13 §1, §2, §3 — one message in a conversation: customer message, agent reply, private internal note, AI agent answer or system event. Outbound email replies … |
-| `SupportMessageAttachment` | `support_message_attachments` | [L15568](../../api/prisma/schema.prisma#L15568) | 13 §1 — file and image attachments on a message are Documents (17 §2). |
+| `SupportConversation` | `support_conversations` | [L15408](../../api/prisma/schema.prisma#L15408) | 13 §1, §14 — the communication thread between a customer and the team (chat, email, widget, portal). Identity resolves to a CRM Contact/Company (02) and/or a… |
+| `SupportConversationParticipant` | `support_conversation_participants` | [L15494](../../api/prisma/schema.prisma#L15494) | 13 §1 — internal members collaborating on a conversation (assignee, collaborators, @mentioned); `last_read_at` drives agent-side read receipts and unread cou… |
+| `SupportMessage` | `support_messages` | [L15511](../../api/prisma/schema.prisma#L15511) | 13 §1, §2, §3 — one message in a conversation: customer message, agent reply, private internal note, AI agent answer or system event. Outbound email replies … |
+| `SupportMessageAttachment` | `support_message_attachments` | [L15572](../../api/prisma/schema.prisma#L15572) | 13 §1 — file and image attachments on a message are Documents (17 §2). |
 | **Ticket configuration** | | | |
-| `TicketStatus` | `ticket_statuses` | [L15588](../../api/prisma/schema.prisma#L15588) | 13 §2, §13 — configurable ticket statuses with workflow transitions (organization-wide). |
-| `TicketCategory` | `ticket_categories` | [L15618](../../api/prisma/schema.prisma#L15618) | 13 §2, §3 — custom ticket categories (hierarchical) with routing defaults used by AI categorization and automation rules (20). |
+| `TicketStatus` | `ticket_statuses` | [L15592](../../api/prisma/schema.prisma#L15592) | 13 §2, §13 — configurable ticket statuses with workflow transitions (organization-wide). |
+| `TicketCategory` | `ticket_categories` | [L15622](../../api/prisma/schema.prisma#L15622) | 13 §2, §3 — custom ticket categories (hierarchical) with routing defaults used by AI categorization and automation rules (20). |
 | **SLA** | | | |
-| `SlaPolicy` | `sla_policies` | [L15655](../../api/prisma/schema.prisma#L15655) | 13 §2, §7 — SLA policy: response/resolution targets per priority, business-hours handling and escalation. Timers and auto-escalation are executed by 20 sched… |
-| `SlaPolicyTarget` | `sla_policy_targets` | [L15687](../../api/prisma/schema.prisma#L15687) | 13 §2 — targets per priority within a policy (minutes; null = not tracked). |
+| `SlaPolicy` | `sla_policies` | [L15659](../../api/prisma/schema.prisma#L15659) | 13 §2, §7 — SLA policy: response/resolution targets per priority, business-hours handling and escalation. Timers and auto-escalation are executed by 20 sched… |
+| `SlaPolicyTarget` | `sla_policy_targets` | [L15691](../../api/prisma/schema.prisma#L15691) | 13 §2 — targets per priority within a policy (minutes; null = not tracked). |
 | **Ticket** | | | |
-| `Ticket` | `tickets` | [L15707](../../api/prisma/schema.prisma#L15707) | 13 §2, §5, §14 — the structured support case: priority, SLA, status, ownership, resolution. Requester is a CRM Contact/Company (02) and/or a Customer Portal … |
-| `TicketConversation` | `ticket_conversations` | [L15855](../../api/prisma/schema.prisma#L15855) | 13 §14 — additional conversations attached to a ticket (one conversation ↔ many tickets and vice versa). |
-| `TicketStatusHistory` | `ticket_status_history` | [L15869](../../api/prisma/schema.prisma#L15869) | 13 §2, §9 — queryable status history for resolution-time, SLA and agent metrics. |
-| `TicketSlaTimer` | `ticket_sla_timers` | [L15897](../../api/prisma/schema.prisma#L15897) | 13 §2, §7 — one SLA timer per metric per ticket; paused while the status pauses SLA. The due reminder / breach check is a 20 ScheduledJob. |
-| `TicketRelation` | `ticket_relations` | [L15928](../../api/prisma/schema.prisma#L15928) | 13 §2, §3 — related / duplicate / blocking / same-incident relationships between tickets. |
-| `TicketTaskLink` | `ticket_task_links` | [L15950](../../api/prisma/schema.prisma#L15950) | 13 §4, §14 — permanent link between a ticket and a Task (06): many tickets ↔ many tasks. Creation is idempotent via `idempotency_key`; status sync follows Su… |
-| `TicketFollower` | `ticket_followers` | [L15977](../../api/prisma/schema.prisma#L15977) | 13 §2, §10 — members following a ticket for notifications (14). |
-| `TicketAttachment` | `ticket_attachments` | [L15991](../../api/prisma/schema.prisma#L15991) | 13 §2, §5 — attachments on a ticket (beyond message attachments) are Documents (17); id only. |
-| `SupportIncident` | `support_incidents` | [L16012](../../api/prisma/schema.prisma#L16012) | 13 §3, §9 — a grouped incident / recurring problem spanning several tickets (detected by AI or declared by an agent). Tickets point at it via Ticket.incident… |
+| `Ticket` | `tickets` | [L15711](../../api/prisma/schema.prisma#L15711) | 13 §2, §5, §14 — the structured support case: priority, SLA, status, ownership, resolution. Requester is a CRM Contact/Company (02) and/or a Customer Portal … |
+| `TicketConversation` | `ticket_conversations` | [L15859](../../api/prisma/schema.prisma#L15859) | 13 §14 — additional conversations attached to a ticket (one conversation ↔ many tickets and vice versa). |
+| `TicketStatusHistory` | `ticket_status_history` | [L15873](../../api/prisma/schema.prisma#L15873) | 13 §2, §9 — queryable status history for resolution-time, SLA and agent metrics. |
+| `TicketSlaTimer` | `ticket_sla_timers` | [L15901](../../api/prisma/schema.prisma#L15901) | 13 §2, §7 — one SLA timer per metric per ticket; paused while the status pauses SLA. The due reminder / breach check is a 20 ScheduledJob. |
+| `TicketRelation` | `ticket_relations` | [L15932](../../api/prisma/schema.prisma#L15932) | 13 §2, §3 — related / duplicate / blocking / same-incident relationships between tickets. |
+| `TicketTaskLink` | `ticket_task_links` | [L15954](../../api/prisma/schema.prisma#L15954) | 13 §4, §14 — permanent link between a ticket and a Task (06): many tickets ↔ many tasks. Creation is idempotent via `idempotency_key`; status sync follows Su… |
+| `TicketFollower` | `ticket_followers` | [L15981](../../api/prisma/schema.prisma#L15981) | 13 §2, §10 — members following a ticket for notifications (14). |
+| `TicketAttachment` | `ticket_attachments` | [L15995](../../api/prisma/schema.prisma#L15995) | 13 §2, §5 — attachments on a ticket (beyond message attachments) are Documents (17); id only. |
+| `SupportIncident` | `support_incidents` | [L16016](../../api/prisma/schema.prisma#L16016) | 13 §3, §9 — a grouped incident / recurring problem spanning several tickets (detected by AI or declared by an agent). Tickets point at it via Ticket.incident… |
 | **CSAT** | | | |
-| `SupportCsatRating` | `support_csat_ratings` | [L16047](../../api/prisma/schema.prisma#L16047) | 13 §9 — customer satisfaction rating requested on resolution (ticket or conversation). |
+| `SupportCsatRating` | `support_csat_ratings` | [L16051](../../api/prisma/schema.prisma#L16051) | 13 §9 — customer satisfaction rating requested on resolution (ticket or conversation). |
 | **Canned responses** | | | |
-| `SupportCannedResponse` | `support_canned_responses` | [L16082](../../api/prisma/schema.prisma#L16082) | 13 §1 — saved replies / response templates / macros with optional field actions. |
+| `SupportCannedResponse` | `support_canned_responses` | [L16086](../../api/prisma/schema.prisma#L16086) | 13 §1 — saved replies / response templates / macros with optional field actions. |
 | **Knowledge base** | | | |
-| `KnowledgeCategory` | `knowledge_categories` | [L16117](../../api/prisma/schema.prisma#L16117) | 13 §6 — categories / collections of the customer-facing help center (hierarchical). |
-| `KnowledgeArticle` | `knowledge_articles` | [L16145](../../api/prisma/schema.prisma#L16145) | 13 §6 — help-center article (rich text, versions, feedback). Public articles are served by the help center and the portal (07); INTERNAL ones only to agents.… |
-| `KnowledgeArticleVersion` | `knowledge_article_versions` | [L16208](../../api/prisma/schema.prisma#L16208) | 13 §6 — immutable article version history. |
-| `KnowledgeArticleFeedback` | `knowledge_article_feedback` | [L16227](../../api/prisma/schema.prisma#L16227) | 13 §6 — ratings and feedback on an article from portal users, anonymous visitors or agents. |
+| `KnowledgeCategory` | `knowledge_categories` | [L16121](../../api/prisma/schema.prisma#L16121) | 13 §6 — categories / collections of the customer-facing help center (hierarchical). |
+| `KnowledgeArticle` | `knowledge_articles` | [L16149](../../api/prisma/schema.prisma#L16149) | 13 §6 — help-center article (rich text, versions, feedback). Public articles are served by the help center and the portal (07); INTERNAL ones only to agents.… |
+| `KnowledgeArticleVersion` | `knowledge_article_versions` | [L16212](../../api/prisma/schema.prisma#L16212) | 13 §6 — immutable article version history. |
+| `KnowledgeArticleFeedback` | `knowledge_article_feedback` | [L16231](../../api/prisma/schema.prisma#L16231) | 13 §6 — ratings and feedback on an article from portal users, anonymous visitors or agents. |
 | **AI** | | | |
-| `SupportAiSession` | `support_ai_sessions` | [L16254](../../api/prisma/schema.prisma#L16254) | 13 §3 — an AI support-agent session on a conversation: first-line answers from the knowledge base and authorized data, information collection, ticket creatio… |
-| `SupportAiSuggestion` | `support_ai_suggestions` | [L16289](../../api/prisma/schema.prisma#L16289) | 13 §3 — one AI output awaiting / past human review: classification, priority, assignment, reply draft, summary, translation, article recommendation, duplicat… |
-| `SupportIncidentUpdate` | `support_incident_updates` | [L16330](../../api/prisma/schema.prisma#L16330) | 13 §5 — status-page style timeline entry of an incident. customer_visible entries are shown in the customer portal (07) and mirrored by the incident's Announ… |
-| `SupportAgentProfile` | `support_agent_profiles` | [L16351](../../api/prisma/schema.prisma#L16351) | 13 §2 — per-member support routing profile: presence, capacity, skills and languages used by ROUND_ROBIN / LOAD_BALANCED / SKILL_BASED inboxes. Members edit … |
+| `SupportAiSession` | `support_ai_sessions` | [L16258](../../api/prisma/schema.prisma#L16258) | 13 §3 — an AI support-agent session on a conversation: first-line answers from the knowledge base and authorized data, information collection, ticket creatio… |
+| `SupportAiSuggestion` | `support_ai_suggestions` | [L16293](../../api/prisma/schema.prisma#L16293) | 13 §3 — one AI output awaiting / past human review: classification, priority, assignment, reply draft, summary, translation, article recommendation, duplicat… |
+| `SupportIncidentUpdate` | `support_incident_updates` | [L16334](../../api/prisma/schema.prisma#L16334) | 13 §5 — status-page style timeline entry of an incident. customer_visible entries are shown in the customer portal (07) and mirrored by the incident's Announ… |
+| `SupportAgentProfile` | `support_agent_profiles` | [L16355](../../api/prisma/schema.prisma#L16355) | 13 §2 — per-member support routing profile: presence, capacity, skills and languages used by ROUND_ROBIN / LOAD_BALANCED / SKILL_BASED inboxes. Members edit … |
 
 **Owned enums (26):** `SupportChannelType`, `SupportConversationStatus`, `SupportMessageKind`, `SupportMessageDeliveryStatus`, `SupportParticipantRole`, `TicketPriority`, `TicketStatusCategory`, `TicketType`, `TicketSource`, `TicketRelationType`, `TicketTaskLinkKind`, `SlaMetric`, `SlaTimerStatus`, `SupportSentiment`, `KnowledgeArticleStatus`, `KnowledgeVisibility`, `SupportCannedResponseScope`, `SupportAiSessionStatus`, `SupportAiSuggestionKind`, `SupportAiSuggestionStatus`, `SupportIncidentStatus`, `SupportIncidentSeverity`, `SupportIncidentUpdateStatus`, `SupportRoutingStrategy`, `SupportAgentAvailability`, `SupportCsatScale`
 
@@ -110,20 +110,20 @@ self-service.
 
 Columns in other modules that point at this module by plain string id or JSON (no Prisma relation). Keep them consistent when changing this module.
 
-- `ProjectIssue.ticket_id` ([05](./05-project-management.md), [L6646](../../api/prisma/schema.prisma#L6646)) — Linked support ticket (13) when the issue originated from support; id only.
-- `Release.notes` ([06](./06-task-management.md), [L7524](../../api/prisma/schema.prisma#L7524)) — Release notes (markdown), publishable to the portal (07) and knowledge base (13 §6).
-- `Release.affected_company_ids` ([06](./06-task-management.md), [L7524](../../api/prisma/schema.prisma#L7524)) — Customers affected, derived from linked tickets (13 §4); CRM company ids.
-- `CustomerPortalSettings.widget_settings` ([07](./07-customer-portal.md), [L7588](../../api/prisma/schema.prisma#L7588)) — Embedded widget configuration (support chat, request form) for customer sites (13 §5).
-- `CommThread.support_conversation_id` ([11](./11-communication-center.md), [L12483](../../api/prisma/schema.prisma#L12483)) — 13 SupportConversation holding inbound replies; id only.
-- `Channel.entity_type` ([12](./12-messaging-team-communication.md), [L13800](../../api/prisma/schema.prisma#L13800)) — 12 §7, §25 — associated business record for RECORD conversations (task, deal, ticket (13), proposal …).
-- `Announcement.incident_id` ([14](./14-notifications-activity-center.md), [L17190](../../api/prisma/schema.prisma#L17190)) — 13 SupportIncident this announcement reports on, when any.
-- `WikiPage.customer_visible` ([15](./15-notion-business-docs.md), [L17666](../../api/prisma/schema.prisma#L17666)) — 15 §4 — exposed through the Customer Portal (07) / help center (13 §6). Audited (15 §9).
-- `WikiPage.help_center_article_id` ([15](./15-notion-business-docs.md), [L17666](../../api/prisma/schema.prisma#L17666)) — 13 §6 KnowledgeArticle view published from this page (13 owns the article; the page is the source); id only.
-- `CustomForm.opens_at` ([15](./15-notion-business-docs.md), [L18069](../../api/prisma/schema.prisma#L18069)) — Automatic 06 Task / 13 Ticket creation is configured in 20 rules; this is the default hint shown there.
-- `WikiAiIndexEntry.knowledge_article_id` ([15](./15-notion-business-docs.md), [L18249](../../api/prisma/schema.prisma#L18249)) — 13 §6 — source help-center article when source_type = KNOWLEDGE_ARTICLE; only PUBLISHED articles are indexed.
-- `TimeEntry.ticket_id` ([18](./18-time-tracking.md), [L19969](../../api/prisma/schema.prisma#L19969)) — Support ticket (13 §4, 18 §8); the time spent on it is shown on the ticket.
-- `Timer.ticket_id` ([18](./18-time-tracking.md), [L20096](../../api/prisma/schema.prisma#L20096)) — Support ticket (13 §4, 18 §4).
-- `TimeSuggestion.ticket_id` ([18](./18-time-tracking.md), [L20179](../../api/prisma/schema.prisma#L20179)) — Support ticket (13); id only.
+- `ProjectIssue.ticket_id` ([05](./05-project-management.md), [L6650](../../api/prisma/schema.prisma#L6650)) — Linked support ticket (13) when the issue originated from support; id only.
+- `Release.notes` ([06](./06-task-management.md), [L7528](../../api/prisma/schema.prisma#L7528)) — Release notes (markdown), publishable to the portal (07) and knowledge base (13 §6).
+- `Release.affected_company_ids` ([06](./06-task-management.md), [L7528](../../api/prisma/schema.prisma#L7528)) — Customers affected, derived from linked tickets (13 §4); CRM company ids.
+- `CustomerPortalSettings.widget_settings` ([07](./07-customer-portal.md), [L7592](../../api/prisma/schema.prisma#L7592)) — Embedded widget configuration (support chat, request form) for customer sites (13 §5).
+- `CommThread.support_conversation_id` ([11](./11-communication-center.md), [L12487](../../api/prisma/schema.prisma#L12487)) — 13 SupportConversation holding inbound replies; id only.
+- `Channel.entity_type` ([12](./12-messaging-team-communication.md), [L13804](../../api/prisma/schema.prisma#L13804)) — 12 §7, §25 — associated business record for RECORD conversations (task, deal, ticket (13), proposal …).
+- `Announcement.incident_id` ([14](./14-notifications-activity-center.md), [L17194](../../api/prisma/schema.prisma#L17194)) — 13 SupportIncident this announcement reports on, when any.
+- `WikiPage.customer_visible` ([15](./15-notion-business-docs.md), [L17670](../../api/prisma/schema.prisma#L17670)) — 15 §4 — exposed through the Customer Portal (07) / help center (13 §6). Audited (15 §9).
+- `WikiPage.help_center_article_id` ([15](./15-notion-business-docs.md), [L17670](../../api/prisma/schema.prisma#L17670)) — 13 §6 KnowledgeArticle view published from this page (13 owns the article; the page is the source); id only.
+- `CustomForm.opens_at` ([15](./15-notion-business-docs.md), [L18073](../../api/prisma/schema.prisma#L18073)) — Automatic 06 Task / 13 Ticket creation is configured in 20 rules; this is the default hint shown there.
+- `WikiAiIndexEntry.knowledge_article_id` ([15](./15-notion-business-docs.md), [L18253](../../api/prisma/schema.prisma#L18253)) — 13 §6 — source help-center article when source_type = KNOWLEDGE_ARTICLE; only PUBLISHED articles are indexed.
+- `TimeEntry.ticket_id` ([18](./18-time-tracking.md), [L19973](../../api/prisma/schema.prisma#L19973)) — Support ticket (13 §4, 18 §8); the time spent on it is shown on the ticket.
+- `Timer.ticket_id` ([18](./18-time-tracking.md), [L20100](../../api/prisma/schema.prisma#L20100)) — Support ticket (13 §4, 18 §4).
+- `TimeSuggestion.ticket_id` ([18](./18-time-tracking.md), [L20183](../../api/prisma/schema.prisma#L20183)) — Support ticket (13); id only.
 
 <!-- schema-refs:end -->
 
@@ -167,7 +167,7 @@ Definition of done for each resource of this module: permission keys in the cata
 ## 1. Unified Inbox & Conversations
 
 <!-- schema-section:start -->
-> **Schema:** `SupportCannedResponse` ([support_canned_responses](../../api/prisma/schema.prisma#L16082)) · `SupportChannel` ([support_channels](../../api/prisma/schema.prisma#L15364)) · `SupportConversation` ([support_conversations](../../api/prisma/schema.prisma#L15404)): `customer_last_read_at`, `merged_into_conversation_id`, `snoozed_until`, `split_from_conversation_id` · `SupportConversationParticipant` ([support_conversation_participants](../../api/prisma/schema.prisma#L15490)) · `SupportInbox` ([support_inboxes](../../api/prisma/schema.prisma#L15324)): `signature` · `SupportMessage` ([support_messages](../../api/prisma/schema.prisma#L15507)): `canned_response_id`, `mentions`, `organization_id`, `read_by_customer_at`, `search_vector` · `SupportMessageAttachment` ([support_message_attachments](../../api/prisma/schema.prisma#L15568)) · `SupportSettings` ([support_settings](../../api/prisma/schema.prisma#L15271)): `default_signature` · `Ticket` ([tickets](../../api/prisma/schema.prisma#L15707)): `search_vector` · enum `SupportCannedResponseScope` ([L15178](../../api/prisma/schema.prisma#L15178)) · enum `SupportChannelType` ([L15037](../../api/prisma/schema.prisma#L15037)) · enum `SupportConversationStatus` ([L15048](../../api/prisma/schema.prisma#L15048)) · enum `SupportMessageDeliveryStatus` ([L15065](../../api/prisma/schema.prisma#L15065)) · enum `SupportMessageKind` ([L15056](../../api/prisma/schema.prisma#L15056)) · enum `SupportParticipantRole` ([L15074](../../api/prisma/schema.prisma#L15074))
+> **Schema:** `SupportCannedResponse` ([support_canned_responses](../../api/prisma/schema.prisma#L16086)) · `SupportChannel` ([support_channels](../../api/prisma/schema.prisma#L15368)) · `SupportConversation` ([support_conversations](../../api/prisma/schema.prisma#L15408)): `customer_last_read_at`, `merged_into_conversation_id`, `snoozed_until`, `split_from_conversation_id` · `SupportConversationParticipant` ([support_conversation_participants](../../api/prisma/schema.prisma#L15494)) · `SupportInbox` ([support_inboxes](../../api/prisma/schema.prisma#L15328)): `signature` · `SupportMessage` ([support_messages](../../api/prisma/schema.prisma#L15511)): `canned_response_id`, `mentions`, `organization_id`, `read_by_customer_at`, `search_vector` · `SupportMessageAttachment` ([support_message_attachments](../../api/prisma/schema.prisma#L15572)) · `SupportSettings` ([support_settings](../../api/prisma/schema.prisma#L15275)): `default_signature` · `Ticket` ([tickets](../../api/prisma/schema.prisma#L15711)): `search_vector` · enum `SupportCannedResponseScope` ([L15182](../../api/prisma/schema.prisma#L15182)) · enum `SupportChannelType` ([L15041](../../api/prisma/schema.prisma#L15041)) · enum `SupportConversationStatus` ([L15052](../../api/prisma/schema.prisma#L15052)) · enum `SupportMessageDeliveryStatus` ([L15069](../../api/prisma/schema.prisma#L15069)) · enum `SupportMessageKind` ([L15060](../../api/prisma/schema.prisma#L15060)) · enum `SupportParticipantRole` ([L15078](../../api/prisma/schema.prisma#L15078))
 <!-- schema-section:end -->
 
 Create an Intercom-style unified inbox where all customer conversations
@@ -205,7 +205,7 @@ and conversation history.
 ## 2. Support Ticket Management
 
 <!-- schema-section:start -->
-> **Schema:** `SlaPolicy` ([sla_policies](../../api/prisma/schema.prisma#L15655)) · `SlaPolicyTarget` ([sla_policy_targets](../../api/prisma/schema.prisma#L15687)) · `SupportAgentProfile` ([support_agent_profiles](../../api/prisma/schema.prisma#L16351)) · `SupportInbox` ([support_inboxes](../../api/prisma/schema.prisma#L15324)): `default_assignee_membership_id` · `SupportMessage` ([support_messages](../../api/prisma/schema.prisma#L15507)) · `SupportSettings` ([support_settings](../../api/prisma/schema.prisma#L15271)) · `Ticket` ([tickets](../../api/prisma/schema.prisma#L15707)): `number`, `search_vector` · `TicketAttachment` ([ticket_attachments](../../api/prisma/schema.prisma#L15991)) · `TicketCategory` ([ticket_categories](../../api/prisma/schema.prisma#L15618)) · `TicketFollower` ([ticket_followers](../../api/prisma/schema.prisma#L15977)) · `TicketRelation` ([ticket_relations](../../api/prisma/schema.prisma#L15928)) · `TicketSlaTimer` ([ticket_sla_timers](../../api/prisma/schema.prisma#L15897)) · `TicketStatus` ([ticket_statuses](../../api/prisma/schema.prisma#L15588)): `pauses_sla` · `TicketStatusHistory` ([ticket_status_history](../../api/prisma/schema.prisma#L15869)) · enum `SlaMetric` ([L15139](../../api/prisma/schema.prisma#L15139)) · enum `SlaTimerStatus` ([L15146](../../api/prisma/schema.prisma#L15146)) · enum `SupportAgentAvailability` ([L15255](../../api/prisma/schema.prisma#L15255)) · enum `SupportMessageKind` ([L15056](../../api/prisma/schema.prisma#L15056)) · enum `SupportRoutingStrategy` ([L15247](../../api/prisma/schema.prisma#L15247)) · enum `TicketPriority` ([L15081](../../api/prisma/schema.prisma#L15081)) · enum `TicketRelationType` ([L15125](../../api/prisma/schema.prisma#L15125)) · enum `TicketSource` ([L15111](../../api/prisma/schema.prisma#L15111)) · enum `TicketStatusCategory` ([L15089](../../api/prisma/schema.prisma#L15089))
+> **Schema:** `SlaPolicy` ([sla_policies](../../api/prisma/schema.prisma#L15659)) · `SlaPolicyTarget` ([sla_policy_targets](../../api/prisma/schema.prisma#L15691)) · `SupportAgentProfile` ([support_agent_profiles](../../api/prisma/schema.prisma#L16355)) · `SupportInbox` ([support_inboxes](../../api/prisma/schema.prisma#L15328)): `default_assignee_membership_id` · `SupportMessage` ([support_messages](../../api/prisma/schema.prisma#L15511)) · `SupportSettings` ([support_settings](../../api/prisma/schema.prisma#L15275)) · `Ticket` ([tickets](../../api/prisma/schema.prisma#L15711)): `number`, `search_vector` · `TicketAttachment` ([ticket_attachments](../../api/prisma/schema.prisma#L15995)) · `TicketCategory` ([ticket_categories](../../api/prisma/schema.prisma#L15622)) · `TicketFollower` ([ticket_followers](../../api/prisma/schema.prisma#L15981)) · `TicketRelation` ([ticket_relations](../../api/prisma/schema.prisma#L15932)) · `TicketSlaTimer` ([ticket_sla_timers](../../api/prisma/schema.prisma#L15901)) · `TicketStatus` ([ticket_statuses](../../api/prisma/schema.prisma#L15592)): `pauses_sla` · `TicketStatusHistory` ([ticket_status_history](../../api/prisma/schema.prisma#L15873)) · enum `SlaMetric` ([L15143](../../api/prisma/schema.prisma#L15143)) · enum `SlaTimerStatus` ([L15150](../../api/prisma/schema.prisma#L15150)) · enum `SupportAgentAvailability` ([L15259](../../api/prisma/schema.prisma#L15259)) · enum `SupportMessageKind` ([L15060](../../api/prisma/schema.prisma#L15060)) · enum `SupportRoutingStrategy` ([L15251](../../api/prisma/schema.prisma#L15251)) · enum `TicketPriority` ([L15085](../../api/prisma/schema.prisma#L15085)) · enum `TicketRelationType` ([L15129](../../api/prisma/schema.prisma#L15129)) · enum `TicketSource` ([L15115](../../api/prisma/schema.prisma#L15115)) · enum `TicketStatusCategory` ([L15093](../../api/prisma/schema.prisma#L15093))
 <!-- schema-section:end -->
 
 Implement a complete ticket management system integrated with the
@@ -245,7 +245,7 @@ Organization, Project, and Task entities wherever applicable.
 ## 3. AI-Powered Support (JEV -- Typesafe AI Model)
 
 <!-- schema-section:start -->
-> **Schema:** `SupportAiSession` ([support_ai_sessions](../../api/prisma/schema.prisma#L16254)) · `SupportAiSuggestion` ([support_ai_suggestions](../../api/prisma/schema.prisma#L16289)) · `SupportChannel` ([support_channels](../../api/prisma/schema.prisma#L15364)): `ai_agent_enabled` · `SupportConversation` ([support_conversations](../../api/prisma/schema.prisma#L15404)): `ai_summary`, `language` · `SupportIncident` ([support_incidents](../../api/prisma/schema.prisma#L16012)) · `SupportMessage` ([support_messages](../../api/prisma/schema.prisma#L15507)): `ai_suggestion_id`, `language` · `SupportSettings` ([support_settings](../../api/prisma/schema.prisma#L15271)): `ai_agent_enabled`, `ai_auto_classify_threshold`, `ai_handover_after_turns`, `ai_model`, `ai_require_task_approval` · `Ticket` ([tickets](../../api/prisma/schema.prisma#L15707)): `ai_complexity` · `TicketCategory` ([ticket_categories](../../api/prisma/schema.prisma#L15618)): `ai_hints` · `TicketRelation` ([ticket_relations](../../api/prisma/schema.prisma#L15928)): `detected_by_ai` · `TicketTaskLink` ([ticket_task_links](../../api/prisma/schema.prisma#L15950)): `ai_suggestion_id` · enum `SupportAiSessionStatus` ([L15185](../../api/prisma/schema.prisma#L15185)) · enum `SupportAiSuggestionKind` ([L15194](../../api/prisma/schema.prisma#L15194)) · enum `SupportAiSuggestionStatus` ([L15215](../../api/prisma/schema.prisma#L15215)) · enum `SupportIncidentStatus` ([L15224](../../api/prisma/schema.prisma#L15224)) · enum `SupportSentiment` ([L15155](../../api/prisma/schema.prisma#L15155)) · enum `TicketRelationType` ([L15125](../../api/prisma/schema.prisma#L15125)) · enum `TicketType` ([L15099](../../api/prisma/schema.prisma#L15099))
+> **Schema:** `SupportAiSession` ([support_ai_sessions](../../api/prisma/schema.prisma#L16258)) · `SupportAiSuggestion` ([support_ai_suggestions](../../api/prisma/schema.prisma#L16293)) · `SupportChannel` ([support_channels](../../api/prisma/schema.prisma#L15368)): `ai_agent_enabled` · `SupportConversation` ([support_conversations](../../api/prisma/schema.prisma#L15408)): `ai_summary`, `language` · `SupportIncident` ([support_incidents](../../api/prisma/schema.prisma#L16016)) · `SupportMessage` ([support_messages](../../api/prisma/schema.prisma#L15511)): `ai_suggestion_id`, `language` · `SupportSettings` ([support_settings](../../api/prisma/schema.prisma#L15275)): `ai_agent_enabled`, `ai_auto_classify_threshold`, `ai_handover_after_turns`, `ai_model`, `ai_require_task_approval` · `Ticket` ([tickets](../../api/prisma/schema.prisma#L15711)): `ai_complexity` · `TicketCategory` ([ticket_categories](../../api/prisma/schema.prisma#L15622)): `ai_hints` · `TicketRelation` ([ticket_relations](../../api/prisma/schema.prisma#L15932)): `detected_by_ai` · `TicketTaskLink` ([ticket_task_links](../../api/prisma/schema.prisma#L15954)): `ai_suggestion_id` · enum `SupportAiSessionStatus` ([L15189](../../api/prisma/schema.prisma#L15189)) · enum `SupportAiSuggestionKind` ([L15198](../../api/prisma/schema.prisma#L15198)) · enum `SupportAiSuggestionStatus` ([L15219](../../api/prisma/schema.prisma#L15219)) · enum `SupportIncidentStatus` ([L15228](../../api/prisma/schema.prisma#L15228)) · enum `SupportSentiment` ([L15159](../../api/prisma/schema.prisma#L15159)) · enum `TicketRelationType` ([L15129](../../api/prisma/schema.prisma#L15129)) · enum `TicketType` ([L15103](../../api/prisma/schema.prisma#L15103))
 <!-- schema-section:end -->
 
 Integrate the JEV model from Typesafe AI as the primary AI intelligence
@@ -316,7 +316,7 @@ permissions, human approval, and audit logging.
 ## 4. Automatic Ticket-to-Task & Issue Creation
 
 <!-- schema-section:start -->
-> **Schema:** `SupportSettings` ([support_settings](../../api/prisma/schema.prisma#L15271)): `ai_require_task_approval`, `default_task_type_id`, `task_priority_mapping`, `task_status_sync_mapping` · `TicketCategory` ([ticket_categories](../../api/prisma/schema.prisma#L15618)): `default_project_id` · `TicketStatusHistory` ([ticket_status_history](../../api/prisma/schema.prisma#L15869)): `changed_via` · `TicketTaskLink` ([ticket_task_links](../../api/prisma/schema.prisma#L15950)): `idempotency_key`, `last_synced_task_status`, `sync_status` · enum `TicketTaskLinkKind` ([L15133](../../api/prisma/schema.prisma#L15133)) — other modules: `Release` ([releases](../../api/prisma/schema.prisma#L7524)): `affected_company_ids` ([06](./06-task-management.md)) · `TaskLink` ([task_links](../../api/prisma/schema.prisma#L7467)) ([06](./06-task-management.md)) · `TimeEntry` ([time_entries](../../api/prisma/schema.prisma#L19969)): `ticket_id` ([18](./18-time-tracking.md)) · `Timer` ([timers](../../api/prisma/schema.prisma#L20096)): `ticket_id` ([18](./18-time-tracking.md))
+> **Schema:** `SupportSettings` ([support_settings](../../api/prisma/schema.prisma#L15275)): `ai_require_task_approval`, `default_task_type_id`, `task_priority_mapping`, `task_status_sync_mapping` · `TicketCategory` ([ticket_categories](../../api/prisma/schema.prisma#L15622)): `default_project_id` · `TicketStatusHistory` ([ticket_status_history](../../api/prisma/schema.prisma#L15873)): `changed_via` · `TicketTaskLink` ([ticket_task_links](../../api/prisma/schema.prisma#L15954)): `idempotency_key`, `last_synced_task_status`, `sync_status` · enum `TicketTaskLinkKind` ([L15137](../../api/prisma/schema.prisma#L15137)) — other modules: `Release` ([releases](../../api/prisma/schema.prisma#L7528)): `affected_company_ids` ([06](./06-task-management.md)) · `TaskLink` ([task_links](../../api/prisma/schema.prisma#L7471)) ([06](./06-task-management.md)) · `TimeEntry` ([time_entries](../../api/prisma/schema.prisma#L19973)): `ticket_id` ([18](./18-time-tracking.md)) · `Timer` ([timers](../../api/prisma/schema.prisma#L20100)): `ticket_id` ([18](./18-time-tracking.md))
 <!-- schema-section:end -->
 
 This is a critical integration with the existing Task Manager.
@@ -376,7 +376,7 @@ inside Support.
 ## 5. Customer Portal Integration
 
 <!-- schema-section:start -->
-> **Schema:** `SupportChannel` ([support_channels](../../api/prisma/schema.prisma#L15364)) · `SupportIncident` ([support_incidents](../../api/prisma/schema.prisma#L16012)): `affected_services` · `SupportIncidentUpdate` ([support_incident_updates](../../api/prisma/schema.prisma#L16330)) · `Ticket` ([tickets](../../api/prisma/schema.prisma#L15707)): `customer_visible` · `TicketAttachment` ([ticket_attachments](../../api/prisma/schema.prisma#L15991)): `added_by_user_id` · `TicketStatus` ([ticket_statuses](../../api/prisma/schema.prisma#L15588)): `customer_label` · enum `SupportChannelType` ([L15037](../../api/prisma/schema.prisma#L15037)) · enum `SupportIncidentSeverity` ([L15232](../../api/prisma/schema.prisma#L15232)) · enum `SupportIncidentUpdateStatus` ([L15239](../../api/prisma/schema.prisma#L15239)) · enum `TicketType` ([L15099](../../api/prisma/schema.prisma#L15099)) — other modules: `Announcement` ([announcements](../../api/prisma/schema.prisma#L17190)) ([14](./14-notifications-activity-center.md)) · `CustomerPortalSettings` ([customer_portal_settings](../../api/prisma/schema.prisma#L7588)): `widget_settings` ([07](./07-customer-portal.md))
+> **Schema:** `SupportChannel` ([support_channels](../../api/prisma/schema.prisma#L15368)) · `SupportIncident` ([support_incidents](../../api/prisma/schema.prisma#L16016)): `affected_services` · `SupportIncidentUpdate` ([support_incident_updates](../../api/prisma/schema.prisma#L16334)) · `Ticket` ([tickets](../../api/prisma/schema.prisma#L15711)): `customer_visible` · `TicketAttachment` ([ticket_attachments](../../api/prisma/schema.prisma#L15995)): `added_by_user_id` · `TicketStatus` ([ticket_statuses](../../api/prisma/schema.prisma#L15592)): `customer_label` · enum `SupportChannelType` ([L15041](../../api/prisma/schema.prisma#L15041)) · enum `SupportIncidentSeverity` ([L15236](../../api/prisma/schema.prisma#L15236)) · enum `SupportIncidentUpdateStatus` ([L15243](../../api/prisma/schema.prisma#L15243)) · enum `TicketType` ([L15103](../../api/prisma/schema.prisma#L15103)) — other modules: `Announcement` ([announcements](../../api/prisma/schema.prisma#L17194)) ([14](./14-notifications-activity-center.md)) · `CustomerPortalSettings` ([customer_portal_settings](../../api/prisma/schema.prisma#L7592)): `widget_settings` ([07](./07-customer-portal.md))
 <!-- schema-section:end -->
 
 > Surface defined by → [07 Customer Portal](./07-customer-portal.md) §5 · Linear LOG-103. Identity defined by → 01 §79.
@@ -409,7 +409,7 @@ permissions, and data isolation.
 ## 6. Knowledge Base & Help Center
 
 <!-- schema-section:start -->
-> **Schema:** `KnowledgeArticle` ([knowledge_articles](../../api/prisma/schema.prisma#L16145)): `ai_generated`, `is_faq`, `search_vector`, `translation_group_id`, `view_count` · `KnowledgeArticleFeedback` ([knowledge_article_feedback](../../api/prisma/schema.prisma#L16227)) · `KnowledgeArticleVersion` ([knowledge_article_versions](../../api/prisma/schema.prisma#L16208)) · `KnowledgeCategory` ([knowledge_categories](../../api/prisma/schema.prisma#L16117)) · `SupportIncident` ([support_incidents](../../api/prisma/schema.prisma#L16012)): `knowledge_article_id` · enum `KnowledgeArticleStatus` ([L15163](../../api/prisma/schema.prisma#L15163)) · enum `KnowledgeVisibility` ([L15171](../../api/prisma/schema.prisma#L15171)) — other modules: `Release` ([releases](../../api/prisma/schema.prisma#L7524)): `notes` ([06](./06-task-management.md)) · `WikiAiIndexEntry` ([wiki_ai_index_entries](../../api/prisma/schema.prisma#L18249)): `knowledge_article_id` ([15](./15-notion-business-docs.md)) · `WikiPage` ([wiki_pages](../../api/prisma/schema.prisma#L17666)): `customer_visible`, `help_center_article_id` ([15](./15-notion-business-docs.md))
+> **Schema:** `KnowledgeArticle` ([knowledge_articles](../../api/prisma/schema.prisma#L16149)): `ai_generated`, `is_faq`, `search_vector`, `translation_group_id`, `view_count` · `KnowledgeArticleFeedback` ([knowledge_article_feedback](../../api/prisma/schema.prisma#L16231)) · `KnowledgeArticleVersion` ([knowledge_article_versions](../../api/prisma/schema.prisma#L16212)) · `KnowledgeCategory` ([knowledge_categories](../../api/prisma/schema.prisma#L16121)) · `SupportIncident` ([support_incidents](../../api/prisma/schema.prisma#L16016)): `knowledge_article_id` · enum `KnowledgeArticleStatus` ([L15167](../../api/prisma/schema.prisma#L15167)) · enum `KnowledgeVisibility` ([L15175](../../api/prisma/schema.prisma#L15175)) — other modules: `Release` ([releases](../../api/prisma/schema.prisma#L7528)): `notes` ([06](./06-task-management.md)) · `WikiAiIndexEntry` ([wiki_ai_index_entries](../../api/prisma/schema.prisma#L18253)): `knowledge_article_id` ([15](./15-notion-business-docs.md)) · `WikiPage` ([wiki_pages](../../api/prisma/schema.prisma#L17670)): `customer_visible`, `help_center_article_id` ([15](./15-notion-business-docs.md))
 <!-- schema-section:end -->
 
 Build an integrated knowledge management system.
@@ -435,10 +435,12 @@ customer-facing answers.
 
 **Translations.** Articles that translate each other share `KnowledgeArticle.translation_group_id`; it is unique together with `locale`.
 
+**Knowledge bases per project (planned, §15).** Articles will belong to a knowledge base: the organization's own, or one per client project. One article can be shared into several knowledge bases. It can be delivered into the client's own product (hosted help center, widget, read API, llms.txt, Git sync) and handed over to the client. The AI support agent retrieves only from the knowledge bases of the conversation's project. See §15.
+
 ## 7. Automation & Workflows
 
 <!-- schema-section:start -->
-> **Schema:** `SlaPolicy` ([sla_policies](../../api/prisma/schema.prisma#L15655)): `at_risk_threshold_percent`, `escalation_rule_ids` · `SupportInbox` ([support_inboxes](../../api/prisma/schema.prisma#L15324)): `auto_reply_body` · `SupportSettings` ([support_settings](../../api/prisma/schema.prisma#L15271)): `auto_close_after_days`, `inactivity_after_hours`, `reopen_window_days` · `Ticket` ([tickets](../../api/prisma/schema.prisma#L15707)): `auto_close_at` · `TicketSlaTimer` ([ticket_sla_timers](../../api/prisma/schema.prisma#L15897)) · `TicketStatusHistory` ([ticket_status_history](../../api/prisma/schema.prisma#L15869)): `changed_via` · enum `SlaTimerStatus` ([L15146](../../api/prisma/schema.prisma#L15146))
+> **Schema:** `SlaPolicy` ([sla_policies](../../api/prisma/schema.prisma#L15659)): `at_risk_threshold_percent`, `escalation_rule_ids` · `SupportInbox` ([support_inboxes](../../api/prisma/schema.prisma#L15328)): `auto_reply_body` · `SupportSettings` ([support_settings](../../api/prisma/schema.prisma#L15275)): `auto_close_after_days`, `inactivity_after_hours`, `reopen_window_days` · `Ticket` ([tickets](../../api/prisma/schema.prisma#L15711)): `auto_close_at` · `TicketSlaTimer` ([ticket_sla_timers](../../api/prisma/schema.prisma#L15901)) · `TicketStatusHistory` ([ticket_status_history](../../api/prisma/schema.prisma#L15873)): `changed_via` · enum `SlaTimerStatus` ([L15150](../../api/prisma/schema.prisma#L15150))
 <!-- schema-section:end -->
 
 > Engine defined by → [20 Automation Engine](./20-automation-engine.md) · Linear LOG-410. Support declares its triggers (ticket created, SLA at risk, inactivity, AI classification completed) and actions (assign, route, respond, close, reopen, create task) and registers SLA timers and auto-close as scheduled jobs. It does not implement its own rules runtime.
@@ -499,7 +501,7 @@ switching between disconnected modules.
 ## 9. Support Analytics & Reporting
 
 <!-- schema-section:start -->
-> **Schema:** `KnowledgeArticle` ([knowledge_articles](../../api/prisma/schema.prisma#L16145)): `view_count` · `SupportAiSuggestion` ([support_ai_suggestions](../../api/prisma/schema.prisma#L16289)): `was_correct` · `SupportChannel` ([support_channels](../../api/prisma/schema.prisma#L15364)): `csat_enabled` · `SupportCsatRating` ([support_csat_ratings](../../api/prisma/schema.prisma#L16047)) · `SupportIncident` ([support_incidents](../../api/prisma/schema.prisma#L16012)) · `SupportMessage` ([support_messages](../../api/prisma/schema.prisma#L15507)): `is_first_response` · `SupportSettings` ([support_settings](../../api/prisma/schema.prisma#L15271)): `csat_enabled` · `Ticket` ([tickets](../../api/prisma/schema.prisma#L15707)): `resolved_by_ai` · `TicketStatusHistory` ([ticket_status_history](../../api/prisma/schema.prisma#L15869)) · enum `SupportCsatScale` ([L15262](../../api/prisma/schema.prisma#L15262)) · enum `SupportIncidentStatus` ([L15224](../../api/prisma/schema.prisma#L15224))
+> **Schema:** `KnowledgeArticle` ([knowledge_articles](../../api/prisma/schema.prisma#L16149)): `view_count` · `SupportAiSuggestion` ([support_ai_suggestions](../../api/prisma/schema.prisma#L16293)): `was_correct` · `SupportChannel` ([support_channels](../../api/prisma/schema.prisma#L15368)): `csat_enabled` · `SupportCsatRating` ([support_csat_ratings](../../api/prisma/schema.prisma#L16051)) · `SupportIncident` ([support_incidents](../../api/prisma/schema.prisma#L16016)) · `SupportMessage` ([support_messages](../../api/prisma/schema.prisma#L15511)): `is_first_response` · `SupportSettings` ([support_settings](../../api/prisma/schema.prisma#L15275)): `csat_enabled` · `Ticket` ([tickets](../../api/prisma/schema.prisma#L15711)): `resolved_by_ai` · `TicketStatusHistory` ([ticket_status_history](../../api/prisma/schema.prisma#L15873)) · enum `SupportCsatScale` ([L15266](../../api/prisma/schema.prisma#L15266)) · enum `SupportIncidentStatus` ([L15228](../../api/prisma/schema.prisma#L15228))
 <!-- schema-section:end -->
 
 Provide dashboards and reports for support operations.
@@ -536,7 +538,7 @@ and ticket category.
 ## 10. Notifications & Communication
 
 <!-- schema-section:start -->
-> **Schema:** `TicketFollower` ([ticket_followers](../../api/prisma/schema.prisma#L15977)) · enum `SupportMessageDeliveryStatus` ([L15065](../../api/prisma/schema.prisma#L15065))
+> **Schema:** `TicketFollower` ([ticket_followers](../../api/prisma/schema.prisma#L15981)) · enum `SupportMessageDeliveryStatus` ([L15069](../../api/prisma/schema.prisma#L15069))
 <!-- schema-section:end -->
 
 > Engine defined by → [14 Notifications & Activity Center](./14-notifications-activity-center.md) · Linear LOG-403. Outbound email replies are sent through [11 Communication Center](./11-communication-center.md).
@@ -561,7 +563,7 @@ channels.
 ## 11. Integrations & Shared Application Entities
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22526)) ([20](./20-automation-engine.md))
+> **Schema:** other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22530)) ([20](./20-automation-engine.md))
 <!-- schema-section:end -->
 
 The Support module must be fully interconnected with the rest of the
@@ -613,7 +615,7 @@ modules.
 ## 13. Architecture & Implementation Requirements
 
 <!-- schema-section:start -->
-> **Schema:** `TicketStatus` ([ticket_statuses](../../api/prisma/schema.prisma#L15588)) · `TicketTaskLink` ([ticket_task_links](../../api/prisma/schema.prisma#L15950)): `idempotency_key` · enum `TicketStatusCategory` ([L15089](../../api/prisma/schema.prisma#L15089)) — other modules: `Permission` ([permissions](../../api/prisma/schema.prisma#L1728)) ([01](./01-users-organizations-permissions.md))
+> **Schema:** `TicketStatus` ([ticket_statuses](../../api/prisma/schema.prisma#L15592)) · `TicketTaskLink` ([ticket_task_links](../../api/prisma/schema.prisma#L15954)): `idempotency_key` · enum `TicketStatusCategory` ([L15093](../../api/prisma/schema.prisma#L15093)) — other modules: `Permission` ([permissions](../../api/prisma/schema.prisma#L1732)) ([01](./01-users-organizations-permissions.md))
 <!-- schema-section:end -->
 
 * Treat Support as a first-class application module.
@@ -641,7 +643,7 @@ modules.
 ## 14. Core Data Model & Relationship Principles
 
 <!-- schema-section:start -->
-> **Schema:** `SupportConversation` ([support_conversations](../../api/prisma/schema.prisma#L15404)) · `Ticket` ([tickets](../../api/prisma/schema.prisma#L15707)) · `TicketConversation` ([ticket_conversations](../../api/prisma/schema.prisma#L15855)) · `TicketTaskLink` ([ticket_task_links](../../api/prisma/schema.prisma#L15950))
+> **Schema:** `SupportConversation` ([support_conversations](../../api/prisma/schema.prisma#L15408)) · `Ticket` ([tickets](../../api/prisma/schema.prisma#L15711)) · `TicketConversation` ([ticket_conversations](../../api/prisma/schema.prisma#L15859)) · `TicketTaskLink` ([ticket_task_links](../../api/prisma/schema.prisma#L15954))
 <!-- schema-section:end -->
 
 Keep three distinct concepts:
@@ -666,6 +668,128 @@ duplicate submissions. Store the relationship and source references so
 that updates can be traced in both modules. Synchronization should use
 explicit, auditable events and clearly defined status mappings; avoid
 uncontrolled update loops.
+
+## 15. Project Knowledge Bases & Client Handover
+
+<!-- schema-section:start -->
+> **Schema:** no dedicated tables — this section is behaviour, UI or policy over the tables listed under "Data model (Prisma)" above.
+<!-- schema-section:end -->
+
+> **Status:** planned, spec only. The tables below are proposed and not yet in `schema.prisma`. Building this extends `KnowledgeArticle` / `KnowledgeCategory` (§6). It does not create a parallel article store.
+
+### Problem
+
+We build and run software for clients. Every client product needs help articles: how-tos, FAQs, troubleshooting and release notes. Today these articles have three homes that drift apart:
+
+* **Our side.** Support agents and the AI support agent (§3) need the articles to answer tickets for that client's product.
+* **The client's side.** The client wants the same articles inside their own product, for example a help page, an in-app widget or their own chatbot. Some clients take the product over and keep the help content up to date themselves.
+* **The portal.** Customer users read the articles in the Customer Portal (07).
+
+One article must serve all three places. Nobody should copy text between systems, and the client must be able to take the articles with them.
+
+### Core concepts
+
+* **Knowledge base (`KnowledgeBase`).** A named collection of categories and articles with one owner scope:
+  * `ORGANIZATION`: our own help content (today's single help center, §6). Each organization has exactly one, created automatically.
+  * `PROJECT`: help content for one client product. It is linked to a 05 Project and through it to the 02 customer Company. A project has at most one knowledge base. It can be created from the project workspace (05 §34) or from a project template.
+* **Article home.** Every `KnowledgeArticle` belongs to exactly one knowledge base (`knowledge_base_id`, required). `KnowledgeCategory` gets the same column.
+* **Shared articles (`KnowledgeArticleShare`).** One article can appear in other knowledge bases without being copied. A typical case is a generic "Reset your password" or "Invite a teammate" article that is the same for every client built on our stack. A share is either:
+  * `FOLLOW_LATEST`: the target always shows the source's current published version, or
+  * `PINNED`: the target shows one version (`pinned_version`) until someone moves the pin. This suits a client that must review changes before they go live.
+  The target knowledge base can override the title, category and sort order. The body always comes from the source. **Fork** turns a share into a separate copy that the target owns (for example before handover), and the copy keeps `forked_from_article_id`.
+* **Audience inside an article.** Articles keep `visibility` (PUBLIC, CUSTOMERS, INTERNAL). Inside a public article, `:::internal` blocks hold agent-only notes, such as known causes, log locations or links to runbooks. Those blocks are stripped from every external output: portal, public API, widget, export, Git sync and llms.txt. They stay visible to agents and to our AI.
+
+### Where the articles go (delivery channels)
+
+All channels read the same published versions. A knowledge base turns each channel on separately.
+
+| Channel | For | How |
+| -- | -- | -- |
+| Support inbox and AI agent (§3) | Our agents and JEV | Retrieval is scoped automatically (see "Data for support AI" below) |
+| In-app assistant and MCP | Our members and their agents | MCP tools `support_knowledge_*` with a `knowledge_base_id` filter |
+| Customer Portal (07) | The client's portal users | The project's knowledge base appears under the project. CUSTOMERS-visibility articles need a portal login |
+| Hosted help center | The client's end users | `/help/:orgSlug/:kbSlug`, or a custom domain such as `help.client.com` (verified CNAME, automatic TLS). The client's logo, colors and light/dark theme. SEO metadata per article |
+| Embeddable widget | The client's end users, inside the client's app | One script tag with a **publishable key**: search, article view, "Was this helpful?" and an optional "Contact support" button that opens a §1 conversation on the project's inbox |
+| Headless read API | The client's developers | `GET /public/kb/:kbId/articles…` with a publishable key. Read-only, PUBLIC articles only, CORS limited to the allowed origins, rate-limited, ETag/`If-None-Match`, `updated_since` for incremental sync |
+| `llms.txt` / `llms-full.txt` | The client's own AI agents | Served per hosted help center and per article (`…/llms.txt`), the same convention as our Guide |
+| Webhooks (20) | The client's systems | `support.knowledge_article.published`, `.updated`, `.archived` with the knowledge base id, so the client can rebuild a static site or reindex their own bot |
+| Git sync (optional extra) | The client's repo (docs-as-code) | Optional, like the widget: only for clients whose developers want the articles as Markdown files in their own repository. See below |
+| Export | Handover or backup | ZIP of Markdown with frontmatter (same format as our `api/src/assets/help/_authoring.md`), images in `assets/`, plus `manifest.json`. Also JSON and a static HTML site |
+
+**Publishable key.** This is a read-only credential for one knowledge base (01 §75 API key, kind `KNOWLEDGE_PUBLISHABLE`, scope = that knowledge base, permission `support.knowledge.read` limited to PUBLIC articles). It is safe to put in browser code. It can be rotated and revoked, and its usage is counted.
+
+### Git sync (docs-as-code, optional)
+
+Git sync is an **optional extra delivery channel**, turned on per knowledge base like the widget or the hosted help center. Most clients never need it: the portal, widget, read API and ZIP export already let them use and take the articles. It is for clients whose developers want help content next to the code, usually after handover. A project knowledge base can link one Git repository and path (for example `docs/help/**`). The repository access token (GitHub or GitLab, fine-grained and limited to that repo) is a credential vault entry (17 §12) of the project. It is never stored in plain text, never returned by the API and never given to the AI.
+
+* **Mode `PUSH`.** Publishing in the OS commits the Markdown to a branch and opens a pull request (or commits directly, if configured).
+* **Mode `PULL`.** A push to the repo, through a webhook or a 15-minute poll, imports changed files as new article versions. They land as `IN_REVIEW` or as `PUBLISHED`, depending on `auto_publish_from_git`.
+* **Mode `TWO_WAY`.** Both directions. Every article stores `git_path` and `git_last_sha`. When both sides changed since the last sync, the article is marked `SYNC_CONFLICT`. An editor resolves it in a side-by-side diff, and nothing is overwritten silently.
+* Frontmatter carries `id`, `title`, `slug`, `category`, `visibility`, `locale`, `translation_of`, `keywords` and `related`. Unknown keys are kept and round-tripped.
+* Shared articles (`FOLLOW_LATEST`) are written to the repo as read-only copies with `source: shared`. A change to them in the repo is rejected with a clear message until the share is forked.
+
+### Ownership modes and handover
+
+`KnowledgeBase.management_mode` says who edits:
+
+* **`MANAGED`** (default). Our members edit. The client reads, rates and comments from the portal.
+* **`CO_MANAGED`.** Portal users with the portal permission `portal.knowledge.edit` can propose edits, which arrive as `IN_REVIEW` versions, and optionally publish. Our members review in the same queue as AI drafts.
+* **`CLIENT_OWNED`.** After handover, the client is the editor. Git sync usually becomes `PULL` from the client's repo. Our members become readers by default.
+
+**Handover flow** (part of project handover, 05 §72, and closeout, 05 §103):
+
+1. An admin with `support.knowledge.handover*` starts the handover from the knowledge base settings or from the project closeout checklist.
+2. Checklist: forks every `FOLLOW_LATEST` share that the client must keep, flags INTERNAL articles and `:::internal` blocks (they are **not** handed over unless explicitly included), shows the publishable keys and the custom domain, and shows the repo target.
+3. Choose what we keep after handover:
+   * **Keep support access** (default when a 04 support or maintenance contract is active): we keep read access, and the AI support agent keeps answering from the client-owned articles through PULL sync.
+   * **Detach**: final export, publishable keys rotated or revoked, hosted help center switched off or redirected, and the knowledge base archived on our side after `retention_days`.
+4. Result: a final export (ZIP), a signed handover record (04 e-signature optional), audit `support.knowledge_base.handed_over`, and a timeline event on the project (05) and the customer (02).
+
+When a 04 support contract ends, a 20 automation rule can propose **Detach**.
+
+### Data for support AI (scoped retrieval)
+
+* Articles are chunked and embedded through the existing AI index (`WikiAiIndexEntry.knowledge_article_id`, 15 §6). Each chunk records `knowledge_base_id`, `visibility` and its version.
+* Each request retrieves from a fixed set of sources:
+  * A conversation or ticket linked to a project (or to a customer with exactly one active project) retrieves from that **project's knowledge base**, the **organization knowledge base**, and articles **shared into** that project.
+  * Without a project link, it retrieves from the organization knowledge base only. The agent is asked to pick the project when the customer has several.
+  * **Another customer's project knowledge base is never retrieved**, not even internal chunks. This is a hard filter in the query, not a prompt instruction, and it is tested like tenant isolation.
+* Customer-facing AI answers use PUBLIC and CUSTOMERS chunks without `:::internal` blocks. Agent-assist suggestions (§3) may also use INTERNAL content, labeled "internal".
+* Every AI answer cites its articles. The citations link to the right channel: portal, hosted help center or agent view.
+* **Knowledge gaps per project.** Recurring tickets on a project without a matching article raise a suggestion: draft article from resolved tickets (`ai_generated`, `source_ticket_id`), shown in the project's review queue.
+* **Staleness.** When a 06 Release on the project ships tasks tagged with a feature, articles with that feature keyword are flagged "may be outdated" for review.
+* When the AI support agent answers from a CLIENT_OWNED knowledge base, it uses the latest synced version. If sync has failed for more than 24 h, the agent view shows a warning.
+
+### Proposed schema
+
+* `KnowledgeBase`: `id`, `organization_id`, `scope` (enum `KnowledgeBaseScope`: ORGANIZATION, PROJECT), `project_id?` (05, FK), `company_id?` (02, plain id copied from the project), `name`, `slug`, `management_mode` (enum `KnowledgeBaseManagementMode`: MANAGED, CO_MANAGED, CLIENT_OWNED), `branding` Json (logo document id, colors, theme), `custom_domain?`, `custom_domain_status`, `hosted_enabled`, `widget_enabled`, `public_api_enabled`, `allowed_origins` String[], `ai_support_access` (bool, default true), `handed_over_at?`, `handed_over_by_membership_id?`, `archived_at?`. Unique (`organization_id`, `slug`). Unique `project_id`.
+* `KnowledgeArticle` and `KnowledgeCategory`: add `knowledge_base_id` (required, FK). On `KnowledgeArticle` also add `forked_from_article_id?`, `git_path?`, `git_last_sha?` and `sync_state` (enum: IN_SYNC, PENDING_PUSH, SYNC_CONFLICT, SYNC_ERROR). Article slugs become unique per knowledge base.
+* `KnowledgeArticleShare`: `source_article_id`, `target_knowledge_base_id`, `mode` (enum `KnowledgeShareMode`: FOLLOW_LATEST, PINNED), `pinned_version?`, `title_override?`, `category_id?`, `sort_order`. Unique (source, target).
+* `KnowledgeBaseGitSync`: `knowledge_base_id` (unique), `provider` (GITHUB, GITLAB), `repo`, `branch`, `path`, `mode` (PUSH, PULL, TWO_WAY), `vault_entry_id` (17), `auto_publish_from_git`, `open_pull_requests`, `last_synced_at`, `last_error`.
+* `KnowledgeBaseHandover`: `knowledge_base_id`, `kind` (KEEP_SUPPORT_ACCESS, DETACH), `checklist` Json, `export_document_id` (17), `signature_request_id?` (04), `completed_at`, `completed_by_membership_id`.
+* Seed: one ORGANIZATION knowledge base per organization, with every existing article attached to it. Destructive migration is fine (dev stage).
+
+### Permissions, API, MCP, audit
+
+* **Permission keys** (new): `support.knowledge_bases.read`, `support.knowledge_bases.manage`, `support.knowledge_bases.share` (share or fork into another knowledge base), `support.knowledge_bases.sync*` (Git connect, change mode, resolve conflicts), `support.knowledge_bases.handover*`, `support.knowledge_bases.keys*` (publishable keys, custom domain). Existing `support.knowledge.*` keys still govern articles, scoped by knowledge base: a member scoped to a project (01 scope) only edits that project's knowledge base. Portal permission (07): `portal.knowledge.read` and `portal.knowledge.edit`. Role templates: Support Agent gets read/share, Support Manager gets manage/sync, Admin gets everything. Handover, sync and keys are sensitive and need recent MFA.
+* **REST:** `/support/knowledge-bases` (CRUD), `/support/knowledge-bases/:id/shares`, `/…/git-sync` (connect, `POST …/sync-now`, `GET …/conflicts`, `POST …/conflicts/:articleId/resolve`), `/…/export` (async, result in 17), `/…/handover` (start, checklist, complete), `/…/keys`. Public: `/public/kb/:kbId/{articles,articles/:slug,categories,search}`.
+* **MCP:** `support_knowledge_bases_list`, `support_knowledge_bases_get`, `support_knowledge_articles_search` (gains `knowledge_base_id` and `project_id`), `support_knowledge_articles_share`, `support_knowledge_bases_export`. Handover, sync and keys have **no** MCP write tools: they are human-only, like integration secrets.
+* **Audit:** `support.knowledge_base.created|updated|archived|handed_over`, `support.knowledge_article.shared|unshared|forked|synced|sync_conflict_resolved`, `support.knowledge_base.key_created|key_revoked`, `support.knowledge_base.exported`.
+* **Automation (20):** triggers `knowledge_article.published`, `knowledge_base.sync_failed`, `knowledge_base.gap_detected`. Action "create knowledge base for project" (for example on project kickoff).
+
+### UI
+
+* **Support → Knowledge.** A knowledge base switcher (Organization + one entry per project). Each knowledge base has the tabs Articles, Categories, Shared with me, Review queue, Delivery (hosted, widget, API, llms.txt, keys, domain), Git sync and Handover.
+* **Project workspace → Help center tab** (05 §34): the same editor, pre-filtered to the project's knowledge base. A sync badge and "Open in client repo" link when Git sync is on.
+* **Article editor:** the "Also appears in" list (shares) with a version pin per target, the `:::internal` block button, and the sync state and last commit.
+* **Portal (07):** a project help page. In CO_MANAGED mode it also has a "Suggest an edit" button.
+* Every screen supports light and dark themes. The hosted help center and widget follow the client's branding and support `prefers-color-scheme`.
+
+### MVP and later
+
+* **MVP:** `KnowledgeBase` with PROJECT scope, articles per knowledge base, scoped AI retrieval, portal display, ZIP export, the headless read API with publishable key, and llms.txt.
+* **Phase 2:** shares (follow and pin), and the optional delivery extras: hosted help center with custom domain, embeddable widget, and Git sync. Git sync starts with PUSH, then adds PULL and TWO_WAY with conflict resolution. Also the handover flow.
+* **Phase 3:** CO_MANAGED editing by portal users, and staleness detection from releases.
 
 ## Final Objective
 

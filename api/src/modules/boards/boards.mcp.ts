@@ -42,7 +42,7 @@ export class BoardsMcp implements OnModuleInit {
         const R = 'board';
         this.registry.registerMany([
             {
-                name: 'boards_boards_list', description: 'List boards the caller can open. tab: mine | shared | organization | favorites | recent | trash | templates | all; filter by kind, space, project; q searches titles (deep=true also searches text on the boards).',
+                name: 'boards_boards_list', description: 'List boards the caller can open. tab: mine | shared (boards of others shared with me or public to the organization; narrow with access: direct | organization) | favorites | recent | trash | templates | all; filter by kind, space, project; q searches titles (deep=true also searches text on the boards).',
                 permission: P.read, module: M, resource_type: R, input: BoardListQuerySchema,
                 handler: (ctx, args) => this.boards.list(ctx, args),
             },
@@ -52,7 +52,7 @@ export class BoardsMcp implements OnModuleInit {
                 handler: (ctx, args) => this.boards.get(ctx, args.board_id),
             },
             {
-                name: 'boards_boards_create', description: 'Create a board. kind: WHITEBOARD | DIAGRAM | DESIGN. template: a built-in key (brainstorm, retrospective, kanban, swot, flowchart, architecture, user-flow, wireframe, mobile-app) or an organization template board id (see boards_templates_list).',
+                name: 'boards_boards_create', description: 'Create a board. kind: WHITEBOARD | DIAGRAM | DESIGN. template: a built-in key — whiteboards: brainstorm, mind-map, retrospective, workshop-agenda, kanban, swot, lean-canvas, business-model-canvas, okrs, competitive-analysis, sales-pipeline, account-plan, customer-journey, marketing-campaign, content-calendar, user-persona; diagrams: flowchart, architecture, user-flow, org-chart, sequence-diagram, erd; design: wireframe, mobile-app, landing-page, dashboard-wireframe, design-system, slide-deck; blank: blank-whiteboard, blank-diagram, blank-design — or an organization template board id (see boards_templates_list).',
                 permission: P.create, module: M, resource_type: R, input: CreateBoardSchema,
                 handler: (ctx, args) => this.boards.create(ctx, args),
             },
@@ -72,7 +72,7 @@ export class BoardsMcp implements OnModuleInit {
                 handler: (ctx, args) => this.boards.trash(ctx, args.board_id),
             },
             {
-                name: 'boards_templates_list', description: 'Template gallery: built-in templates and the organization\'s template boards.',
+                name: 'boards_templates_list', description: 'Template gallery: built-in templates (key, name, kind, category: Basics, Ideation, Meetings, Planning, Strategy, Sales, Marketing, Product, Flow, Engineering, Wireframes, Design) and the organization\'s template boards.',
                 permission: P.read, module: M, resource_type: R, input: z.object({ kind: z.nativeEnum(BoardKind).optional() }),
                 handler: (ctx, args) => this.boards.templates(ctx, args.kind),
             },
@@ -214,12 +214,12 @@ export class BoardsMcp implements OnModuleInit {
             },
             // --- Import / export ---
             {
-                name: 'boards_import_create', description: 'Import into a new board (or an existing one with board_id): FIG / SVG from a Document (document_id), or MERMAID / CSV / SVG as text.',
+                name: 'boards_import_create', description: 'Import into a new board: FIG (Figma), SKETCH, PEN (OpenPencil), DRAWIO (draw.io / diagrams.net), EXCALIDRAW, SVG, MERMAID or CSV (rows become sticky notes). Binary files (FIG, SKETCH) come from a Document (document_id); text formats (DRAWIO XML, EXCALIDRAW / PEN JSON, SVG, MERMAID, CSV) can also be sent as text. SVG, MERMAID, CSV and EXCALIDRAW can be added to an existing board with board_id (needs edit access). Returns the board id and a fidelity report (counts, skipped and approximated elements).',
                 permission: P.read, module: M, resource_type: R, input: ImportSchema,
                 handler: (ctx, args) => this.transfer.import(ctx, args),
             },
             {
-                name: 'boards_export_create', description: 'Export a board as .fig or SVG; saved as a Document on the board with a signed download path.',
+                name: 'boards_export_create', description: 'Export a board, saved as a Document on the board with a signed download path. format: FIG (Figma), SVG, PNG / JPG / WEBP (scale 0.5–4, quality 1–100 for JPG / WEBP), PDF and PPTX (whole board: every page, one PDF page / slide per top-level frame), DRAWIO, HTML, CODE (Tailwind JSX, or plain JSX with code=jsx) or TOKENS (variables and styles as W3C design token JSON). Target: page (page id) or node (layer id); default the whole board (images, SVG, HTML and code use the first page).',
                 permission: P.export, module: M, resource_type: R, sensitive: true, input: board.merge(ExportSchema),
                 handler: (ctx, { board_id, ...dto }) => this.transfer.export(ctx, board_id, dto),
             },

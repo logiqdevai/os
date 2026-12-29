@@ -300,6 +300,7 @@ enum IntegrationProvider {
   TWILIO
   STRIPE
   VIVA_WALLET
+  FIGMA
 }
 
 /// 01 §157 — what a connection is used for. Modules resolve a connection by category (+ default, branch).
@@ -308,6 +309,7 @@ enum IntegrationCategory {
   EMAIL
   SMS
   PAYMENTS
+  DESIGN
 }
 
 /// 01 §157 — PENDING = saved but not verified yet; ACTIVE = verified and usable; ERROR = last verification or call failed
@@ -945,6 +947,8 @@ model Organization {
   board_folders                 BoardFolder[]
   boards                        Board[]
   board_transfer_jobs           BoardTransferJob[]
+  board_libraries               BoardLibrary[]
+  board_plugins                 BoardPlugin[]
 
   @@index([status])
   @@map("organizations")
@@ -22731,6 +22735,12 @@ enum BoardTransferDirection {
 /// 21 §15 — formats of imports and exports.
 enum BoardTransferFormat {
   FIG
+  FIGMA_REST
+  SKETCH
+  PEN
+  JPG
+  WEBP
+  HTML
   EXCALIDRAW
   MERMAID
   DRAWIO
@@ -22749,6 +22759,41 @@ enum BoardTransferStatus {
   RUNNING
   COMPLETED
   FAILED
+}
+
+/// 21 §11 — a design review request.
+enum BoardReviewStatus {
+  OPEN
+  APPROVED
+  CHANGES_REQUESTED
+  CANCELLED
+}
+
+/// 21 §11 — one reviewer's decision on one frame.
+enum BoardReviewDecisionKind {
+  APPROVED
+  CHANGES_REQUESTED
+}
+
+/// 21 §7 — frame dev status (Inspect mode). CHANGED_AFTER_READY is set automatically when a READY_FOR_DEV frame changes.
+enum BoardFrameDevStatus {
+  DRAFT
+  IN_REVIEW
+  READY_FOR_DEV
+  CHANGED_AFTER_READY
+  DONE
+}
+
+/// 21 §5 — time-boxed voting session on a whiteboard.
+enum BoardVoteSessionStatus {
+  OPEN
+  CLOSED
+}
+
+/// 21 §28 — where an organization plugin shows in the editor: the Plugins menu, or as a canvas tool (widget) in the tool bar.
+enum BoardPluginPlacement {
+  MENU
+  TOOLBAR
 }
 
 /// 21 §12, §13 — organization policy for Boards (one row per organization; defaults when missing).
@@ -22886,6 +22931,8 @@ model Board {
   thumbnail_dark_document_id   String?
   /// Small inline SVG preview for lists (derived, refreshed asynchronously).
   preview_svg                  String?
+  /// 21 §5 facilitation state shared by everyone on the board: { timer: {ends_at, duration_s, paused_left_s, started_by}, spotlight: {membership_id, peer_id, name}, private_mode, locked, hide_cursors }.
+  facilitation                 Json?
   last_edited_at               DateTime?
   last_edited_by_membership_id String?
   last_checkpoint_at           DateTime?
@@ -22895,22 +22942,27 @@ model Board {
   created_at                   DateTime           @default(now())
   updated_at                   DateTime           @updatedAt
 
-  organization    Organization          @relation(fields: [organization_id], references: [id], onDelete: Cascade)
-  space           BoardSpace?           @relation(fields: [space_id], references: [id], onDelete: SetNull)
-  folder          BoardFolder?          @relation(fields: [folder_id], references: [id], onDelete: SetNull)
-  pages           BoardPage[]
-  updates         BoardDocumentUpdate[]
-  snapshots       BoardSnapshot[]
-  versions        BoardVersion[]
-  shares          BoardShare[]
-  access_requests BoardAccessRequest[]
-  comments        BoardComment[]
-  record_links    BoardRecordLink[]
-  assets          BoardAsset[]
-  favorites       BoardFavorite[]
-  views           BoardView[]
-  search_entries  BoardSearchEntry[]
-  transfer_jobs   BoardTransferJob[]
+  organization          Organization               @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  space                 BoardSpace?                @relation(fields: [space_id], references: [id], onDelete: SetNull)
+  folder                BoardFolder?               @relation(fields: [folder_id], references: [id], onDelete: SetNull)
+  pages                 BoardPage[]
+  updates               BoardDocumentUpdate[]
+  snapshots             BoardSnapshot[]
+  versions              BoardVersion[]
+  shares                BoardShare[]
+  access_requests       BoardAccessRequest[]
+  comments              BoardComment[]
+  record_links          BoardRecordLink[]
+  assets                BoardAsset[]
+  favorites             BoardFavorite[]
+  views                 BoardView[]
+  search_entries        BoardSearchEntry[]
+  transfer_jobs         BoardTransferJob[]
+  reviews               BoardReview[]
+  frame_statuses        BoardFrameStatus[]
+  library               BoardLibrary?
+  library_subscriptions BoardLibrarySubscription[]
+  vote_sessions         BoardVoteSession[]
 
   @@index([organization_id, deleted_at])
   @@index([organization_id, owner_membership_id])
@@ -23186,4 +23238,199 @@ model BoardTransferJob {
   @@index([organization_id, created_at])
   @@index([board_id])
   @@map("board_transfer_jobs")
+}
+
+/// 21 §11 — design review: selected frames sent to reviewers, who approve or request changes per frame.
+model BoardReview {
+  id                         String            @id @default(uuid())
+  board_id                   String
+  title                      String
+  message                    String?
+  page_key                   String?
+  /// Frame node ids under review.
+  node_ids                   String[]
+  /// Reviewer membership ids.
+  reviewer_membership_ids    String[]
+  status                     BoardReviewStatus @default(OPEN)
+  due_at                     DateTime?
+  /// Named version created when the review was requested (what reviewers see).
+  version_id                 String?
+  requested_by_membership_id String?
+  closed_at                  DateTime?
+  created_at                 DateTime          @default(now())
+  updated_at                 DateTime          @updatedAt
+
+  board     Board                 @relation(fields: [board_id], references: [id], onDelete: Cascade)
+  decisions BoardReviewDecision[]
+
+  @@index([board_id, status])
+  @@map("board_reviews")
+}
+
+/// 21 §11 — one reviewer's decision on one frame, tied to the version they saw.
+model BoardReviewDecision {
+  id                     String                  @id @default(uuid())
+  review_id              String
+  node_id                String
+  reviewer_membership_id String
+  decision               BoardReviewDecisionKind
+  note                   String?
+  version_id             String?
+  created_at             DateTime                @default(now())
+  updated_at             DateTime                @updatedAt
+
+  review BoardReview @relation(fields: [review_id], references: [id], onDelete: Cascade)
+
+  @@unique([review_id, node_id, reviewer_membership_id])
+  @@map("board_review_decisions")
+}
+
+/// 21 §7 — frame dev status mirrored out of the document for tasks, lists and automation.
+model BoardFrameStatus {
+  id                   String              @id @default(uuid())
+  board_id             String
+  node_id              String
+  page_key             String?
+  /// Frame name when the status was last set (for lists without parsing the document).
+  name                 String?
+  status               BoardFrameDevStatus @default(DRAFT)
+  /// Fingerprint of the frame's content when it was marked READY_FOR_DEV; a different one means CHANGED_AFTER_READY.
+  ready_fingerprint    String?
+  /// Task (06) kept in step with the frame.
+  task_id              String?
+  set_by_membership_id String?
+  changed_at           DateTime            @default(now())
+  created_at           DateTime            @default(now())
+  updated_at           DateTime            @updatedAt
+
+  board Board @relation(fields: [board_id], references: [id], onDelete: Cascade)
+
+  @@unique([board_id, node_id])
+  @@index([board_id, status])
+  @@index([task_id])
+  @@map("board_frame_statuses")
+}
+
+/// 21 §7 — a board published to the organization as a library of components, styles and variables.
+model BoardLibrary {
+  id                         String    @id @default(uuid())
+  organization_id            String
+  /// Source board (one library per board).
+  board_id                   String    @unique
+  name                       String
+  description                String?
+  latest_version             Int       @default(0)
+  published_by_membership_id String?
+  archived_at                DateTime?
+  created_at                 DateTime  @default(now())
+  updated_at                 DateTime  @updatedAt
+
+  organization  Organization               @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  board         Board                      @relation(fields: [board_id], references: [id], onDelete: Cascade)
+  versions      BoardLibraryVersion[]
+  subscriptions BoardLibrarySubscription[]
+
+  @@index([organization_id, archived_at])
+  @@map("board_libraries")
+}
+
+/// 21 §7 — immutable published payload of a library: the source document state and a manifest of its assets.
+model BoardLibraryVersion {
+  id                         String   @id @default(uuid())
+  library_id                 String
+  version                    Int
+  /// Yjs (V2) state of the source board when published.
+  state                      Bytes
+  /// { components: [{key, node_id, name, description, kind, fingerprint}], styles: [...], variables: [...] }
+  manifest                   Json
+  notes                      String?
+  published_by_membership_id String?
+  created_at                 DateTime @default(now())
+
+  library BoardLibrary @relation(fields: [library_id], references: [id], onDelete: Cascade)
+
+  @@unique([library_id, version])
+  @@map("board_library_versions")
+}
+
+/// 21 §7 — a board using a library; pending update when the library's latest version is newer than the accepted one.
+model BoardLibrarySubscription {
+  id                       String   @id @default(uuid())
+  library_id               String
+  board_id                 String
+  accepted_version         Int      @default(0)
+  created_by_membership_id String?
+  created_at               DateTime @default(now())
+  updated_at               DateTime @updatedAt
+
+  library BoardLibrary @relation(fields: [library_id], references: [id], onDelete: Cascade)
+  board   Board        @relation(fields: [board_id], references: [id], onDelete: Cascade)
+
+  @@unique([library_id, board_id])
+  @@index([board_id])
+  @@map("board_library_subscriptions")
+}
+
+/// 21 §5 — time-boxed vote on a whiteboard: N votes per person, named or anonymous, counts shown on the stickies.
+model BoardVoteSession {
+  id                       String                 @id @default(uuid())
+  board_id                 String
+  page_key                 String?
+  title                    String
+  votes_per_person         Int                    @default(3)
+  anonymous                Boolean                @default(false)
+  status                   BoardVoteSessionStatus @default(OPEN)
+  ends_at                  DateTime?
+  started_by_membership_id String?
+  closed_at                DateTime?
+  created_at               DateTime               @default(now())
+
+  board Board       @relation(fields: [board_id], references: [id], onDelete: Cascade)
+  votes BoardVote[]
+
+  @@index([board_id, status])
+  @@map("board_vote_sessions")
+}
+
+/// 21 §5 — votes one member put on one node in a session.
+model BoardVote {
+  id            String   @id @default(uuid())
+  session_id    String
+  node_id       String
+  membership_id String
+  count         Int      @default(1)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  session BoardVoteSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
+
+  @@unique([session_id, node_id, membership_id])
+  @@map("board_votes")
+}
+
+/// 21 §28 — organization plugin: a Figma Plugin API script with typed inputs, run from the Plugins menu or as a canvas tool (widget).
+model BoardPlugin {
+  id                       String               @id @default(uuid())
+  organization_id          String
+  name                     String
+  description              String?
+  /// Lucide icon name shown in the menu / tool bar.
+  icon                     String?
+  placement                BoardPluginPlacement @default(MENU)
+  /// Plugin API script (runs in the isolated script worker).
+  code                     String
+  /// Inputs asked before a run: [{ key, label, type: text|number|boolean|color|select, options?, default? }].
+  inputs                   Json                 @default("[]")
+  enabled                  Boolean              @default(true)
+  version                  Int                  @default(1)
+  created_by_membership_id String?
+  updated_by_membership_id String?
+  created_at               DateTime             @default(now())
+  updated_at               DateTime             @updatedAt
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+
+  @@unique([organization_id, name])
+  @@index([organization_id, enabled])
+  @@map("board_plugins")
 }

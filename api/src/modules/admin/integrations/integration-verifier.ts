@@ -82,6 +82,11 @@ export async function verifyIntegration(provider: IntegrationProvider, secrets: 
                 if (status !== 200) return failed(status, body);
                 return { ok: true, verified: true, capabilities: { account_name: body?.friendly_name, status: body?.status } };
             }
+            case 'FIGMA': {
+                const { status, body } = await call('https://api.figma.com/v1/me', { headers: { 'X-Figma-Token': secrets.access_token } });
+                if (status !== 200) return failed(status, body);
+                return { ok: true, verified: true, capabilities: { handle: body?.handle ?? null } };
+            }
             default:
                 return { ok: true, verified: null };
         }

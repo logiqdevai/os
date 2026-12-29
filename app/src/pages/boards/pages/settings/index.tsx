@@ -6,6 +6,7 @@ import { ErrorState } from "@/components/ui/states";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BoardGeneralAccessFormOptions, BoardShareRoleFormOptions } from "@/config/constants/dropdowns/boards/boards.options";
 import { useBoardSettings, useUpdateBoardSettings } from "@/features/boards/hooks/use-boards";
+import { PluginsSettings } from "../../components/extensions-dialog";
 import type { BoardGeneralAccess, BoardRole } from "@/features/boards/interfaces/boards.interfaces";
 
 const RETENTION = [30, 90, 180, 365];
@@ -14,7 +15,7 @@ const RETENTION = [30, 90, 180, 365];
  * /boards/settings — organization policy for Boards (21 §12, §13): whether boards can be public to the organization,
  * the default access of new boards, and how long autosaved versions are kept. Saved on change.
  * @perm boards.settings.manage
- * @api GET/PATCH /board-spaces/settings
+ * @api GET/PATCH /board-spaces/settings · organization plugins: /boards/plugins (see PluginsSettings)
  */
 export default function BoardSettingsPage() {
     const settings = useBoardSettings();
@@ -58,6 +59,9 @@ export default function BoardSettingsPage() {
                             </Select>
                             <p className="text-sm text-muted-foreground">Named versions are kept until the board is deleted.</p>
                         </div>
+                    </Section>
+                    <Section title="Plugins">
+                        <div className="rounded-xl border bg-card p-4 text-card-foreground"><PluginsSettings /></div>
                     </Section>
                     {update.isError && <p className="text-sm text-destructive">{(update.error as Error).message}</p>}
                 </div>

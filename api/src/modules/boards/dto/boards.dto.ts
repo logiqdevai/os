@@ -8,11 +8,15 @@ const nodeId = z.string().min(1).max(64);
 
 // --- Boards ----------------------------------------------------------------------------------------------------
 
-export const BOARD_TABS = ['mine', 'shared', 'organization', 'favorites', 'recent', 'trash', 'templates', 'all'] as const;
+export const BOARD_TABS = ['mine', 'shared', 'favorites', 'recent', 'trash', 'templates', 'all'] as const;
+/** Narrows the `shared` tab: shared with me (shares, spaces, projects) or public to the organization. */
+export const BOARD_SHARED_ACCESS = ['all', 'direct', 'organization'] as const;
 
 export const BoardListQuerySchema = z.object({
-    /** My boards, Shared with me, Organization, Favorites, Recent, Trash, Templates (21 §12); `all` = everything I can open. */
+    /** My boards, Shared (by others: with me or public to the organization), Favorites, Recent, Trash, Templates (21 §12); `all` = everything I can open. */
     tab: z.enum(BOARD_TABS).default('all'),
+    /** Only with tab=shared: `direct` = shared with me, my teams, spaces or projects; `organization` = public to the organization. */
+    access: z.enum(BOARD_SHARED_ACCESS).default('all'),
     space_id: uuid.optional(),
     folder_id: z.union([uuid, z.literal('root')]).optional(),
     project_id: uuid.optional(),
@@ -284,12 +288,20 @@ export type UpdateFolderDto = z.infer<typeof UpdateFolderSchema>;
 
 // --- Import / export -------------------------------------------------------------------------------------------
 
+/** 21 §15 — formats a board can be imported from. */
+export const BOARD_IMPORT_FORMATS = [
+    BoardTransferFormat.FIG, BoardTransferFormat.SVG, BoardTransferFormat.MERMAID, BoardTransferFormat.CSV,
+    BoardTransferFormat.DRAWIO, BoardTransferFormat.SKETCH, BoardTransferFormat.PEN, BoardTransferFormat.EXCALIDRAW,
+] as const;
+/** Formats that can also be added to an existing board (`board_id`); the others always create a new board. */
+export const BOARD_IMPORT_INTO_FORMATS: readonly BoardTransferFormat[] = [BoardTransferFormat.SVG, BoardTransferFormat.MERMAID, BoardTransferFormat.CSV, BoardTransferFormat.EXCALIDRAW];
+
 export const ImportSchema = z.object({
-    format: z.enum([BoardTransferFormat.FIG, BoardTransferFormat.SVG, BoardTransferFormat.MERMAID, BoardTransferFormat.CSV]),
+    format: z.enum(BOARD_IMPORT_FORMATS),
     /** Source Document (17). Or send the file as multipart `file` to POST /boards/imports/upload. */
     document_id: uuid.optional(),
-    /** Text sources (Mermaid, CSV, SVG) can be sent inline. */
-    text: z.string().max(2_000_000).optional(),
+    /** Text sources (Mermaid, CSV, SVG, draw.io XML, Excalidraw / .pen JSON) can be sent inline. A .sketch file needs document_id or an upload. */
+    text: z.string().max(5_000_000).optional(),
     title: z.string().trim().min(1).max(200).optional(),
     kind: z.nativeEnum(BoardKind).optional(),
     /** Import into an existing board (adds pages / content) instead of creating one. */
@@ -299,10 +311,25 @@ export const ImportSchema = z.object({
 });
 export type ImportDto = z.infer<typeof ImportSchema>;
 
+/** 21 §15 — formats a board can be exported as. CODE = Tailwind JSX (or plain JSX with code=jsx); TOKENS = W3C design tokens JSON. */
+export const BOARD_EXPORT_FORMATS = [
+    BoardTransferFormat.FIG, BoardTransferFormat.SVG, BoardTransferFormat.PNG, BoardTransferFormat.JPG, BoardTransferFormat.WEBP,
+    BoardTransferFormat.PDF, BoardTransferFormat.PPTX, BoardTransferFormat.DRAWIO, BoardTransferFormat.HTML, BoardTransferFormat.CODE,
+    BoardTransferFormat.TOKENS,
+] as const;
+
 export const ExportSchema = z.object({
-    format: z.enum([BoardTransferFormat.FIG, BoardTransferFormat.SVG]),
+    format: z.enum(BOARD_EXPORT_FORMATS),
+    /** Export one page (scene page id). Without page / node: the whole document (PDF / PPTX / draw.io / .fig: every page; images, SVG, HTML, code: the first page). */
     page: z.string().max(64).optional(),
+    /** Export one layer (frame, section, shape…). */
     node: nodeId.optional(),
+    /** PNG / JPG / WEBP resolution multiplier (0.5–4, default 1). */
+    scale: z.coerce.number().min(0.5).max(4).optional(),
+    /** JPG / WEBP quality (1–100, default 90). */
+    quality: z.coerce.number().int().min(1).max(100).optional(),
+    /** CODE flavour: tailwind (default) or plain jsx. */
+    code: z.enum(['tailwind', 'jsx']).optional(),
 });
 export type ExportDto = z.infer<typeof ExportSchema>;
 

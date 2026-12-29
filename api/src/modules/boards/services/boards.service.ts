@@ -50,16 +50,16 @@ export class BoardsService {
         else if (tab !== 'trash' && !q.space_id) and.push({ is_template: false });
         if (tab === 'mine') and.push({ owner_membership_id: p.membership_id ?? '' });
         if (tab === 'shared') {
+            // Boards other people own that reach me: a share, a space or project role (direct), or general access (organization).
             const match = this.access.principalMatch(p);
+            const direct: Prisma.BoardWhereInput[] = [
+                ...(match.length ? [{ shares: { some: { OR: match as Prisma.BoardShareWhereInput[] } } }, { space: { members: { some: { OR: match as Prisma.BoardSpaceMemberWhereInput[] } } } }] : []),
+                ...(p.project_ids.length ? [{ project_id: { in: p.project_ids }, project_default_role: { not: null } }] : []),
+            ];
+            const organization: Prisma.BoardWhereInput = { general_access: BoardGeneralAccess.ORGANIZATION };
             and.push({ owner_membership_id: { not: p.membership_id ?? '' } });
-            and.push({
-                OR: [
-                    ...(match.length ? [{ shares: { some: { OR: match as Prisma.BoardShareWhereInput[] } } }, { space: { members: { some: { OR: match as Prisma.BoardSpaceMemberWhereInput[] } } } }] : []),
-                    ...(p.project_ids.length ? [{ project_id: { in: p.project_ids }, project_default_role: { not: null } }] : []),
-                ],
-            });
+            and.push({ OR: q.access === 'direct' ? (direct.length ? direct : [{ id: '' }]) : q.access === 'organization' ? [organization] : [...direct, organization] });
         }
-        if (tab === 'organization') and.push({ general_access: BoardGeneralAccess.ORGANIZATION });
         if (tab === 'favorites') and.push({ favorites: { some: { membership_id: p.membership_id ?? '' } } });
         if (tab === 'recent') and.push({ views: { some: { membership_id: p.membership_id ?? '', last_viewed_at: { gt: new Date(Date.now() - 90 * 86_400_000) } } } });
         if (q.space_id) and.push({ space_id: q.space_id });

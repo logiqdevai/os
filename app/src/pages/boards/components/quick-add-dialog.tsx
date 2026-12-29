@@ -16,21 +16,47 @@ const SAMPLE = `graph LR
 
 /**
  * Add content as text (21 §5, §6): a Mermaid flowchart becomes real shapes and connectors; pasted lines become a grid
- * of sticky notes. Runs on the server engine, so everyone on the board sees it appear.
+ * of sticky notes. With the board open it runs in this tab's editor (one undo step, so Ctrl+Z takes it back) and reaches
+ * everyone through the live room; without a canvas it runs on the server engine.
  * @perm boards.boards.update + EDITOR role
  * @api POST /boards/:id/diagram · POST /boards/:id/stickies
  * @mcp boards_diagram_create · boards_stickies_add
  */
-export function QuickAddDialog({ boardId, open, onOpenChange, onAdded, defaultTab = "diagram" }: { boardId: string; open: boolean; onOpenChange: (o: boolean) => void; onAdded?: () => void; defaultTab?: "diagram" | "stickies" }) {
+export interface QuickAddLocal {
+    addMermaid(source: string): Promise<boolean>;
+    addStickies(lines: string[], color: { r: number; g: number; b: number }, columns?: number): string[];
+}
+
+const hexRgb = (hex: string) => ({ r: parseInt(hex.slice(1, 3), 16) / 255, g: parseInt(hex.slice(3, 5), 16) / 255, b: parseInt(hex.slice(5, 7), 16) / 255 });
+
+export function QuickAddDialog({ boardId, open, onOpenChange, onAdded, defaultTab = "diagram", local }: { boardId: string; open: boolean; onOpenChange: (o: boolean) => void; onAdded?: () => void; defaultTab?: "diagram" | "stickies"; local?: QuickAddLocal | null }) {
     const [tab, setTab] = useState(defaultTab);
     const [source, setSource] = useState(SAMPLE);
     const [lines, setLines] = useState("");
     const [color, setColor] = useState("yellow");
     const diagram = useAddDiagram();
     const stickies = useAddStickies();
-    const busy = diagram.isPending || stickies.isPending;
+    const [localBusy, setLocalBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const busy = diagram.isPending || stickies.isPending || localBusy;
     const run = async () => {
-        if (tab === "diagram") await diagram.mutateAsync({ id: boardId, source });
+        setError(null);
+        if (local) {
+            setLocalBusy(true);
+            try {
+                if (tab === "diagram") {
+                    if (!(await local.addMermaid(source))) { setError("This Mermaid code could not be drawn. Check the syntax (subgraphs are not supported yet)."); return; }
+                } else {
+                    const swatch = BoardStickyColorOptions.find((c) => c.id === color)?.swatch ?? "#FFD966";
+                    local.addStickies(lines.split("\n"), hexRgb(swatch), 6);
+                }
+            } catch (e) {
+                setError((e as Error).message);
+                return;
+            } finally {
+                setLocalBusy(false);
+            }
+        } else if (tab === "diagram") await diagram.mutateAsync({ id: boardId, source });
         else await stickies.mutateAsync({ id: boardId, lines, color, columns: 6 });
         onOpenChange(false);
         onAdded?.();
@@ -60,6 +86,7 @@ export function QuickAddDialog({ boardId, open, onOpenChange, onAdded, defaultTa
                         </div>
                     </TabsContent>
                 </Tabs>
+                {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
                     <Button onClick={run} disabled={busy || (tab === "diagram" ? !source.trim() : !lines.trim())}>{busy && <Loader2 className="size-4 animate-spin" />}Add to board</Button>

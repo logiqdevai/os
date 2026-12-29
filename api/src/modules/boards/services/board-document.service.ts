@@ -19,6 +19,9 @@ export const ROOM_NS = {
 /** The relay's own peer id in the room protocol. */
 export const SERVER_PEER = 'server';
 
+/** Collaboration state outside the document (21 §5, §7): open tabs refetch just that part. */
+export type BoardCollabPart = 'reviews' | 'frames' | 'votes' | 'facilitation' | 'libraries';
+
 export const boardTopic = (boardId: string) => `boards.board:${boardId}`;
 export const boardRoom = (boardId: string) => `boards.room:${boardId}`;
 
@@ -336,7 +339,7 @@ export class BoardDocumentService implements OnModuleDestroy {
     }
 
     /** Board metadata / access changed: open tabs refetch (and leave when they lost access). */
-    async notifyBoardChanged(boardId: string, kind: 'metadata' | 'access' | 'deleted' | 'reload') {
+    async notifyBoardChanged(boardId: string, kind: 'metadata' | 'access' | 'deleted' | 'reload' | BoardCollabPart) {
         await this.realtime.toTopic(boardTopic(boardId), 'boards.board.changed', { board_id: boardId, kind }, { replay: false });
     }
 
@@ -358,6 +361,23 @@ export class BoardDocumentService implements OnModuleDestroy {
                 throw new BadRequestException({ message: (error as Error).message, code: 'board_edit_failed' });
             }
             if (update && update.length > 0) {
+                await this.append(ctx, board, update);
+                await this.realtime.toTopic(boardTopic(board.id), 'boards.room.message', { board_id: board.id, from: SERVER_PEER, ns: ROOM_NS.yjsUpdate, data: b64(update) }, { replay: false });
+            }
+            return result;
+        });
+    }
+
+    /**
+     * Edits produced outside the engine session (the isolated script worker, 21 §8 / §28): `produce` gets the current
+     * state under the board's edit lock and returns a Yjs update, which is validated, stored and broadcast like `edit`.
+     */
+    async applyExternal<T>(ctx: OrgContext, board: Board, caps: BoardCapabilities, produce: (state: Uint8Array) => Promise<{ update: Uint8Array | null; result: T }>): Promise<T> {
+        if (!caps.can_edit) throw new ForbiddenException({ message: 'Your board role cannot edit content', code: 'board_read_only', role: caps.role });
+        return this.withLock(`edit:${board.id}`, async () => {
+            const { update, result } = await produce(await this.loadState(board.id));
+            if (update && update.length > 0) {
+                if (update.length > MAX_UPDATE_BYTES * 4 || !this.engine.isValidUpdate(update)) throw new BadRequestException({ message: 'The change is too large or malformed', code: 'board_update_invalid' });
                 await this.append(ctx, board, update);
                 await this.realtime.toTopic(boardTopic(board.id), 'boards.room.message', { board_id: board.id, from: SERVER_PEER, ns: ROOM_NS.yjsUpdate, data: b64(update) }, { replay: false });
             }

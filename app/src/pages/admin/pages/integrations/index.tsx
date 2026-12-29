@@ -17,7 +17,7 @@ import { IntegrationStatusBadge } from "../../components/status-badges";
 import { ConnectIntegrationDialog } from "./components/connect-integration-dialog";
 
 /**
- * Integrations — /admin/integrations?category=AI|EMAIL|SMS|PAYMENTS (URL-synced; other modules link here pre-filtered,
+ * Integrations — /admin/integrations?category=AI|EMAIL|SMS|PAYMENTS|DESIGN (URL-synced; other modules link here pre-filtered,
  * e.g. Billing → Payment providers opens ?category=PAYMENTS). The filter applies to both sections.
  * @perm VIEW organizations.integrations.read · connect / manage organizations.integrations.manage
  * @api GET /integrations · GET /integrations/providers · POST /integrations
@@ -34,7 +34,7 @@ export default function IntegrationsPage() {
 
     return (
         <Page width="wide">
-            <PageHeader title="Integrations" description="Connect your own OpenAI or Anthropic (Claude), Resend or SMTP, Twilio, Stripe or Viva Wallet accounts. Every module uses the default connection of its category." />
+            <PageHeader title="Integrations" description="Connect your own OpenAI or Anthropic (Claude), Resend or SMTP, Twilio, Stripe, Viva Wallet or Figma accounts. Every module uses the default connection of its category." />
             <Tabs value={category} onValueChange={(v) => setFilter("category", v)} className="mb-4">
                 <TabsList aria-label="Filter by category" className="max-w-full overflow-x-auto">
                     {IntegrationCategoryFilterOptions.map((o) => <TabsTrigger key={o.id} value={o.id}>{o.id === "all" ? "All" : o.label}</TabsTrigger>)}

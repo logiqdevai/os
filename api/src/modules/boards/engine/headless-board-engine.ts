@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as Y from 'yjs';
+import { drawExcalidraw, ExcalidrawImportReport, parseExcalidraw } from './excalidraw-import';
 
 /**
  * 21 §3 — HeadlessBoardEngine: the only place in the API that touches `@open-pencil/*`. It runs OpenPencil's editor,
@@ -15,6 +16,15 @@ import * as Y from 'yjs';
  */
 
 // eslint-disable-next-line @typescript-eslint/no-implied-eval
+/** Cheap fingerprint of a graph's variables and collections (to see whether a session changed them). */
+const variablesSignature = (graph: any): string => {
+    try {
+        return JSON.stringify([[...(graph.variables?.entries?.() ?? [])], [...(graph.variableCollections?.entries?.() ?? [])]]);
+    } catch {
+        return '';
+    }
+};
+
 const importEsm = new Function('specifier', 'return import(specifier)') as (specifier: string) => Promise<any>;
 
 /** Pinned engine version written on boards (21 §29.7: exact versions). */
@@ -215,10 +225,17 @@ export class HeadlessBoardEngine {
                     return result;
                 },
             };
+            const variablesBefore = variablesSignature(editor.graph);
             const result = await Promise.race([
                 Promise.resolve(work(session)),
                 tick(SESSION_TIMEOUT_MS).then(() => { throw new Error('Board engine timed out'); }),
             ]);
+            // The room sends variables (and the document's own data) on a history change, which tools and library
+            // imports that write the graph directly never make: record one so they reach the update.
+            if (variablesSignature(editor.graph) !== variablesBefore) {
+                const page = editor.graph.getPages()[0];
+                if (page) editor.updateNodeWithUndo(page.id, { name: page.name }, 'Sync variables');
+            }
             // Local edits flush on a microtask; let them reach the room.
             await tick(5);
             return { result, update: updates.length ? this.merge(updates) : null };
@@ -271,6 +288,72 @@ export class HeadlessBoardEngine {
         return result as string;
     }
 
+    /**
+     * 21 §15 — any export of the engine's IO registry: `.fig`, SVG, PNG / JPG / WebP (`scale` 0.5–4, `quality` 1–100),
+     * PDF and PPTX (a document spans every page; each top-level frame is a PDF page / slide), draw.io, HTML and
+     * (Tailwind) JSX. Target: a node, a page, or (default) the whole document — raster, SVG, HTML and code draw the
+     * first page for a document target.
+     */
+    async exportContent(state: Uint8Array, format: EngineExportFormat, opts: { page?: string; node?: string; scale?: number; quality?: number } = {}): Promise<EngineExportResult> {
+        const { io } = await this.load();
+        const { result } = await this.session(state, async (s) => {
+            if (opts.node && !s.graph.getNode(opts.node)) throw new EngineTargetError('The layer to export was not found');
+            if (opts.page && !s.graph.getPages().some((p: any) => p.id === opts.page)) throw new EngineTargetError('The page to export was not found');
+            const registry = new io.IORegistry(io.BUILTIN_IO_FORMATS);
+            const target = opts.node ? { scope: 'node', nodeId: opts.node } : opts.page ? { scope: 'page', pageId: opts.page } : { scope: 'document' };
+            const raster = format === 'png' || format === 'jpg' || format === 'webp';
+            const options = raster ? { scale: opts.scale ?? 1, ...(format !== 'png' && opts.quality ? { quality: opts.quality } : {}) } : {};
+            const out = await registry.exportContent(format, { graph: s.graph, target }, options);
+            const data = out?.data ?? out;
+            if (!data || (typeof data !== 'string' && !(data as Uint8Array).byteLength)) throw new EngineTargetError('Nothing to export');
+            return {
+                data: typeof data === 'string' ? new TextEncoder().encode(data) : new Uint8Array(data as Uint8Array),
+                mimeType: String(out?.mimeType ?? 'application/octet-stream'),
+                extension: String(out?.extension ?? format),
+                warnings: ((out?.warnings ?? []) as unknown[]).map((w: any) => (typeof w === 'string' ? w : w?.message ?? JSON.stringify(w))).slice(0, 50),
+            } satisfies EngineExportResult;
+        });
+        return result;
+    }
+
+    /** Variables and styles as W3C design token (DTCG) JSON: `{ "<path>": <token file> }`, one file per collection mode. */
+    async exportTokens(state: Uint8Array): Promise<{ json: string; files: number; issues: string[] }> {
+        const { result } = await this.session(state, async (s) => {
+            const out = await s.run('export_design_tokens', { format: 'dtcg' });
+            const files: Record<string, unknown> = {};
+            for (const f of (out?.files ?? []) as any[]) {
+                const path = String(f?.path ?? f?.name ?? `tokens-${Object.keys(files).length + 1}.json`);
+                const content = f?.content ?? f?.data ?? f?.json ?? f;
+                try { files[path] = typeof content === 'string' ? JSON.parse(content) : content; } catch { files[path] = content; }
+            }
+            return { json: JSON.stringify(files, null, 2), files: Object.keys(files).length, issues: ((out?.issues ?? []) as unknown[]).map(String).slice(0, 50) };
+        });
+        return result;
+    }
+
+    /** Read a draw.io, Sketch or OpenPencil `.pen` file into a new document state, with a short fidelity report. */
+    async importDocument(bytes: Uint8Array, format: 'drawio' | 'sketch' | 'pen', fileName: string): Promise<{ state: Uint8Array; report: Record<string, unknown> }> {
+        const { io } = await this.load();
+        const registry = new io.IORegistry(io.BUILTIN_IO_FORMATS);
+        const reader = registry.getFormat(format);
+        if (!reader?.readDocument) throw new Error(`The engine cannot read ${format} files`);
+        const read = await reader.readDocument({ name: fileName, data: bytes }, {});
+        const graph = read?.graph ?? read;
+        const { result, update } = await this.session(null, (s) => describeGraph(s.graph), { graph });
+        return {
+            state: this.merge([this.emptyState(), update ?? this.emptyState()]),
+            report: { pages: result.pages.length, nodes: result.node_count, source_format: format, ...(read?.warnings?.length ? { warnings: read.warnings.slice(0, 50) } : {}) },
+        };
+    }
+
+    /** Draw an Excalidraw file (or clipboard JSON) into a new document state; the report lists what was skipped. */
+    async importExcalidraw(json: string | Buffer): Promise<{ state: Uint8Array; report: ExcalidrawImportReport }> {
+        const elements = parseExcalidraw(json);
+        let report: ExcalidrawImportReport | null = null;
+        const state = await this.createDocument({ pageName: 'Page 1', seed: async (s) => { report = await drawExcalidraw(s, elements); } });
+        return { state, report: report! };
+    }
+
     /** Parse a `.fig` file into a new document state; returns the state and a short fidelity report. */
     async importFig(bytes: Uint8Array): Promise<{ state: Uint8Array; report: Record<string, unknown> }> {
         const { fig } = await this.load();
@@ -288,6 +371,19 @@ export class HeadlessBoardEngine {
         return this.createDocument({ seed: async (s) => { await s.run('import_svg', { svg, x: 0, y: 0 }); } });
     }
 }
+
+/** IO registry export formats the boards API offers (21 §15). */
+export type EngineExportFormat = 'fig' | 'svg' | 'png' | 'jpg' | 'webp' | 'pdf' | 'pptx' | 'drawio' | 'html' | 'tailwind-jsx' | 'jsx';
+
+export interface EngineExportResult {
+    data: Uint8Array;
+    mimeType: string;
+    extension: string;
+    warnings: string[];
+}
+
+/** The export target (page / layer) does not exist or draws nothing — a caller error, not an engine failure. */
+export class EngineTargetError extends Error { }
 
 export interface DocumentDescription {
     pages: { id: string; name: string; index: number; frames: { id: string; name: string; type: string; width: number; height: number }[] }[];

@@ -1,7 +1,7 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
 import type {
-    BoardAccessRequest, BoardComment, BoardDetail, BoardDirectory, BoardExportResult, BoardImportResult, BoardKind, BoardSettings, BoardShare, BoardShareRole,
+    BoardAccessRequest, BoardComment, BoardDetail, BoardDirectory, BoardExportOptions, BoardExportResult, BoardImportResult, BoardKind, BoardSettings, BoardTextImportFormat, BoardShare, BoardShareRole,
     BoardSharing, BoardSpace, BoardSpaceDetail, BoardSummary, BoardTemplates, BoardVersion, BoardVersionPreview, CreateBoardDto, Paginated, RoomJoinResult,
     UpdateBoardDto, BoardGeneralAccess, BoardPrincipalType, BoardRole,
 } from "../interfaces/boards.interfaces";
@@ -63,11 +63,11 @@ export const addDiagram = ({ id, source }: { id: string; source: string }) => po
 export const createPage = ({ id, name }: { id: string; name: string }) => post(R().pages(id), { name }, "Could not add the page");
 
 // Import / export
-export const exportBoard = ({ id, format, page, node }: { id: string; format: "FIG" | "SVG"; page?: string; node?: string }) =>
-    post<BoardExportResult>(R().exports(id), { format, page, node }, "Could not export the board");
-export const downloadExport = async ({ id, format, page, node }: { id: string; format: "FIG" | "SVG"; page?: string; node?: string }) => {
+export const exportBoard = ({ id, ...dto }: BoardExportOptions) =>
+    post<BoardExportResult>(R().exports(id), dto, "Could not export the board");
+export const downloadExport = async ({ id, format, ...rest }: BoardExportOptions) => {
     try {
-        const res = await axiosInstance.get(R().exportFile(id), { params: { format, page, node }, responseType: "blob" });
+        const res = await axiosInstance.get(R().exportFile(id), { params: { format, ...rest }, responseType: "blob" });
         const disposition = String(res.headers["content-disposition"] ?? "");
         const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `board.${format.toLowerCase()}`;
         return { blob: res.data as Blob, filename };
@@ -82,7 +82,7 @@ export const importBoardFile = async ({ file, board_id, space_id }: { file: File
     if (space_id) form.append("space_id", space_id);
     return call<BoardImportResult>(() => axiosInstance.post(R().importUpload, form, { headers: { "Content-Type": "multipart/form-data" } }), "Could not import the file");
 };
-export const importBoardText = (dto: { format: "MERMAID" | "CSV" | "SVG"; text: string; title?: string; board_id?: string; kind?: BoardKind }) =>
+export const importBoardText = (dto: { format: BoardTextImportFormat; text: string; title?: string; board_id?: string; kind?: BoardKind }) =>
     post<BoardImportResult>(R().imports, dto, "Could not import");
 
 // Comments

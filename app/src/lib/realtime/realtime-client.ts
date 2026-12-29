@@ -105,8 +105,9 @@ export class RealtimeClient implements RealtimeSource {
         return () => { this.statusListeners.delete(listener); };
     }
 
-    private reconnectNow = () => {
-        if (this.stopped || this.status === "open") return;
+    /** Retry at once when not connected (back online, or another tab needs the stream now). */
+    reconnectNow = () => {
+        if (this.stopped || this.status === "open" || this.status === "connecting") return;
         this.clearTimers();
         this.attempt = 0;
         void this.connect();

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Building2, Check, Link2, Loader2, Lock, Search, Users, X } from "lucide-react";
+import { Building2, Check, GitBranch, Link2, Loader2, Lock, Search, Users, X } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,7 +30,9 @@ export function ShareDialog({ board, open, onOpenChange }: { board: BoardDetail;
     const requests = useBoardAccessRequests(board.id, open && caps.can_share);
     const [q, setQ] = useState("");
     const debounced = useDebouncedValue(q, 200);
-    const directory = useBoardDirectory(debounced, open && caps.can_share && q.length > 0);
+    // The organization's people (and teams, branches, projects) are listed right away; typing narrows the list.
+    const directory = useBoardDirectory(debounced, open && caps.can_share);
+    const [picked, setPicked] = useState<Map<string, Candidate>>(new Map());
     const [role, setRole] = useState<BoardShareRole>("EDITOR");
     const add = useAddShare();
     const update = useUpdateShare();
@@ -39,12 +42,27 @@ export function ShareDialog({ board, open, onOpenChange }: { board: BoardDetail;
     const [copied, setCopied] = useState(false);
 
     const existing = new Set((shares.data?.shares ?? []).map((s) => `${s.principal_type}:${s.principal_id}`));
-    const candidates: Candidate[] = q ? [
+    const candidates: Candidate[] = [
         ...(directory.data?.members ?? []).filter((m) => m.id !== board.owner?.id).map((m) => ({ type: "MEMBER" as const, id: m.id, name: personName(m.user), hint: m.user.email, person: m.user })),
         ...(directory.data?.teams ?? []).map((t) => ({ type: "TEAM" as const, id: t.id, name: t.name, hint: "Team" })),
         ...(directory.data?.branches ?? []).map((t) => ({ type: "BRANCH" as const, id: t.id, name: t.name, hint: "Branch" })),
         ...(directory.data?.projects ?? []).map((t) => ({ type: "PROJECT" as const, id: t.id, name: t.name, hint: "Project members" })),
-    ].filter((c) => !existing.has(`${c.type}:${c.id}`)).slice(0, 12) : [];
+    ].filter((c) => !existing.has(`${c.type}:${c.id}`));
+    const keyOf = (c: Candidate) => `${c.type}:${c.id}`;
+    const toggle = (c: Candidate) => setPicked((m) => { const n = new Map(m); if (n.has(keyOf(c))) n.delete(keyOf(c)); else n.set(keyOf(c), c); return n; });
+    const shareSelected = async () => {
+        const list = [...picked.values()];
+        for (const c of list) await add.mutateAsync({ id: board.id, principal_type: c.type, principal_id: c.id, role });
+        setPicked(new Map());
+        setQ("");
+        toast({ title: list.length === 1 ? `Shared with ${list[0].name}` : `Shared with ${list.length} people and groups` });
+    };
+    const groups: { label: string; items: Candidate[] }[] = [
+        { label: "People", items: candidates.filter((c) => c.type === "MEMBER") },
+        { label: "Teams", items: candidates.filter((c) => c.type === "TEAM") },
+        { label: "Branches", items: candidates.filter((c) => c.type === "BRANCH") },
+        { label: "Projects", items: candidates.filter((c) => c.type === "PROJECT") },
+    ].filter((g) => g.items.length > 0);
 
     const copyLink = async () => {
         await navigator.clipboard.writeText(`${window.location.origin}/boards/${board.id}`);
@@ -68,24 +86,39 @@ export function ShareDialog({ board, open, onOpenChange }: { board: BoardDetail;
                         <div className="flex gap-2">
                             <div className="relative flex-1">
                                 <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                                <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Add people, teams, branches, projects" className="pl-8" aria-label="Search people to share with" />
+                                <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search people, teams, branches, projects" className="pl-8" aria-label="Search people to share with" />
                             </div>
                             <Select value={role} onValueChange={(v) => setRole(v as BoardShareRole)}>
                                 <SelectTrigger className="w-36" aria-label="Role for new people"><SelectValue /></SelectTrigger>
                                 <SelectContent>{BoardShareRoleFormOptions.filter((o) => caps.can_manage || o.id !== "EDITOR" || caps.role === "EDITOR").map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                             </Select>
                         </div>
-                        {q && (
-                            <div className="max-h-56 overflow-y-auto rounded-md border">
-                                {directory.isPending ? <div className="space-y-2 p-2"><Skeleton className="h-8" /><Skeleton className="h-8" /></div> : candidates.length === 0 ? (
-                                    <div className="p-3 text-sm text-muted-foreground">No one found.</div>
-                                ) : candidates.map((c) => (
-                                    <button key={`${c.type}:${c.id}`} type="button" className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-accent disabled:opacity-50" disabled={add.isPending}
-                                        onClick={async () => { await add.mutateAsync({ id: board.id, principal_type: c.type, principal_id: c.id, role }); setQ(""); toast({ title: `Shared with ${c.name}` }); }}>
-                                        {c.person ? <MemberAvatar person={c.person} size="sm" /> : <span className="flex size-6 items-center justify-center rounded-full bg-muted"><Users className="size-3.5" /></span>}
-                                        <span className="min-w-0 flex-1"><span className="block truncate">{c.name}</span><span className="block truncate text-xs text-muted-foreground">{c.hint}</span></span>
-                                    </button>
-                                ))}
+                        <div className="max-h-64 overflow-y-auto rounded-md border" role="listbox" aria-multiselectable="true" aria-label="People and groups">
+                            {directory.isPending ? <div className="space-y-2 p-2"><Skeleton className="h-8" /><Skeleton className="h-8" /><Skeleton className="h-8" /></div> : groups.length === 0 ? (
+                                <div className="p-3 text-sm text-muted-foreground">{q ? "No one found." : "Everyone already has access."}</div>
+                            ) : groups.map((g) => (
+                                <div key={g.label}>
+                                    <div className="sticky top-0 z-10 border-b bg-muted/80 px-3 py-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground backdrop-blur">{g.label} · {g.items.length}</div>
+                                    {g.items.map((c) => {
+                                        const on = picked.has(keyOf(c));
+                                        return (
+                                            <button key={keyOf(c)} type="button" role="option" aria-selected={on} className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-accent ${on ? "bg-accent/60" : ""}`} onClick={() => toggle(c)}>
+                                                <Checkbox checked={on} tabIndex={-1} aria-hidden className="pointer-events-none" />
+                                                {c.person ? <MemberAvatar person={c.person} size="sm" /> : <span className="flex size-6 items-center justify-center rounded-full bg-muted">{c.type === "BRANCH" ? <GitBranch className="size-3.5" /> : c.type === "PROJECT" ? <Building2 className="size-3.5" /> : <Users className="size-3.5" />}</span>}
+                                                <span className="min-w-0 flex-1"><span className="block truncate">{c.name}</span><span className="block truncate text-xs text-muted-foreground">{c.hint}</span></span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            ))}
+                        </div>
+                        {picked.size > 0 && (
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-sm text-muted-foreground">{picked.size} selected</span>
+                                <div className="flex gap-2">
+                                    <Button variant="ghost" size="sm" onClick={() => setPicked(new Map())}>Clear</Button>
+                                    <Button size="sm" onClick={() => void shareSelected()} disabled={add.isPending}>{add.isPending && <Loader2 className="size-4 animate-spin" />}Share as {BoardShareRoleFormOptions.find((o) => o.id === role)?.label.toLowerCase()}</Button>
+                                </div>
                             </div>
                         )}
                     </div>

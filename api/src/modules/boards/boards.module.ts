@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { NotificationsModule } from '@/modules/notifications/notifications.module';
 import { FilesModule } from '@/modules/files/files.module';
+import { AiIntegrationModule } from '@/integrations/ai/ai.module';
 import { HeadlessBoardEngine } from './engine/headless-board-engine';
 import { BoardsAccessService } from './services/boards-access.service';
 import { BoardDocumentService } from './services/board-document.service';
@@ -16,14 +17,31 @@ import { BoardLinksService } from './services/board-links.service';
 import { BoardsController, BoardSpacesController } from './boards.controller';
 import { BoardsMcp } from './boards.mcp';
 import { BoardsLifecycle } from './boards.lifecycle';
+import { BoardAiService } from './services/board-ai.service';
+import { BoardAiController } from './board-ai.controller';
+import { BoardAiMcp } from './board-ai.mcp';
+import { BoardScriptRunner } from './engine/script-runner';
+import { BoardFigmaService } from './services/board-figma.service';
+import { BoardScriptsService } from './services/board-scripts.service';
+import { BoardPluginsService } from './services/board-plugins.service';
+import { BoardExtensionsController } from './board-extensions.controller';
+import { BoardExtensionsMcp } from './board-extensions.mcp';
 
 /** 21 Boards — whiteboards, diagrams and design files on the OpenPencil engine (live collaboration over SSE). */
+import { BoardCollabController } from './board-collab.controller';
+import { BoardCollabMcp } from './board-collab.mcp';
+import { BoardCollabService } from './services/board-collab.service';
+import { BoardLibraryEngine } from './engine/board-library-engine';
+
 @Module({
-    imports: [NotificationsModule, FilesModule],
-    controllers: [BoardSpacesController, BoardsController],
+    imports: [NotificationsModule, FilesModule, AiIntegrationModule],
+    controllers: [BoardSpacesController, BoardAiController, BoardExtensionsController, BoardCollabController, BoardsController],
     providers: [
         HeadlessBoardEngine, BoardsAccessService, BoardDocumentService, BoardSettingsService, BoardsService, BoardSharesService, BoardContentService,
         BoardCommentsService, BoardVersionsService, BoardSpacesService, BoardTransferService, BoardLinksService, BoardsMcp, BoardsLifecycle,
+        BoardAiService, BoardAiMcp,
+        BoardScriptRunner, BoardFigmaService, BoardScriptsService, BoardPluginsService, BoardExtensionsMcp,
+        BoardLibraryEngine, BoardCollabService, BoardCollabMcp,
     ],
     exports: [BoardsAccessService, BoardsService, BoardLinksService, BoardContentService],
 })

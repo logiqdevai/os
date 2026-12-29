@@ -208,6 +208,21 @@ export const INTEGRATION_PROVIDERS: Record<IntegrationProvider, IntegrationProvi
         verify: 'OAuth token request',
         usageLimits: [],
     },
+
+    // --- Design: Boards (21 §8) imports Figma files by URL with the organization's token. Read-only towards Figma. ---
+    FIGMA: {
+        provider: 'FIGMA',
+        category: 'DESIGN',
+        label: 'Figma',
+        description: 'Import Figma files into Boards by pasting their link (read-only). Use a personal access token with the file_content:read scope.',
+        secrets: [secret('access_token', 'Personal access token', 'figd_…', 'Figma → Settings → Security → Personal access tokens, scope "File content: read".')],
+        config: [],
+        hasTestMode: false,
+        webhook: false,
+        verify: 'GET /v1/me',
+        usageLimits: [],
+        docsUrl: 'https://help.figma.com/hc/en-us/articles/8085703771159-Manage-personal-access-tokens',
+    },
 };
 
 /**

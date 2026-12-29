@@ -1,4 +1,4 @@
-import type { BoardKind, BoardRole, BoardShareRole, BoardTab, BoardVersionKind, BoardVisibility, BoardGeneralAccess } from "@/features/boards/interfaces/boards.interfaces";
+import type { BoardKind, BoardRole, BoardShareRole, BoardSharedAccess, BoardTab, BoardVersionKind, BoardVisibility, BoardGeneralAccess } from "@/features/boards/interfaces/boards.interfaces";
 import type { DropdownOption } from "@/lib/dropdown-option-label.utils";
 
 /** Canonical labels for Boards enums (21). */
@@ -36,11 +36,17 @@ export const BoardVisibilityOptions: DropdownOption<BoardVisibility>[] = [
 export const BoardTabOptions: DropdownOption<BoardTab>[] = [
     { id: "recent", label: "Recent" },
     { id: "mine", label: "My boards" },
-    { id: "shared", label: "Shared with me" },
-    { id: "organization", label: "Organization" },
+    { id: "shared", label: "Shared" },
     { id: "favorites", label: "Favorites" },
     { id: "templates", label: "Templates" },
     { id: "trash", label: "Trash" },
+];
+
+/** Shared tab filter (GET /boards?tab=shared&access=). */
+export const BoardSharedAccessOptions: DropdownOption<BoardSharedAccess>[] = [
+    { id: "all", label: "All shared" },
+    { id: "direct", label: "Shared with me" },
+    { id: "organization", label: "Public to organization" },
 ];
 
 export const BoardSortOptions: DropdownOption<"updated" | "created" | "title" | "viewed">[] = [

@@ -15,7 +15,7 @@ You need permission to share boards, and you must own the board (editors can sha
 
 ## Steps
 1. Open the board and click **Share**.
-2. Search for a person, team, branch or project, choose **Can edit**, **Can comment** or **Can view**, and click the name.
+2. Pick people from the list of your organization's members (or search for a person, team, branch or project), choose **Can edit**, **Can comment** or **Can view**, and click **Share**. You can pick several at once.
 3. Change someone's role in the list under **People with access**, or click the cross to remove them.
 4. Under **General access**, choose **Everyone in the organization** to let every member open the board with the role you pick, or **Only people with access** to keep it restricted.
 5. Click **Copy link** to send the board's address. Only people with access can open it.
