@@ -544,7 +544,12 @@ export function mountBoardLive(opts: BoardLiveOptions): BoardLive {
         presence: presenceOf,
         follow: (peer) => { following = peer; },
         refreshRole: () => { if (connectionId) void join(connectionId); },
-        menus: () => ({ canvas: menuApi?.canvasMenu.value ?? [], app: (menuApi?.appMenu.value ?? []) as { label: string; items: MenuEntry[] }[] }),
+        menus: () => {
+            // The engine's menu model asks edit-only questions (e.g. "can auto-arrange?") that throw on a read-only
+            // document (viewers, or before the room is joined): those get no selection actions.
+            if (!canEdit || !menuApi) return { canvas: [], app: [] };
+            try { return { canvas: menuApi.canvasMenu.value, app: menuApi.appMenu.value as { label: string; items: MenuEntry[] }[] }; } catch { return { canvas: [], app: [] }; }
+        },
         command: (id) => commandsApi?.menuItem(id) ?? { label: id, disabled: true },
         runCommand: (id) => commandsApi?.runCommand(id),
         copy,
