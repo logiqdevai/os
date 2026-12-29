@@ -16,7 +16,7 @@ The support inbox collects every customer conversation from your channels: email
 
 ## Find a conversation
 1. Open [Inbox](/support).
-2. Pick a view at the top of the list: **Assigned to me**, **Unassigned**, **Mentions** or **All conversations**. Each view shows how many conversations it holds.
+2. Pick a view at the top of the list: **Assigned to me**, **Unassigned**, **Mentions** or **All conversations**. Each view shows how many conversations it holds. The inbox opens on **Unassigned** when conversations are waiting there for someone to pick them up, otherwise on **Assigned to me**.
 3. Use the status tabs (**Open**, **Snoozed**, **Resolved**, **All**) and the **Search conversations…** box to narrow the list.
 4. Click a conversation to open it. Unread conversations have a blue dot.
 

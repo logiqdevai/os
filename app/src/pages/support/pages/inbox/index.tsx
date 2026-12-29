@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/ui/states";
 import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { cn } from "@/lib/utils";
 import { useSupportSocket } from "@/features/support/hooks/use-support-socket";
+import { useConversationCounts } from "@/features/support/hooks/use-support";
 import { ConversationList } from "./components/conversation-list";
 import { ConversationPane } from "./components/conversation-pane";
 import { SUPPORT_PATHS } from "../../support-paths";
@@ -20,11 +21,23 @@ export default function InboxPage() {
     const { conversationId } = useParams();
     const live = useSupportSocket(conversationId);
     const [sp, setSp] = useSearchParams();
+    const counts = useConversationCounts(live.connected);
     const view = sp.get("view") ?? "mine";
     const status = sp.get("status") ?? "OPEN,PENDING";
     const page = Number(sp.get("page") ?? 1) || 1;
     const [search, setSearch] = useState(sp.get("q") ?? "");
     const [wide, setWide] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 1280px)").matches);
+
+    // No view chosen yet: open on Unassigned when something is waiting there, else on Assigned to me. Decided once (written to
+    // the URL), so the list doesn't jump when the counts change while you work.
+    useEffect(() => {
+        if (sp.has("view") || !counts.data) return;
+        setSp((prev) => {
+            const n = new URLSearchParams(prev);
+            n.set("view", counts.data.unassigned > 0 ? "unassigned" : "mine");
+            return n;
+        }, { replace: true });
+    }, [counts.data, sp, setSp]);
 
     useEffect(() => {
         const mq = window.matchMedia("(min-width: 1280px)");
