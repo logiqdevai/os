@@ -77,7 +77,7 @@ export function SpaceFormDialog({ open, onOpenChange, space, onCreated }: { open
                             <DialogDescription>Spaces group pages by department, team or topic.{space ? " Changes save automatically." : ""}</DialogDescription>
                         </DialogHeader>
                         <div className="grid grid-cols-[72px_1fr] gap-3">
-                            <FormField control={form.control} name="icon" render={({ field }) => (<FormItem><FormLabel>Icon</FormLabel><FormControl><DocIconPicker value={field.value} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>)} />
+                            <FormField control={form.control} name="icon" render={({ field }) => (<FormItem className="flex flex-col gap-2 space-y-0"><FormLabel>Icon</FormLabel><FormControl><DocIconPicker value={field.value} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>)} />
                             <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel>Name</FormLabel><FormControl><Input autoFocus placeholder="Engineering handbook" {...field} /></FormControl><FormMessage /></FormItem>)} />
                         </div>
                         <FormField

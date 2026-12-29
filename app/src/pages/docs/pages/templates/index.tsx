@@ -188,7 +188,7 @@ function TemplateDialog({ open, onOpenChange, template }: { open: boolean; onOpe
                     <form onSubmit={submit} className="space-y-4">
                         <DialogHeader><DialogTitle>{template ? "Edit template" : "New template"}</DialogTitle><DialogDescription>Markdown content copied into new pages.{template ? " Changes save automatically." : ""}</DialogDescription></DialogHeader>
                         <div className="grid grid-cols-[72px_1fr] gap-3">
-                            <FormField control={form.control} name="icon" render={({ field }) => (<FormItem><FormLabel>Icon</FormLabel><FormControl><DocIconPicker value={field.value} onChange={field.onChange} /></FormControl></FormItem>)} />
+                            <FormField control={form.control} name="icon" render={({ field }) => (<FormItem className="flex flex-col gap-2 space-y-0"><FormLabel>Icon</FormLabel><FormControl><DocIconPicker value={field.value} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>)} />
                             <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel>Name</FormLabel><FormControl><Input autoFocus {...field} /></FormControl><FormMessage /></FormItem>)} />
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2">
