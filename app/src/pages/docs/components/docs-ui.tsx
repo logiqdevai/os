@@ -76,10 +76,17 @@ export function SpaceFormDialog({ open, onOpenChange, space, onCreated }: { open
                             <DialogTitle>{space ? "Edit space" : "New space"}</DialogTitle>
                             <DialogDescription>Spaces group pages by department, team or topic.{space ? " Changes save automatically." : ""}</DialogDescription>
                         </DialogHeader>
-                        <div className="grid grid-cols-[72px_1fr] gap-3">
-                            <FormField control={form.control} name="icon" render={({ field }) => (<FormItem className="flex flex-col gap-2 space-y-0"><FormLabel>Icon</FormLabel><FormControl><DocIconPicker value={field.value} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>)} />
-                            <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel>Name</FormLabel><FormControl><Input autoFocus placeholder="Engineering handbook" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                        </div>
+                        {/* Icon + name on one line (Notion-style): the icon button sits left of the name input, same height. */}
+                        <FormField control={form.control} name="name" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Name</FormLabel>
+                                <div className="flex items-center gap-2">
+                                    <FormField control={form.control} name="icon" render={({ field: icon }) => <DocIconPicker value={icon.value} onChange={icon.onChange} className="shrink-0" />} />
+                                    <FormControl><Input autoFocus placeholder="Engineering handbook" {...field} /></FormControl>
+                                </div>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
                         <FormField
                             control={form.control}
                             name="kind"

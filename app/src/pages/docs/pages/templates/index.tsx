@@ -187,10 +187,17 @@ function TemplateDialog({ open, onOpenChange, template }: { open: boolean; onOpe
                 <Form {...form}>
                     <form onSubmit={submit} className="space-y-4">
                         <DialogHeader><DialogTitle>{template ? "Edit template" : "New template"}</DialogTitle><DialogDescription>Markdown content copied into new pages.{template ? " Changes save automatically." : ""}</DialogDescription></DialogHeader>
-                        <div className="grid grid-cols-[72px_1fr] gap-3">
-                            <FormField control={form.control} name="icon" render={({ field }) => (<FormItem className="flex flex-col gap-2 space-y-0"><FormLabel>Icon</FormLabel><FormControl><DocIconPicker value={field.value} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>)} />
-                            <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel>Name</FormLabel><FormControl><Input autoFocus {...field} /></FormControl><FormMessage /></FormItem>)} />
-                        </div>
+                        {/* Icon + name on one line (Notion-style): the icon button sits left of the name input, same height. */}
+                        <FormField control={form.control} name="name" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Name</FormLabel>
+                                <div className="flex items-center gap-2">
+                                    <FormField control={form.control} name="icon" render={({ field: icon }) => <DocIconPicker value={icon.value} onChange={icon.onChange} className="shrink-0" />} />
+                                    <FormControl><Input autoFocus {...field} /></FormControl>
+                                </div>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
                         <div className="grid gap-3 sm:grid-cols-2">
                             <FormField control={form.control} name="category" render={({ field }) => (
                                 <FormItem>
