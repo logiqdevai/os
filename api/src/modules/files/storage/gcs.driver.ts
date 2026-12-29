@@ -1,6 +1,5 @@
 import { Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { Readable } from 'stream';
-import { DocumentStorageProvider } from 'generated/prisma';
 import { GcsService } from '@/integrations/storage/gcs/services/gcs.service';
 import { StorageDriver, StoredObject } from './storage.driver';
 
@@ -23,7 +22,7 @@ export class GcsStorageDriver extends StorageDriver {
             this.logger.error(`GCS upload failed for ${key}: ${(err as Error)?.message ?? err}`);
             throw new ServiceUnavailableException({ message: 'File storage is unavailable right now. Please try again later.', code: 'storage_unavailable' });
         }
-        return { key: res.path, bucket: res.bucket, provider: DocumentStorageProvider.PLATFORM };
+        return { key: res.path, bucket: res.bucket };
     }
 
     async getStream(key: string): Promise<Readable> {

@@ -2,7 +2,6 @@ import { NotFoundException } from '@nestjs/common';
 import { createReadStream, promises as fs } from 'fs';
 import { dirname, join, resolve, sep } from 'path';
 import { Readable } from 'stream';
-import { DocumentStorageProvider } from 'generated/prisma';
 import { StorageDriver, StoredObject } from './storage.driver';
 
 /** Local disk driver for development: bytes under `api/storage/` (git-ignored). */
@@ -21,7 +20,7 @@ export class LocalDiskStorageDriver extends StorageDriver {
         const full = this.pathOf(key);
         await fs.mkdir(dirname(full), { recursive: true });
         await fs.writeFile(full, body);
-        return { key, bucket: null, provider: DocumentStorageProvider.PLATFORM };
+        return { key, bucket: null };
     }
 
     async getStream(key: string): Promise<Readable> {

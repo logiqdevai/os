@@ -1,15 +1,13 @@
 import { Readable } from 'stream';
-import { DocumentStorageProvider } from 'generated/prisma';
 
 export interface StoredObject {
     /** Object key inside the provider (never exposed to clients). */
     key: string;
     bucket: string | null;
-    provider: DocumentStorageProvider;
 }
 
 /**
- * Storage abstraction (17 §16). Every driver stores opaque bytes under a key; the Document record and its
+ * Storage abstraction (17 §16): the platform's own storage only (GCS, or local disk in development). Every driver stores opaque bytes under a key; the Document record and its
  * permissions stay in this module. Swap drivers without touching the services.
  */
 export abstract class StorageDriver {

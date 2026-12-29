@@ -217,7 +217,7 @@ export const INTEGRATION_PROVIDERS: Record<IntegrationProvider, IntegrationProvi
 export const PLATFORM_ENV_KEYS = [
     'DATABASE_URL', 'REDIS_URL', 'JWT_SECRET', 'JWT_EXPIRATION_TIME', 'BULL_BOARD_USER', 'BULL_BOARD_PASSWORD',
     'API_URL', 'APP_URL', 'LANDING_URL', 'CORS_URLS', 'PORT', 'NODE_ENV', 'CACHE_TTL_SECONDS',
-    // platform storage bucket (DocumentStorageProvider PLATFORM) and platform system email (password reset: RESEND_API_KEY, from info@logiqdev.com)
+    // platform storage bucket (17 §16) and platform system email (password reset: RESEND_API_KEY, from info@logiqdev.com)
     'RESEND_API_KEY', 'GCS_BUCKET_NAME', 'GCS_PROJECT_ID', 'GCS_CREDENTIALS_JSON_BASE64', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_FROM', 'SMTP_FROM_NAME',
     // platform-level maps key (address autocomplete of the platform itself); not a tenant integration
     'GOOGLE_MAPS_API_KEY',

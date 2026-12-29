@@ -858,7 +858,6 @@ model Organization {
   wiki_transfer_jobs               WikiTransferJob[]
   document_settings                DocumentSettings?
   document_categories              DocumentCategory[]
-  document_storage_connections     DocumentStorageConnection[]
   document_retention_policies      DocumentRetentionPolicy[]
   folder_templates                 FolderTemplate[]
   folders                          Folder[]
@@ -18552,22 +18551,6 @@ enum DocumentScanStatus {
   SKIPPED
 }
 
-/// 17 §16 — storage provider behind the storage abstraction.
-enum DocumentStorageProvider {
-  PLATFORM
-  S3_COMPATIBLE
-  GOOGLE_DRIVE
-  MICROSOFT_365
-}
-
-/// 17 §16 — external storage connection health.
-enum DocumentStorageConnectionStatus {
-  PENDING
-  CONNECTED
-  ERROR
-  DISCONNECTED
-}
-
 /// 17 §5 — upload / intake job states.
 enum DocumentUploadJobStatus {
   PENDING
@@ -18730,39 +18713,35 @@ enum VaultKeyStatus {
 /// 17 §5, §8, §9, §13 — organization-level document settings: file type / size limits, scanning,
 /// public links, watermarking, soft-delete recovery window, folder depth, portal upload and vault sharing.
 model DocumentSettings {
-  organization_id              String                  @id
+  organization_id              String   @id
   /// 17 §5 — max size of a single upload in bytes.
-  max_file_size_bytes          BigInt                  @default(104857600)
+  max_file_size_bytes          BigInt   @default(104857600)
   /// 17 §5 — allowed MIME types / extensions; empty = all except blocked.
-  allowed_mime_types           String[]                @default([])
-  blocked_extensions           String[]                @default([])
+  allowed_mime_types           String[] @default([])
+  blocked_extensions           String[] @default([])
   /// 17 §5 — a version becomes AVAILABLE only after a CLEAN scan.
-  virus_scan_required          Boolean                 @default(true)
+  virus_scan_required          Boolean  @default(true)
   /// 17 §7 — configurable folder hierarchy depth.
-  folder_max_depth             Int                     @default(10)
+  folder_max_depth             Int      @default(10)
   /// 17 §9 — public links only when enabled by organization policy, always expiring.
-  public_links_enabled         Boolean                 @default(false)
-  public_link_max_days         Int                     @default(30)
+  public_links_enabled         Boolean  @default(false)
+  public_link_max_days         Int      @default(30)
   /// 17 §9 — default expiry for non-public shares (null = no expiry).
   default_share_expiry_days    Int?
   /// 17 §8 — watermark customer-facing documents by default.
-  watermark_customer_documents Boolean                 @default(false)
+  watermark_customer_documents Boolean  @default(false)
   /// 17 §8 — lifetime of signed download / preview URLs.
-  signed_url_ttl_seconds       Int                     @default(900)
+  signed_url_ttl_seconds       Int      @default(900)
   /// 17 §13 — soft delete recovery window.
-  soft_delete_recovery_days    Int                     @default(30)
+  soft_delete_recovery_days    Int      @default(30)
   /// 17 §5 — Customer Portal uploads into permitted folders, projects, tickets, conversations (07 §9).
-  portal_upload_enabled        Boolean                 @default(true)
+  portal_upload_enabled        Boolean  @default(true)
   /// 17 §12 — vault sharing to Customer Portal users (Phase 2).
-  vault_portal_sharing_enabled Boolean                 @default(false)
+  vault_portal_sharing_enabled Boolean  @default(false)
   /// 17 §12 — reveal must be re-authenticated after this many minutes (null = never).
   vault_reveal_reauth_minutes  Int?
-  /// 17 §11 — full-text extraction enabled (Phase 2).
-  full_text_extraction_enabled Boolean                 @default(false)
-  /// 17 §16 — default storage provider for new versions when no connection is marked default.
-  default_storage_provider     DocumentStorageProvider @default(PLATFORM)
-  created_at                   DateTime                @default(now())
-  updated_at                   DateTime                @updatedAt
+  created_at                   DateTime @default(now())
+  updated_at                   DateTime @updatedAt
 
   organization Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
 
@@ -18801,39 +18780,6 @@ model DocumentCategory {
   @@unique([organization_id, slug])
   @@index([organization_id, sort_order])
   @@map("document_categories")
-}
-
-/// 17 §16 — external storage provider connection (Google Drive, Microsoft 365, S3-compatible) behind the
-/// storage abstraction. The Document record stays in this module; only bytes live in the provider.
-model DocumentStorageConnection {
-  id                   String                          @id @default(uuid())
-  organization_id      String
-  provider             DocumentStorageProvider
-  name                 String
-  status               DocumentStorageConnectionStatus @default(PENDING)
-  /// Bucket / drive / site identifier and root prefix.
-  root_identifier      String?
-  root_path            String?
-  region               String?
-  endpoint_url         String?
-  /// Reference to encrypted credentials (vault key id + ciphertext); never plain text.
-  credentials_ref      String?
-  /// Non-secret provider options.
-  config               Json?
-  is_default           Boolean                         @default(false)
-  last_checked_at      DateTime?
-  last_error           String?
-  connected_by_user_id String?
-  disconnected_at      DateTime?
-  created_at           DateTime                        @default(now())
-  updated_at           DateTime                        @updatedAt
-
-  organization Organization      @relation(fields: [organization_id], references: [id], onDelete: Cascade)
-  versions     DocumentVersion[]
-
-  @@index([organization_id, provider])
-  @@index([organization_id, is_default])
-  @@map("document_storage_connections")
 }
 
 /// 17 §13 — retention policies per category and scope (04 §84 contract retention is enforced here).
@@ -19047,16 +18993,14 @@ model Document {
   approved_at         DateTime?
 
   // 17 §11 — search.
-  /// Extracted full text of the current version (Phase 2); null when not extractable.
-  search_text String?
   /// Denormalized keywords / tag names for quick filtering.
-  keywords    String[] @default([])
+  keywords String[] @default([])
 
   // 17 §13 — retention & deletion.
   retention_policy_id       String?
   /// Computed from the policy; null = retain indefinitely.
   retention_expires_at      DateTime?
-  legal_hold                Boolean                  @default(false)
+  legal_hold                Boolean   @default(false)
   legal_hold_reason         String?
   legal_hold_set_by_user_id String?
   legal_hold_set_at         DateTime?
@@ -19065,12 +19009,9 @@ model Document {
   deleted_at                DateTime?
   deleted_by_user_id        String?
   purge_scheduled_at        DateTime?
-  /// 17 §11 — Postgres full-text search vector over title + search_text; maintained by a database trigger (see migration). Not set by the API.
-  search_vector             Unsupported("tsvector")?
-
-  last_accessed_at DateTime?
-  created_at       DateTime  @default(now())
-  updated_at       DateTime  @updatedAt
+  last_accessed_at          DateTime?
+  created_at                DateTime  @default(now())
+  updated_at                DateTime  @updatedAt
 
   organization     Organization?            @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   category         DocumentCategory?        @relation(fields: [category_id], references: [id], onDelete: SetNull)
@@ -19111,7 +19052,6 @@ model Document {
   @@index([user_uuid])
   @@index([organization_id, status])
   @@index([organization_id, scope])
-  @@index([search_vector], type: Gin)
   @@index([organization_id, category_id])
   @@index([organization_id, created_at])
   @@index([folder_id])
@@ -19132,26 +19072,21 @@ model Document {
 /// change note, scan result and lock. Re-uploads create a new version; restore creates a new version
 /// from an older one.
 model DocumentVersion {
-  id                       String                  @id @default(uuid())
+  id                       String                @id @default(uuid())
   document_id              String
   /// 1-based, unique per document.
   version_number           Int
-  status                   DocumentVersionStatus   @default(PENDING)
+  status                   DocumentVersionStatus @default(PENDING)
   filename                 String
   mimetype                 String
   size_bytes               BigInt
   /// SHA-256 of the stored bytes (integrity, dedupe, 04 §17 hashes).
   checksum_sha256          String
-  /// 17 §16 — where the bytes live.
-  storage_provider         DocumentStorageProvider @default(PLATFORM)
-  storage_connection_id    String?
-  /// Object key / path inside the storage provider; never exposed directly (17 §8).
+  /// 17 §16 — object key / path in the platform storage; never exposed directly (17 §8).
   storage_key              String
   storage_bucket           String?
-  /// Provider-side file id for external drives.
-  external_file_id         String?
   // 17 §5 — virus and malware scanning.
-  scan_status              DocumentScanStatus      @default(PENDING)
+  scan_status              DocumentScanStatus    @default(PENDING)
   scan_result              Json?
   scanned_at               DateTime?
   // 17 §6 — authorship and change note.
@@ -19159,31 +19094,28 @@ model DocumentVersion {
   author_membership_id     String?
   /// Portal user or member who uploaded this version.
   author_user_id           String?
-  source                   DocumentSource          @default(UPLOAD)
+  source                   DocumentSource        @default(UPLOAD)
   /// 17 §6 — restored from a previous version.
   restored_from_version_id String?
   // 17 §6 — module lock (e.g. 04 locks the signed contract version).
-  is_locked                Boolean                 @default(false)
+  is_locked                Boolean               @default(false)
   locked_by_module         ModuleKey?
   locked_reason            String?
   locked_at                DateTime?
-  // 17 §8, §11 — derived data.
-  /// Extracted text for full-text search (17 §11, Phase 2).
-  extracted_text           String?
+  // 17 §8 — derived data.
   page_count               Int?
   width                    Int?
   height                   Int?
   duration_seconds         Int?
   /// Other technical metadata (EXIF, encoding, office properties).
   metadata                 Json?
-  created_at               DateTime                @default(now())
+  created_at               DateTime              @default(now())
 
-  document           Document                   @relation("DocumentVersions", fields: [document_id], references: [id], onDelete: Cascade)
-  current_of         Document?                  @relation("DocumentCurrentVersion")
-  storage_connection DocumentStorageConnection? @relation(fields: [storage_connection_id], references: [id], onDelete: SetNull)
-  author             Membership?                @relation("DocumentVersionAuthor", fields: [author_membership_id], references: [id], onDelete: SetNull)
-  restored_from      DocumentVersion?           @relation("DocumentVersionRestoredFrom", fields: [restored_from_version_id], references: [id], onDelete: SetNull)
-  restores           DocumentVersion[]          @relation("DocumentVersionRestoredFrom")
+  document      Document          @relation("DocumentVersions", fields: [document_id], references: [id], onDelete: Cascade)
+  current_of    Document?         @relation("DocumentCurrentVersion")
+  author        Membership?       @relation("DocumentVersionAuthor", fields: [author_membership_id], references: [id], onDelete: SetNull)
+  restored_from DocumentVersion?  @relation("DocumentVersionRestoredFrom", fields: [restored_from_version_id], references: [id], onDelete: SetNull)
+  restores      DocumentVersion[] @relation("DocumentVersionRestoredFrom")
 
   previews                  DocumentPreview[]
   approvals                 DocumentApproval[]
@@ -19194,7 +19126,6 @@ model DocumentVersion {
   @@index([document_id, created_at])
   @@index([checksum_sha256])
   @@index([scan_status])
-  @@index([storage_connection_id])
   @@map("document_versions")
 }
 
