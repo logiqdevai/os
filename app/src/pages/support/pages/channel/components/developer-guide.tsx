@@ -3,6 +3,7 @@ import { KeyRound, ShieldCheck, ShieldOff } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
+import { CodeBlock } from "@/components/ui/code-block";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
@@ -10,15 +11,6 @@ import { formatDateTime } from "@/lib/format";
 import { useCreateIdentitySecret, useRemoveIdentitySecret } from "@/features/support/hooks/use-support";
 import type { SupportChannel } from "@/features/support/interfaces/support.interfaces";
 import { widgetSnippet } from "@/features/support/widget-snippet";
-
-function Code({ children, copy }: { children: string; copy?: boolean }) {
-    return (
-        <div className="relative">
-            <pre className="overflow-x-auto rounded-md border border-border bg-secondary p-3 pr-10 text-xs leading-relaxed text-foreground"><code>{children}</code></pre>
-            {copy !== false && <CopyButton size="icon-sm" variant="ghost" iconOnly text={children} aria-label="Copy code" className="absolute right-1.5 top-1.5" />}
-        </div>
-    );
-}
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
     return (
@@ -50,56 +42,95 @@ const EVENTS: { name: string; data: string }[] = [
 
 const NODE = `import crypto from "node:crypto";
 
-// On your server, never in the browser. IDENTITY_SECRET = the secret created on this page.
+// On your server, never in the browser.
+// IDENTITY_SECRET = the secret created on this page.
 export function supportUserHash(userId) {
-  return crypto.createHmac("sha256", process.env.IDENTITY_SECRET).update(String(userId)).digest("hex");
+  return crypto
+    .createHmac("sha256", process.env.IDENTITY_SECRET)
+    .update(String(userId))
+    .digest("hex");
 }`;
-const PHP = `<?php
-// On your server. $identitySecret = the secret created on this page.
-$userHash = hash_hmac('sha256', (string) $user->id, getenv('IDENTITY_SECRET'));`;
-const PYTHON = `import hashlib, hmac, os
 
-# On your server. IDENTITY_SECRET = the secret created on this page.
+const PHP = `<?php
+// On your server, never in the browser.
+// IDENTITY_SECRET = the secret created on this page.
+function supportUserHash(string $userId): string
+{
+    return hash_hmac('sha256', $userId, getenv('IDENTITY_SECRET'));
+}
+
+$userHash = supportUserHash((string) $user->id);`;
+
+const PYTHON = `import hashlib
+import hmac
+import os
+
+
+# On your server, never in the browser.
+# IDENTITY_SECRET = the secret created on this page.
 def support_user_hash(user_id: str) -> str:
-    return hmac.new(os.environ["IDENTITY_SECRET"].encode(), str(user_id).encode(), hashlib.sha256).hexdigest()`;
+    secret = os.environ["IDENTITY_SECRET"].encode()
+    return hmac.new(secret, str(user_id).encode(), hashlib.sha256).hexdigest()`;
+
 const CSHARP = `using System.Security.Cryptography;
 using System.Text;
 
-// On your server. identitySecret = the secret created on this page.
-static string SupportUserHash(string userId, string identitySecret) =>
-    Convert.ToHexString(new HMACSHA256(Encoding.UTF8.GetBytes(identitySecret)).ComputeHash(Encoding.UTF8.GetBytes(userId))).ToLowerInvariant();`;
+// On your server, never in the browser.
+// identitySecret = the secret created on this page.
+public static string SupportUserHash(string userId, string identitySecret)
+{
+    using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(identitySecret));
+    var hash = hmac.ComputeHash(Encoding.UTF8.GetBytes(userId));
+    return Convert.ToHexString(hash).ToLowerInvariant();
+}`;
 
 const IDENTIFY = `// After your user logs in (React: in an effect that runs when the user changes).
 LogiqSupport("identify", {
-  user_id: user.id,                 // your own, stable user id
-  user_hash: user.supportUserHash,  // from your server (see "Identity verification")
+  user_id: user.id, // your own, stable user id
+  user_hash: user.supportUserHash, // from your server (see "Identity verification")
   name: user.fullName,
   email: user.email,
-  // Anything that helps your team; shown on the conversation. Flat values, up to 50 keys.
-  attributes: { plan: "Pro", company: "Acme", account_id: 4821, app_version: "2.3.1" },
+  // Anything that helps your team, shown on the conversation. Flat values, up to 50 keys.
+  attributes: {
+    plan: "Pro",
+    company: "Acme",
+    account_id: 4821,
+    app_version: "2.3.1",
+  },
 });
 
 // When your user logs out:
 LogiqSupport("logout");`;
 
 const CONTROL = `// Hide the bubble on checkout, follow the page rules elsewhere.
-if (location.pathname.startsWith("/checkout")) LogiqSupport("hide"); else LogiqSupport("auto");
+if (location.pathname.startsWith("/checkout")) {
+  LogiqSupport("hide");
+} else {
+  LogiqSupport("auto");
+}
 
 // Your own "Contact support" button:
-document.querySelector("#contact-support").addEventListener("click", () => LogiqSupport("open"));
+document
+  .querySelector("#contact-support")
+  .addEventListener("click", () => LogiqSupport("open"));
 
 // Your own unread badge:
 LogiqSupport("on", "unread", (count) => setSupportBadge(count));`;
 
-const TS = `// Optional: TypeScript declaration (e.g. src/logiq-support.d.ts)
+const TS = `// Optional: TypeScript declaration, e.g. src/logiq-support.d.ts
 type LogiqSupportEvent = "ready" | "open" | "close" | "unread" | "message";
+
 interface LogiqSupportIdentity {
-  user_id: string; user_hash?: string; name?: string; email?: string;
+  user_id: string;
+  user_hash?: string;
+  name?: string;
+  email?: string;
   attributes?: Record<string, string | number | boolean | null>;
 }
+
 declare function LogiqSupport(cmd: "identify", identity: LogiqSupportIdentity): void;
 declare function LogiqSupport(cmd: "logout" | "show" | "hide" | "auto" | "open" | "close" | "toggle"): void;
-declare function LogiqSupport(cmd: "on" | "off", event: LogiqSupportEvent, cb?: (data?: unknown) => void): void;`;
+declare function LogiqSupport(cmd: "on" | "off", event: LogiqSupportEvent, callback?: (data?: unknown) => void): void;`;
 
 /**
  * Developer guide of a widget channel: install snippet, the LogiqSupport JavaScript API, logged-in users and app
@@ -121,7 +152,7 @@ export function DeveloperGuide({ channel, canManage }: { channel: SupportChannel
         <div className="space-y-8">
             <Block title="1. Install">
                 <p className="text-[13px] text-muted-foreground">Add this once to every page of your website or app, just before <code>&lt;/body&gt;</code> (in a single-page app: in <code>index.html</code>). The first line lets your code call <code>LogiqSupport(…)</code> straight away, even before the chat has loaded.</p>
-                <Code>{widgetSnippet(channel.widget_key)}</Code>
+                <CodeBlock language="html" code={widgetSnippet(channel.widget_key)} />
             </Block>
 
             <Block title="2. Commands">
@@ -135,14 +166,14 @@ export function DeveloperGuide({ channel, canManage }: { channel: SupportChannel
                         </tbody>
                     </table>
                 </div>
-                <Code>{CONTROL}</Code>
+                <CodeBlock language="javascript" code={CONTROL} />
             </Block>
 
             <Block title="3. Logged-in users and extra details">
                 <p className="text-[13px] text-muted-foreground">
                     Call <code>identify</code> when your user is logged in. The chat stops asking for a name and email, and your team sees the user id, the details and any <code>attributes</code> you send (plan, company, account id…) next to the conversation. Without <code>identify</code>, visitors are anonymous and type their name and email themselves.
                 </p>
-                <Code>{IDENTIFY}</Code>
+                <CodeBlock language="javascript" code={IDENTIFY} />
             </Block>
 
             <Block title="4. Identity verification">
@@ -180,10 +211,10 @@ export function DeveloperGuide({ channel, canManage }: { channel: SupportChannel
                         <TabsTrigger value="python">Python</TabsTrigger>
                         <TabsTrigger value="csharp">C#</TabsTrigger>
                     </TabsList>
-                    <TabsContent value="node" className="mt-2"><Code>{NODE}</Code></TabsContent>
-                    <TabsContent value="php" className="mt-2"><Code>{PHP}</Code></TabsContent>
-                    <TabsContent value="python" className="mt-2"><Code>{PYTHON}</Code></TabsContent>
-                    <TabsContent value="csharp" className="mt-2"><Code>{CSHARP}</Code></TabsContent>
+                    <TabsContent value="node" className="mt-2"><CodeBlock language="javascript" code={NODE} /></TabsContent>
+                    <TabsContent value="php" className="mt-2"><CodeBlock language="php" code={PHP} /></TabsContent>
+                    <TabsContent value="python" className="mt-2"><CodeBlock language="python" code={PYTHON} /></TabsContent>
+                    <TabsContent value="csharp" className="mt-2"><CodeBlock language="csharp" code={CSHARP} /></TabsContent>
                 </Tabs>
             </Block>
 
@@ -198,7 +229,7 @@ export function DeveloperGuide({ channel, canManage }: { channel: SupportChannel
             </Block>
 
             <Block title="TypeScript (optional)">
-                <Code>{TS}</Code>
+                <CodeBlock language="typescript" code={TS} />
             </Block>
 
             <Dialog open={!!secret} onOpenChange={(o) => !o && setSecret(null)}>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { HLJSApi, LanguageFn } from "highlight.js";
-import "./code-highlight.css";
+import "@/components/ui/code-highlight.css";
 import { SNIPPET_TYPES } from "./snippets";
 
 /**

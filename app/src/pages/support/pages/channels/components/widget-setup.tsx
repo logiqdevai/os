@@ -17,6 +17,7 @@ import { useFormAutosave } from "@/hooks/use-autosave";
 import { useAutosaveChannel, useRotateWidgetKey } from "@/features/support/hooks/use-support";
 import { PageRulesField } from "./page-rules";
 import { CopyButton } from "@/components/ui/copy-button";
+import { CodeBlock } from "@/components/ui/code-block";
 import { widgetAppearanceSchema, type WidgetAppearanceValues } from "@/features/support/validation-schemas/support.schema";
 import type { SupportChannel } from "@/features/support/interfaces/support.interfaces";
 
@@ -32,7 +33,7 @@ export function WidgetSetup({ channel, canManage }: { channel: SupportChannel; c
             <div className="text-xs text-muted-foreground">
                 Paste before <code>&lt;/body&gt;</code>. Allowed sites: {channel.allowed_origins.length ? channel.allowed_origins.join(", ") : "any site (add origins to restrict)"}
             </div>
-            <pre className="whitespace-pre-wrap break-all rounded-md border border-border bg-secondary p-2 text-xs text-foreground">{snippet}</pre>
+            <CodeBlock language="html" code={snippet} copy={false} />
             <div className="flex flex-wrap gap-2">
                 <CopyButton size="sm" variant="outline" text={snippet} label="Copy snippet" />
                 <Button size="sm" variant="outline" asChild><a href={demoUrl} target="_blank" rel="noreferrer"><ExternalLink /> Test page</a></Button>

@@ -1,6 +1,6 @@
 /*
- * Code colours for snippets (highlight.js token classes). Light palette by default, dark palette under .dark,
- * so snippets follow the app theme. Based on the GitHub light / dark code themes.
+ * Code colours (highlight.js token classes) for message snippets and CodeBlock. Light palette by default, dark palette under .dark,
+ * so code follows the app theme. Based on the GitHub light / dark code themes.
  */
 .code-hl {
     --hl-comment: #6e7781;
