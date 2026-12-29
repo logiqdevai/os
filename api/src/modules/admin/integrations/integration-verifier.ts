@@ -66,6 +66,14 @@ export async function verifyIntegration(provider: IntegrationProvider, secrets: 
                 if (status !== 200) return failed(status, body);
                 return { ok: true, verified: true, capabilities: { domains: (body?.data ?? []).map((d: { name: string; status: string }) => ({ name: d.name, status: d.status })) } };
             }
+            case 'SENDGRID': {
+                // Any valid key can read its own scopes; a key without mail.send cannot send replies.
+                const { status, body } = await call('https://api.sendgrid.com/v3/scopes', { headers: { Authorization: `Bearer ${secrets.api_key}` } });
+                if (status !== 200) return failed(status, body);
+                const scopes: string[] = Array.isArray(body?.scopes) ? body.scopes : [];
+                if (!scopes.includes('mail.send')) return { ok: false, verified: false, error: 'This SendGrid API key cannot send email. Create a key with Mail Send access.' };
+                return { ok: true, verified: true, capabilities: { mail_send: true } };
+            }
             case 'SMTP': {
                 // Connect and log in (EHLO + AUTH); nothing is sent.
                 await verifySmtp(secrets, config as Record<string, string>);

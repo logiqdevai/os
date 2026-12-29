@@ -1,4 +1,4 @@
-export type IntegrationProvider = "OPENAI" | "ANTHROPIC" | "RESEND" | "SMTP" | "TWILIO" | "STRIPE" | "VIVA_WALLET" | "FIGMA";
+export type IntegrationProvider = "OPENAI" | "ANTHROPIC" | "RESEND" | "SENDGRID" | "SMTP" | "TWILIO" | "STRIPE" | "VIVA_WALLET" | "FIGMA";
 export type IntegrationCategory = "AI" | "EMAIL" | "SMS" | "PAYMENTS" | "DESIGN";
 export type IntegrationStatus = "PENDING" | "ACTIVE" | "ERROR" | "DISABLED" | "DISCONNECTED";
 export type IntegrationMode = "LIVE" | "TEST";

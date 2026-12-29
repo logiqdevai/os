@@ -3,11 +3,11 @@ import { Resend } from 'resend';
 import { resolvePublicHost, UnsafeUrlError } from '@/shared/utils/safe-url/safe-url';
 
 /**
- * Email providers an organization connects in Admin → Integrations (category EMAIL): Resend and SMTP.
+ * Email providers an organization connects in Admin → Integrations (category EMAIL): Resend, SendGrid and SMTP.
  * Provider-agnostic sending used by the delivery layer (communications CommProviderService); the verifier uses `verifySmtp`.
  * Secrets arrive decrypted for the duration of the call only: never log or return them.
  */
-export type EmailProviderKind = 'RESEND' | 'SMTP';
+export type EmailProviderKind = 'RESEND' | 'SENDGRID' | 'SMTP';
 
 export interface EmailConnectionSettings {
     provider: EmailProviderKind;
@@ -51,7 +51,9 @@ export function formatFrom(configured: string, name?: string | null): string {
 }
 
 export async function deliverEmail(settings: EmailConnectionSettings, mail: OutgoingEmail): Promise<{ provider_message_id: string | null }> {
-    return settings.provider === 'SMTP' ? sendSmtp(settings, mail) : sendResend(settings, mail);
+    if (settings.provider === 'SMTP') return sendSmtp(settings, mail);
+    if (settings.provider === 'SENDGRID') return sendSendgrid(settings, mail);
+    return sendResend(settings, mail);
 }
 
 /** "Test connection" for SMTP: connect and log in, send nothing. */
@@ -82,6 +84,44 @@ async function sendResend({ secrets }: EmailConnectionSettings, mail: OutgoingEm
         throw new ProviderError(`Resend: ${error.message}`, permanent);
     }
     return { provider_message_id: data?.id ?? null };
+}
+
+/** SendGrid v3 Mail Send. The from address must be a verified sender or on an authenticated domain in SendGrid. */
+async function sendSendgrid({ secrets }: EmailConnectionSettings, mail: OutgoingEmail) {
+    if (!secrets.api_key) throw new ProviderError('The SendGrid connection has no API key. Update it in Admin → Integrations.', true);
+    const from = parseFromAddress(mail.from);
+    if (!from) throw new ProviderError(`SendGrid: "${mail.from}" is not a valid from address.`, true);
+    const replyTo = mail.reply_to ? parseFromAddress(mail.reply_to) : null;
+    const content = [
+        ...(mail.text ? [{ type: 'text/plain', value: mail.text }] : []),
+        ...(mail.html ? [{ type: 'text/html', value: mail.html }] : []),
+    ];
+    if (!content.length) content.push({ type: 'text/plain', value: ' ' });
+    const body = {
+        personalizations: [{ to: [{ email: mail.to }] }],
+        from: { email: from.address, ...(from.name ? { name: from.name } : {}) },
+        ...(replyTo ? { reply_to: { email: replyTo.address, ...(replyTo.name ? { name: replyTo.name } : {}) } } : {}),
+        subject: mail.subject,
+        content,
+        ...(mail.headers && Object.keys(mail.headers).length ? { headers: mail.headers } : {}),
+        ...(mail.tags?.length ? { custom_args: Object.fromEntries(mail.tags.map((t) => [t.name, t.value])) } : {}),
+    };
+    let res: Response;
+    try {
+        res = await fetch('https://api.sendgrid.com/v3/mail/send', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${secrets.api_key}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+            signal: AbortSignal.timeout(20_000),
+        });
+    } catch (error) {
+        throw new ProviderError(`SendGrid: ${(error as Error).message}`);
+    }
+    if (res.status === 202 || res.ok) return { provider_message_id: res.headers.get('x-message-id') };
+    const detail = await res.json().catch(() => null) as { errors?: { message?: string }[] } | null;
+    const message = detail?.errors?.map((e) => e.message).filter(Boolean).join('; ') || `HTTP ${res.status}`;
+    // 4xx (bad key, unverified sender, invalid request) does not get better by retrying, except 429 (rate limit).
+    throw new ProviderError(`SendGrid: ${message}`, res.status >= 400 && res.status < 500 && res.status !== 429);
 }
 
 async function sendSmtp({ secrets, config }: EmailConnectionSettings, mail: OutgoingEmail) {

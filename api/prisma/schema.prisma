@@ -296,6 +296,7 @@ enum IntegrationProvider {
   OPENAI
   ANTHROPIC
   RESEND
+  SENDGRID
   SMTP
   TWILIO
   STRIPE

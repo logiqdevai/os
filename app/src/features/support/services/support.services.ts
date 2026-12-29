@@ -104,7 +104,7 @@ export const createIdentitySecret = async (id: string): Promise<{ channel: Suppo
 export const removeIdentitySecret = async (id: string): Promise<SupportChannel> => (await axiosInstance.delete(R().channels.identitySecret(id))).data;
 export const rotateWidgetKey = async (id: string): Promise<SupportChannel> => (await axiosInstance.post(R().channels.rotate(id))).data;
 export const getEmailChannelSetup = async (id: string): Promise<EmailChannelSetup> => (await axiosInstance.get(R().channels.emailSetup(id))).data;
-export const setEmailInboundSecret = async ({ id, secret }: { id: string; secret?: string }): Promise<{ inbound_url: string; secret: string | null }> => (await axiosInstance.post(R().channels.emailSecret(id), { secret })).data;
+export const setEmailInboundSecret = async ({ id, secret }: { id: string; secret?: string }): Promise<{ inbound_url: string; secret: string | null; sendgrid_inbound_url: string | null }> => (await axiosInstance.post(R().channels.emailSecret(id), { secret })).data;
 export const getPublicHelpArticle = async (orgSlug: string, slug: string): Promise<PublicHelpArticle> => (await axiosInstance.get(R().help.article(orgSlug, slug))).data;
 export const sendHelpArticleFeedback = async ({ orgSlug, slug, is_helpful }: { orgSlug: string; slug: string; is_helpful: boolean }) => (await axiosInstance.post(R().help.feedback(orgSlug, slug), { is_helpful })).data;
 export const getChannelAutomation = async (id: string): Promise<ChannelAutomation> => (await axiosInstance.get(R().channels.automation(id))).data;

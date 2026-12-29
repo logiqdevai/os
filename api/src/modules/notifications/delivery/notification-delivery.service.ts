@@ -14,7 +14,7 @@ import { NotificationRulesService } from './notification-rules.service';
 import { NotificationWebhookEvents } from './notification-webhook-events.service';
 
 const NO_PROVIDER: Partial<Record<NotificationChannel, string>> = {
-    EMAIL: 'No email provider connected. Connect Resend in Admin → Integrations.',
+    EMAIL: 'No email provider connected. Connect Resend, SendGrid or SMTP in Admin → Integrations.',
     SMS: 'No SMS provider connected. Connect Twilio in Admin → Integrations.',
 };
 const TICK_BATCH = 100;
@@ -74,20 +74,20 @@ export class NotificationDeliveryService {
         return /^https?:\/\//.test(path) ? path : `${base}${path.startsWith('/') ? '' : '/'}${path}`;
     }
 
-    private providerAvailable(organizationId: string, category: IntegrationCategory, provider: IntegrationProvider) {
+    private providerAvailable(organizationId: string, category: IntegrationCategory, providers: IntegrationProvider[]) {
         return this.prisma.integrationConnection
-            .count({ where: { organization_id: organizationId, category, provider, status: IntegrationStatus.ACTIVE, disconnected_at: null } })
+            .count({ where: { organization_id: organizationId, category, provider: { in: providers }, status: IntegrationStatus.ACTIVE, disconnected_at: null } })
             .then((n) => n > 0);
     }
 
-    /** Whether the organization has an active Resend connection (BYOK). Never returns secrets. */
+    /** Whether the organization has an active email connection (Resend, SendGrid or SMTP; BYOK). Never returns secrets. */
     emailAvailable(organizationId: string) {
-        return this.providerAvailable(organizationId, IntegrationCategory.EMAIL, IntegrationProvider.RESEND);
+        return this.providerAvailable(organizationId, IntegrationCategory.EMAIL, [IntegrationProvider.RESEND, IntegrationProvider.SENDGRID, IntegrationProvider.SMTP]);
     }
 
     /** Whether the organization has an active Twilio connection (BYOK). Never returns secrets. */
     smsAvailable(organizationId: string) {
-        return this.providerAvailable(organizationId, IntegrationCategory.SMS, IntegrationProvider.TWILIO);
+        return this.providerAvailable(organizationId, IntegrationCategory.SMS, [IntegrationProvider.TWILIO]);
     }
 
     private channelAvailable(organizationId: string, channel: NotificationChannel) {

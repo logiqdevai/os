@@ -165,3 +165,28 @@ export function verifySvixSignature(secret: string, headers: { id?: string; time
         return value.length === expected.length && timingSafeEqual(Buffer.from(value), Buffer.from(expected));
     });
 }
+
+/**
+ * Raw header block ("Name: value" lines, folded continuations) → lower-cased name → value. Repeated headers are joined with ", "
+ * so recipient headers keep every address. Used for SendGrid Inbound Parse, which posts the headers as one text field.
+ */
+export function parseHeaderBlock(block: string | null | undefined): Record<string, string> {
+    const out: Record<string, string> = {};
+    const lines = (block ?? '').replace(/\r\n/g, '\n').replace(/\n[ \t]+/g, ' ').split('\n');
+    for (const line of lines) {
+        const i = line.indexOf(':');
+        if (i <= 0) continue;
+        const name = line.slice(0, i).trim().toLowerCase();
+        const value = line.slice(i + 1).trim();
+        out[name] = out[name] ? `${out[name]}, ${value}` : value;
+    }
+    return out;
+}
+
+/** Constant-time comparison of a URL token with the expected secret. */
+export function sameToken(expected: string, given: string | null | undefined): boolean {
+    if (!given) return false;
+    const a = Buffer.from(expected);
+    const b = Buffer.from(given);
+    return a.length === b.length && timingSafeEqual(a, b);
+}

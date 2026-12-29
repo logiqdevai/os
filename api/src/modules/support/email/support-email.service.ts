@@ -13,7 +13,7 @@ import { CommProviderService } from '@/modules/communications/delivery/comm-prov
 import { externalContext, RateLimiter } from '@/modules/proposals/utils/system-context.utils';
 import { ConversationsService } from '../conversations/conversations.service';
 import {
-    domainOf, htmlToPlain, messageIds, parseAddress, parseReplyToken, plusAddress, replyToken, recipientHeaders, sameMailbox, stripQuotedReply, tokenCandidates, verifyGenericSignature, verifySvixSignature, withSignature,
+    domainOf, htmlToPlain, messageIds, parseAddress, parseHeaderBlock, parseReplyToken, plusAddress, replyToken, recipientHeaders, sameMailbox, sameToken, stripQuotedReply, tokenCandidates, verifyGenericSignature, verifySvixSignature, withSignature,
 } from './email-threading.utils';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
@@ -122,7 +122,7 @@ export class SupportEmailService implements OnModuleInit, OnModuleDestroy {
             inbound_secret_set_at: typeof cfg.inbound_secret_set_at === 'string' ? cfg.inbound_secret_set_at : null,
             last_inbound_at: last?.created_at ?? null,
             verified_at: ch.verified_at,
-            outbound: provider ? { connected: true, connection_name: provider.connection_name } : { connected: false, reason: this.providers.noProviderReason(CommChannel.EMAIL) },
+            outbound: provider ? { connected: true, connection_name: provider.connection_name, provider: provider.provider } : { connected: false, reason: this.providers.noProviderReason(CommChannel.EMAIL) },
         };
     }
 
@@ -136,7 +136,8 @@ export class SupportEmailService implements OnModuleInit, OnModuleDestroy {
         const cfg = { ...this.configOf(ch.config), inbound_secret: encryptSecret(secret), inbound_secret_set_at: new Date().toISOString() };
         await this.prisma.supportChannel.update({ where: { id }, data: { config: cfg as Prisma.InputJsonValue } });
         await this.audit.record(ctx, 'support_channel.inbound_secret_set', { resource_type: 'support_channel', resource_id: id, metadata: { generated: !provided, sensitive: true } });
-        return { inbound_url: this.inboundUrl(id), secret: provided ? null : secret };
+        // A generated secret also gives the SendGrid Inbound Parse URL (SendGrid cannot sign, so the secret is in the URL). Shown once.
+        return { inbound_url: this.inboundUrl(id), secret: provided ? null : secret, sendgrid_inbound_url: provided ? null : `${this.inboundUrl(id)}/sendgrid/${secret}` };
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -256,18 +257,27 @@ export class SupportEmailService implements OnModuleInit, OnModuleDestroy {
     // Inbound
     // ---------------------------------------------------------------------------------------------
 
-    async inbound(channelId: string, req: InboundRequest) {
+    /** Active EMAIL channel and its decrypted inbound secret, or 404 / 401. */
+    private async inboundChannel(channelId: string, req: { ip?: string | null }) {
         if (!this.limiter.allow(`${channelId}:${req.ip ?? 'unknown'}`)) throw new HttpException({ message: 'Too many requests', code: 'rate_limited' }, HttpStatus.TOO_MANY_REQUESTS);
         const channel = /^[0-9a-f-]{36}$/i.test(channelId) ? await this.prisma.supportChannel.findUnique({ where: { id: channelId } }) : null;
         if (!channel || channel.type !== 'EMAIL' || !channel.is_active) throw new NotFoundException({ message: 'Not found', code: 'channel_not_found' });
         const cfg = this.configOf(channel.config);
         if (typeof cfg.inbound_secret !== 'string') throw new UnauthorizedException({ message: 'Inbound email is not configured for this channel', code: 'inbound_not_configured' });
-        let secret: string;
         try {
-            secret = decryptSecret(cfg.inbound_secret);
+            return { channel, secret: decryptSecret(cfg.inbound_secret) };
         } catch {
             throw new UnauthorizedException({ message: 'Inbound email is not configured for this channel', code: 'inbound_not_configured' });
         }
+    }
+
+    /** Keep only mail sent to this channel's address (a provider may forward everything the account or domain receives). */
+    private forThisChannel(channel: { email_address: string | null }, email: InboundEmail) {
+        return !email.recipients || !channel.email_address || email.recipients.some((r) => sameMailbox(r, channel.email_address as string));
+    }
+
+    async inbound(channelId: string, req: InboundRequest) {
+        const { channel, secret } = await this.inboundChannel(channelId, req);
         const h = req.headers;
         const svix = h['svix-signature'] || h['webhook-signature'];
         const valid = svix
@@ -284,10 +294,48 @@ export class SupportEmailService implements OnModuleInit, OnModuleDestroy {
         const email = await this.normalize(channel.organization_id, payload);
         if (!email) return { received: true, ignored: 'not_an_email' };
         // A Resend webhook fires for every email the account receives: keep only mail sent to this channel's address.
-        if (email.recipients && channel.email_address && !email.recipients.some((r) => sameMailbox(r, channel.email_address as string))) {
-            return { received: true, ignored: 'not_for_this_channel' };
-        }
+        if (!this.forThisChannel(channel, email)) return { received: true, ignored: 'not_for_this_channel' };
         return this.ingest(channel, email, req);
+    }
+
+    /**
+     * SendGrid Inbound Parse (multipart form fields, "POST the raw, full MIME message" off). SendGrid cannot sign requests, so the
+     * channel's inbound secret is part of the URL: `POST /support/email/inbound/:channelId/sendgrid/:secret`.
+     */
+    async inboundSendgrid(channelId: string, token: string, fields: Record<string, unknown>, req: { ip?: string | null; user_agent?: string | null }) {
+        const { channel, secret } = await this.inboundChannel(channelId, req);
+        if (!sameToken(secret, token)) throw new UnauthorizedException({ message: 'Invalid inbound URL', code: 'invalid_signature' });
+        const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v : null);
+        if (str(fields.email) && !str(fields.from)) {
+            throw new BadRequestException({ message: 'Turn off "POST the raw, full MIME message" in SendGrid Inbound Parse', code: 'sendgrid_raw_not_supported' });
+        }
+        const headers = parseHeaderBlock(str(fields.headers));
+        let envelope: { to?: unknown; from?: unknown } = {};
+        try {
+            envelope = str(fields.envelope) ? JSON.parse(fields.envelope as string) : {};
+        } catch {
+            envelope = {};
+        }
+        const addresses = (v: unknown) => (typeof v === 'string' ? v.match(/[^\s<>,;"']+@[^\s<>,;"']+/g) ?? [] : []);
+        const email: InboundEmail = {
+            from: str(fields.from) ?? headers['from'] ?? (typeof envelope.from === 'string' ? envelope.from : ''),
+            to: addresses(fields.to),
+            subject: str(fields.subject) ?? headers['subject'] ?? null,
+            text: str(fields.text),
+            html: str(fields.html),
+            message_id: headers['message-id'] ?? null,
+            in_reply_to: headers['in-reply-to'] ?? null,
+            references: headers['references'] ?? null,
+            recipients: [
+                ...addresses(fields.to),
+                ...addresses(fields.cc),
+                ...(Array.isArray(envelope.to) ? envelope.to.filter((x): x is string => typeof x === 'string') : []),
+                ...recipientHeaders(headers),
+            ],
+        };
+        if (!email.from) return { received: true, ignored: 'not_an_email' };
+        if (!this.forThisChannel(channel, email)) return { received: true, ignored: 'not_for_this_channel' };
+        return this.ingest(channel, email, { raw_body: '', headers: {}, ip: req.ip ?? null, user_agent: req.user_agent ?? null });
     }
 
     /** Generic format as-is; Resend `email.received` mapped (body fetched with the org's Resend key when the webhook omits it). */

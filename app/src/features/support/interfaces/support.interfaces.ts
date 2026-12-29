@@ -330,7 +330,7 @@ export interface EmailChannelSetup {
     inbound_secret_set_at: string | null;
     last_inbound_at: string | null;
     verified_at: string | null;
-    outbound: { connected: true; connection_name: string } | { connected: false; reason: string };
+    outbound: { connected: true; connection_name: string; provider: "RESEND" | "SENDGRID" | "SMTP" } | { connected: false; reason: string };
 }
 
 export interface Agent extends MemberRef {

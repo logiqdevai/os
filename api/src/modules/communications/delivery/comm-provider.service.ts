@@ -31,11 +31,12 @@ export { ProviderError };
 
 /** Integration providers that can deliver each channel, and the domain kind recorded on messages. */
 const CHANNEL_PROVIDERS: Record<CommChannel, { category: IntegrationCategory; providers: IntegrationProvider[] }> = {
-    EMAIL: { category: IntegrationCategory.EMAIL, providers: [IntegrationProvider.RESEND, IntegrationProvider.SMTP] },
+    EMAIL: { category: IntegrationCategory.EMAIL, providers: [IntegrationProvider.RESEND, IntegrationProvider.SENDGRID, IntegrationProvider.SMTP] },
     SMS: { category: IntegrationCategory.SMS, providers: [IntegrationProvider.TWILIO] },
 };
 const PROVIDER_KIND: Partial<Record<IntegrationProvider, CommProviderKind>> = {
     RESEND: CommProviderKind.RESEND,
+    SENDGRID: CommProviderKind.SENDGRID,
     SMTP: CommProviderKind.SMTP,
     TWILIO: CommProviderKind.TWILIO,
 };
@@ -48,7 +49,7 @@ const PLATFORM_SECRETS: Record<string, Record<string, string>> = {
 
 /**
  * Delivery provider adapter for module 11 (bring your own keys): resolves the organization's own
- * IntegrationConnection for the channel (Resend or SMTP for email, Twilio for SMS) and calls the provider.
+ * IntegrationConnection for the channel (Resend, SendGrid or SMTP for email, Twilio for SMS) and calls the provider.
  * Never reads a provider key from the environment except for connections whose credential_source is PLATFORM.
  */
 @Injectable()
@@ -62,7 +63,7 @@ export class CommProviderService {
 
     noProviderReason(channel: CommChannel) {
         return channel === CommChannel.EMAIL
-            ? 'No email provider connected. Connect Resend or SMTP in Admin → Integrations.'
+            ? 'No email provider connected. Connect Resend, SendGrid or SMTP in Admin → Integrations.'
             : 'No SMS provider connected. Connect Twilio in Admin → Integrations.';
     }
 
@@ -132,7 +133,7 @@ export class CommProviderService {
     }
 
     async sendEmail(p: ResolvedProvider, input: SendEmailInput): Promise<{ provider_message_id: string | null }> {
-        if (p.provider !== CommProviderKind.RESEND && p.provider !== CommProviderKind.SMTP) throw new ProviderError('This connection cannot send email.', true);
+        if (p.provider !== CommProviderKind.RESEND && p.provider !== CommProviderKind.SENDGRID && p.provider !== CommProviderKind.SMTP) throw new ProviderError('This connection cannot send email.', true);
         try {
             const res = await deliverEmail({ provider: p.provider, secrets: p.secrets, config: p.config }, input);
             await this.markUsed(p.connection_id, null);

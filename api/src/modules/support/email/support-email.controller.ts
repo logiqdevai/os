@@ -1,4 +1,5 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Req, UseGuards, UseInterceptors } from '@nestjs/common';
+import { AnyFilesInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiOperation, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import type { RawBodyRequest } from '@nestjs/common';
@@ -10,7 +11,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { SupportEmailService } from './support-email.service';
 
 export class SetInboundSecretDto {
-    @ApiProperty({ required: false, description: 'Signing secret of the Resend inbound webhook (whsec_…). Omit to generate one for a generic forwarder.' })
+    @ApiProperty({ required: false, description: 'Signing secret of the Resend inbound webhook (whsec_…). Omit to generate one for SendGrid Inbound Parse or a generic forwarder.' })
     @IsOptional()
     @IsString()
     @MinLength(16)
@@ -41,7 +42,7 @@ export class SupportEmailSetupController {
 }
 
 /**
- * Inbound email webhook (public). Authenticated by signature only: Svix headers (Resend inbound) or
+ * Inbound email webhooks (public). SendGrid Inbound Parse: secret in the URL (see below). Otherwise signature only: Svix headers (Resend inbound) or
  * `X-Logiq-Signature: t=<unix>,v1=<hex HMAC-SHA256(secret, "<t>.<raw body>")>` with JSON
  * `{ from, to[], subject, text, html?, message_id, in_reply_to?, references? }`.
  */
@@ -63,5 +64,14 @@ export class SupportEmailInboundController {
             ip: req.ip ?? null,
             user_agent: headers['user-agent'] ?? null,
         });
+    }
+
+    /** SendGrid Inbound Parse posts multipart form data and cannot sign: the channel's generated inbound secret is in the URL. Attachments are not stored. */
+    @Post('inbound/:channelId/sendgrid/:token')
+    @HttpCode(200)
+    @UseInterceptors(AnyFilesInterceptor({ limits: { fileSize: 15 * 1024 * 1024, files: 20, fields: 50, fieldSize: 5 * 1024 * 1024 } }))
+    @ApiOperation({ summary: 'Receive an email from SendGrid Inbound Parse for an EMAIL channel' })
+    inboundSendgrid(@Param('channelId') channelId: string, @Param('token') token: string, @Body() fields: Record<string, unknown>, @Req() req: Request) {
+        return this.email.inboundSendgrid(channelId, token, fields ?? {}, { ip: req.ip ?? null, user_agent: req.headers['user-agent'] ?? null });
     }
 }

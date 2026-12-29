@@ -2,7 +2,7 @@
  * Registry of the third-party services an organization connects with its OWN credentials
  * (docs/features/01-users-organizations-permissions.md §156-§161, model IntegrationConnection).
  *
- * LAUNCH SET (7): OpenAI and Anthropic (AI), Resend and SMTP (email), Twilio (SMS), Stripe and Viva Wallet (payments).
+ * LAUNCH SET: OpenAI and Anthropic (AI), Resend, SendGrid and SMTP (email), Twilio (SMS), Stripe and Viva Wallet (payments), Figma (design).
  * To support another provider: add a value to the `IntegrationProvider` enum (and a category if needed) in prisma/schema.prisma,
  * add its entry here, and add the adapter in the module that consumes it. Nothing else changes: the Admin -> Integrations form
  * and the API validation are generated from this file.
@@ -142,6 +142,20 @@ export const INTEGRATION_PROVIDERS: Record<IntegrationProvider, IntegrationProvi
         verify: 'GET /domains',
         usageLimits: [],
         docsUrl: 'https://resend.com/api-keys',
+    },
+
+    SENDGRID: {
+        provider: 'SENDGRID',
+        category: 'EMAIL',
+        label: 'SendGrid',
+        description: 'Send email through Twilio SendGrid. The from address must be a verified sender or on an authenticated domain in SendGrid. Support channels can also receive email with SendGrid Inbound Parse.',
+        secrets: [secret('api_key', 'API key', 'SG.…', 'SendGrid → Settings → API Keys. Restricted access with Mail Send is enough.')],
+        config: [fromAddress()],
+        hasTestMode: false,
+        webhook: false,
+        verify: 'GET /v3/scopes (needs mail.send)',
+        usageLimits: [],
+        docsUrl: 'https://app.sendgrid.com/settings/api_keys',
     },
 
     SMTP: {
