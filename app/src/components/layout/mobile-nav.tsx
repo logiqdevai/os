@@ -4,6 +4,7 @@ import type { AppDefinition } from "@/config/apps/app.types";
 import { cn } from "@/lib/utils";
 import { AppFavoriteButton, ContextPanelNav } from "./context-panel";
 import { useVisibleApps } from "./use-visible-apps";
+import { useAppHref } from "./use-last-app-path";
 import { BrandMark } from "./brand-mark";
 
 /**
@@ -13,6 +14,7 @@ import { BrandMark } from "./brand-mark";
 export function MobileNav({ open, onOpenChange, app }: { open: boolean; onOpenChange: (open: boolean) => void; app: AppDefinition | null }) {
     const { visible } = useVisibleApps();
     const close = () => onOpenChange(false);
+    const appHref = useAppHref();
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent side="left" className="flex w-[300px] max-w-[85vw] flex-col gap-0 bg-sidebar p-0">
@@ -26,7 +28,7 @@ export function MobileNav({ open, onOpenChange, app }: { open: boolean; onOpenCh
                         {visible.map((a) => (
                             <NavLink
                                 key={a.id}
-                                to={a.basePath}
+                                to={appHref(a)}
                                 onClick={close}
                                 className={cn(
                                     "flex flex-col items-center gap-1 rounded-md px-1 py-2 text-[11px] text-muted-foreground hover:bg-border-soft hover:text-foreground [&_svg]:size-[18px]",

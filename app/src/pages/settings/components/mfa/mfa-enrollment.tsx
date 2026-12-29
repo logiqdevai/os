@@ -89,7 +89,7 @@ export function MfaEnrollment({ onDone, onCancel }: { onDone: () => void; onCanc
                     </div>
                 </li>
                 <li className="space-y-2">
-                    <Label htmlFor="mfa-confirm-code" className="font-medium text-foreground">2. Enter the 6-digit code the app shows</Label>
+                    <Label htmlFor="mfa-confirm-code" className="block font-medium text-foreground">2. Enter the 6-digit code the app shows</Label>
                     <PinInput
                         id="mfa-confirm-code"
                         autoFocus
@@ -99,6 +99,7 @@ export function MfaEnrollment({ onDone, onCancel }: { onDone: () => void; onCanc
                         disabled={confirm.isPending}
                         invalid={confirm.isError}
                         aria-label="6-digit code from your authenticator app"
+                        className="flex w-fit"
                     />
                     {confirm.isPending && <p className="text-xs text-muted-foreground">Checking the code…</p>}
                     {confirm.isError && <p className="text-xs text-danger">{getApiErrorMessage(confirm.error)}</p>}

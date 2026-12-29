@@ -4,9 +4,9 @@ import { Settings, Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDragReorder } from "@/hooks/use-drag-reorder";
 import { useSessionData } from "@/features/session/hooks/use-session";
-import { personName } from "@/lib/format";
 import { useActiveApp, useVisibleApps } from "./use-visible-apps";
 import { useAppFavorites } from "./use-app-favorites";
+import { useAppHref } from "./use-last-app-path";
 import { UserMenu } from "./user-menu";
 import { BrandMark } from "./brand-mark";
 
@@ -63,14 +63,29 @@ export function Rail() {
     const admin = visible.find((a) => a.id === "admin");
     const apps = visible.filter((a) => !a.hidden && a.id !== "notifications");
     const favorites = useAppFavorites();
+    const appHref = useAppHref();
     const favs = favorites.favorites.filter((a) => a.id !== "notifications");
     const drag = useDragReorder({ ids: favs.map((a) => a.id), onReorder: favorites.reorder });
 
     const [expanded, setExpanded] = useState(false);
     const timer = useRef<number | undefined>(undefined);
+    // The account menu opens in a portal outside the rail: while it is open, leaving the rail (pointer or focus moving
+    // into the menu) must not collapse it, or the menu jumps with the rail and the rail flickers open and shut.
+    const menuOpen = useRef(false);
+    const hovered = useRef(false);
     const schedule = (open: boolean) => {
         window.clearTimeout(timer.current);
+        if (!open && menuOpen.current) return;
         timer.current = window.setTimeout(() => setExpanded(open), open ? 120 : 200);
+    };
+    const onMenuOpenChange = (open: boolean) => {
+        menuOpen.current = open;
+        if (open) {
+            window.clearTimeout(timer.current);
+            setExpanded(true);
+        } else if (!hovered.current) {
+            schedule(false);
+        }
     };
     useEffect(() => () => window.clearTimeout(timer.current), []);
     // Opening an app collapses the rail again.
@@ -93,9 +108,18 @@ export function Rail() {
     return (
         <nav aria-label="Apps" className={cn("relative hidden h-full flex-none md:block", RAIL_W)}>
             <div
-                onMouseEnter={() => schedule(true)}
-                onMouseLeave={() => schedule(false)}
-                onFocus={() => schedule(true)}
+                onMouseEnter={() => {
+                    hovered.current = true;
+                    schedule(true);
+                }}
+                onMouseLeave={() => {
+                    hovered.current = false;
+                    schedule(false);
+                }}
+                // Only keyboard focus expands it: the focus the menu hands back to its trigger after a click must not.
+                onFocus={(e) => {
+                    if (e.target.matches(":focus-visible")) schedule(true);
+                }}
                 onBlur={onBlur}
                 className={cn(
                     "absolute inset-y-0 left-0 z-50 flex flex-col overflow-hidden bg-rail px-[18px] pb-3 pt-3.5 transition-[width,box-shadow] duration-200 ease-out",
@@ -118,7 +142,7 @@ export function Rail() {
                                         {...drag.itemProps(app.id)}
                                         className={cn("rounded-[10px]", drag.overId === app.id && drag.draggingId !== app.id && "ring-1 ring-white/60", drag.draggingId === app.id && "opacity-50")}
                                     >
-                                        <RailButton to={app.basePath} label={app.label} active={active?.id === app.id} expanded={expanded}>
+                                        <RailButton to={appHref(app)} label={app.label} active={active?.id === app.id} expanded={expanded}>
                                             <app.icon />
                                         </RailButton>
                                     </div>
@@ -130,7 +154,7 @@ export function Rail() {
                     {apps.map((app) => (
                         <Fragment key={app.id}>
                             {app.separatorBefore && <RailSeparator expanded={expanded} />}
-                            <RailButton to={app.basePath} label={app.label} active={active?.id === app.id && !favorites.isFavorite(app.id)} expanded={expanded}>
+                            <RailButton to={appHref(app)} label={app.label} active={active?.id === app.id && !favorites.isFavorite(app.id)} expanded={expanded}>
                                 <app.icon />
                             </RailButton>
                         </Fragment>
@@ -138,7 +162,7 @@ export function Rail() {
                 </div>
                 <div className="mt-2 flex flex-none flex-col gap-1.5 border-t border-white/10 pt-3">
                     {admin ? (
-                        <RailButton to="/admin" label="Admin" active={active?.id === "admin"} expanded={expanded}>
+                        <RailButton to={appHref(admin)} label="Admin" active={active?.id === "admin"} expanded={expanded}>
                             <Shield />
                         </RailButton>
                     ) : (
@@ -146,13 +170,8 @@ export function Rail() {
                             <Settings />
                         </RailButton>
                     )}
-                    <div className="mt-1 flex h-9 items-center gap-3">
-                        <span className="grid size-9 flex-none place-items-center">
-                            <UserMenu compact />
-                        </span>
-                        {session && (
-                            <span className={cn("truncate pr-3 text-sm text-rail-foreground transition-opacity duration-150", expanded ? "opacity-100" : "opacity-0")}>{personName(session.user)}</span>
-                        )}
+                    <div className="mt-1">
+                        <UserMenu rail expanded={expanded} onOpenChange={onMenuOpenChange} />
                     </div>
                 </div>
             </div>

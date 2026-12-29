@@ -187,7 +187,10 @@ export class MfaService {
     // Internals
     // ---------------------------------------------------------------------------------------------
 
-    /** Checks a TOTP code (with replay protection) or burns one recovery code. Throws 401 `invalid_mfa_code`. */
+    /**
+     * Checks a TOTP code (with replay protection) or burns one recovery code. Throws 400 `invalid_mfa_code`: a wrong
+     * code is a bad input, not a lost session (a 401 would sign out someone who mistyped while turning MFA off).
+     */
     async verifyFactor(userId: string, factor: MfaFactorInput, stage: string): Promise<'TOTP' | 'RECOVERY_CODE'> {
         await this.rateLimit.consume(`mfa-verify:${userId}`, 6, 300);
         if (!factor.code && !factor.recovery_code) throw new BadRequestException({ message: 'Enter the code from your authenticator app or a recovery code', code: 'mfa_code_required' });
@@ -217,7 +220,7 @@ export class MfaService {
         }
 
         await this.auditForUser(userId, 'user.mfa_challenge_failed', { outcome: AuditOutcome.FAILURE, resource_type: 'user', resource_id: userId, metadata: { stage, kind: factor.code ? 'totp' : 'recovery_code' } });
-        throw new UnauthorizedException({ message: factor.code ? 'That code is not right. Try the newest code from your app.' : 'That recovery code is not valid or was already used.', code: 'invalid_mfa_code' });
+        throw new BadRequestException({ message: factor.code ? 'That code is not right or was already used. Wait for the next code in your app.' : 'That recovery code is not valid or was already used.', code: 'invalid_mfa_code' });
     }
 
     private async replaceRecoveryCodes(tx: Prisma.TransactionClient, userId: string, codes: string[]) {

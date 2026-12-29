@@ -13,6 +13,7 @@ import { MobileNav } from "./mobile-nav";
 import { CommandPalette } from "./command-palette";
 import { useActiveApp, useVisibleApps } from "./use-visible-apps";
 import { NoOrganization } from "./no-organization";
+import { useTrackLastAppPath } from "./use-last-app-path";
 import { useNotificationCounts } from "@/features/notifications/hooks/use-notifications";
 import { useNotificationsRealtime } from "@/features/notifications/hooks/use-notifications-realtime";
 import { RealtimeProvider } from "@/components/providers/realtime-provider";
@@ -28,6 +29,7 @@ export default function AppShell() {
     const location = useLocation();
     const session = useSession();
     useSaveBrowserTimezone(session.data);
+    useTrackLastAppPath();
     const unread = useNotificationCounts(!!session.data?.active_organization).data?.unseen;
     const app = useActiveApp();
     const { canOpen, loaded } = useVisibleApps();
