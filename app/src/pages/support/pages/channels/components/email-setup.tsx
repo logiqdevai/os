@@ -52,7 +52,7 @@ export function EmailSetup({ channel, canManage }: { channel: SupportChannel; ca
                     <div className="min-w-0 flex-1">
                         <div className="font-medium text-foreground">Sending replies</div>
                         {s.outbound.connected ? (
-                            <p className="flex items-center gap-1 text-muted-foreground"><CheckCircle2 className="size-3.5 text-success" /> Through {s.outbound.connection_name} ({PROVIDER_LABEL[s.outbound.provider] ?? s.outbound.provider}), from {s.email_address}</p>
+                            <p className="flex items-center gap-1 text-muted-foreground"><CheckCircle2 className="size-3.5 text-success" /> Through {s.outbound.connection_name}{s.outbound.connection_name.toLowerCase().includes((PROVIDER_LABEL[s.outbound.provider] ?? s.outbound.provider).toLowerCase()) ? "" : ` (${PROVIDER_LABEL[s.outbound.provider] ?? s.outbound.provider})`}, from {s.email_address}</p>
                         ) : (
                             <p className="flex items-center gap-1 text-warning"><TriangleAlert className="size-3.5" /> {s.outbound.reason}</p>
                         )}
