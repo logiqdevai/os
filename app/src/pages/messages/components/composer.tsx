@@ -549,7 +549,7 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
             </PopoverAnchor>
             <PopoverContent
                 side="top" align="start" sideOffset={6}
-                className="w-[var(--radix-popover-trigger-width)] overflow-hidden rounded-lg p-0"
+                className="w-[min(26rem,var(--radix-popover-trigger-width))] overflow-hidden rounded-lg p-0"
                 onOpenAutoFocus={(e) => e.preventDefault()}
                 // Clicks and focus inside the message box (the field, the @ button) keep the list open; the caret decides.
                 onInteractOutside={(e) => { if (boxRef.current?.contains(e.target as Node)) e.preventDefault(); }}
