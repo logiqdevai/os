@@ -11,6 +11,9 @@ related: [write-a-docs-page, share-a-docs-page, import-and-export-docs]
 Every page in Docs lives in a space. Create one space per department, team or topic (for example "Engineering handbook"
 or "Client onboarding"), then add pages to it. You can make a space private so only its members can see it.
 
+Every new organization starts with a **General** space that all members can read, so you can write pages right away.
+The person who created the organization manages it. Rename or archive it like any other space.
+
 ## Before you start
 - You need permission to manage spaces (`docs.spaces.manage`). Without it, ask a Docs manager to create the space.
 

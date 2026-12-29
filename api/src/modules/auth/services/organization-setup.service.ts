@@ -24,7 +24,7 @@ export const validTimezone = (zone: string | null | undefined): string | null =>
 
 /**
  * Creates a new tenant: Organization, headquarters Branch, every module enabled, the creator's ACTIVE membership
- * with the system Owner role (01 §8–15, §111). Must run inside a transaction.
+ * with the system Owner role (01 §8–15, §111) and a "General" Docs space (15 §4). Must run inside a transaction.
  */
 @Injectable()
 export class OrganizationSetupService {
@@ -74,6 +74,16 @@ export class OrganizationSetupService {
                 data: { membership_id: membership.id, role_id: owner.id, scope_type: 'ORGANIZATION', granted_by_user_id: input.owner_user_id, reason: 'Organization creator' },
             });
         }
+
+        // 15 §4 — a starter Docs space so the new organization can write pages right away. Open to every member; the creator manages it.
+        await tx.wikiSpace.create({
+            data: {
+                organization_id: organization.id, name: 'General', slug: 'general', icon: 'house', kind: 'TOPIC',
+                description: 'Pages for the whole organization.',
+                owner_membership_id: membership.id, created_by_user_id: input.owner_user_id,
+                members: { create: { principal_type: 'MEMBERSHIP', principal_id: membership.id, level: 'MANAGE', added_by_user_id: input.owner_user_id } },
+            },
+        });
 
         return { organization, membership, branch };
     }
