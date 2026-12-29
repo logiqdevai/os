@@ -13,6 +13,7 @@ import { StartTimerDto, UpdateTimerDto } from './dto/timer.dto';
 const TIMER_INCLUDE = {
     project: { select: { id: true, name: true, code: true, color: true } },
     task: { select: { id: true, number: true, title: true, team: { select: { task_key: true } } } },
+    ticket: { select: { id: true, reference: true, subject: true } },
     activity_type: { select: { id: true, name: true, color: true } },
 } as const;
 
@@ -56,23 +57,32 @@ export class TimersService {
             if (!task) throw new NotFoundException({ message: 'Task not found', code: 'task_not_found' });
             projectId = task.project_id ?? projectId;
         }
+        if (dto.ticket_id) {
+            const ticket = await this.prisma.ticket.findFirst({ where: { id: dto.ticket_id, organization_id: ctx.organization_id }, select: { project_id: true, merged_into_ticket_id: true } });
+            if (!ticket) throw new NotFoundException({ message: 'Ticket not found', code: 'ticket_not_found' });
+            if (ticket.merged_into_ticket_id) throw new ConflictException({ message: 'This ticket was merged into another ticket. Track time on that ticket.', code: 'ticket_merged' });
+            projectId = ticket.project_id ?? projectId;
+        }
         if (projectId && !(await this.prisma.project.findFirst({ where: { id: projectId, organization_id: ctx.organization_id }, select: { id: true } }))) {
             throw new NotFoundException({ message: 'Project not found', code: 'project_not_found' });
         }
         const timer = await this.prisma.timer.create({
             data: {
-                organization_id: ctx.organization_id, membership_id: membershipId, project_id: projectId, task_id: dto.task_id ?? null, activity_type_id: dto.activity_type_id ?? null,
+                organization_id: ctx.organization_id, membership_id: membershipId, project_id: projectId, task_id: dto.task_id ?? null, ticket_id: dto.ticket_id ?? null, activity_type_id: dto.activity_type_id ?? null,
                 description: dto.description ?? null, is_billable: dto.is_billable ?? null, device: dto.device ?? ctx.channel, last_heartbeat_at: new Date(),
             },
             include: TIMER_INCLUDE,
         });
-        await this.audit.record(ctx, 'time.timer.started', { resource_type: 'timer', resource_id: timer.id, metadata: { project_id: projectId, task_id: dto.task_id } });
-        this.events.publish(ctx, { event_key: 'time.timer.started', module: ModuleKey.TIME_TRACKING, entity_kind: 'timer', entity_id: timer.id, payload: { owner_membership_id: membershipId, project_id: projectId, task_id: dto.task_id ?? null } });
+        await this.audit.record(ctx, 'time.timer.started', { resource_type: 'timer', resource_id: timer.id, metadata: { project_id: projectId, task_id: dto.task_id, ticket_id: dto.ticket_id } });
+        this.events.publish(ctx, { event_key: 'time.timer.started', module: ModuleKey.TIME_TRACKING, entity_kind: 'timer', entity_id: timer.id, payload: { owner_membership_id: membershipId, project_id: projectId, task_id: dto.task_id ?? null, ticket_id: dto.ticket_id ?? null } });
         return this.decorate(timer);
     }
 
     async update(ctx: OrgContext, id: string, dto: UpdateTimerDto) {
         await this.own(ctx, id);
+        if (dto.ticket_id && !(await this.prisma.ticket.findFirst({ where: { id: dto.ticket_id, organization_id: ctx.organization_id }, select: { id: true } }))) {
+            throw new NotFoundException({ message: 'Ticket not found', code: 'ticket_not_found' });
+        }
         const timer = await this.prisma.timer.update({ where: { id }, data: dto, include: TIMER_INCLUDE });
         return this.decorate(timer);
     }
@@ -108,7 +118,7 @@ export class TimersService {
         const settings = await this.access.settings(ctx.organization_id);
         const date = toDateOnly(t.started_at);
         const data = await this.ledger.prepare(ctx, {
-            membership_id: t.membership_id, date, duration_minutes: minutes, project_id: t.project_id, task_id: t.task_id, activity_type_id: t.activity_type_id,
+            membership_id: t.membership_id, date, duration_minutes: minutes, project_id: t.project_id, task_id: t.task_id, ticket_id: t.ticket_id, activity_type_id: t.activity_type_id,
             description: t.description, is_billable: t.is_billable ?? undefined, source: TimeEntrySource.TIMER,
         }, { settings });
         const employeeId = await this.access.employeeIdOf(t.membership_id);
@@ -126,7 +136,7 @@ export class TimersService {
         await this.audit.record(ctx, 'time.entry.created', { resource_type: 'time_entry', resource_id: entry.id, branch_id: entry.branch_id, metadata: { source: 'TIMER', timer_id: id } });
         this.events.publish(ctx, {
             event_key: 'time.entry.created', module: ModuleKey.TIME_TRACKING, entity_type: 'TIME_ENTRY', entity_id: entry.id,
-            payload: { owner_membership_id: t.membership_id, project_id: entry.project_id, task_id: entry.task_id, date: isoDate(entry.date), duration_minutes: entry.duration_minutes, source: 'TIMER' },
+            payload: { owner_membership_id: t.membership_id, project_id: entry.project_id, task_id: entry.task_id, ticket_id: entry.ticket_id, date: isoDate(entry.date), duration_minutes: entry.duration_minutes, source: 'TIMER' },
         });
         return { entry: this.access.stripAmounts(ctx, entry) };
     }

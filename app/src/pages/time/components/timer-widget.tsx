@@ -53,9 +53,9 @@ export function TimerWidget({ canStart }: { canStart: boolean }) {
                 <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                         <Badge variant={timer.is_paused ? "warning" : "success"} dot>{timer.is_paused ? "Paused" : "Running"}</Badge>
-                        <span className="truncate text-[13px] text-foreground">{timer.description || timer.task?.title || timer.project?.name || "No description"}</span>
+                        <span className="truncate text-[13px] text-foreground">{timer.description || timer.task?.title || (timer.ticket ? `${timer.ticket.reference} ${timer.ticket.subject}` : null) || timer.project?.name || "No description"}</span>
                     </div>
-                    {timer.project && <div className="mt-0.5 truncate text-xs text-muted-foreground">{timer.project.name}{timer.task ? ` · ${timer.task.title}` : ""}</div>}
+                    {(timer.project || timer.ticket) && <div className="mt-0.5 truncate text-xs text-muted-foreground">{[timer.project?.name, timer.task?.title, timer.ticket?.reference].filter(Boolean).join(" · ")}</div>}
                 </div>
                 <div className="flex items-center gap-2">
                     <span className="font-mono text-xl tabular text-foreground" aria-live="off">{clock(elapsed)}</span>

@@ -16,6 +16,8 @@ export interface TimeEntry {
     billable_minutes: number;
     project_id: string | null;
     task_id: string | null;
+    /** Support ticket (13) the time was spent on. */
+    ticket_id: string | null;
     activity_type_id: string | null;
     description: string | null;
     is_billable: boolean;
@@ -41,6 +43,7 @@ export interface TimeEntry {
     membership: TimeMember | null;
     project: { id: string; name: string; code: string | null; color: string | null; company: { id: string; name: string } | null } | null;
     task: { id: string; number: number; title: string; team: { task_key: string | null } | null } | null;
+    ticket: { id: string; reference: string; subject: string } | null;
     activity_type: { id: string; name: string; color: string | null } | null;
     timesheet: { id: string; status: string; period_start: string; period_end: string } | null;
 }
@@ -66,6 +69,7 @@ export interface TimeEntryDto {
     duration_minutes?: number;
     project_id?: string | null;
     task_id?: string | null;
+    ticket_id?: string | null;
     activity_type_id?: string | null;
     description?: string | null;
     is_billable?: boolean;

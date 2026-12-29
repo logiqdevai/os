@@ -89,6 +89,17 @@ export interface TimeTaskOption {
     team: { task_key: string | null } | null;
 }
 
+/** Support ticket (13) time can be logged against (`GET /time/lookups/tickets`). */
+export interface TimeTicketOption {
+    id: string;
+    reference: string;
+    subject: string;
+    project_id: string | null;
+    closed_at: string | null;
+    resolved_at: string | null;
+    company: { id: string; name: string } | null;
+}
+
 export interface TimeProjectSettings {
     project_id: string;
     default_billable: boolean | null;

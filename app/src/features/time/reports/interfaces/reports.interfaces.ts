@@ -1,6 +1,6 @@
 import type { TimeMember } from "@/features/time/settings/interfaces/time-settings.interfaces";
 
-export type ReportGroupBy = "project" | "member" | "customer" | "activity" | "day" | "task";
+export type ReportGroupBy = "project" | "member" | "customer" | "activity" | "day" | "task" | "ticket";
 
 export interface ReportGroup {
     key: string;
@@ -70,6 +70,7 @@ export interface UnbilledEntry {
     member: { id: string; name: string } | null;
     activity_type: { id: string; name: string } | null;
     task: { id: string; key: string; title: string } | null;
+    ticket: { id: string; reference: string; subject: string } | null;
     missing_rate: boolean;
     currency: string | null;
     billing_rate_amount?: number | null;

@@ -15,6 +15,7 @@ export const ENTRY_INCLUDE = {
     membership: { select: MEMBER_SELECT },
     project: { select: { id: true, name: true, code: true, color: true, company: { select: { id: true, name: true } } } },
     task: { select: { id: true, number: true, title: true, team: { select: { task_key: true } } } },
+    ticket: { select: { id: true, reference: true, subject: true } },
     activity_type: { select: { id: true, name: true, color: true } },
     timesheet: { select: { id: true, status: true, period_start: true, period_end: true } },
 } satisfies Prisma.TimeEntryInclude;
@@ -62,6 +63,7 @@ export class TimeEntriesService {
             ...(query.project_id && { project_id: query.project_id }),
             ...(query.no_project && { project_id: null }),
             ...(query.task_id && { task_id: query.task_id }),
+            ...(query.ticket_id && { ticket_id: query.ticket_id }),
             ...(query.activity_type_id && { activity_type_id: query.activity_type_id }),
             ...(query.timesheet_id && { timesheet_id: query.timesheet_id }),
             ...(query.status?.length && { status: { in: query.status } }),
@@ -121,7 +123,7 @@ export class TimeEntriesService {
         await this.audit.record(ctx, 'time.entry.created', { resource_type: 'time_entry', resource_id: entry.id, branch_id: entry.branch_id, metadata: { after: { ...dto, duration_minutes: entry.duration_minutes, entered_minutes: dto.duration_minutes }, ...(origin && { source: origin.source, import_job_id: origin.import_job_id, suggestion: origin.calendar_event_id }) } });
         this.events.publish(ctx, {
             event_key: 'time.entry.created', module: ModuleKey.TIME_TRACKING, entity_type: 'TIME_ENTRY', entity_id: entry.id,
-            payload: { owner_membership_id: membershipId, project_id: entry.project_id, task_id: entry.task_id, date: isoDate(entry.date), duration_minutes: entry.duration_minutes, is_billable: entry.is_billable },
+            payload: { owner_membership_id: membershipId, project_id: entry.project_id, task_id: entry.task_id, ticket_id: entry.ticket_id, date: isoDate(entry.date), duration_minutes: entry.duration_minutes, is_billable: entry.is_billable },
         });
         return this.access.stripAmounts(ctx, entry);
     }
@@ -142,6 +144,7 @@ export class TimeEntriesService {
             duration_minutes: dto.duration_minutes ?? before.duration_minutes,
             project_id: dto.project_id !== undefined ? dto.project_id : before.project_id,
             task_id: dto.task_id !== undefined ? dto.task_id : before.task_id,
+            ticket_id: dto.ticket_id !== undefined ? dto.ticket_id : before.ticket_id,
             activity_type_id: dto.activity_type_id !== undefined ? dto.activity_type_id : before.activity_type_id,
             description: dto.description !== undefined ? dto.description : before.description,
             is_billable: dto.is_billable ?? (before.billable_overridden ? before.is_billable : undefined),
@@ -163,11 +166,11 @@ export class TimeEntriesService {
         });
         await this.audit.record(ctx, 'time.entry.updated', {
             resource_type: 'time_entry', resource_id: id, branch_id: entry.branch_id,
-            metadata: { before: { date: isoDate(before.date), duration_minutes: before.duration_minutes, project_id: before.project_id, task_id: before.task_id, is_billable: before.is_billable, description: before.description }, after: dto },
+            metadata: { before: { date: isoDate(before.date), duration_minutes: before.duration_minutes, project_id: before.project_id, task_id: before.task_id, ticket_id: before.ticket_id, is_billable: before.is_billable, description: before.description }, after: dto },
         });
         this.events.publish(ctx, {
             event_key: 'time.entry.updated', module: ModuleKey.TIME_TRACKING, entity_type: 'TIME_ENTRY', entity_id: id,
-            payload: { owner_membership_id: before.membership_id, project_id: entry.project_id }, changes: dto as Record<string, unknown>,
+            payload: { owner_membership_id: before.membership_id, project_id: entry.project_id, ticket_id: entry.ticket_id }, changes: dto as Record<string, unknown>,
         });
         return this.access.stripAmounts(ctx, entry);
     }

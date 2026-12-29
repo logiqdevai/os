@@ -13,6 +13,7 @@ export class CreateTimeEntryDto {
     @ApiProperty({ required: false, example: 90 }) @IsOptional() @IsInt() @Min(1) @Max(1440) duration_minutes?: number;
     @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID() project_id?: string | null;
     @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID() task_id?: string | null;
+    @ApiProperty({ required: false, description: 'Support ticket (13); its project is used when no project is given' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID() ticket_id?: string | null;
     @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID() activity_type_id?: string | null;
     @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsString() @MaxLength(2000) description?: string | null;
     @ApiProperty({ required: false, description: 'Omit to use the default (activity → project → organization)' }) @IsOptional() @IsBoolean() is_billable?: boolean;
@@ -56,6 +57,7 @@ export const CreateTimeEntrySchema = z.object({
     duration_minutes: z.number().int().min(1).max(1440).optional(),
     project_id: nullableUuid,
     task_id: nullableUuid,
+    ticket_id: nullableUuid,
     activity_type_id: nullableUuid,
     description: z.string().max(2000).nullable().optional(),
     is_billable: z.boolean().optional(),

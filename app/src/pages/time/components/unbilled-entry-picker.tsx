@@ -68,7 +68,7 @@ export function UnbilledEntryPicker({ entries, selected, onChange, currency, dis
                             <ul>
                                 {m.entries.map((e) => {
                                     const reason = disabledReason?.(e) ?? null;
-                                    const what = e.description || (e.task ? `${e.task.key} ${e.task.title}` : null) || e.activity_type?.name || "No description";
+                                    const what = e.description || (e.task ? `${e.task.key} ${e.task.title}` : null) || (e.ticket ? `${e.ticket.reference} ${e.ticket.subject}` : null) || e.activity_type?.name || "No description";
                                     return (
                                         <li key={e.id}>
                                             <label className={cn("flex items-center justify-between gap-3 py-1.5 pl-9 pr-3", reason ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:bg-muted/40")} title={reason ?? undefined}>

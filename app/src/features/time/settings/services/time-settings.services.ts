@@ -1,7 +1,7 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
 import type {
-    ActivityTypeDto, ProjectTimeSettingsRow, TimeActivityType, TimeMember, TimeProjectOption, TimeTaskOption, TimeTrackingSettings, UpdateProjectTimeSettingsDto, UpdateTimeSettingsDto,
+    ActivityTypeDto, ProjectTimeSettingsRow, TimeActivityType, TimeMember, TimeProjectOption, TimeTaskOption, TimeTicketOption, TimeTrackingSettings, UpdateProjectTimeSettingsDto, UpdateTimeSettingsDto,
 } from "../interfaces/time-settings.interfaces";
 
 const R = ApiRoutes.time;
@@ -21,6 +21,8 @@ export const getTimeProjects = async (search?: string): Promise<TimeProjectOptio
     (await axiosInstance.get(R.lookups.projects, { params: search ? { search } : undefined })).data;
 export const getTimeTasks = async (projectId?: string | null, search?: string): Promise<TimeTaskOption[]> =>
     (await axiosInstance.get(R.lookups.tasks, { params: { ...(projectId && { project_id: projectId }), ...(search && { search }) } })).data;
+export const getTimeTickets = async (projectId?: string | null, search?: string): Promise<TimeTicketOption[]> =>
+    (await axiosInstance.get(R.lookups.tickets, { params: { ...(projectId && { project_id: projectId }), ...(search && { search }) } })).data;
 export const getTimeMembers = async (scope: "team" | "all" = "all"): Promise<TimeMember[]> => (await axiosInstance.get(R.lookups.members, { params: { scope } })).data;
 
 export const getProjectTimeSettings = async (search?: string): Promise<{ organization_default_billable: boolean; data: ProjectTimeSettingsRow[] }> =>

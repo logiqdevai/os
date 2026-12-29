@@ -184,8 +184,11 @@ export class TicketsService {
             },
         });
         if (!ticket) throw new NotFoundException({ message: 'Ticket not found', code: 'ticket_not_found' });
+        // 18 §8 — time spent on the ticket by everyone (totals only; the entries stay behind 18's own permissions).
+        const time = await this.prisma.timeEntry.aggregate({ where: { ticket_id: ticket.id, organization_id: ctx.organization_id, deleted_at: null }, _sum: { duration_minutes: true, billable_minutes: true }, _count: true });
         return {
             ...ticket,
+            time_spent: { total_minutes: time._sum.duration_minutes ?? 0, billable_minutes: time._sum.billable_minutes ?? 0, entries: time._count },
             task_links: ticket.task_links.map((l) => ({ ...l, task: { ...l.task, identifier: taskIdentifier(l.task) } })),
             following: !!ctx.membership_id && ticket.followers.some((f) => f.membership_id === ctx.membership_id),
         };

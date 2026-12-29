@@ -196,6 +196,8 @@ export interface TicketDetail extends TicketListItem {
     merged_into: { id: string; reference: string; subject: string } | null;
     status_history: { id: string; changed_at: string; changed_via: string; reason: string | null; from_status: StatusRef | null; to_status: StatusRef | null }[];
     csat_ratings: { id: string; rating: number | null; comment: string | null; submitted_at: string | null }[];
+    /** 18 §8 — time logged on the ticket by everyone (totals only). */
+    time_spent: { total_minutes: number; billable_minutes: number; entries: number };
 }
 
 export interface TicketCounts {

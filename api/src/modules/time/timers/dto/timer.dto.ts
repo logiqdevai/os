@@ -5,6 +5,7 @@ import { z } from 'zod';
 export class StartTimerDto {
     @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID() project_id?: string | null;
     @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID() task_id?: string | null;
+    @ApiProperty({ required: false, description: 'Support ticket (13)' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID() ticket_id?: string | null;
     @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID() activity_type_id?: string | null;
     @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsString() @MaxLength(2000) description?: string | null;
     @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsBoolean() is_billable?: boolean | null;
@@ -15,6 +16,7 @@ export class StartTimerDto {
 export class UpdateTimerDto {
     @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID() project_id?: string | null;
     @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID() task_id?: string | null;
+    @ApiProperty({ required: false, description: 'Support ticket (13)' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID() ticket_id?: string | null;
     @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID() activity_type_id?: string | null;
     @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsString() @MaxLength(2000) description?: string | null;
     @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsBoolean() is_billable?: boolean | null;
@@ -23,6 +25,7 @@ export class UpdateTimerDto {
 export const StartTimerSchema = z.object({
     project_id: z.string().uuid().nullable().optional(),
     task_id: z.string().uuid().nullable().optional(),
+    ticket_id: z.string().uuid().nullable().optional(),
     activity_type_id: z.string().uuid().nullable().optional(),
     description: z.string().max(2000).nullable().optional(),
     is_billable: z.boolean().nullable().optional(),

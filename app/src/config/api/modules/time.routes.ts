@@ -9,6 +9,7 @@ export const TimeApiRoutes = {
     lookups: {
         projects: "/time/lookups/projects",
         tasks: "/time/lookups/tasks",
+        tickets: "/time/lookups/tickets",
         members: "/time/lookups/members",
     },
     entries: {

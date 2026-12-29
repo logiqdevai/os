@@ -42,6 +42,7 @@ import { ReplyComposer } from "../../components/reply-composer";
 import { ConvertToTaskDialog } from "./components/convert-to-task-dialog";
 import { EscalateTicketDialog } from "./components/escalate-ticket-dialog";
 import { MergeTicketDialog } from "./components/merge-ticket-dialog";
+import { TicketTimeSection } from "./components/ticket-time-section";
 import { TicketCustomerPicker, TicketProjectPicker } from "../../components/support-pickers";
 import { SUPPORT_PATHS } from "../../support-paths";
 
@@ -290,6 +291,8 @@ function TicketView({ t }: { t: TicketDetail }) {
                             <p className="text-xs text-muted-foreground">No SLA targets apply.</p>
                         )}
                     </Section>
+
+                    <TicketTimeSection t={t} />
 
                     <Section title="Linked work">
                         {t.task_links.length ? (

@@ -68,7 +68,7 @@ export default function MyWeekPage() {
         const map = new Map<string, GridRow>();
         for (const e of d?.entries ?? []) {
             const k = rowKey(e);
-            if (!map.has(k)) map.set(k, { key: k, project_id: e.project_id, task_id: e.task_id, activity_type_id: e.activity_type_id, is_billable: e.is_billable, label: e.project?.name ?? "Internal", sublabel: [e.task?.title, e.activity_type?.name].filter(Boolean).join(" · ") || null, cells: {} });
+            if (!map.has(k)) map.set(k, { key: k, project_id: e.project_id, task_id: e.task_id, activity_type_id: e.activity_type_id, is_billable: e.is_billable, label: e.project?.name ?? "Internal", sublabel: [e.task?.title, e.ticket?.reference, e.activity_type?.name].filter(Boolean).join(" · ") || null, cells: {} });
             const row = map.get(k)!;
             const day = e.date.slice(0, 10);
             (row.cells[day] ??= []).push(e);
@@ -234,7 +234,7 @@ export default function MyWeekPage() {
                                                 {entries.map((e) => (
                                                     <li key={e.id}>
                                                         <button type="button" className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left" onClick={() => setEntryDialog({ entry: e })}>
-                                                            <span className="min-w-0"><span className="block truncate text-[13px] text-foreground">{e.project?.name ?? "Internal"}</span><span className="block truncate text-xs text-muted-foreground">{e.description ?? e.task?.title ?? e.activity_type?.name ?? ""}</span></span>
+                                                            <span className="min-w-0"><span className="block truncate text-[13px] text-foreground">{e.project?.name ?? "Internal"}</span><span className="block truncate text-xs text-muted-foreground">{e.description ?? e.task?.title ?? (e.ticket ? `${e.ticket.reference} ${e.ticket.subject}` : null) ?? e.activity_type?.name ?? ""}</span></span>
                                                             <span className="flex shrink-0 items-center gap-1 tabular text-[13px] text-foreground">{formatMinutes(e.duration_minutes)}{(e.is_locked || LOCKED.includes(e.status)) && <Lock className="size-3 text-muted-foreground" />}</span>
                                                         </button>
                                                     </li>

@@ -11,7 +11,7 @@ related: [bill-tracked-time-to-a-client, approve-timesheets]
 ## Run a report
 1. Go to [Reports](/time/reports). You need permission to read time reports.
 2. Set the **From** and **To** dates.
-3. Pick how to group: **By project**, **By customer**, **By person** or **By activity**, and the scope.
+3. Pick how to group: **By project**, **By customer**, **By person**, **By activity**, **By task**, **By ticket** or **By day**, and the scope.
 4. Read **Logged**, **Billable**, **Non-billable** and, if you can see rates, **Billable value**. Charts show billable vs
    non-billable per day, hours per group, a breakdown and utilization against your target.
 5. Click **Export CSV** to download. You need permission to export time.

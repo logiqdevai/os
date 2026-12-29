@@ -13,6 +13,7 @@ export interface EntryInput {
     duration_minutes?: number | null;
     project_id?: string | null;
     task_id?: string | null;
+    ticket_id?: string | null;
     activity_type_id?: string | null;
     description?: string | null;
     is_billable?: boolean;
@@ -81,6 +82,17 @@ export class TimeLedgerService {
             projectId = task.project_id;
         }
 
+        // Ticket (13) → project, like a task (18 §3, §8). Merged tickets point at the ticket they were merged into.
+        const ticket = input.ticket_id
+            ? await this.prisma.ticket.findFirst({ where: { id: input.ticket_id, organization_id: ctx.organization_id }, select: { id: true, project_id: true, merged_into_ticket_id: true } })
+            : null;
+        if (input.ticket_id && !ticket) throw new NotFoundException({ message: 'Ticket not found', code: 'ticket_not_found' });
+        if (ticket?.merged_into_ticket_id) fail('This ticket was merged into another ticket. Log time on that ticket.', 'ticket_merged', 'ticket_id');
+        if (ticket?.project_id) {
+            if (projectId && projectId !== ticket.project_id) fail('The ticket belongs to another project', 'ticket_project_mismatch', 'ticket_id');
+            projectId = ticket.project_id;
+        }
+
         const project = projectId
             ? await this.prisma.project.findFirst({
                 where: { id: projectId, organization_id: ctx.organization_id },
@@ -103,12 +115,14 @@ export class TimeLedgerService {
         if (input.activity_type_id && !activity) throw new NotFoundException({ message: 'Activity type not found', code: 'activity_type_not_found' });
 
         if (settings.require_project && !projectId) fail('Pick a project', 'project_required', 'project_id');
-        if ((settings.require_task_or_ticket || ps?.require_task) && projectId && !input.task_id) fail('Pick a task for this project', 'task_required', 'task_id');
+        if (settings.require_task_or_ticket && projectId && !input.task_id && !input.ticket_id) fail('Pick a task or a ticket for this project', 'task_required', 'task_id');
+        if (ps?.require_task && projectId && !input.task_id && !input.ticket_id) fail('Pick a task for this project', 'task_required', 'task_id');
         if (settings.require_activity_type && !activity) fail('Pick an activity type', 'activity_type_required', 'activity_type_id');
         if (settings.require_description && !input.description?.trim()) fail('Add a description', 'description_required', 'description');
 
-        // Billability (18 §6): activity type → project → organization; internal time is non-billable.
-        const defaultBillable = activity?.default_billable ?? ps?.default_billable ?? (projectId ? settings.default_billable : false);
+        // Billability (18 §6): activity type → project → organization; internal time (no project, no ticket) is
+        // non-billable. Support-ticket time without a project is customer work, so it follows the organization default.
+        const defaultBillable = activity?.default_billable ?? ps?.default_billable ?? (projectId || ticket ? settings.default_billable : false);
         const isBillable = input.is_billable ?? defaultBillable;
         const overridden = isBillable !== defaultBillable;
         if (overridden && settings.require_billable_override_reason && !input.billable_override_reason?.trim() && (input.source ?? 'MANUAL') === 'MANUAL') {
@@ -150,6 +164,7 @@ export class TimeLedgerService {
             workstream_id: task?.workstream_id ?? null,
             milestone_id: task?.milestone_id ?? null,
             task_id: input.task_id ?? null,
+            ticket_id: ticket?.id ?? null,
             activity_type_id: activity?.id ?? null,
             description: input.description?.trim() || null,
             is_billable: isBillable,

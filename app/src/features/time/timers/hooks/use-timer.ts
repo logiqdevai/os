@@ -26,9 +26,9 @@ export const useStartTimer = () =>
         apply: (qc, { optimistic, ...dto }) =>
             qc.setQueryData<TimerData>(KEY, {
                 timer: {
-                    id: `temp-${Date.now()}`, membership_id: "", project_id: dto.project_id ?? null, task_id: dto.task_id ?? null, activity_type_id: dto.activity_type_id ?? null,
+                    id: `temp-${Date.now()}`, membership_id: "", project_id: dto.project_id ?? null, task_id: dto.task_id ?? null, ticket_id: dto.ticket_id ?? null, activity_type_id: dto.activity_type_id ?? null,
                     description: dto.description ?? null, is_billable: dto.is_billable ?? null, started_at: new Date().toISOString(), paused_at: null, paused_minutes: 0,
-                    elapsed_seconds: 0, is_paused: false, project: null, task: null, activity_type: null, ...optimistic,
+                    elapsed_seconds: 0, is_paused: false, project: null, task: null, ticket: null, activity_type: null, ...optimistic,
                 },
             }),
     });

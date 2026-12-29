@@ -78,6 +78,7 @@ export const ReportGroupByOptions: DropdownOption<ReportGroupBy>[] = [
     { id: "member", label: "By person" },
     { id: "activity", label: "By activity" },
     { id: "task", label: "By task" },
+    { id: "ticket", label: "By ticket" },
     { id: "day", label: "By day" },
 ];
 

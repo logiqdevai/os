@@ -5,7 +5,7 @@ order: 50
 keywords: [ticket, case, new ticket, issue, bug report, assign ticket, resolve ticket, follow ticket, archive ticket, merge ticket, escalate ticket]
 permissions: [support.tickets.read, support.tickets.create, support.tickets.update, support.tickets.assign, support.tickets.archive, support.tickets.delete]
 mcp_tools: [support_tickets_read, support_tickets_get, support_tickets_create, support_tickets_update, support_tickets_change_status, support_tickets_assign, support_tickets_reply, support_tickets_delete]
-related: [merge-and-escalate-tickets, reply-to-support-conversations, set-up-sla-policies, convert-a-ticket-to-a-task, customize-ticket-statuses-and-categories]
+related: [track-time-on-a-support-ticket, merge-and-escalate-tickets, reply-to-support-conversations, set-up-sla-policies, convert-a-ticket-to-a-task, customize-ticket-statuses-and-categories]
 ---
 
 A ticket is a structured support case with a reference (for example `SUP-1042`), a status, a priority, an owner and SLA timers. Use tickets for anything that needs follow-up work. Quick questions can stay as conversations.

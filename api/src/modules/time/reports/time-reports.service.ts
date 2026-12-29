@@ -18,6 +18,7 @@ const REPORT_SELECT = {
     membership: { select: MEMBER_SELECT },
     project: { select: { id: true, name: true, code: true, company: { select: { id: true, name: true } } } },
     task: { select: { id: true, number: true, title: true, team: { select: { task_key: true } } } },
+    ticket: { select: { id: true, reference: true, subject: true, company: { select: { id: true, name: true } } } },
     activity_type: { select: { id: true, name: true } },
 } satisfies Prisma.TimeEntrySelect;
 type ReportEntry = Prisma.TimeEntryGetPayload<{ select: typeof REPORT_SELECT }>;
@@ -50,7 +51,7 @@ export class TimeReportsService {
             ...(q.membership_id && { AND: [{ membership_id: q.membership_id }] }),
             ...(q.project_id && { project_id: q.project_id }),
             ...(q.activity_type_id && { activity_type_id: q.activity_type_id }),
-            ...(q.company_id && { project: { company_id: q.company_id } }),
+            ...(q.company_id && { OR: [{ project: { company_id: q.company_id } }, { project_id: null, ticket: { company_id: q.company_id } }] }),
             ...(q.billable !== undefined && { is_billable: q.billable }),
         };
         const rows = await this.prisma.timeEntry.findMany({ where, select: REPORT_SELECT, orderBy: [{ date: 'asc' }, { created_at: 'asc' }], take: 50_000 });
@@ -63,10 +64,15 @@ export class TimeReportsService {
         const keyOf = (e: ReportEntry): [string, string, string | null] => {
             switch (q.group_by) {
                 case 'member': return [e.membership_id ?? 'removed', memberName(e.membership), e.membership?.job_title ?? null];
-                case 'customer': return [e.project?.company?.id ?? 'none', e.project?.company?.name ?? (e.project ? 'No customer' : 'Internal'), null];
+                case 'customer': {
+                    // Ticket time without a project belongs to the ticket's customer (18 §8).
+                    const company = e.project ? e.project.company : e.ticket?.company;
+                    return [company?.id ?? 'none', company?.name ?? (e.project || e.ticket ? 'No customer' : 'Internal'), null];
+                }
                 case 'activity': return [e.activity_type?.id ?? 'none', e.activity_type?.name ?? 'No activity', null];
                 case 'day': return [isoDate(e.date), isoDate(e.date), null];
                 case 'task': return [e.task?.id ?? 'none', e.task ? `${e.task.team?.task_key ? `${e.task.team.task_key}-` : '#'}${e.task.number} ${e.task.title}` : 'No task', e.project?.name ?? null];
+                case 'ticket': return [e.ticket?.id ?? 'none', e.ticket ? `${e.ticket.reference} ${e.ticket.subject}` : 'No ticket', e.ticket?.company?.name ?? e.project?.name ?? null];
                 default: return [e.project?.id ?? 'none', e.project ? e.project.name : 'Internal (no project)', e.project?.company?.name ?? null];
             }
         };
@@ -256,6 +262,7 @@ export class TimeReportsService {
             member: e.membership ? { id: e.membership.id, name: memberName(e.membership) } : null,
             activity_type: e.activity_type,
             task: e.task ? { id: e.task.id, key: `${e.task.team?.task_key ? `${e.task.team.task_key}-` : ''}${e.task.number}`, title: e.task.title } : null,
+            ticket: e.ticket ? { id: e.ticket.id, reference: e.ticket.reference, subject: e.ticket.subject } : null,
             missing_rate: e.billing_rate_amount === null,
             currency: e.billing_currency,
             ...(money && { billing_rate_amount: e.billing_rate_amount === null ? null : Number(e.billing_rate_amount), amount: round2(Number(e.billable_amount ?? 0)) }),

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { ticketScopeWhere } from '@/modules/support/common/support-scope.utils';
 import { MEMBER_SELECT, TimeAccessService, TimeScope } from './time-access.service';
 
 /**
@@ -53,6 +54,29 @@ export class TimeLookupsService {
             take: 100,
             orderBy: [{ completed_at: { sort: 'desc', nulls: 'first' } }, { updated_at: 'desc' }],
             select: { id: true, number: true, title: true, project_id: true, completed_at: true, team: { select: { task_key: true } } },
+        });
+    }
+
+    /**
+     * Open support tickets (13) time can be logged against: the tickets the caller can read in Support, or only
+     * the ones assigned to them without `support.tickets.read`. Merged and archived tickets are left out.
+     */
+    async tickets(ctx: OrgContext, projectId?: string, search?: string) {
+        const scope: Prisma.TicketWhereInput = ctx.can('support.tickets.read')
+            ? ticketScopeWhere(ctx, 'support.tickets.read')
+            : { assignee_membership_id: ctx.membership_id ?? '__none__' };
+        return this.prisma.ticket.findMany({
+            where: {
+                AND: [
+                    { organization_id: ctx.organization_id, archived_at: null, merged_into_ticket_id: null },
+                    scope,
+                    ...(projectId ? [{ OR: [{ project_id: projectId }, { project_id: null }] }] : []),
+                    ...(search ? [{ OR: [{ subject: { contains: search, mode: 'insensitive' as const } }, { reference: { contains: search, mode: 'insensitive' as const } }] }] : []),
+                ],
+            },
+            take: 100,
+            orderBy: [{ closed_at: { sort: 'desc', nulls: 'first' } }, { updated_at: 'desc' }],
+            select: { id: true, reference: true, subject: true, project_id: true, closed_at: true, resolved_at: true, company: { select: { id: true, name: true } } },
         });
     }
 

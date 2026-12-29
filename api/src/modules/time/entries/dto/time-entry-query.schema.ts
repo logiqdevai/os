@@ -11,6 +11,7 @@ export const TimeEntryQuerySchema = BaseListQuerySchema.extend({
     membership_id: z.string().uuid().optional(),
     project_id: z.string().uuid().optional(),
     task_id: z.string().uuid().optional(),
+    ticket_id: z.string().uuid().optional(),
     activity_type_id: z.string().uuid().optional(),
     timesheet_id: z.string().uuid().optional(),
     status: csv(z.nativeEnum(TimeEntryStatus)),

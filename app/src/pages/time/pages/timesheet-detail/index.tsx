@@ -35,7 +35,7 @@ export default function TimesheetDetailPage() {
     const t = q.data;
     const columns: DataTableColumn<TimeEntry>[] = [
         { key: "date", header: "Date", cell: (e) => <span className="tabular">{formatDate(e.date, "EEE d MMM")}</span> },
-        { key: "work", header: "Work", cell: (e) => <div className="min-w-0"><div className="truncate text-foreground">{e.project?.name ?? "Internal"}{e.task ? ` · ${e.task.title}` : ""}</div><div className="truncate text-xs text-muted-foreground">{e.description}</div></div> },
+        { key: "work", header: "Work", cell: (e) => <div className="min-w-0"><div className="truncate text-foreground">{e.project?.name ?? (e.ticket ? "Support" : "Internal")}{e.task ? ` · ${e.task.title}` : ""}{e.ticket ? ` · ${e.ticket.reference}` : ""}</div><div className="truncate text-xs text-muted-foreground">{e.description}</div></div> },
         { key: "billable", header: "Billable", cell: (e) => (e.is_billable ? "Yes" : "No"), hideBelow: "md" },
         { key: "time", header: "Time", cell: (e) => <span className="tabular">{formatMinutes(e.duration_minutes)}</span>, className: "text-right", headerClassName: "text-right" },
         { key: "status", header: "Status", cell: (e) => <Badge variant={TimeEntryStatusTone[e.status]}>{getDropdownOptionLabel(TimeEntryStatusFormOptions, e.status)}</Badge>, hideBelow: "sm" },

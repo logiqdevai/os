@@ -46,7 +46,7 @@ export default function EntriesPage() {
         {
             key: "work", header: "Work", cell: (e) => (
                 <div className="min-w-0">
-                    <div className="truncate text-foreground">{e.project?.name ?? "Internal"}{e.task ? ` · ${e.task.title}` : ""}</div>
+                    <div className="truncate text-foreground">{e.project?.name ?? (e.ticket ? "Support" : "Internal")}{e.task ? ` · ${e.task.title}` : ""}{e.ticket ? ` · ${e.ticket.reference} ${e.ticket.subject}` : ""}</div>
                     <div className="truncate text-xs text-muted-foreground">{e.description ?? e.activity_type?.name ?? ""}</div>
                 </div>
             ),

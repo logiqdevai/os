@@ -5,7 +5,7 @@ order: 10
 keywords: [timer, stopwatch, track time, start tracking, clock, pause timer, running timer]
 permissions: [time.entries.create_own, time.entries.read_own]
 mcp_tools: [time_timers_start, time_timers_stop, time_timers_current]
-related: [log-time-manually, submit-your-timesheet]
+related: [log-time-manually, submit-your-timesheet, track-time-on-a-support-ticket]
 ---
 
 You can have one timer running at a time.

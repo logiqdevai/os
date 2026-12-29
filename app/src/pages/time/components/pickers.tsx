@@ -1,5 +1,6 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useActivityTypes, useTimeProjects, useTimeTasks } from "@/features/time/settings/hooks/use-time-settings";
+import { useActivityTypes, useTimeProjects, useTimeTasks, useTimeTickets } from "@/features/time/settings/hooks/use-time-settings";
+import type { TimeTicketOption } from "@/features/time/settings/interfaces/time-settings.interfaces";
 import { cn } from "@/lib/utils";
 
 export const NONE = "__none";
@@ -40,6 +41,23 @@ export function TaskSelect({ projectId, value, onChange, className }: { projectI
             <SelectContent>
                 <SelectItem value={NONE}>No task</SelectItem>
                 {tasks.data?.map((t) => <SelectItem key={t.id} value={t.id}>{t.team?.task_key ? `${t.team.task_key}-${t.number} ` : `#${t.number} `}{t.title}</SelectItem>)}
+            </SelectContent>
+        </Select>
+    );
+}
+
+/**
+ * Support tickets (13) the caller can log time on: those of the chosen project plus tickets without a project. Picking
+ * one hands it back so the form can take over its project.
+ */
+export function TicketSelect({ projectId, value, onChange, className }: { projectId: string | null; value: string | null; onChange: (v: string | null, ticket: TimeTicketOption | null) => void; className?: string }) {
+    const tickets = useTimeTickets(projectId);
+    return (
+        <Select value={value ?? NONE} onValueChange={(v) => onChange(v === NONE ? null : v, tickets.data?.find((t) => t.id === v) ?? null)}>
+            <SelectTrigger className={cn("min-w-0", className)} aria-label="Ticket"><SelectValue placeholder={tickets.isLoading ? "Loading…" : "Ticket"} /></SelectTrigger>
+            <SelectContent>
+                <SelectItem value={NONE}>No ticket</SelectItem>
+                {tickets.data?.map((t) => <SelectItem key={t.id} value={t.id}>{t.reference} {t.subject}{t.company ? ` — ${t.company.name}` : ""}</SelectItem>)}
             </SelectContent>
         </Select>
     );

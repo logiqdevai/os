@@ -108,6 +108,13 @@ export class TimeSettingsController {
         return this.lookups.tasks(ctx, q.project_id, q.search);
     }
 
+    @Get('lookups/tickets')
+    @RequireAnyPermission('time.entries.create_own', 'time.entries.create_team', ...TIME_ANY_READ)
+    @ApiOperation({ summary: 'Support tickets time can be logged against (picker); filtered by the caller\'s Support scope' })
+    tickets(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(LookupQuerySchema)) q: LookupQuery) {
+        return this.lookups.tickets(ctx, q.project_id, q.search);
+    }
+
     @Get('lookups/members')
     @RequireAnyPermission(...TIME_ANY_READ)
     @ApiOperation({ summary: 'Members visible in the caller\'s time scope (picker)' })

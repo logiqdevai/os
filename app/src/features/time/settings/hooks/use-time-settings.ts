@@ -3,6 +3,7 @@ import { patchEntity, useOptimisticMutation } from "@/lib/query/optimistic";
 import { STALE } from "@/lib/query/stale";
 import { PROJECTS_KEY } from "@/features/projects/hooks/query-keys";
 import { TASKS_KEY } from "@/features/tasks/hooks/query-keys";
+import { SUPPORT_KEY } from "@/features/support/hooks/use-support";
 import { memberOptionsKey } from "@/features/admin/members/hooks/use-members";
 import type { TimeTrackingSettings } from "../interfaces/time-settings.interfaces";
 import * as service from "../services/time-settings.services";
@@ -17,12 +18,14 @@ export const TIME_CONFIG_KEY = ["time-config"] as const;
 const KEY = TIME_CONFIG_KEY;
 
 /**
- * Time writes change the logged hours that Projects (budget burn, portfolio) and Tasks (time spent) show. Mark those
+ * Time writes change the logged hours that Projects (budget burn, portfolio), Tasks and support tickets (time spent) show. Mark those
  * caches stale without refetching them here (they are not on Time screens): they refresh when next shown.
  */
 export function markTimeDependentsStale(qc: QueryClient) {
     qc.invalidateQueries({ queryKey: PROJECTS_KEY, refetchType: "none" });
     qc.invalidateQueries({ queryKey: TASKS_KEY, refetchType: "none" });
+    // Ticket pages show the time spent on the ticket (18 §8) and log time from it: refetch an open ticket page at once.
+    qc.invalidateQueries({ queryKey: [...SUPPORT_KEY, "ticket"], refetchType: "active" });
 }
 
 export const useTimeSettings = (enabled = true) => useQuery({ queryKey: [...KEY, "org"], queryFn: service.getTimeSettings, enabled, staleTime: STALE.config });
@@ -33,6 +36,9 @@ export const useTimeProjects = (search?: string) =>
     useQuery({ queryKey: [...PROJECTS_KEY, "options", "time", search ?? ""], queryFn: () => service.getTimeProjects(search), staleTime: STALE.options });
 export const useTimeTasks = (projectId?: string | null, search?: string) =>
     useQuery({ queryKey: [...TASKS_KEY, "options", "time", projectId ?? "", search ?? ""], queryFn: () => service.getTimeTasks(projectId, search), enabled: !!projectId, staleTime: STALE.options });
+/** Support tickets (13) for the entry form; under Support's root so ticket changes refresh the picker. */
+export const useTimeTickets = (projectId?: string | null, search?: string, enabled = true) =>
+    useQuery({ queryKey: [...SUPPORT_KEY, "options", "time", projectId ?? "", search ?? ""], queryFn: () => service.getTimeTickets(projectId, search), enabled, staleTime: STALE.options });
 export const useTimeMembers = (scope: "team" | "all" = "all", enabled = true) =>
     useQuery({ queryKey: memberOptionsKey("time", scope), queryFn: () => service.getTimeMembers(scope), enabled, staleTime: STALE.options });
 
