@@ -9,7 +9,7 @@ import { InboxQuery, MessageListQuery, SearchMessagesQuery } from '../dto/messag
 import { parseBody, preview } from '../utils/message-format.utils';
 import { ACTIVE_MEMBER, ChannelWithMe, DM_KINDS, MEMBERSHIP_PERSON_SELECT, MessagingAccessService, USER_PUBLIC_SELECT, personName } from './messaging-access.service';
 import { MessagingRealtimeService } from './messaging-realtime.service';
-import { attachmentKind } from './attachments.service';
+import { attachmentKind } from '../utils/attachment-kind.utils';
 import { UNSENT_STATUSES } from '../utils/message-status.utils';
 import { systemContext } from '@/modules/notifications/utils/system-context';
 import { MessagingEncryptionService } from './encryption.service';
