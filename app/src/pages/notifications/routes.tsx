@@ -15,6 +15,7 @@ const OrgDefaultsPage = lazy(() => import("./pages/admin/defaults"));
 const DeliveryRulesPage = lazy(() => import("./pages/admin/rules"));
 const DeliveryLogPage = lazy(() => import("./pages/admin/log"));
 const NotificationSettingsPage = lazy(() => import("./pages/admin/settings"));
+const NotificationAnalyticsPage = lazy(() => import("./pages/admin/analytics"));
 
 /** Catalog view: any notifications administration key (mockup 14 "Event catalog"). */
 const CATALOG_VIEW = ["notifications.defaults.manage", "notifications.event_types.manage", "notifications.templates.manage", "notifications.delivery_rules.manage"];
@@ -35,6 +36,7 @@ export default function NotificationsRoutes() {
             <Route path="admin/defaults" element={<RequirePermission permission="notifications.defaults.manage"><OrgDefaultsPage /></RequirePermission>} />
             <Route path="admin/rules" element={<RequirePermission permission="notifications.delivery_rules.manage"><DeliveryRulesPage /></RequirePermission>} />
             <Route path="admin/log" element={<RequirePermission permission="notifications.audit.read"><DeliveryLogPage /></RequirePermission>} />
+            <Route path="admin/analytics" element={<RequirePermission permission="notifications.analytics.read"><NotificationAnalyticsPage /></RequirePermission>} />
             <Route path="admin/settings" element={<RequirePermission permission="notifications.settings.manage"><NotificationSettingsPage /></RequirePermission>} />
             <Route path=":id" element={<NotificationDetailPage />} />
         </Routes>

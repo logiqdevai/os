@@ -148,6 +148,21 @@ export const SkipReasonOptions: { id: SkipReason; label: string }[] = [
     { id: "NOT_CUSTOMER_VISIBLE", label: "Not for customers" },
     { id: "EXPIRED", label: "Expired" },
 ];
+/** Keyword subscriptions (14 §6): "Pause" durations, in hours. */
+export const KeywordPauseOptions: { id: number; label: string }[] = [
+    { id: 1, label: "For 1 hour" },
+    { id: 8, label: "For 8 hours" },
+    { id: 24, label: "For 1 day" },
+    { id: 168, label: "For 1 week" },
+];
+
+/** Notification analytics (14 §16): reporting period, in days. */
+export const AnalyticsPeriodOptions: { id: string; label: string }[] = [
+    { id: "7", label: "Last 7 days" },
+    { id: "30", label: "Last 30 days" },
+    { id: "90", label: "Last 90 days" },
+];
+
 export const SkipReasonFilterOptions: { id: SkipReason | "all"; label: string }[] = [{ id: "all", label: "Any reason" }, ...SkipReasonOptions];
 
 export const EventStatusOptions: { id: EventStatus; label: string }[] = [

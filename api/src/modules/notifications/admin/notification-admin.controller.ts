@@ -8,6 +8,7 @@ import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
 import { ZodBodyPipe } from '@/modules/finance-shared/zod-body.pipe';
 import { NotificationAdminService } from './notification-admin.service';
 import { NotificationLogService } from './notification-log.service';
+import { NotificationAnalyticsQuery, NotificationAnalyticsQuerySchema, NotificationAnalyticsService } from './notification-analytics.service';
 import {
     CreateDeliveryRuleInput, CreateDeliveryRuleSchema, CreateEventTypeInput, CreateEventTypeSchema, CreateTemplateInput, CreateTemplateSchema, DeliveryQuery, DeliveryQuerySchema, DigestQuery,
     DigestQuerySchema, EventLogQuery, EventLogQuerySchema, EventTypeQuery, EventTypeQuerySchema, PreviewTemplateInput, PreviewTemplateSchema, SetOrgDefaultInput, SetOrgDefaultSchema,
@@ -193,7 +194,17 @@ export class NotificationDeliveryRulesController {
 @Controller()
 @UseGuards(JwtGuard, PermissionsGuard)
 export class NotificationLogController {
-    constructor(private readonly log: NotificationLogService) { }
+    constructor(
+        private readonly log: NotificationLogService,
+        private readonly analytics: NotificationAnalyticsService,
+    ) { }
+
+    @Get('notification-analytics')
+    @RequirePermission('notifications.analytics.read')
+    @ApiOperation({ summary: 'Notification analytics (14 §16): volume, read rate, delivery / open / click per channel, skip reasons, top event types. Counts only.' })
+    analyticsSummary(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(NotificationAnalyticsQuerySchema)) q: NotificationAnalyticsQuery) {
+        return this.analytics.summary(ctx, q);
+    }
 
     @Get('notification-deliveries')
     @RequirePermission('notifications.audit.read')

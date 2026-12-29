@@ -23,30 +23,30 @@
 | Model | Table | Schema line | Purpose |
 | -- | -- | -- | -- |
 | **Organization settings** | | | |
-| `AutomationSettings` | `automation_settings` | [L21794](../../api/prisma/schema.prisma#L21794) | 20 §6, §8, §10 — per-organization engine guardrails: rate limits, loop depth, retention, destructive-action enablement and the default service account rules … |
+| `AutomationSettings` | `automation_settings` | [L21704](../../api/prisma/schema.prisma#L21704) | 20 §6, §8, §10 — per-organization engine guardrails: rate limits, loop depth, retention, destructive-action enablement and the default service account rules … |
 | **Trigger & action catalog** | | | |
-| `AutomationTriggerDefinition` | `automation_trigger_definitions` | [L21841](../../api/prisma/schema.prisma#L21841) | 20 §3, §12 — a trigger a module registers (platform-wide, not tenant-scoped). `key` is the stable event key modules publish, e.g. `crm.deal.stage_changed`, `… |
-| `AutomationActionDefinition` | `automation_action_definitions` | [L21878](../../api/prisma/schema.prisma#L21878) | 20 §4, §12 — an action a module exposes with its input schema and required permission. `key` e.g. `tasks.create`, `crm.deal.change_status`, `notifications.no… |
+| `AutomationTriggerDefinition` | `automation_trigger_definitions` | [L21751](../../api/prisma/schema.prisma#L21751) | 20 §3, §12 — a trigger a module registers (platform-wide, not tenant-scoped). `key` is the stable event key modules publish, e.g. `crm.deal.stage_changed`, `… |
+| `AutomationActionDefinition` | `automation_action_definitions` | [L21788](../../api/prisma/schema.prisma#L21788) | 20 §4, §12 — an action a module exposes with its input schema and required permission. `key` e.g. `tasks.create`, `crm.deal.change_status`, `notifications.no… |
 | **Rules** | | | |
-| `AutomationRuleTemplate` | `automation_rule_templates` | [L21920](../../api/prisma/schema.prisma#L21920) | 20 §5, §14 — rule templates / recipes library ("Deal won → create project from template"). organization_id null = system template shipped by the platform; ot… |
-| `AutomationRule` | `automation_rules` | [L21951](../../api/prisma/schema.prisma#L21951) | 20 §2, §5, §6 — a rule: trigger + conditions + ordered actions, owned by an organization, versioned, enabled/disabled, scoped. The live definition is on the … |
-| `AutomationRuleVersion` | `automation_rule_versions` | [L22078](../../api/prisma/schema.prisma#L22078) | 20 §5 — immutable snapshot of a rule at each publish; editing a live rule creates a new version. Runs reference the version they executed (20 §8). |
+| `AutomationRuleTemplate` | `automation_rule_templates` | [L21830](../../api/prisma/schema.prisma#L21830) | 20 §5, §14 — rule templates / recipes library ("Deal won → create project from template"). organization_id null = system template shipped by the platform; ot… |
+| `AutomationRule` | `automation_rules` | [L21861](../../api/prisma/schema.prisma#L21861) | 20 §2, §5, §6 — a rule: trigger + conditions + ordered actions, owned by an organization, versioned, enabled/disabled, scoped. The live definition is on the … |
+| `AutomationRuleVersion` | `automation_rule_versions` | [L21988](../../api/prisma/schema.prisma#L21988) | 20 §5 — immutable snapshot of a rule at each publish; editing a live rule creates a new version. Runs reference the version they executed (20 §8). |
 | **Event bus** | | | |
-| `PlatformEvent` | `platform_events` | [L22115](../../api/prisma/schema.prisma#L22115) | 20 §2, §6, §12 — the event bus log: a domain fact published by a module, the API, an inbound webhook or a scheduled job. Consumed by rules (20), 14 Notificat… |
+| `PlatformEvent` | `platform_events` | [L22025](../../api/prisma/schema.prisma#L22025) | 20 §2, §6, §12 — the event bus log: a domain fact published by a module, the API, an inbound webhook or a scheduled job. Consumed by rules (20), 14 Notificat… |
 | **Runs** | | | |
-| `AutomationRun` | `automation_runs` | [L22199](../../api/prisma/schema.prisma#L22199) | 20 §2, §6, §8 — one execution of a rule: trigger, inputs, conditions evaluated, status, duration, errors and retries. Steps hold each action result. |
-| `AutomationRunStep` | `automation_run_steps` | [L22297](../../api/prisma/schema.prisma#L22297) | 20 §4, §6, §8 — one action (step) inside a run with its inputs, result, retries and timing. |
-| `AutomationApproval` | `automation_approvals` | [L22346](../../api/prisma/schema.prisma#L22346) | 20 §4, §6, §9, §14 — human approval gate: a run pauses until a member approves or rejects. |
-| `AutomationApprovalPolicy` | `automation_approval_policies` | [L22391](../../api/prisma/schema.prisma#L22391) | 20 §4, §6 — reusable approver policy referenced by `approval.policy_id` in a rule step (e.g. "any of the finance leads, escalate to the CFO after 24 h, hand … |
-| `AutomationAiStep` | `automation_ai_steps` | [L22423](../../api/prisma/schema.prisma#L22423) | 20 §4, §9, §14 — AI step record: structured output with confidence, threshold gate and the approval it may require. Never executes irreversible actions by it… |
-| `AutomationRunLock` | `automation_run_locks` | [L22465](../../api/prisma/schema.prisma#L22465) | 20 §6 — serialization lock: runs for the same record are executed one at a time when the rule requires it. Rows are short-lived; expired locks are reclaimed … |
+| `AutomationRun` | `automation_runs` | [L22109](../../api/prisma/schema.prisma#L22109) | 20 §2, §6, §8 — one execution of a rule: trigger, inputs, conditions evaluated, status, duration, errors and retries. Steps hold each action result. |
+| `AutomationRunStep` | `automation_run_steps` | [L22207](../../api/prisma/schema.prisma#L22207) | 20 §4, §6, §8 — one action (step) inside a run with its inputs, result, retries and timing. |
+| `AutomationApproval` | `automation_approvals` | [L22256](../../api/prisma/schema.prisma#L22256) | 20 §4, §6, §9, §14 — human approval gate: a run pauses until a member approves or rejects. |
+| `AutomationApprovalPolicy` | `automation_approval_policies` | [L22301](../../api/prisma/schema.prisma#L22301) | 20 §4, §6 — reusable approver policy referenced by `approval.policy_id` in a rule step (e.g. "any of the finance leads, escalate to the CFO after 24 h, hand … |
+| `AutomationAiStep` | `automation_ai_steps` | [L22333](../../api/prisma/schema.prisma#L22333) | 20 §4, §9, §14 — AI step record: structured output with confidence, threshold gate and the approval it may require. Never executes irreversible actions by it… |
+| `AutomationRunLock` | `automation_run_locks` | [L22375](../../api/prisma/schema.prisma#L22375) | 20 §6 — serialization lock: runs for the same record are executed one at a time when the rule requires it. Rows are short-lived; expired locks are reclaimed … |
 | **Scheduled jobs** | | | |
-| `ScheduledJob` | `scheduled_jobs` | [L22495](../../api/prisma/schema.prisma#L22495) | 20 §7 — module-owned recurring job hosted by the engine (04 expiration monitoring, 08 billing/dunning, 09 recurring expenses, 12 channel archival, 13 SLA tim… |
-| `ScheduledJobRun` | `scheduled_job_runs` | [L22559](../../api/prisma/schema.prisma#L22559) | 20 §7, §8 — one execution of a scheduled job. |
+| `ScheduledJob` | `scheduled_jobs` | [L22405](../../api/prisma/schema.prisma#L22405) | 20 §7 — module-owned recurring job hosted by the engine (04 expiration monitoring, 08 billing/dunning, 09 recurring expenses, 12 channel archival, 13 SLA tim… |
+| `ScheduledJobRun` | `scheduled_job_runs` | [L22469](../../api/prisma/schema.prisma#L22469) | 20 §7, §8 — one execution of a scheduled job. |
 | **Webhooks** | | | |
-| `OutboundWebhook` | `outbound_webhooks` | [L22607](../../api/prisma/schema.prisma#L22607) | 20 §12 — outbound webhook endpoint subscribed to platform events (and the target of the CALL_WEBHOOK action). `secret` is stored encrypted and used for HMAC … |
-| `WebhookDelivery` | `webhook_deliveries` | [L22661](../../api/prisma/schema.prisma#L22661) | 20 §6, §12 — one delivery of an event (or a CALL_WEBHOOK step) to an endpoint, with attempts, response code and retry state. |
-| `AutomationInboundWebhook` | `automation_inbound_webhooks` | [L22705](../../api/prisma/schema.prisma#L22705) | 20 §12, §14 — inbound webhook endpoint: external systems trigger rules with a signed payload. The request is logged as a PlatformEvent (source INBOUND_WEBHOO… |
+| `OutboundWebhook` | `outbound_webhooks` | [L22517](../../api/prisma/schema.prisma#L22517) | 20 §12 — outbound webhook endpoint subscribed to platform events (and the target of the CALL_WEBHOOK action). `secret` is stored encrypted and used for HMAC … |
+| `WebhookDelivery` | `webhook_deliveries` | [L22571](../../api/prisma/schema.prisma#L22571) | 20 §6, §12 — one delivery of an event (or a CALL_WEBHOOK step) to an endpoint, with attempts, response code and retry state. |
+| `AutomationInboundWebhook` | `automation_inbound_webhooks` | [L22615](../../api/prisma/schema.prisma#L22615) | 20 §12, §14 — inbound webhook endpoint: external systems trigger rules with a signed payload. The request is logged as a PlatformEvent (source INBOUND_WEBHOO… |
 
 **Owned enums (18):** `AutomationTriggerKind`, `AutomationActionKind`, `AutomationAssignStrategy`, `AutomationRuleScopeType`, `AutomationRuleStatus`, `AutomationRunMode`, `AutomationRunStatus`, `AutomationStepStatus`, `AutomationApprovalDecision`, `AutomationAiStepKind`, `PlatformEventSource`, `ScheduledJobKind`, `ScheduledJobStatus`, `ScheduledJobRunStatus`, `OutboundWebhookStatus`, `WebhookDeliveryStatus`, `InboundWebhookStatus`, `InboundWebhookAuthScheme`
 
@@ -77,31 +77,31 @@
 
 Columns in other modules that point at this module by plain string id or JSON (no Prisma relation). Keep them consistent when changing this module.
 
-- `ApiCall.automation_run_id` ([01](./01-users-organizations-permissions.md), [L2356](../../api/prisma/schema.prisma#L2356)) — 20 AutomationRun when an automation step invoked the tool; id only.
-- `CrmActivity.automation_rule_id` ([02](./02-crm-sales-management.md), [L3712](../../api/prisma/schema.prisma#L3712)) — Automation rule id (20) when created by a rule.
-- `Task.automation_rule_id` ([06](./06-task-management.md), [L7251](../../api/prisma/schema.prisma#L7251)) — Recurring task instance: schedule rule lives in the Automation Engine (20); the template task is linked.
-- `InvoiceReminder.automation_run_id` ([08](./08-financial-management-stripe-integration.md), [L8215](../../api/prisma/schema.prisma#L8215)) — 08 "Automation" — 20 AutomationRun / ScheduledJobRun that produced this reminder (null = sent manually); ids only.
-- `FinanceReportSchedule.scheduled_job_id` ([08](./08-financial-management-stripe-integration.md), [L8854](../../api/prisma/schema.prisma#L8854)) — 20 ScheduledJob that runs it; id only.
-- `LedgerRecord.automation_run_id` ([09](./09-income-expense-management.md), [L9237](../../api/prisma/schema.prisma#L9237)) — 20 AutomationRule / ScheduledJob that generated the record; id only.
-- `RecurringExpense.scheduled_job_id` ([09](./09-income-expense-management.md), [L9526](../../api/prisma/schema.prisma#L9526)) — 20 ScheduledJob registered for this template; id only.
-- `PayrollSchedule.scheduled_job_id` ([09](./09-income-expense-management.md), [L9601](../../api/prisma/schema.prisma#L9601)) — 20 ScheduledJob; id only.
-- `LeaveRequest.automation_run_id` ([10](./10-employee-management-system.md), [L11137](../../api/prisma/schema.prisma#L11137)) — 20 AutomationRun driving the approval workflow.
-- `CommMessage.automation_rule_id` ([11](./11-communication-center.md), [L12513](../../api/prisma/schema.prisma#L12513)) — 11 "Automation" — 20 AutomationRule / AutomationRun that triggered this send; ids only.
-- `CommMessage.scheduled_job_id` ([11](./11-communication-center.md), [L12513](../../api/prisma/schema.prisma#L12513)) — 20 ScheduledJob backing the schedule; id only.
-- `Campaign.scheduled_job_id` ([11](./11-communication-center.md), [L12973](../../api/prisma/schema.prisma#L12973)) — 20 ScheduledJob driving the schedule; id only.
-- `MessagingIntegration.automation_rule_id` ([12](./12-messaging-team-communication.md), [L14787](../../api/prisma/schema.prisma#L14787)) — 20 OutboundWebhook / AutomationRule backing this integration when managed by the Automation Engine; id only.
-- `SupportSettings.auto_close_after_days` ([13](./13-customer-support-communication-hub.md), [L15287](../../api/prisma/schema.prisma#L15287)) — 13 §7 — auto-close resolved tickets after N days (null = never); registered as a scheduled job (20).
-- `SupportInbox.routing_strategy` ([13](./13-customer-support-communication-hub.md), [L15340](../../api/prisma/schema.prisma#L15340)) — 13 §2 — routing strategy; LOAD_BALANCED / SKILL_BASED use SupportAgentProfile; automation rules (20) may override.
-- `SlaPolicy.escalation_rule_ids` ([13](./13-customer-support-communication-hub.md), [L15671](../../api/prisma/schema.prisma#L15671)) — 13 §7 — automation rules (20) run on at-risk / breach; ids only.
-- `Ticket.auto_close_at` ([13](./13-customer-support-communication-hub.md), [L15723](../../api/prisma/schema.prisma#L15723)) — 13 §7 — scheduled auto-close (20 ScheduledJob id).
-- `TicketSlaTimer.scheduled_job_id` ([13](./13-customer-support-communication-hub.md), [L15910](../../api/prisma/schema.prisma#L15910)) — 20 ScheduledJob id for the breach check; id only.
-- `NotificationEvent.platform_event_id` ([14](./14-notifications-activity-center.md), [L16613](../../api/prisma/schema.prisma#L16613)) — 20 PlatformEvent id when the event came from the event bus.
-- `NotificationEvent.automation_rule_id` ([14](./14-notifications-activity-center.md), [L16613](../../api/prisma/schema.prisma#L16613)) — 20 AutomationRule id when a rule published the event (14 §16).
-- `NotificationOrgSettings.webhook_events_enabled` ([14](./14-notifications-activity-center.md), [L16856](../../api/prisma/schema.prisma#L16856)) — 14 §14 — emit notification.* webhook events through 20 OutboundWebhook.
-- `NotificationDeliveryRule.automation_rule_id` ([14](./14-notifications-activity-center.md), [L17147](../../api/prisma/schema.prisma#L17147)) — 20 AutomationRule id when managed by the Automation Engine.
-- `WikiChecklistRun.automation_run_id` ([15](./15-notion-business-docs.md), [L18022](../../api/prisma/schema.prisma#L18022)) — Automation run (20) that started it; id only.
-- `FormAssignment.automation_rule_id` ([15](./15-notion-business-docs.md), [L18149](../../api/prisma/schema.prisma#L18149)) — Automation rule (20) that created the assignment; id only.
-- `CalendarEvent.automation_rule_id` ([19](./19-calendar.md), [L20932](../../api/prisma/schema.prisma#L20932)) — 20 AutomationRule when created by a rule.
+- `ApiCall.automation_run_id` ([01](./01-users-organizations-permissions.md), [L2353](../../api/prisma/schema.prisma#L2353)) — 20 AutomationRun when an automation step invoked the tool; id only.
+- `CrmActivity.automation_rule_id` ([02](./02-crm-sales-management.md), [L3709](../../api/prisma/schema.prisma#L3709)) — Automation rule id (20) when created by a rule.
+- `Task.automation_rule_id` ([06](./06-task-management.md), [L7248](../../api/prisma/schema.prisma#L7248)) — Recurring task instance: schedule rule lives in the Automation Engine (20); the template task is linked.
+- `InvoiceReminder.automation_run_id` ([08](./08-financial-management-stripe-integration.md), [L8212](../../api/prisma/schema.prisma#L8212)) — 08 "Automation" — 20 AutomationRun / ScheduledJobRun that produced this reminder (null = sent manually); ids only.
+- `FinanceReportSchedule.scheduled_job_id` ([08](./08-financial-management-stripe-integration.md), [L8851](../../api/prisma/schema.prisma#L8851)) — 20 ScheduledJob that runs it; id only.
+- `LedgerRecord.automation_run_id` ([09](./09-income-expense-management.md), [L9234](../../api/prisma/schema.prisma#L9234)) — 20 AutomationRule / ScheduledJob that generated the record; id only.
+- `RecurringExpense.scheduled_job_id` ([09](./09-income-expense-management.md), [L9523](../../api/prisma/schema.prisma#L9523)) — 20 ScheduledJob registered for this template; id only.
+- `PayrollSchedule.scheduled_job_id` ([09](./09-income-expense-management.md), [L9598](../../api/prisma/schema.prisma#L9598)) — 20 ScheduledJob; id only.
+- `LeaveRequest.automation_run_id` ([10](./10-employee-management-system.md), [L11134](../../api/prisma/schema.prisma#L11134)) — 20 AutomationRun driving the approval workflow.
+- `CommMessage.automation_rule_id` ([11](./11-communication-center.md), [L12510](../../api/prisma/schema.prisma#L12510)) — 11 "Automation" — 20 AutomationRule / AutomationRun that triggered this send; ids only.
+- `CommMessage.scheduled_job_id` ([11](./11-communication-center.md), [L12510](../../api/prisma/schema.prisma#L12510)) — 20 ScheduledJob backing the schedule; id only.
+- `Campaign.scheduled_job_id` ([11](./11-communication-center.md), [L12970](../../api/prisma/schema.prisma#L12970)) — 20 ScheduledJob driving the schedule; id only.
+- `MessagingIntegration.automation_rule_id` ([12](./12-messaging-team-communication.md), [L14762](../../api/prisma/schema.prisma#L14762)) — 20 OutboundWebhook / AutomationRule backing this integration when managed by the Automation Engine; id only.
+- `SupportSettings.auto_close_after_days` ([13](./13-customer-support-communication-hub.md), [L15262](../../api/prisma/schema.prisma#L15262)) — 13 §7 — auto-close resolved tickets after N days (null = never); registered as a scheduled job (20).
+- `SupportInbox.routing_strategy` ([13](./13-customer-support-communication-hub.md), [L15315](../../api/prisma/schema.prisma#L15315)) — 13 §2 — routing strategy; LOAD_BALANCED / SKILL_BASED use SupportAgentProfile; automation rules (20) may override.
+- `SlaPolicy.escalation_rule_ids` ([13](./13-customer-support-communication-hub.md), [L15646](../../api/prisma/schema.prisma#L15646)) — 13 §7 — automation rules (20) run on at-risk / breach; ids only.
+- `Ticket.auto_close_at` ([13](./13-customer-support-communication-hub.md), [L15698](../../api/prisma/schema.prisma#L15698)) — 13 §7 — scheduled auto-close (20 ScheduledJob id).
+- `TicketSlaTimer.scheduled_job_id` ([13](./13-customer-support-communication-hub.md), [L15888](../../api/prisma/schema.prisma#L15888)) — 20 ScheduledJob id for the breach check; id only.
+- `NotificationEvent.platform_event_id` ([14](./14-notifications-activity-center.md), [L16591](../../api/prisma/schema.prisma#L16591)) — 20 PlatformEvent id when the event came from the event bus.
+- `NotificationEvent.automation_rule_id` ([14](./14-notifications-activity-center.md), [L16591](../../api/prisma/schema.prisma#L16591)) — 20 AutomationRule id when a rule published the event (14 §16).
+- `NotificationOrgSettings.webhook_events_enabled` ([14](./14-notifications-activity-center.md), [L16834](../../api/prisma/schema.prisma#L16834)) — 14 §14 — emit notification.* webhook events through 20 OutboundWebhook.
+- `NotificationDeliveryRule.automation_rule_id` ([14](./14-notifications-activity-center.md), [L17123](../../api/prisma/schema.prisma#L17123)) — 20 AutomationRule id when managed by the Automation Engine.
+- `WikiChecklistRun.automation_run_id` ([15](./15-notion-business-docs.md), [L17998](../../api/prisma/schema.prisma#L17998)) — Automation run (20) that started it; id only.
+- `FormAssignment.automation_rule_id` ([15](./15-notion-business-docs.md), [L18125](../../api/prisma/schema.prisma#L18125)) — Automation rule (20) that created the assignment; id only.
+- `CalendarEvent.automation_rule_id` ([19](./19-calendar.md), [L20842](../../api/prisma/schema.prisma#L20842)) — 20 AutomationRule when created by a rule.
 
 <!-- schema-refs:end -->
 
@@ -154,7 +154,7 @@ Core rule:
 ## 2. Core Concepts
 
 <!-- schema-section:start -->
-> **Schema:** `AutomationRule` ([automation_rules](../../api/prisma/schema.prisma#L21951)): `actions`, `conditions` · `AutomationRun` ([automation_runs](../../api/prisma/schema.prisma#L22199)) · `AutomationSettings` ([automation_settings](../../api/prisma/schema.prisma#L21794)): `event_retention_days` · `AutomationTriggerDefinition` ([automation_trigger_definitions](../../api/prisma/schema.prisma#L21841)): `notifiable` · `PlatformEvent` ([platform_events](../../api/prisma/schema.prisma#L22115)) · enum `AutomationTriggerKind` ([L21620](../../api/prisma/schema.prisma#L21620)) · enum `PlatformEventSource` ([L21723](../../api/prisma/schema.prisma#L21723))
+> **Schema:** `AutomationRule` ([automation_rules](../../api/prisma/schema.prisma#L21861)): `actions`, `conditions` · `AutomationRun` ([automation_runs](../../api/prisma/schema.prisma#L22109)) · `AutomationSettings` ([automation_settings](../../api/prisma/schema.prisma#L21704)): `event_retention_days` · `AutomationTriggerDefinition` ([automation_trigger_definitions](../../api/prisma/schema.prisma#L21751)): `notifiable` · `PlatformEvent` ([platform_events](../../api/prisma/schema.prisma#L22025)) · enum `AutomationTriggerKind` ([L21530](../../api/prisma/schema.prisma#L21530)) · enum `PlatformEventSource` ([L21633](../../api/prisma/schema.prisma#L21633))
 <!-- schema-section:end -->
 
 ### Event
@@ -184,7 +184,7 @@ One execution of a rule with its inputs, each action result, duration, status an
 ## 3. Trigger Catalog
 
 <!-- schema-section:start -->
-> **Schema:** `AutomationRule` ([automation_rules](../../api/prisma/schema.prisma#L21951)): `next_run_at`, `trigger_config` · `AutomationTriggerDefinition` ([automation_trigger_definitions](../../api/prisma/schema.prisma#L21841)): `config_schema`, `date_fields` · `ScheduledJob` ([scheduled_jobs](../../api/prisma/schema.prisma#L22495)): `rule_id` · enum `AutomationTriggerKind` ([L21620](../../api/prisma/schema.prisma#L21620))
+> **Schema:** `AutomationRule` ([automation_rules](../../api/prisma/schema.prisma#L21861)): `next_run_at`, `trigger_config` · `AutomationTriggerDefinition` ([automation_trigger_definitions](../../api/prisma/schema.prisma#L21751)): `config_schema`, `date_fields` · `ScheduledJob` ([scheduled_jobs](../../api/prisma/schema.prisma#L22405)): `rule_id` · enum `AutomationTriggerKind` ([L21530](../../api/prisma/schema.prisma#L21530))
 <!-- schema-section:end -->
 
 Triggers are declared by modules. Examples by module:
@@ -205,7 +205,7 @@ Triggers are declared by modules. Examples by module:
 ## 4. Action Catalog
 
 <!-- schema-section:start -->
-> **Schema:** `AutomationActionDefinition` ([automation_action_definitions](../../api/prisma/schema.prisma#L21878)): `input_schema`, `is_engine_builtin`, `output_schema`, `required_permission` · `AutomationAiStep` ([automation_ai_steps](../../api/prisma/schema.prisma#L22423)) · `AutomationApproval` ([automation_approvals](../../api/prisma/schema.prisma#L22346)): `policy_id` · `AutomationApprovalPolicy` ([automation_approval_policies](../../api/prisma/schema.prisma#L22391)) · `AutomationRule` ([automation_rules](../../api/prisma/schema.prisma#L21951)): `actions`, `run_as_service_account_id` · `AutomationRun` ([automation_runs](../../api/prisma/schema.prisma#L22199)): `output`, `run_as_service_account_id` · `AutomationRunStep` ([automation_run_steps](../../api/prisma/schema.prisma#L22297)) · `AutomationSettings` ([automation_settings](../../api/prisma/schema.prisma#L21794)): `default_service_account_id` · enum `AutomationActionKind` ([L21629](../../api/prisma/schema.prisma#L21629)) · enum `AutomationAiStepKind` ([L21715](../../api/prisma/schema.prisma#L21715)) · enum `AutomationApprovalDecision` ([L21706](../../api/prisma/schema.prisma#L21706)) · enum `AutomationAssignStrategy` ([L21649](../../api/prisma/schema.prisma#L21649))
+> **Schema:** `AutomationActionDefinition` ([automation_action_definitions](../../api/prisma/schema.prisma#L21788)): `input_schema`, `is_engine_builtin`, `output_schema`, `required_permission` · `AutomationAiStep` ([automation_ai_steps](../../api/prisma/schema.prisma#L22333)) · `AutomationApproval` ([automation_approvals](../../api/prisma/schema.prisma#L22256)): `policy_id` · `AutomationApprovalPolicy` ([automation_approval_policies](../../api/prisma/schema.prisma#L22301)) · `AutomationRule` ([automation_rules](../../api/prisma/schema.prisma#L21861)): `actions`, `run_as_service_account_id` · `AutomationRun` ([automation_runs](../../api/prisma/schema.prisma#L22109)): `output`, `run_as_service_account_id` · `AutomationRunStep` ([automation_run_steps](../../api/prisma/schema.prisma#L22207)) · `AutomationSettings` ([automation_settings](../../api/prisma/schema.prisma#L21704)): `default_service_account_id` · enum `AutomationActionKind` ([L21539](../../api/prisma/schema.prisma#L21539)) · enum `AutomationAiStepKind` ([L21625](../../api/prisma/schema.prisma#L21625)) · enum `AutomationApprovalDecision` ([L21616](../../api/prisma/schema.prisma#L21616)) · enum `AutomationAssignStrategy` ([L21559](../../api/prisma/schema.prisma#L21559))
 <!-- schema-section:end -->
 
 Actions are declared by modules with their input schema and required permission. Examples:
@@ -229,7 +229,7 @@ Actions execute with the permissions of the rule's owner or a designated service
 ## 5. Rule Builder
 
 <!-- schema-section:start -->
-> **Schema:** `AutomationRule` ([automation_rules](../../api/prisma/schema.prisma#L21951)): `current_version`, `enabled`, `imported_from` · `AutomationRuleTemplate` ([automation_rule_templates](../../api/prisma/schema.prisma#L21920)) · `AutomationRuleVersion` ([automation_rule_versions](../../api/prisma/schema.prisma#L22078)) · `AutomationTriggerDefinition` ([automation_trigger_definitions](../../api/prisma/schema.prisma#L21841)): `payload_schema`, `sample_payload` · enum `AutomationRuleScopeType` ([L21657](../../api/prisma/schema.prisma#L21657)) · enum `AutomationRuleStatus` ([L21666](../../api/prisma/schema.prisma#L21666)) · enum `AutomationRunMode` ([L21673](../../api/prisma/schema.prisma#L21673))
+> **Schema:** `AutomationRule` ([automation_rules](../../api/prisma/schema.prisma#L21861)): `current_version`, `enabled`, `imported_from` · `AutomationRuleTemplate` ([automation_rule_templates](../../api/prisma/schema.prisma#L21830)) · `AutomationRuleVersion` ([automation_rule_versions](../../api/prisma/schema.prisma#L21988)) · `AutomationTriggerDefinition` ([automation_trigger_definitions](../../api/prisma/schema.prisma#L21751)): `payload_schema`, `sample_payload` · enum `AutomationRuleScopeType` ([L21567](../../api/prisma/schema.prisma#L21567)) · enum `AutomationRuleStatus` ([L21576](../../api/prisma/schema.prisma#L21576)) · enum `AutomationRunMode` ([L21583](../../api/prisma/schema.prisma#L21583))
 <!-- schema-section:end -->
 
 * No-code builder with trigger, condition and action steps
@@ -244,7 +244,7 @@ Actions execute with the permissions of the rule's owner or a designated service
 ## 6. Execution Semantics
 
 <!-- schema-section:start -->
-> **Schema:** `AutomationActionDefinition` ([automation_action_definitions](../../api/prisma/schema.prisma#L21878)): `is_customer_facing`, `is_destructive`, `is_idempotent`, `retryable` · `AutomationApproval` ([automation_approvals](../../api/prisma/schema.prisma#L22346)) · `AutomationApprovalPolicy` ([automation_approval_policies](../../api/prisma/schema.prisma#L22391)) · `AutomationRule` ([automation_rules](../../api/prisma/schema.prisma#L21951)): `allow_destructive_actions`, `max_trigger_depth`, `rate_limit_per_hour`, `require_approval_for_destructive`, `serialize_per_record`, `timeout_seconds` · `AutomationRun` ([automation_runs](../../api/prisma/schema.prisma#L22199)): `idempotency_key`, `performed_destructive_action` · `AutomationRunLock` ([automation_run_locks](../../api/prisma/schema.prisma#L22465)) · `AutomationRunStep` ([automation_run_steps](../../api/prisma/schema.prisma#L22297)): `idempotency_key`, `is_destructive` · `AutomationSettings` ([automation_settings](../../api/prisma/schema.prisma#L21794)): `dead_letter_alert_membership_ids`, `dead_letter_alerts_enabled`, `default_max_retries`, `default_rule_rate_limit_per_hour`, `destructive_actions_enabled`, `destructive_requires_approval`, `max_trigger_depth`, `org_rate_limit_per_hour` · `PlatformEvent` ([platform_events](../../api/prisma/schema.prisma#L22115)): `trigger_depth` · `ScheduledJob` ([scheduled_jobs](../../api/prisma/schema.prisma#L22495)): `max_retries` · `WebhookDelivery` ([webhook_deliveries](../../api/prisma/schema.prisma#L22661)) · enum `AutomationApprovalDecision` ([L21706](../../api/prisma/schema.prisma#L21706)) · enum `AutomationRunStatus` ([L21680](../../api/prisma/schema.prisma#L21680)) · enum `AutomationStepStatus` ([L21694](../../api/prisma/schema.prisma#L21694)) · enum `WebhookDeliveryStatus` ([L21767](../../api/prisma/schema.prisma#L21767))
+> **Schema:** `AutomationActionDefinition` ([automation_action_definitions](../../api/prisma/schema.prisma#L21788)): `is_customer_facing`, `is_destructive`, `is_idempotent`, `retryable` · `AutomationApproval` ([automation_approvals](../../api/prisma/schema.prisma#L22256)) · `AutomationApprovalPolicy` ([automation_approval_policies](../../api/prisma/schema.prisma#L22301)) · `AutomationRule` ([automation_rules](../../api/prisma/schema.prisma#L21861)): `allow_destructive_actions`, `max_trigger_depth`, `rate_limit_per_hour`, `require_approval_for_destructive`, `serialize_per_record`, `timeout_seconds` · `AutomationRun` ([automation_runs](../../api/prisma/schema.prisma#L22109)): `idempotency_key`, `performed_destructive_action` · `AutomationRunLock` ([automation_run_locks](../../api/prisma/schema.prisma#L22375)) · `AutomationRunStep` ([automation_run_steps](../../api/prisma/schema.prisma#L22207)): `idempotency_key`, `is_destructive` · `AutomationSettings` ([automation_settings](../../api/prisma/schema.prisma#L21704)): `dead_letter_alert_membership_ids`, `dead_letter_alerts_enabled`, `default_max_retries`, `default_rule_rate_limit_per_hour`, `destructive_actions_enabled`, `destructive_requires_approval`, `max_trigger_depth`, `org_rate_limit_per_hour` · `PlatformEvent` ([platform_events](../../api/prisma/schema.prisma#L22025)): `trigger_depth` · `ScheduledJob` ([scheduled_jobs](../../api/prisma/schema.prisma#L22405)): `max_retries` · `WebhookDelivery` ([webhook_deliveries](../../api/prisma/schema.prisma#L22571)) · enum `AutomationApprovalDecision` ([L21616](../../api/prisma/schema.prisma#L21616)) · enum `AutomationRunStatus` ([L21590](../../api/prisma/schema.prisma#L21590)) · enum `AutomationStepStatus` ([L21604](../../api/prisma/schema.prisma#L21604)) · enum `WebhookDeliveryStatus` ([L21677](../../api/prisma/schema.prisma#L21677))
 <!-- schema-section:end -->
 
 * At-least-once event delivery with idempotent actions; each run carries an idempotency key.
@@ -260,7 +260,7 @@ Actions execute with the permissions of the rule's owner or a designated service
 ## 7. Scheduled Jobs
 
 <!-- schema-section:start -->
-> **Schema:** `AutomationSettings` ([automation_settings](../../api/prisma/schema.prisma#L21794)): `job_run_retention_days` · `ScheduledJob` ([scheduled_jobs](../../api/prisma/schema.prisma#L22495)): `branch_id`, `max_retries` · `ScheduledJobRun` ([scheduled_job_runs](../../api/prisma/schema.prisma#L22559)) · enum `ScheduledJobKind` ([L21734](../../api/prisma/schema.prisma#L21734)) · enum `ScheduledJobRunStatus` ([L21749](../../api/prisma/schema.prisma#L21749)) · enum `ScheduledJobStatus` ([L21741](../../api/prisma/schema.prisma#L21741)) — other modules: `CrmReportSchedule` ([crm_report_schedules](../../api/prisma/schema.prisma#L4096)) ([02](./02-crm-sales-management.md))
+> **Schema:** `AutomationSettings` ([automation_settings](../../api/prisma/schema.prisma#L21704)): `job_run_retention_days` · `ScheduledJob` ([scheduled_jobs](../../api/prisma/schema.prisma#L22405)): `branch_id`, `max_retries` · `ScheduledJobRun` ([scheduled_job_runs](../../api/prisma/schema.prisma#L22469)) · enum `ScheduledJobKind` ([L21644](../../api/prisma/schema.prisma#L21644)) · enum `ScheduledJobRunStatus` ([L21659](../../api/prisma/schema.prisma#L21659)) · enum `ScheduledJobStatus` ([L21651](../../api/prisma/schema.prisma#L21651)) — other modules: `CrmReportSchedule` ([crm_report_schedules](../../api/prisma/schema.prisma#L4093)) ([02](./02-crm-sales-management.md))
 <!-- schema-section:end -->
 
 The engine also hosts module-owned recurring jobs that are not user rules:
@@ -278,7 +278,7 @@ Modules register these jobs; the engine schedules, runs, retries and logs them.
 ## 8. Execution History
 
 <!-- schema-section:start -->
-> **Schema:** `AutomationRuleVersion` ([automation_rule_versions](../../api/prisma/schema.prisma#L22078)) · `AutomationRun` ([automation_runs](../../api/prisma/schema.prisma#L22199)): `conditions_result`, `input` · `AutomationRunStep` ([automation_run_steps](../../api/prisma/schema.prisma#L22297)) · `AutomationSettings` ([automation_settings](../../api/prisma/schema.prisma#L21794)): `run_retention_days` · `ScheduledJobRun` ([scheduled_job_runs](../../api/prisma/schema.prisma#L22559)) · enum `AutomationRunStatus` ([L21680](../../api/prisma/schema.prisma#L21680)) · enum `AutomationStepStatus` ([L21694](../../api/prisma/schema.prisma#L21694))
+> **Schema:** `AutomationRuleVersion` ([automation_rule_versions](../../api/prisma/schema.prisma#L21988)) · `AutomationRun` ([automation_runs](../../api/prisma/schema.prisma#L22109)): `conditions_result`, `input` · `AutomationRunStep` ([automation_run_steps](../../api/prisma/schema.prisma#L22207)) · `AutomationSettings` ([automation_settings](../../api/prisma/schema.prisma#L21704)): `run_retention_days` · `ScheduledJobRun` ([scheduled_job_runs](../../api/prisma/schema.prisma#L22469)) · enum `AutomationRunStatus` ([L21590](../../api/prisma/schema.prisma#L21590)) · enum `AutomationStepStatus` ([L21604](../../api/prisma/schema.prisma#L21604))
 <!-- schema-section:end -->
 
 Every run is stored with trigger, inputs, conditions evaluated, each action and result, actor, duration and status. History is searchable by rule, record, status and date. Retention is configurable.
@@ -286,7 +286,7 @@ Every run is stored with trigger, inputs, conditions evaluated, each action and 
 ## 9. AI in Automations
 
 <!-- schema-section:start -->
-> **Schema:** `AutomationActionDefinition` ([automation_action_definitions](../../api/prisma/schema.prisma#L21878)): `output_schema` · `AutomationAiStep` ([automation_ai_steps](../../api/prisma/schema.prisma#L22423)): `confidence_threshold` · `AutomationApproval` ([automation_approvals](../../api/prisma/schema.prisma#L22346)) · `AutomationSettings` ([automation_settings](../../api/prisma/schema.prisma#L21794)): `ai_default_confidence_threshold` · enum `AutomationAiStepKind` ([L21715](../../api/prisma/schema.prisma#L21715))
+> **Schema:** `AutomationActionDefinition` ([automation_action_definitions](../../api/prisma/schema.prisma#L21788)): `output_schema` · `AutomationAiStep` ([automation_ai_steps](../../api/prisma/schema.prisma#L22333)): `confidence_threshold` · `AutomationApproval` ([automation_approvals](../../api/prisma/schema.prisma#L22256)) · `AutomationSettings` ([automation_settings](../../api/prisma/schema.prisma#L21704)): `ai_default_confidence_threshold` · enum `AutomationAiStepKind` ([L21625](../../api/prisma/schema.prisma#L21625))
 <!-- schema-section:end -->
 
 AI steps use the shared AI integration layer (`docs/Product_Specification.md` §6). Output is structured, carries a confidence score and can gate the next step on a threshold or human approval. AI steps never execute irreversible actions on their own.
@@ -294,7 +294,7 @@ AI steps use the shared AI integration layer (`docs/Product_Specification.md` §
 ## 10. Permissions
 
 <!-- schema-section:start -->
-> **Schema:** `AutomationActionDefinition` ([automation_action_definitions](../../api/prisma/schema.prisma#L21878)): `required_permission` · `AutomationSettings` ([automation_settings](../../api/prisma/schema.prisma#L21794)): `destructive_actions_enabled` · `AutomationTriggerDefinition` ([automation_trigger_definitions](../../api/prisma/schema.prisma#L21841)): `required_permission` — other modules: `Permission` ([permissions](../../api/prisma/schema.prisma#L1725)) ([01](./01-users-organizations-permissions.md))
+> **Schema:** `AutomationActionDefinition` ([automation_action_definitions](../../api/prisma/schema.prisma#L21788)): `required_permission` · `AutomationSettings` ([automation_settings](../../api/prisma/schema.prisma#L21704)): `destructive_actions_enabled` · `AutomationTriggerDefinition` ([automation_trigger_definitions](../../api/prisma/schema.prisma#L21751)): `required_permission` — other modules: `Permission` ([permissions](../../api/prisma/schema.prisma#L1722)) ([01](./01-users-organizations-permissions.md))
 <!-- schema-section:end -->
 
 * `automation.rules.read / create / update / delete / enable`
@@ -309,7 +309,7 @@ A user can only build rules whose actions they are themselves permitted to perfo
 ## 11. Audit
 
 <!-- schema-section:start -->
-> **Schema:** `AutomationRun` ([automation_runs](../../api/prisma/schema.prisma#L22199)): `performed_destructive_action` — other modules: `AuditEvent` ([audit_events](../../api/prisma/schema.prisma#L2728)) ([01](./01-users-organizations-permissions.md))
+> **Schema:** `AutomationRun` ([automation_runs](../../api/prisma/schema.prisma#L22109)): `performed_destructive_action` — other modules: `AuditEvent` ([audit_events](../../api/prisma/schema.prisma#L2725)) ([01](./01-users-organizations-permissions.md))
 <!-- schema-section:end -->
 
 Audit rule creation, edits, enable/disable, service account changes and every run that performs a destructive or customer-facing action.
@@ -317,7 +317,7 @@ Audit rule creation, edits, enable/disable, service account changes and every ru
 ## 12. API & Webhooks
 
 <!-- schema-section:start -->
-> **Schema:** `AutomationActionDefinition` ([automation_action_definitions](../../api/prisma/schema.prisma#L21878)) · `AutomationInboundWebhook` ([automation_inbound_webhooks](../../api/prisma/schema.prisma#L22705)) · `AutomationRun` ([automation_runs](../../api/prisma/schema.prisma#L22199)): `actor_membership_id` · `AutomationTriggerDefinition` ([automation_trigger_definitions](../../api/prisma/schema.prisma#L21841)) · `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22607)): `subscribed_events` · `PlatformEvent` ([platform_events](../../api/prisma/schema.prisma#L22115)): `webhooks_processed_at` · `WebhookDelivery` ([webhook_deliveries](../../api/prisma/schema.prisma#L22661)) · enum `InboundWebhookAuthScheme` ([L21783](../../api/prisma/schema.prisma#L21783)) · enum `InboundWebhookStatus` ([L21776](../../api/prisma/schema.prisma#L21776)) · enum `OutboundWebhookStatus` ([L21760](../../api/prisma/schema.prisma#L21760)) · enum `WebhookDeliveryStatus` ([L21767](../../api/prisma/schema.prisma#L21767)) — other modules: `ApiCall` ([api_calls](../../api/prisma/schema.prisma#L2356)) ([01](./01-users-organizations-permissions.md))
+> **Schema:** `AutomationActionDefinition` ([automation_action_definitions](../../api/prisma/schema.prisma#L21788)) · `AutomationInboundWebhook` ([automation_inbound_webhooks](../../api/prisma/schema.prisma#L22615)) · `AutomationRun` ([automation_runs](../../api/prisma/schema.prisma#L22109)): `actor_membership_id` · `AutomationTriggerDefinition` ([automation_trigger_definitions](../../api/prisma/schema.prisma#L21751)) · `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22517)): `subscribed_events` · `PlatformEvent` ([platform_events](../../api/prisma/schema.prisma#L22025)): `webhooks_processed_at` · `WebhookDelivery` ([webhook_deliveries](../../api/prisma/schema.prisma#L22571)) · enum `InboundWebhookAuthScheme` ([L21693](../../api/prisma/schema.prisma#L21693)) · enum `InboundWebhookStatus` ([L21686](../../api/prisma/schema.prisma#L21686)) · enum `OutboundWebhookStatus` ([L21670](../../api/prisma/schema.prisma#L21670)) · enum `WebhookDeliveryStatus` ([L21677](../../api/prisma/schema.prisma#L21677)) — other modules: `ApiCall` ([api_calls](../../api/prisma/schema.prisma#L2353)) ([01](./01-users-organizations-permissions.md))
 <!-- schema-section:end -->
 
 API: publish event (internal and external), CRUD rules, run rule manually, list runs, register trigger and action schemas (modules).
@@ -345,7 +345,7 @@ Outbound: `automation.rule_run_started`, `automation.rule_run_completed`, `autom
 ## 14. Phase 2
 
 <!-- schema-section:start -->
-> **Schema:** `AutomationAiStep` ([automation_ai_steps](../../api/prisma/schema.prisma#L22423)) · `AutomationApproval` ([automation_approvals](../../api/prisma/schema.prisma#L22346)) · `AutomationInboundWebhook` ([automation_inbound_webhooks](../../api/prisma/schema.prisma#L22705)) · `AutomationRule` ([automation_rules](../../api/prisma/schema.prisma#L21951)): `run_as_service_account_id` · `AutomationRuleTemplate` ([automation_rule_templates](../../api/prisma/schema.prisma#L21920)) · `AutomationRun` ([automation_runs](../../api/prisma/schema.prisma#L22199)): `run_as_service_account_id` · `AutomationSettings` ([automation_settings](../../api/prisma/schema.prisma#L21794)): `default_service_account_id` · enum `InboundWebhookAuthScheme` ([L21783](../../api/prisma/schema.prisma#L21783)) · enum `InboundWebhookStatus` ([L21776](../../api/prisma/schema.prisma#L21776))
+> **Schema:** `AutomationAiStep` ([automation_ai_steps](../../api/prisma/schema.prisma#L22333)) · `AutomationApproval` ([automation_approvals](../../api/prisma/schema.prisma#L22256)) · `AutomationInboundWebhook` ([automation_inbound_webhooks](../../api/prisma/schema.prisma#L22615)) · `AutomationRule` ([automation_rules](../../api/prisma/schema.prisma#L21861)): `run_as_service_account_id` · `AutomationRuleTemplate` ([automation_rule_templates](../../api/prisma/schema.prisma#L21830)) · `AutomationRun` ([automation_runs](../../api/prisma/schema.prisma#L22109)): `run_as_service_account_id` · `AutomationSettings` ([automation_settings](../../api/prisma/schema.prisma#L21704)): `default_service_account_id` · enum `InboundWebhookAuthScheme` ([L21693](../../api/prisma/schema.prisma#L21693)) · enum `InboundWebhookStatus` ([L21686](../../api/prisma/schema.prisma#L21686))
 <!-- schema-section:end -->
 
 * Date-relative triggers

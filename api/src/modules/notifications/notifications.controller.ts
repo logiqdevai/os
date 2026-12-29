@@ -12,6 +12,8 @@ import { AnnouncementsService } from './announcements.service';
 import { InboxActionsService } from './inbox-actions.service';
 import { BulkNotificationDto, NotificationActionDto, NotificationQuery, NotificationQuerySchema, ReadAllNotificationsDto, UpdateNotificationDto } from './dto/notification.dto';
 import { SetEventPreferenceDto, SetSubscriptionDto, UpdateRecipientSettingsDto } from './dto/notification-preference.dto';
+import { NotificationKeywordsService } from './keywords/notification-keywords.service';
+import { CreateNotificationKeywordDto, UpdateNotificationKeywordDto } from './keywords/dto/notification-keyword.dto';
 import { ActivityActorsQuery, ActivityActorsQuerySchema, ActivityQuery, ActivityQuerySchema, MyActivityQuery, MyActivityQuerySchema } from './dto/activity-query.schema';
 import { AnnouncementQuery, AnnouncementQuerySchema, CreateAnnouncementDto, UpdateAnnouncementDto } from './dto/announcement.dto';
 
@@ -23,7 +25,10 @@ const PREFS = 'notifications.preferences.manage_own';
 @Controller('notifications/preferences')
 @UseGuards(JwtGuard, PermissionsGuard)
 export class NotificationPreferencesController {
-    constructor(private readonly prefs: NotificationPreferencesService) { }
+    constructor(
+        private readonly prefs: NotificationPreferencesService,
+        private readonly keywords: NotificationKeywordsService,
+    ) { }
 
     @Get('settings')
     @RequirePermission(PREFS)
@@ -80,6 +85,34 @@ export class NotificationPreferencesController {
     @ApiOperation({ summary: 'Stop following / unmute a record' })
     removeSubscription(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.prefs.removeSubscription(ctx, id);
+    }
+
+    @Get('keywords')
+    @RequirePermission(PREFS)
+    @ApiOperation({ summary: 'My keyword subscriptions (14 §6, 12 §32)' })
+    listKeywords(@CurrentOrg() ctx: OrgContext) {
+        return this.keywords.list(ctx);
+    }
+
+    @Post('keywords')
+    @RequirePermission(PREFS)
+    @ApiOperation({ summary: 'Follow a keyword: get notified when it is used in a conversation I belong to' })
+    createKeyword(@CurrentOrg() ctx: OrgContext, @Body() dto: CreateNotificationKeywordDto) {
+        return this.keywords.create(ctx, dto);
+    }
+
+    @Patch('keywords/:id')
+    @RequirePermission(PREFS)
+    @ApiOperation({ summary: 'Edit, turn off or pause a keyword (disabled_until)' })
+    updateKeyword(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateNotificationKeywordDto) {
+        return this.keywords.update(ctx, id, dto);
+    }
+
+    @Delete('keywords/:id')
+    @RequirePermission(PREFS)
+    @ApiOperation({ summary: 'Delete a keyword' })
+    deleteKeyword(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.keywords.remove(ctx, id);
     }
 }
 

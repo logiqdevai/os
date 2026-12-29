@@ -24,6 +24,9 @@ import { MyNotificationDigestsController, NotificationDevicesController } from '
 import { NotificationRetentionService } from './retention/notification-retention.service';
 import { NotificationsRealtime } from './realtime/notifications-realtime.service';
 import { NotificationsStarterData } from './notifications.starter-data';
+import { NotificationKeywordsService } from './keywords/notification-keywords.service';
+import { NotificationKeywordMatcher } from './keywords/notification-keyword-matcher';
+import { NotificationAnalyticsService } from './admin/notification-analytics.service';
 
 /**
  * 14 Notifications & Activity Center. Other modules import this module and call `NotificationsService.notify()`,
@@ -41,6 +44,7 @@ import { NotificationsStarterData } from './notifications.starter-data';
         NotificationsRealtime, NotificationsService, NotificationPreferencesService, ActivityService, AnnouncementsService, InboxActionsService, NotificationsFanout, NotificationsMcp,
         NotificationRulesService, NotificationDeliveryService, NotificationAdminService, NotificationLogService, NotificationAdminMcp, NotificationsStarterData,
         NotificationWebhookEvents, WebPushKeysService, WebPushSender, PushDevicesService, NotificationRetentionService,
+        NotificationKeywordsService, NotificationKeywordMatcher, NotificationAnalyticsService,
     ],
     exports: [NotificationsService, ActivityService],
 })

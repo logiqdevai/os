@@ -17,6 +17,7 @@ import {
 import { useEventPreferences, useRecipientSettings, useResetEventPreference, useSetEventPreference, useUpdateRecipientSettings } from "@/features/notifications/hooks/use-notifications";
 import { useBrowserPush } from "../../components/use-browser-push";
 import { DigestHistory } from "./digest-history";
+import { KeywordSubscriptions } from "./keyword-subscriptions";
 import type { DigestFrequency, EventPreferenceRow, NotificationLevel } from "@/features/notifications/interfaces/notifications.interfaces";
 
 function Row({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
@@ -36,6 +37,7 @@ function Row({ title, description, children }: { title: string; description?: st
  * @perm notifications.preferences.manage_own · mandatory events and organization-disabled channels are locked
  * Every control saves on change and shows the new value at once (optimistic, rolled back if refused) — no Save button.
  * @api GET/PATCH /notifications/preferences/settings · GET /notifications/preferences/events · PUT/DELETE /notifications/preferences/events/:id
+ *      · GET/POST/PATCH/DELETE /notifications/preferences/keywords (Keywords section)
  *      · GET /notifications/devices/push-config + POST /notifications/devices ("Enable browser notifications") · GET /notifications/digests
  */
 export default function NotificationPreferencesPage() {
@@ -213,6 +215,8 @@ export default function NotificationPreferencesPage() {
                         )}
                     </div>
                 </Section>
+
+                <KeywordSubscriptions />
 
                 <DigestHistory />
             </div>

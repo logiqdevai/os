@@ -66,7 +66,7 @@ Company
 # 2. Companies
 
 <!-- schema-section:start -->
-> **Schema:** `CrmCompany` ([crm_companies](../../api/prisma/schema.prisma#L3271)): `partner_commission_percent` · `CrmDeal` ([crm_deals](../../api/prisma/schema.prisma#L3555)): `referring_partner_company_id` · `CrmLead` ([crm_leads](../../api/prisma/schema.prisma#L3482)): `referring_partner_company_id` · enum `CrmCompanyType` ([L3033](../../api/prisma/schema.prisma#L3033)) — other modules: `Calendar` ([calendars](../../api/prisma/schema.prisma#L20809)): `company_id` ([19](./19-calendar.md)) · `CalendarEvent` ([calendar_events](../../api/prisma/schema.prisma#L20932)): `company_id` ([19](./19-calendar.md)) · `LedgerInvoiceImport` ([ledger_invoice_imports](../../api/prisma/schema.prisma#L9431)): `matched_company_id` ([09](./09-income-expense-management.md)) · `LedgerRecord` ([ledger_records](../../api/prisma/schema.prisma#L9237)): `company_id` ([09](./09-income-expense-management.md)) · `LedgerSupplierProfile` ([ledger_supplier_profiles](../../api/prisma/schema.prisma#L9201)) ([09](./09-income-expense-management.md)) · `RecurringExpense` ([recurring_expenses](../../api/prisma/schema.prisma#L9526)): `company_id` ([09](./09-income-expense-management.md))
+> **Schema:** `CrmCompany` ([crm_companies](../../api/prisma/schema.prisma#L3268)): `partner_commission_percent` · `CrmDeal` ([crm_deals](../../api/prisma/schema.prisma#L3552)): `referring_partner_company_id` · `CrmLead` ([crm_leads](../../api/prisma/schema.prisma#L3479)): `referring_partner_company_id` · enum `CrmCompanyType` ([L3030](../../api/prisma/schema.prisma#L3030)) — other modules: `Calendar` ([calendars](../../api/prisma/schema.prisma#L20719)): `company_id` ([19](./19-calendar.md)) · `CalendarEvent` ([calendar_events](../../api/prisma/schema.prisma#L20842)): `company_id` ([19](./19-calendar.md)) · `LedgerInvoiceImport` ([ledger_invoice_imports](../../api/prisma/schema.prisma#L9428)): `matched_company_id` ([09](./09-income-expense-management.md)) · `LedgerRecord` ([ledger_records](../../api/prisma/schema.prisma#L9234)): `company_id` ([09](./09-income-expense-management.md)) · `LedgerSupplierProfile` ([ledger_supplier_profiles](../../api/prisma/schema.prisma#L9198)) ([09](./09-income-expense-management.md)) · `RecurringExpense` ([recurring_expenses](../../api/prisma/schema.prisma#L9523)): `company_id` ([09](./09-income-expense-management.md))
 <!-- schema-section:end -->
 
 Provide complete company management. A Company is any external legal entity the agency deals with: prospect, customer, partner or vendor. Company type and lifecycle stage distinguish them; there is one record model.
@@ -133,7 +133,7 @@ Vendor companies link to supplier invoices and expenses in [09 Income & Expense]
 # 3. Contacts
 
 <!-- schema-section:start -->
-> **Schema:** `CrmContact` ([crm_contacts](../../api/prisma/schema.prisma#L3396)): `address` · enum `CrmContactRole` ([L3042](../../api/prisma/schema.prisma#L3042)) — other modules: `BillingProfile` ([billing_profiles](../../api/prisma/schema.prisma#L7843)): `billing_contact_ids` ([08](./08-financial-management-stripe-integration.md))
+> **Schema:** `CrmContact` ([crm_contacts](../../api/prisma/schema.prisma#L3393)): `address` · enum `CrmContactRole` ([L3039](../../api/prisma/schema.prisma#L3039)) — other modules: `BillingProfile` ([billing_profiles](../../api/prisma/schema.prisma#L7840)): `billing_contact_ids` ([08](./08-financial-management-stripe-integration.md))
 <!-- schema-section:end -->
 
 Provide detailed contact management.
@@ -183,7 +183,7 @@ A contact has an optional postal `address` (Json) of its own; it is not read fro
 # 4. Lead Management
 
 <!-- schema-section:start -->
-> **Schema:** `CrmLead` ([crm_leads](../../api/prisma/schema.prisma#L3482)): `lost_reason_id` · `CrmLeadStatus` ([crm_lead_statuses](../../api/prisma/schema.prisma#L3152)) · `CrmLossReason` ([crm_loss_reasons](../../api/prisma/schema.prisma#L4036)) · enum `CrmLossReasonScope` ([L3019](../../api/prisma/schema.prisma#L3019))
+> **Schema:** `CrmLead` ([crm_leads](../../api/prisma/schema.prisma#L3479)): `lost_reason_id` · `CrmLeadStatus` ([crm_lead_statuses](../../api/prisma/schema.prisma#L3149)) · `CrmLossReason` ([crm_loss_reasons](../../api/prisma/schema.prisma#L4033)) · enum `CrmLossReasonScope` ([L3016](../../api/prisma/schema.prisma#L3016))
 <!-- schema-section:end -->
 
 Provide a dedicated lead management system for prospects that have not yet become qualified opportunities.
@@ -228,7 +228,7 @@ Lead statuses should be configurable, for example:
 # 5. Lead Sources
 
 <!-- schema-section:start -->
-> **Schema:** `CrmLead` ([crm_leads](../../api/prisma/schema.prisma#L3482)) · `CrmLeadSource` ([crm_lead_sources](../../api/prisma/schema.prisma#L3131))
+> **Schema:** `CrmLead` ([crm_leads](../../api/prisma/schema.prisma#L3479)) · `CrmLeadSource` ([crm_lead_sources](../../api/prisma/schema.prisma#L3128))
 <!-- schema-section:end -->
 
 Track where every lead originated.
@@ -257,7 +257,7 @@ Track source attribution throughout the sales lifecycle so management can unders
 # 6. Lead Qualification
 
 <!-- schema-section:start -->
-> **Schema:** `CrmLead` ([crm_leads](../../api/prisma/schema.prisma#L3482)): `qualification` · `CrmLeadScoringRule` ([crm_lead_scoring_rules](../../api/prisma/schema.prisma#L3920))
+> **Schema:** `CrmLead` ([crm_leads](../../api/prisma/schema.prisma#L3479)): `qualification` · `CrmLeadScoringRule` ([crm_lead_scoring_rules](../../api/prisma/schema.prisma#L3917))
 <!-- schema-section:end -->
 
 Lead scores come from configurable scoring rules (`CrmLeadScoringRule`): each rule has conditions and points, the points of matching rules add up into `lead_score`, and a manual adjustment (`manual_score`) is kept separately. Rules are managed with `crm.scoring_rules.manage`.
@@ -286,7 +286,7 @@ Support lead scoring based on configurable rules and manually assigned scores.
 # 7. Lead Conversion
 
 <!-- schema-section:start -->
-> **Schema:** `CrmLead` ([crm_leads](../../api/prisma/schema.prisma#L3482))
+> **Schema:** `CrmLead` ([crm_leads](../../api/prisma/schema.prisma#L3479))
 <!-- schema-section:end -->
 
 Provide a controlled lead conversion workflow.
@@ -307,7 +307,7 @@ Users should be able to select which existing company/contact records should be 
 # 8. Sales Pipeline
 
 <!-- schema-section:start -->
-> **Schema:** `CrmDealStageHistory` ([crm_deal_stage_history](../../api/prisma/schema.prisma#L3690)) · `CrmPipeline` ([crm_pipelines](../../api/prisma/schema.prisma#L3213)) · `CrmPipelineStage` ([crm_pipeline_stages](../../api/prisma/schema.prisma#L3240))
+> **Schema:** `CrmDealStageHistory` ([crm_deal_stage_history](../../api/prisma/schema.prisma#L3687)) · `CrmPipeline` ([crm_pipelines](../../api/prisma/schema.prisma#L3210)) · `CrmPipelineStage` ([crm_pipeline_stages](../../api/prisma/schema.prisma#L3237))
 <!-- schema-section:end -->
 
 Provide a complete visual sales pipeline similar to HubSpot.
@@ -355,7 +355,7 @@ Closed Lost
 # 9. Deals / Opportunities
 
 <!-- schema-section:start -->
-> **Schema:** `CrmDeal` ([crm_deals](../../api/prisma/schema.prisma#L3555)): `lost_reason_id`, `won_note` · `CrmDealContact` ([crm_deal_contacts](../../api/prisma/schema.prisma#L3646)) · `CrmLossReason` ([crm_loss_reasons](../../api/prisma/schema.prisma#L4036)) · enum `CrmLossReasonScope` ([L3019](../../api/prisma/schema.prisma#L3019))
+> **Schema:** `CrmDeal` ([crm_deals](../../api/prisma/schema.prisma#L3552)): `lost_reason_id`, `won_note` · `CrmDealContact` ([crm_deal_contacts](../../api/prisma/schema.prisma#L3643)) · `CrmLossReason` ([crm_loss_reasons](../../api/prisma/schema.prisma#L4033)) · enum `CrmLossReasonScope` ([L3016](../../api/prisma/schema.prisma#L3016))
 <!-- schema-section:end -->
 
 Provide comprehensive deal management.
@@ -401,7 +401,7 @@ Each deal should support:
 # 10. Deal Products & Line Items
 
 <!-- schema-section:start -->
-> **Schema:** `CrmDeal` ([crm_deals](../../api/prisma/schema.prisma#L3555)): `discount_percent` · `CrmDealLineItem` ([crm_deal_line_items](../../api/prisma/schema.prisma#L3661)) · `CrmDiscountPolicy` ([crm_discount_policies](../../api/prisma/schema.prisma#L4077))
+> **Schema:** `CrmDeal` ([crm_deals](../../api/prisma/schema.prisma#L3552)): `discount_percent` · `CrmDealLineItem` ([crm_deal_line_items](../../api/prisma/schema.prisma#L3658)) · `CrmDiscountPolicy` ([crm_discount_policies](../../api/prisma/schema.prisma#L4074))
 <!-- schema-section:end -->
 
 Deals should support structured commercial line items.
@@ -437,7 +437,7 @@ The deal total should automatically update when line items change.
 # 11. Deal Forecasting
 
 <!-- schema-section:start -->
-> **Schema:** `CrmSalesTarget` ([crm_sales_targets](../../api/prisma/schema.prisma#L3837)) · enum `CrmForecastCategory` ([L3078](../../api/prisma/schema.prisma#L3078)) · enum `CrmTargetMetric` ([L3094](../../api/prisma/schema.prisma#L3094)) · enum `CrmTargetPeriod` ([L3087](../../api/prisma/schema.prisma#L3087))
+> **Schema:** `CrmSalesTarget` ([crm_sales_targets](../../api/prisma/schema.prisma#L3834)) · enum `CrmForecastCategory` ([L3075](../../api/prisma/schema.prisma#L3075)) · enum `CrmTargetMetric` ([L3091](../../api/prisma/schema.prisma#L3091)) · enum `CrmTargetPeriod` ([L3084](../../api/prisma/schema.prisma#L3084))
 <!-- schema-section:end -->
 
 **Targets and accuracy.** Pipeline coverage and attainment use sales targets (`CrmSalesTarget`): for the organization, a team or one person, per month, quarter or year, measuring revenue won, pipeline created or deals won, optionally for one pipeline. Forecast accuracy compares past forecasts with what actually closed, using daily forecast snapshots (`CrmForecastSnapshot`) per pipeline and scope. Targets are managed with `crm.targets.manage`.
@@ -476,7 +476,7 @@ Support configurable forecast categories such as:
 # 12. Deal Activities
 
 <!-- schema-section:start -->
-> **Schema:** `CrmActivity` ([crm_activities](../../api/prisma/schema.prisma#L3712))
+> **Schema:** `CrmActivity` ([crm_activities](../../api/prisma/schema.prisma#L3709))
 <!-- schema-section:end -->
 
 Every deal should maintain a complete activity timeline.
@@ -503,7 +503,7 @@ The activity timeline should provide a chronological history of the relationship
 # 13. Activities
 
 <!-- schema-section:start -->
-> **Schema:** `CrmActivity` ([crm_activities](../../api/prisma/schema.prisma#L3712)): `comm_message_id`, `recording_document_id` · enum `CrmActivityDirection` ([L3013](../../api/prisma/schema.prisma#L3013)) · enum `CrmActivityType` ([L3052](../../api/prisma/schema.prisma#L3052))
+> **Schema:** `CrmActivity` ([crm_activities](../../api/prisma/schema.prisma#L3709)): `comm_message_id`, `recording_document_id` · enum `CrmActivityDirection` ([L3010](../../api/prisma/schema.prisma#L3010)) · enum `CrmActivityType` ([L3049](../../api/prisma/schema.prisma#L3049))
 <!-- schema-section:end -->
 
 Provide a unified activity system across the CRM.
@@ -547,7 +547,7 @@ Calls and emails carry a `direction` (inbound or outbound). A call may link its 
 # 14. Tasks & Follow-Ups
 
 <!-- schema-section:start -->
-> **Schema:** `CrmActivity` ([crm_activities](../../api/prisma/schema.prisma#L3712)) — other modules: `TaskLink` ([task_links](../../api/prisma/schema.prisma#L7461)) ([06](./06-task-management.md))
+> **Schema:** `CrmActivity` ([crm_activities](../../api/prisma/schema.prisma#L3709)) — other modules: `TaskLink` ([task_links](../../api/prisma/schema.prisma#L7458)) ([06](./06-task-management.md))
 <!-- schema-section:end -->
 
 > Defined by → [06 Task Management](./06-task-management.md) · Linear LOG-102.
@@ -578,7 +578,7 @@ Automatic follow-up reminders for inactive deals are an Automation Engine rule (
 # 15. Meetings
 
 <!-- schema-section:start -->
-> **Schema:** `CrmActivity` ([crm_activities](../../api/prisma/schema.prisma#L3712)) — other modules: `CalendarEvent` ([calendar_events](../../api/prisma/schema.prisma#L20932)) ([19](./19-calendar.md)) · `CalendarEventType` ([calendar_event_types](../../api/prisma/schema.prisma#L20735)): `is_customer_facing` ([19](./19-calendar.md))
+> **Schema:** `CrmActivity` ([crm_activities](../../api/prisma/schema.prisma#L3709)) — other modules: `CalendarEvent` ([calendar_events](../../api/prisma/schema.prisma#L20842)) ([19](./19-calendar.md)) · `CalendarEventType` ([calendar_event_types](../../api/prisma/schema.prisma#L20645)): `is_customer_facing` ([19](./19-calendar.md))
 <!-- schema-section:end -->
 
 > Event record defined by → [19 Calendar](./19-calendar.md) · Linear LOG-409.
@@ -610,7 +610,7 @@ Meeting notes should remain attached to the relevant CRM records.
 # 16. Notes
 
 <!-- schema-section:start -->
-> **Schema:** `CrmNote` ([crm_notes](../../api/prisma/schema.prisma#L3786)): `edit_history`
+> **Schema:** `CrmNote` ([crm_notes](../../api/prisma/schema.prisma#L3783)): `edit_history`
 <!-- schema-section:end -->
 
 Provide flexible notes throughout the CRM.
@@ -642,7 +642,7 @@ Notes should be attachable to:
 # 17. Customer Lifecycle
 
 <!-- schema-section:start -->
-> **Schema:** `CrmLifecycleHistory` ([crm_lifecycle_history](../../api/prisma/schema.prisma#L3195)) · `CrmLifecycleStage` ([crm_lifecycle_stages](../../api/prisma/schema.prisma#L3173)) · enum `CrmCompanyType` ([L3033](../../api/prisma/schema.prisma#L3033))
+> **Schema:** `CrmLifecycleHistory` ([crm_lifecycle_history](../../api/prisma/schema.prisma#L3192)) · `CrmLifecycleStage` ([crm_lifecycle_stages](../../api/prisma/schema.prisma#L3170)) · enum `CrmCompanyType` ([L3030](../../api/prisma/schema.prisma#L3030))
 <!-- schema-section:end -->
 
 Provide configurable lifecycle stages such as:
@@ -672,7 +672,7 @@ Maintain historical lifecycle changes.
 # 18. Customer 360 View
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `CommMessageLink` ([comm_message_links](../../api/prisma/schema.prisma#L12737)) ([11](./11-communication-center.md))
+> **Schema:** other modules: `CommMessageLink` ([comm_message_links](../../api/prisma/schema.prisma#L12734)) ([11](./11-communication-center.md))
 <!-- schema-section:end -->
 
 Every company and contact should have a unified **360° relationship view**.
@@ -711,7 +711,7 @@ This should provide a complete understanding of the customer's relationship with
 # 19. Customer Revenue & Commercial History
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `LedgerProfitabilitySnapshot` ([ledger_profitability_snapshots](../../api/prisma/schema.prisma#L9806)) ([09](./09-income-expense-management.md)) · enum `LedgerProfitabilityScope` ([L9052](../../api/prisma/schema.prisma#L9052)) ([09](./09-income-expense-management.md))
+> **Schema:** other modules: `LedgerProfitabilitySnapshot` ([ledger_profitability_snapshots](../../api/prisma/schema.prisma#L9803)) ([09](./09-income-expense-management.md)) · enum `LedgerProfitabilityScope` ([L9049](../../api/prisma/schema.prisma#L9049)) ([09](./09-income-expense-management.md))
 <!-- schema-section:end -->
 
 Provide financial visibility directly inside CRM records.
@@ -738,7 +738,7 @@ Financial details should link directly to the Finance module rather than creatin
 # 20. Customer Ownership
 
 <!-- schema-section:start -->
-> **Schema:** `CrmAssignmentRule` ([crm_assignment_rules](../../api/prisma/schema.prisma#L3815)) · `CrmCompany` ([crm_companies](../../api/prisma/schema.prisma#L3271)): `owner_membership_id`, `secondary_owner_membership_id` · `CrmContact` ([crm_contacts](../../api/prisma/schema.prisma#L3396)): `secondary_owner_membership_id` · `CrmDeal` ([crm_deals](../../api/prisma/schema.prisma#L3555)): `secondary_owner_membership_id` · `CrmLead` ([crm_leads](../../api/prisma/schema.prisma#L3482)): `secondary_owner_membership_id`
+> **Schema:** `CrmAssignmentRule` ([crm_assignment_rules](../../api/prisma/schema.prisma#L3812)) · `CrmCompany` ([crm_companies](../../api/prisma/schema.prisma#L3268)): `owner_membership_id`, `secondary_owner_membership_id` · `CrmContact` ([crm_contacts](../../api/prisma/schema.prisma#L3393)): `secondary_owner_membership_id` · `CrmDeal` ([crm_deals](../../api/prisma/schema.prisma#L3552)): `secondary_owner_membership_id` · `CrmLead` ([crm_leads](../../api/prisma/schema.prisma#L3479)): `secondary_owner_membership_id`
 <!-- schema-section:end -->
 
 Besides the record owner, deals, leads, contacts and companies carry a **secondary owner** (`secondary_owner_membership_id`). Deals and companies also name a **project manager**. Companies keep their account manager and customer success owner.
@@ -761,7 +761,7 @@ Provide automatic assignment rules based on configurable criteria.
 # 21. CRM Teams & Permissions
 
 <!-- schema-section:start -->
-> **Schema:** `CrmPipeline` ([crm_pipelines](../../api/prisma/schema.prisma#L3213)): `team_id`
+> **Schema:** `CrmPipeline` ([crm_pipelines](../../api/prisma/schema.prisma#L3210)): `team_id`
 <!-- schema-section:end -->
 
 > Teams, roles, scopes and the permission catalog are defined by → [01 Users, Organizations & Permissions](./01-users-organizations-permissions.md) · Linear LOG-406. This section lists only CRM-specific permissions, named per 01 §46 (`crm.companies.read`, `crm.deals.update`, `crm.records.export`, and so on).
@@ -795,7 +795,7 @@ Support record-level visibility where required.
 # 22. Import & Export
 
 <!-- schema-section:start -->
-> **Schema:** `CrmCompany` ([crm_companies](../../api/prisma/schema.prisma#L3271)): `merged_into_id` · `CrmContact` ([crm_contacts](../../api/prisma/schema.prisma#L3396)): `merged_into_id` · `CrmDeal` ([crm_deals](../../api/prisma/schema.prisma#L3555)): `merged_into_id` · `CrmDuplicateDismissal` ([crm_duplicate_dismissals](../../api/prisma/schema.prisma#L4018)) · `CrmDuplicateRule` ([crm_duplicate_rules](../../api/prisma/schema.prisma#L3998)) · `CrmImportJob` ([crm_import_jobs](../../api/prisma/schema.prisma#L3941)) · `CrmImportMapping` ([crm_import_mappings](../../api/prisma/schema.prisma#L4057)) · `CrmLead` ([crm_leads](../../api/prisma/schema.prisma#L3482)): `merged_into_id` · `CrmMergeLog` ([crm_merge_logs](../../api/prisma/schema.prisma#L3976)) · enum `CrmImportStatus` ([L3108](../../api/prisma/schema.prisma#L3108))
+> **Schema:** `CrmCompany` ([crm_companies](../../api/prisma/schema.prisma#L3268)): `merged_into_id` · `CrmContact` ([crm_contacts](../../api/prisma/schema.prisma#L3393)): `merged_into_id` · `CrmDeal` ([crm_deals](../../api/prisma/schema.prisma#L3552)): `merged_into_id` · `CrmDuplicateDismissal` ([crm_duplicate_dismissals](../../api/prisma/schema.prisma#L4015)) · `CrmDuplicateRule` ([crm_duplicate_rules](../../api/prisma/schema.prisma#L3995)) · `CrmImportJob` ([crm_import_jobs](../../api/prisma/schema.prisma#L3938)) · `CrmImportMapping` ([crm_import_mappings](../../api/prisma/schema.prisma#L4054)) · `CrmLead` ([crm_leads](../../api/prisma/schema.prisma#L3479)): `merged_into_id` · `CrmMergeLog` ([crm_merge_logs](../../api/prisma/schema.prisma#L3973)) · enum `CrmImportStatus` ([L3105](../../api/prisma/schema.prisma#L3105))
 <!-- schema-section:end -->
 
 Provide robust CRM data import and export.
@@ -828,7 +828,7 @@ Support:
 # 24. Custom Fields
 
 <!-- schema-section:start -->
-> **Schema:** `CustomFieldDefinition` ([custom_field_definitions](../../api/prisma/schema.prisma#L2887)): `visibility` · enum `CustomFieldType` ([L2839](../../api/prisma/schema.prisma#L2839))
+> **Schema:** `CustomFieldDefinition` ([custom_field_definitions](../../api/prisma/schema.prisma#L2884)): `visibility` · enum `CustomFieldType` ([L2836](../../api/prisma/schema.prisma#L2836))
 <!-- schema-section:end -->
 
 > **Platform-wide definition.** Sections 24–26 define the custom field model for the whole Agency OS. Other modules (04 Contracts, 05 Projects, 06 Tasks, 13 Support, 17 Documents, 09 Income & Expense) consume this definition and only list which of their entities support custom fields.
@@ -889,7 +889,7 @@ Custom fields should support:
 # 25. Shared Custom Fields
 
 <!-- schema-section:start -->
-> **Schema:** `CustomFieldDefinition` ([custom_field_definitions](../../api/prisma/schema.prisma#L2887)) · `CustomFieldGroup` ([custom_field_groups](../../api/prisma/schema.prisma#L2870))
+> **Schema:** `CustomFieldDefinition` ([custom_field_definitions](../../api/prisma/schema.prisma#L2884)) · `CustomFieldGroup` ([custom_field_groups](../../api/prisma/schema.prisma#L2867))
 <!-- schema-section:end -->
 
 Provide **Shared Custom Fields** that can be reused across multiple modules.
@@ -920,7 +920,7 @@ Support field groups to organize shared fields into logical sections.
 # 26. Custom Fields API
 
 <!-- schema-section:start -->
-> **Schema:** `CustomFieldDefinition` ([custom_field_definitions](../../api/prisma/schema.prisma#L2887))
+> **Schema:** `CustomFieldDefinition` ([custom_field_definitions](../../api/prisma/schema.prisma#L2884))
 <!-- schema-section:end -->
 
 Provide a **developer-friendly API for custom fields**, similar in concept to Stripe's extensibility model.
@@ -960,7 +960,7 @@ Custom fields should support stable identifiers so external integrations can saf
 # 27. CRM API & Webhooks
 
 <!-- schema-section:start -->
-> **Schema:** `CrmCompany` ([crm_companies](../../api/prisma/schema.prisma#L3271)): `external_ids`
+> **Schema:** `CrmCompany` ([crm_companies](../../api/prisma/schema.prisma#L3268)): `external_ids`
 <!-- schema-section:end -->
 
 Provide a comprehensive API for CRM entities.
@@ -1049,7 +1049,7 @@ Allow multiple records to be associated with the same entity where appropriate.
 # 29. CRM Views
 
 <!-- schema-section:start -->
-> **Schema:** `SavedView` ([saved_views](../../api/prisma/schema.prisma#L2975)) — other modules: `Segment` ([segments](../../api/prisma/schema.prisma#L12868)) ([11](./11-communication-center.md)) · `TimeReportSchedule` ([time_report_schedules](../../api/prisma/schema.prisma#L20453)): `saved_view_id` ([18](./18-time-tracking.md))
+> **Schema:** `SavedView` ([saved_views](../../api/prisma/schema.prisma#L2972)) — other modules: `Segment` ([segments](../../api/prisma/schema.prisma#L12865)) ([11](./11-communication-center.md)) · `TimeReportSchedule` ([time_report_schedules](../../api/prisma/schema.prisma#L20363)): `saved_view_id` ([18](./18-time-tracking.md))
 <!-- schema-section:end -->
 
 Provide multiple ways to work with CRM data:
@@ -1110,7 +1110,7 @@ Search should support:
 # 31. Sales Automation
 
 <!-- schema-section:start -->
-> **Schema:** `CrmPipelineStage` ([crm_pipeline_stages](../../api/prisma/schema.prisma#L3240)): `stale_after_days`
+> **Schema:** `CrmPipelineStage` ([crm_pipeline_stages](../../api/prisma/schema.prisma#L3237)): `stale_after_days`
 <!-- schema-section:end -->
 
 > Engine defined by → [20 Automation Engine](./20-automation-engine.md) · Linear LOG-410.
@@ -1143,7 +1143,7 @@ Support configurable triggers, conditions, and actions.
 # 32. CRM Dashboard
 
 <!-- schema-section:start -->
-> **Schema:** `CrmDashboardLayout` ([crm_dashboard_layouts](../../api/prisma/schema.prisma#L3897))
+> **Schema:** `CrmDashboardLayout` ([crm_dashboard_layouts](../../api/prisma/schema.prisma#L3894))
 <!-- schema-section:end -->
 
 Dashboards are arranged per person (`UserPreference.dashboard_layout`) and can have defaults per role or team (`CrmDashboardLayout`, managed with `crm.dashboards.manage`). A role or team layout lists the widgets and their order; a person's own arrangement wins over it.
@@ -1182,7 +1182,7 @@ Allow dashboards to be customized by role and team.
 # 33. Sales Performance
 
 <!-- schema-section:start -->
-> **Schema:** `CrmForecastSnapshot` ([crm_forecast_snapshots](../../api/prisma/schema.prisma#L3867)) · `CrmReportSchedule` ([crm_report_schedules](../../api/prisma/schema.prisma#L4096)) · `CrmSalesTarget` ([crm_sales_targets](../../api/prisma/schema.prisma#L3837)) · enum `CrmReportFormat` ([L3026](../../api/prisma/schema.prisma#L3026)) · enum `CrmTargetMetric` ([L3094](../../api/prisma/schema.prisma#L3094))
+> **Schema:** `CrmForecastSnapshot` ([crm_forecast_snapshots](../../api/prisma/schema.prisma#L3864)) · `CrmReportSchedule` ([crm_report_schedules](../../api/prisma/schema.prisma#L4093)) · `CrmSalesTarget` ([crm_sales_targets](../../api/prisma/schema.prisma#L3834)) · enum `CrmReportFormat` ([L3023](../../api/prisma/schema.prisma#L3023)) · enum `CrmTargetMetric` ([L3091](../../api/prisma/schema.prisma#L3091))
 <!-- schema-section:end -->
 
 Provide sales performance tracking for individual users and teams.
@@ -1212,7 +1212,7 @@ Track:
 # 34. Customer & Deal History
 
 <!-- schema-section:start -->
-> **Schema:** `CrmDealStageHistory` ([crm_deal_stage_history](../../api/prisma/schema.prisma#L3690))
+> **Schema:** `CrmDealStageHistory` ([crm_deal_stage_history](../../api/prisma/schema.prisma#L3687))
 <!-- schema-section:end -->
 
 Maintain a complete immutable activity history for every CRM record.
@@ -1286,7 +1286,7 @@ Data should be linked between these modules rather than duplicated.
 # 36. Extensibility
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `SupportConversation` ([support_conversations](../../api/prisma/schema.prisma#L15420)) ([13](./13-customer-support-communication-hub.md)) · `TaskLabel` ([task_labels](../../api/prisma/schema.prisma#L7201)) ([06](./06-task-management.md))
+> **Schema:** other modules: `SupportConversation` ([support_conversations](../../api/prisma/schema.prisma#L15395)) ([13](./13-customer-support-communication-hub.md)) · `TaskLabel` ([task_labels](../../api/prisma/schema.prisma#L7198)) ([06](./06-task-management.md))
 <!-- schema-section:end -->
 
 The CRM should be designed as an extensible platform rather than a fixed set of fields and workflows.
@@ -1365,46 +1365,46 @@ The CRM should provide a flexible foundation that can support different types of
 | Model | Table | Schema line | Purpose |
 | -- | -- | -- | -- |
 | **platform shared** | | | |
-| `CustomFieldGroup` | `custom_field_groups` | [L2870](../../api/prisma/schema.prisma#L2870) | 02 §25 — logical sections for shared fields. |
-| `CustomFieldDefinition` | `custom_field_definitions` | [L2887](../../api/prisma/schema.prisma#L2887) | 02 §24–26 — one definition; shared fields list several entity types (02 §25). `key` is the stable API identifier (02 §26); `label` may change. |
-| `CustomFieldValue` | `custom_field_values` | [L2924](../../api/prisma/schema.prisma#L2924) | Value of a custom field on a record. entity_id points at the table named by entity_type. |
-| `Tag` | `tags` | [L2944](../../api/prisma/schema.prisma#L2944) | Organization-scoped tags, applied to any record through Tagging. |
-| `Tagging` | `taggings` | [L2961](../../api/prisma/schema.prisma#L2961) |  |
-| `SavedView` | `saved_views` | [L2975](../../api/prisma/schema.prisma#L2975) | 02 §29, 06 §5 — saved views with filters, sorting, grouping, columns; personal, team or organization-wide. Used by every list/board view. |
+| `CustomFieldGroup` | `custom_field_groups` | [L2867](../../api/prisma/schema.prisma#L2867) | 02 §25 — logical sections for shared fields. |
+| `CustomFieldDefinition` | `custom_field_definitions` | [L2884](../../api/prisma/schema.prisma#L2884) | 02 §24–26 — one definition; shared fields list several entity types (02 §25). `key` is the stable API identifier (02 §26); `label` may change. |
+| `CustomFieldValue` | `custom_field_values` | [L2921](../../api/prisma/schema.prisma#L2921) | Value of a custom field on a record. entity_id points at the table named by entity_type. |
+| `Tag` | `tags` | [L2941](../../api/prisma/schema.prisma#L2941) | Organization-scoped tags, applied to any record through Tagging. |
+| `Tagging` | `taggings` | [L2958](../../api/prisma/schema.prisma#L2958) |  |
+| `SavedView` | `saved_views` | [L2972](../../api/prisma/schema.prisma#L2972) | 02 §29, 06 §5 — saved views with filters, sorting, grouping, columns; personal, team or organization-wide. Used by every list/board view. |
 | **Configuration** | | | |
-| `CrmLeadSource` | `crm_lead_sources` | [L3131](../../api/prisma/schema.prisma#L3131) | 02 §5 — configurable lead sources. |
-| `CrmLeadStatus` | `crm_lead_statuses` | [L3152](../../api/prisma/schema.prisma#L3152) | 02 §4 — configurable lead statuses. |
-| `CrmLifecycleStage` | `crm_lifecycle_stages` | [L3173](../../api/prisma/schema.prisma#L3173) | 02 §17 — configurable lifecycle stages (Lead → MQL → SQL → Opportunity → Customer → …). |
-| `CrmLifecycleHistory` | `crm_lifecycle_history` | [L3195](../../api/prisma/schema.prisma#L3195) | 02 §17 — historical lifecycle changes. |
-| `CrmPipeline` | `crm_pipelines` | [L3213](../../api/prisma/schema.prisma#L3213) | 02 §8 — multiple pipelines per organization. |
-| `CrmPipelineStage` | `crm_pipeline_stages` | [L3240](../../api/prisma/schema.prisma#L3240) | 02 §8 — pipeline-specific stages with default probability. |
+| `CrmLeadSource` | `crm_lead_sources` | [L3128](../../api/prisma/schema.prisma#L3128) | 02 §5 — configurable lead sources. |
+| `CrmLeadStatus` | `crm_lead_statuses` | [L3149](../../api/prisma/schema.prisma#L3149) | 02 §4 — configurable lead statuses. |
+| `CrmLifecycleStage` | `crm_lifecycle_stages` | [L3170](../../api/prisma/schema.prisma#L3170) | 02 §17 — configurable lifecycle stages (Lead → MQL → SQL → Opportunity → Customer → …). |
+| `CrmLifecycleHistory` | `crm_lifecycle_history` | [L3192](../../api/prisma/schema.prisma#L3192) | 02 §17 — historical lifecycle changes. |
+| `CrmPipeline` | `crm_pipelines` | [L3210](../../api/prisma/schema.prisma#L3210) | 02 §8 — multiple pipelines per organization. |
+| `CrmPipelineStage` | `crm_pipeline_stages` | [L3237](../../api/prisma/schema.prisma#L3237) | 02 §8 — pipeline-specific stages with default probability. |
 | **Core records** | | | |
-| `CrmCompany` | `crm_companies` | [L3271](../../api/prisma/schema.prisma#L3271) | 02 §2 — any external legal entity: prospect, customer, partner or vendor. One record model. Never a platform Organization (01 §8) and never a Branch (01 §16). |
-| `CrmCompanyBranch` | `crm_company_branches` | [L3379](../../api/prisma/schema.prisma#L3379) | 01 §31, §37 — branch relationships on one company record instead of duplicate companies. |
-| `CrmContact` | `crm_contacts` | [L3396](../../api/prisma/schema.prisma#L3396) | 02 §3 — a person at a Company. Not a platform User (01 §4). |
-| `CrmLead` | `crm_leads` | [L3482](../../api/prisma/schema.prisma#L3482) | 02 §4–7 — prospect before qualification. Conversion links to the created records (02 §7). |
-| `CrmDeal` | `crm_deals` | [L3555](../../api/prisma/schema.prisma#L3555) | 02 §9 — deal / opportunity. Totals derive from line items when any exist (02 §10). |
-| `CrmDealContact` | `crm_deal_contacts` | [L3646](../../api/prisma/schema.prisma#L3646) | 02 §9 — additional contacts on a deal. |
-| `CrmDealLineItem` | `crm_deal_line_items` | [L3661](../../api/prisma/schema.prisma#L3661) | 02 §10 — deal line items. product_id references the Finance catalog (08); no FK until 08 exists. |
-| `CrmDealStageHistory` | `crm_deal_stage_history` | [L3690](../../api/prisma/schema.prisma#L3690) | 02 §8, §34 — stage transitions for duration, velocity and history. |
+| `CrmCompany` | `crm_companies` | [L3268](../../api/prisma/schema.prisma#L3268) | 02 §2 — any external legal entity: prospect, customer, partner or vendor. One record model. Never a platform Organization (01 §8) and never a Branch (01 §16). |
+| `CrmCompanyBranch` | `crm_company_branches` | [L3376](../../api/prisma/schema.prisma#L3376) | 01 §31, §37 — branch relationships on one company record instead of duplicate companies. |
+| `CrmContact` | `crm_contacts` | [L3393](../../api/prisma/schema.prisma#L3393) | 02 §3 — a person at a Company. Not a platform User (01 §4). |
+| `CrmLead` | `crm_leads` | [L3479](../../api/prisma/schema.prisma#L3479) | 02 §4–7 — prospect before qualification. Conversion links to the created records (02 §7). |
+| `CrmDeal` | `crm_deals` | [L3552](../../api/prisma/schema.prisma#L3552) | 02 §9 — deal / opportunity. Totals derive from line items when any exist (02 §10). |
+| `CrmDealContact` | `crm_deal_contacts` | [L3643](../../api/prisma/schema.prisma#L3643) | 02 §9 — additional contacts on a deal. |
+| `CrmDealLineItem` | `crm_deal_line_items` | [L3658](../../api/prisma/schema.prisma#L3658) | 02 §10 — deal line items. product_id references the Finance catalog (08); no FK until 08 exists. |
+| `CrmDealStageHistory` | `crm_deal_stage_history` | [L3687](../../api/prisma/schema.prisma#L3687) | 02 §8, §34 — stage transitions for duration, velocity and history. |
 | **Activities & notes** | | | |
-| `CrmActivity` | `crm_activities` | [L3712](../../api/prisma/schema.prisma#L3712) | 02 §12–15 — unified CRM activity. Tasks are NOT activities: they live in 06 and link back to CRM records from Task Management. MEETING rows reference a Calen… |
-| `CrmActivityParticipant` | `crm_activity_participants` | [L3770](../../api/prisma/schema.prisma#L3770) | Participants of an activity: internal Members (by membership id) and CRM Contacts. |
-| `CrmNote` | `crm_notes` | [L3786](../../api/prisma/schema.prisma#L3786) | 02 §16 — notes attachable to companies, contacts, leads, deals and other modules' records. |
+| `CrmActivity` | `crm_activities` | [L3709](../../api/prisma/schema.prisma#L3709) | 02 §12–15 — unified CRM activity. Tasks are NOT activities: they live in 06 and link back to CRM records from Task Management. MEETING rows reference a Calen… |
+| `CrmActivityParticipant` | `crm_activity_participants` | [L3767](../../api/prisma/schema.prisma#L3767) | Participants of an activity: internal Members (by membership id) and CRM Contacts. |
+| `CrmNote` | `crm_notes` | [L3783](../../api/prisma/schema.prisma#L3783) | 02 §16 — notes attachable to companies, contacts, leads, deals and other modules' records. |
 | **Operations** | | | |
-| `CrmAssignmentRule` | `crm_assignment_rules` | [L3815](../../api/prisma/schema.prisma#L3815) | 02 §20 — automatic assignment rules (evaluated by the Automation Engine, 20). |
-| `CrmSalesTarget` | `crm_sales_targets` | [L3837](../../api/prisma/schema.prisma#L3837) | 02 §11, §33 — sales target for pipeline coverage and attainment. Scope: the whole organization (owner and team null), a team, or one person; optionally one p… |
-| `CrmForecastSnapshot` | `crm_forecast_snapshots` | [L3867](../../api/prisma/schema.prisma#L3867) | 02 §33 — periodic forecast snapshot (written by a daily job) so forecast accuracy can compare what was forecast with what closed. One row per pipeline and sc… |
-| `CrmDashboardLayout` | `crm_dashboard_layouts` | [L3897](../../api/prisma/schema.prisma#L3897) | 02 §32 — dashboard layout by role or team: which widgets and in which order. role_id and team_id both null = organization default. A person's own arrangement… |
-| `CrmLeadScoringRule` | `crm_lead_scoring_rules` | [L3920](../../api/prisma/schema.prisma#L3920) | 02 §6 — configurable lead-scoring rule: when the conditions match, the points are added to CrmLead.lead_score (manual_score stays separate). |
-| `CrmImportJob` | `crm_import_jobs` | [L3941](../../api/prisma/schema.prisma#L3941) | 02 §22 — CSV import jobs with mapping, preview, validation, history and rollback. |
-| `CrmMergeLog` | `crm_merge_logs` | [L3976](../../api/prisma/schema.prisma#L3976) | 02 §22 — one duplicate merge (companies, contacts, leads, deals): survivor, merged ids, per-field choices and what was re-pointed. The merged records keep `m… |
-| `CrmDuplicateRule` | `crm_duplicate_rules` | [L3998](../../api/prisma/schema.prisma#L3998) | 02 §22 — duplicate detection settings per entity type: match keys, minimum score and whether the check runs on create. |
-| `CrmDuplicateDismissal` | `crm_duplicate_dismissals` | [L4018](../../api/prisma/schema.prisma#L4018) | 02 §22 — a pair of records a member marked "not a duplicate", so it is not proposed again. The pair is stored in one direction only: record_a_id < record_b_id. |
-| `CrmLossReason` | `crm_loss_reasons` | [L4036](../../api/prisma/schema.prisma#L4036) | 02 §4, §9 — configurable catalogue of lost reasons for deals and leads (reliable "why we lose" reporting). Archived reasons stay on old records. Managed with… |
-| `CrmImportMapping` | `crm_import_mappings` | [L4057](../../api/prisma/schema.prisma#L4057) | 02 §22 — saved import mapping template (column mapping and duplicate strategy) for repeated imports. |
-| `CrmDiscountPolicy` | `crm_discount_policies` | [L4077](../../api/prisma/schema.prisma#L4077) | 02 §10 — who may give how much order-level discount on a deal without approval (highest max_percent across a member's roles). Above it, `crm.deals.approve_di… |
-| `CrmReportSchedule` | `crm_report_schedules` | [L4096](../../api/prisma/schema.prisma#L4096) | 02 §33 — a saved report emailed on a schedule. The timing (cron, timezone, retries) lives in the linked ScheduledJob (20 §7, handler `crm.reports.send`, payl… |
+| `CrmAssignmentRule` | `crm_assignment_rules` | [L3812](../../api/prisma/schema.prisma#L3812) | 02 §20 — automatic assignment rules (evaluated by the Automation Engine, 20). |
+| `CrmSalesTarget` | `crm_sales_targets` | [L3834](../../api/prisma/schema.prisma#L3834) | 02 §11, §33 — sales target for pipeline coverage and attainment. Scope: the whole organization (owner and team null), a team, or one person; optionally one p… |
+| `CrmForecastSnapshot` | `crm_forecast_snapshots` | [L3864](../../api/prisma/schema.prisma#L3864) | 02 §33 — periodic forecast snapshot (written by a daily job) so forecast accuracy can compare what was forecast with what closed. One row per pipeline and sc… |
+| `CrmDashboardLayout` | `crm_dashboard_layouts` | [L3894](../../api/prisma/schema.prisma#L3894) | 02 §32 — dashboard layout by role or team: which widgets and in which order. role_id and team_id both null = organization default. A person's own arrangement… |
+| `CrmLeadScoringRule` | `crm_lead_scoring_rules` | [L3917](../../api/prisma/schema.prisma#L3917) | 02 §6 — configurable lead-scoring rule: when the conditions match, the points are added to CrmLead.lead_score (manual_score stays separate). |
+| `CrmImportJob` | `crm_import_jobs` | [L3938](../../api/prisma/schema.prisma#L3938) | 02 §22 — CSV import jobs with mapping, preview, validation, history and rollback. |
+| `CrmMergeLog` | `crm_merge_logs` | [L3973](../../api/prisma/schema.prisma#L3973) | 02 §22 — one duplicate merge (companies, contacts, leads, deals): survivor, merged ids, per-field choices and what was re-pointed. The merged records keep `m… |
+| `CrmDuplicateRule` | `crm_duplicate_rules` | [L3995](../../api/prisma/schema.prisma#L3995) | 02 §22 — duplicate detection settings per entity type: match keys, minimum score and whether the check runs on create. |
+| `CrmDuplicateDismissal` | `crm_duplicate_dismissals` | [L4015](../../api/prisma/schema.prisma#L4015) | 02 §22 — a pair of records a member marked "not a duplicate", so it is not proposed again. The pair is stored in one direction only: record_a_id < record_b_id. |
+| `CrmLossReason` | `crm_loss_reasons` | [L4033](../../api/prisma/schema.prisma#L4033) | 02 §4, §9 — configurable catalogue of lost reasons for deals and leads (reliable "why we lose" reporting). Archived reasons stay on old records. Managed with… |
+| `CrmImportMapping` | `crm_import_mappings` | [L4054](../../api/prisma/schema.prisma#L4054) | 02 §22 — saved import mapping template (column mapping and duplicate strategy) for repeated imports. |
+| `CrmDiscountPolicy` | `crm_discount_policies` | [L4074](../../api/prisma/schema.prisma#L4074) | 02 §10 — who may give how much order-level discount on a deal without approval (highest max_percent across a member's roles). Above it, `crm.deals.approve_di… |
+| `CrmReportSchedule` | `crm_report_schedules` | [L4093](../../api/prisma/schema.prisma#L4093) | 02 §33 — a saved report emailed on a schedule. The timing (cron, timezone, retries) lives in the linked ScheduledJob (20 §7, handler `crm.reports.send`, payl… |
 
 **Owned enums (17):** `RecordEntityType`, `CustomFieldType`, `SavedViewVisibility`, `CrmActivityDirection`, `CrmLossReasonScope`, `CrmReportFormat`, `CrmCompanyType`, `CrmContactRole`, `CrmActivityType`, `CrmActivityStatus`, `CrmPriority`, `CrmForecastCategory`, `CrmTargetPeriod`, `CrmTargetMetric`, `CrmDealStatus`, `CrmImportStatus`, `CrmBranchRelationType`
 
@@ -1446,19 +1446,19 @@ The CRM should provide a flexible foundation that can support different types of
 
 Columns in other modules that point at this module by plain string id or JSON (no Prisma relation). Keep them consistent when changing this module.
 
-- `Invitation.customer_id` ([01](./01-users-organizations-permissions.md), [L2107](../../api/prisma/schema.prisma#L2107)) — 01 §79, 07 §2 — CRM Company (02) the invitee joins as a Customer Portal user; set instead of branch_id/team_id.
-- `CustomerPortalMembership.customer_id` ([01](./01-users-organizations-permissions.md), [L2664](../../api/prisma/schema.prisma#L2664)) — CRM Company id (02). No FK until LOG-404 is implemented.
-- `Proposal.company_id` ([03](./03-proposal-quotation-generator.md), [L4371](../../api/prisma/schema.prisma#L4371)) — CRM references (02). company_id is the Customer the proposal is addressed to.
-- `BillingProfile.billing_contact_ids` ([08](./08-financial-management-stripe-integration.md), [L7843](../../api/prisma/schema.prisma#L7843)) — CRM contact ids with the BILLING role (02 §3).
-- `LedgerRecord.company_id` ([09](./09-income-expense-management.md), [L9237](../../api/prisma/schema.prisma#L9237)) — Customer or supplier (CRM company, 02 §2a).
-- `LedgerInvoiceImport.matched_company_id` ([09](./09-income-expense-management.md), [L9431](../../api/prisma/schema.prisma#L9431)) — CRM company matched from supplier/customer data (02 §2a); confirmed in review.
-- `RecurringExpense.company_id` ([09](./09-income-expense-management.md), [L9526](../../api/prisma/schema.prisma#L9526)) — Supplier (CRM company, 02 §2a).
-- `Segment.saved_view_id` ([11](./11-communication-center.md), [L12868](../../api/prisma/schema.prisma#L12868)) — Optional 02 SavedView whose filter this segment was created from.
-- `TimeReportSchedule.saved_view_id` ([18](./18-time-tracking.md), [L20453](../../api/prisma/schema.prisma#L20453)) — SavedView (02 §29, entity_type TIME_ENTRY) the filters came from; id only.
-- `CalendarEventType.is_customer_facing` ([19](./19-calendar.md), [L20735](../../api/prisma/schema.prisma#L20735)) — Customer meeting type used by CRM meetings (02 §15).
-- `Calendar.company_id` ([19](./19-calendar.md), [L20809](../../api/prisma/schema.prisma#L20809)) — Customer calendar (CRM company, 02 §2) — holds customer-visible events shown in the portal (§8).
-- `CalendarEvent.company_id` ([19](./19-calendar.md), [L20932](../../api/prisma/schema.prisma#L20932)) — Customer context: CRM company (02 §2). Required for CUSTOMER_VISIBLE events (§8).
-- `AutomationRule.crm_activities` ([20](./20-automation-engine.md), [L21951](../../api/prisma/schema.prisma#L21951)) — 02 §31 — activities created by this rule.
+- `Invitation.customer_id` ([01](./01-users-organizations-permissions.md), [L2104](../../api/prisma/schema.prisma#L2104)) — 01 §79, 07 §2 — CRM Company (02) the invitee joins as a Customer Portal user; set instead of branch_id/team_id.
+- `CustomerPortalMembership.customer_id` ([01](./01-users-organizations-permissions.md), [L2661](../../api/prisma/schema.prisma#L2661)) — CRM Company id (02). No FK until LOG-404 is implemented.
+- `Proposal.company_id` ([03](./03-proposal-quotation-generator.md), [L4368](../../api/prisma/schema.prisma#L4368)) — CRM references (02). company_id is the Customer the proposal is addressed to.
+- `BillingProfile.billing_contact_ids` ([08](./08-financial-management-stripe-integration.md), [L7840](../../api/prisma/schema.prisma#L7840)) — CRM contact ids with the BILLING role (02 §3).
+- `LedgerRecord.company_id` ([09](./09-income-expense-management.md), [L9234](../../api/prisma/schema.prisma#L9234)) — Customer or supplier (CRM company, 02 §2a).
+- `LedgerInvoiceImport.matched_company_id` ([09](./09-income-expense-management.md), [L9428](../../api/prisma/schema.prisma#L9428)) — CRM company matched from supplier/customer data (02 §2a); confirmed in review.
+- `RecurringExpense.company_id` ([09](./09-income-expense-management.md), [L9523](../../api/prisma/schema.prisma#L9523)) — Supplier (CRM company, 02 §2a).
+- `Segment.saved_view_id` ([11](./11-communication-center.md), [L12865](../../api/prisma/schema.prisma#L12865)) — Optional 02 SavedView whose filter this segment was created from.
+- `TimeReportSchedule.saved_view_id` ([18](./18-time-tracking.md), [L20363](../../api/prisma/schema.prisma#L20363)) — SavedView (02 §29, entity_type TIME_ENTRY) the filters came from; id only.
+- `CalendarEventType.is_customer_facing` ([19](./19-calendar.md), [L20645](../../api/prisma/schema.prisma#L20645)) — Customer meeting type used by CRM meetings (02 §15).
+- `Calendar.company_id` ([19](./19-calendar.md), [L20719](../../api/prisma/schema.prisma#L20719)) — Customer calendar (CRM company, 02 §2) — holds customer-visible events shown in the portal (§8).
+- `CalendarEvent.company_id` ([19](./19-calendar.md), [L20842](../../api/prisma/schema.prisma#L20842)) — Customer context: CRM company (02 §2). Required for CUSTOMER_VISIBLE events (§8).
+- `AutomationRule.crm_activities` ([20](./20-automation-engine.md), [L21861](../../api/prisma/schema.prisma#L21861)) — 02 §31 — activities created by this rule.
 
 <!-- schema-refs:end -->
 

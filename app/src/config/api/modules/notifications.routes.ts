@@ -14,6 +14,9 @@ export const NotificationsApiRoutes = {
         event: (eventTypeId: string) => `/notifications/preferences/events/${eventTypeId}`,
         subscriptions: "/notifications/preferences/subscriptions",
         subscription: (id: string) => `/notifications/preferences/subscriptions/${id}`,
+        /** 14 §6, 12 §32 — keyword subscriptions. */
+        keywords: "/notifications/preferences/keywords",
+        keyword: (id: string) => `/notifications/preferences/keywords/${id}`,
     },
     /** 14 §5 own push devices · §8 own digest history. */
     devices: {
@@ -42,6 +45,8 @@ export const NotificationsApiRoutes = {
         events: "/notification-events",
         digests: "/notification-digests",
         settings: "/notification-settings",
+        /** 14 §16 — analytics (counts only). */
+        analytics: "/notification-analytics",
     },
     activity: "/activity",
     activityActors: "/activity/actors",

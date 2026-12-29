@@ -1650,6 +1650,14 @@
         },
         {
           "section": "Administration",
+          "label": "Analytics",
+          "to": "/notifications/admin/analytics",
+          "permissions": [
+            "notifications.analytics.read"
+          ]
+        },
+        {
+          "section": "Administration",
           "label": "Delivery log",
           "to": "/notifications/admin/log",
           "permissions": [
@@ -2225,6 +2233,7 @@
     "/notifications",
     "/notifications/:id",
     "/notifications/activity",
+    "/notifications/admin/analytics",
     "/notifications/admin/defaults",
     "/notifications/admin/events",
     "/notifications/admin/events/:id",

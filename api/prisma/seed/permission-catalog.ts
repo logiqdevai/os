@@ -352,6 +352,8 @@ const CATALOG_ENTRIES: PermissionSeed[] = [
   { key: 'notifications.deliveries.retry', module: ModuleKey.NOTIFICATIONS, resource: 'deliveries', action: 'retry' },
   { key: 'notifications.activity.read', module: ModuleKey.NOTIFICATIONS, resource: 'activity', action: 'read' },
   { key: 'notifications.announcements.manage', module: ModuleKey.NOTIFICATIONS, resource: 'announcements', action: 'manage', is_sensitive: true },
+  // 14 §16 — organization-wide notification analytics (counts and rates only, no notification content).
+  { key: 'notifications.analytics.read', module: ModuleKey.NOTIFICATIONS, resource: 'analytics', action: 'read' },
   { key: 'docs.pages.create', module: ModuleKey.BUSINESS_DOCS, resource: 'pages', action: 'create' },
   { key: 'docs.pages.update', module: ModuleKey.BUSINESS_DOCS, resource: 'pages', action: 'update' },
   { key: 'docs.pages.archive', module: ModuleKey.BUSINESS_DOCS, resource: 'pages', action: 'archive' },

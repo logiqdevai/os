@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
 import { NotificationAdminService } from './notification-admin.service';
 import { NotificationLogService } from './notification-log.service';
+import { NotificationAnalyticsQuerySchema, NotificationAnalyticsService } from './notification-analytics.service';
 import { CreateDeliveryRuleSchema, DeliveryQuerySchema, EventTypeQuerySchema, SetOrgDefaultSchema, UpdateDeliveryRuleSchema } from '../dto/notification-admin.dto';
 
 /** MCP adapter for the 14 administration (same services and schemas as REST). */
@@ -13,6 +14,7 @@ export class NotificationAdminMcp implements OnModuleInit {
         private readonly registry: McpRegistry,
         private readonly admin: NotificationAdminService,
         private readonly log: NotificationLogService,
+        private readonly analytics: NotificationAnalyticsService,
     ) { }
 
     onModuleInit() {
@@ -66,6 +68,13 @@ export class NotificationAdminMcp implements OnModuleInit {
                 permission: 'notifications.deliveries.retry', module: M, resource_type: 'notification_delivery', sensitive: true,
                 input: z.object({ id: z.string().uuid() }),
                 handler: (ctx, args) => this.log.retry(ctx, args.id),
+            },
+            {
+                name: 'notifications_analytics_read',
+                description: 'Notification analytics for a date range (max 90 days, default last 30; optional module or event_key): totals, read rate, median minutes to read, daily series, per-channel sent / failed / skipped / opened / clicked with rates, skip reasons, top event types and modules. Counts only.',
+                permission: 'notifications.analytics.read', module: M, resource_type: 'notification_analytics',
+                input: NotificationAnalyticsQuerySchema,
+                handler: (ctx, args) => this.analytics.summary(ctx, args),
             },
         ]);
     }

@@ -800,7 +800,6 @@ model Organization {
   channel_member_restrictions      ChannelMemberRestriction[]
   messages                         Message[]
   message_reminders                MessageReminder[]
-  messaging_keywords               MessagingKeyword[]
   channel_sections                 ChannelSection[]
   messaging_presence               MessagingPresence[]
   message_reports                  MessageReport[]
@@ -1562,7 +1561,6 @@ model Membership {
   saved_messages                      SavedMessage[]
   message_reminders                   MessageReminder[]
   message_drafts                      MessageDraft[]
-  messaging_keywords                  MessagingKeyword[]
   channel_sections                    ChannelSection[]
   messaging_presence                  MessagingPresence?
   messaging_settings                  MessagingMemberSettings?
@@ -14461,28 +14459,6 @@ model MessageDraft {
   @@map("message_drafts")
 }
 
-/// 12 §32, §79 — keyword subscriptions; matches in authorized conversations notify the member (14).
-model MessagingKeyword {
-  id               String    @id @default(uuid())
-  organization_id  String
-  membership_id    String
-  keyword          String
-  match_whole_word Boolean   @default(true)
-  case_sensitive   Boolean   @default(false)
-  /// 12 §32 — temporarily disabled.
-  is_enabled       Boolean   @default(true)
-  disabled_until   DateTime?
-  created_at       DateTime  @default(now())
-  updated_at       DateTime  @updatedAt
-
-  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
-  membership   Membership   @relation(fields: [membership_id], references: [id], onDelete: Cascade)
-
-  @@unique([membership_id, keyword])
-  @@index([organization_id, is_enabled])
-  @@map("messaging_keywords")
-}
-
 /// 12 §33, §72 — a member's custom sidebar sections (My Projects, Sales, …). Built-in groups
 /// (favorites, DMs, channels, projects, customers, archived, unread) are computed, not stored.
 model ChannelSection {
@@ -17019,22 +16995,20 @@ model NotificationPreference {
   @@map("notification_preferences")
 }
 
-/// 14 §6, §16 — keyword subscriptions (12 §32): the member is notified when the term appears in an
-/// authorized conversation. Phase 2.
+/// 14 §6, §16 — keyword subscriptions (12 §32): the member is notified (event `messaging.keyword_matched`)
+/// when the term appears in a new message of a conversation they belong to. Encrypted messages never match.
 model NotificationKeyword {
-  id               String                @id @default(uuid())
+  id               String    @id @default(uuid())
   organization_id  String
   membership_id    String
   keyword          String
-  match_whole_word Boolean               @default(true)
-  case_sensitive   Boolean               @default(false)
-  /// Channels to notify on; empty = recipient's defaults.
-  channels         NotificationChannel[] @default([])
-  is_enabled       Boolean               @default(true)
-  /// 12 §32 — "disable temporarily".
+  match_whole_word Boolean   @default(true)
+  case_sensitive   Boolean   @default(false)
+  is_enabled       Boolean   @default(true)
+  /// 12 §32 — "disable temporarily": no matches until this time (null = while is_enabled).
   disabled_until   DateTime?
-  created_at       DateTime              @default(now())
-  updated_at       DateTime              @updatedAt
+  created_at       DateTime  @default(now())
+  updated_at       DateTime  @updatedAt
 
   organization Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   membership   Membership   @relation(fields: [membership_id], references: [id], onDelete: Cascade)

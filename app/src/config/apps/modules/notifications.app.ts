@@ -1,4 +1,4 @@
-import { Activity, Bell, FileText, Filter, Inbox, Megaphone, MonitorSmartphone, ScrollText, Settings, SlidersHorizontal, Zap } from "lucide-react";
+import { Activity, BarChart3, Bell, FileText, Filter, Inbox, Megaphone, MonitorSmartphone, ScrollText, Settings, SlidersHorizontal, Zap } from "lucide-react";
 import type { AppDefinition } from "../app.types";
 
 /** 14 Notifications & Activity Center. The own inbox needs no key; every key below exists in the permission catalog. */
@@ -26,6 +26,7 @@ export const notificationsApp: AppDefinition = {
             { label: "Templates", to: "/notifications/admin/templates", icon: FileText, permissions: ["notifications.templates.manage"] },
             { label: "Organization defaults", to: "/notifications/admin/defaults", icon: SlidersHorizontal, permissions: ["notifications.defaults.manage"] },
             { label: "Delivery rules", to: "/notifications/admin/rules", icon: Filter, permissions: ["notifications.delivery_rules.manage"] },
+            { label: "Analytics", to: "/notifications/admin/analytics", icon: BarChart3, permissions: ["notifications.analytics.read"] },
             { label: "Delivery log", to: "/notifications/admin/log", icon: ScrollText, permissions: ["notifications.audit.read"] },
             { label: "Settings", to: "/notifications/admin/settings", icon: Settings, permissions: ["notifications.settings.manage"] },
         ] },
