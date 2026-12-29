@@ -2828,6 +2828,7 @@ enum RecordEntityType {
   NOTIFICATION
   WIKI_SPACE
   WIKI_PAGE
+  WIKI_CHECKLIST
   CUSTOM_FORM
   FORM_SUBMISSION
   FOLDER
@@ -17366,10 +17367,22 @@ enum WikiPrincipalType {
   DEPARTMENT
 }
 
-/// 15 §3 — onboarding vs offboarding checklist.
+/// 15 §3 — what a checklist is for. ONBOARDING / OFFBOARDING auto-start on member hire / exit (01 §130–131);
+/// the others are started by hand or by automation. OTHER carries a free-text WikiChecklist.kind_label.
 enum WikiChecklistKind {
   ONBOARDING
   OFFBOARDING
+  CLIENT_ONBOARDING
+  PROJECT_KICKOFF
+  PROJECT_CLOSEOUT
+  RELEASE
+  QUALITY_CHECK
+  COMPLIANCE
+  SECURITY_REVIEW
+  MAINTENANCE
+  TRAINING
+  EVENT
+  OTHER
 }
 
 /// 15 §3 — who a checklist item's generated Task (06) is assigned to.
@@ -17943,6 +17956,8 @@ model WikiChecklist {
   id                  String            @id @default(uuid())
   organization_id     String
   kind                WikiChecklistKind
+  /// Own name of the kind when kind = OTHER (e.g. "Office move"); null otherwise.
+  kind_label          String?
   name                String
   description         String?
   /// Department = Team of kind DEPARTMENT (01 §43).

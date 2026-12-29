@@ -18,9 +18,9 @@ import { cn } from "@/lib/utils";
 import { SaveStatus } from "@/components/ui/save-status";
 import { useFormAutosave } from "@/hooks/use-autosave";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { CustomFormStatusOptions, FormSubmissionStatusOptions, WikiChecklistItemStatusOptions, WikiChecklistRunStatusOptions, WikiSpaceKindFormOptions } from "@/config/constants/dropdowns/docs/docs.options";
+import { CustomFormStatusOptions, FormSubmissionStatusOptions, WikiChecklistItemStatusOptions, WikiChecklistKindFormOptions, WikiChecklistRunStatusOptions, WikiSpaceKindFormOptions } from "@/config/constants/dropdowns/docs/docs.options";
 import { useCreateSpace, useDocsDirectory, useUpdateSpace } from "@/features/docs/hooks/use-docs";
-import type { WikiSpace } from "@/features/docs/interfaces/docs.interfaces";
+import type { WikiChecklistKind, WikiSpace } from "@/features/docs/interfaces/docs.interfaces";
 
 const TONE: Record<string, BadgeVariant> = {
     DRAFT: "warning", PUBLISHED: "success", NEEDS_REVIEW: "violet", ARCHIVED: "neutral", CLOSED: "neutral",
@@ -33,6 +33,15 @@ const LABELS = [...CustomFormStatusOptions, ...WikiChecklistRunStatusOptions, ..
 export function DocsStatusBadge({ status }: { status: string | null | undefined }) {
     if (!status) return null;
     return <Badge variant={TONE[status] ?? "neutral"} dot>{getDropdownOptionLabel(LABELS, status)}</Badge>;
+}
+
+/** Checklist kind: people kinds blue, work kinds violet, Other shows its own name. */
+export function checklistKindLabel(c: { kind: WikiChecklistKind; kind_label?: string | null }) {
+    return c.kind === "OTHER" && c.kind_label ? c.kind_label : getDropdownOptionLabel(WikiChecklistKindFormOptions, c.kind);
+}
+export function ChecklistKindBadge({ checklist }: { checklist: { kind: WikiChecklistKind; kind_label?: string | null } }) {
+    const people = checklist.kind === "ONBOARDING" || checklist.kind === "OFFBOARDING";
+    return <Badge variant={people ? "info" : checklist.kind === "OTHER" ? "neutral" : "violet"}>{checklistKindLabel(checklist)}</Badge>;
 }
 
 export { DocIcon } from "./doc-icons";

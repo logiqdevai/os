@@ -50,9 +50,21 @@ export const WikiVisibilityFormOptions: DropdownOption<WikiVisibility>[] = [
     { id: "MEMBERS", label: "Space members only" },
 ];
 
+/** People kinds first (they auto-start on hire / exit), then work kinds, then Other (own name). */
 export const WikiChecklistKindFormOptions: DropdownOption<WikiChecklistKind>[] = [
-    { id: "ONBOARDING", label: "Onboarding" },
-    { id: "OFFBOARDING", label: "Offboarding" },
+    { id: "ONBOARDING", label: "Employee onboarding" },
+    { id: "OFFBOARDING", label: "Employee offboarding" },
+    { id: "CLIENT_ONBOARDING", label: "Client onboarding" },
+    { id: "PROJECT_KICKOFF", label: "Project kickoff" },
+    { id: "PROJECT_CLOSEOUT", label: "Project closeout" },
+    { id: "RELEASE", label: "Release / launch" },
+    { id: "QUALITY_CHECK", label: "Quality check" },
+    { id: "COMPLIANCE", label: "Compliance" },
+    { id: "SECURITY_REVIEW", label: "Security review" },
+    { id: "MAINTENANCE", label: "Maintenance" },
+    { id: "TRAINING", label: "Training" },
+    { id: "EVENT", label: "Event" },
+    { id: "OTHER", label: "Other" },
 ];
 export const WikiChecklistKindFilterOptions: DropdownOption<WikiChecklistKind | "all">[] = [{ id: "all", label: "All kinds" }, ...WikiChecklistKindFormOptions];
 

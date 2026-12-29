@@ -16,7 +16,7 @@ export type WikiTemplateCategory =
 export type WikiVisibility = "ORGANIZATION" | "BRANCH" | "TEAM" | "ROLE" | "MEMBERS";
 export type WikiPermissionLevel = "VIEW" | "COMMENT" | "EDIT" | "MANAGE";
 export type WikiPrincipalType = "MEMBERSHIP" | "TEAM" | "BRANCH" | "ROLE" | "DEPARTMENT";
-export type WikiChecklistKind = "ONBOARDING" | "OFFBOARDING";
+export type WikiChecklistKind = "ONBOARDING" | "OFFBOARDING" | "CLIENT_ONBOARDING" | "PROJECT_KICKOFF" | "PROJECT_CLOSEOUT" | "RELEASE" | "QUALITY_CHECK" | "COMPLIANCE" | "SECURITY_REVIEW" | "MAINTENANCE" | "TRAINING" | "EVENT" | "OTHER";
 export type WikiChecklistAssigneeKind = "SUBJECT" | "MANAGER" | "CHECKLIST_OWNER" | "SPECIFIC_MEMBER";
 export type WikiChecklistRunStatus = "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
 export type WikiChecklistItemStatus = "PENDING" | "IN_PROGRESS" | "COMPLETED" | "SKIPPED";
@@ -251,6 +251,8 @@ export interface WikiChecklistItem {
 export interface WikiChecklist {
     id: string;
     kind: WikiChecklistKind;
+    /** Own name of the kind when kind is OTHER. */
+    kind_label: string | null;
     name: string;
     description: string | null;
     department_id: string | null;
@@ -514,6 +516,7 @@ export interface ChecklistItemInput {
 
 export interface CreateChecklistDto {
     kind: WikiChecklistKind;
+    kind_label?: string;
     name: string;
     description?: string;
     guide_page_id?: string;

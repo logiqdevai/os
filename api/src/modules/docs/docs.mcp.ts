@@ -169,12 +169,12 @@ export class DocsMcp implements OnModuleInit {
                 handler: (ctx, args) => this.templates.createFromPage(ctx, args),
             },
             {
-                name: 'docs_checklists_list', description: 'List onboarding / offboarding checklists.',
+                name: 'docs_checklists_list', description: 'List checklists: onboarding, offboarding, client onboarding, project kickoff / closeout, release, quality check, compliance, security review, maintenance, training, event or other (kind_label).',
                 permission: 'docs.pages.read', module: M, resource_type: 'wiki_checklist', input: ChecklistQuerySchema,
                 handler: (ctx, args) => this.checklists.findAll(ctx, args),
             },
             {
-                name: 'docs_checklists_run_start', description: 'Start an onboarding / offboarding checklist run for a member.',
+                name: 'docs_checklists_run_start', description: 'Start a checklist run for a member (the person it is about, e.g. the new hire or the release owner).',
                 permission: 'docs.checklists.manage', module: M, resource_type: 'wiki_checklist_run', input: StartChecklistRunSchema,
                 handler: (ctx, args) => this.checklists.startRun(ctx, args.checklist_id, { subject_membership_id: args.subject_membership_id, due_at: args.due_at }),
             },

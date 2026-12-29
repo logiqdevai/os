@@ -14,11 +14,10 @@ import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { usePermission } from "@/hooks/use-permission";
 import { SaveStatus } from "@/components/ui/save-status";
 import { useAutosave } from "@/hooks/use-autosave";
-import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { WikiChecklistAssigneeFormOptions, WikiChecklistKindFormOptions } from "@/config/constants/dropdowns/docs/docs.options";
+import { WikiChecklistAssigneeFormOptions } from "@/config/constants/dropdowns/docs/docs.options";
 import { useArchiveChecklist, useChecklist, useReplaceChecklistItems, useStartChecklistRun, useUpdateChecklist } from "@/features/docs/hooks/use-docs";
 import type { ChecklistItemInput, WikiChecklistAssigneeKind } from "@/features/docs/interfaces/docs.interfaces";
-import { DocsMemberPicker } from "../../components/docs-ui";
+import { ChecklistKindBadge, DocsMemberPicker } from "../../components/docs-ui";
 
 /** An item being edited: `_key` is a client-only key so new items keep their identity until the server gives them an id. */
 type DraftItem = ChecklistItemInput & { _key: string };
@@ -89,7 +88,7 @@ export default function ChecklistDetailPage() {
                 back={{ to: "/docs/checklists", label: "Checklists" }}
                 title={c.name}
                 description={c.description ?? undefined}
-                meta={<><Badge variant={c.kind === "ONBOARDING" ? "info" : "violet"}>{getDropdownOptionLabel(WikiChecklistKindFormOptions, c.kind)}</Badge>{c.archived_at && <Badge variant="neutral">Archived</Badge>}</>}
+                meta={<><ChecklistKindBadge checklist={c} />{c.archived_at && <Badge variant="neutral">Archived</Badge>}</>}
                 actions={canManage && !c.archived_at && (
                     <>
                         <Button variant="outline" onClick={() => setArchiving(true)}><Archive /> Archive</Button>

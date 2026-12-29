@@ -62,9 +62,15 @@ export class ChecklistItemInputDto {
 }
 
 export class CreateChecklistDto {
-    @ApiProperty({ enum: WikiChecklistKind })
+    @ApiProperty({ enum: WikiChecklistKind, description: 'ONBOARDING / OFFBOARDING auto-start on member hire / exit; OTHER needs kind_label.' })
     @IsEnum(WikiChecklistKind)
     kind: WikiChecklistKind;
+
+    @ApiProperty({ required: false, example: 'Office move', description: 'Own name of the kind. Required when kind is OTHER, ignored otherwise.' })
+    @IsOptional()
+    @IsString()
+    @MaxLength(60)
+    kind_label?: string;
 
     @ApiProperty({ example: 'Developer onboarding' })
     @IsString()

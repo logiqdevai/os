@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { ModuleKey, Prisma, WikiChecklistItemStatus, WikiChecklistRunStatus, WikiChecklistTrigger } from 'generated/prisma';
+import { ModuleKey, Prisma, WikiChecklistItemStatus, WikiChecklistKind, WikiChecklistRunStatus, WikiChecklistTrigger } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
@@ -75,7 +75,8 @@ export class DocsChecklistsService {
     }
 
     async create(ctx: OrgContext, dto: CreateChecklistDto) {
-        const { items, ...data } = dto;
+        const { items, ...rest } = dto;
+        const data = { ...rest, kind_label: this.kindLabel(rest.kind, rest.kind_label) };
         await this.assertRefs(ctx, data, items ?? []);
         const checklist = await this.prisma.$transaction(async (tx) => {
             const created = await tx.wikiChecklist.create({
@@ -94,7 +95,9 @@ export class DocsChecklistsService {
     async update(ctx: OrgContext, id: string, dto: UpdateChecklistDto) {
         const before = await this.findOne(ctx, id);
         await this.assertRefs(ctx, dto, []);
-        const row = await this.prisma.wikiChecklist.update({ where: { id }, data: dto });
+        const kindChanged = dto.kind !== undefined || dto.kind_label !== undefined;
+        const data = kindChanged ? { ...dto, kind_label: this.kindLabel(dto.kind ?? before.kind, dto.kind_label ?? before.kind_label) } : dto;
+        const row = await this.prisma.wikiChecklist.update({ where: { id }, data });
         await this.audit.record(ctx, 'wiki_checklist.updated', { resource_type: 'wiki_checklist', resource_id: id, metadata: { before: { name: before.name, is_active: before.is_active }, after: dto } });
         this.events.publish(ctx, { event_key: 'docs.checklist.updated', module: ModuleKey.BUSINESS_DOCS, entity_kind: 'wiki_checklist', entity_id: id, payload: { name: row.name }, changes: dto as Record<string, unknown> });
         return row;
@@ -311,6 +314,14 @@ export class DocsChecklistsService {
             assignee_membership_id: it.assignee_membership_id ?? null,
             is_required: it.is_required ?? true,
         };
+    }
+
+    /** 15 §3 — kind OTHER needs its own name; every other kind has none. */
+    private kindLabel(kind: WikiChecklistKind, label: string | null | undefined): string | null {
+        if (kind !== WikiChecklistKind.OTHER) return null;
+        const name = label?.trim();
+        if (!name) throw new BadRequestException({ message: 'Name the kind when it is Other', code: 'checklist_kind_label_required' });
+        return name;
     }
 
     private async assertRefs(ctx: OrgContext, dto: Partial<CreateChecklistDto>, items: ChecklistItemInputDto[]) {
