@@ -82,7 +82,7 @@ export function SpaceFormDialog({ open, onOpenChange, space, onCreated }: { open
                                 <FormLabel>Name</FormLabel>
                                 <div className="flex items-center gap-2">
                                     <FormField control={form.control} name="icon" render={({ field: icon }) => <DocIconPicker value={icon.value} onChange={icon.onChange} className="shrink-0" />} />
-                                    <FormControl><Input autoFocus placeholder="Engineering handbook" {...field} /></FormControl>
+                                    <div className="min-w-0 flex-1"><FormControl><Input autoFocus placeholder="Engineering handbook" {...field} /></FormControl></div>
                                 </div>
                                 <FormMessage />
                             </FormItem>

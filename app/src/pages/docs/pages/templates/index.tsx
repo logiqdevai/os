@@ -193,7 +193,7 @@ function TemplateDialog({ open, onOpenChange, template }: { open: boolean; onOpe
                                 <FormLabel>Name</FormLabel>
                                 <div className="flex items-center gap-2">
                                     <FormField control={form.control} name="icon" render={({ field: icon }) => <DocIconPicker value={icon.value} onChange={icon.onChange} className="shrink-0" />} />
-                                    <FormControl><Input autoFocus {...field} /></FormControl>
+                                    <div className="min-w-0 flex-1"><FormControl><Input autoFocus {...field} /></FormControl></div>
                                 </div>
                                 <FormMessage />
                             </FormItem>
