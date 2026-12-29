@@ -101,6 +101,10 @@ export interface SupportMessage {
 
 export interface ConversationDetail extends Omit<ConversationListItem, "last_message" | "unread"> {
     ai_summary: string | null;
+    /** Widget: the embedding app's user id (LogiqSupport("identify")), whether it was signed, and the details the app sent. */
+    external_user_id?: string | null;
+    identity_verified?: boolean;
+    visitor_attributes?: Record<string, string | number | boolean | null> | null;
     merged_into: { id: string; subject: string | null } | null;
     team: { id: string; name: string } | null;
     channel: { id: string; name: string; type: SupportChannelType; email_address: string | null } | null;
@@ -290,8 +294,20 @@ export interface SupportChannel {
     is_active: boolean;
     csat_enabled: boolean;
     verified_at: string | null;
+    created_at?: string;
     inbox: { id: string; name: string };
     _count?: { conversations: number };
+    has_inbound_secret?: boolean;
+    /** Widget identity verification is on (the secret itself never leaves the API). */
+    has_identity_secret?: boolean;
+    identity_secret_set_at?: string | null;
+}
+
+/** Where a website widget shows by default (SupportChannel.config.page_rules). */
+export type PageRuleMode = "all" | "only" | "except";
+export interface PageRules {
+    mode: PageRuleMode;
+    paths: string[];
 }
 
 /** GET /support/channels/:id/email-setup — never contains the secret. */

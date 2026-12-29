@@ -9,7 +9,8 @@ import { slugify } from '@/modules/auth/services/organization-setup.service';
 import { SupportSetupService } from '../common/support-setup.service';
 import { MEMBER_SELECT, SUPPORT_PERMS } from '../common/support.constants';
 import { CreateChannelDto, CreateInboxDto, UpdateAgentProfileDto, UpdateChannelDto, UpdateInboxDto } from './dto/inbox.dto';
-import { ChannelAiConfig, mergeOwnedConfigKeys, OfficeHoursConfig, officeHoursStatus, presentChannel, readAiConfig, readOfficeHours, withConfigKey } from '../common/channel-config.utils';
+import { ChannelAiConfig, mergeOwnedConfigKeys, OfficeHoursConfig, officeHoursStatus, PageRules, presentChannel, readAiConfig, readOfficeHours, readPageRules, withConfigKey } from '../common/channel-config.utils';
+import { encryptSecret } from '@/shared/utils/crypto/secret-box.utils';
 
 const widgetKey = () => `wk_${randomBytes(18).toString('base64url')}`;
 
@@ -186,6 +187,53 @@ export class InboxesService {
         await this.audit.record(ctx, 'support_channel.office_hours_updated', { resource_type: 'support_channel', resource_id: id, metadata: { before: previous, after: oh } });
         this.events.publish(ctx, { event_key: 'support.channel.office_hours_updated', module: ModuleKey.SUPPORT, entity_kind: 'support_channel', entity_id: id, payload: { enabled: oh.enabled } });
         return this.channelAutomation(ctx, id);
+    }
+
+    /** Where a widget shows by default (13 §5). The widget re-checks on every page change; LogiqSupport("show" | "hide") overrides it. */
+    async setPageRules(ctx: OrgContext, id: string, rules: PageRules) {
+        const before = await this.channel(ctx, id);
+        if (before.type !== 'WIDGET' && before.type !== 'LIVE_CHAT') throw new BadRequestException({ message: 'Page rules apply to widget and live chat channels', code: 'channel_no_widget' });
+        const row = await this.prisma.supportChannel.update({ where: { id }, data: { config: withConfigKey(before.config, 'page_rules', rules) as Prisma.InputJsonValue } });
+        await this.audit.record(ctx, 'support_channel.updated', { resource_type: 'support_channel', resource_id: id, metadata: { before: { page_rules: readPageRules(before.config) }, after: { page_rules: rules } } });
+        return presentChannel(row);
+    }
+
+    /**
+     * Identity verification for the widget (13 §5): a new secret the app's server uses to sign the logged-in user's id
+     * (user_hash = hex HMAC-SHA256(secret, user_id)). Shown once; stored encrypted. From then on unsigned identities are refused.
+     */
+    async createIdentitySecret(ctx: OrgContext, id: string) {
+        const ch = await this.channel(ctx, id);
+        if (ch.type !== 'WIDGET' && ch.type !== 'LIVE_CHAT') throw new BadRequestException({ message: 'Identity verification applies to widget and live chat channels', code: 'channel_no_widget' });
+        const secret = `lqid_${randomBytes(32).toString('base64url')}`;
+        const cfg = { ...((ch.config ?? {}) as Record<string, unknown>), identity_secret: encryptSecret(secret), identity_secret_set_at: new Date().toISOString() };
+        const row = await this.prisma.supportChannel.update({ where: { id }, data: { config: cfg as Prisma.InputJsonValue } });
+        await this.audit.record(ctx, 'support_channel.identity_secret_set', { resource_type: 'support_channel', resource_id: id, metadata: { replaced: typeof (ch.config as Record<string, unknown> | null)?.identity_secret === 'string', sensitive: true } });
+        return { channel: presentChannel(row), secret };
+    }
+
+    /** Turn identity verification off: identify() is accepted again without a hash, and those users show as unverified. */
+    async removeIdentitySecret(ctx: OrgContext, id: string) {
+        const ch = await this.channel(ctx, id);
+        const { identity_secret: _s, identity_secret_set_at: _a, ...cfg } = (ch.config ?? {}) as Record<string, unknown>;
+        void _s;
+        void _a;
+        const row = await this.prisma.supportChannel.update({ where: { id }, data: { config: cfg as Prisma.InputJsonValue } });
+        await this.audit.record(ctx, 'support_channel.identity_secret_removed', { resource_type: 'support_channel', resource_id: id });
+        return presentChannel(row);
+    }
+
+    /**
+     * Remove a channel for good. Its conversations stay in their inbox (without the channel); a widget snippet or email
+     * forwarding that still points at it stops working at once. Cannot be undone.
+     */
+    async deleteChannel(ctx: OrgContext, id: string) {
+        const ch = await this.channel(ctx, id);
+        const conversations = await this.prisma.supportConversation.count({ where: { channel_id: id } });
+        await this.prisma.supportChannel.delete({ where: { id } });
+        await this.audit.record(ctx, 'support_channel.deleted', { resource_type: 'support_channel', resource_id: id, metadata: { type: ch.type, name: ch.name, email_address: ch.email_address, inbox_id: ch.inbox_id, conversations_kept: conversations } });
+        this.events.publish(ctx, { event_key: 'support.channel.deleted', module: ModuleKey.SUPPORT, entity_kind: 'support_channel', entity_id: id, payload: { type: ch.type, name: ch.name } });
+        return { deleted: true, conversations_kept: conversations };
     }
 
     async rotateWidgetKey(ctx: OrgContext, id: string) {

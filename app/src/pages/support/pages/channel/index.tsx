@@ -1,0 +1,130 @@
+import { useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { Pencil, Trash2 } from "lucide-react";
+import { Page, PageHeader, Section, KeyValueList } from "@/components/ui/page";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { ErrorState, PageSkeleton } from "@/components/ui/states";
+import ConfirmationDialog from "@/components/ui/confirmation-dialog";
+import { usePermission } from "@/hooks/use-permission";
+import { formatDate } from "@/lib/format";
+import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
+import { SupportChannelTypeDescriptionOptions, SupportChannelTypeOptions } from "@/config/constants/dropdowns/support/support.options";
+import { useChannel, useDeleteChannel, useUpdateChannel } from "@/features/support/hooks/use-support";
+import { SUPPORT_PATHS } from "../../support-paths";
+import { ChannelDialog } from "../channels/components/channel-dialog";
+import { WidgetSetup } from "../channels/components/widget-setup";
+import { EmailSetup } from "../channels/components/email-setup";
+import { ChannelAutomationRow } from "../channels/components/channel-automation";
+import { DeveloperGuide } from "./components/developer-guide";
+
+const CHANNELS_TAB = `${SUPPORT_PATHS.channels}?tab=channels`;
+
+/**
+ * One support channel — /support/channels/:id. Overview, setup (widget snippet + appearance + page rules, or the email
+ * forwarding and sending status), AI answers and office hours, the developer guide (JavaScript API, identity
+ * verification), edit, pause and remove.
+ * @route /support/channels/:id
+ * @perm VIEW support.inboxes.read · edit / pause / remove / identity secret support.inboxes.manage · AI answers support.ai.configure
+ * @api GET/PATCH/DELETE /support/channels/:id · PUT /support/channels/:id/page-rules · POST/DELETE /support/channels/:id/identity-secret
+ * @mcp support_channels_delete, support_channels_page_rules_update, support_channels_automation_get
+ * @audit support_channel.updated / .deleted / .identity_secret_set / .identity_secret_removed
+ */
+export default function ChannelPage() {
+    const { id } = useParams<{ id: string }>();
+    const navigate = useNavigate();
+    const channel = useChannel(id);
+    const update = useUpdateChannel();
+    const remove = useDeleteChannel();
+    const canManage = usePermission("support.inboxes.manage");
+    const [editing, setEditing] = useState(false);
+    const [removing, setRemoving] = useState(false);
+
+    if (channel.isLoading) return <PageSkeleton />;
+    if (channel.error || !channel.data) return <Page><ErrorState error={channel.error} onRetry={() => channel.refetch()} /></Page>;
+    const c = channel.data;
+    const isWidget = !!c.widget_key;
+    const isEmail = c.type === "EMAIL";
+
+    return (
+        <Page width="wide">
+            <PageHeader
+                back={{ to: CHANNELS_TAB, label: "Channels" }}
+                title={c.name}
+                description={SupportChannelTypeDescriptionOptions[c.type]}
+                meta={
+                    <>
+                        <Badge variant="neutral">{getDropdownOptionLabel(SupportChannelTypeOptions, c.type)}</Badge>
+                        {isEmail && (c.verified_at ? <Badge variant="success">Verified</Badge> : <Badge variant="warning">Not verified</Badge>)}
+                        {!c.is_active && <Badge variant="neutral">Paused</Badge>}
+                    </>
+                }
+                actions={
+                    canManage && (
+                        <>
+                            <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
+                                Active
+                                <Switch checked={c.is_active} onCheckedChange={(v) => update.mutate({ id: c.id, is_active: v })} aria-label="Channel active" />
+                            </label>
+                            <Button variant="outline" onClick={() => setEditing(true)}><Pencil /> Edit</Button>
+                            <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setRemoving(true)}><Trash2 /> Remove</Button>
+                        </>
+                    )
+                }
+            />
+
+            <div className="space-y-8">
+                <Section title="Overview">
+                    <KeyValueList
+                        items={[
+                            { label: "Inbox", value: c.inbox.name },
+                            isEmail
+                                ? { label: "Address", value: c.email_address ?? "—" }
+                                : { label: "Allowed sites", value: c.allowed_origins.length ? c.allowed_origins.join(", ") : isWidget ? "Any site" : "—" },
+                            { label: "Status", value: c.is_active ? "Active" : "Paused — receives nothing new" },
+                            ...(c.created_at ? [{ label: "Connected", value: formatDate(c.created_at) }] : []),
+                        ]}
+                    />
+                </Section>
+
+                {isWidget && (
+                    <Section title="Install on your website or app" description="Paste the snippet once; appearance and page rules apply without changing it.">
+                        <WidgetSetup channel={c} canManage={canManage} />
+                    </Section>
+                )}
+
+                {isEmail && (
+                    <Section title="Email setup" description="Where customer emails come in, and how replies go out.">
+                        <EmailSetup channel={c} canManage={canManage} />
+                    </Section>
+                )}
+
+                <Section title="Automation">
+                    <ChannelAutomationRow channel={c} />
+                </Section>
+
+                {isWidget && (
+                    <Section title="Developer guide" description="Control the chat from your app's code, and pass in your logged-in users.">
+                        <DeveloperGuide channel={c} canManage={canManage} />
+                    </Section>
+                )}
+            </div>
+
+            <ChannelDialog channel={c} open={editing} onOpenChange={setEditing} />
+            <ConfirmationDialog
+                isOpen={removing}
+                onClose={() => setRemoving(false)}
+                title={`Remove “${c.name}”?`}
+                description={
+                    isEmail
+                        ? "Emails forwarded to this channel stop arriving and replies can no longer be sent from its address. Existing conversations stay in the inbox. This cannot be undone."
+                        : "The snippet stops working on every site where it is installed. Existing conversations stay in the inbox. This cannot be undone."
+                }
+                confirmText="Remove"
+                variant="destructive"
+                onConfirm={() => { remove.mutate(c.id, { onSuccess: () => navigate(CHANNELS_TAB) }); setRemoving(false); }}
+            />
+        </Page>
+    );
+}

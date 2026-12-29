@@ -23,35 +23,35 @@
 | Model | Table | Schema line | Purpose |
 | -- | -- | -- | -- |
 | **Configuration** | | | |
-| `CalendarEventType` | `calendar_event_types` | [L20673](../../api/prisma/schema.prisma#L20673) | 19 §4 — configurable event types (meeting, customer meeting, kickoff, review, interview, deadline, out of office, focus time, booking …). System types are se… |
-| `CalendarPreference` | `calendar_preferences` | [L20708](../../api/prisma/schema.prisma#L20708) | 19 §5, §9 — per-member calendar preferences (default calendar, reminder defaults, view settings). Reminder timing is a user preference (§9). |
+| `CalendarEventType` | `calendar_event_types` | [L20680](../../api/prisma/schema.prisma#L20680) | 19 §4 — configurable event types (meeting, customer meeting, kickoff, review, interview, deadline, out of office, focus time, booking …). System types are se… |
+| `CalendarPreference` | `calendar_preferences` | [L20715](../../api/prisma/schema.prisma#L20715) | 19 §5, §9 — per-member calendar preferences (default calendar, reminder defaults, view settings). Reminder timing is a user preference (§9). |
 | **Calendars** | | | |
-| `Calendar` | `calendars` | [L20747](../../api/prisma/schema.prisma#L20747) | 19 §2, §5 — a named collection of events. Exactly one scope column is set according to kind: PERSONAL → owner_membership_id, TEAM → team_id, PROJECT → projec… |
-| `CalendarShare` | `calendar_shares` | [L20805](../../api/prisma/schema.prisma#L20805) | 19 §7, §10, §11 — explicit sharing of a calendar with a Member or a Team. Sharing is audited. |
-| `CalendarResource` | `calendar_resources` | [L20829](../../api/prisma/schema.prisma#L20829) | 19 §6 — bookable resources (meeting rooms, equipment). Each resource has a RESOURCE calendar (Calendar.resource_id) that holds its bookings for conflict dete… |
+| `Calendar` | `calendars` | [L20754](../../api/prisma/schema.prisma#L20754) | 19 §2, §5 — a named collection of events. Exactly one scope column is set according to kind: PERSONAL → owner_membership_id, TEAM → team_id, PROJECT → projec… |
+| `CalendarShare` | `calendar_shares` | [L20812](../../api/prisma/schema.prisma#L20812) | 19 §7, §10, §11 — explicit sharing of a calendar with a Member or a Team. Sharing is audited. |
+| `CalendarResource` | `calendar_resources` | [L20836](../../api/prisma/schema.prisma#L20836) | 19 §6 — bookable resources (meeting rooms, equipment). Each resource has a RESOURCE calendar (Calendar.resource_id) that holds its bookings for conflict dete… |
 | **Events** | | | |
-| `CalendarEvent` | `calendar_events` | [L20870](../../api/prisma/schema.prisma#L20870) | 19 §3–4 — the event record. Recurring series: the master row carries recurrence_rule; modified or cancelled occurrences are stored as child rows with recurri… |
-| `CalendarEventAttendee` | `calendar_event_attendees` | [L20972](../../api/prisma/schema.prisma#L20972) | 19 §3, §9 — attendees: Members (membership_id), Customer Portal users (user_id, 01 §79), CRM contacts (contact_id, 02) or plain external emails. Exactly one … |
-| `CalendarEventResource` | `calendar_event_resources` | [L21018](../../api/prisma/schema.prisma#L21018) | 19 §6 — resource booking (room / equipment) attached to an event, with optional approval. Conflicts are detected against other APPROVED rows for the same res… |
-| `CalendarEventReminder` | `calendar_event_reminders` | [L21042](../../api/prisma/schema.prisma#L21042) | 19 §3, §9 — reminders. membership_id null = event default for every attendee; set = a Member's personal override. Emitted to 14 at scheduled_at (next_occurre… |
-| `CalendarEventLink` | `calendar_event_links` | [L21065](../../api/prisma/schema.prisma#L21065) | 19 §3 — related records: project, customer, deal, contract, ticket (13), task, lead, proposal, invoice … Polymorphic via RecordEntityType; company_id / proje… |
-| `CalendarEventAttachment` | `calendar_event_attachments` | [L21083](../../api/prisma/schema.prisma#L21083) | 19 §3 — attachments are Documents (17); id only. |
+| `CalendarEvent` | `calendar_events` | [L20877](../../api/prisma/schema.prisma#L20877) | 19 §3–4 — the event record. Recurring series: the master row carries recurrence_rule; modified or cancelled occurrences are stored as child rows with recurri… |
+| `CalendarEventAttendee` | `calendar_event_attendees` | [L20979](../../api/prisma/schema.prisma#L20979) | 19 §3, §9 — attendees: Members (membership_id), Customer Portal users (user_id, 01 §79), CRM contacts (contact_id, 02) or plain external emails. Exactly one … |
+| `CalendarEventResource` | `calendar_event_resources` | [L21025](../../api/prisma/schema.prisma#L21025) | 19 §6 — resource booking (room / equipment) attached to an event, with optional approval. Conflicts are detected against other APPROVED rows for the same res… |
+| `CalendarEventReminder` | `calendar_event_reminders` | [L21049](../../api/prisma/schema.prisma#L21049) | 19 §3, §9 — reminders. membership_id null = event default for every attendee; set = a Member's personal override. Emitted to 14 at scheduled_at (next_occurre… |
+| `CalendarEventLink` | `calendar_event_links` | [L21072](../../api/prisma/schema.prisma#L21072) | 19 §3 — related records: project, customer, deal, contract, ticket (13), task, lead, proposal, invoice … Polymorphic via RecordEntityType; company_id / proje… |
+| `CalendarEventAttachment` | `calendar_event_attachments` | [L21090](../../api/prisma/schema.prisma#L21090) | 19 §3 — attachments are Documents (17); id only. |
 | **Availability** | | | |
-| `CalendarAvailabilitySchedule` | `calendar_availability_schedules` | [L21108](../../api/prisma/schema.prisma#L21108) | 19 §6 — a scheduling availability schedule (weekly hours + date overrides) for free/busy, slot suggestions and booking links. Employee working hours, leave a… |
-| `CalendarAvailabilityRule` | `calendar_availability_rules` | [L21136](../../api/prisma/schema.prisma#L21136) | 19 §6 — weekly recurring availability window. Several rows per weekday allow split shifts. |
-| `CalendarAvailabilityOverride` | `calendar_availability_overrides` | [L21153](../../api/prisma/schema.prisma#L21153) | 19 §6 — date-specific override: block a day / hours (UNAVAILABLE) or open extra hours (AVAILABLE). Null start/end times mean the whole day. |
+| `CalendarAvailabilitySchedule` | `calendar_availability_schedules` | [L21115](../../api/prisma/schema.prisma#L21115) | 19 §6 — a scheduling availability schedule (weekly hours + date overrides) for free/busy, slot suggestions and booking links. Employee working hours, leave a… |
+| `CalendarAvailabilityRule` | `calendar_availability_rules` | [L21143](../../api/prisma/schema.prisma#L21143) | 19 §6 — weekly recurring availability window. Several rows per weekday allow split shifts. |
+| `CalendarAvailabilityOverride` | `calendar_availability_overrides` | [L21160](../../api/prisma/schema.prisma#L21160) | 19 §6 — date-specific override: block a day / hours (UNAVAILABLE) or open extra hours (AVAILABLE). Null start/end times mean the whole day. |
 | **Booking links** | | | |
-| `BookingLink` | `booking_links` | [L21174](../../api/prisma/schema.prisma#L21174) | 19 §6, §8 — self-scheduling page for customers and prospects (used by 02 and 13; portal users see them in 07 §11). Slots are computed from the hosts' availab… |
-| `BookingLinkHost` | `booking_link_hosts` | [L21253](../../api/prisma/schema.prisma#L21253) | 19 §6 — Members who can be booked through a link. For ROUND_ROBIN the next host is chosen by priority then least-recently-booked; COLLECTIVE requires every h… |
-| `CalendarBooking` | `calendar_bookings` | [L21273](../../api/prisma/schema.prisma#L21273) | 19 §6, §8, §12 — a booked slot. Confirmed bookings own one CalendarEvent (source BOOKING) and emit `calendar.booking_created`. The invitee is a portal user (… |
-| `BookingLinkStatsDaily` | `booking_link_stats_daily` | [L21339](../../api/prisma/schema.prisma#L21339) | 19 §6, §12 — daily funnel counters of a booking link: page views, slot picks and bookings, with a source breakdown. Incremented by the public booking page / … |
+| `BookingLink` | `booking_links` | [L21181](../../api/prisma/schema.prisma#L21181) | 19 §6, §8 — self-scheduling page for customers and prospects (used by 02 and 13; portal users see them in 07 §11). Slots are computed from the hosts' availab… |
+| `BookingLinkHost` | `booking_link_hosts` | [L21260](../../api/prisma/schema.prisma#L21260) | 19 §6 — Members who can be booked through a link. For ROUND_ROBIN the next host is chosen by priority then least-recently-booked; COLLECTIVE requires every h… |
+| `CalendarBooking` | `calendar_bookings` | [L21280](../../api/prisma/schema.prisma#L21280) | 19 §6, §8, §12 — a booked slot. Confirmed bookings own one CalendarEvent (source BOOKING) and emit `calendar.booking_created`. The invitee is a portal user (… |
+| `BookingLinkStatsDaily` | `booking_link_stats_daily` | [L21346](../../api/prisma/schema.prisma#L21346) | 19 §6, §12 — daily funnel counters of a booking link: page views, slot picks and bookings, with a source breakdown. Incremented by the public booking page / … |
 | **External sync** | | | |
-| `CalendarConnection` | `calendar_connections` | [L21369](../../api/prisma/schema.prisma#L21369) | 19 §7, §10 — a connection to Google Calendar or Microsoft 365 made through Composio (the platform's integration broker, COMPOSIO_API_KEY): Composio runs the … |
-| `CalendarConnectionCalendar` | `calendar_connection_calendars` | [L21415](../../api/prisma/schema.prisma#L21415) | 19 §7 — a remote calendar discovered on a connection and its mapping to a local Calendar. Local events of calendar_id are pushed and remote events are pulled… |
-| `CalendarEventSyncMapping` | `calendar_event_sync_mappings` | [L21454](../../api/prisma/schema.prisma#L21454) | 19 §7 — one row per (synced app item, connected calendar): the remote id, the provider's last-modified timestamp used to resolve conflicts and the sync state… |
-| `CalendarSyncRun` | `calendar_sync_runs` | [L21488](../../api/prisma/schema.prisma#L21488) | 19 §7 — queryable history of sync runs per connection (full or incremental), for diagnostics. |
+| `CalendarConnection` | `calendar_connections` | [L21376](../../api/prisma/schema.prisma#L21376) | 19 §7, §10 — a connection to Google Calendar or Microsoft 365 made through Composio (the platform's integration broker, COMPOSIO_API_KEY): Composio runs the … |
+| `CalendarConnectionCalendar` | `calendar_connection_calendars` | [L21422](../../api/prisma/schema.prisma#L21422) | 19 §7 — a remote calendar discovered on a connection and its mapping to a local Calendar. Local events of calendar_id are pushed and remote events are pulled… |
+| `CalendarEventSyncMapping` | `calendar_event_sync_mappings` | [L21461](../../api/prisma/schema.prisma#L21461) | 19 §7 — one row per (synced app item, connected calendar): the remote id, the provider's last-modified timestamp used to resolve conflicts and the sync state… |
+| `CalendarSyncRun` | `calendar_sync_runs` | [L21495](../../api/prisma/schema.prisma#L21495) | 19 §7 — queryable history of sync runs per connection (full or incremental), for diagnostics. |
 | **Conferencing** | | | |
-| `CalendarConferencingAccount` | `calendar_conferencing_accounts` | [L21515](../../api/prisma/schema.prisma#L21515) | 19 §3 — connected video-conferencing accounts used to auto-create meeting links for events and bookings. GOOGLE_MEET / MICROSOFT_TEAMS may reuse the Calendar… |
+| `CalendarConferencingAccount` | `calendar_conferencing_accounts` | [L21522](../../api/prisma/schema.prisma#L21522) | 19 §3 — connected video-conferencing accounts used to auto-create meeting links for events and bookings. GOOGLE_MEET / MICROSOFT_TEAMS may reuse the Calendar… |
 
 **Owned enums (24):** `CalendarKind`, `CalendarResourceKind`, `CalendarShareRole`, `CalendarEventStatus`, `CalendarEventVisibility`, `CalendarEventSource`, `CalendarAttendeeKind`, `CalendarAttendeeRole`, `CalendarAttendeeResponse`, `CalendarResourceBookingStatus`, `CalendarReminderMethod`, `CalendarAvailabilityOverrideKind`, `BookingLinkStatus`, `BookingHostAssignment`, `BookingLinkAudience`, `CalendarBookingStatus`, `CalendarBookingSource`, `CalendarProvider`, `CalendarConnectionStatus`, `CalendarSyncDirection`, `CalendarSyncMappingStatus`, `CalendarSyncRunStatus`, `ConferencingProvider`, `ConferencingAccountStatus`
 
@@ -86,10 +86,10 @@ Columns in other modules that point at this module by plain string id or JSON (n
 - `LeaveRequest.calendar_event_id` ([10](./10-employee-management-system.md), [L11148](../../api/prisma/schema.prisma#L11148)) — 19 CalendarEvent created for approved leave.
 - `PerformanceReview.meeting_event_id` ([10](./10-employee-management-system.md), [L11439](../../api/prisma/schema.prisma#L11439)) — 19 CalendarEvent — review meeting.
 - `ChannelCall.calendar_event_id` ([12](./12-messaging-team-communication.md), [L14826](../../api/prisma/schema.prisma#L14826)) — 19 CalendarEvent when scheduled as a meeting; id only.
-- `SlaPolicy.calendar_id` ([13](./13-customer-support-communication-hub.md), [L15660](../../api/prisma/schema.prisma#L15660)) — 19 Calendar id used for holidays when business hours apply; id only.
-- `TimeEntry.calendar_event_id` ([18](./18-time-tracking.md), [L19988](../../api/prisma/schema.prisma#L19988)) — Calendar event (19) this entry was captured from; id only.
-- `TimeSuggestion.calendar_event_id` ([18](./18-time-tracking.md), [L20198](../../api/prisma/schema.prisma#L20198)) — Calendar event (19) the suggestion came from; id only.
-- `AutomationApprovalPolicy.delegate_when_out_of_office` ([20](./20-automation-engine.md), [L22329](../../api/prisma/schema.prisma#L22329)) — Route to the next approver of the policy while one is on leave (10) or has an out-of-office event (19).
+- `SlaPolicy.calendar_id` ([13](./13-customer-support-communication-hub.md), [L15667](../../api/prisma/schema.prisma#L15667)) — 19 Calendar id used for holidays when business hours apply; id only.
+- `TimeEntry.calendar_event_id` ([18](./18-time-tracking.md), [L19995](../../api/prisma/schema.prisma#L19995)) — Calendar event (19) this entry was captured from; id only.
+- `TimeSuggestion.calendar_event_id` ([18](./18-time-tracking.md), [L20205](../../api/prisma/schema.prisma#L20205)) — Calendar event (19) the suggestion came from; id only.
+- `AutomationApprovalPolicy.delegate_when_out_of_office` ([20](./20-automation-engine.md), [L22336](../../api/prisma/schema.prisma#L22336)) — Route to the next approver of the policy while one is on leave (10) or has an out-of-office event (19).
 
 <!-- schema-refs:end -->
 
@@ -142,7 +142,7 @@ Core rule:
 ## 2. Core Concepts
 
 <!-- schema-section:start -->
-> **Schema:** `Calendar` ([calendars](../../api/prisma/schema.prisma#L20747)) · enum `CalendarKind` ([L20477](../../api/prisma/schema.prisma#L20477))
+> **Schema:** `Calendar` ([calendars](../../api/prisma/schema.prisma#L20754)) · enum `CalendarKind` ([L20484](../../api/prisma/schema.prisma#L20484))
 <!-- schema-section:end -->
 
 ### Event
@@ -170,7 +170,7 @@ Free/busy state derived from events, working hours (01 §121), holidays (01 §12
 ## 3. Event Model
 
 <!-- schema-section:start -->
-> **Schema:** `CalendarConferencingAccount` ([calendar_conferencing_accounts](../../api/prisma/schema.prisma#L21515)) · `CalendarEvent` ([calendar_events](../../api/prisma/schema.prisma#L20870)): `guests_can_see_guests` · `CalendarEventAttachment` ([calendar_event_attachments](../../api/prisma/schema.prisma#L21083)): `document_id` · `CalendarEventAttendee` ([calendar_event_attendees](../../api/prisma/schema.prisma#L20972)) · `CalendarEventLink` ([calendar_event_links](../../api/prisma/schema.prisma#L21065)) · `CalendarEventReminder` ([calendar_event_reminders](../../api/prisma/schema.prisma#L21042)) · enum `CalendarAttendeeKind` ([L20528](../../api/prisma/schema.prisma#L20528)) · enum `CalendarAttendeeResponse` ([L20543](../../api/prisma/schema.prisma#L20543)) · enum `CalendarAttendeeRole` ([L20536](../../api/prisma/schema.prisma#L20536)) · enum `CalendarEventSource` ([L20520](../../api/prisma/schema.prisma#L20520)) · enum `CalendarEventStatus` ([L20505](../../api/prisma/schema.prisma#L20505)) · enum `CalendarEventVisibility` ([L20512](../../api/prisma/schema.prisma#L20512)) · enum `ConferencingAccountStatus` ([L20663](../../api/prisma/schema.prisma#L20663)) · enum `ConferencingProvider` ([L20655](../../api/prisma/schema.prisma#L20655))
+> **Schema:** `CalendarConferencingAccount` ([calendar_conferencing_accounts](../../api/prisma/schema.prisma#L21522)) · `CalendarEvent` ([calendar_events](../../api/prisma/schema.prisma#L20877)): `guests_can_see_guests` · `CalendarEventAttachment` ([calendar_event_attachments](../../api/prisma/schema.prisma#L21090)): `document_id` · `CalendarEventAttendee` ([calendar_event_attendees](../../api/prisma/schema.prisma#L20979)) · `CalendarEventLink` ([calendar_event_links](../../api/prisma/schema.prisma#L21072)) · `CalendarEventReminder` ([calendar_event_reminders](../../api/prisma/schema.prisma#L21049)) · enum `CalendarAttendeeKind` ([L20535](../../api/prisma/schema.prisma#L20535)) · enum `CalendarAttendeeResponse` ([L20550](../../api/prisma/schema.prisma#L20550)) · enum `CalendarAttendeeRole` ([L20543](../../api/prisma/schema.prisma#L20543)) · enum `CalendarEventSource` ([L20527](../../api/prisma/schema.prisma#L20527)) · enum `CalendarEventStatus` ([L20512](../../api/prisma/schema.prisma#L20512)) · enum `CalendarEventVisibility` ([L20519](../../api/prisma/schema.prisma#L20519)) · enum `ConferencingAccountStatus` ([L20670](../../api/prisma/schema.prisma#L20670)) · enum `ConferencingProvider` ([L20662](../../api/prisma/schema.prisma#L20662))
 <!-- schema-section:end -->
 
 * Event ID
@@ -189,7 +189,7 @@ Free/busy state derived from events, working hours (01 §121), holidays (01 §12
 ## 4. Event Types
 
 <!-- schema-section:start -->
-> **Schema:** `CalendarEvent` ([calendar_events](../../api/prisma/schema.prisma#L20870)): `auto_decline_invitations`, `auto_reply_message` · `CalendarEventType` ([calendar_event_types](../../api/prisma/schema.prisma#L20673))
+> **Schema:** `CalendarEvent` ([calendar_events](../../api/prisma/schema.prisma#L20877)): `auto_decline_invitations`, `auto_reply_message` · `CalendarEventType` ([calendar_event_types](../../api/prisma/schema.prisma#L20680))
 <!-- schema-section:end -->
 
 Configurable, for example: meeting, customer meeting, kickoff, review, interview, deadline, out of office, focus time, booking.
@@ -201,7 +201,7 @@ Out-of-office events can reply and decline for the organizer: `auto_reply_messag
 ## 5. Views
 
 <!-- schema-section:start -->
-> **Schema:** `Calendar` ([calendars](../../api/prisma/schema.prisma#L20747)) · `CalendarPreference` ([calendar_preferences](../../api/prisma/schema.prisma#L20708)): `calendar_sources`
+> **Schema:** `Calendar` ([calendars](../../api/prisma/schema.prisma#L20754)) · `CalendarPreference` ([calendar_preferences](../../api/prisma/schema.prisma#L20715)): `calendar_sources`
 <!-- schema-section:end -->
 
 * Day, week, month, agenda
@@ -216,7 +216,7 @@ Project timeline and roadmap views remain in 05; the Calendar only renders dated
 ## 6. Scheduling & Availability
 
 <!-- schema-section:start -->
-> **Schema:** `BookingLink` ([booking_links](../../api/prisma/schema.prisma#L21174)) · `BookingLinkHost` ([booking_link_hosts](../../api/prisma/schema.prisma#L21253)) · `BookingLinkStatsDaily` ([booking_link_stats_daily](../../api/prisma/schema.prisma#L21339)) · `CalendarAvailabilityOverride` ([calendar_availability_overrides](../../api/prisma/schema.prisma#L21153)) · `CalendarAvailabilityRule` ([calendar_availability_rules](../../api/prisma/schema.prisma#L21136)) · `CalendarAvailabilitySchedule` ([calendar_availability_schedules](../../api/prisma/schema.prisma#L21108)) · `CalendarBooking` ([calendar_bookings](../../api/prisma/schema.prisma#L21273)) · `CalendarEventResource` ([calendar_event_resources](../../api/prisma/schema.prisma#L21018)) · `CalendarResource` ([calendar_resources](../../api/prisma/schema.prisma#L20829)) · enum `BookingHostAssignment` ([L20581](../../api/prisma/schema.prisma#L20581)) · enum `BookingLinkAudience` ([L20588](../../api/prisma/schema.prisma#L20588)) · enum `BookingLinkStatus` ([L20573](../../api/prisma/schema.prisma#L20573)) · enum `CalendarAvailabilityOverrideKind` ([L20567](../../api/prisma/schema.prisma#L20567)) · enum `CalendarBookingSource` ([L20605](../../api/prisma/schema.prisma#L20605)) · enum `CalendarBookingStatus` ([L20595](../../api/prisma/schema.prisma#L20595)) · enum `CalendarResourceBookingStatus` ([L20551](../../api/prisma/schema.prisma#L20551)) · enum `CalendarResourceKind` ([L20489](../../api/prisma/schema.prisma#L20489))
+> **Schema:** `BookingLink` ([booking_links](../../api/prisma/schema.prisma#L21181)) · `BookingLinkHost` ([booking_link_hosts](../../api/prisma/schema.prisma#L21260)) · `BookingLinkStatsDaily` ([booking_link_stats_daily](../../api/prisma/schema.prisma#L21346)) · `CalendarAvailabilityOverride` ([calendar_availability_overrides](../../api/prisma/schema.prisma#L21160)) · `CalendarAvailabilityRule` ([calendar_availability_rules](../../api/prisma/schema.prisma#L21143)) · `CalendarAvailabilitySchedule` ([calendar_availability_schedules](../../api/prisma/schema.prisma#L21115)) · `CalendarBooking` ([calendar_bookings](../../api/prisma/schema.prisma#L21280)) · `CalendarEventResource` ([calendar_event_resources](../../api/prisma/schema.prisma#L21025)) · `CalendarResource` ([calendar_resources](../../api/prisma/schema.prisma#L20836)) · enum `BookingHostAssignment` ([L20588](../../api/prisma/schema.prisma#L20588)) · enum `BookingLinkAudience` ([L20595](../../api/prisma/schema.prisma#L20595)) · enum `BookingLinkStatus` ([L20580](../../api/prisma/schema.prisma#L20580)) · enum `CalendarAvailabilityOverrideKind` ([L20574](../../api/prisma/schema.prisma#L20574)) · enum `CalendarBookingSource` ([L20612](../../api/prisma/schema.prisma#L20612)) · enum `CalendarBookingStatus` ([L20602](../../api/prisma/schema.prisma#L20602)) · enum `CalendarResourceBookingStatus` ([L20558](../../api/prisma/schema.prisma#L20558)) · enum `CalendarResourceKind` ([L20496](../../api/prisma/schema.prisma#L20496))
 <!-- schema-section:end -->
 
 * Free/busy lookup across attendees respecting working hours, branch holidays and leave
@@ -229,7 +229,7 @@ Project timeline and roadmap views remain in 05; the Calendar only renders dated
 ## 7. External Sync
 
 <!-- schema-section:start -->
-> **Schema:** `Calendar` ([calendars](../../api/prisma/schema.prisma#L20747)): `feed_token` · `CalendarConnection` ([calendar_connections](../../api/prisma/schema.prisma#L21369)) · `CalendarConnectionCalendar` ([calendar_connection_calendars](../../api/prisma/schema.prisma#L21415)) · `CalendarEventSyncMapping` ([calendar_event_sync_mappings](../../api/prisma/schema.prisma#L21454)) · `CalendarShare` ([calendar_shares](../../api/prisma/schema.prisma#L20805)) · `CalendarSyncRun` ([calendar_sync_runs](../../api/prisma/schema.prisma#L21488)) · enum `CalendarConnectionStatus` ([L20619](../../api/prisma/schema.prisma#L20619)) · enum `CalendarProvider` ([L20613](../../api/prisma/schema.prisma#L20613)) · enum `CalendarShareRole` ([L20497](../../api/prisma/schema.prisma#L20497)) · enum `CalendarSyncDirection` ([L20628](../../api/prisma/schema.prisma#L20628)) · enum `CalendarSyncMappingStatus` ([L20635](../../api/prisma/schema.prisma#L20635)) · enum `CalendarSyncRunStatus` ([L20647](../../api/prisma/schema.prisma#L20647))
+> **Schema:** `Calendar` ([calendars](../../api/prisma/schema.prisma#L20754)): `feed_token` · `CalendarConnection` ([calendar_connections](../../api/prisma/schema.prisma#L21376)) · `CalendarConnectionCalendar` ([calendar_connection_calendars](../../api/prisma/schema.prisma#L21422)) · `CalendarEventSyncMapping` ([calendar_event_sync_mappings](../../api/prisma/schema.prisma#L21461)) · `CalendarShare` ([calendar_shares](../../api/prisma/schema.prisma#L20812)) · `CalendarSyncRun` ([calendar_sync_runs](../../api/prisma/schema.prisma#L21495)) · enum `CalendarConnectionStatus` ([L20626](../../api/prisma/schema.prisma#L20626)) · enum `CalendarProvider` ([L20620](../../api/prisma/schema.prisma#L20620)) · enum `CalendarShareRole` ([L20504](../../api/prisma/schema.prisma#L20504)) · enum `CalendarSyncDirection` ([L20635](../../api/prisma/schema.prisma#L20635)) · enum `CalendarSyncMappingStatus` ([L20642](../../api/prisma/schema.prisma#L20642)) · enum `CalendarSyncRunStatus` ([L20654](../../api/prisma/schema.prisma#L20654))
 <!-- schema-section:end -->
 
 * Two-way sync with Google Calendar and Microsoft 365 per member (`calendar.sync.manage_own`), several accounts per member; sync on by default and switchable per account and per remote calendar (direction TWO_WAY / PULL_ONLY / PUSH_ONLY)
@@ -247,7 +247,7 @@ Project timeline and roadmap views remain in 05; the Calendar only renders dated
 ## 8. Customer Portal
 
 <!-- schema-section:start -->
-> **Schema:** `BookingLink` ([booking_links](../../api/prisma/schema.prisma#L21174)) · `CalendarBooking` ([calendar_bookings](../../api/prisma/schema.prisma#L21273)) · enum `CalendarEventVisibility` ([L20512](../../api/prisma/schema.prisma#L20512))
+> **Schema:** `BookingLink` ([booking_links](../../api/prisma/schema.prisma#L21181)) · `CalendarBooking` ([calendar_bookings](../../api/prisma/schema.prisma#L21280)) · enum `CalendarEventVisibility` ([L20519](../../api/prisma/schema.prisma#L20519))
 <!-- schema-section:end -->
 
 Customer-visible events (meetings, approval deadlines, milestone dates marked visible in 05) appear in the portal calendar. Internal events are never exposed.
@@ -255,7 +255,7 @@ Customer-visible events (meetings, approval deadlines, milestone dates marked vi
 ## 9. Notifications
 
 <!-- schema-section:start -->
-> **Schema:** `CalendarConnection` ([calendar_connections](../../api/prisma/schema.prisma#L21369)): `sync_reminders` · `CalendarEvent` ([calendar_events](../../api/prisma/schema.prisma#L20870)): `guests_can_see_guests` · `CalendarEventAttendee` ([calendar_event_attendees](../../api/prisma/schema.prisma#L20972)): `proposed_starts_at` · `CalendarEventReminder` ([calendar_event_reminders](../../api/prisma/schema.prisma#L21042)) · `CalendarPreference` ([calendar_preferences](../../api/prisma/schema.prisma#L20708)) · enum `CalendarReminderMethod` ([L20559](../../api/prisma/schema.prisma#L20559))
+> **Schema:** `CalendarConnection` ([calendar_connections](../../api/prisma/schema.prisma#L21376)): `sync_reminders` · `CalendarEvent` ([calendar_events](../../api/prisma/schema.prisma#L20877)): `guests_can_see_guests` · `CalendarEventAttendee` ([calendar_event_attendees](../../api/prisma/schema.prisma#L20979)): `proposed_starts_at` · `CalendarEventReminder` ([calendar_event_reminders](../../api/prisma/schema.prisma#L21049)) · `CalendarPreference` ([calendar_preferences](../../api/prisma/schema.prisma#L20715)) · enum `CalendarReminderMethod` ([L20566](../../api/prisma/schema.prisma#L20566))
 <!-- schema-section:end -->
 
 Invitations, responses, updates, cancellations and reminders are emitted as events to 14. Reminder timing is a user preference.
@@ -265,7 +265,7 @@ Attendees can propose a new time (`proposed_starts_at`, `proposed_ends_at`, comm
 ## 10. Permissions
 
 <!-- schema-section:start -->
-> **Schema:** `CalendarConnection` ([calendar_connections](../../api/prisma/schema.prisma#L21369)) · `CalendarShare` ([calendar_shares](../../api/prisma/schema.prisma#L20805)) · enum `CalendarShareRole` ([L20497](../../api/prisma/schema.prisma#L20497)) — other modules: `Permission` ([permissions](../../api/prisma/schema.prisma#L1732)) ([01](./01-users-organizations-permissions.md))
+> **Schema:** `CalendarConnection` ([calendar_connections](../../api/prisma/schema.prisma#L21376)) · `CalendarShare` ([calendar_shares](../../api/prisma/schema.prisma#L20812)) · enum `CalendarShareRole` ([L20504](../../api/prisma/schema.prisma#L20504)) — other modules: `Permission` ([permissions](../../api/prisma/schema.prisma#L1732)) ([01](./01-users-organizations-permissions.md))
 <!-- schema-section:end -->
 
 * `calendar.events.read_own / create / update_own / delete_own`
@@ -282,7 +282,7 @@ Calendar-source items inherit the permissions of the source record.
 ## 11. Audit
 
 <!-- schema-section:start -->
-> **Schema:** `CalendarShare` ([calendar_shares](../../api/prisma/schema.prisma#L20805)) — other modules: `AuditEvent` ([audit_events](../../api/prisma/schema.prisma#L2735)) ([01](./01-users-organizations-permissions.md))
+> **Schema:** `CalendarShare` ([calendar_shares](../../api/prisma/schema.prisma#L20812)) — other modules: `AuditEvent` ([audit_events](../../api/prisma/schema.prisma#L2735)) ([01](./01-users-organizations-permissions.md))
 <!-- schema-section:end -->
 
 Audit event creation, changes to attendees, cancellation, sync overwrites and calendar sharing.
@@ -290,7 +290,7 @@ Audit event creation, changes to attendees, cancellation, sync overwrites and ca
 ## 12. API & Webhooks
 
 <!-- schema-section:start -->
-> **Schema:** `BookingLinkStatsDaily` ([booking_link_stats_daily](../../api/prisma/schema.prisma#L21339)) · `CalendarBooking` ([calendar_bookings](../../api/prisma/schema.prisma#L21273)) — other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22545)) ([20](./20-automation-engine.md))
+> **Schema:** `BookingLinkStatsDaily` ([booking_link_stats_daily](../../api/prisma/schema.prisma#L21346)) · `CalendarBooking` ([calendar_bookings](../../api/prisma/schema.prisma#L21280)) — other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22552)) ([20](./20-automation-engine.md))
 <!-- schema-section:end -->
 
 API: CRUD events, list by range and calendar, free/busy, booking links, sync management.

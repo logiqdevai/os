@@ -124,15 +124,15 @@ Columns in other modules that point at this module by plain string id or JSON (n
 - `ProjectBillingSettings.auto_invoice_milestones` ([08](./08-financial-management-stripe-integration.md), [L8484](../../api/prisma/schema.prisma#L8484)) — Create an invoice automatically when a billing milestone completes (05 §20).
 - `EmployeeCapacityPeriod.planned_hours` ([10](./10-employee-management-system.md), [L11377](../../api/prisma/schema.prisma#L11377)) — Snapshot from 05 ProjectAllocation (+ task estimates, 06).
 - `Segment.definition` ([11](./11-communication-center.md), [L12879](../../api/prisma/schema.prisma#L12879)) — Filter tree: { and: [ { field, op, value }, { or: [...] } ] } over CRM fields, custom fields, tags, subscription plan / billing status / outstanding invoices…
-- `TicketCategory.default_project_id` ([13](./13-customer-support-communication-hub.md), [L15623](../../api/prisma/schema.prisma#L15623)) — 13 §4 — default project for tasks converted from tickets in this category (05 Project id).
-- `Ticket.change_request_id` ([13](./13-customer-support-communication-hub.md), [L15712](../../api/prisma/schema.prisma#L15712)) — Project Change Request (05 §45) created from this request.
-- `SupportIncident.project_id` ([13](./13-customer-support-communication-hub.md), [L16017](../../api/prisma/schema.prisma#L16017)) — 05 Project / 06 Task the incident is tracked in; ids only.
-- `WikiSpace.project_id` ([15](./15-notion-business-docs.md), [L17567](../../api/prisma/schema.prisma#L17567)) — 15 §4 — project help center space (05 §34).
-- `FolderTemplate.project_type_id` ([17](./17-documents-file-management.md), [L18826](../../api/prisma/schema.prisma#L18826)) — Project type this template applies to (05 §36); null for customer / employee / organization templates.
-- `TimeProjectSettings.members_only` ([18](./18-time-tracking.md), [L19905](../../api/prisma/schema.prisma#L19905)) — Only project members (05 §16) may log time.
-- `TimeProjectSettings.hours_alert_percent` ([18](./18-time-tracking.md), [L19905](../../api/prisma/schema.prisma#L19905)) — Alert when logged hours reach this percent of Project.budget_hours (05 §51).
-- `BoardSpace.team_id` ([21](./21-boards-whiteboard-design.md), [L22839](../../api/prisma/schema.prisma#L22839)) — Optional link to a Team / Department or Branch (01) or a Project (05) the space is for.
-- `Board.project_id` ([21](./21-boards-whiteboard-design.md), [L22909](../../api/prisma/schema.prisma#L22909)) — Project board (05 Boards tab): project members get project_default_role unless null.
+- `TicketCategory.default_project_id` ([13](./13-customer-support-communication-hub.md), [L15630](../../api/prisma/schema.prisma#L15630)) — 13 §4 — default project for tasks converted from tickets in this category (05 Project id).
+- `Ticket.change_request_id` ([13](./13-customer-support-communication-hub.md), [L15719](../../api/prisma/schema.prisma#L15719)) — Project Change Request (05 §45) created from this request.
+- `SupportIncident.project_id` ([13](./13-customer-support-communication-hub.md), [L16024](../../api/prisma/schema.prisma#L16024)) — 05 Project / 06 Task the incident is tracked in; ids only.
+- `WikiSpace.project_id` ([15](./15-notion-business-docs.md), [L17574](../../api/prisma/schema.prisma#L17574)) — 15 §4 — project help center space (05 §34).
+- `FolderTemplate.project_type_id` ([17](./17-documents-file-management.md), [L18833](../../api/prisma/schema.prisma#L18833)) — Project type this template applies to (05 §36); null for customer / employee / organization templates.
+- `TimeProjectSettings.members_only` ([18](./18-time-tracking.md), [L19912](../../api/prisma/schema.prisma#L19912)) — Only project members (05 §16) may log time.
+- `TimeProjectSettings.hours_alert_percent` ([18](./18-time-tracking.md), [L19912](../../api/prisma/schema.prisma#L19912)) — Alert when logged hours reach this percent of Project.budget_hours (05 §51).
+- `BoardSpace.team_id` ([21](./21-boards-whiteboard-design.md), [L22846](../../api/prisma/schema.prisma#L22846)) — Optional link to a Team / Department or Branch (01) or a Project (05) the space is for.
+- `Board.project_id` ([21](./21-boards-whiteboard-design.md), [L22916](../../api/prisma/schema.prisma#L22916)) — Project board (05 Boards tab): project members get project_default_role unless null.
 
 <!-- schema-refs:end -->
 
@@ -544,7 +544,7 @@ Changes to important dates should be auditable.
 ## 16. Project Planning
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `TimeProjectSettings` ([time_project_settings](../../api/prisma/schema.prisma#L19905)): `members_only` ([18](./18-time-tracking.md))
+> **Schema:** other modules: `TimeProjectSettings` ([time_project_settings](../../api/prisma/schema.prisma#L19912)): `members_only` ([18](./18-time-tracking.md))
 <!-- schema-section:end -->
 
 Projects should support structured planning for:
@@ -883,7 +883,7 @@ Notes may contain rich text and attachments.
 ## 34. Project Documentation
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `WikiSpace` ([wiki_spaces](../../api/prisma/schema.prisma#L17567)): `project_id` ([15](./15-notion-business-docs.md))
+> **Schema:** other modules: `WikiSpace` ([wiki_spaces](../../api/prisma/schema.prisma#L17574)): `project_id` ([15](./15-notion-business-docs.md))
 <!-- schema-section:end -->
 
 Projects should provide access to relevant documentation such as requirements, specifications, architecture, designs, reports, and acceptance documentation.
@@ -905,7 +905,7 @@ Files remain managed by [17 Documents & File Management](./17-documents-file-man
 ## 36. Project Templates
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectTemplate` ([project_templates](../../api/prisma/schema.prisma#L6169)) — other modules: `FolderTemplate` ([folder_templates](../../api/prisma/schema.prisma#L18826)): `project_type_id` ([17](./17-documents-file-management.md)) · enum `FolderTemplateTarget` ([L18635](../../api/prisma/schema.prisma#L18635)) ([17](./17-documents-file-management.md))
+> **Schema:** `ProjectTemplate` ([project_templates](../../api/prisma/schema.prisma#L6169)) — other modules: `FolderTemplate` ([folder_templates](../../api/prisma/schema.prisma#L18833)): `project_type_id` ([17](./17-documents-file-management.md)) · enum `FolderTemplateTarget` ([L18642](../../api/prisma/schema.prisma#L18642)) ([17](./17-documents-file-management.md))
 <!-- schema-section:end -->
 
 Templates should allow organizations to standardize recurring project structures.
@@ -1021,7 +1021,7 @@ The authoritative commercial scope remains in Proposals and Contracts.
 ## 45. Change Requests
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectChangeRequest` ([project_change_requests](../../api/prisma/schema.prisma#L6745)) · enum `ProjectChangeRequestStatus` ([L6045](../../api/prisma/schema.prisma#L6045)) — other modules: `ContractChangeRequest` ([contract_change_requests](../../api/prisma/schema.prisma#L5600)): `project_change_request_id` ([04](./04-contracts.md)) · `Ticket` ([tickets](../../api/prisma/schema.prisma#L15712)): `change_request_id` ([13](./13-customer-support-communication-hub.md))
+> **Schema:** `ProjectChangeRequest` ([project_change_requests](../../api/prisma/schema.prisma#L6745)) · enum `ProjectChangeRequestStatus` ([L6045](../../api/prisma/schema.prisma#L6045)) — other modules: `ContractChangeRequest` ([contract_change_requests](../../api/prisma/schema.prisma#L5600)): `project_change_request_id` ([04](./04-contracts.md)) · `Ticket` ([tickets](../../api/prisma/schema.prisma#L15719)): `change_request_id` ([13](./13-customer-support-communication-hub.md))
 <!-- schema-section:end -->
 
 Change Requests manage changes that affect project delivery.
@@ -1071,7 +1071,7 @@ Each gate can record approver, status, decision, date, comments, and related mil
 ## 47. Acceptance Criteria
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectAcceptanceCriterion` ([project_acceptance_criteria](../../api/prisma/schema.prisma#L6574)) · `ProjectDeliverableReview` ([project_deliverable_reviews](../../api/prisma/schema.prisma#L7021)) · enum `AcceptanceStatus` ([L5980](../../api/prisma/schema.prisma#L5980)) · enum `DeliverableStatus` ([L5968](../../api/prisma/schema.prisma#L5968)) — other modules: `DocumentApproval` ([document_approvals](../../api/prisma/schema.prisma#L19365)) ([17](./17-documents-file-management.md))
+> **Schema:** `ProjectAcceptanceCriterion` ([project_acceptance_criteria](../../api/prisma/schema.prisma#L6574)) · `ProjectDeliverableReview` ([project_deliverable_reviews](../../api/prisma/schema.prisma#L7021)) · enum `AcceptanceStatus` ([L5980](../../api/prisma/schema.prisma#L5980)) · enum `DeliverableStatus` ([L5968](../../api/prisma/schema.prisma#L5968)) — other modules: `DocumentApproval` ([document_approvals](../../api/prisma/schema.prisma#L19372)) ([17](./17-documents-file-management.md))
 <!-- schema-section:end -->
 
 Acceptance criteria can be defined for deliverables or milestones.
@@ -1120,7 +1120,7 @@ Employee and resource information remains owned by the relevant modules.
 ## 51. Resource Allocation
 
 <!-- schema-section:start -->
-> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6216)): `budget_hours` · `ProjectAllocation` ([project_allocations](../../api/prisma/schema.prisma#L6845)) — other modules: `EmployeeCapacityPeriod` ([employee_capacity_periods](../../api/prisma/schema.prisma#L11377)) ([10](./10-employee-management-system.md)) · `TimeProjectSettings` ([time_project_settings](../../api/prisma/schema.prisma#L19905)): `hours_alert_percent` ([18](./18-time-tracking.md))
+> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6216)): `budget_hours` · `ProjectAllocation` ([project_allocations](../../api/prisma/schema.prisma#L6845)) — other modules: `EmployeeCapacityPeriod` ([employee_capacity_periods](../../api/prisma/schema.prisma#L11377)) ([10](./10-employee-management-system.md)) · `TimeProjectSettings` ([time_project_settings](../../api/prisma/schema.prisma#L19912)): `hours_alert_percent` ([18](./18-time-tracking.md))
 <!-- schema-section:end -->
 
 Projects may record planned allocation by person/team, role, planned hours, date range, allocation percentage, workstream, and milestone.
@@ -1877,7 +1877,7 @@ Projects should be designed as first-class platform resources so external system
 ## 116. Cross-Module Webhook Workflows
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22545)) ([20](./20-automation-engine.md))
+> **Schema:** other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22552)) ([20](./20-automation-engine.md))
 <!-- schema-section:end -->
 
 Examples:

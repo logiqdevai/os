@@ -21,8 +21,139 @@ export function buildWidgetScript(apiBase: string, key: string): string {
   var API = SRC.indexOf("/support/widget/") > 0 ? SRC.slice(0, SRC.indexOf("/support/widget/")) : CFG.api;
   var BASE = API + "/support/widget/" + encodeURIComponent(CFG.key);
   var STORE = "lq_widget_" + CFG.key;
-  var state = { open: false, config: null, token: null, messages: [], status: "OPEN", sending: false, error: "", socket: null, poll: null, unread: 0, typing: null, typingTimer: null, lastTyping: 0, replyByEmail: false };
+  var state = { open: false, config: null, token: null, messages: [], status: "OPEN", sending: false, error: "", socket: null, poll: null, unread: 0, typing: null, typingTimer: null, lastTyping: 0, replyByEmail: false,
+    /** Logged-in user from LogiqSupport("identify"); null = anonymous visitor (name / email inputs shown). */
+    identity: null,
+    /** true / false from LogiqSupport("show" | "hide"); null = follow the channel's page rules. */
+    override: null,
+    listeners: {} };
   try { state.token = localStorage.getItem(STORE); } catch (e) {}
+
+  function warn(msg) { if (window.console && console.warn) console.warn("[Logiqdev chat] " + msg); }
+  function emit(name, data) {
+    (state.listeners[name] || []).slice().forEach(function (fn) { try { fn(data); } catch (e) { warn("a '" + name + "' listener failed: " + (e && e.message)); } });
+  }
+
+  // ---- Page rules: where the bubble shows by default (Appearance → Page rules) ---------------------------------------
+  function normPath(p) { return p.length > 1 && p.charAt(p.length - 1) === "/" ? p.slice(0, -1) : p; }
+  // "/a/*" also matches "/a" itself.
+  function toRegex(p) {
+    var out = "", tail = "";
+    if (p.length > 2 && p.slice(-2) === "/*") { p = p.slice(0, -2); tail = "(/.*)?"; }
+    for (var i = 0; i < p.length; i++) {
+      var ch = p.charAt(i);
+      if (ch === "*") out += ".*";
+      else if (".+?^$(){}|[]/".indexOf(ch) >= 0 || ch === "\\\\") out += "\\\\" + ch;
+      else out += ch;
+    }
+    return new RegExp("^" + out + tail + "$", "i");
+  }
+  function rulesAllow() {
+    var r = state.config && state.config.page_rules;
+    if (!r || r.mode === "all" || !r.paths || !r.paths.length) return true;
+    var here = [normPath(location.pathname || "/")];
+    if (location.hash && location.hash.indexOf("#/") === 0) here.push(normPath(location.hash.split("?")[0]));
+    var hit = r.paths.some(function (p) { var re = toRegex(normPath(p)); return here.some(function (h) { return re.test(h); }); });
+    return r.mode === "only" ? hit : !hit;
+  }
+  function visible() { return state.override !== null ? state.override : rulesAllow(); }
+  function applyVisibility() { host.style.display = state.config && visible() ? "" : "none"; }
+
+  // Single-page apps change the URL without a page load: re-check the rules on every route change.
+  if (!window.__lqHistoryPatched) {
+    window.__lqHistoryPatched = true;
+    ["pushState", "replaceState"].forEach(function (fn) {
+      var orig = history[fn];
+      if (typeof orig !== "function") return;
+      history[fn] = function () { var res = orig.apply(this, arguments); try { window.dispatchEvent(new Event("lq:locationchange")); } catch (e) {} return res; };
+    });
+  }
+  ["lq:locationchange", "popstate", "hashchange"].forEach(function (ev) { window.addEventListener(ev, applyVisibility); });
+
+  // ---- Logged-in users (LogiqSupport("identify", {...})) ---------------------------------------------------------------
+  var UID = STORE + "_uid";
+  function identityPayload() {
+    var i = state.identity;
+    return { user_id: i.user_id, user_hash: i.user_hash || undefined, name: i.name || undefined, email: i.email || undefined, attributes: i.attributes || undefined };
+  }
+  function setToken(t) {
+    if (t === state.token) return;
+    state.token = t;
+    try { if (t) localStorage.setItem(STORE, t); else localStorage.removeItem(STORE); } catch (e) {}
+    if (state.socket) { state.socket.disconnect(); state.socket = null; }
+    if (t) connect();
+  }
+  function identityError(e) {
+    if (e && e.code === "widget_identity_invalid") {
+      warn("identify(): user_hash is missing or wrong, so the visitor is treated as anonymous. Sign user_id with the channel's identity secret on your server.");
+      state.identity = null;
+      render();
+    } else if (e && e.message) warn("identify() failed: " + e.message);
+  }
+  /** Resume a verified user's latest conversation (on any device). Unverified identities keep the local conversation only. */
+  function resumeSession() {
+    if (!state.identity || !state.config || !state.config.identity_verification) return Promise.resolve();
+    return api("POST", "/session", { identity: identityPayload() }).then(function (r) {
+      if (r.token) {
+        setToken(r.token);
+        state.messages = r.messages || [];
+        state.status = r.conversation ? r.conversation.status : "OPEN";
+        render();
+      }
+    }).catch(identityError);
+  }
+  /** Send the identity: update the open conversation, or look for the user's conversation when there is none here. */
+  function syncIdentity() {
+    if (!state.identity || !state.config) return Promise.resolve();
+    if (!state.token) return resumeSession();
+    return api("POST", "/conversation/identity", { identity: identityPayload() }).then(function (r) {
+      if (r.token) setToken(r.token);
+    }).catch(function (e) {
+      if (e && (e.code === "widget_identity_mismatch" || e.status === 401 && e.code === "widget_token_invalid")) { forget(); render(); return resumeSession(); }
+      identityError(e);
+    });
+  }
+
+  // ---- LogiqSupport(command, ...args): the page's JavaScript API ------------------------------------------------------
+  function exec(args) {
+    var cmd = args[0], a = args[1], b = args[2];
+    switch (cmd) {
+      case "identify":
+        if (!a || typeof a !== "object" || !a.user_id) { warn("identify() needs an object with user_id"); return; }
+        var uid = String(a.user_id), prev = null;
+        try { prev = localStorage.getItem(UID); localStorage.setItem(UID, uid); } catch (e) {}
+        // Another user logged in on this browser: never show them the previous user's conversation.
+        if (prev && prev !== uid) forget();
+        state.identity = { user_id: uid, user_hash: a.user_hash, name: a.name, email: a.email, attributes: a.attributes };
+        render();
+        syncIdentity();
+        return;
+      case "logout":
+        forget();
+        state.identity = null; state.open = false;
+        try { localStorage.removeItem(UID); } catch (e) {}
+        render();
+        return;
+      case "show": state.override = true; applyVisibility(); return;
+      case "hide": state.override = false; applyVisibility(); return;
+      case "auto": state.override = null; applyVisibility(); return;
+      case "open": setOpen(true); return;
+      case "close": setOpen(false); return;
+      case "toggle": setOpen(!state.open); return;
+      case "on": if (typeof b === "function") (state.listeners[a] = state.listeners[a] || []).push(b); return;
+      case "off": if (state.listeners[a]) state.listeners[a] = b ? state.listeners[a].filter(function (f) { return f !== b; }) : []; return;
+      default: warn("unknown command '" + cmd + "'. Use identify, logout, show, hide, auto, open, close, toggle, on or off.");
+    }
+  }
+  function setOpen(open) {
+    if (open && !visible()) { state.override = true; applyVisibility(); }
+    if (state.open === open) return;
+    state.open = open;
+    if (open) { state.unread = 0; emit("unread", 0); refresh(); }
+    render();
+    if (open) { var ta = root.querySelector && root.querySelector("textarea"); if (ta) ta.focus(); }
+    emit(open ? "open" : "close");
+  }
 
   function api(method, path, body) {
     var headers = { "Content-Type": "application/json" };
@@ -109,9 +240,12 @@ export function buildWidgetScript(apiBase: string, key: string): string {
       if (state.replyByEmail) h += "<div class='note'>Thanks! We are offline right now and will reply by email.</div>";
       if (state.status === "RESOLVED") h += "<div class='note'>This conversation was resolved. Write again to reopen it.</div>";
       h += "</div><div class='typing' id='lq-typing' aria-live='polite'></div><form class='foot' data-act='send'>";
-      if (!state.token) {
-        h += "<input name='name' placeholder='Your name' autocomplete='name' maxlength='120'>" +
-          "<input name='email' type='email' placeholder='Email" + (c.require_email || offline() ? "" : " (optional)") + "' autocomplete='email' " + (c.require_email || offline() ? "required" : "") + " maxlength='254'>";
+      // Logged-in users (identify) are already known: only ask for what the app did not provide.
+      var who = state.identity;
+      if (!state.token && !(who && who.name)) h += "<input name='name' placeholder='Your name' autocomplete='name' maxlength='120'>";
+      if (!state.token && !(who && who.email)) {
+        var needEmail = c.require_email || offline();
+        h += "<input name='email' type='email' placeholder='Email" + (needEmail ? "" : " (optional)") + "' autocomplete='email' " + (needEmail ? "required" : "") + " maxlength='254'>";
       }
       h += "<div class='row'><textarea name='body' rows='2' placeholder='Write a message…' aria-label='Message' required maxlength='5000'></textarea>" +
         "<button class='send' type='submit'" + (state.sending ? " disabled" : "") + ">" + (!state.token && offline() ? "Send by email" : "Send") + "</button></div>";
@@ -156,12 +290,7 @@ export function buildWidgetScript(apiBase: string, key: string): string {
     var t = e.target.closest ? e.target.closest("[data-act]") : null;
     if (!t) return;
     var act = t.getAttribute("data-act");
-    if (act === "toggle" || act === "close") {
-      state.open = act === "toggle" ? !state.open : false;
-      if (state.open) { state.unread = 0; refresh(); }
-      render();
-      if (state.open) { var ta = root.querySelector("textarea"); if (ta) ta.focus(); }
-    }
+    if (act === "toggle" || act === "close") setOpen(act === "toggle" ? !state.open : false);
   });
   root.addEventListener("submit", function (e) { e.preventDefault(); submit(e.target); });
 
@@ -172,20 +301,21 @@ export function buildWidgetScript(apiBase: string, key: string): string {
     state.sending = true; state.error = ""; render();
     var req = state.token
       ? api("POST", "/conversation/messages", { body: text })
-      : api("POST", "/conversations", { body: text, name: form.name && form.name.value || undefined, email: form.email && form.email.value || undefined, page_url: location.origin + location.pathname });
+      : api("POST", "/conversations", { body: text, name: form.name && form.name.value || undefined, email: form.email && form.email.value || undefined, page_url: location.origin + location.pathname, identity: state.identity ? identityPayload() : undefined });
     req.then(function (data) {
-      if (data.token) { state.token = data.token; state.replyByEmail = !!data.reply_by_email; try { localStorage.setItem(STORE, data.token); } catch (e) {} connect(); }
+      if (data.token) { state.replyByEmail = !!data.reply_by_email; setToken(data.token); }
       state.messages = data.messages || state.messages;
       state.status = data.conversation ? data.conversation.status : state.status;
       var ta = root.querySelector("textarea"); if (ta) ta.value = "";
     }).catch(function (err) {
+      if (err.code === "widget_identity_invalid") { identityError(err); state.error = "Please try again."; return; }
       if (err.status === 401) { forget(); }
       state.error = err.message;
     }).then(function () { state.sending = false; render(); });
   }
 
   function forget() {
-    state.token = null; state.messages = []; state.status = "OPEN";
+    state.token = null; state.messages = []; state.status = "OPEN"; state.unread = 0; state.loaded = false; state.replyByEmail = false;
     try { localStorage.removeItem(STORE); } catch (e) {}
     if (state.socket) { state.socket.disconnect(); state.socket = null; }
   }
@@ -196,8 +326,11 @@ export function buildWidgetScript(apiBase: string, key: string): string {
     api("GET", "/conversation").then(function (data) {
       state.messages = data.messages || [];
       state.status = data.conversation.status;
-      var fresh = state.messages.slice(count).filter(function (m) { return m.from === "team"; }).length;
-      if (!state.open && fresh) state.unread += fresh;
+      var fresh = state.messages.slice(count).filter(function (m) { return m.from === "team"; });
+      // The first load returns the whole history: only replies that arrive afterwards are "message" events.
+      var initial = !state.loaded; state.loaded = true;
+      if (!initial) fresh.forEach(function (m) { emit("message", { id: m.id, body: m.body, author_name: m.author_name, is_ai: m.is_ai, created_at: m.created_at }); });
+      if (!state.open && fresh.length) { state.unread += fresh.length; emit("unread", state.unread); }
       render();
     }).catch(function (err) { if (err.status === 401) { forget(); render(); } });
   }
@@ -233,13 +366,35 @@ export function buildWidgetScript(apiBase: string, key: string): string {
     document.head.appendChild(s);
   }
 
+  // Commands the page queued before this script loaded (the snippet's stub), then the live LogiqSupport function.
+  // Several widgets on one page all receive every command; one that loads later replays the history first.
+  var hist = window.__lqHistory = window.__lqHistory || [];
+  var widgets = window.__lqWidgets = window.__lqWidgets || [];
+  var queued = window.LogiqSupport && window.LogiqSupport.q;
+  if (queued && queued.length && !window.LogiqSupport.live) { for (var qi = 0; qi < queued.length; qi++) hist.push([].slice.call(queued[qi])); queued.length = 0; }
+  widgets.push(exec);
+  for (var hi = 0; hi < hist.length; hi++) exec(hist[hi]);
+  if (!window.LogiqSupport || !window.LogiqSupport.live) {
+    var live = function () {
+      var args = [].slice.call(arguments);
+      hist.push(args);
+      window.__lqWidgets.forEach(function (run) { try { run(args); } catch (e) { warn(e && e.message); } });
+    };
+    live.live = true;
+    live.q = [];
+    window.LogiqSupport = live;
+  }
+
+  host.style.display = "none";
   api("GET", "/config").then(function (c) {
     state.config = c;
+    applyVisibility();
     render();
     refresh();
     loadSocketClient();
     startPolling();
     setInterval(refresh, 30000);
+    syncIdentity().then(function () { emit("ready"); });
   }).catch(function (e) {
     host.remove();
     // Tell the site developer why nothing appeared (wrong key, inactive channel, or this site is not on the allowed list).

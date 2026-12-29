@@ -10,25 +10,23 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { environments } from "@/config/environments";
-import { ApiRoutes } from "@/config/api/routes";
+import { widgetDemoUrl, widgetSnippet } from "@/features/support/widget-snippet";
 import { WidgetPositionOptions } from "@/config/constants/dropdowns/support/support.options";
 import { SaveStatus } from "@/components/ui/save-status";
 import { useFormAutosave } from "@/hooks/use-autosave";
 import { useAutosaveChannel, useRotateWidgetKey } from "@/features/support/hooks/use-support";
+import { PageRulesField } from "./page-rules";
 import { CopyButton } from "@/components/ui/copy-button";
 import { widgetAppearanceSchema, type WidgetAppearanceValues } from "@/features/support/validation-schemas/support.schema";
 import type { SupportChannel } from "@/features/support/interfaces/support.interfaces";
-
-const apiBase = () => environments.API_URL.replace(/\/+$/, "");
 
 /** Embed snippet, test page link, key rotation and appearance of a WIDGET / LIVE_CHAT channel (mockup 13-support `widget`). */
 export function WidgetSetup({ channel, canManage }: { channel: SupportChannel; canManage: boolean }) {
     const rotate = useRotateWidgetKey();
     const [editing, setEditing] = useState(false);
     if (!channel.widget_key) return null;
-    const snippet = `<script src="${apiBase()}${ApiRoutes.support.widgetScript(channel.widget_key)}" async></script>`;
-    const demoUrl = `/widget-demo.html?key=${encodeURIComponent(channel.widget_key)}&api=${encodeURIComponent(apiBase())}`;
+    const snippet = widgetSnippet(channel.widget_key);
+    const demoUrl = widgetDemoUrl(channel.widget_key);
     return (
         <div className="mt-3 space-y-2">
             <div className="text-xs text-muted-foreground">
@@ -89,7 +87,7 @@ function WidgetAppearanceDialog({ channel, open, onOpenChange }: { channel: Supp
                         <FormField control={form.control} name="title" render={({ field }) => (<FormItem><FormLabel>Title</FormLabel><FormControl><Input placeholder="Your organization name" {...field} /></FormControl><FormMessage /></FormItem>)} />
                         <FormField control={form.control} name="welcome_message" render={({ field }) => (<FormItem><FormLabel>Welcome message</FormLabel><FormControl><Textarea rows={2} {...field} /></FormControl><FormMessage /></FormItem>)} />
                         <div className="grid gap-4 sm:grid-cols-2">
-                            <FormField control={form.control} name="color" render={({ field }) => (<FormItem><FormLabel>Brand colour</FormLabel><FormControl><ColorPicker label="Brand colour" value={field.value} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>)} />
+                            <FormField control={form.control} name="color" render={({ field }) => (<FormItem><FormLabel>Brand colour</FormLabel><FormControl><ColorPicker label="Brand colour" value={field.value} onChange={field.onChange} /></FormControl><FormDescription>{field.value ? <button type="button" className="text-info hover:underline" onClick={() => field.onChange("")}>Use the organization colour</button> : "Empty: your organization's brand colour (Admin → Branding)."}</FormDescription><FormMessage /></FormItem>)} />
                             <FormField control={form.control} name="position" render={({ field }) => (
                                 <FormItem><FormLabel>Position</FormLabel>
                                     <Select value={field.value} onValueChange={field.onChange}><FormControl><SelectTrigger aria-label="Position"><SelectValue /></SelectTrigger></FormControl>
@@ -100,6 +98,7 @@ function WidgetAppearanceDialog({ channel, open, onOpenChange }: { channel: Supp
                             <FormItem className="flex items-center justify-between gap-3 rounded-md border border-border p-3"><div><FormLabel>Ask for an email</FormLabel><FormDescription>Visitors must leave an email before the first message.</FormDescription></div><FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl></FormItem>
                         )} />
                         <FormField control={form.control} name="allowed_origins" render={({ field }) => (<FormItem><FormLabel>Allowed sites</FormLabel><FormControl><Input placeholder="https://www.example.com" {...field} /></FormControl><FormDescription>Origins separated by commas. Empty = any site.</FormDescription></FormItem>)} />
+                        <PageRulesField channel={channel} enabled={open} />
                         <DialogFooter>
                             <Button type="submit">Done</Button>
                         </DialogFooter>

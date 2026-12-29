@@ -6,7 +6,7 @@ import { Public } from '@/shared/authorization/decorators/require-permission.dec
 import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
 import { SupportWidgetService, WidgetRequestMeta } from './widget.service';
 import { buildWidgetScript } from './widget-script';
-import { StartWidgetConversationDto, WidgetMessageDto, WidgetMessagesQuery, WidgetMessagesQuerySchema } from './dto/widget.dto';
+import { StartWidgetConversationDto, WidgetIdentityRequestDto, WidgetMessageDto, WidgetMessagesQuery, WidgetMessagesQuerySchema } from './dto/widget.dto';
 
 const meta = (req: Request): WidgetRequestMeta => ({
     ip: req.ip ?? null,
@@ -65,5 +65,18 @@ export class SupportWidgetController {
     @ApiOperation({ summary: 'Send a message as the visitor' })
     post(@Param('key') key: string, @Headers('x-widget-token') token: string, @Body() dto: WidgetMessageDto, @Req() req: Request) {
         return this.widget.post(key, token, dto.body, meta(req));
+    }
+
+    @Post(':key/session')
+    @ApiOperation({ summary: "A verified logged-in user's latest conversation on this channel (any device); { token: null } when none or unverified" })
+    session(@Param('key') key: string, @Body() dto: WidgetIdentityRequestDto, @Req() req: Request) {
+        return this.widget.session(key, dto.identity, meta(req));
+    }
+
+    @Post(':key/conversation/identity')
+    @ApiHeader({ name: 'X-Widget-Token', required: true })
+    @ApiOperation({ summary: 'Update the logged-in user details and attributes of the open conversation (identify called again)' })
+    identity(@Param('key') key: string, @Headers('x-widget-token') token: string, @Body() dto: WidgetIdentityRequestDto, @Req() req: Request) {
+        return this.widget.updateIdentity(key, token, dto.identity, meta(req));
     }
 }

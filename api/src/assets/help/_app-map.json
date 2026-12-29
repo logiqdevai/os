@@ -2368,6 +2368,7 @@
     "/support/automation",
     "/support/c/:conversationId",
     "/support/channels",
+    "/support/channels/:id",
     "/support/incidents",
     "/support/incidents/:id",
     "/support/knowledge",

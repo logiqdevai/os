@@ -11,6 +11,7 @@ export const SUPPORT_PATHS = {
     sla: "/support/sla",
     macros: "/support/macros",
     channels: "/support/channels",
+    channel: (id: string) => `/support/channels/${id}`,
     analytics: "/support/analytics",
     settings: "/support/settings",
     incidents: "/support/incidents",

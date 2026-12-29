@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
@@ -6,7 +6,7 @@ import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/au
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { ZBody } from '@/modules/finance-shared/zod-body.pipe';
 import { InboxesService } from './inboxes.service';
-import { ChannelAiConfig, ChannelAiConfigSchema, OfficeHoursConfig, OfficeHoursSchema } from '../common/channel-config.utils';
+import { ChannelAiConfig, ChannelAiConfigSchema, OfficeHoursConfig, OfficeHoursSchema, PageRules, PageRulesSchema } from '../common/channel-config.utils';
 import { CreateChannelDto, CreateInboxDto, UpdateAgentProfileDto, UpdateChannelDto, UpdateInboxDto } from './dto/inbox.dto';
 
 @ApiTags('Support · Inboxes & channels')
@@ -105,6 +105,34 @@ export class InboxesController {
     @ApiOperation({ summary: 'Mark a channel verified' })
     verify(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.inboxes.verifyChannel(ctx, id);
+    }
+
+    @Delete('channels/:id')
+    @RequirePermission('support.inboxes.manage')
+    @ApiOperation({ summary: 'Remove a channel permanently; its conversations stay in the inbox. Cannot be undone.' })
+    deleteChannel(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.inboxes.deleteChannel(ctx, id);
+    }
+
+    @Put('channels/:id/page-rules')
+    @RequirePermission('support.inboxes.manage')
+    @ApiOperation({ summary: 'Where a widget shows: mode all | only | except, with paths (`*` wildcard, `#/…` for hash routes)' })
+    setPageRules(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZBody(PageRulesSchema)) dto: PageRules) {
+        return this.inboxes.setPageRules(ctx, id, dto);
+    }
+
+    @Post('channels/:id/identity-secret')
+    @RequirePermission('support.inboxes.manage')
+    @ApiOperation({ summary: 'Create (or replace) the widget identity-verification secret; returned once' })
+    createIdentitySecret(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.inboxes.createIdentitySecret(ctx, id);
+    }
+
+    @Delete('channels/:id/identity-secret')
+    @RequirePermission('support.inboxes.manage')
+    @ApiOperation({ summary: 'Turn widget identity verification off' })
+    removeIdentitySecret(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.inboxes.removeIdentitySecret(ctx, id);
     }
 
     @Post('channels/:id/rotate-widget-key')

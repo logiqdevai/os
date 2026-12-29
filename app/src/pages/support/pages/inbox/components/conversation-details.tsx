@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Building2, Mail, Plus, Sparkles, Ticket } from "lucide-react";
+import { Building2, Mail, Plus, ShieldCheck, Sparkles, Ticket } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Section } from "@/components/ui/page";
 import { Markdown } from "@/components/ui/markdown";
@@ -37,6 +38,32 @@ export function ConversationDetails({ conversation: c }: { conversation: Convers
                     </div>
                 </div>
             </Section>
+
+            {(c.external_user_id || (c.visitor_attributes && Object.keys(c.visitor_attributes).length > 0)) && (
+                <Section title="From the app">
+                    <div className="space-y-2 text-[13px]">
+                        {c.external_user_id && (
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-muted-foreground">User id</span>
+                                <code className="truncate text-foreground">{c.external_user_id}</code>
+                                {c.identity_verified
+                                    ? <Badge variant="success" title="Signed by the app with the channel's identity secret"><ShieldCheck className="size-3" /> Verified</Badge>
+                                    : <Badge variant="warning" title="The app did not sign this identity, so it could be claimed by anyone">Unverified</Badge>}
+                            </div>
+                        )}
+                        {c.visitor_attributes && Object.keys(c.visitor_attributes).length > 0 && (
+                            <dl className="grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-3 gap-y-1">
+                                {Object.entries(c.visitor_attributes).map(([k, v]) => (
+                                    <div key={k} className="contents">
+                                        <dt className="truncate text-muted-foreground">{k}</dt>
+                                        <dd className="break-words text-foreground">{v === null ? "—" : String(v)}</dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        )}
+                    </div>
+                </Section>
+            )}
 
             <Section
                 title="Tickets"

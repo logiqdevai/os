@@ -17,7 +17,7 @@ The support AI assistant answers customers from your published, public help cent
 
 ## Turn on AI answers for a channel
 1. Go to [Inboxes & channels](/support/channels) and open the **Channels** tab.
-2. On an email, website widget, live chat or client portal channel, click **AI answers**.
+2. Click an email, website widget, live chat or client portal channel to open it, then click **AI answers**.
 3. Choose the **Mode**:
    - **Off** — people answer every message.
    - **Suggest only (an agent reviews)** — every customer message gets a draft in the AI review queue. Nothing is sent automatically.
@@ -26,7 +26,7 @@ The support AI assistant answers customers from your published, public help cent
 5. Add **Extra handover phrases**, separated by commas. Words like "human", "agent" and "a person" always hand over.
 6. Click **Done**. Changes are saved as you edit.
 
-The channel card shows **AI off**, **AI suggests** or **AI auto-replies**.
+The channel page shows **AI off**, **AI suggests** or **AI auto-replies**.
 
 ## Review AI drafts
 1. Go to [AI review](/support/ai-review).

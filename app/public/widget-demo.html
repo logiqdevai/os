@@ -8,20 +8,27 @@
     :root { --bg: #f8fafc; --fg: #0f172a; --muted: #64748b; --card: #ffffff; --line: #e2e8f0; }
     @media (prefers-color-scheme: dark) { :root { --bg: #020617; --fg: #f1f5f9; --muted: #94a3b8; --card: #0f172a; --line: #1e293b; } }
     body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    main { max-width: 680px; margin: 0 auto; padding: 32px 16px 120px; }
+    main { max-width: 720px; margin: 0 auto; padding: 32px 16px 140px; }
     .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-top: 16px; }
     label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
-    input { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font-size: 14px; }
-    button { margin-top: 12px; padding: 8px 14px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; font-weight: 600; cursor: pointer; }
+    input, textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font-size: 14px; font-family: inherit; }
+    textarea { font-family: ui-monospace, monospace; font-size: 12px; }
+    button { margin: 8px 6px 0 0; padding: 7px 12px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; font-weight: 600; cursor: pointer; }
+    button.secondary { background: transparent; color: var(--fg); border: 1px solid var(--line); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
     code { font-size: 12px; word-break: break-all; }
     p { color: var(--muted); }
+    #log { max-height: 180px; overflow: auto; font: 12px/1.5 ui-monospace, monospace; color: var(--muted); white-space: pre-wrap; }
+    #route { font: 13px ui-monospace, monospace; }
   </style>
+  <!-- The LogiqSupport stub from the snippet: commands are queued until the widget script loads. -->
+  <script>window.LogiqSupport=window.LogiqSupport||function(){(LogiqSupport.q=LogiqSupport.q||[]).push(arguments)};</script>
 </head>
 <body>
   <main>
     <h1>Chat widget test page</h1>
-    <p>This page stands in for a customer website. It loads the embeddable script of a Support widget channel
-      (Support → Inboxes &amp; channels → Channels → "Test page"). Messages you send here appear live in the agent inbox,
+    <p>This page stands in for a customer website or app. It loads the embeddable script of a Support widget channel
+      (Support → Inboxes &amp; channels → a widget channel → "Test page"). Messages you send here appear live in the agent inbox,
       and agent replies appear here without reloading.</p>
     <form class="card" id="setup">
       <label for="api">API URL</label>
@@ -31,34 +38,99 @@
       <button type="submit">Load widget</button>
       <p id="status" role="status"></p>
     </form>
+
     <div class="card">
-      <strong>Snippet on a real site</strong>
-      <p><code id="snippet">&lt;script src="…/support/widget/&lt;key&gt;.js" async&gt;&lt;/script&gt;</code></p>
+      <strong>JavaScript API</strong>
+      <p>Each button calls <code>LogiqSupport(…)</code> like your app would.</p>
+      <button type="button" data-cmd="open">open</button>
+      <button type="button" data-cmd="close" class="secondary">close</button>
+      <button type="button" data-cmd="toggle" class="secondary">toggle</button>
+      <button type="button" data-cmd="hide" class="secondary">hide</button>
+      <button type="button" data-cmd="show" class="secondary">show</button>
+      <button type="button" data-cmd="auto" class="secondary">auto</button>
+    </div>
+
+    <form class="card" id="identify">
+      <strong>Logged-in user</strong>
+      <div class="grid">
+        <div><label for="uid">user_id</label><input id="uid" name="uid" value="demo-user-1" /></div>
+        <div><label for="hash">user_hash (needed when identity verification is on)</label><input id="hash" name="hash" placeholder="hex HMAC-SHA256(secret, user_id)" /></div>
+        <div><label for="uname">name</label><input id="uname" name="uname" value="Demo User" /></div>
+        <div><label for="uemail">email</label><input id="uemail" name="uemail" value="demo@example.com" /></div>
+      </div>
+      <label for="attrs">attributes (JSON)</label>
+      <textarea id="attrs" name="attrs" rows="3">{ "plan": "Pro", "company": "Acme", "account_id": 4821 }</textarea>
+      <button type="submit">identify</button>
+      <button type="button" class="secondary" data-cmd="logout">logout</button>
+    </form>
+
+    <div class="card">
+      <strong>Page changes (single-page app)</strong>
+      <p>Current path: <span id="route"></span>. These change the URL without reloading, like a React router, so you can try the channel's page rules.</p>
+      <button type="button" class="secondary" data-go="/widget-demo.html">/widget-demo.html</button>
+      <button type="button" class="secondary" data-go="/dashboard">/dashboard</button>
+      <button type="button" class="secondary" data-go="/dashboard/reports">/dashboard/reports</button>
+      <button type="button" class="secondary" data-go="/checkout">/checkout</button>
+      <button type="button" class="secondary" data-go="#/help/faq">#/help/faq</button>
+    </div>
+
+    <div class="card">
+      <strong>Events</strong>
+      <div id="log" aria-live="polite"></div>
     </div>
   </main>
   <script>
     (function () {
       var params = new URLSearchParams(location.search);
+      var api = params.get("api") || "http://localhost:3000";
+      var key = params.get("key") || "";
       var form = document.getElementById("setup");
-      form.api.value = params.get("api") || "http://localhost:3000";
-      form.key.value = params.get("key") || "";
-      function load(api, key) {
+      form.api.value = api;
+      form.key.value = key;
+      var logEl = document.getElementById("log");
+      function log(line) { logEl.textContent = new Date().toLocaleTimeString() + "  " + line + "\n" + logEl.textContent; }
+      function showRoute() { document.getElementById("route").textContent = location.pathname + location.hash; }
+      showRoute();
+
+      ["ready", "open", "close", "unread", "message"].forEach(function (ev) {
+        LogiqSupport("on", ev, function (data) { log(ev + (data !== undefined ? " " + JSON.stringify(data) : "")); });
+      });
+
+      function load() {
         if (!api || !key) return;
         var src = api.replace(/\/+$/, "") + "/support/widget/" + encodeURIComponent(key) + ".js";
-        document.getElementById("snippet").textContent = '<script src="' + src + '" async><\/script>';
         var s = document.createElement("script");
         s.src = src;
         s.async = true;
-        s.onload = function () { document.getElementById("status").textContent = "Widget loaded — open it with the button in the corner."; };
+        s.onload = function () { document.getElementById("status").textContent = "Widget loaded. Use the buttons below or the bubble in the corner."; };
         s.onerror = function () { document.getElementById("status").textContent = "Could not load the widget. Check the API URL, the key and that the channel is active."; };
         document.body.appendChild(s);
       }
+
       form.addEventListener("submit", function (e) {
         e.preventDefault();
-        var next = new URLSearchParams({ api: form.api.value.trim(), key: form.key.value.trim() });
-        location.search = next.toString();
+        location.search = new URLSearchParams({ api: form.api.value.trim(), key: form.key.value.trim() }).toString();
       });
-      load(form.api.value.trim(), form.key.value.trim());
+      document.addEventListener("click", function (e) {
+        var cmd = e.target.getAttribute && e.target.getAttribute("data-cmd");
+        if (cmd) { LogiqSupport(cmd); log("LogiqSupport(\"" + cmd + "\")"); }
+        var go = e.target.getAttribute && e.target.getAttribute("data-go");
+        if (go) {
+          var keep = "?" + params.toString();
+          if (go.charAt(0) === "#") history.pushState(null, "", location.pathname + keep + go);
+          else history.pushState(null, "", go + keep);
+          showRoute();
+        }
+      });
+      document.getElementById("identify").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var f = e.target, attrs;
+        try { attrs = f.attrs.value.trim() ? JSON.parse(f.attrs.value) : undefined; } catch (err) { log("attributes are not valid JSON"); return; }
+        var identity = { user_id: f.uid.value.trim(), user_hash: f.hash.value.trim() || undefined, name: f.uname.value.trim() || undefined, email: f.uemail.value.trim() || undefined, attributes: attrs };
+        LogiqSupport("identify", identity);
+        log("LogiqSupport(\"identify\", " + JSON.stringify(identity) + ")");
+      });
+      load();
     })();
   </script>
 </body>

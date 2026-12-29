@@ -11,6 +11,7 @@ const ArticleEditorPage = lazy(() => import("./pages/article"));
 const SlaPage = lazy(() => import("./pages/sla"));
 const MacrosPage = lazy(() => import("./pages/macros"));
 const ChannelsPage = lazy(() => import("./pages/channels"));
+const ChannelPage = lazy(() => import("./pages/channel"));
 const AnalyticsPage = lazy(() => import("./pages/analytics"));
 const SettingsPage = lazy(() => import("./pages/settings"));
 const IncidentsPage = lazy(() => import("./pages/incidents"));
@@ -38,6 +39,7 @@ export default function SupportRoutes() {
             <Route path="sla" element={<Scroll><RequirePermission anyOf={["support.tickets.read", "support.sla_policies.manage"]}><SlaPage /></RequirePermission></Scroll>} />
             <Route path="macros" element={<Scroll><RequirePermission anyOf={["support.conversations.reply", "support.canned_responses.manage"]}><MacrosPage /></RequirePermission></Scroll>} />
             <Route path="channels" element={<Scroll><RequirePermission anyOf={["support.inboxes.read", "support.inboxes.manage"]}><ChannelsPage /></RequirePermission></Scroll>} />
+            <Route path="channels/:id" element={<Scroll><RequirePermission anyOf={["support.inboxes.read", "support.inboxes.manage"]}><ChannelPage /></RequirePermission></Scroll>} />
             <Route path="analytics" element={<Scroll><RequirePermission permission="support.analytics.read"><AnalyticsPage /></RequirePermission></Scroll>} />
             <Route path="incidents" element={<Scroll><RequirePermission permission="support.tickets.read"><IncidentsPage /></RequirePermission></Scroll>} />
             <Route path="incidents/:id" element={<Scroll><RequirePermission permission="support.tickets.read"><IncidentPage /></RequirePermission></Scroll>} />

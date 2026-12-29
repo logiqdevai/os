@@ -33,6 +33,7 @@ import type {
     SlaPolicyDto,
     SupportAnalytics,
     SupportChannel,
+    PageRules,
     SupportMessage,
     SupportSettings,
     TicketCategoryRow,
@@ -96,6 +97,11 @@ export const archiveInbox = async (id: string) => (await axiosInstance.post(R().
 export const getChannels = async (): Promise<SupportChannel[]> => (await axiosInstance.get(R().channels.list)).data;
 export const createChannel = async (dto: Params): Promise<SupportChannel> => (await axiosInstance.post(R().channels.list, dto)).data;
 export const updateChannel = async ({ id, ...dto }: Params & { id: string }): Promise<SupportChannel> => (await axiosInstance.patch(R().channels.detail(id), dto)).data;
+export const getChannel = async (id: string): Promise<SupportChannel> => (await axiosInstance.get(R().channels.detail(id))).data;
+export const deleteChannel = async (id: string): Promise<{ deleted: true; conversations_kept: number }> => (await axiosInstance.delete(R().channels.detail(id))).data;
+export const setChannelPageRules = async ({ id, ...dto }: PageRules & { id: string }): Promise<SupportChannel> => (await axiosInstance.put(R().channels.pageRules(id), dto)).data;
+export const createIdentitySecret = async (id: string): Promise<{ channel: SupportChannel; secret: string }> => (await axiosInstance.post(R().channels.identitySecret(id))).data;
+export const removeIdentitySecret = async (id: string): Promise<SupportChannel> => (await axiosInstance.delete(R().channels.identitySecret(id))).data;
 export const rotateWidgetKey = async (id: string): Promise<SupportChannel> => (await axiosInstance.post(R().channels.rotate(id))).data;
 export const getEmailChannelSetup = async (id: string): Promise<EmailChannelSetup> => (await axiosInstance.get(R().channels.emailSetup(id))).data;
 export const setEmailInboundSecret = async ({ id, secret }: { id: string; secret?: string }): Promise<{ inbound_url: string; secret: string | null }> => (await axiosInstance.post(R().channels.emailSecret(id), { secret })).data;

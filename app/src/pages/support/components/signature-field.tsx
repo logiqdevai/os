@@ -2,7 +2,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
 /** True when the value is HTML (has at least one tag); the API treats it the same way when sending. */
-export const isHtmlSignature = (value: string | null | undefined) => !!value && /<([a-z][a-z0-9]*)\b[^>]*>/i.test(value);
+const isHtmlSignature = (value: string | null | undefined) => !!value && /<([a-z][a-z0-9]*)\b[^>]*>/i.test(value);
 
 interface SignatureFieldProps {
     id?: string;

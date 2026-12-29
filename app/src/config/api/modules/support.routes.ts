@@ -21,6 +21,8 @@ export const SupportApiRoutes = {
         automation: (id: string) => `/support/channels/${id}/automation`,
         aiAgent: (id: string) => `/support/channels/${id}/ai-agent`,
         officeHours: (id: string) => `/support/channels/${id}/office-hours`,
+        pageRules: (id: string) => `/support/channels/${id}/page-rules`,
+        identitySecret: (id: string) => `/support/channels/${id}/identity-secret`,
     },
     agents: { list: "/support/agents", detail: (membershipId: string) => `/support/agents/${membershipId}` },
     conversations: {

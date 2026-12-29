@@ -6,6 +6,8 @@ import { BusinessHours, isWithinBusinessHours, nextBusinessOpening, parseBusines
  * owned by dedicated endpoints and validated here:
  * - `ai`            — AI auto-answer per channel (PUT /support/channels/:id/ai-agent, support.ai.configure)
  * - `office_hours`  — live-chat office hours (PUT /support/channels/:id/office-hours, support.inboxes.manage)
+ * - `page_rules`    — where a widget shows (PUT /support/channels/:id/page-rules, support.inboxes.manage)
+ * - `inbound_secret` / `identity_secret` — encrypted email webhook and widget identity secrets (never returned)
  * SupportChannel.ai_agent_enabled mirrors `ai.mode !== 'OFF'` so queries can filter on it.
  */
 
@@ -56,30 +58,47 @@ export function readOfficeHours(config: unknown): OfficeHoursConfig {
     return parsed.success ? parsed.data : OfficeHoursSchema.parse({});
 }
 
+/** Widget page rules (13 §5): where the bubble shows by default. Paths match location.pathname (or `#/…` hash routes); `*` matches anything. */
+export const PAGE_RULE_MODES = ['all', 'only', 'except'] as const;
+export const PageRulesSchema = z.object({
+    mode: z.enum(PAGE_RULE_MODES).default('all'),
+    paths: z.array(z.string().trim().min(1).max(200).regex(/^[/#*]/, 'Start each path with / (or #/ for hash routes)')).max(50).default([]),
+});
+export type PageRules = z.infer<typeof PageRulesSchema>;
+
+export function readPageRules(config: unknown): PageRules {
+    const parsed = PageRulesSchema.safeParse(asObject(config).page_rules ?? {});
+    return parsed.success ? parsed.data : PageRulesSchema.parse({});
+}
+
+/** Keys written only by dedicated endpoints (secrets are encrypted); a generic channel update never sets or drops them. */
+const OWNED_KEYS = ['ai', 'office_hours', 'page_rules', 'inbound_secret', 'inbound_secret_set_at', 'identity_secret', 'identity_secret_set_at'] as const;
+
 /** Keep the keys owned by the dedicated endpoints when the generic channel update replaces `config`. */
 export function mergeOwnedConfigKeys(next: Record<string, unknown>, before: unknown): Record<string, unknown> {
     const prev = asObject(before);
-    // `inbound_secret` / `inbound_secret_set_at` belong to POST /support/email/channels/:id/inbound-secret (encrypted); never from the body.
-    const { ai: _ai, office_hours: _oh, inbound_secret: _is, inbound_secret_set_at: _isa, ...rest } = next;
-    void _ai;
-    void _oh;
-    void _is;
-    void _isa;
+    const rest: Record<string, unknown> = { ...next };
+    for (const k of OWNED_KEYS) delete rest[k];
+    for (const k of OWNED_KEYS) if (prev[k] !== undefined) rest[k] = prev[k];
+    return rest;
+}
+
+/**
+ * A channel as returned by the API: encrypted secrets never leave the server. It carries `has_inbound_secret` (email)
+ * and `has_identity_secret` / `identity_secret_set_at` (widget identity verification) instead.
+ */
+export function presentChannel<T extends { config: unknown }>(channel: T): T & { has_inbound_secret: boolean; has_identity_secret: boolean; identity_secret_set_at: string | null } {
+    const { inbound_secret, identity_secret, identity_secret_set_at, ...config } = asObject(channel.config);
     return {
-        ...rest,
-        ...(prev.ai !== undefined && { ai: prev.ai }),
-        ...(prev.office_hours !== undefined && { office_hours: prev.office_hours }),
-        ...(prev.inbound_secret !== undefined && { inbound_secret: prev.inbound_secret, inbound_secret_set_at: prev.inbound_secret_set_at }),
+        ...channel,
+        config: channel.config == null ? channel.config : config,
+        has_inbound_secret: typeof inbound_secret === 'string',
+        has_identity_secret: typeof identity_secret === 'string',
+        identity_secret_set_at: typeof identity_secret_set_at === 'string' ? identity_secret_set_at : null,
     };
 }
 
-/** A channel as returned by the API: the encrypted inbound email secret never leaves the server (only `has_inbound_secret`). */
-export function presentChannel<T extends { config: unknown }>(channel: T): T & { has_inbound_secret: boolean } {
-    const { inbound_secret, ...config } = asObject(channel.config);
-    return { ...channel, config: channel.config == null ? channel.config : config, has_inbound_secret: typeof inbound_secret === 'string' };
-}
-
-export function withConfigKey(config: unknown, key: 'ai' | 'office_hours', value: unknown): Record<string, unknown> {
+export function withConfigKey(config: unknown, key: 'ai' | 'office_hours' | 'page_rules', value: unknown): Record<string, unknown> {
     return { ...asObject(config), [key]: value };
 }
 

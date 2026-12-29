@@ -15424,6 +15424,12 @@ model SupportConversation {
   visitor_key                 String?
   customer_name               String?
   customer_email              String?
+  /// Widget: the embedding app's own user id, from LogiqSupport("identify") (13 §5).
+  external_user_id            String?
+  /// Widget: true when the identity was signed with the channel's identity secret (HMAC of external_user_id).
+  identity_verified           Boolean                   @default(false)
+  /// Widget: extra details the embedding app sent about the user (plan, account id…), a flat JSON object.
+  visitor_attributes          Json?
   // 13 §1 — ownership and team.
   assignee_membership_id      String?
   team_id                     String?
@@ -15487,6 +15493,7 @@ model SupportConversation {
   @@index([customer_user_id])
   @@index([organization_id, email_thread_key])
   @@index([organization_id, visitor_key])
+  @@index([channel_id, external_user_id])
   @@map("support_conversations")
 }
 

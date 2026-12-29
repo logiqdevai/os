@@ -15,7 +15,7 @@ import { IncidentQuerySchema } from './incidents/dto/incident.dto';
 import { SupportEmailService } from './email/support-email.service';
 import { SupportAiAgentService } from './ai/support-ai-agent.service';
 import { InboxesService } from './inboxes/inboxes.service';
-import { ChannelAiConfigSchema, OfficeHoursSchema } from './common/channel-config.utils';
+import { ChannelAiConfigSchema, OfficeHoursSchema, PageRulesSchema } from './common/channel-config.utils';
 
 const id = z.object({ id: z.string().uuid() });
 const M = ModuleKey.SUPPORT;
@@ -157,6 +157,8 @@ export class SupportMcp implements OnModuleInit {
                 handler: (ctx, { id: cid, ...dto }) => this.inboxes.setAiAgent(ctx, cid, dto),
             },
             { name: 'support_channels_office_hours_update', description: 'Set office hours of a widget / live chat channel (organization hours or custom per weekday, time zone, offline message).', permission: 'support.inboxes.manage', module: M, resource_type: 'support_channel', input: OfficeHoursSchema.extend({ id: z.string().uuid() }), handler: (ctx, { id: cid, ...dto }) => this.inboxes.setOfficeHours(ctx, cid, dto) },
+            { name: 'support_channels_page_rules_update', description: 'Set where a website widget shows: mode all | only | except, plus paths (* wildcard, #/... for hash routes). The site\u2019s own LogiqSupport("show" | "hide") calls override it.', permission: 'support.inboxes.manage', module: M, resource_type: 'support_channel', input: PageRulesSchema.extend({ id: z.string().uuid() }), handler: (ctx, { id: cid, ...dto }) => this.inboxes.setPageRules(ctx, cid, dto) },
+            { name: 'support_channels_delete', description: 'Remove a support channel permanently. Its conversations stay in the inbox; a widget snippet or email forwarding that points at it stops working. Cannot be undone.', permission: 'support.inboxes.manage', module: M, resource_type: 'support_channel', sensitive: true, input: id, handler: (ctx, a) => this.inboxes.deleteChannel(ctx, a.id) },
             // --- Incidents -----------------------------------------------------------------------
             { name: 'support_incidents_list', description: 'List incidents (status DETECTED|CONFIRMED|RESOLVED|DISMISSED, severity).', permission: 'support.tickets.read', module: M, resource_type: 'support_incident', input: IncidentQuerySchema, handler: (ctx, a) => this.incidents.findAll(ctx, a) },
             { name: 'support_incidents_get', description: 'Get an incident with its timeline and affected tickets.', permission: 'support.tickets.read', module: M, resource_type: 'support_incident', input: id, handler: (ctx, a) => this.incidents.findOne(ctx, a.id) },

@@ -222,6 +222,12 @@ export const useCreateChannel = () => useSupportMutation(s.createChannel, { erro
 export const useUpdateChannel = () => useSupportUpdate(s.updateChannel, { errorTitle: "Could not update the channel" }, "all");
 /** Autosaved widget appearance: failures show in its <SaveStatus />. */
 export const useAutosaveChannel = () => useSupportUpdate(s.updateChannel, INLINE, "all");
+export const useChannel = (id: string | undefined) => useQuery({ queryKey: k("channels", id), queryFn: () => s.getChannel(id as string), enabled: !!id, staleTime: STALE.config });
+export const useDeleteChannel = () => useSupportMutation(s.deleteChannel, { errorTitle: "Could not remove the channel" }, "all");
+/** Autosaved page rules (Appearance dialog): failures show in its <SaveStatus />. */
+export const useSetChannelPageRules = () => useSupportMutation(s.setChannelPageRules, INLINE, "all");
+export const useCreateIdentitySecret = () => useSupportMutation(s.createIdentitySecret, { errorTitle: "Could not create the secret" }, "all");
+export const useRemoveIdentitySecret = () => useSupportMutation(s.removeIdentitySecret, { errorTitle: "Could not turn verification off" }, "all");
 export const useRotateWidgetKey = () => useSupportMutation(s.rotateWidgetKey, { errorTitle: "Could not rotate the key" }, "all");
 export const usePublicHelpArticle = (orgSlug: string | undefined, slug: string | undefined) =>
     useQuery({ queryKey: k("help-article", orgSlug, slug), queryFn: () => s.getPublicHelpArticle(orgSlug as string, slug as string), enabled: !!orgSlug && !!slug, retry: false });
