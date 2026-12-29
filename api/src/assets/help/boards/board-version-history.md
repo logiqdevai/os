@@ -4,7 +4,7 @@ summary: See autosaved and named versions of a board, preview them and restore a
 order: 50
 keywords: [history, restore, undo, backup, checkpoint, snapshot, version]
 permissions: [boards.boards.read, boards.boards.update]
-mcp_tools: [boards_versions_list, boards_versions_create, boards_versions_restore]
+mcp_tools: [boards_versions_list, boards_versions_create, boards_versions_restore, boards_versions_get]
 related: [edit-a-board-together]
 ---
 

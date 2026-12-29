@@ -4,7 +4,7 @@ summary: Bring in Figma, Sketch, draw.io, Excalidraw, Pencil, SVG, CSV and Merma
 order: 60
 keywords: [figma, fig file, sketch, drawio, diagrams.net, excalidraw, pen, svg, png, jpg, webp, pdf, pptx, powerpoint, slides, html, jsx, tailwind, tokens, csv, mermaid, download, upload, export, import]
 permissions: [boards.boards.create, boards.boards.export]
-mcp_tools: [boards_import_create, boards_export_create]
+mcp_tools: [boards_import_create, boards_export_create, boards_transfers_list]
 related: [create-a-board]
 ---
 

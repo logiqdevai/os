@@ -4,7 +4,7 @@ summary: Pin comments to a layer or the whole board, reply, react and resolve th
 order: 40
 keywords: [feedback, review, thread, reply, resolve, reaction, mention]
 permissions: [boards.comments.create]
-mcp_tools: [boards_comments_list, boards_comments_create, boards_comments_resolve]
+mcp_tools: [boards_comments_list, boards_comments_create, boards_comments_resolve, boards_comments_update, boards_comments_delete, boards_comments_react]
 related: [edit-a-board-together, share-a-board]
 ---
 

@@ -4,7 +4,7 @@ summary: Create team spaces, add members with a role, and keep a team's boards t
 order: 70
 keywords: [space, team, folder, organize, members, group]
 permissions: [boards.spaces.manage]
-mcp_tools: [boards_spaces_list]
+mcp_tools: [boards_spaces_list, boards_spaces_get, boards_spaces_create, boards_spaces_update, boards_spaces_member_add, boards_spaces_member_remove, boards_folders_list, boards_folders_create, boards_folders_update, boards_folders_delete, boards_settings_get, boards_settings_update]
 related: [share-a-board, create-a-board]
 ---
 

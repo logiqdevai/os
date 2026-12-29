@@ -28,6 +28,11 @@ export class BoardCollabMcp implements OnModuleInit {
                 handler: (ctx, { board_id, ...q }) => this.collab.listReviews(ctx, board_id, q),
             },
             {
+                name: 'boards_review_cancel', description: 'Cancel an open design review. Only the person who requested it or the board owner can cancel.',
+                permission: REVIEWS_PERM, module: M, resource_type: R, input: board.merge(z.object({ review_id: z.string().uuid() })), read_only: false,
+                handler: (ctx, { board_id, review_id }) => this.collab.cancelReview(ctx, board_id, review_id),
+            },
+            {
                 name: 'boards_review_request', description: 'Request a design review of frames (node_ids) from members (reviewer_membership_ids). Frames move to "In review". Needs boards.reviews.manage and the Commenter role.',
                 permission: REVIEWS_PERM, module: M, resource_type: R, input: board.merge(CreateReviewSchema), read_only: false,
                 handler: (ctx, { board_id, ...dto }) => this.collab.createReview(ctx, board_id, dto),
@@ -51,6 +56,16 @@ export class BoardCollabMcp implements OnModuleInit {
                 name: 'boards_libraries_list', description: 'Published component libraries of the organization (assets: components, component sets, styles, variable collections). With board_id: also whether that board uses each and whether an update is available.',
                 permission: P.read, module: M, resource_type: R, input: z.object({ board_id: z.string().uuid().optional() }), read_only: true,
                 handler: (ctx, { board_id }) => this.collab.listLibraries(ctx, board_id),
+            },
+            {
+                name: 'boards_library_publishable', description: 'What a board can publish as a library: its components, component sets, styles and variable collections, and its current library (if any). Viewer role.',
+                permission: P.read, module: M, resource_type: R, input: board, read_only: true,
+                handler: (ctx, { board_id }) => this.collab.publishable(ctx, board_id),
+            },
+            {
+                name: 'boards_library_archive', description: 'Archive (archived=true) or restore a published library. An archived library takes no new subscribers or inserts; boards that use it keep their instances. Needs boards.libraries.manage and the Editor role on the library\'s board.',
+                permission: LIBRARIES_PERM, module: M, resource_type: 'board_library', input: z.object({ library_id: z.string().uuid(), archived: z.boolean().default(true) }), read_only: false,
+                handler: (ctx, { library_id, archived }) => this.collab.archiveLibrary(ctx, library_id, archived),
             },
             {
                 name: 'boards_library_publish', description: 'Publish a board\'s components, styles and variable collections as a new library version (name, description, notes). Subscribers get "Updates available". Needs boards.libraries.manage and the Editor role.',

@@ -4,7 +4,7 @@ summary: Publish a board's components and styles as a team library, use it on ot
 order: 47
 keywords: [library, team library, design system, publish, subscribe, update, components, styles]
 permissions: [boards.libraries.manage, boards.boards.update]
-mcp_tools: [boards_libraries_list, boards_library_publish, boards_library_use, boards_library_insert, boards_library_updates, boards_library_accept_update]
+mcp_tools: [boards_libraries_list, boards_library_publish, boards_library_use, boards_library_insert, boards_library_updates, boards_library_accept_update, boards_library_publishable, boards_library_archive]
 related: [components-styles-and-variables]
 ---
 

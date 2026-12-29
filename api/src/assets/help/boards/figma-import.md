@@ -4,7 +4,7 @@ summary: Paste a figma.com link to turn a Figma file, page or frame into an edit
 order: 61
 keywords: [figma, figma link, figma url, design file, import figma, figma api, personal access token, node-id, frame link]
 permissions: [boards.boards.create, boards.boards.update]
-mcp_tools: [boards_figma_import, boards_import_create]
+mcp_tools: [boards_figma_import, boards_import_create, boards_figma_status]
 related: [import-and-export-boards, create-a-board, plugin-api-scripts]
 ---
 

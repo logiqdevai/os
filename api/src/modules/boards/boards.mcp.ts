@@ -10,10 +10,14 @@ import { BoardCommentsService } from './services/board-comments.service';
 import { BoardVersionsService } from './services/board-versions.service';
 import { BoardTransferService } from './services/board-transfer.service';
 import { BoardSpacesService } from './services/board-spaces.service';
+import { BoardLinksService } from './services/board-links.service';
+import { BoardSettingsService } from './services/board-settings.service';
 import {
     BatchSchema, BoardListQuerySchema, CodeQuerySchema, CommentQuerySchema, ConnectorSchema, CreateBoardSchema, CreateCommentSchema, CreateNodeSchema,
     CreateShareSchema, CreateVersionSchema, DiagramSchema, DocumentQuerySchema, DuplicateBoardSchema, ExportSchema, GeneralAccessSchema, ImportSchema,
     RenderSchema, StickiesBulkSchema, ToolCallSchema, UpdateBoardSchema, UpdateNodeSchema,
+    CreateAccessRequestSchema, CreateFolderSchema, CreateLinkSchema, CreateSpaceSchema, DecideAccessRequestSchema, FavoriteSchema, LinkQuerySchema, ReactionSchema,
+    SpaceMemberSchema, TransferBoardSchema, UpdateBoardSettingsSchema, UpdateCommentSchema, UpdateFolderSchema, UpdateShareSchema, UpdateSpaceSchema,
 } from './dto/boards.dto';
 
 const uuid = z.string().uuid();
@@ -35,6 +39,8 @@ export class BoardsMcp implements OnModuleInit {
         private readonly versions: BoardVersionsService,
         private readonly transfer: BoardTransferService,
         private readonly spaces: BoardSpacesService,
+        private readonly links: BoardLinksService,
+        private readonly settings: BoardSettingsService,
     ) { }
 
     onModuleInit() {
@@ -222,6 +228,156 @@ export class BoardsMcp implements OnModuleInit {
                 name: 'boards_export_create', description: 'Export a board, saved as a Document on the board with a signed download path. format: FIG (Figma), SVG, PNG / JPG / WEBP (scale 0.5–4, quality 1–100 for JPG / WEBP), PDF and PPTX (whole board: every page, one PDF page / slide per top-level frame), DRAWIO, HTML, CODE (Tailwind JSX, or plain JSX with code=jsx) or TOKENS (variables and styles as W3C design token JSON). Target: page (page id) or node (layer id); default the whole board (images, SVG, HTML and code use the first page).',
                 permission: P.export, module: M, resource_type: R, sensitive: true, input: board.merge(ExportSchema),
                 handler: (ctx, { board_id, ...dto }) => this.transfer.export(ctx, board_id, dto),
+            },
+            // --- Lifecycle, favorites, ownership ---
+            {
+                name: 'boards_boards_restore', description: 'Restore a board from the trash (the board owner).',
+                permission: P.delete, module: M, resource_type: R, read_only: false, input: board,
+                handler: (ctx, { board_id }) => this.boards.restore(ctx, board_id),
+            },
+            {
+                name: 'boards_boards_purge', description: 'Delete a board in the trash permanently, with its document, versions and comments. Cannot be undone.',
+                permission: P.delete, module: M, resource_type: R, sensitive: true, read_only: false, input: board,
+                handler: (ctx, { board_id }) => this.boards.purge(ctx, board_id),
+            },
+            {
+                name: 'boards_boards_transfer', description: 'Make another member (membership_id) the owner of a board. Only the owner or an admin can; the previous owner keeps Editor access.',
+                permission: P.read, module: M, resource_type: R, sensitive: true, read_only: false, input: board.merge(TransferBoardSchema),
+                handler: (ctx, { board_id, ...dto }) => this.boards.transfer(ctx, board_id, dto),
+            },
+            {
+                name: 'boards_favorite_set', description: 'Add a board to (favorite=true) or remove it from your favorites.',
+                permission: P.read, module: M, resource_type: R, read_only: false, input: board.merge(FavoriteSchema),
+                handler: (ctx, { board_id, favorite }) => this.boards.setFavorite(ctx, board_id, favorite),
+            },
+            {
+                name: 'boards_transfers_list', description: 'Your recent board imports and exports with their status, format, fidelity report and resulting board or document.',
+                permission: P.read, module: M, resource_type: R, read_only: true, input: z.object({}),
+                handler: (ctx) => this.transfer.jobs(ctx),
+            },
+            // --- Sharing: role changes and access requests ---
+            {
+                name: 'boards_shares_update', description: 'Change the role (EDITOR, COMMENTER, VIEWER) of an existing share on a board.',
+                permission: P.share, module: M, resource_type: R, sensitive: true, read_only: false, input: board.merge(z.object({ share_id: uuid })).merge(UpdateShareSchema),
+                handler: (ctx, { board_id, share_id, ...dto }) => this.shares.update(ctx, board_id, share_id, dto),
+            },
+            {
+                name: 'boards_access_request_create', description: 'Ask the owner of a board you cannot open (or can only view) for access, with the role you need and an optional message.',
+                permission: P.read, module: M, resource_type: R, read_only: false, input: board.merge(CreateAccessRequestSchema),
+                handler: (ctx, { board_id, ...dto }) => this.shares.request(ctx, board_id, dto),
+            },
+            {
+                name: 'boards_access_requests_list', description: 'Pending access requests on a board (owner and people who can share it).',
+                permission: P.read, module: M, resource_type: R, read_only: true, input: board,
+                handler: (ctx, { board_id }) => this.shares.listRequests(ctx, board_id),
+            },
+            {
+                name: 'boards_access_request_decide', description: 'Approve (approve=true, optionally with a different role) or decline an access request on a board.',
+                permission: P.share, module: M, resource_type: R, sensitive: true, read_only: false, input: board.merge(z.object({ request_id: uuid, approve: z.boolean() })).merge(DecideAccessRequestSchema),
+                handler: (ctx, { board_id, request_id, approve, role }) => this.shares.decide(ctx, board_id, request_id, approve, approve ? role : undefined),
+            },
+            // --- Content, comments, versions ---
+            {
+                name: 'boards_pages_list', description: 'Pages of a board (id, name, order).',
+                permission: P.read, module: M, resource_type: R, read_only: true, input: board,
+                handler: (ctx, { board_id }) => this.content.pages(ctx, board_id),
+            },
+            {
+                name: 'boards_comments_update', description: 'Edit the text of your own comment on a board.',
+                permission: P.comment, module: M, resource_type: R, read_only: false, input: board.merge(z.object({ comment_id: uuid })).merge(UpdateCommentSchema),
+                handler: (ctx, { board_id, comment_id, body }) => this.comments.update(ctx, board_id, comment_id, body),
+            },
+            {
+                name: 'boards_comments_delete', description: 'Delete a comment: your own, or any comment as the board owner.',
+                permission: P.comment, module: M, resource_type: R, read_only: false, input: board.merge(z.object({ comment_id: uuid })),
+                handler: (ctx, { board_id, comment_id }) => this.comments.remove(ctx, board_id, comment_id),
+            },
+            {
+                name: 'boards_comments_react', description: 'Toggle an emoji reaction on a comment.',
+                permission: P.comment, module: M, resource_type: R, read_only: false, input: board.merge(z.object({ comment_id: uuid })).merge(ReactionSchema),
+                handler: (ctx, { board_id, comment_id, emoji }) => this.comments.react(ctx, board_id, comment_id, emoji),
+            },
+            {
+                name: 'boards_versions_get', description: 'Preview a saved version of a board without restoring it: its pages, outline and an SVG of one page (page id, default the first) as it was then.',
+                permission: P.read, module: M, resource_type: R, read_only: true, input: board.merge(z.object({ version_id: uuid, page: z.string().max(64).optional() })),
+                handler: (ctx, { board_id, version_id, page }) => this.versions.preview(ctx, board_id, version_id, page),
+            },
+            // --- Record links (CRM, projects, tasks…) ---
+            {
+                name: 'boards_links_list', description: 'Records (clients, deals, projects, tasks…) a board is linked to.',
+                permission: P.read, module: M, resource_type: R, read_only: true, input: board,
+                handler: (ctx, { board_id }) => this.links.list(ctx, board_id),
+            },
+            {
+                name: 'boards_link_record', description: 'Link a board to a record of another module (entity_type + entity_id), so it shows on that record. Needs edit access to the board and read access to the record.',
+                permission: P.update, module: M, resource_type: R, read_only: false, input: board.merge(CreateLinkSchema),
+                handler: (ctx, { board_id, ...dto }) => this.links.create(ctx, board_id, dto),
+            },
+            {
+                name: 'boards_link_delete', description: 'Remove a link between a board and a record.',
+                permission: P.update, module: M, resource_type: R, read_only: false, input: board.merge(z.object({ link_id: uuid })),
+                handler: (ctx, { board_id, link_id }) => this.links.remove(ctx, board_id, link_id),
+            },
+            {
+                name: 'boards_linked_list', description: 'Boards linked to a record (entity_type + entity_id) that you can open.',
+                permission: P.read, module: M, resource_type: R, read_only: true, input: LinkQuerySchema,
+                handler: (ctx, q) => this.links.forRecord(ctx, q.entity_type, q.entity_id),
+            },
+            // --- Spaces, folders, settings ---
+            {
+                name: 'boards_spaces_get', description: 'A board space with its members, folders and settings.',
+                permission: P.read, module: M, resource_type: 'board_space', read_only: true, input: z.object({ space_id: uuid }),
+                handler: (ctx, { space_id }) => this.spaces.get(ctx, space_id),
+            },
+            {
+                name: 'boards_spaces_create', description: 'Create a board space (a shared area with its own members and folders).',
+                permission: P.spaces, module: M, resource_type: 'board_space', read_only: false, input: CreateSpaceSchema,
+                handler: (ctx, dto) => this.spaces.create(ctx, dto),
+            },
+            {
+                name: 'boards_spaces_update', description: 'Rename, describe, archive or restore a board space (space admins).',
+                permission: P.read, module: M, resource_type: 'board_space', read_only: false, input: z.object({ space_id: uuid }).merge(UpdateSpaceSchema),
+                handler: (ctx, { space_id, ...dto }) => this.spaces.update(ctx, space_id, dto),
+            },
+            {
+                name: 'boards_spaces_member_add', description: 'Add a member, team, branch or project to a board space with a role (EDITOR, COMMENTER, VIEWER), or change its role (space admins).',
+                permission: P.read, module: M, resource_type: 'board_space', sensitive: true, read_only: false, input: z.object({ space_id: uuid }).merge(SpaceMemberSchema),
+                handler: (ctx, { space_id, ...dto }) => this.spaces.addMember(ctx, space_id, dto),
+            },
+            {
+                name: 'boards_spaces_member_remove', description: 'Remove a member from a board space (space admins).',
+                permission: P.read, module: M, resource_type: 'board_space', sensitive: true, read_only: false, input: z.object({ space_id: uuid, member_id: uuid }),
+                handler: (ctx, { space_id, member_id }) => this.spaces.removeMember(ctx, space_id, member_id),
+            },
+            {
+                name: 'boards_folders_list', description: 'Board folders, optionally of one space (space_id).',
+                permission: P.read, module: M, resource_type: 'board_folder', read_only: true, input: z.object({ space_id: uuid.optional() }),
+                handler: (ctx, { space_id }) => this.spaces.folders(ctx, space_id),
+            },
+            {
+                name: 'boards_folders_create', description: 'Create a board folder, optionally in a space or inside another folder.',
+                permission: P.create, module: M, resource_type: 'board_folder', read_only: false, input: CreateFolderSchema,
+                handler: (ctx, dto) => this.spaces.createFolder(ctx, dto),
+            },
+            {
+                name: 'boards_folders_update', description: 'Rename or move a board folder.',
+                permission: P.create, module: M, resource_type: 'board_folder', read_only: false, input: z.object({ folder_id: uuid }).merge(UpdateFolderSchema),
+                handler: (ctx, { folder_id, ...dto }) => this.spaces.updateFolder(ctx, folder_id, dto),
+            },
+            {
+                name: 'boards_folders_delete', description: 'Delete a board folder; its boards move to the parent folder (or the space root).',
+                permission: P.create, module: M, resource_type: 'board_folder', read_only: false, input: z.object({ folder_id: uuid }),
+                handler: (ctx, { folder_id }) => this.spaces.deleteFolder(ctx, folder_id),
+            },
+            {
+                name: 'boards_settings_get', description: 'The organization\'s Boards settings: whether organization-wide boards are allowed, default general access and role, checkpoint retention, most editors per board.',
+                permission: P.read, module: M, resource_type: 'board_settings', read_only: true, input: z.object({}),
+                handler: (ctx) => this.settings.get(ctx),
+            },
+            {
+                name: 'boards_settings_update', description: 'Change the organization\'s Boards settings (admins with boards.settings.manage).',
+                permission: P.settings, module: M, resource_type: 'board_settings', sensitive: true, read_only: false, input: UpdateBoardSettingsSchema,
+                handler: (ctx, dto) => this.settings.update(ctx, dto),
             },
         ]);
     }

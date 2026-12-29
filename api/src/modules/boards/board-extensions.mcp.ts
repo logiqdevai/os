@@ -27,6 +27,11 @@ export class BoardExtensionsMcp implements OnModuleInit {
         const M = ModuleKey.BOARDS;
         this.registry.registerMany([
             {
+                name: 'boards_figma_status', description: 'Whether the organization has connected Figma (Admin → Integrations), which boards_figma_import needs.',
+                permission: P.read, module: M, resource_type: 'board', read_only: true, input: z.object({}),
+                handler: (ctx) => this.figma.status(ctx),
+            },
+            {
                 name: 'boards_figma_import', description: 'Import a Figma file by its figma.com link (…/design/<key>/…, optionally ?node-id=) with the organization\'s Figma connection: a new DESIGN board, or new pages in board_id (Editor role). Returns the board id and a fidelity report (pages, layers, unsupported types, substituted fonts). Fails with figma_not_connected until an admin connects Figma in Admin → Integrations.',
                 permission: P.create, module: M, resource_type: 'board', input: FigmaImportSchema,
                 handler: (ctx, args) => this.figma.import(ctx, args),
@@ -50,6 +55,11 @@ export class BoardExtensionsMcp implements OnModuleInit {
                 name: 'boards_plugin_upsert', description: 'Create a board plugin (name, code, inputs, placement), install a built-in starter (starter: sticky-grid | rename-layers | color-palette), or change one (plugin_id + fields). Needs boards.libraries.manage and boards.scripts.run.',
                 permission: PLUGINS_MANAGE_PERM, module: M, resource_type: 'board_plugin', sensitive: true, read_only: false, input: PluginUpsertSchema,
                 handler: (ctx, args) => this.plugins.upsert(ctx, args),
+            },
+            {
+                name: 'boards_plugin_delete', description: 'Delete an organization board plugin. Needs boards.libraries.manage and boards.scripts.run.',
+                permission: PLUGINS_MANAGE_PERM, module: M, resource_type: 'board_plugin', sensitive: true, read_only: false, input: z.object({ plugin_id: uuid }),
+                handler: (ctx, { plugin_id }) => this.plugins.remove(ctx, plugin_id),
             },
         ]);
     }

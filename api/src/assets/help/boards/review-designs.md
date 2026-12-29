@@ -4,7 +4,7 @@ summary: Ask teammates to review frames, and approve or request changes per fram
 order: 50
 keywords: [design review, approval, approve, request changes, sign off, reviewer]
 permissions: [boards.reviews.manage, boards.comments.create]
-mcp_tools: [boards_reviews_list, boards_review_request, boards_review_decide]
+mcp_tools: [boards_reviews_list, boards_review_request, boards_review_decide, boards_review_cancel]
 related: [inspect-and-hand-off-designs, comment-on-a-board]
 ---
 

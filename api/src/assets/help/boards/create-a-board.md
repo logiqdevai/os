@@ -4,7 +4,7 @@ summary: Start a whiteboard, diagram or design file from a template, a blank can
 order: 10
 keywords: [whiteboard, figma, figjam, miro, canvas, diagram, design file, new board, template, wireframe, mind map, lean canvas, okr, journey map, org chart, erd, slide deck]
 permissions: [boards.boards.read, boards.boards.create]
-mcp_tools: [boards_boards_create, boards_templates_list, boards_boards_list]
+mcp_tools: [boards_boards_create, boards_templates_list, boards_boards_list, boards_boards_restore, boards_boards_purge, boards_boards_transfer, boards_favorite_set, boards_pages_list, boards_links_list, boards_link_record, boards_link_delete, boards_linked_list]
 related: [edit-a-board-together, share-a-board, import-and-export-boards]
 ---
 
