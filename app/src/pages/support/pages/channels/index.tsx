@@ -22,7 +22,7 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { RoutingStrategyOptions, SupportChannelTypeDescriptionOptions, SupportChannelTypeOptions } from "@/config/constants/dropdowns/support/support.options";
 import { useArchiveInbox, useChannels, useCreateChannel, useCreateInbox, useInboxes, useUpdateChannel, useUpdateInbox } from "@/features/support/hooks/use-support";
 import { channelFormSchema, inboxFormSchema, type ChannelFormValues, type InboxFormValues } from "@/features/support/validation-schemas/support.schema";
-import type { Inbox } from "@/features/support/interfaces/support.interfaces";
+import type { Inbox, SupportChannel } from "@/features/support/interfaces/support.interfaces";
 import { useSearchParams } from "react-router-dom";
 import { WidgetSetup } from "./components/widget-setup";
 import { EmailSetup } from "./components/email-setup";
@@ -163,6 +163,7 @@ function ChannelsTab() {
     const update = useUpdateChannel();
     const canManage = usePermission("support.inboxes.manage");
     const [open, setOpen] = useState(false);
+    const [editing, setEditing] = useState<SupportChannel | null>(null);
     if (channels.isLoading) return <ListSkeleton />;
     if (channels.error) return <ErrorState error={channels.error} onRetry={() => channels.refetch()} />;
     return (
@@ -186,6 +187,7 @@ function ChannelsTab() {
                                     </div>
                                     <p className="text-[13px] text-muted-foreground">{c.email_address ?? SupportChannelTypeDescriptionOptions[c.type]} · {c.inbox.name}</p>
                                 </div>
+                                {canManage && <Button size="sm" variant="ghost" onClick={() => setEditing(c)} aria-label={`Edit ${c.name}`}><Pencil /> Edit</Button>}
                                 {canManage && (
                                     <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
                                         Active
@@ -201,34 +203,45 @@ function ChannelsTab() {
                 </div>
             )}
             <ChannelDialog open={open} onOpenChange={setOpen} />
+            <ChannelDialog channel={editing ?? undefined} open={!!editing} onOpenChange={(o) => !o && setEditing(null)} />
         </>
     );
 }
 
-function ChannelDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+/**
+ * Connect a channel, or edit one (`channel` given): name, inbox, inbound address (email) and allowed sites (widget / chat / API).
+ * The type cannot change. A new email address must receive an email again before the channel shows as verified.
+ * @perm support.inboxes.manage · @api POST /support/channels · PATCH /support/channels/:id · @audit support_channel.created / .updated
+ */
+function ChannelDialog({ channel, open, onOpenChange }: { channel?: SupportChannel; open: boolean; onOpenChange: (o: boolean) => void }) {
     const inboxes = useInboxes(open);
     const create = useCreateChannel();
+    const update = useUpdateChannel();
+    const pending = create.isPending || update.isPending;
     const form = useForm<ChannelFormValues>({ resolver: zodResolver(channelFormSchema), defaultValues: { inbox_id: "", type: "EMAIL", name: "", email_address: "", allowed_origins: "" } });
     const type = form.watch("type");
     useEffect(() => {
-        if (open) form.reset({ inbox_id: inboxes.data?.find((i) => i.is_default)?.id ?? "", type: "EMAIL", name: "", email_address: "", allowed_origins: "" });
-    }, [open, inboxes.data, form]);
-    const submit = form.handleSubmit((v) =>
-        create.mutate(
-            { inbox_id: v.inbox_id, type: v.type, name: v.name, email_address: v.email_address || undefined, allowed_origins: (v.allowed_origins ?? "").split(/[\s,]+/).filter(Boolean) },
-            { onSuccess: () => onOpenChange(false) },
-        ),
-    );
+        if (!open) return;
+        form.reset(channel
+            ? { inbox_id: channel.inbox_id, type: channel.type, name: channel.name, email_address: channel.email_address ?? "", allowed_origins: channel.allowed_origins.join(", ") }
+            : { inbox_id: inboxes.data?.find((i) => i.is_default)?.id ?? "", type: "EMAIL", name: "", email_address: "", allowed_origins: "" });
+    }, [open, channel, inboxes.data, form]);
+    const submit = form.handleSubmit((v) => {
+        const dto = { inbox_id: v.inbox_id, name: v.name, email_address: v.email_address || undefined, allowed_origins: (v.allowed_origins ?? "").split(/[\s,]+/).filter(Boolean) };
+        if (channel) update.mutate({ id: channel.id, ...dto }, { onSuccess: () => onOpenChange(false) });
+        else create.mutate({ ...dto, type: v.type }, { onSuccess: () => onOpenChange(false) });
+    });
+    const addressChanged = !!channel?.email_address && (form.watch("email_address") ?? "").trim().toLowerCase() !== channel.email_address;
     return (
-        <Dialog open={open} onOpenChange={(o) => !create.isPending && onOpenChange(o)}>
+        <Dialog open={open} onOpenChange={(o) => !pending && onOpenChange(o)}>
             <DialogContent className="sm:max-w-lg">
                 <Form {...form}>
                     <form onSubmit={submit} className="space-y-4">
-                        <DialogHeader><DialogTitle>Connect a channel</DialogTitle><DialogDescription>{SupportChannelTypeDescriptionOptions[type]}</DialogDescription></DialogHeader>
+                        <DialogHeader><DialogTitle>{channel ? "Edit channel" : "Connect a channel"}</DialogTitle><DialogDescription>{SupportChannelTypeDescriptionOptions[type]}</DialogDescription></DialogHeader>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <FormField control={form.control} name="type" render={({ field }) => (
                                 <FormItem><FormLabel>Type</FormLabel>
-                                    <Select value={field.value} onValueChange={field.onChange}><FormControl><SelectTrigger aria-label="Type"><SelectValue /></SelectTrigger></FormControl>
+                                    <Select value={field.value} onValueChange={field.onChange} disabled={!!channel}><FormControl><SelectTrigger aria-label="Type"><SelectValue /></SelectTrigger></FormControl>
                                         <SelectContent>{SupportChannelTypeOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent></Select></FormItem>
                             )} />
                             <FormField control={form.control} name="inbox_id" render={({ field }) => (
@@ -238,11 +251,11 @@ function ChannelDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
                             )} />
                         </div>
                         <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel>Name</FormLabel><FormControl><Input placeholder="Support email" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                        {type === "EMAIL" && <FormField control={form.control} name="email_address" render={({ field }) => (<FormItem><FormLabel>Inbound address</FormLabel><FormControl><Input type="email" placeholder="support@youragency.com" {...field} /></FormControl><FormMessage /></FormItem>)} />}
+                        {type === "EMAIL" && <FormField control={form.control} name="email_address" render={({ field }) => (<FormItem><FormLabel>Inbound address</FormLabel><FormControl><Input type="email" placeholder="support@youragency.com" {...field} /></FormControl><FormDescription>{addressChanged ? "Replies will go out from the new address. The channel shows as Not verified until an email arrives at it." : "Customers write to this address, and replies go out from it."}</FormDescription><FormMessage /></FormItem>)} />}
                         {(type === "WIDGET" || type === "LIVE_CHAT" || type === "API") && <FormField control={form.control} name="allowed_origins" render={({ field }) => (<FormItem><FormLabel>Allowed sites</FormLabel><FormControl><Input placeholder="https://example.com" {...field} /></FormControl><FormDescription>https origins, separated by commas.</FormDescription></FormItem>)} />}
                         <DialogFooter>
-                            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={create.isPending}>Cancel</Button>
-                            <Button type="submit" loading={create.isPending}>Connect</Button>
+                            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={pending}>Cancel</Button>
+                            <Button type="submit" loading={pending}>{channel ? "Save" : "Connect"}</Button>
                         </DialogFooter>
                     </form>
                 </Form>

@@ -29,5 +29,7 @@ An email channel receives the messages sent to your support address and turns ea
 - Changing the secret makes the old one stop working at once.
 - Replies go out **from the inbound address** you entered (for example `support@yourcompany.com`), with the agent’s name and your organization name as the sender name, through your organization’s email provider connection. The **Sending replies** section on the card shows which connection is used, or why sending isn’t set up yet. The address’s domain must be verified with that provider.
 - Customer replies come back to the same address, so the thread stays in one conversation.
+- To change the channel’s **Name**, **Inbox** or **Inbound address**, click **Edit** on the card and then **Save**. After a new address, the card shows **Not verified** until the first email arrives at it, and replies go out from the new address.
+- You don’t need a mailbox for the support address. A forwarder at your email host (for example `support@` forwarded to your Resend receiving address) is enough.
 - Use the **Active** switch on the card to pause a channel without deleting it.
 - You can also let the AI assistant answer email. See [Let the AI assistant answer customers](/guide/support/let-the-ai-assistant-answer-customers).

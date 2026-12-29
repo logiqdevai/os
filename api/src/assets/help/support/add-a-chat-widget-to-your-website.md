@@ -42,6 +42,7 @@ The badge on the card shows **Always online**, **Open now** or **Closed now**.
 
 ## Good to know
 - Outside office hours the chat shows a "we'll reply by email" form, and the visitor must leave an email. Replies then go out by email when the inbox also has an email channel.
+- Click **Edit** on the card to rename the channel or move it to another inbox.
 - **Rotate key** gives the widget a new key. Update the snippet on your site afterwards.
 - If **Allowed sites** is empty, the widget works on any site.
 - The **AI answers** button on the card lets the AI assistant answer visitors. See [Let the AI assistant answer customers](/guide/support/let-the-ai-assistant-answer-customers).

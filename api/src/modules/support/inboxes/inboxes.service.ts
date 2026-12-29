@@ -139,10 +139,13 @@ export class InboxesService {
         if (dto.inbox_id) await this.findOne(ctx, dto.inbox_id);
         const { config, type, ...rest } = dto;
         void type; // the channel type cannot change
+        // A new address must receive an email again before the channel counts as verified.
+        const email = rest.email_address?.toLowerCase();
+        const addressChanged = !!email && email !== before.email_address;
         try {
             const ch = await this.prisma.supportChannel.update({
                 where: { id },
-                data: { ...rest, ...(rest.email_address && { email_address: rest.email_address.toLowerCase(), verified_at: null }), ...(config !== undefined && { config: mergeOwnedConfigKeys(config, before.config) as Prisma.InputJsonValue }) },
+                data: { ...rest, ...(email && { email_address: email }), ...(addressChanged && { verified_at: null }), ...(config !== undefined && { config: mergeOwnedConfigKeys(config, before.config) as Prisma.InputJsonValue }) },
             });
             await this.audit.record(ctx, 'support_channel.updated', { resource_type: 'support_channel', resource_id: id, metadata: { after: dto } });
             this.events.publish(ctx, { event_key: 'support.channel.updated', module: ModuleKey.SUPPORT, entity_kind: 'support_channel', entity_id: id, changes: dto as Record<string, unknown> });
