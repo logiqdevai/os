@@ -81,7 +81,7 @@ export const useAutosaveRecord = () => {
             qc.invalidateQueries({ queryKey: KEY, predicate: (q) => !!error || !(q.queryKey[1] === "record" && q.queryKey[2] === id) }),
     });
 };
-export const useDeleteRecord = () => useEntityRemove({ root: KEY, mutationFn: s.deleteRecord, meta: { errorTitle: "Could not delete" } });
+export const useDeleteRecord = () => useEntityRemove({ root: KEY, mutationFn: s.deleteRecord, meta: { errorTitle: "Could not move the record to the trash" } });
 /** Post / approve / reject / void. Approving or rejecting removes the record from the approvals inbox at once. */
 export const useRecordAction = () =>
     useOptimisticMutation({

@@ -248,8 +248,12 @@ export class AudienceService {
         const excludeAddresses = new Set<string>();
         const excludeContacts = new Set<string>();
 
+        // A list or segment in the trash contributes nobody (both lookups below skip trashed rows).
         const sourceCandidates = async (a: { list_id: string | null; segment_id: string | null }) => {
-            if (a.list_id) return this.listCandidates(orgId, a.list_id, campaign.channel);
+            if (a.list_id) {
+                const list = await this.prisma.commRecipientList.findFirst({ where: { id: a.list_id, organization_id: orgId }, select: { id: true } });
+                return list ? this.listCandidates(orgId, a.list_id, campaign.channel) : [];
+            }
             if (a.segment_id) {
                 const segment = await this.prisma.segment.findFirst({ where: { id: a.segment_id, organization_id: orgId } });
                 if (!segment) return [];

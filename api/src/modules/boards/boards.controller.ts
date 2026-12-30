@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { BoardKind, RecordEntityType } from 'generated/prisma';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
-import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
+import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
 import type { IncomingFile } from '@/modules/files/services/documents.service';
@@ -142,7 +142,7 @@ export class BoardsController {
 
     @Delete(':id')
     @RequirePermission(P.delete)
-    @ApiOperation({ summary: 'Move to trash' })
+    @ApiOperation({ summary: 'Move to the Boards trash (restorable until the Boards trash period ends)' })
     trash(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.boards.trash(ctx, id);
     }
@@ -154,8 +154,8 @@ export class BoardsController {
     }
 
     @Delete(':id/purge')
-    @RequirePermission(P.delete)
-    @ApiOperation({ summary: 'Delete permanently (from the trash)' })
+    @RequireAnyPermission(P.delete, 'boards.trash.manage')
+    @ApiOperation({ summary: 'Delete permanently (from the trash): the owner of the board, or a Boards trash manager' })
     purge(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.boards.purge(ctx, id);
     }

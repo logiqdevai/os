@@ -19,6 +19,7 @@ import { InvoicePdfController } from './invoice-pdf.controller';
 import { InvoicePdfService } from './services/invoice-pdf.service';
 import { PdfModule } from '@/modules/pdf/pdf.module';
 import { BillingStarterData } from './billing.starter-data';
+import { BillingTrash } from './billing.trash';
 
 /**
  * 08 Financial Management & Payment Providers (docs/features/08-financial-management-stripe-integration.md).
@@ -27,7 +28,7 @@ import { BillingStarterData } from './billing.starter-data';
 @Module({
     imports: [FinanceSharedModule, LedgerModule, PaymentsIntegrationModule, PdfModule, TimeModule],
     controllers: [CatalogController, InvoicesController, PaymentsController, BillingSetupController, PaymentWebhooksController, InvoicePdfController],
-    providers: [CatalogService, BillingProfilesService, InvoicesService, InvoiceTimeService, PaymentsService, SubscriptionsService, ProviderGatewayService, PaymentProvidersService, BillingSetupService, FinanceReportsService, BillingMcp, BillingStarterData, InvoicePdfService],
+    providers: [CatalogService, BillingProfilesService, InvoicesService, InvoiceTimeService, PaymentsService, SubscriptionsService, ProviderGatewayService, PaymentProvidersService, BillingSetupService, FinanceReportsService, BillingMcp, BillingStarterData, BillingTrash, InvoicePdfService],
     exports: [CatalogService, BillingProfilesService, InvoicesService, PaymentsService, SubscriptionsService],
 })
 export class BillingModule { }

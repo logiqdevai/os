@@ -14,4 +14,5 @@ export const TimePaths = {
     import: "/time/import",
     schedules: "/time/schedules",
     projectSettings: "/time/projects",
+    trash: "/time/trash",
 } as const;

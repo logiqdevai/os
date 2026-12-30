@@ -46,6 +46,7 @@ When the customer accepts a proposal linked to the deal, the deal is marked won 
 See [From lead to deal to proposal](/guide/crm/lead-to-proposal).
 
 ## Good to know
+- Deleting a deal or lead moves it to the [CRM trash](/crm/trash); restore it from there until the trash period ends. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
 - Line items need the CRM financials permission. Without it, amounts are hidden.
 - The **History** tab shows every stage change.
 - After a win, use **Create project** on the deal page. See [Start a project from a won deal](/guide/crm/deal-to-project).

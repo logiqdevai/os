@@ -21,7 +21,7 @@ export const ProjectQuerySchema = BaseListQuerySchema.extend({
 });
 export type ProjectQuery = z.infer<typeof ProjectQuerySchema>;
 
-/** What happens to the project's tasks on delete: deleted with it (default) or kept without a project. */
+/** What happens to the project's tasks when it goes to the trash: trashed (and restored) with it (default), or kept without a project. */
 export const DeleteProjectQuerySchema = z.object({
     tasks: z.enum(['delete', 'keep']).optional().default('delete'),
 });

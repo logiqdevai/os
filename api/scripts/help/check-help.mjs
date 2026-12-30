@@ -56,6 +56,11 @@ const walk = (dir) => {
     }
 };
 walk(join(API, 'src'));
+// Trash tools are generated per app from TRASH_APPS (src/modules/trash/trash.bootstrap.ts): `<mcp_prefix>_trash_*`.
+for (const m of readFileSync(join(API, 'src', 'shared', 'trash', 'trash.constants.ts'), 'utf8').matchAll(/mcp_prefix:\s*'([a-z0-9_]+)'/g)) {
+    for (const suffix of ['list', 'restore', 'purge', 'empty', 'retention_update']) toolNames.add(`${m[1]}_trash_${suffix}`);
+}
+for (const m of readFileSync(join(API, 'src', 'modules', 'trash', 'trash.bootstrap.ts'), 'utf8').matchAll(/name:\s*'([a-z0-9_]+)'/g)) toolNames.add(m[1]);
 
 const articles = [];
 for (const folder of readdirSync(HELP)) {

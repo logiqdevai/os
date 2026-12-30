@@ -432,7 +432,7 @@ const CATALOG_ENTRIES: PermissionSeed[] = [
   { key: 'boards.boards.read', module: ModuleKey.BOARDS, resource: 'boards', action: 'read', description: 'Open the Boards app; see boards you own, are shared on, or that are public to the organization.' },
   { key: 'boards.boards.create', module: ModuleKey.BOARDS, resource: 'boards', action: 'create', description: 'Create boards, use templates and import files (.fig, Mermaid, SVG).' },
   { key: 'boards.boards.update', module: ModuleKey.BOARDS, resource: 'boards', action: 'update', description: 'Edit boards where your board role is Editor or Owner.' },
-  { key: 'boards.boards.delete', module: ModuleKey.BOARDS, resource: 'boards', action: 'delete', is_sensitive: true, description: 'Move your own boards to the trash and purge them.' },
+  { key: 'boards.boards.delete', module: ModuleKey.BOARDS, resource: 'boards', action: 'delete', is_sensitive: true, description: 'Move your own boards to the trash and restore them; delete your own trashed boards permanently.' },
   { key: 'boards.boards.share', module: ModuleKey.BOARDS, resource: 'boards', action: 'share', description: 'Share boards with members, teams, branches and projects; make a board public to the organization.' },
   { key: 'boards.boards.export', module: ModuleKey.BOARDS, resource: 'boards', action: 'export', is_sensitive: true, description: 'Export and download boards, frames, .fig files and SVG.' },
   { key: 'boards.boards.manage_all', module: ModuleKey.BOARDS, resource: 'boards', action: 'manage_all', is_sensitive: true, description: 'Admin: list every board, transfer ownership, change sharing and delete any board.' },
@@ -445,6 +445,23 @@ const CATALOG_ENTRIES: PermissionSeed[] = [
   { key: 'boards.scripts.run', module: ModuleKey.BOARDS, resource: 'scripts', action: 'run', is_sensitive: true, description: 'Run Figma Plugin API scripts on boards you can edit.' },
   { key: 'boards.settings.manage', module: ModuleKey.BOARDS, resource: 'settings', action: 'manage', description: 'Organization Boards settings (organization-wide boards, default access, checkpoint retention).' },
   { key: 'boards.analytics.read', module: ModuleKey.BOARDS, resource: 'analytics', action: 'read', description: 'Board usage analytics.' },
+  // --- Trash (shared/trash): one key per app. Moving to the trash and restoring use each record type's `*.delete` key.
+  { key: 'crm.trash.manage', module: ModuleKey.CRM, resource: 'trash', action: 'manage', is_sensitive: true, description: 'See the whole CRM trash, delete items in it permanently, empty it, and set how long CRM keeps trashed items.' },
+  { key: 'proposals.trash.manage', module: ModuleKey.PROPOSALS, resource: 'trash', action: 'manage', is_sensitive: true, description: 'See the whole Proposals trash, delete items in it permanently, empty it, and set how long Proposals keeps trashed items.' },
+  { key: 'contracts.trash.manage', module: ModuleKey.CONTRACTS, resource: 'trash', action: 'manage', is_sensitive: true, description: 'See the whole Contracts trash, delete items in it permanently, empty it, and set how long Contracts keeps trashed items.' },
+  { key: 'projects.trash.manage', module: ModuleKey.PROJECTS, resource: 'trash', action: 'manage', is_sensitive: true, description: 'See the whole Projects trash, delete items in it permanently, empty it, and set how long Projects keeps trashed items.' },
+  { key: 'tasks.trash.manage', module: ModuleKey.TASKS, resource: 'trash', action: 'manage', is_sensitive: true, description: 'See the whole Tasks trash, delete items in it permanently, empty it, and set how long Tasks keeps trashed items.' },
+  { key: 'finance.billing_trash.manage', module: ModuleKey.FINANCE, resource: 'billing_trash', action: 'manage', is_sensitive: true, description: 'See the whole Billing trash, delete items in it permanently, empty it, and set how long Billing keeps trashed items.' },
+  { key: 'finance.expenses_trash.manage', module: ModuleKey.INCOME_EXPENSE, resource: 'expenses_trash', action: 'manage', is_sensitive: true, description: 'See the whole Expenses trash, delete items in it permanently, empty it, and set how long Expenses keeps trashed items.' },
+  { key: 'employees.trash.manage', module: ModuleKey.EMPLOYEES, resource: 'trash', action: 'manage', is_sensitive: true, description: 'See the whole People trash, delete items in it permanently, empty it, and set how long People keeps trashed items.' },
+  { key: 'communications.trash.manage', module: ModuleKey.COMMUNICATION, resource: 'trash', action: 'manage', is_sensitive: true, description: 'See the whole Campaigns trash, delete items in it permanently, empty it, and set how long Campaigns keeps trashed items.' },
+  { key: 'support.trash.manage', module: ModuleKey.SUPPORT, resource: 'trash', action: 'manage', is_sensitive: true, description: 'See the whole Support trash, delete items in it permanently, empty it, and set how long Support keeps trashed items.' },
+  { key: 'docs.trash.manage', module: ModuleKey.BUSINESS_DOCS, resource: 'trash', action: 'manage', is_sensitive: true, description: 'See the whole Docs trash, delete items in it permanently, empty it, and set how long Docs keeps trashed items.' },
+  { key: 'documents.trash.manage', module: ModuleKey.DOCUMENTS, resource: 'trash', action: 'manage', is_sensitive: true, description: 'See the whole Files trash, delete items in it permanently, empty it, and set how long Files keeps trashed items.' },
+  { key: 'time.trash.manage', module: ModuleKey.TIME_TRACKING, resource: 'trash', action: 'manage', is_sensitive: true, description: 'See the whole Time trash, delete items in it permanently, empty it, and set how long Time keeps trashed items.' },
+  { key: 'calendar.trash.manage', module: ModuleKey.CALENDAR, resource: 'trash', action: 'manage', is_sensitive: true, description: 'See the whole Calendar trash, delete items in it permanently, empty it, and set how long Calendar keeps trashed items.' },
+  { key: 'automation.trash.manage', module: ModuleKey.AUTOMATION, resource: 'trash', action: 'manage', is_sensitive: true, description: 'See the whole Automation trash, delete items in it permanently, empty it, and set how long Automation keeps trashed items.' },
+  { key: 'boards.trash.manage', module: ModuleKey.BOARDS, resource: 'trash', action: 'manage', is_sensitive: true, description: 'See the whole Boards trash, delete items in it permanently, empty it, and set how long Boards keeps trashed items.' },
 ];
 
 // --- Descriptions ------------------------------------------------------------------------------------------------
@@ -624,8 +641,21 @@ const DESCRIPTIONS: Record<string, string> = {
   'contracts.signatures.read': 'See e-signature requests and their status.',
 };
 
+/** `*.delete` keys whose records go to the app's trash (shared/trash/trash.constants.ts): deleting is restorable. */
+const TRASH_DELETE_KEYS = new Set([
+  'crm.companies.delete', 'crm.contacts.delete', 'crm.leads.delete', 'crm.deals.delete', 'proposals.proposals.delete',
+  'contracts.contracts.delete', 'projects.projects.delete', 'tasks.tasks.delete', 'finance.invoices.delete',
+  'finance.expenses.delete', 'finance.income.delete', 'employees.employees.delete', 'communications.campaigns.delete',
+  'communications.templates.delete', 'communications.segments.delete', 'communications.recipient_lists.delete',
+  'support.tickets.delete', 'support.knowledge.delete', 'automation.rules.delete',
+]);
+
 export function describePermission(p: Pick<PermissionSeed, 'key' | 'module' | 'resource' | 'action'>): string {
   if (DESCRIPTIONS[p.key]) return DESCRIPTIONS[p.key];
+  if (TRASH_DELETE_KEYS.has(p.key)) {
+    const r = resourcePhrase(p.module, p.resource);
+    return `Move ${r} to the trash and restore them.`;
+  }
   const resource = resourcePhrase(p.module, p.resource);
   const phrase = ACTION_PHRASES[p.action]?.(resource) ?? `${humanize(p.action)} ${resource}`;
   return phrase.charAt(0).toUpperCase() + phrase.slice(1) + '.';

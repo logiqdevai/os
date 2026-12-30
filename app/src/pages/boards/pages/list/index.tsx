@@ -14,6 +14,7 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { BoardKindFilterOptions, BoardSharedAccessOptions, BoardSortOptions, BoardTabOptions } from "@/config/constants/dropdowns/boards/boards.options";
 import { useBoards, useDuplicateBoard, usePurgeBoard, useRestoreBoard, useToggleFavorite, useTrashBoard } from "@/features/boards/hooks/use-boards";
 import type { BoardKind, BoardSharedAccess, BoardSummary, BoardTab } from "@/features/boards/interfaces/boards.interfaces";
+import { useBoardsTrashPeriod } from "@/features/boards/hooks/use-boards-trash-period";
 import { BoardCard } from "../../components/board-card";
 import { NewBoardDialog } from "../../components/new-board-dialog";
 
@@ -25,14 +26,14 @@ const DESCRIPTIONS: Record<BoardTab, string> = {
     shared: "Boards other people shared with you, your teams, spaces or projects, and boards public to the organization.",
     favorites: "Boards you starred.",
     templates: "Template boards of your organization.",
-    trash: "Boards in the trash are deleted permanently after 30 days.",
+    trash: "Boards in the trash can be restored for the Boards trash period, then they are deleted permanently.",
     all: "Every board you can open.",
 };
 
 /**
  * /boards, /boards/{mine,shared,favorites,templates,trash} — the board browser (21 §4, §12): search
  * (title, or text on boards with "deep"), kind filter, sort, grid of cards; "New board" opens the template gallery.
- * @perm VIEW boards.boards.read · create boards.boards.create · trash/restore/purge boards.boards.delete (owner)
+ * @perm VIEW boards.boards.read · create boards.boards.create · trash/restore boards.boards.delete (owner) · purge the owner or boards.trash.manage
  * @api GET /boards?tab= · POST /boards · PUT /boards/:id/favorite · POST /boards/:id/duplicate · DELETE /boards/:id
  * @mcp boards_boards_list · boards_boards_create · boards_boards_duplicate · boards_boards_delete
  */
@@ -55,6 +56,7 @@ export default function BoardsListPage({ tab }: { tab: BoardTab }) {
     const purge = usePurgeBoard();
     const [trashing, setTrashing] = useState<BoardSummary | null>(null);
     const [purging, setPurging] = useState<BoardSummary | null>(null);
+    const trashPeriod = useBoardsTrashPeriod();
     const newOpen = sp.get("new") === "1";
     const setNewOpen = (open: boolean) => setSp((p) => { if (open) p.set("new", "1"); else p.delete("new"); return p; }, { replace: true });
 
@@ -67,7 +69,7 @@ export default function BoardsListPage({ tab }: { tab: BoardTab }) {
             <PageHeader
                 title={tab === "recent" ? "Boards" : title}
                 documentTitle={tab === "recent" ? "Boards" : `${title} · Boards`}
-                description={DESCRIPTIONS[tab]}
+                description={tab === "trash" && trashPeriod.days !== undefined ? (trashPeriod.days === null ? "Boards in the trash stay until they are deleted permanently." : `Boards in the trash can be restored ${trashPeriod.restoreFor}, then they are deleted permanently.`) : DESCRIPTIONS[tab]}
                 actions={canCreate && tab !== "trash" ? <Button onClick={() => setNewOpen(true)}><Plus className="size-4" />New board</Button> : undefined}
             />
             <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -138,7 +140,7 @@ export default function BoardsListPage({ tab }: { tab: BoardTab }) {
                 onClose={() => setTrashing(null)}
                 onConfirm={async () => { if (trashing) await trash.mutateAsync(trashing.id); setTrashing(null); }}
                 title="Move to trash?"
-                description={`“${trashing?.title}” moves to the trash. You can restore it for 30 days.`}
+                description={`“${trashing?.title}” moves to the Boards trash. You can restore it ${trashPeriod.restoreFor}.`}
                 confirmText="Move to trash"
                 variant="destructive"
                 isLoading={trash.isPending}

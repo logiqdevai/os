@@ -17,7 +17,7 @@ import { formatDate, formatMoney, personName } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ApprovalConditionFieldOptions, ApprovalConditionOperatorOptions } from "@/config/constants/dropdowns/proposals/proposal-content.options";
 import {
-    useApprovalRules, useArchiveProposalTemplate, useDeleteApprovalRule, useDuplicateProposalTemplate, useProposalTemplates, useUpdateApprovalRule,
+    useApprovalRules, useArchiveProposalTemplate, useDeleteApprovalRule, useDeleteProposalTemplate, useDuplicateProposalTemplate, useProposalTemplates, useUpdateApprovalRule,
 } from "@/features/proposals/hooks/use-proposals";
 import type { ApprovalCondition, ApprovalRule, ProposalTemplate } from "@/features/proposals/interfaces/proposals.interfaces";
 import { TemplateDialog } from "./components/template-dialog";
@@ -29,7 +29,7 @@ const conditionText = (c: ApprovalCondition) =>
 /**
  * /proposals/templates — reusable templates (versioned) and approval rules.
  * @perm proposals.templates.manage · rules proposals.approval_rules.manage
- * @api GET/POST/PATCH /proposal-templates · /proposal-approval-rules
+ * @api GET/POST/PATCH/DELETE /proposal-templates (DELETE = move to the Proposals trash) · /proposal-approval-rules
  */
 export default function ProposalTemplatesPage() {
     const p = usePermissions();
@@ -37,9 +37,11 @@ export default function ProposalTemplatesPage() {
     const templates = useProposalTemplates(params);
     const duplicate = useDuplicateProposalTemplate();
     const archive = useArchiveProposalTemplate();
+    const trash = useDeleteProposalTemplate();
     const [editing, setEditing] = useState<ProposalTemplate | null>(null);
     const [formOpen, setFormOpen] = useState(false);
     const [archiving, setArchiving] = useState<ProposalTemplate | null>(null);
+    const [trashing, setTrashing] = useState<ProposalTemplate | null>(null);
 
     const columns: DataTableColumn<ProposalTemplate>[] = [
         {
@@ -73,6 +75,7 @@ export default function ProposalTemplatesPage() {
                             ) : (
                                 <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setArchiving(t)}><Archive /> Archive</DropdownMenuItem>
                             )}
+                            <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setTrashing(t)}><Trash2 /> Move to trash</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
                 ),
@@ -125,6 +128,15 @@ export default function ProposalTemplatesPage() {
                 confirmText="Archive"
                 variant="destructive"
                 onConfirm={() => { if (archiving) archive.mutate({ id: archiving.id }); setArchiving(null); }}
+            />
+            <ConfirmationDialog
+                isOpen={!!trashing}
+                onClose={() => setTrashing(null)}
+                title={`Move ${trashing?.name} to the trash?`}
+                description="You can restore the template from the Proposals trash. After the trash period it is deleted permanently. Proposals made from it keep their content."
+                confirmText="Move to trash"
+                variant="destructive"
+                onConfirm={() => { if (trashing) trash.mutate(trashing.id); setTrashing(null); }}
             />
         </Page>
     );

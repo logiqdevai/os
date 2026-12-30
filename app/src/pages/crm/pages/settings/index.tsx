@@ -24,13 +24,14 @@ import { settingOptionSchema, type SettingOptionValues } from "@/features/crm/se
 import { useCreateTag, useDeleteTag, useTags, useUpdateTag } from "@/features/crm/tags/hooks/use-tags";
 import { TagsManager } from "@/components/ui/tags-manager";
 import { ToneBadge } from "../../components/crm-ui";
+import { TrashRetentionCard } from "@/pages/trash/components/trash-retention-card";
 
 const LIST_KEY: Record<SettingKind, keyof CrmSettings> = { "lead-sources": "lead_sources", "lead-statuses": "lead_statuses", "lifecycle-stages": "lifecycle_stages", "loss-reasons": "loss_reasons" };
 
 /**
  * CRM settings: lead sources, lead statuses, lifecycle stages, loss reasons, tags (mockups `pipelines` settings tabs, `tags`).
- * @route /crm/settings?tab=lead-sources|lead-statuses|lifecycle-stages|loss-reasons|tags
- * @perm crm.settings.manage (route gate) · tags tab platform.tags.manage
+ * @route /crm/settings?tab=lead-sources|lead-statuses|lifecycle-stages|loss-reasons|tags|trash
+ * @perm crm.settings.manage (route gate) · tags tab platform.tags.manage · trash period crm.trash.manage (read-only otherwise)
  * @api GET /crm/settings?archived=true · POST/PATCH /crm/settings/:kind(/:id) · PUT /crm/settings/:kind/order · /tags
  */
 export default function CrmSettingsPage() {
@@ -45,12 +46,14 @@ export default function CrmSettingsPage() {
                     <TabsList>
                         {SettingKindOptions.map((k) => <TabsTrigger key={k.id} value={k.id}>{k.label}</TabsTrigger>)}
                         {canTags && <TabsTrigger value="tags">Tags</TabsTrigger>}
+                        <TabsTrigger value="trash">Trash</TabsTrigger>
                     </TabsList>
                 </div>
                 {SettingKindOptions.map((k) => (
                     <TabsContent key={k.id} value={k.id} className="mt-4"><OptionList kind={k.id} description={k.description} /></TabsContent>
                 ))}
                 {canTags && <TabsContent value="tags" className="mt-4"><TagsSection /></TabsContent>}
+                <TabsContent value="trash" className="mt-4 max-w-2xl"><TrashRetentionCard module="CRM" /></TabsContent>
             </Tabs>
         </Page>
     );

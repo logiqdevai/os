@@ -3,8 +3,9 @@ title: Configure automation settings
 summary: Set run limits, retries, loop protection and history retention, and decide whether workflows may run destructive or customer-facing steps.
 order: 90
 keywords: [automation settings, rate limit, retries, backoff, loop protection, destructive actions, dead letter alert, run history retention, usage]
-permissions: [automation.settings.manage, automation.actions.destructive.enable]
-related: [create-a-workflow, review-workflow-runs-and-fix-errors, approve-workflow-steps]
+permissions: [automation.settings.manage, automation.actions.destructive.enable, automation.trash.manage]
+mcp_tools: [automation_trash_retention_update]
+related: [create-a-workflow, review-workflow-runs-and-fix-errors, approve-workflow-steps, restore-from-the-trash]
 ---
 
 Automation settings are guardrails for every workflow in your organization.
@@ -31,3 +32,4 @@ Changes are saved automatically after a short pause.
 ## Good to know
 - **Usage (30 days)** at the top shows runs, steps executed, job runs, webhook deliveries and the busiest events.
 - A workflow only runs destructive steps when both this setting and the workflow's own **Allow destructive and customer-facing steps** are on.
+- Under **Trash**, **Keep trashed items for** sets how long deleted workflows stay in the [Automation trash](/automation/trash) before they are deleted permanently. It follows the organization default unless you pick a period, and it is saved as soon as you choose. Changing it needs permission to manage the Automation trash. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).

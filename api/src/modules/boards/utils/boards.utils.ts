@@ -1,4 +1,4 @@
-import { Board, BoardGeneralAccess } from 'generated/prisma';
+import { Board, BoardGeneralAccess, Prisma, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 import { profilePhotoUrl } from '@/shared/media/media-urls';
@@ -43,4 +43,23 @@ export function hexToRgb(hex: string): { r: number; g: number; b: number } | nul
     if (!m) return null;
     const v = m[1].length === 3 ? m[1].split('').map((c) => c + c).join('') : m[1];
     return { r: parseInt(v.slice(0, 2), 16) / 255, g: parseInt(v.slice(2, 4), 16) / 255, b: parseInt(v.slice(4, 6), 16) / 255 };
+}
+
+/**
+ * Delete a trashed board for good: the row (pages, versions, comments, shares, links … cascade) and the platform rows
+ * that point at it by entity type (tags, custom field values, notes, record links). Used by the shared trash ("Delete
+ * forever", the daily clean-up after the Boards trash period) and by the owner's own "Delete forever".
+ */
+export async function purgeTrashedBoard(db: Prisma.TransactionClient, row: { id: string; organization_id: string }) {
+    const where = { entity_type: RecordEntityType.BOARD, entity_id: row.id };
+    await db.tagging.deleteMany({ where });
+    await db.customFieldValue.deleteMany({ where });
+    await db.crmNote.deleteMany({ where });
+    await db.boardRecordLink.deleteMany({ where });
+    await db.calendarEventLink.deleteMany({ where });
+    await db.commMessageLink.deleteMany({ where });
+    await db.taskLink.deleteMany({ where });
+    await db.wikiPageLink.deleteMany({ where });
+    await db.documentAttachment.deleteMany({ where });
+    await db.board.deleteMany({ where: { id: row.id, organization_id: row.organization_id } });
 }

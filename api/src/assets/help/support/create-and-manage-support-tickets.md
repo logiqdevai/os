@@ -2,10 +2,10 @@
 title: Create and manage support tickets
 summary: Open a ticket from a conversation or by hand, then track its status, priority, owner, customer and SLA until it is resolved.
 order: 50
-keywords: [ticket, case, new ticket, issue, bug report, assign ticket, resolve ticket, follow ticket, archive ticket, merge ticket, escalate ticket]
-permissions: [support.tickets.read, support.tickets.create, support.tickets.update, support.tickets.assign, support.tickets.archive, support.tickets.delete]
-mcp_tools: [support_tickets_read, support_tickets_get, support_tickets_create, support_tickets_update, support_tickets_change_status, support_tickets_assign, support_tickets_reply, support_tickets_delete]
-related: [track-time-on-a-support-ticket, merge-and-escalate-tickets, reply-to-support-conversations, set-up-sla-policies, convert-a-ticket-to-a-task, customize-ticket-statuses-and-categories]
+keywords: [ticket, case, new ticket, issue, bug report, assign ticket, resolve ticket, follow ticket, archive ticket, merge ticket, escalate ticket, delete ticket, restore ticket, trash]
+permissions: [support.tickets.read, support.tickets.create, support.tickets.update, support.tickets.assign, support.tickets.archive, support.tickets.delete, support.trash.manage]
+mcp_tools: [support_tickets_read, support_tickets_get, support_tickets_create, support_tickets_update, support_tickets_change_status, support_tickets_assign, support_tickets_reply, support_tickets_delete, support_trash_list, support_trash_restore]
+related: [track-time-on-a-support-ticket, merge-and-escalate-tickets, reply-to-support-conversations, set-up-sla-policies, convert-a-ticket-to-a-task, customize-ticket-statuses-and-categories, restore-from-the-trash]
 ---
 
 A ticket is a structured support case with a reference (for example `SUP-1042`), a status, a priority, an owner and SLA timers. Use tickets for anything that needs follow-up work. Quick questions can stay as conversations.
@@ -36,12 +36,12 @@ Open a ticket from [Tickets](/support/tickets). On the right you can change **St
 - The **SLA** section shows each target (first response, next response, resolution), when it is due, and whether it was **Met** or **Breached**.
 - **History** lists every status change, and **Linked work** shows the tasks linked to the ticket.
 - Click **Escalate** to raise the escalation level and hand the ticket to someone. See [Merge and escalate support tickets](/guide/support/merge-and-escalate-tickets).
-- Use the **…** menu to **Merge…** a duplicate, **Archive** or **Delete** the ticket.
+- Use the **…** menu to **Merge…** a duplicate, **Archive** the ticket, or **Move to trash**.
 
 ## Find tickets
 On [Tickets](/support/tickets), use the quick tabs **Open**, **Mine**, **Unassigned**, **SLA breached** and **Resolved**, or click **Filter** to narrow the list by **Inbox**, **State**, **Assignee**, **Priority**, **SLA** or **Source**. Applied filters show as chips under the search box: click **×** on a chip to remove it, or **Clear all**. You can search by reference, subject or customer. The **Inbox** filter appears when you have more than one inbox.
 
 ## Good to know
 - Archived tickets are hidden from lists, and their SLA timers stop.
-- Deleting a ticket removes its history, SLA timers and task links for good. Linked conversations stay in the inbox.
+- **Move to trash** hides the ticket everywhere. You can restore it from [Support trash](/support/trash) until the trash period ends (30 days by default); then it is deleted permanently with its history, SLA timers and task links. Linked conversations stay in the inbox. Deleting from the trash right away needs permission to manage the Support trash. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
 - Tickets also come in from the client portal and from automations.

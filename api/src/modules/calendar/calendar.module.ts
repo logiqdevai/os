@@ -17,6 +17,7 @@ import { PublicBookingService } from './public-booking.service';
 import { CalendarRemindersService } from './calendar-reminders.service';
 import { CalendarMcp } from './calendar.mcp';
 import { CalendarStarterData } from './calendar.starter-data';
+import { CalendarTrash } from './calendar.trash';
 import { CalendarSourcesService } from './sources/calendar-sources.service';
 import { ReminderSources } from './sources/reminder.sources';
 import { DateSources } from './sources/date.sources';
@@ -41,7 +42,7 @@ import { CalendarSyncMcp } from './sync/calendar-sync.mcp';
         CalendarConnectionsController, ComposioWebhooksController,
     ],
     providers: [
-        CalendarAccessService, CalendarEventsService, CalendarStarterData, CalendarsService, AvailabilityService, ResourcesService, BookingSlotsService,
+        CalendarAccessService, CalendarEventsService, CalendarStarterData, CalendarTrash, CalendarsService, AvailabilityService, ResourcesService, BookingSlotsService,
         BookingLinksService, PublicBookingService, CalendarRemindersService, CalendarFeedService, CalendarMcp,
         CalendarSourcesService, ReminderSources, DateSources,
         GoogleCalendarAdapter, MicrosoftCalendarAdapter, CalendarSyncQueue, CalendarSyncService, CalendarSyncProcessor, CalendarConnectionsService, CalendarSyncMcp,

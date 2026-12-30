@@ -65,7 +65,7 @@ export const useProposalLookups = (kind: string, search: string, opts: { company
 export const useCreateProposal = () => useWrite(service.createProposal, { errorTitle: "Could not create the proposal" }, [KEY, crmKeys.deals]);
 /** Optimistic: title, owner, dates… change everywhere at once; pass display objects through `optimistic`. */
 export const useUpdateProposal = () => useEntityUpdate({ root: KEY, mutationFn: service.updateProposal, meta: { errorTitle: "Could not save the proposal" } });
-export const useDeleteProposal = () => useEntityRemove({ root: KEY, alsoInvalidate: [crmKeys.deals], mutationFn: service.deleteProposal, meta: { errorTitle: "Could not delete the proposal" } });
+export const useDeleteProposal = () => useEntityRemove({ root: KEY, alsoInvalidate: [crmKeys.deals], mutationFn: service.deleteProposal, meta: { errorTitle: "Could not move the proposal to the trash" } });
 export const useDuplicateProposal = () => useWrite(service.duplicateProposal, { errorTitle: "Could not duplicate" });
 /** Optimistic: archiving removes it from lists (and marks an open detail page archived); restoring clears the flag. */
 export const useArchiveProposal = () =>
@@ -124,6 +124,9 @@ export const useArchiveProposalTemplate = () =>
         mutationFn: service.archiveProposalTemplate,
         apply: (qc, { id, restore }) => patchEntity(qc, TEMPLATES, id, { archived_at: restore ? null : new Date().toISOString() }),
     });
+
+/** Optimistic: the template leaves the list at once (it goes to the Proposals trash). */
+export const useDeleteProposalTemplate = () => useEntityRemove({ root: TEMPLATES, mutationFn: service.deleteProposalTemplate, meta: { errorTitle: "Could not move the template to the trash" } });
 
 export const useApprovalRules = (enabled = true) => useQuery({ queryKey: [...RULES], queryFn: service.getApprovalRules, enabled });
 export const useCreateApprovalRule = () => useWrite(service.createApprovalRule, { errorTitle: "Could not create the rule" }, [RULES]);

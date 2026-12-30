@@ -137,9 +137,9 @@ export default function CampaignsListPage() {
             <ConfirmationDialog
                 isOpen={!!deleting}
                 onClose={() => setDeleting(null)}
-                title={`Delete ${deleting?.name}?`}
-                description="This cannot be undone."
-                confirmText="Delete"
+                title={`Move ${deleting?.name} to the trash?`}
+                description="You can restore the campaign from the Campaigns trash. After the trash period it is deleted permanently."
+                confirmText="Move to trash"
                 variant="destructive"
                 onConfirm={() => { if (!deleting) return; del.mutate(deleting.id); setDeleting(null); }}
             />

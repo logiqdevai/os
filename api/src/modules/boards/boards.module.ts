@@ -17,6 +17,7 @@ import { BoardLinksService } from './services/board-links.service';
 import { BoardsController, BoardSpacesController } from './boards.controller';
 import { BoardsMcp } from './boards.mcp';
 import { BoardsLifecycle } from './boards.lifecycle';
+import { BoardsTrash } from './boards.trash';
 import { BoardAiService } from './services/board-ai.service';
 import { BoardAiController } from './board-ai.controller';
 import { BoardAiMcp } from './board-ai.mcp';
@@ -38,7 +39,7 @@ import { BoardLibraryEngine } from './engine/board-library-engine';
     controllers: [BoardSpacesController, BoardAiController, BoardExtensionsController, BoardCollabController, BoardsController],
     providers: [
         HeadlessBoardEngine, BoardsAccessService, BoardDocumentService, BoardSettingsService, BoardsService, BoardSharesService, BoardContentService,
-        BoardCommentsService, BoardVersionsService, BoardSpacesService, BoardTransferService, BoardLinksService, BoardsMcp, BoardsLifecycle,
+        BoardCommentsService, BoardVersionsService, BoardSpacesService, BoardTransferService, BoardLinksService, BoardsMcp, BoardsLifecycle, BoardsTrash,
         BoardAiService, BoardAiMcp,
         BoardScriptRunner, BoardFigmaService, BoardScriptsService, BoardPluginsService, BoardExtensionsMcp,
         BoardLibraryEngine, BoardCollabService, BoardCollabMcp,

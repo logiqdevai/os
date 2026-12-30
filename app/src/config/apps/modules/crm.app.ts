@@ -1,4 +1,4 @@
-import { BarChart3, Building2, CopyCheck, FileUp, Handshake, Inbox, Layers, LayoutDashboard, Phone, Settings, Shuffle, SlidersHorizontal, Target, TrendingUp, Users } from "lucide-react";
+import { BarChart3, Building2, CopyCheck, FileUp, Handshake, Inbox, Layers, LayoutDashboard, Phone, Settings, Shuffle, SlidersHorizontal, Target, Trash2, TrendingUp, Users } from "lucide-react";
 import type { AppDefinition } from "../app.types";
 
 export const crmApp: AppDefinition = {
@@ -22,6 +22,7 @@ export const crmApp: AppDefinition = {
             { label: "Targets", to: "/crm/targets", icon: Target, permissions: ["crm.targets.read"] },
             { label: "Reports", to: "/crm/reports", icon: BarChart3, permissions: ["crm.dashboards.read"] },
             { label: "Duplicates", to: "/crm/duplicates", icon: CopyCheck, permissions: ["crm.companies.merge", "crm.contacts.merge", "crm.leads.merge"] },
+            { label: "Trash", to: "/crm/trash", icon: Trash2, permissions: ["crm.companies.delete", "crm.contacts.delete", "crm.leads.delete", "crm.deals.delete", "crm.trash.manage"] },
         ] },
         { label: "Setup", items: [
             { label: "Pipelines & stages", to: "/crm/pipelines", icon: Layers, permissions: ["crm.pipelines.manage"] },

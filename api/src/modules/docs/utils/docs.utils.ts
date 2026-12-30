@@ -1,3 +1,4 @@
+import { Prisma, RecordEntityType } from 'generated/prisma';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
@@ -63,3 +64,22 @@ export function publicContext(organizationId: string, meta: { ip?: string | null
 }
 
 export const MEMBER_SELECT = MEMBER_SUMMARY_SELECT;
+
+/**
+ * Platform rows that point at wiki pages by entity type + id (tags, custom field values, notes, record links,
+ * attachments). The shared trash removes them for the purged record itself; a page purge also takes its sub-pages
+ * (and a space purge its pages), so their rows go here.
+ */
+export async function removePageReferences(db: Prisma.TransactionClient, ids: string[]) {
+    if (!ids.length) return;
+    const where = { entity_type: RecordEntityType.WIKI_PAGE, entity_id: { in: ids } };
+    await db.tagging.deleteMany({ where });
+    await db.customFieldValue.deleteMany({ where });
+    await db.crmNote.deleteMany({ where });
+    await db.boardRecordLink.deleteMany({ where });
+    await db.calendarEventLink.deleteMany({ where });
+    await db.commMessageLink.deleteMany({ where });
+    await db.taskLink.deleteMany({ where });
+    await db.wikiPageLink.deleteMany({ where });
+    await db.documentAttachment.deleteMany({ where });
+}

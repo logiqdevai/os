@@ -56,13 +56,6 @@ export class UpdateDocumentSettingsDto {
 
     @ApiProperty({ required: false })
     @IsOptional()
-    @IsInt()
-    @Min(1)
-    @Max(365)
-    soft_delete_recovery_days?: number;
-
-    @ApiProperty({ required: false })
-    @IsOptional()
     @IsBoolean()
     watermark_customer_documents?: boolean;
 

@@ -18,6 +18,7 @@ const IncidentsPage = lazy(() => import("./pages/incidents"));
 const IncidentPage = lazy(() => import("./pages/incident"));
 const AutomationPage = lazy(() => import("./pages/automation"));
 const AiReviewPage = lazy(() => import("./pages/ai-review"));
+const TrashPage = lazy(() => import("@/pages/trash"));
 
 /** The Support app fills the main area (three-pane inbox); every other screen scrolls inside this wrapper. */
 function Scroll({ children }: { children: ReactNode }) {
@@ -45,6 +46,7 @@ export default function SupportRoutes() {
             <Route path="incidents/:id" element={<Scroll><RequirePermission permission="support.tickets.read"><IncidentPage /></RequirePermission></Scroll>} />
             <Route path="automation" element={<Scroll><RequirePermission permission="automation.rules.read"><AutomationPage /></RequirePermission></Scroll>} />
             <Route path="ai-review" element={<Scroll><RequirePermission permission="support.ai.use"><AiReviewPage /></RequirePermission></Scroll>} />
+            <Route path="trash" element={<Scroll><RequirePermission anyOf={["support.tickets.delete", "support.knowledge.delete", "support.canned_responses.manage", "support.conversations.reply", "support.trash.manage"]}><TrashPage module="SUPPORT" appLabel="Support" appPath="/support" /></RequirePermission></Scroll>} />
             <Route path="settings" element={<Scroll><RequirePermission permission="support.settings.manage"><SettingsPage /></RequirePermission></Scroll>} />
             <Route path="*" element={<Scroll><RequirePermission permission="support.tickets.read"><TicketsPage /></RequirePermission></Scroll>} />
         </Routes>

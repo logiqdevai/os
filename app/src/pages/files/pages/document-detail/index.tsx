@@ -116,7 +116,7 @@ export default function DocumentDetailPage() {
 
             <UploadDialog open={uploadOpen} onOpenChange={setUploadOpen} documentId={id} />
             <MoveDocumentDialog document={moving ? { id, title: d.title, folder_id: d.folder?.id ?? null } : null} onOpenChange={setMoving} />
-            <ConfirmationDialog isOpen={trashing} onClose={() => setTrashing(false)} title={`Move “${d.title}” to trash?`} description="Shares stop working while it is in the trash." confirmText="Move to trash" variant="destructive" onConfirm={() => { trash.mutate(id); navigate(d.folder ? `/files?folder=${d.folder.id}` : "/files"); }} />
+            <ConfirmationDialog isOpen={trashing} onClose={() => setTrashing(false)} title={`Move “${d.title}” to trash?`} description="It goes to the Files trash: shares stop working, and you can restore it from Trash until the trash period ends." confirmText="Move to trash" variant="destructive" onConfirm={() => { trash.mutate(id); navigate(d.folder ? `/files?folder=${d.folder.id}` : "/files"); }} />
             <Dialog open={holdOpen} onOpenChange={setHoldOpen}>
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader><DialogTitle>Place a legal hold</DialogTitle><DialogDescription>The file cannot be deleted or changed by retention while the hold is active.</DialogDescription></DialogHeader>

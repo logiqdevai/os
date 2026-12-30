@@ -92,7 +92,7 @@ export const useAddTimeToInvoice = () => useBillingMutation(s.addTimeToInvoice, 
 /** Used by the autosaving draft editor: failures show in its <SaveStatus />, not as a toast. */
 export const useUpdateInvoice = () => useBillingMutation(s.updateInvoice, "Could not save the invoice", false);
 export const useDeleteInvoice = () =>
-    useOptimisticMutation({ roots: LINKED, meta: { errorTitle: "Could not delete the draft" }, mutationFn: s.deleteInvoice, apply: (qc, id: string) => removeEntity(qc, KEY, id) });
+    useOptimisticMutation({ roots: LINKED, meta: { errorTitle: "Could not move the draft to the trash" }, mutationFn: s.deleteInvoice, apply: (qc, id: string) => removeEntity(qc, KEY, id) });
 /** The browser download is the feedback. */
 export const useDownloadInvoicePdf = () => useMutation({ mutationFn: s.downloadInvoicePdf, meta: { errorTitle: "Could not create the PDF" } });
 /** Lifecycle actions. Approving removes the invoice from the approvals inbox at once. */

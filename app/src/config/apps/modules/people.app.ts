@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarRange, ClipboardCheck, Clock, Layers, LayoutDashboard, Network, Scale, Settings, Star, Tags, Upload, UserRound, Users } from "lucide-react";
+import { CalendarDays, CalendarRange, ClipboardCheck, Clock, Layers, LayoutDashboard, Network, Scale, Settings, Star, Tags, Trash2, Upload, UserRound, Users } from "lucide-react";
 import type { AppDefinition } from "../app.types";
 
 /** 10 People — every key below exists in api/prisma/seed/permission-catalog.ts. */
@@ -18,6 +18,7 @@ export const peopleApp: AppDefinition = {
             { label: "Org chart", to: "/people/org-chart", icon: Network, permissions: ["employees.directory.read"] },
             { label: "My profile", to: "/people/me", icon: UserRound, permissions: ["employees.profile.update_own", "employees.leave.read_own"] },
             { label: "Change requests", to: "/people/changes", icon: ClipboardCheck, permissions: ["employees.employees.update"] },
+            { label: "Trash", to: "/people/trash", icon: Trash2, permissions: ["employees.employees.delete", "employees.trash.manage"] },
         ] },
         { label: "Leave", items: [
             { label: "Requests", to: "/people/leave", icon: CalendarDays, end: true, permissions: ["employees.leave.read_own", "employees.leave.read_all", "employees.leave.approve"] },

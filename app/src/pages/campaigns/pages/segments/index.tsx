@@ -103,9 +103,9 @@ export default function SegmentsPage() {
             <ConfirmationDialog
                 isOpen={!!deleting}
                 onClose={() => setDeleting(null)}
-                title={`Delete ${deleting?.name}?`}
-                description="Campaigns that used it keep their recipients. This cannot be undone."
-                confirmText="Delete"
+                title={`Move ${deleting?.name} to the trash?`}
+                description="You can restore the segment from the Campaigns trash. While it is there it adds no recipients to campaigns. After the trash period it is deleted permanently."
+                confirmText="Move to trash"
                 variant="destructive"
                 onConfirm={() => { if (!deleting) return; del.mutate(deleting.id); setDeleting(null); }}
             />

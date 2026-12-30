@@ -204,9 +204,9 @@ export default function LeadDetailPage() {
             <ConfirmationDialog
                 isOpen={confirm === "delete"}
                 onClose={() => setConfirm(null)}
-                title={`Delete ${l.name}?`}
-                description="The lead, its activities and notes are deleted permanently."
-                confirmText="Delete"
+                title={`Move ${l.name} to the trash?`}
+                description="You can restore the lead from the CRM trash. After the trash period it is deleted permanently with its activities and notes."
+                confirmText="Move to trash"
                 variant="destructive"
                 onConfirm={() => { del.mutate(l.id); navigate(CrmPaths.leads); }}
             />

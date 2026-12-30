@@ -3,9 +3,9 @@ title: Create a recipient list
 summary: Make a fixed list of people for campaigns, and add them by pasting addresses from a spreadsheet.
 order: 40
 keywords: [recipient list, mailing list, static list, import contacts, paste emails, csv, audience]
-permissions: [communications.recipient_lists.read, communications.recipient_lists.create, communications.recipient_lists.update]
-mcp_tools: [communications_recipient_lists_read, communications_recipient_lists_create, communications_recipient_lists_update]
-related: [build-an-audience-segment, create-and-send-a-campaign, manage-unsubscribes-consent-and-topics]
+permissions: [communications.recipient_lists.read, communications.recipient_lists.create, communications.recipient_lists.update, communications.recipient_lists.delete, communications.trash.manage]
+mcp_tools: [communications_recipient_lists_read, communications_recipient_lists_create, communications_recipient_lists_update, communications_trash_list, communications_trash_restore]
+related: [build-an-audience-segment, create-and-send-a-campaign, manage-unsubscribes-consent-and-topics, restore-from-the-trash]
 ---
 
 A recipient list is a fixed group of contacts, team members or imported addresses. Unlike a segment, it only changes when you change it.
@@ -26,4 +26,5 @@ A recipient list is a fixed group of contacts, team members or imported addresse
 ## Good to know
 - Only import people who agreed to hear from you.
 - Each member shows whether it is a CRM **Contact**, a team **Member** or an **Imported** address.
-- Archived lists can't be picked for new campaigns. Deleting a list removes the list and its members; contacts stay in the CRM.
+- Archived lists can't be picked for new campaigns.
+- Deleting a list moves it to the [Campaigns trash](/campaigns/trash). While it is there, campaigns that use it get no recipients from it. Restore it until the trash period ends (30 days by default); then the list and its members are deleted permanently. Contacts stay in the CRM. A list used by a scheduled or sending campaign can't be deleted, and a new list can't take the name of a list in the trash. Deleting for good needs permission to manage the Campaigns trash. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).

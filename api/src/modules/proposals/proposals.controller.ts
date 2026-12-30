@@ -111,7 +111,7 @@ export class ProposalsController {
 
     @Delete(':id')
     @RequirePermission('proposals.proposals.delete')
-    @ApiOperation({ summary: 'Delete a proposal that was never sent' })
+    @ApiOperation({ summary: 'Move a proposal that was never sent to the Proposals trash (restorable)' })
     remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.proposals.remove(ctx, id);
     }

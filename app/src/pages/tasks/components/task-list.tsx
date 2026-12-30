@@ -218,9 +218,9 @@ function BulkBar({ ids, archived, onDone }: { ids: string[]; archived?: boolean;
             <ConfirmationDialog
                 isOpen={deleting}
                 onClose={() => setDeleting(false)}
-                title={`Delete ${ids.length} ${ids.length === 1 ? "task" : "tasks"}?`}
-                description="Comments, checklists and links are deleted too. This cannot be undone."
-                confirmText="Delete"
+                title={`Move ${ids.length} ${ids.length === 1 ? "task" : "tasks"} to the trash?`}
+                description="You can restore them from the Tasks trash. After the trash period they are deleted permanently with their comments, checklists and links."
+                confirmText="Move to trash"
                 variant="destructive"
                 onConfirm={() => run({ action: "delete" })}
             />

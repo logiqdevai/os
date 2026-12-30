@@ -13,6 +13,7 @@ const ResourcesPage = lazy(() => import("./pages/resources"));
 const TeamAvailabilityPage = lazy(() => import("./pages/team"));
 const ConnectionsPage = lazy(() => import("./pages/connections"));
 const ConnectionDetailPage = lazy(() => import("./pages/connections/detail"));
+const TrashPage = lazy(() => import("@/pages/trash"));
 
 const READ = ["calendar.events.read", "calendar.events.read_own"];
 
@@ -32,6 +33,7 @@ export default function CalendarRoutes() {
             <Route path="connections" element={<RequirePermission anyOf={["calendar.sync.manage_own", "calendar.sync.manage"]}><ConnectionsPage /></RequirePermission>} />
             <Route path="connections/:id" element={<RequirePermission anyOf={["calendar.sync.manage_own", "calendar.sync.manage"]}><ConnectionDetailPage /></RequirePermission>} />
             <Route path="resources" element={<RequirePermission anyOf={READ}><ResourcesPage /></RequirePermission>} />
+            <Route path="trash" element={<RequirePermission anyOf={["calendar.events.delete_own", "calendar.events.manage", "calendar.trash.manage"]}><TrashPage module="CALENDAR" appLabel="Calendar" appPath="/calendar" /></RequirePermission>} />
             <Route path="*" element={<RequirePermission anyOf={READ}><CalendarViewPage /></RequirePermission>} />
         </Routes>
     );

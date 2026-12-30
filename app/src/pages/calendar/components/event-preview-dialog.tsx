@@ -114,7 +114,7 @@ export function EventPreviewDialog({ eventId, occurrence, onClose }: { eventId: 
                 <DialogFooter className="gap-2 sm:justify-between">
                     <div className="flex gap-2">
                         {e && !e.masked && !cancelled && e.can_edit && <Button variant="outline" size="sm" onClick={() => setConfirm("cancel")}><Ban /> Cancel event</Button>}
-                        {e && !e.masked && e.can_delete && <Button variant="outline" size="sm" className="text-destructive" onClick={() => setConfirm("delete")}><Trash2 /> Delete</Button>}
+                        {e && !e.masked && e.can_delete && <Button variant="outline" size="sm" className="text-destructive" onClick={() => setConfirm("delete")}><Trash2 /> Move to trash</Button>}
                     </div>
                     <div className="flex gap-2">
                         <Button variant="ghost" size="sm" onClick={onClose}>Close</Button>

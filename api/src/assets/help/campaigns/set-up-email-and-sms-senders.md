@@ -3,9 +3,9 @@ title: Set up email and SMS senders
 summary: Verify your sending domain, add the addresses and numbers you send from, pick a default sender and set the email footer.
 order: 80
 keywords: [sender, from address, sending domain, spf, dkim, dns, verify domain, sms number, twilio, footer, deliverability]
-permissions: [communications.sender_identities.manage, communications.settings.manage]
-mcp_tools: [communications_sender_identities_manage]
-related: [create-and-send-a-campaign, approve-a-campaign, send-a-one-off-email-or-sms]
+permissions: [communications.sender_identities.manage, communications.settings.manage, communications.trash.manage]
+mcp_tools: [communications_sender_identities_manage, communications_trash_retention_update]
+related: [create-and-send-a-campaign, approve-a-campaign, send-a-one-off-email-or-sms, restore-from-the-trash]
 ---
 
 Senders are the email addresses and phone numbers your campaigns and messages come from. Email senders are verified through their domain, so your mail lands in the inbox instead of spam.
@@ -38,5 +38,6 @@ On the **Policy** tab:
 Changes on this tab are saved as you edit.
 
 ## Good to know
+- The **Trash** tab sets **Keep trashed items for**: how long deleted campaigns, templates, segments and recipient lists stay in the [Campaigns trash](/campaigns/trash) before they are deleted permanently. It follows the organization default unless you pick a period. Changing it needs permission to manage the Campaigns trash. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
 - Removing a domain makes its senders unverified for new sends.
 - Campaigns that use a removed sender need another one before they can send.

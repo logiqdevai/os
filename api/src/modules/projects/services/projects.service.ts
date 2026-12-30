@@ -11,6 +11,7 @@ import {
     TaskStatusCategory,
 } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
@@ -46,6 +47,7 @@ export class ProjectsService {
         private readonly events: EventsService,
         private readonly settings: ProjectSettingsService,
         private readonly tasks: TasksService,
+        private readonly trash: TrashService,
     ) { }
 
     // ---------------------------------------------------------------------------------------------
@@ -322,7 +324,7 @@ export class ProjectsService {
                 return p;
             }, { timeout: 30_000 });
         } catch (error) {
-            this.rethrowUnique(error);
+            throw await this.uniqueError(error, ctx.organization_id, dto.code);
         }
 
         await this.audit.record(ctx, 'project.created', {
@@ -345,7 +347,12 @@ export class ProjectsService {
             select: { id: true, name: true, company_id: true, project_id: true },
         });
         if (!deal) throw new NotFoundException({ message: 'Deal not found', code: 'deal_not_found' });
-        if (deal.project_id) throw new ConflictException({ message: 'This deal already has a project', code: 'deal_has_project', project_id: deal.project_id });
+        if (deal.project_id) {
+            // The deal keeps its link while its project is in the trash (the purge clears it).
+            const trashed = await this.prisma.project.findFirst({ where: { id: deal.project_id, deleted_at: { not: null } }, select: { id: true } });
+            if (trashed) throw new ConflictException({ message: "This deal's project is in the trash — restore it or delete it permanently", code: 'deal_project_trashed', project_id: deal.project_id });
+            throw new ConflictException({ message: 'This deal already has a project', code: 'deal_has_project', project_id: deal.project_id });
+        }
         return deal;
     }
 
@@ -440,7 +447,7 @@ export class ProjectsService {
         try {
             project = await this.prisma.project.update({ where: { id }, data });
         } catch (error) {
-            this.rethrowUnique(error);
+            throw await this.uniqueError(error, ctx.organization_id, dto.code);
         }
         const changed = Object.keys(data);
         const beforeSnapshot = Object.fromEntries(changed.map((k) => [k, (before as Record<string, unknown>)[k]]));
@@ -559,29 +566,55 @@ export class ProjectsService {
     }
 
     /**
-     * Deletes a project in one transaction. `tasks: 'delete'` (default) deletes its tasks the way the task delete does
-     * (needs `tasks.tasks.delete`); `'keep'` leaves them without a project. Milestones, deliverables, RAID items,
-     * updates, governance, cycles, budget lines and portal links cascade with the project (schema rules); time entries,
-     * invoices, ledger records, tickets, documents and other records that only point at it keep their history with
-     * no project.
+     * Moves a project to the Projects trash (restorable until the trash period ends, then purged). `tasks: 'delete'`
+     * (default) moves its tasks to the trash with it (needs `tasks.tasks.delete`): they come back with a restore and are
+     * deleted with the purge. `'keep'` leaves them live without a project. Milestones, deliverables, RAID items,
+     * updates, governance, cycles, budget lines and portal links stay with the project and are deleted with it on purge
+     * (schema cascades); time entries, invoices, ledger records, tickets, documents and other records that only point
+     * at it keep their history and lose the project on purge.
      */
     async remove(ctx: OrgContext, id: string, query: DeleteProjectQuery = { tasks: 'delete' }) {
         const project = await this.assertAccess(ctx, id, 'projects.projects.delete');
-        const deleteTasks = query.tasks === 'delete';
-        if (deleteTasks && !ctx.can('tasks.tasks.delete') && (await this.prisma.task.count({ where: { project_id: id } }))) {
+        const trashTasks = query.tasks === 'delete';
+        if (trashTasks && !ctx.can('tasks.tasks.delete') && (await this.prisma.task.count({ where: { project_id: id } }))) {
             throw new ForbiddenException({ message: 'You cannot delete tasks. Keep the tasks or ask for the task delete permission.', code: 'project_delete_tasks_forbidden' });
         }
-        const { deleted, kept } = await this.prisma.$transaction(async (tx) => {
-            const deletedTasks = deleteTasks ? await this.tasks.deleteProjectTasks(tx, id) : [];
-            const keptCount = deleteTasks ? 0 : await tx.task.count({ where: { project_id: id } });
-            await tx.project.delete({ where: { id } });
-            return { deleted: deletedTasks, kept: keptCount };
+        const result = await this.trash.moveToTrash(ctx, 'project', id);
+        let tasks: { mode: 'delete' | 'keep'; trashed: number; kept: number };
+        if (trashTasks) {
+            const { deleted_at } = await this.prisma.project.findFirstOrThrow({ where: { id, deleted_at: { not: null } }, select: { deleted_at: true } });
+            tasks = { mode: query.tasks, trashed: await this.tasks.trashProjectTasks(ctx, id, deleted_at!, project.name), kept: 0 };
+        } else {
+            tasks = { mode: query.tasks, trashed: 0, kept: await this.tasks.detachProjectTasks(id) };
+        }
+        return { ...result, tasks };
+    }
+
+    /** Trash restore (custom: the tasks that went to the trash with the project come back with it). Access was checked by the trash. */
+    async restoreFromTrash(ctx: OrgContext, id: string) {
+        const project = await this.prisma.project.findFirstOrThrow({
+            where: { id, organization_id: ctx.organization_id, deleted_at: { not: null } },
+            select: { id: true, name: true, branch_id: true, company_id: true, deleted_at: true },
         });
-        const tasks = { mode: query.tasks, deleted: deleted.length, kept };
-        await this.audit.record(ctx, 'project.deleted', { resource_type: 'project', resource_id: id, branch_id: project.branch_id, metadata: { name: project.name, tasks } });
-        await this.tasks.recordDeleted(ctx, deleted, { reason: 'project_deleted', project_id: id, project_name: project.name });
-        this.events.publish(ctx, { event_key: 'projects.project.deleted', module: ModuleKey.PROJECTS, entity_type: RecordEntityType.PROJECT, entity_id: id, payload: { name: project.name, tasks } });
-        return { success: true, tasks };
+        const tasks = await this.prisma.$transaction(async (tx) => {
+            await tx.project.update({ where: { id }, data: { deleted_at: null, deleted_by_membership_id: null } });
+            const restored = await this.tasks.restoreProjectTasks(ctx, tx, id, project.deleted_at!);
+            await this.audit.record(ctx, 'project.restored_from_trash', { resource_type: 'project', resource_id: id, branch_id: project.branch_id, metadata: { title: project.name, tasks_restored: restored } }, tx);
+            return restored;
+        });
+        this.events.publish(ctx, {
+            event_key: 'projects.project.restored_from_trash', module: ModuleKey.PROJECTS, entity_type: RecordEntityType.PROJECT, entity_id: id,
+            payload: { title: project.name, tasks_restored: tasks },
+            activity: { summary: `restored project ${project.name} from the trash`, entity_label: project.name, project_id: id, company_id: project.company_id },
+        });
+        this.tasks.recomputeProjectProgress(id);
+        return { id, restored: true, tasks_restored: tasks };
+    }
+
+    /** Trash purge: what the old hard delete did — the tasks trashed with the project, then the project (children cascade). */
+    async purgeFromTrash(ctx: OrgContext, row: { id: string; deleted_at: Date | null }, db: Prisma.TransactionClient) {
+        await this.tasks.purgeProjectTasks(ctx, db, row.id, row.deleted_at!, ctx.actor_type === 'SYSTEM');
+        await db.project.delete({ where: { id: row.id } });
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -938,14 +971,17 @@ export class ProjectsService {
     private async uniqueSlug(organizationId: string, name: string) {
         const base = slugify(name);
         let slug = base;
-        for (let i = 2; await this.prisma.project.findFirst({ where: { organization_id: organizationId, slug }, select: { id: true } }); i++) slug = `${base}-${i}`;
+        for (let i = 2; await this.prisma.project.findFirst({ where: { organization_id: organizationId, slug, deleted_at: undefined }, select: { id: true } }); i++) slug = `${base}-${i}`;
         return slug;
     }
 
-    private rethrowUnique(error: unknown): never {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-            throw new ConflictException({ message: 'A project with this code already exists', code: 'project_code_taken' });
-        }
-        throw error;
+    /** The error to throw for a failed create / update: a taken code (by a live or a trashed project) becomes a 409. */
+    private async uniqueError(error: unknown, organizationId: string, code?: string | null): Promise<unknown> {
+        if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) return error;
+        // Trashed projects keep their code (unique per organization).
+        const trashed = code ? await this.prisma.project.findFirst({ where: { organization_id: organizationId, code, deleted_at: { not: null } }, select: { id: true } }) : null;
+        return trashed
+            ? new ConflictException({ message: 'A project with this code is in the trash — restore it or delete it permanently', code: 'project_code_taken_trashed' })
+            : new ConflictException({ message: 'A project with this code already exists', code: 'project_code_taken' });
     }
 }

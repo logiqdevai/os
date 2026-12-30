@@ -73,6 +73,8 @@ export const createProposalTemplate = async (dto: CreateTemplateDto): Promise<Pr
 export const updateProposalTemplate = async ({ id, ...dto }: Partial<CreateTemplateDto> & { id: string }): Promise<ProposalTemplate> => (await axiosInstance.patch(R().templates.detail(id), dto)).data;
 export const duplicateProposalTemplate = async (id: string): Promise<ProposalTemplate> => (await axiosInstance.post(R().templates.duplicate(id))).data;
 export const archiveProposalTemplate = async ({ id, restore }: { id: string; restore?: boolean }) => (await axiosInstance.post(restore ? R().templates.restore(id) : R().templates.archive(id))).data;
+/** Moves the template to the Proposals trash (restorable). */
+export const deleteProposalTemplate = async (id: string) => (await axiosInstance.delete(R().templates.detail(id))).data;
 export const getApprovalRules = async (): Promise<ApprovalRule[]> => (await axiosInstance.get(R().approval_rules.list)).data;
 export const createApprovalRule = async (dto: ApprovalRuleDto): Promise<ApprovalRule> => (await axiosInstance.post(R().approval_rules.list, dto)).data;
 export const updateApprovalRule = async ({ id, ...dto }: Partial<ApprovalRuleDto> & { id: string }): Promise<ApprovalRule> => (await axiosInstance.patch(R().approval_rules.detail(id), dto)).data;

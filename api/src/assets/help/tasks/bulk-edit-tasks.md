@@ -1,11 +1,11 @@
 ---
 title: Change many tasks at once
-summary: Select several tasks in a list to set their priority, assign them, archive or restore them, or delete them in one go.
+summary: Select several tasks in a list to set their priority, assign them, archive or restore them, or move them to the trash in one go.
 order: 60
 keywords: [bulk edit, bulk update, multi select, select all, mass assign, bulk delete, bulk archive, bulk restore]
 permissions: [tasks.bulk.execute, tasks.tasks.archive, tasks.tasks.delete]
 mcp_tools: [tasks_bulk_execute]
-related: [task-list-and-board-views, archive-or-delete-a-task]
+related: [task-list-and-board-views, archive-or-delete-a-task, restore-from-the-trash]
 ---
 
 Bulk actions save time when you triage a backlog or hand work over to someone else.
@@ -22,7 +22,7 @@ Bulk actions save time when you triage a backlog or hand work over to someone el
    - **Assign** — give all selected tasks to one person, or choose **Unassign all**.
    - **Archive** — hide the tasks from lists and boards. Confirm with **Archive**.
    - **Restore** — in the archived view (**Display** › **Archived tasks only**), bring the selected tasks back to lists and boards.
-   - **Delete** — delete the tasks for good, with their comments, checklists and links. Confirm with **Delete**.
+   - **Delete** — move the tasks to the [Tasks trash](/tasks/trash), where you can restore them until the trash period ends. Confirm with **Move to trash**.
 4. Click the **×** in the bar to clear the selection without changing anything.
 
 ## Good to know

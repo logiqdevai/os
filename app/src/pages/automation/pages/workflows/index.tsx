@@ -193,9 +193,9 @@ export default function WorkflowsPage() {
             <ConfirmationDialog
                 isOpen={!!deleting}
                 onClose={() => setDeleting(null)}
-                title={`Delete ${deleting?.name}?`}
-                description="The workflow, its versions and its run history are deleted permanently. This cannot be undone."
-                confirmText="Delete"
+                title={`Move ${deleting?.name} to the trash?`}
+                description="The workflow stops running at once. You can restore it from the Automation trash; after the trash period it is deleted permanently with its versions and run history."
+                confirmText="Move to trash"
                 variant="destructive"
                 onConfirm={() => {
                     if (deleting) remove.mutate(deleting.id); // optimistic: the row leaves at once

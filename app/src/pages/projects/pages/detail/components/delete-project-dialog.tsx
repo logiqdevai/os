@@ -17,9 +17,9 @@ interface DeleteProjectDialogProps {
 }
 
 /**
- * Delete-project confirmation with the choice of what happens to the project's tasks.
- * @perm projects.projects.delete · "Delete its tasks too" also needs tasks.tasks.delete (otherwise only "Keep tasks")
- * @api DELETE /projects/:id?tasks=delete|keep (MCP projects_projects_delete) · @audit project.deleted { tasks: { mode, deleted, kept } } + task.deleted per task
+ * Move-project-to-trash confirmation with the choice of what happens to the project's tasks.
+ * @perm projects.projects.delete · "Move its tasks to the trash too" also needs tasks.tasks.delete (otherwise only "Keep tasks")
+ * @api DELETE /projects/:id?tasks=delete|keep (MCP projects_projects_delete) · @audit project.trashed + task.trashed per task
  */
 export function DeleteProjectDialog({ isOpen, onClose, onConfirm, projectName, taskCount }: DeleteProjectDialogProps) {
     const p = usePermissions();
@@ -35,9 +35,9 @@ export function DeleteProjectDialog({ isOpen, onClose, onConfirm, projectName, t
         <ConfirmationDialog
             isOpen={isOpen}
             onClose={onClose}
-            title={`Delete ${projectName}?`}
-            description="Milestones, deliverables, RAID items, updates and governance records are deleted. Time entries and invoices are kept without a project. This cannot be undone."
-            confirmText={taskCount && mode === "delete" ? `Delete project and ${taskLabel}` : "Delete project"}
+            title={`Move ${projectName} to the trash?`}
+            description="You can restore it from the Projects trash. After the trash period it is deleted permanently with its milestones, deliverables, RAID items, updates and governance records; time entries and invoices are kept without a project."
+            confirmText={taskCount && mode === "delete" ? `Move project and ${taskLabel} to trash` : "Move to trash"}
             variant="destructive"
             onConfirm={() => onConfirm(taskCount ? mode : "keep")}
         >
@@ -58,7 +58,7 @@ export function DeleteProjectDialog({ isOpen, onClose, onConfirm, projectName, t
                                 >
                                     <RadioGroupItem value={o.id} disabled={disabled} className="mt-0.5" />
                                     <div className="min-w-0">
-                                        <div className="text-[13px] font-medium text-foreground">{o.id === "delete" ? `Delete its ${taskLabel} too` : o.label}</div>
+                                        <div className="text-[13px] font-medium text-foreground">{o.id === "delete" ? `Move its ${taskLabel} to the trash too` : o.label}</div>
                                         <div className="text-xs text-muted-foreground">{disabled ? "You don't have permission to delete tasks." : o.description}</div>
                                     </div>
                                 </label>

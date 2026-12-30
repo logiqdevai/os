@@ -112,7 +112,7 @@ export class DocumentsController {
 
     @Delete('documents/:id')
     @RequirePermission('documents.documents.delete')
-    @ApiOperation({ summary: 'Move to trash (soft delete with recovery window; legal hold blocks)' })
+    @ApiOperation({ summary: 'Move to the Files trash (restorable until the Files trash period ends; legal hold and locked versions block it)' })
     remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.documents.softDelete(ctx, id);
     }

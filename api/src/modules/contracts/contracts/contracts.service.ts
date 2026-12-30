@@ -9,6 +9,7 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { NumberingService } from '@/modules/numbering/numbering.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { CONTRACT_READ, MEMBER_SELECT, contractScopeWhere, addDays, addMonths, resolveVariables, sectionsHash, stripConfidential, today } from '../shared/contracts.utils';
 import {
     AmendContractDto, ContractQuery, CreateContractDto, LinkProjectDto, PartyDto, RenewContractDto, RenewalDecisionDto, RenewalsQuery, SetPartiesDto, TerminateContractDto, UpdateContractDto,
@@ -79,6 +80,7 @@ export class ContractsService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly numbering: NumberingService,
+        private readonly trash: TrashService,
     ) { }
 
     /** Scope: see contractScopeWhere (shared with the calendar's contract-dates source). */
@@ -300,18 +302,13 @@ export class ContractsService {
         return c;
     }
 
-    /** Only unsigned drafts without signature history may be deleted (legal record otherwise). */
+    /**
+     * Move to the Contracts trash (restorable until the trash period ends). Only unsigned drafts without signature
+     * history (legal record otherwise) — the rule is enforced by the `contract` trash type (contracts.trash.ts).
+     */
     async remove(ctx: OrgContext, id: string) {
-        const c = await this.assertContract(ctx, id);
-        const requests = await this.prisma.signatureRequest.count({ where: { contract_id: id } });
-        if (c.status !== ContractStatus.DRAFT || requests) throw new ConflictException({ message: 'Only drafts that were never sent for signature can be deleted. Archive it instead.', code: 'contract_not_deletable' });
-        await this.prisma.$transaction([
-            this.prisma.contract.update({ where: { id }, data: { current_version_id: null, signed_version_id: null } }),
-            this.prisma.contract.delete({ where: { id } }),
-        ]);
-        await this.audit.record(ctx, 'contract.deleted', { resource_type: 'contract', resource_id: id, branch_id: c.branch_id, metadata: { before: { number: c.number, title: c.title } } });
-        this.events.publish(ctx, { event_key: 'contracts.contract.deleted', module: ModuleKey.CONTRACTS, entity_kind: 'contract', entity_id: id, payload: { number: c.number, owner_membership_id: c.owner_membership_id } });
-        return { success: true };
+        await this.assertContract(ctx, id);
+        return this.trash.moveToTrash(ctx, 'contract', id);
     }
 
     async setParties(ctx: OrgContext, id: string, dto: SetPartiesDto) {

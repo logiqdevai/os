@@ -2,10 +2,10 @@
 title: Create a contract
 summary: Draft a new contract for a customer from a contract type and template, with term, renewal and value.
 order: 10
-keywords: [new contract, agreement, msa, sow, nda, retainer, draft contract]
-permissions: [contracts.contracts.create, contracts.contracts.update, contracts.confidential_terms.read]
-mcp_tools: [contracts_contracts_create, contracts_contracts_update, contracts_templates_list]
-related: [contract-parties-and-signers, review-and-approve-a-contract, contract-templates-and-clauses, proposal-to-contract]
+keywords: [new contract, agreement, msa, sow, nda, retainer, draft contract, delete contract, trash, restore contract]
+permissions: [contracts.contracts.create, contracts.contracts.update, contracts.confidential_terms.read, contracts.contracts.delete, contracts.trash.manage]
+mcp_tools: [contracts_contracts_create, contracts_contracts_update, contracts_templates_list, contracts_contracts_delete, contracts_trash_list, contracts_trash_restore]
+related: [contract-parties-and-signers, review-and-approve-a-contract, contract-templates-and-clauses, proposal-to-contract, restore-from-the-trash]
 ---
 
 A contract starts as a draft. Its document is generated from a template, then reviewed, approved and signed.
@@ -33,4 +33,5 @@ A contract starts as a draft. Its document is generated from a template, then re
 ## Good to know
 - The number is assigned when you save.
 - Use **Edit details** in the **More actions** menu to change dates, renewal, value or owner later. Details save automatically.
-- **Delete draft** is only possible before the contract is sent for signature.
+- **Move to trash** (in the **More actions** menu) is only possible for a draft that was never sent for signature. Signed or sent contracts are legal records: archive them instead.
+- A trashed draft stays in the [Contracts trash](/contracts/trash) for the trash period (30 days by default). Anyone who can delete contracts can restore it from there; after the period it is deleted permanently. Deleting it forever right away or emptying the trash needs permission to manage the Contracts trash. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).

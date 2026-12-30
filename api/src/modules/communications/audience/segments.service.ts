@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable } from '@nestjs/comm
 import { CommChannel, ModuleKey, Prisma, SegmentEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { BaseListQuery, orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
@@ -19,7 +20,16 @@ export class SegmentsService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly audience: AudienceService,
+        private readonly trash: TrashService,
     ) { }
+
+    /** 409 for a name taken by another segment; says so when that segment is in the trash (it still holds the name). */
+    private async nameConflict(ctx: OrgContext, name: string | undefined) {
+        const trashed = name ? await this.prisma.segment.findFirst({ where: { organization_id: ctx.organization_id, name, deleted_at: { not: null } }, select: { id: true } }) : null;
+        return trashed
+            ? new ConflictException({ message: 'A segment with this name is in the trash — restore it or delete it permanently', code: 'segment_conflict_trashed' })
+            : new ConflictException({ message: 'A segment with this name already exists', code: 'segment_conflict' });
+    }
 
     fields() {
         return { CRM_CONTACT: CONTACT_FIELDS, CRM_COMPANY: CONTACT_FIELDS.filter((f) => f.key.startsWith('company.')).map((f) => ({ ...f, key: f.key.slice(8) })), MEMBERSHIP: MEMBERSHIP_FIELDS };
@@ -121,7 +131,7 @@ export class SegmentsService {
             this.events.publish(ctx, { event_key: 'communications.segment.created', module: ModuleKey.COMMUNICATION, entity_kind: 'segment', entity_id: segment.id, payload: { name: segment.name, count: total } });
             return segment;
         } catch (error) {
-            if (isUniqueError(error)) throw new ConflictException({ message: 'A segment with this name already exists', code: 'segment_conflict' });
+            if (isUniqueError(error)) throw await this.nameConflict(ctx, dto.name);
             throw error;
         }
     }
@@ -150,7 +160,7 @@ export class SegmentsService {
             this.events.publish(ctx, { event_key: 'communications.segment.updated', module: ModuleKey.COMMUNICATION, entity_kind: 'segment', entity_id: id, payload: { name: segment.name }, changes: dto as Record<string, unknown> });
             return segment;
         } catch (error) {
-            if (isUniqueError(error)) throw new ConflictException({ message: 'A segment with this name already exists', code: 'segment_conflict' });
+            if (isUniqueError(error)) throw await this.nameConflict(ctx, dto.name);
             throw error;
         }
     }
@@ -163,14 +173,12 @@ export class SegmentsService {
         return segment;
     }
 
+    /** Move to the Campaigns trash (restorable until the trash period ends). Not while a scheduled or sending campaign uses it. */
     async remove(ctx: OrgContext, id: string) {
         const segment = await this.findOne(ctx, id);
         if (segment.audiences.some((a) => ['SCHEDULED', 'SENDING', 'PAUSED'].includes(a.campaign.status))) {
             throw new ConflictException({ message: 'The segment is used by a scheduled or sending campaign', code: 'segment_in_use' });
         }
-        await this.prisma.segment.delete({ where: { id } });
-        await this.audit.record(ctx, 'communications.segment.deleted', { resource_type: 'segment', resource_id: id, metadata: { before: { name: segment.name, definition: segment.definition } } });
-        this.events.publish(ctx, { event_key: 'communications.segment.deleted', module: ModuleKey.COMMUNICATION, entity_kind: 'segment', entity_id: id, payload: { name: segment.name } });
-        return { success: true };
+        return this.trash.moveToTrash(ctx, 'segment', id);
     }
 }

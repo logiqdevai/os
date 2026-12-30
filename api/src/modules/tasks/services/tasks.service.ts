@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { CalculationMode, ModuleKey, Prisma, RecordEntityType, ScheduledJobStatus, TaskStatusCategory } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
@@ -24,9 +25,8 @@ const NO_ID = '00000000-0000-0000-0000-000000000000';
 
 type TaskWithStatus = Prisma.TaskGetPayload<{ include: { status: true; team: { select: { id: true; task_key: true } }; assignees: true; labels: true; project: { select: { id: true; name: true; branch_id: true; company_id: true; team_id: true; progress_mode: true } } } }>;
 
-/** What the delete audit/events need of a task (identifier + title). */
-const DELETED_TASK_SELECT = { id: true, number: true, title: true, project_id: true, team: { select: { task_key: true } } } satisfies Prisma.TaskSelect;
-export type DeletedTaskRef = Prisma.TaskGetPayload<{ select: typeof DELETED_TASK_SELECT }>;
+/** What the trash audit/events need of a task (identifier + title). */
+const TRASH_TASK_SELECT = { id: true, number: true, title: true, project_id: true, team: { select: { task_key: true } } } satisfies Prisma.TaskSelect;
 
 /**
  * 06 Task Management — the only Task entity (Linear-style). Identifier = `<Team.task_key>-<number>`.
@@ -41,6 +41,7 @@ export class TasksService {
         private readonly events: EventsService,
         private readonly authorization: AuthorizationService,
         private readonly scheduler: SchedulerService,
+        private readonly trash: TrashService,
     ) { }
 
     // ---------------------------------------------------------------------------------------------
@@ -215,7 +216,7 @@ export class TasksService {
                 workstream: { select: { id: true, name: true } },
                 release: { select: { id: true, name: true, version: true } },
                 reporter: { select: MEMBER_SELECT },
-                parent: { select: TASK_REF_SELECT },
+                parent: { select: { ...TASK_REF_SELECT, deleted_at: true } },
                 recurring_template: { select: TASK_REF_SELECT },
                 subtasks: { where: { archived_at: null }, select: TASK_REF_SELECT, orderBy: [{ rank: { sort: 'asc', nulls: 'last' } }, { created_at: 'asc' }] },
                 assignees: { include: { membership: { select: MEMBER_SELECT } } },
@@ -236,7 +237,8 @@ export class TasksService {
         return {
             ...base,
             links: task.links.map((l) => ({ ...l, label: linkLabels.get(l.entity_id) ?? null })),
-            parent: serializeRef(task.parent),
+            // A parent in the trash is not shown (the sub-task keeps the link until the parent is restored or purged).
+            parent: task.parent?.deleted_at ? null : serializeRef(task.parent),
             recurring_template: serializeRef(task.recurring_template),
             subtasks: task.subtasks.map(serializeRef),
             dependencies_from: task.dependencies_from.map((d) => ({ ...d, target: serializeRef(d.target) })),
@@ -536,35 +538,108 @@ export class TasksService {
         return { id: task.id, archived: !restore };
     }
 
+    /**
+     * Move to the Tasks trash (restorable until the trash period ends, then the trash purges it). Sub-tasks stay and
+     * keep their parent until the purge (the old delete never took them along); a repeat rule skips its runs while the
+     * task is in the trash and is deleted with it.
+     */
     async remove(ctx: OrgContext, idOrKey: string) {
         const task = await this.load(ctx, idOrKey, 'tasks.tasks.delete');
-        await this.prisma.task.delete({ where: { id: task.id } });
-        await this.deleteRecurrenceJob(ctx.organization_id, task.id);
-        await this.recordDeleted(ctx, [task]);
+        const result = await this.trash.moveToTrash(ctx, 'task', task.id);
         if (task.project_id) this.recomputeProjectProgress(task.project_id);
-        return { success: true };
+        return result;
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Trash (shared/trash; types registered in tasks.trash.ts)
+    // ---------------------------------------------------------------------------------------------
+
+    /** Trash restore of one task (custom so the project progress follows). Access was checked by the trash. */
+    async restoreFromTrash(ctx: OrgContext, id: string) {
+        const task = await this.prisma.task.findFirstOrThrow({ where: { id, organization_id: ctx.organization_id, deleted_at: { not: null } }, select: TRASH_TASK_SELECT });
+        const identifier = taskIdentifier(task);
+        await this.prisma.$transaction(async (tx) => {
+            await tx.task.update({ where: { id }, data: { deleted_at: null, deleted_by_membership_id: null } });
+            await this.audit.record(ctx, 'task.restored_from_trash', { resource_type: 'task', resource_id: id, metadata: { title: task.title, identifier } }, tx);
+        });
+        this.events.publish(ctx, {
+            event_key: 'tasks.task.restored_from_trash', module: ModuleKey.TASKS, entity_type: RecordEntityType.TASK, entity_id: id,
+            payload: { title: task.title, identifier },
+            activity: { summary: `restored task ${task.title} from the trash`, entity_label: task.title, project_id: task.project_id ?? undefined },
+        });
+        if (task.project_id) this.recomputeProjectProgress(task.project_id);
+        return { id, restored: true };
+    }
+
+    /** Purge of one trashed task: its repeat rule, then the row (comments, checklist, attachments … cascade; sub-tasks lose their parent). */
+    async purgeTask(db: Prisma.TransactionClient, organizationId: string, taskId: string) {
+        await this.deleteRecurrenceJobs(db, organizationId, [taskId]);
+        await db.task.delete({ where: { id: taskId } });
     }
 
     /**
-     * Deletes every task of a project inside the caller's transaction, the same way `remove` deletes one task:
-     * comments, checklist items, attachments, links, dependencies, watchers and history go with each task through the
-     * schema cascades, and sub-tasks outside the project lose their parent. Call `recordDeleted` after the commit.
+     * A project moved to the trash takes its live tasks along: they get the project's `deleted_at` so the project's
+     * restore brings exactly them back and its purge deletes exactly them. Tasks trashed before keep their own state.
      */
-    async deleteProjectTasks(tx: Prisma.TransactionClient, projectId: string): Promise<DeletedTaskRef[]> {
-        const tasks = await tx.task.findMany({ where: { project_id: projectId }, select: DELETED_TASK_SELECT });
-        if (tasks.length) await tx.task.deleteMany({ where: { id: { in: tasks.map((t) => t.id) } } });
-        return tasks;
+    async trashProjectTasks(ctx: OrgContext, projectId: string, deletedAt: Date, projectName: string) {
+        const tasks = await this.prisma.task.findMany({ where: { project_id: projectId, organization_id: ctx.organization_id }, select: TRASH_TASK_SELECT });
+        if (!tasks.length) return 0;
+        await this.prisma.$transaction(async (tx) => {
+            await tx.task.updateMany({ where: { id: { in: tasks.map((t) => t.id) }, deleted_at: null }, data: { deleted_at: deletedAt, deleted_by_membership_id: ctx.membership_id ?? null } });
+            for (const task of tasks) {
+                await this.audit.record(ctx, 'task.trashed', { resource_type: 'task', resource_id: task.id, metadata: { title: task.title, identifier: taskIdentifier(task), reason: 'project_trashed', project_id: projectId, project_name: projectName } }, tx);
+            }
+        });
+        for (const task of tasks) {
+            this.events.publish(ctx, { event_key: 'tasks.task.trashed', module: ModuleKey.TASKS, entity_type: RecordEntityType.TASK, entity_id: task.id, payload: { title: task.title, identifier: taskIdentifier(task), reason: 'project_trashed', project_id: projectId } });
+        }
+        return tasks.length;
     }
 
-    /** One `task.deleted` audit event and domain event per deleted task; `context` adds why (e.g. the project delete). */
-    async recordDeleted(ctx: OrgContext, tasks: DeletedTaskRef[], context: Record<string, unknown> = {}) {
-        await Promise.all(
-            tasks.map(async (task) => {
-                const identifier = taskIdentifier(task);
-                await this.audit.record(ctx, 'task.deleted', { resource_type: 'task', resource_id: task.id, metadata: { identifier, title: task.title, sensitive: true, ...context } });
-                this.events.publish(ctx, { event_key: 'tasks.task.deleted', module: ModuleKey.TASKS, entity_type: RecordEntityType.TASK, entity_id: task.id, payload: { identifier, title: task.title, ...context } });
-            }),
-        );
+    /** "Keep the tasks" on a project trash: they stay live without the project (and without its milestone / workstream). */
+    async detachProjectTasks(projectId: string) {
+        const res = await this.prisma.task.updateMany({ where: { project_id: projectId }, data: { project_id: null, milestone_id: null, workstream_id: null } });
+        return res.count;
+    }
+
+    /** Project restore: the tasks that went to the trash with it come back (inside the project's restore transaction). */
+    async restoreProjectTasks(ctx: OrgContext, tx: Prisma.TransactionClient, projectId: string, deletedAt: Date) {
+        const tasks = await tx.task.findMany({ where: { project_id: projectId, organization_id: ctx.organization_id, deleted_at: deletedAt }, select: TRASH_TASK_SELECT });
+        if (!tasks.length) return 0;
+        await tx.task.updateMany({ where: { id: { in: tasks.map((t) => t.id) } }, data: { deleted_at: null, deleted_by_membership_id: null } });
+        for (const task of tasks) {
+            await this.audit.record(ctx, 'task.restored_from_trash', { resource_type: 'task', resource_id: task.id, metadata: { title: task.title, identifier: taskIdentifier(task), reason: 'project_restored', project_id: projectId } }, tx);
+        }
+        return tasks.length;
+    }
+
+    /**
+     * Project purge: deletes the tasks that went to the trash with it, like the old project delete did (comments,
+     * checklist items, attachments, links, dependencies, watchers and history cascade; sub-tasks elsewhere lose their
+     * parent), plus their repeat rules, tags, custom field values and links. Tasks trashed on their own stay in the
+     * Tasks trash without a project.
+     */
+    async purgeProjectTasks(ctx: OrgContext, db: Prisma.TransactionClient, projectId: string, deletedAt: Date, automatic: boolean) {
+        const tasks = await db.task.findMany({ where: { project_id: projectId, organization_id: ctx.organization_id, deleted_at: deletedAt }, select: TRASH_TASK_SELECT });
+        if (!tasks.length) return 0;
+        const ids = tasks.map((t) => t.id);
+        await this.deleteRecurrenceJobs(db, ctx.organization_id, ids);
+        const refs = { entity_type: RecordEntityType.TASK, entity_id: { in: ids } };
+        await db.tagging.deleteMany({ where: refs });
+        await db.customFieldValue.deleteMany({ where: refs });
+        await db.boardRecordLink.deleteMany({ where: refs });
+        await db.calendarEventLink.deleteMany({ where: refs });
+        await db.commMessageLink.deleteMany({ where: refs });
+        await db.taskLink.deleteMany({ where: refs });
+        await db.wikiPageLink.deleteMany({ where: refs });
+        await db.documentAttachment.deleteMany({ where: refs });
+        await db.task.deleteMany({ where: { id: { in: ids } } });
+        for (const task of tasks) {
+            const identifier = taskIdentifier(task);
+            await this.audit.record(ctx, 'task.purged', { resource_type: 'task', resource_id: task.id, metadata: { title: task.title, identifier, automatic, reason: 'project_purged', project_id: projectId } }, db);
+            this.events.publish(ctx, { event_key: 'tasks.task.deleted', module: ModuleKey.TASKS, entity_type: RecordEntityType.TASK, entity_id: task.id, payload: { title: task.title, identifier, automatic, reason: 'project_purged', project_id: projectId } });
+        }
+        return tasks.length;
     }
 
     /** Bulk actions (06 §5): one audit event per task (through the normal paths) plus a summary event. */
@@ -659,12 +734,12 @@ export class TasksService {
         return tasks.map((t) => ({ ...t, has_recurrence: repeating.has(recurrenceJobKey(t.id)) }));
     }
 
-    /** A deleted task's repeat rule (20 ScheduledJob, see TaskRecurrenceService) goes with it; copies already made stay. */
-    private async deleteRecurrenceJob(organizationId: string, taskId: string) {
-        const job = await this.prisma.scheduledJob.findUnique({ where: { organization_id_module_key: { organization_id: organizationId, module: ModuleKey.TASKS, key: recurrenceJobKey(taskId) } }, select: { id: true } });
-        if (!job) return;
-        this.scheduler.unschedule(job.id);
-        await this.prisma.scheduledJob.delete({ where: { id: job.id } }).catch(() => undefined);
+    /** The repeat rules (20 ScheduledJob, see TaskRecurrenceService) of purged tasks go with them; copies already made stay. */
+    private async deleteRecurrenceJobs(db: Prisma.TransactionClient, organizationId: string, taskIds: string[]) {
+        const jobs = await db.scheduledJob.findMany({ where: { organization_id: organizationId, module: ModuleKey.TASKS, key: { in: taskIds.map(recurrenceJobKey) } }, select: { id: true } });
+        if (!jobs.length) return;
+        jobs.forEach((job) => this.scheduler.unschedule(job.id));
+        await db.scheduledJob.deleteMany({ where: { id: { in: jobs.map((j) => j.id) } } });
     }
 
     async watcherIds(taskId: string, exclude?: string | null) {

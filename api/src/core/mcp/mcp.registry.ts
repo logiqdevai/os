@@ -9,6 +9,12 @@ export interface McpTool<S extends z.ZodTypeAny = z.ZodTypeAny> {
     description: string;
     /** Permission key checked by the central authorization service before the handler runs. */
     permission: string;
+    /**
+     * Any one of these keys also opens the tool, and the handler narrows what the caller may do. Example: an app's
+     * trash tools open for every `*.delete` key of the app and for its `*.trash.manage` key. `permission` stays the
+     * key shown in the call log.
+     */
+    any_permissions?: string[];
     module: ModuleKey;
     /** Same zod schema the REST endpoint uses (or a thin wrapper of it). */
     input: S;
@@ -57,6 +63,11 @@ export function isReadOnlyTool(tool: Pick<McpTool, 'name' | 'read_only'>): boole
     return READ_VERBS.has(parts[parts.length - 1]) && !WRITE_QUALIFIERS.has(parts[parts.length - 2]);
 }
 
+/** Whether the caller holds the tool's permission or one of its `any_permissions`. The module check is separate. */
+export function holdsToolPermission(ctx: OrgContext, tool: Pick<McpTool, 'permission' | 'any_permissions'>): boolean {
+    return ctx.can(tool.permission) || !!tool.any_permissions?.some((k) => ctx.can(k));
+}
+
 /**
  * Registry of MCP tools. Feature modules register their tools in `onModuleInit` and call the same service
  * methods as their REST controllers (roles-and-permissions rule §5).
@@ -91,7 +102,7 @@ export class McpRegistry {
 
     /** Only tools whose permission the caller holds (and whose module is enabled). */
     listFor(ctx: OrgContext): McpTool[] {
-        return [...this.tools.values()].filter((t) => ctx.can(t.permission) && ctx.effective.modules.includes(t.module));
+        return [...this.tools.values()].filter((t) => holdsToolPermission(ctx, t) && ctx.effective.modules.includes(t.module));
     }
 
     all(): McpTool[] {

@@ -2,10 +2,10 @@
 title: Edit, cancel or delete an event
 summary: Change an event's time, place or people, change one date of a repeating event, or cancel it and tell attendees.
 order: 30
-keywords: [reschedule, move meeting, change time, cancel meeting, delete event, recurring, occurrence, series]
-permissions: [calendar.events.update_own, calendar.events.delete_own]
-mcp_tools: [calendar_events_update, calendar_events_update_occurrence, calendar_events_cancel]
-related: [create-a-calendar-event, respond-to-an-event-invitation]
+keywords: [reschedule, move meeting, change time, cancel meeting, delete event, restore event, trash, recurring, occurrence, series]
+permissions: [calendar.events.update_own, calendar.events.delete_own, calendar.events.manage, calendar.trash.manage]
+mcp_tools: [calendar_events_update, calendar_events_update_occurrence, calendar_events_cancel, calendar_trash_list, calendar_trash_restore]
+related: [create-a-calendar-event, respond-to-an-event-invitation, restore-from-the-trash]
 ---
 
 You can change an event you organize at any time. Attendees are told when the time or place changes. Cancel an event when people were invited; delete it only when nobody needs to be told.
@@ -34,11 +34,13 @@ To change only the notes, type directly in the **Notes** box on the event page. 
 Attendees are notified. The event stays in the calendar, crossed out and marked **Cancelled**.
 
 ## Delete an event
-1. Click the event on the calendar (or open it) and click **Delete**.
+1. Click the event on the calendar (or open it) and click **Move to trash**.
 2. If the event is synced with Google Calendar or Microsoft 365, the dialog shows **Also remove from Google Calendar** (or Microsoft 365), turned on. Turn it off to keep the copy there; it then no longer syncs with the app.
-3. Confirm with **Delete**.
+3. Confirm with **Move to trash**.
 
 > Deleting removes the event for everyone without a cancellation notice. Use **Cancel event** when people were invited.
+
+The event goes to the [Calendar trash](/calendar/trash). Deleting a repeating event takes the dates you changed with it, and they come back together. You can restore it there until the trash period ends (30 days by default); then it is deleted permanently. A restored event is sent to Google Calendar or Microsoft 365 again on the next sync. You see the trashed events you could delete; deleting from the trash right away needs permission to manage the Calendar trash. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
 
 ## Good to know
 - A changed occurrence shows "Changed occurrence ... of a repeating series" with a link back to the series.

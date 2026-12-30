@@ -5,6 +5,7 @@ import {
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { displayName, memberUserSelect } from '@/modules/notifications/utils/system-context';
 import { AccessibleCalendar, CalendarAccessService, CalendarRole, atLeast } from './calendar-access.service';
@@ -42,6 +43,7 @@ export class CalendarEventsService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly access: CalendarAccessService,
+        private readonly trash: TrashService,
     ) { }
 
     // ------------------------------------------------------------------ permissions on one event
@@ -490,19 +492,19 @@ export class CalendarEventsService {
     }
 
     /**
-     * Delete permanently. Copies in connected Google / Microsoft calendars are removed on the next sync, unless
+     * Move to the Calendar trash (calendar.trash.ts); a series takes its edited occurrences with it. Copies in connected
+     * Google / Microsoft calendars are removed on the next sync (and pushed again after a restore), unless
      * `removeFromProvider` is false: then they stay there and are no longer synced (mappings DETACHED).
      */
     async remove(ctx: OrgContext, id: string, removeFromProvider = true) {
         const { e, role } = await this.load(ctx, id);
         if (!this.canDelete(ctx, e, role)) throw new ForbiddenException({ message: 'You cannot delete this event', code: 'calendar_event_not_deletable' });
-        await this.prisma.$transaction(async (tx) => {
-            if (!removeFromProvider) await this.keepProviderCopies(tx, id);
-            await tx.calendarEvent.delete({ where: { id } });
-        });
-        await this.audit.record(ctx, 'calendar_event.deleted', { resource_type: 'calendar_event', resource_id: id, metadata: { title: e.title, starts_at: e.starts_at, removed_from_provider: removeFromProvider } });
-        this.events.publish(ctx, { event_key: 'calendar.event_deleted', module: ModuleKey.CALENDAR, entity_type: 'CALENDAR_EVENT', entity_id: id, payload: { title: e.title } });
-        return { success: true };
+        if (!removeFromProvider) await this.prisma.$transaction((tx) => this.keepProviderCopies(tx, id));
+        const result = await this.trash.moveToTrash(ctx, 'calendar_event', id);
+        // Edited occurrences of a series share its deleted_at, so they are restored together.
+        const trashed = await this.prisma.calendarEvent.findFirst({ where: { id, deleted_at: { not: null } }, select: { deleted_at: true, deleted_by_membership_id: true } });
+        if (trashed) await this.prisma.calendarEvent.updateMany({ where: { recurring_event_id: id, deleted_at: null }, data: { deleted_at: trashed.deleted_at, deleted_by_membership_id: trashed.deleted_by_membership_id } });
+        return result;
     }
 
     async respond(ctx: OrgContext, id: string, dto: RespondCalendarEventDto) {

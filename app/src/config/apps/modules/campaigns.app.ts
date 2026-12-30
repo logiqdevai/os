@@ -1,4 +1,4 @@
-import { Ban, BarChart3, FileText, Filter, Globe, Inbox, LayoutDashboard, Layers, List, Mail, MessagesSquare } from "lucide-react";
+import { Ban, BarChart3, FileText, Filter, Globe, Inbox, LayoutDashboard, Layers, List, Mail, MessagesSquare, Trash2 } from "lucide-react";
 import type { AppDefinition } from "../app.types";
 
 /** Module 11 Communication Center. Every key below exists in api/prisma/seed/permission-catalog.ts. */
@@ -15,6 +15,7 @@ export const campaignsApp: AppDefinition = {
             { label: "Overview", to: "/campaigns/overview", icon: LayoutDashboard },
             { label: "All campaigns", to: "/campaigns", icon: Layers, permissions: ["communications.campaigns.read"], end: true },
             { label: "Analytics", to: "/campaigns/analytics", icon: BarChart3, permissions: ["communications.analytics.read"] },
+            { label: "Trash", to: "/campaigns/trash", icon: Trash2, permissions: ["communications.campaigns.delete", "communications.templates.delete", "communications.segments.delete", "communications.recipient_lists.delete", "communications.trash.manage"] },
         ] },
         { label: "Audience", items: [
             { label: "Segments", to: "/campaigns/segments", icon: Filter, permissions: ["communications.segments.read"] },

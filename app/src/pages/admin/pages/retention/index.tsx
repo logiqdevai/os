@@ -23,11 +23,13 @@ import {
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatNumber, formatRelative } from "@/lib/format";
 import { usePermission } from "@/hooks/use-permission";
+import { TrashDefaultRetention } from "@/pages/trash/components/trash-retention-card";
 
 /**
  * Data retention — /admin/retention   (mockup 01-admin `retention`, spec §100, §134)
  * @perm VIEW + save organizations.retention.manage (documents.retention.manage / messaging.retention.manage own their modules' policies)
  * @api GET /retention-policies · PUT /retention-policies/:data_class · POST /retention-policies/legal-hold · POST /retention-policies/run
+ *      · GET /trash/settings · PUT /trash/settings (trash period default; a legal hold also stops trash purges)
  * @states loading · saving · error · no-access · legal hold on
  */
 export default function RetentionPage() {
@@ -70,6 +72,10 @@ export default function RetentionPage() {
                     <div className="divide-y divide-border-soft rounded-lg border border-border bg-card">
                         {list.map((p) => <PolicyRow key={p.data_class} policy={p} />)}
                     </div>
+                </Section>
+
+                <Section title="Trash" description="Deleted items in every app go to that app's trash and can be restored until this period ends.">
+                    <TrashDefaultRetention />
                 </Section>
 
                 <Section title="Legal hold">

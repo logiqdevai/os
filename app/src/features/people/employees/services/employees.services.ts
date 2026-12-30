@@ -17,6 +17,8 @@ export const createEmployee = async (dto: CreateEmployeeDto): Promise<EmployeeDe
 export const updateEmployee = async ({ id, ...dto }: UpdateEmployeeDto & { id: string }): Promise<EmployeeDetail> => (await axiosInstance.patch(R.detail(id), dto)).data;
 export const updateMyProfile = async (dto: UpdateOwnProfileDto): Promise<UpdateOwnProfileResult> => (await axiosInstance.patch(ApiRoutes.people.me, dto)).data;
 export const archiveEmployee = async (id: string) => (await axiosInstance.post(R.archive(id))).data;
+/** Moves the employee record to the People trash (restorable from /people/trash). */
+export const deleteEmployee = async (id: string) => (await axiosInstance.delete(R.detail(id))).data;
 export const completeOnboarding = async (id: string) => (await axiosInstance.post(R.onboardingComplete(id))).data;
 export const startOffboarding = async ({ id, ...dto }: OffboardingDto & { id: string }) => (await axiosInstance.post(R.offboarding(id), dto)).data;
 export const completeOffboarding = async (id: string) => (await axiosInstance.post(R.offboardingComplete(id))).data;

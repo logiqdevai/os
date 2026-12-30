@@ -224,6 +224,6 @@ export const HandoverStatusFormOptions: DropdownOption<HandoverStatus>[] = [
 
 /** Project delete dialog: what happens to the project's tasks (`DELETE /projects/:id?tasks=`). */
 export const ProjectDeleteTasksOptions: (DropdownOption<ProjectDeleteTasksMode> & { description: string })[] = [
-    { id: "delete", label: "Delete its tasks too", description: "Sub-tasks, comments, checklists, attachments and links of these tasks are deleted with them." },
-    { id: "keep", label: "Keep tasks", description: "They stay without a project, milestone or workstream." },
+    { id: "delete", label: "Move its tasks to the trash too", description: "They come back if you restore the project, and are deleted permanently with it (with their comments, checklists, attachments and links)." },
+    { id: "keep", label: "Keep tasks", description: "They stay without a project, milestone or workstream, also if you restore the project later." },
 ];

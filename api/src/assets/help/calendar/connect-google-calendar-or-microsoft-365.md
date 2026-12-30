@@ -47,5 +47,6 @@ When an account is connected, the **New event** form shows **Create a Google Mee
 - If an event changed on both sides before a sync, the newer change is kept. The page shows how many such changes the last run had.
 - If a reminder, call or follow-up is moved in Google Calendar or Outlook, it moves in the app too. If you delete it there, it stays in the app.
 - If the account stops working, it shows **Needs attention**. Open it and click **Reconnect**.
+- When you move an app event to the trash, its copy is removed from Google Calendar or Outlook on the next sync. If you restore it, it is added there again.
 - **Disconnect** removes the copies the app sent to that account and the events that came from it. Your app events stay.
 - Only you see your personal connections. Organization connections are visible to people who can manage organization calendar sync.

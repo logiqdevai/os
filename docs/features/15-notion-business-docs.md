@@ -25,46 +25,46 @@
 | Model | Table | Schema line | Purpose |
 | -- | -- | -- | -- |
 | **Spaces** | | | |
-| `WikiSpace` | `wiki_spaces` | [L17626](../../api/prisma/schema.prisma#L17626) | 15 §2, §4 — a space groups pages per department, team, branch, project or topic. Exactly one of team_id / branch_id / department_id / project_id is normally … |
-| `WikiSpaceMember` | `wiki_space_members` | [L17682](../../api/prisma/schema.prisma#L17682) | 15 §2, §8 — explicit space access: members, teams (user groups), branches, roles or departments with an access level (space managers hold `docs.spaces.manage`). |
+| `WikiSpace` | `wiki_spaces` | [L17726](../../api/prisma/schema.prisma#L17726) | 15 §2, §4 — a space groups pages per department, team, branch, project or topic. Exactly one of team_id / branch_id / department_id / project_id is normally … |
+| `WikiSpaceMember` | `wiki_space_members` | [L17782](../../api/prisma/schema.prisma#L17782) | 15 §2, §8 — explicit space access: members, teams (user groups), branches, roles or departments with an access level (space managers hold `docs.spaces.manage`). |
 | **Templates** | | | |
-| `WikiPageTemplate` | `wiki_page_templates` | [L17703](../../api/prisma/schema.prisma#L17703) | 15 §2, §3 — page templates (policy, procedure, runbook, meeting notes, decision record, handbook chapter, onboarding/offboarding guide). organization_id null… |
+| `WikiPageTemplate` | `wiki_page_templates` | [L17803](../../api/prisma/schema.prisma#L17803) | 15 §2, §3 — page templates (policy, procedure, runbook, meeting notes, decision record, handbook chapter, onboarding/offboarding guide). organization_id null… |
 | **Pages** | | | |
-| `WikiPage` | `wiki_pages` | [L17743](../../api/prisma/schema.prisma#L17743) | 15 §2, §4 — a nested page. `content` is a block tree (Notion-style: paragraph, heading, list, checklist, table, code, image/embed → Document (17), record lin… |
-| `WikiPageReviewer` | `wiki_page_reviewers` | [L17849](../../api/prisma/schema.prisma#L17849) | 15 §2 — members responsible for reviewing a page on its cadence. |
-| `WikiPageVersion` | `wiki_page_versions` | [L17863](../../api/prisma/schema.prisma#L17863) | 15 §2 — immutable snapshot per save (quick autosaves by the same author are coalesced); `WikiPage.current_version_number` points at the latest. |
-| `WikiPagePermission` | `wiki_page_permissions` | [L17888](../../api/prisma/schema.prisma#L17888) | 15 §2, §8 — explicit grant on a page to a member, team, branch, role or department (10). Enumerates the principals for BRANCH / TEAM / ROLE / MEMBERS visibil… |
-| `WikiPageLink` | `wiki_page_links` | [L17908](../../api/prisma/schema.prisma#L17908) | 15 §2, §4, §6 — link from a page to a platform record (project, customer, task, document, ticket …). Also fed to the AI index as context (15 §6). |
-| `WikiPageAttachment` | `wiki_page_attachments` | [L17927](../../api/prisma/schema.prisma#L17927) | 15 §2 — files/images embedded in a page are Documents (17); id only. |
-| `WikiPageComment` | `wiki_page_comments` | [L17944](../../api/prisma/schema.prisma#L17944) | 15 §2 — threaded page comments with mentions (14 notifies), optionally anchored to a block, resolvable. |
-| `WikiPageFavorite` | `wiki_page_favorites` | [L17974](../../api/prisma/schema.prisma#L17974) | 15 §2 — a member's favorite (starred) pages for the sidebar. |
-| `WikiPageAcknowledgement` | `wiki_page_acknowledgements` | [L17990](../../api/prisma/schema.prisma#L17990) | 15 §3 — required-reading acknowledgement tracking: one row per member per page; re-acknowledgement is required when `acknowledged_version_number` falls behin… |
+| `WikiPage` | `wiki_pages` | [L17843](../../api/prisma/schema.prisma#L17843) | 15 §2, §4 — a nested page. `content` is a block tree (Notion-style: paragraph, heading, list, checklist, table, code, image/embed → Document (17), record lin… |
+| `WikiPageReviewer` | `wiki_page_reviewers` | [L17949](../../api/prisma/schema.prisma#L17949) | 15 §2 — members responsible for reviewing a page on its cadence. |
+| `WikiPageVersion` | `wiki_page_versions` | [L17963](../../api/prisma/schema.prisma#L17963) | 15 §2 — immutable snapshot per save (quick autosaves by the same author are coalesced); `WikiPage.current_version_number` points at the latest. |
+| `WikiPagePermission` | `wiki_page_permissions` | [L17988](../../api/prisma/schema.prisma#L17988) | 15 §2, §8 — explicit grant on a page to a member, team, branch, role or department (10). Enumerates the principals for BRANCH / TEAM / ROLE / MEMBERS visibil… |
+| `WikiPageLink` | `wiki_page_links` | [L18008](../../api/prisma/schema.prisma#L18008) | 15 §2, §4, §6 — link from a page to a platform record (project, customer, task, document, ticket …). Also fed to the AI index as context (15 §6). |
+| `WikiPageAttachment` | `wiki_page_attachments` | [L18027](../../api/prisma/schema.prisma#L18027) | 15 §2 — files/images embedded in a page are Documents (17); id only. |
+| `WikiPageComment` | `wiki_page_comments` | [L18044](../../api/prisma/schema.prisma#L18044) | 15 §2 — threaded page comments with mentions (14 notifies), optionally anchored to a block, resolvable. |
+| `WikiPageFavorite` | `wiki_page_favorites` | [L18074](../../api/prisma/schema.prisma#L18074) | 15 §2 — a member's favorite (starred) pages for the sidebar. |
+| `WikiPageAcknowledgement` | `wiki_page_acknowledgements` | [L18090](../../api/prisma/schema.prisma#L18090) | 15 §3 — required-reading acknowledgement tracking: one row per member per page; re-acknowledgement is required when `acknowledged_version_number` falls behin… |
 | **Onboarding & offboarding checklists** | | | |
-| `WikiChecklist` | `wiki_checklists` | [L18015](../../api/prisma/schema.prisma#L18015) | 15 §3 — onboarding/offboarding checklist definition per department and/or role (01 §130–131). Items generate Tasks (06) when a run starts. |
-| `WikiChecklistItem` | `wiki_checklist_items` | [L18055](../../api/prisma/schema.prisma#L18055) | 15 §3 — a step in a checklist: a task to do, a page to read (with acknowledgement) or a form to fill (15 §5). |
-| `WikiChecklistRun` | `wiki_checklist_runs` | [L18088](../../api/prisma/schema.prisma#L18088) | 15 §3 — a checklist executed for a member (onboarding: the new hire; progress is tracked per employee, 10) and/or for a business record (client onboarding: t… |
-| `WikiChecklistRunItem` | `wiki_checklist_run_items` | [L18126](../../api/prisma/schema.prisma#L18126) | 15 §3 — item state inside a run; `task_id` is the generated Task (06). |
+| `WikiChecklist` | `wiki_checklists` | [L18115](../../api/prisma/schema.prisma#L18115) | 15 §3 — onboarding/offboarding checklist definition per department and/or role (01 §130–131). Items generate Tasks (06) when a run starts. |
+| `WikiChecklistItem` | `wiki_checklist_items` | [L18155](../../api/prisma/schema.prisma#L18155) | 15 §3 — a step in a checklist: a task to do, a page to read (with acknowledgement) or a form to fill (15 §5). |
+| `WikiChecklistRun` | `wiki_checklist_runs` | [L18188](../../api/prisma/schema.prisma#L18188) | 15 §3 — a checklist executed for a member (onboarding: the new hire; progress is tracked per employee, 10) and/or for a business record (client onboarding: t… |
+| `WikiChecklistRunItem` | `wiki_checklist_run_items` | [L18226](../../api/prisma/schema.prisma#L18226) | 15 §3 — item state inside a run; `task_id` is the generated Task (06). |
 | **Polls** | | | |
-| `WikiPoll` | `wiki_polls` | [L18154](../../api/prisma/schema.prisma#L18154) | 15 §5b — a quick one-question poll (single or multiple choice), created in Docs or straight from a chat and shared into messages, where members vote inline. … |
-| `WikiPollOption` | `wiki_poll_options` | [L18190](../../api/prisma/schema.prisma#L18190) | 15 §5b — one answer option of a poll, in display order. |
-| `WikiPollVote` | `wiki_poll_votes` | [L18205](../../api/prisma/schema.prisma#L18205) | 15 §5b — one member's vote for one option (several rows when the poll allows multiple choices). |
+| `WikiPoll` | `wiki_polls` | [L18254](../../api/prisma/schema.prisma#L18254) | 15 §5b — a quick one-question poll (single or multiple choice), created in Docs or straight from a chat and shared into messages, where members vote inline. … |
+| `WikiPollOption` | `wiki_poll_options` | [L18290](../../api/prisma/schema.prisma#L18290) | 15 §5b — one answer option of a poll, in display order. |
+| `WikiPollVote` | `wiki_poll_votes` | [L18305](../../api/prisma/schema.prisma#L18305) | 15 §5b — one member's vote for one option (several rows when the poll allows multiple choices). |
 | **Custom forms** | | | |
-| `CustomForm` | `custom_forms` | [L18227](../../api/prisma/schema.prisma#L18227) | 15 §5 — form builder definition. `fields_schema` is the editable draft; each publish freezes a CustomFormVersion that submissions reference. Shape: [{ key, t… |
-| `CustomFormVersion` | `custom_form_versions` | [L18274](../../api/prisma/schema.prisma#L18274) | 15 §5 — frozen copy of fields_schema at publish time so old submissions stay interpretable. |
-| `FormAssignment` | `form_assignments` | [L18292](../../api/prisma/schema.prisma#L18292) | 15 §5 — an assignment of a form to a member, team, department (10), branch or the whole organization, with due date and reminders (14, 20). Recipients are ex… |
-| `FormAssignmentRecipient` | `form_assignment_recipients` | [L18324](../../api/prisma/schema.prisma#L18324) | 15 §5 — per-member state of an assignment. For anonymous forms `submission_id` stays null and only `status` moves to SUBMITTED, so completion is trackable wi… |
-| `FormSubmission` | `form_submissions` | [L18347](../../api/prisma/schema.prisma#L18347) | 15 §5 — a response. `answers` = { [field_key]: value } (files hold FormSubmissionFile ids). When the form is anonymous, respondent_membership_id, submitted_b… |
-| `FormSubmissionFile` | `form_submission_files` | [L18387](../../api/prisma/schema.prisma#L18387) | 15 §5 — uploaded files and signature images for FILE_UPLOAD / SIGNATURE fields; stored as Documents (17). |
+| `CustomForm` | `custom_forms` | [L18327](../../api/prisma/schema.prisma#L18327) | 15 §5 — form builder definition. `fields_schema` is the editable draft; each publish freezes a CustomFormVersion that submissions reference. Shape: [{ key, t… |
+| `CustomFormVersion` | `custom_form_versions` | [L18374](../../api/prisma/schema.prisma#L18374) | 15 §5 — frozen copy of fields_schema at publish time so old submissions stay interpretable. |
+| `FormAssignment` | `form_assignments` | [L18392](../../api/prisma/schema.prisma#L18392) | 15 §5 — an assignment of a form to a member, team, department (10), branch or the whole organization, with due date and reminders (14, 20). Recipients are ex… |
+| `FormAssignmentRecipient` | `form_assignment_recipients` | [L18424](../../api/prisma/schema.prisma#L18424) | 15 §5 — per-member state of an assignment. For anonymous forms `submission_id` stays null and only `status` moves to SUBMITTED, so completion is trackable wi… |
+| `FormSubmission` | `form_submissions` | [L18447](../../api/prisma/schema.prisma#L18447) | 15 §5 — a response. `answers` = { [field_key]: value } (files hold FormSubmissionFile ids). When the form is anonymous, respondent_membership_id, submitted_b… |
+| `FormSubmissionFile` | `form_submission_files` | [L18487](../../api/prisma/schema.prisma#L18487) | 15 §5 — uploaded files and signature images for FILE_UPLOAD / SIGNATURE fields; stored as Documents (17). |
 | **AI knowledge index** | | | |
-| `WikiAiIndexEntry` | `wiki_ai_index_entries` | [L18407](../../api/prisma/schema.prisma#L18407) | 15 §6, §7 — one retrievable chunk of a page, form or submission for the shared AI layer and semantic search. `embedding` is a float vector (switch to pgvecto… |
-| `WikiAiSuggestion` | `wiki_ai_suggestions` | [L18453](../../api/prisma/schema.prisma#L18453) | 15 §6 — AI-proposed page drafts/updates (from conversations, meetings, resolved tickets) and stale or contradiction flags, held for human review before they … |
-| `WikiPageView` | `wiki_page_views` | [L18496](../../api/prisma/schema.prisma#L18496) | 15 §2 — one row per page open (Recent pages, reader analytics). Retained 180 days, rolled up daily in WikiPageViewDaily. |
-| `WikiPageViewDaily` | `wiki_page_view_daily` | [L18516](../../api/prisma/schema.prisma#L18516) | 15 §2 — daily rollup of WikiPageView kept after the raw rows expire (reader analytics, popular pages). |
-| `WikiSearchQuery` | `wiki_search_queries` | [L18532](../../api/prisma/schema.prisma#L18532) | 15 §7 — search log: top searches, zero-result tracking, click-through. |
-| `WikiPageFeedback` | `wiki_page_feedback` | [L18553](../../api/prisma/schema.prisma#L18553) | 15 §2 — "was this page helpful" feedback, one per member per page (updated in place). |
-| `WikiTransferJob` | `wiki_transfer_jobs` | [L18574](../../api/prisma/schema.prisma#L18574) | 15 §2, §10 — import / export job (Markdown, HTML, DOCX, PDF, Notion, Confluence, Google Docs). |
-| `WikiPageAckTarget` | `wiki_page_ack_targets` | [L18605](../../api/prisma/schema.prisma#L18605) | 15 §3 — who must acknowledge a page (member, team, branch, role or department). Expanded into WikiPageAcknowledgement rows when acknowledgement is requested … |
-| `WikiPageWatcher` | `wiki_page_watchers` | [L18622](../../api/prisma/schema.prisma#L18622) | 15 §2 — member follows a page and is notified (14) on edits and comments. Author, owner, reviewers and mentioned members follow implicitly. |
+| `WikiAiIndexEntry` | `wiki_ai_index_entries` | [L18507](../../api/prisma/schema.prisma#L18507) | 15 §6, §7 — one retrievable chunk of a page, form or submission for the shared AI layer and semantic search. `embedding` is a float vector (switch to pgvecto… |
+| `WikiAiSuggestion` | `wiki_ai_suggestions` | [L18553](../../api/prisma/schema.prisma#L18553) | 15 §6 — AI-proposed page drafts/updates (from conversations, meetings, resolved tickets) and stale or contradiction flags, held for human review before they … |
+| `WikiPageView` | `wiki_page_views` | [L18596](../../api/prisma/schema.prisma#L18596) | 15 §2 — one row per page open (Recent pages, reader analytics). Retained 180 days, rolled up daily in WikiPageViewDaily. |
+| `WikiPageViewDaily` | `wiki_page_view_daily` | [L18616](../../api/prisma/schema.prisma#L18616) | 15 §2 — daily rollup of WikiPageView kept after the raw rows expire (reader analytics, popular pages). |
+| `WikiSearchQuery` | `wiki_search_queries` | [L18632](../../api/prisma/schema.prisma#L18632) | 15 §7 — search log: top searches, zero-result tracking, click-through. |
+| `WikiPageFeedback` | `wiki_page_feedback` | [L18653](../../api/prisma/schema.prisma#L18653) | 15 §2 — "was this page helpful" feedback, one per member per page (updated in place). |
+| `WikiTransferJob` | `wiki_transfer_jobs` | [L18674](../../api/prisma/schema.prisma#L18674) | 15 §2, §10 — import / export job (Markdown, HTML, DOCX, PDF, Notion, Confluence, Google Docs). |
+| `WikiPageAckTarget` | `wiki_page_ack_targets` | [L18705](../../api/prisma/schema.prisma#L18705) | 15 §3 — who must acknowledge a page (member, team, branch, role or department). Expanded into WikiPageAcknowledgement rows when acknowledgement is requested … |
+| `WikiPageWatcher` | `wiki_page_watchers` | [L18722](../../api/prisma/schema.prisma#L18722) | 15 §2 — member follows a page and is notified (14) on edits and comments. Author, owner, reviewers and mentioned members follow implicitly. |
 
 **Owned enums (28):** `WikiSpaceKind`, `WikiPageType`, `WikiTemplateCategory`, `WikiVisibility`, `WikiPermissionLevel`, `WikiPrincipalType`, `WikiChecklistKind`, `WikiChecklistAssigneeKind`, `WikiChecklistRunStatus`, `WikiChecklistTrigger`, `WikiChecklistItemStatus`, `WikiPollResultsVisibility`, `CustomFormStatus`, `CustomFormKind`, `CustomFormFieldType`, `FormAssignmentTargetType`, `FormAssignmentRecipientStatus`, `FormSubmissionStatus`, `WikiAiSourceType`, `WikiAiIndexStatus`, `WikiAiSuggestionKind`, `WikiAiSuggestionStatus`, `WikiPageViewSource`, `WikiSearchMode`, `WikiTransferKind`, `WikiTransferFormat`, `WikiTransferScope`, `WikiTransferStatus`
 
@@ -91,9 +91,9 @@
 
 Columns in other modules that point at this module by plain string id or JSON (no Prisma relation). Keep them consistent when changing this module.
 
-- `Project.runbook_page_id` ([05](./05-project-management.md), [L6223](../../api/prisma/schema.prisma#L6223)) — Business Docs runbook page (15 §4); id only.
-- `SupportChannel.form_id` ([13](./13-customer-support-communication-hub.md), [L15390](../../api/prisma/schema.prisma#L15390)) — FORM: the Docs form (15 CustomForm; id only) whose responses open conversations here.
-- `SupportConversation.form_submission_id` ([13](./13-customer-support-communication-hub.md), [L15435](../../api/prisma/schema.prisma#L15435)) — FORM: the Docs form submission (15 FormSubmission; id only) that opened this conversation.
+- `Project.runbook_page_id` ([05](./05-project-management.md), [L6265](../../api/prisma/schema.prisma#L6265)) — Business Docs runbook page (15 §4); id only.
+- `SupportChannel.form_id` ([13](./13-customer-support-communication-hub.md), [L15475](../../api/prisma/schema.prisma#L15475)) — FORM: the Docs form (15 CustomForm; id only) whose responses open conversations here.
+- `SupportConversation.form_submission_id` ([13](./13-customer-support-communication-hub.md), [L15520](../../api/prisma/schema.prisma#L15520)) — FORM: the Docs form submission (15 FormSubmission; id only) that opened this conversation.
 
 <!-- schema-refs:end -->
 
@@ -113,7 +113,7 @@ Every capability of this module is built for **all access channels at once**. Ea
 | API key / service account | Explicit permission keys and scope, never a human's full access; usable on every endpoint and MCP tool of this module; audit actor `SERVICE_ACCOUNT` |
 | Webhooks and automation | Events, triggers and actions registered with [20](./20-automation-engine.md); automation runs as a service account or membership with the same checks |
 
-**Permission keys in the catalog today** (`api/prisma/seed/permission-catalog.ts`, 28 keys; `*` = sensitive):
+**Permission keys in the catalog today** (`api/prisma/seed/permission-catalog.ts`, 29 keys; `*` = sensitive):
 
 | Resource key prefix | Actions |
 | -- | -- |
@@ -125,6 +125,7 @@ Every capability of this module is built for **all access channels at once**. Ea
 | `docs.pages` | read, share_customers*, create, update, archive, delete*, import, export* |
 | `docs.polls` | read, create, update, delete*, archive, export*, vote |
 | `docs.spaces` | manage |
+| `docs.trash` | manage* |
 
 Definition of done for each resource of this module: permission keys in the catalog and in the role templates, seed re-run, REST endpoint, MCP tool, service-account and API-key access verified, webhook events and automation triggers declared, audit events written, tests for allow / deny / wrong scope / wrong organization.
 
@@ -141,7 +142,7 @@ Business Docs is the Notion-style internal knowledge system: how the business wo
 ## 2. Pages & Spaces
 
 <!-- schema-section:start -->
-> **Schema:** `CustomForm` ([custom_forms](../../api/prisma/schema.prisma#L18227)): `space_id` · `WikiPage` ([wiki_pages](../../api/prisma/schema.prisma#L17743)): `deleted_at`, `stale_flagged_at` · `WikiPageAttachment` ([wiki_page_attachments](../../api/prisma/schema.prisma#L17927)) · `WikiPageComment` ([wiki_page_comments](../../api/prisma/schema.prisma#L17944)) · `WikiPageFavorite` ([wiki_page_favorites](../../api/prisma/schema.prisma#L17974)) · `WikiPageFeedback` ([wiki_page_feedback](../../api/prisma/schema.prisma#L18553)) · `WikiPageLink` ([wiki_page_links](../../api/prisma/schema.prisma#L17908)) · `WikiPagePermission` ([wiki_page_permissions](../../api/prisma/schema.prisma#L17888)) · `WikiPageReviewer` ([wiki_page_reviewers](../../api/prisma/schema.prisma#L17849)) · `WikiPageTemplate` ([wiki_page_templates](../../api/prisma/schema.prisma#L17703)): `default_review_interval_days` · `WikiPageVersion` ([wiki_page_versions](../../api/prisma/schema.prisma#L17863)) · `WikiPageView` ([wiki_page_views](../../api/prisma/schema.prisma#L18496)) · `WikiPageViewDaily` ([wiki_page_view_daily](../../api/prisma/schema.prisma#L18516)) · `WikiPageWatcher` ([wiki_page_watchers](../../api/prisma/schema.prisma#L18622)) · `WikiPoll` ([wiki_polls](../../api/prisma/schema.prisma#L18154)): `space_id` · `WikiSpace` ([wiki_spaces](../../api/prisma/schema.prisma#L17626)): `deleted_at` · `WikiSpaceMember` ([wiki_space_members](../../api/prisma/schema.prisma#L17682)) · `WikiTransferJob` ([wiki_transfer_jobs](../../api/prisma/schema.prisma#L18574)) · enum `WikiPageType` ([L17362](../../api/prisma/schema.prisma#L17362)) · enum `WikiPageViewSource` ([L17577](../../api/prisma/schema.prisma#L17577)) · enum `WikiPermissionLevel` ([L17401](../../api/prisma/schema.prisma#L17401)) · enum `WikiPrincipalType` ([L17409](../../api/prisma/schema.prisma#L17409)) · enum `WikiSpaceKind` ([L17352](../../api/prisma/schema.prisma#L17352)) · enum `WikiTransferFormat` ([L17596](../../api/prisma/schema.prisma#L17596)) · enum `WikiTransferKind` ([L17590](../../api/prisma/schema.prisma#L17590)) · enum `WikiTransferScope` ([L17607](../../api/prisma/schema.prisma#L17607)) · enum `WikiTransferStatus` ([L17614](../../api/prisma/schema.prisma#L17614)) · enum `WikiVisibility` ([L17392](../../api/prisma/schema.prisma#L17392))
+> **Schema:** `CustomForm` ([custom_forms](../../api/prisma/schema.prisma#L18327)): `space_id` · `WikiPage` ([wiki_pages](../../api/prisma/schema.prisma#L17843)): `deleted_at`, `stale_flagged_at` · `WikiPageAttachment` ([wiki_page_attachments](../../api/prisma/schema.prisma#L18027)) · `WikiPageComment` ([wiki_page_comments](../../api/prisma/schema.prisma#L18044)) · `WikiPageFavorite` ([wiki_page_favorites](../../api/prisma/schema.prisma#L18074)) · `WikiPageFeedback` ([wiki_page_feedback](../../api/prisma/schema.prisma#L18653)) · `WikiPageLink` ([wiki_page_links](../../api/prisma/schema.prisma#L18008)) · `WikiPagePermission` ([wiki_page_permissions](../../api/prisma/schema.prisma#L17988)) · `WikiPageReviewer` ([wiki_page_reviewers](../../api/prisma/schema.prisma#L17949)) · `WikiPageTemplate` ([wiki_page_templates](../../api/prisma/schema.prisma#L17803)): `default_review_interval_days` · `WikiPageVersion` ([wiki_page_versions](../../api/prisma/schema.prisma#L17963)) · `WikiPageView` ([wiki_page_views](../../api/prisma/schema.prisma#L18596)) · `WikiPageViewDaily` ([wiki_page_view_daily](../../api/prisma/schema.prisma#L18616)) · `WikiPageWatcher` ([wiki_page_watchers](../../api/prisma/schema.prisma#L18722)) · `WikiPoll` ([wiki_polls](../../api/prisma/schema.prisma#L18254)): `space_id` · `WikiSpace` ([wiki_spaces](../../api/prisma/schema.prisma#L17726)): `deleted_at` · `WikiSpaceMember` ([wiki_space_members](../../api/prisma/schema.prisma#L17782)) · `WikiTransferJob` ([wiki_transfer_jobs](../../api/prisma/schema.prisma#L18674)) · enum `WikiPageType` ([L17462](../../api/prisma/schema.prisma#L17462)) · enum `WikiPageViewSource` ([L17677](../../api/prisma/schema.prisma#L17677)) · enum `WikiPermissionLevel` ([L17501](../../api/prisma/schema.prisma#L17501)) · enum `WikiPrincipalType` ([L17509](../../api/prisma/schema.prisma#L17509)) · enum `WikiSpaceKind` ([L17452](../../api/prisma/schema.prisma#L17452)) · enum `WikiTransferFormat` ([L17696](../../api/prisma/schema.prisma#L17696)) · enum `WikiTransferKind` ([L17690](../../api/prisma/schema.prisma#L17690)) · enum `WikiTransferScope` ([L17707](../../api/prisma/schema.prisma#L17707)) · enum `WikiTransferStatus` ([L17714](../../api/prisma/schema.prisma#L17714)) · enum `WikiVisibility` ([L17492](../../api/prisma/schema.prisma#L17492))
 <!-- schema-section:end -->
 
 * Spaces per department, team, branch or topic (Engineering, Sales, HR, Finance, Operations)
@@ -163,7 +164,7 @@ Business Docs is the Notion-style internal knowledge system: how the business wo
 ## 3. Onboarding & Offboarding
 
 <!-- schema-section:start -->
-> **Schema:** `WikiChecklist` ([wiki_checklists](../../api/prisma/schema.prisma#L18015)) · `WikiChecklistItem` ([wiki_checklist_items](../../api/prisma/schema.prisma#L18055)) · `WikiChecklistRun` ([wiki_checklist_runs](../../api/prisma/schema.prisma#L18088)) · `WikiChecklistRunItem` ([wiki_checklist_run_items](../../api/prisma/schema.prisma#L18126)) · `WikiPage` ([wiki_pages](../../api/prisma/schema.prisma#L17743)): `ack_due_at`, `ack_version_number`, `requires_acknowledgement` · `WikiPageAckTarget` ([wiki_page_ack_targets](../../api/prisma/schema.prisma#L18605)) · `WikiPageAcknowledgement` ([wiki_page_acknowledgements](../../api/prisma/schema.prisma#L17990)) · `WikiPageTemplate` ([wiki_page_templates](../../api/prisma/schema.prisma#L17703)) · enum `WikiChecklistAssigneeKind` ([L17436](../../api/prisma/schema.prisma#L17436)) · enum `WikiChecklistItemStatus` ([L17460](../../api/prisma/schema.prisma#L17460)) · enum `WikiChecklistKind` ([L17419](../../api/prisma/schema.prisma#L17419)) · enum `WikiChecklistRunStatus` ([L17444](../../api/prisma/schema.prisma#L17444)) · enum `WikiChecklistTrigger` ([L17452](../../api/prisma/schema.prisma#L17452)) · enum `WikiPageType` ([L17362](../../api/prisma/schema.prisma#L17362)) · enum `WikiTemplateCategory` ([L17376](../../api/prisma/schema.prisma#L17376))
+> **Schema:** `WikiChecklist` ([wiki_checklists](../../api/prisma/schema.prisma#L18115)) · `WikiChecklistItem` ([wiki_checklist_items](../../api/prisma/schema.prisma#L18155)) · `WikiChecklistRun` ([wiki_checklist_runs](../../api/prisma/schema.prisma#L18188)) · `WikiChecklistRunItem` ([wiki_checklist_run_items](../../api/prisma/schema.prisma#L18226)) · `WikiPage` ([wiki_pages](../../api/prisma/schema.prisma#L17843)): `ack_due_at`, `ack_version_number`, `requires_acknowledgement` · `WikiPageAckTarget` ([wiki_page_ack_targets](../../api/prisma/schema.prisma#L18705)) · `WikiPageAcknowledgement` ([wiki_page_acknowledgements](../../api/prisma/schema.prisma#L18090)) · `WikiPageTemplate` ([wiki_page_templates](../../api/prisma/schema.prisma#L17803)) · enum `WikiChecklistAssigneeKind` ([L17536](../../api/prisma/schema.prisma#L17536)) · enum `WikiChecklistItemStatus` ([L17560](../../api/prisma/schema.prisma#L17560)) · enum `WikiChecklistKind` ([L17519](../../api/prisma/schema.prisma#L17519)) · enum `WikiChecklistRunStatus` ([L17544](../../api/prisma/schema.prisma#L17544)) · enum `WikiChecklistTrigger` ([L17552](../../api/prisma/schema.prisma#L17552)) · enum `WikiPageType` ([L17462](../../api/prisma/schema.prisma#L17462)) · enum `WikiTemplateCategory` ([L17476](../../api/prisma/schema.prisma#L17476))
 <!-- schema-section:end -->
 
 Per department and per role:
@@ -180,7 +181,7 @@ Per department and per role:
 ## 4. Project Help Center
 
 <!-- schema-section:start -->
-> **Schema:** `WikiPage` ([wiki_pages](../../api/prisma/schema.prisma#L17743)): `customer_visible` · `WikiPageLink` ([wiki_page_links](../../api/prisma/schema.prisma#L17908)) · `WikiSpace` ([wiki_spaces](../../api/prisma/schema.prisma#L17626)): `allow_customer_visible`, `project_id` · enum `WikiPageType` ([L17362](../../api/prisma/schema.prisma#L17362)) — other modules: `Project` ([projects](../../api/prisma/schema.prisma#L6223)): `runbook_page_id` ([05](./05-project-management.md))
+> **Schema:** `WikiPage` ([wiki_pages](../../api/prisma/schema.prisma#L17843)): `customer_visible` · `WikiPageLink` ([wiki_page_links](../../api/prisma/schema.prisma#L18008)) · `WikiSpace` ([wiki_spaces](../../api/prisma/schema.prisma#L17726)): `allow_customer_visible`, `project_id` · enum `WikiPageType` ([L17462](../../api/prisma/schema.prisma#L17462)) — other modules: `Project` ([projects](../../api/prisma/schema.prisma#L6265)): `runbook_page_id` ([05](./05-project-management.md))
 <!-- schema-section:end -->
 
 Project runbooks and FAQs linked from the project workspace (05 §34). Pages marked customer-visible answer portal questions and can be published to the customer help center (13 §6) without duplication: the page is the source and 13 publishes a view.
@@ -190,7 +191,7 @@ The customer-facing help content of a client's product lives in that project's *
 ## 5. Custom Forms
 
 <!-- schema-section:start -->
-> **Schema:** `CustomForm` ([custom_forms](../../api/prisma/schema.prisma#L18227)): `is_anonymous` · `CustomFormVersion` ([custom_form_versions](../../api/prisma/schema.prisma#L18274)) · `FormAssignment` ([form_assignments](../../api/prisma/schema.prisma#L18292)) · `FormAssignmentRecipient` ([form_assignment_recipients](../../api/prisma/schema.prisma#L18324)) · `FormSubmission` ([form_submissions](../../api/prisma/schema.prisma#L18347)): `created_task_id` · `FormSubmissionFile` ([form_submission_files](../../api/prisma/schema.prisma#L18387)) · `WikiChecklistItem` ([wiki_checklist_items](../../api/prisma/schema.prisma#L18055)) · `WikiPoll` ([wiki_polls](../../api/prisma/schema.prisma#L18154)) · `WikiPollOption` ([wiki_poll_options](../../api/prisma/schema.prisma#L18190)) · `WikiPollVote` ([wiki_poll_votes](../../api/prisma/schema.prisma#L18205)) · enum `CustomFormFieldType` ([L17496](../../api/prisma/schema.prisma#L17496)) · enum `CustomFormKind` ([L17484](../../api/prisma/schema.prisma#L17484)) · enum `CustomFormStatus` ([L17476](../../api/prisma/schema.prisma#L17476)) · enum `FormAssignmentRecipientStatus` ([L17525](../../api/prisma/schema.prisma#L17525)) · enum `FormAssignmentTargetType` ([L17516](../../api/prisma/schema.prisma#L17516)) · enum `FormSubmissionStatus` ([L17534](../../api/prisma/schema.prisma#L17534)) · enum `WikiPollResultsVisibility` ([L17469](../../api/prisma/schema.prisma#L17469))
+> **Schema:** `CustomForm` ([custom_forms](../../api/prisma/schema.prisma#L18327)): `is_anonymous` · `CustomFormVersion` ([custom_form_versions](../../api/prisma/schema.prisma#L18374)) · `FormAssignment` ([form_assignments](../../api/prisma/schema.prisma#L18392)) · `FormAssignmentRecipient` ([form_assignment_recipients](../../api/prisma/schema.prisma#L18424)) · `FormSubmission` ([form_submissions](../../api/prisma/schema.prisma#L18447)): `created_task_id` · `FormSubmissionFile` ([form_submission_files](../../api/prisma/schema.prisma#L18487)) · `WikiChecklistItem` ([wiki_checklist_items](../../api/prisma/schema.prisma#L18155)) · `WikiPoll` ([wiki_polls](../../api/prisma/schema.prisma#L18254)) · `WikiPollOption` ([wiki_poll_options](../../api/prisma/schema.prisma#L18290)) · `WikiPollVote` ([wiki_poll_votes](../../api/prisma/schema.prisma#L18305)) · enum `CustomFormFieldType` ([L17596](../../api/prisma/schema.prisma#L17596)) · enum `CustomFormKind` ([L17584](../../api/prisma/schema.prisma#L17584)) · enum `CustomFormStatus` ([L17576](../../api/prisma/schema.prisma#L17576)) · enum `FormAssignmentRecipientStatus` ([L17625](../../api/prisma/schema.prisma#L17625)) · enum `FormAssignmentTargetType` ([L17616](../../api/prisma/schema.prisma#L17616)) · enum `FormSubmissionStatus` ([L17634](../../api/prisma/schema.prisma#L17634)) · enum `WikiPollResultsVisibility` ([L17569](../../api/prisma/schema.prisma#L17569))
 <!-- schema-section:end -->
 
 * Form builder: text, choice, scale, date, file upload (17), signature
@@ -244,7 +245,7 @@ One-question polls with live results (2026-12-30). Created in Docs (`/docs/polls
 ## 6. Internal AI Knowledge
 
 <!-- schema-section:start -->
-> **Schema:** `FormSubmission` ([form_submissions](../../api/prisma/schema.prisma#L18347)): `exclude_from_ai_index` · `WikiAiIndexEntry` ([wiki_ai_index_entries](../../api/prisma/schema.prisma#L18407)) · `WikiAiSuggestion` ([wiki_ai_suggestions](../../api/prisma/schema.prisma#L18453)) · `WikiPage` ([wiki_pages](../../api/prisma/schema.prisma#L17743)): `ai_generated`, `stale_flagged_at` · `WikiPageLink` ([wiki_page_links](../../api/prisma/schema.prisma#L17908)) · `WikiPageVersion` ([wiki_page_versions](../../api/prisma/schema.prisma#L17863)): `ai_suggestion_id` · enum `WikiAiIndexStatus` ([L17553](../../api/prisma/schema.prisma#L17553)) · enum `WikiAiSourceType` ([L17543](../../api/prisma/schema.prisma#L17543)) · enum `WikiAiSuggestionKind` ([L17561](../../api/prisma/schema.prisma#L17561)) · enum `WikiAiSuggestionStatus` ([L17569](../../api/prisma/schema.prisma#L17569))
+> **Schema:** `FormSubmission` ([form_submissions](../../api/prisma/schema.prisma#L18447)): `exclude_from_ai_index` · `WikiAiIndexEntry` ([wiki_ai_index_entries](../../api/prisma/schema.prisma#L18507)) · `WikiAiSuggestion` ([wiki_ai_suggestions](../../api/prisma/schema.prisma#L18553)) · `WikiPage` ([wiki_pages](../../api/prisma/schema.prisma#L17843)): `ai_generated`, `stale_flagged_at` · `WikiPageLink` ([wiki_page_links](../../api/prisma/schema.prisma#L18008)) · `WikiPageVersion` ([wiki_page_versions](../../api/prisma/schema.prisma#L17963)): `ai_suggestion_id` · enum `WikiAiIndexStatus` ([L17653](../../api/prisma/schema.prisma#L17653)) · enum `WikiAiSourceType` ([L17643](../../api/prisma/schema.prisma#L17643)) · enum `WikiAiSuggestionKind` ([L17661](../../api/prisma/schema.prisma#L17661)) · enum `WikiAiSuggestionStatus` ([L17669](../../api/prisma/schema.prisma#L17669))
 <!-- schema-section:end -->
 
 * Pages, forms and linked records are indexed for retrieval by the shared AI layer
@@ -255,7 +256,7 @@ One-question polls with live results (2026-12-30). Created in Docs (`/docs/polls
 ## 7. Search
 
 <!-- schema-section:start -->
-> **Schema:** `WikiAiIndexEntry` ([wiki_ai_index_entries](../../api/prisma/schema.prisma#L18407)) · `WikiPage` ([wiki_pages](../../api/prisma/schema.prisma#L17743)): `search_vector` · `WikiSearchQuery` ([wiki_search_queries](../../api/prisma/schema.prisma#L18532)) · enum `WikiSearchMode` ([L17584](../../api/prisma/schema.prisma#L17584))
+> **Schema:** `WikiAiIndexEntry` ([wiki_ai_index_entries](../../api/prisma/schema.prisma#L18507)) · `WikiPage` ([wiki_pages](../../api/prisma/schema.prisma#L17843)): `search_vector` · `WikiSearchQuery` ([wiki_search_queries](../../api/prisma/schema.prisma#L18632)) · enum `WikiSearchMode` ([L17684](../../api/prisma/schema.prisma#L17684))
 <!-- schema-section:end -->
 
 Full-text and semantic search across pages and forms, permission-checked, integrated into the platform global search.
@@ -265,7 +266,7 @@ Full-text and semantic search across pages and forms, permission-checked, integr
 ## 8. Permissions
 
 <!-- schema-section:start -->
-> **Schema:** `WikiPagePermission` ([wiki_page_permissions](../../api/prisma/schema.prisma#L17888)) · `WikiSpaceMember` ([wiki_space_members](../../api/prisma/schema.prisma#L17682)) · enum `WikiPermissionLevel` ([L17401](../../api/prisma/schema.prisma#L17401)) — other modules: `Permission` ([permissions](../../api/prisma/schema.prisma#L1737)) ([01](./01-users-organizations-permissions.md))
+> **Schema:** `WikiPagePermission` ([wiki_page_permissions](../../api/prisma/schema.prisma#L17988)) · `WikiSpaceMember` ([wiki_space_members](../../api/prisma/schema.prisma#L17782)) · enum `WikiPermissionLevel` ([L17501](../../api/prisma/schema.prisma#L17501)) — other modules: `Permission` ([permissions](../../api/prisma/schema.prisma#L1744)) ([01](./01-users-organizations-permissions.md))
 <!-- schema-section:end -->
 
 Keys follow 01 §46: `docs.pages.read / create / update / archive / share_customers`, `docs.spaces.manage`, `docs.forms.create / assign / review`, `docs.forms.anonymous_responses.read` (restricted).
@@ -273,7 +274,7 @@ Keys follow 01 §46: `docs.pages.read / create / update / archive / share_custom
 ## 9. Audit
 
 <!-- schema-section:start -->
-> **Schema:** `WikiPage` ([wiki_pages](../../api/prisma/schema.prisma#L17743)): `customer_visible` — other modules: `AuditEvent` ([audit_events](../../api/prisma/schema.prisma#L2740)) ([01](./01-users-organizations-permissions.md))
+> **Schema:** `WikiPage` ([wiki_pages](../../api/prisma/schema.prisma#L17843)): `customer_visible` — other modules: `AuditEvent` ([audit_events](../../api/prisma/schema.prisma#L2747)) ([01](./01-users-organizations-permissions.md))
 <!-- schema-section:end -->
 
 Audit edits (versions), visibility changes, re-acknowledgement requests, customer-visible flags, form assignments and access to anonymous response sets.
@@ -281,7 +282,7 @@ Audit edits (versions), visibility changes, re-acknowledgement requests, custome
 ## 10. API & Webhooks
 
 <!-- schema-section:start -->
-> **Schema:** `WikiTransferJob` ([wiki_transfer_jobs](../../api/prisma/schema.prisma#L18574)) — other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22684)) ([20](./20-automation-engine.md))
+> **Schema:** `WikiTransferJob` ([wiki_transfer_jobs](../../api/prisma/schema.prisma#L18674)) — other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22794)) ([20](./20-automation-engine.md))
 <!-- schema-section:end -->
 
 API: CRUD pages and spaces, search, forms and responses. Webhooks: `docs.page_updated`, `docs.form_assigned`, `docs.form_submitted`.

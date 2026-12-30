@@ -636,9 +636,12 @@ model Organization {
   business_hours   Json?
 
   /// 01 §15 — consumed by every module instead of per-module branding.
-  branding Json?
+  branding             Json?
   /// Non-structured organization defaults (project defaults, document defaults, notification defaults).
-  settings Json?
+  settings             Json?
+  /// Trash: days a trashed record stays restorable before the daily job deletes it permanently; null = keep until
+  /// someone empties the trash. Each app can override it (OrganizationModule.trash_retention_*).
+  trash_retention_days Int?  @default(30)
 
   /// 01 §103 — deletion lifecycle.
   deletion_requested_at DateTime?
@@ -1143,13 +1146,17 @@ model OrganizationStarterDataRun {
 
 /// 01 §56 — which products are enabled for the organization.
 model OrganizationModule {
-  id              String    @id @default(uuid())
-  organization_id String
-  module          ModuleKey
-  enabled         Boolean   @default(true)
-  enabled_at      DateTime?
-  disabled_at     DateTime?
-  settings        Json?
+  id                      String    @id @default(uuid())
+  organization_id         String
+  module                  ModuleKey
+  enabled                 Boolean   @default(true)
+  enabled_at              DateTime?
+  disabled_at             DateTime?
+  settings                Json?
+  /// Trash: true = the app uses the organization default (Organization.trash_retention_days).
+  trash_retention_inherit Boolean   @default(true)
+  /// Trash: the app's own period in days when trash_retention_inherit is false; null = keep until emptied by hand.
+  trash_retention_days    Int?
 
   organization Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
 
@@ -3329,6 +3336,10 @@ model CrmCompany {
   merged_into_id                String?
   merged_at                     DateTime?
   created_by_user_id            String?
+  /// Trash: set when the record is moved to the trash (restorable until the trash retention period ends, then purged).
+  deleted_at                    DateTime?
+  /// Trash: who moved the record to the trash (plain membership id).
+  deleted_by_membership_id      String?
   created_at                    DateTime       @default(now())
   updated_at                    DateTime       @updatedAt
 
@@ -3390,6 +3401,7 @@ model CrmCompany {
   @@index([owner_membership_id])
   @@index([parent_company_id])
   @@index([merged_into_id])
+  @@index([organization_id, deleted_at])
   @@map("crm_companies")
 }
 
@@ -3448,6 +3460,10 @@ model CrmContact {
   merged_into_id                String?
   merged_at                     DateTime?
   created_by_user_id            String?
+  /// Trash: set when the record is moved to the trash (restorable until the trash retention period ends, then purged).
+  deleted_at                    DateTime?
+  /// Trash: who moved the record to the trash (plain membership id).
+  deleted_by_membership_id      String?
   created_at                    DateTime         @default(now())
   updated_at                    DateTime         @updatedAt
 
@@ -3493,6 +3509,7 @@ model CrmContact {
   @@index([company_id])
   @@index([owner_membership_id])
   @@index([merged_into_id])
+  @@index([organization_id, deleted_at])
   @@map("crm_contacts")
 }
 
@@ -3541,6 +3558,10 @@ model CrmLead {
   merged_at                     DateTime?
   archived_at                   DateTime?
   created_by_user_id            String?
+  /// Trash: set when the record is moved to the trash (restorable until the trash retention period ends, then purged).
+  deleted_at                    DateTime?
+  /// Trash: who moved the record to the trash (plain membership id).
+  deleted_by_membership_id      String?
   created_at                    DateTime  @default(now())
   updated_at                    DateTime  @updatedAt
 
@@ -3566,6 +3587,7 @@ model CrmLead {
   @@index([organization_id, email])
   @@index([merged_into_id])
   @@index([referring_partner_company_id])
+  @@index([organization_id, deleted_at])
   @@map("crm_leads")
 }
 
@@ -3622,6 +3644,10 @@ model CrmDeal {
   last_activity_at                   DateTime?
   archived_at                        DateTime?
   created_by_user_id                 String?
+  /// Trash: set when the record is moved to the trash (restorable until the trash retention period ends, then purged).
+  deleted_at                         DateTime?
+  /// Trash: who moved the record to the trash (plain membership id).
+  deleted_by_membership_id           String?
   created_at                         DateTime            @default(now())
   updated_at                         DateTime            @updatedAt
 
@@ -3657,6 +3683,7 @@ model CrmDeal {
   @@index([expected_close_date])
   @@index([merged_into_id])
   @@index([referring_partner_company_id])
+  @@index([organization_id, deleted_at])
   @@map("crm_deals")
 }
 
@@ -4324,31 +4351,35 @@ enum ProposalPaymentTrigger {
 
 /// 03 "Reusable Templates" — branded, versioned template per work type. Organization-owned.
 model ProposalTemplate {
-  id                    String    @id @default(uuid())
-  organization_id       String
-  name                  String
-  slug                  String
-  description           String?
+  id                       String    @id @default(uuid())
+  organization_id          String
+  name                     String
+  slug                     String
+  description              String?
   /// Work type the template targets (website, web app, mobile, custom software, SaaS, maintenance, support, consulting, …).
-  work_type             String?
-  language              String    @default("en")
+  work_type                String?
+  language                 String    @default("en")
   /// Branding overrides; organization branding (01 §15) is the fallback.
-  branding              Json?
+  branding                 Json?
   /// Page layout: cover page, headers/footers, typography, table styles.
-  layout                Json?
+  layout                   Json?
   /// Ordered section blueprint: [{ type, title, body_template, is_required, sort_order }].
-  sections              Json
+  sections                 Json
   /// Default terms, warranty, assumptions, exclusions, payment terms text.
-  defaults              Json?
+  defaults                 Json?
   /// Dynamic variables the template expects (03 "Dynamic Proposal Content").
-  variables             Json?
-  default_validity_days Int       @default(30)
-  is_default            Boolean   @default(false)
-  version               Int       @default(1)
-  archived_at           DateTime?
-  created_by_user_id    String?
-  created_at            DateTime  @default(now())
-  updated_at            DateTime  @updatedAt
+  variables                Json?
+  default_validity_days    Int       @default(30)
+  is_default               Boolean   @default(false)
+  version                  Int       @default(1)
+  archived_at              DateTime?
+  created_by_user_id       String?
+  /// Trash: set when the record is moved to the trash (restorable until the trash retention period ends, then purged).
+  deleted_at               DateTime?
+  /// Trash: who moved the record to the trash (plain membership id).
+  deleted_by_membership_id String?
+  created_at               DateTime  @default(now())
+  updated_at               DateTime  @updatedAt
 
   organization Organization              @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   proposals    Proposal[]
@@ -4356,6 +4387,7 @@ model ProposalTemplate {
 
   @@unique([organization_id, slug])
   @@index([organization_id, work_type])
+  @@index([organization_id, deleted_at])
   @@map("proposal_templates")
 }
 
@@ -4387,62 +4419,66 @@ model ProposalTemplateVersion {
 /// 03 "Proposal Creation" — the proposal record. Content lives in versions; this row carries
 /// identity, relationships, status and snapshots of the current version's totals.
 model Proposal {
-  id                   String                 @id @default(uuid())
-  organization_id      String
-  branch_id            String?
+  id                       String                 @id @default(uuid())
+  organization_id          String
+  branch_id                String?
   /// Organization numbering, e.g. PRO-2026-0001 (NumberSequence).
-  number               String
-  title                String
-  status               ProposalStatus         @default(DRAFT)
+  number                   String
+  title                    String
+  status                   ProposalStatus         @default(DRAFT)
   /// 03 "Proposal Analytics" — set when the status becomes REJECTED or EXPIRED.
-  lost_reason          ProposalLostReason?
-  template_id          String?
-  language             String                 @default("en")
-  currency             String
+  lost_reason              ProposalLostReason?
+  template_id              String?
+  language                 String                 @default("en")
+  currency                 String
   /// CRM references (02). company_id is the Customer the proposal is addressed to.
-  company_id           String?
-  contact_id           String?
-  deal_id              String?
-  owner_membership_id  String?
+  company_id               String?
+  contact_id               String?
+  deal_id                  String?
+  owner_membership_id      String?
   /// Project context the proposal was generated from or for (05); id only.
-  project_id           String?
+  project_id               String?
   /// Validity of the currently sent version.
-  valid_until          DateTime?              @db.Date
+  valid_until              DateTime?              @db.Date
   /// Version pointers.
-  current_version_id   String?                @unique
-  sent_version_id      String?                @unique
-  accepted_version_id  String?                @unique
+  current_version_id       String?                @unique
+  sent_version_id          String?                @unique
+  accepted_version_id      String?                @unique
   /// Snapshot of current version totals for list views and dashboards.
-  net_total            Decimal                @default(0) @db.Decimal(18, 2)
-  discount_total       Decimal                @default(0) @db.Decimal(18, 2)
-  tax_total            Decimal                @default(0) @db.Decimal(18, 2)
-  gross_total          Decimal                @default(0) @db.Decimal(18, 2)
-  recurring_monthly    Decimal                @default(0) @db.Decimal(18, 2)
-  recurring_annual     Decimal                @default(0) @db.Decimal(18, 2)
+  net_total                Decimal                @default(0) @db.Decimal(18, 2)
+  discount_total           Decimal                @default(0) @db.Decimal(18, 2)
+  tax_total                Decimal                @default(0) @db.Decimal(18, 2)
+  gross_total              Decimal                @default(0) @db.Decimal(18, 2)
+  recurring_monthly        Decimal                @default(0) @db.Decimal(18, 2)
+  recurring_annual         Decimal                @default(0) @db.Decimal(18, 2)
   /// Whether acceptance must produce a Contract before project/billing creation (03 "Conversion to Project").
-  requires_contract    Boolean                @default(false)
+  requires_contract        Boolean                @default(false)
   /// 03 "Customer Delivery" — who may open the public link; EMAIL_VERIFIED asks for a one-time code (VerificationCode, purpose PROPOSAL_ACCESS).
-  link_access_mode     ProposalLinkAccessMode @default(ANYONE_WITH_LINK)
+  link_access_mode         ProposalLinkAccessMode @default(ANYONE_WITH_LINK)
   /// 03 "Proposal Tracking" — days before valid_until at which the customer gets a reminder, e.g. [7, 2].
-  reminder_days        Int[]                  @default([])
+  reminder_days            Int[]                  @default([])
   /// Conversion links to records owned by other modules (ids only): 04, 05, 08.
-  contract_id          String?
-  converted_project_id String?
-  invoice_id           String?
-  subscription_id      String?
-  converted_at         DateTime?
-  sent_at              DateTime?
-  first_viewed_at      DateTime?
-  last_viewed_at       DateTime?
-  view_count           Int                    @default(0)
-  accepted_at          DateTime?
-  rejected_at          DateTime?
-  expired_at           DateTime?
-  cancelled_at         DateTime?
-  archived_at          DateTime?
-  created_by_user_id   String?
-  created_at           DateTime               @default(now())
-  updated_at           DateTime               @updatedAt
+  contract_id              String?
+  converted_project_id     String?
+  invoice_id               String?
+  subscription_id          String?
+  converted_at             DateTime?
+  sent_at                  DateTime?
+  first_viewed_at          DateTime?
+  last_viewed_at           DateTime?
+  view_count               Int                    @default(0)
+  accepted_at              DateTime?
+  rejected_at              DateTime?
+  expired_at               DateTime?
+  cancelled_at             DateTime?
+  archived_at              DateTime?
+  created_by_user_id       String?
+  /// Trash: set when the record is moved to the trash (restorable until the trash retention period ends, then purged).
+  deleted_at               DateTime?
+  /// Trash: who moved the record to the trash (plain membership id).
+  deleted_by_membership_id String?
+  created_at               DateTime               @default(now())
+  updated_at               DateTime               @updatedAt
 
   organization      Organization      @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   branch            Branch?           @relation(fields: [branch_id], references: [id], onDelete: SetNull)
@@ -4474,6 +4510,7 @@ model Proposal {
   @@index([deal_id])
   @@index([owner_membership_id])
   @@index([valid_until])
+  @@index([organization_id, deleted_at])
   @@map("proposals")
 }
 
@@ -5325,6 +5362,10 @@ model Contract {
   closed_at                          DateTime?
   archived_at                        DateTime?
   created_by_user_id                 String?
+  /// Trash: set when the record is moved to the trash (restorable until the trash retention period ends, then purged).
+  deleted_at                         DateTime?
+  /// Trash: who moved the record to the trash (plain membership id).
+  deleted_by_membership_id           String?
   created_at                         DateTime                 @default(now())
   updated_at                         DateTime                 @updatedAt
 
@@ -5365,6 +5406,7 @@ model Contract {
   @@index([expiration_date])
   @@index([renewal_date])
   @@index([notice_deadline])
+  @@index([organization_id, deleted_at])
   @@map("contracts")
 }
 
@@ -6221,59 +6263,63 @@ model ProjectTemplateVersion {
 
 /// 05 §3, §5–7, §12–15, §80, §106–107, §117 — the project record.
 model Project {
-  id                  String            @id @default(uuid())
-  organization_id     String
+  id                       String            @id @default(uuid())
+  organization_id          String
   /// Primary branch (01 §32). Participating branches in ProjectBranch.
-  branch_id           String?
-  parent_project_id   String?
-  name                String
+  branch_id                String?
+  parent_project_id        String?
+  name                     String
   /// Optional human project code (05 §6, §114); stable id is `id`.
-  code                String?
-  slug                String
-  description         String?
-  type_id             String?
-  status_id           String?
-  health              ProjectHealth     @default(UNKNOWN)
-  health_mode         CalculationMode   @default(HYBRID)
-  health_reason       String?
-  progress_percent    Int               @default(0)
-  progress_mode       CalculationMode   @default(AUTOMATIC)
-  priority            ProjectPriority   @default(MEDIUM)
-  visibility          ProjectVisibility @default(INTERNAL)
+  code                     String?
+  slug                     String
+  description              String?
+  type_id                  String?
+  status_id                String?
+  health                   ProjectHealth     @default(UNKNOWN)
+  health_mode              CalculationMode   @default(HYBRID)
+  health_reason            String?
+  progress_percent         Int               @default(0)
+  progress_mode            CalculationMode   @default(AUTOMATIC)
+  priority                 ProjectPriority   @default(MEDIUM)
+  visibility               ProjectVisibility @default(INTERNAL)
   /// Customer (CRM Company, 02). Optional: internal projects have none (05 §3, §56).
-  company_id          String?
-  owner_membership_id String?
-  team_id             String?
-  template_id         String?
-  template_version_id String?
+  company_id               String?
+  owner_membership_id      String?
+  team_id                  String?
+  template_id              String?
+  template_version_id      String?
   /// Source proposal and exact version (03), set when created from an accepted proposal (05 §57).
-  proposal_id         String?
-  proposal_version_id String?
+  proposal_id              String?
+  proposal_version_id      String?
   // 05 §15 — dates.
-  planned_start       DateTime?         @db.Date
-  actual_start        DateTime?         @db.Date
-  target_completion   DateTime?         @db.Date
-  actual_completion   DateTime?         @db.Date
-  review_date         DateTime?         @db.Date
-  internal_deadline   DateTime?         @db.Date
-  customer_deadline   DateTime?         @db.Date
+  planned_start            DateTime?         @db.Date
+  actual_start             DateTime?         @db.Date
+  target_completion        DateTime?         @db.Date
+  actual_completion        DateTime?         @db.Date
+  review_date              DateTime?         @db.Date
+  internal_deadline        DateTime?         @db.Date
+  customer_deadline        DateTime?         @db.Date
   /// 05 §51 — planned budget context; actual financials live in 08/09.
-  budget_hours        Decimal?          @db.Decimal(12, 2)
-  budget_amount       Decimal?          @db.Decimal(18, 2)
-  currency            String?
-  icon                String?
-  color               String?
+  budget_hours             Decimal?          @db.Decimal(12, 2)
+  budget_amount            Decimal?          @db.Decimal(18, 2)
+  currency                 String?
+  icon                     String?
+  color                    String?
   /// Messaging project channel (12 §26); id only.
-  channel_id          String?
+  channel_id               String?
   /// Business Docs runbook page (15 §4); id only.
-  runbook_page_id     String?
-  completed_at        DateTime?
-  cancelled_at        DateTime?
-  archived_at         DateTime?
-  reopened_at         DateTime?
-  created_by_user_id  String?
-  created_at          DateTime          @default(now())
-  updated_at          DateTime          @updatedAt
+  runbook_page_id          String?
+  completed_at             DateTime?
+  cancelled_at             DateTime?
+  archived_at              DateTime?
+  reopened_at              DateTime?
+  created_by_user_id       String?
+  /// Trash: set when the record is moved to the trash (restorable until the trash retention period ends, then purged).
+  deleted_at               DateTime?
+  /// Trash: who moved the record to the trash (plain membership id).
+  deleted_by_membership_id String?
+  created_at               DateTime          @default(now())
+  updated_at               DateTime          @updatedAt
 
   organization     Organization            @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   branch           Branch?                 @relation(fields: [branch_id], references: [id], onDelete: SetNull)
@@ -6360,6 +6406,7 @@ model Project {
   @@index([owner_membership_id])
   @@index([parent_project_id])
   @@index([target_completion])
+  @@index([organization_id, deleted_at])
   @@map("projects")
 }
 
@@ -7315,6 +7362,10 @@ model Task {
   cloned_from_task_id        String?
   archived_at                DateTime?
   created_by_user_id         String?
+  /// Trash: set when the record is moved to the trash (restorable until the trash retention period ends, then purged).
+  deleted_at                 DateTime?
+  /// Trash: who moved the record to the trash (plain membership id).
+  deleted_by_membership_id   String?
   created_at                 DateTime                 @default(now())
   updated_at                 DateTime                 @updatedAt
   /// 06 §6 — Postgres full-text search vector over title + description; maintained by a database trigger (see migration). Not set by the API.
@@ -7369,6 +7420,7 @@ model Task {
   @@index([parent_task_id])
   @@index([milestone_id])
   @@index([due_date])
+  @@index([organization_id, deleted_at])
   @@map("tasks")
 }
 
@@ -8157,6 +8209,10 @@ model Invoice {
   approved_by_user_id               String?
   approved_at                       DateTime?
   created_by_user_id                String?
+  /// Trash: set when the record is moved to the trash (restorable until the trash retention period ends, then purged).
+  deleted_at                        DateTime?
+  /// Trash: who moved the record to the trash (plain membership id).
+  deleted_by_membership_id          String?
   created_at                        DateTime            @default(now())
   updated_at                        DateTime            @updatedAt
 
@@ -8192,6 +8248,7 @@ model Invoice {
   @@index([due_date])
   @@index([project_id])
   @@index([proposal_payment_schedule_item_id])
+  @@index([organization_id, deleted_at])
   @@map("invoices")
 }
 
@@ -9339,6 +9396,8 @@ model LedgerRecord {
   void_reason               String?
   /// Soft delete where deletion is permitted; audit history is preserved.
   deleted_at                DateTime?
+  /// Trash: who moved the record to the trash (plain membership id).
+  deleted_by_membership_id  String?
   created_at                DateTime            @default(now())
   updated_at                DateTime            @updatedAt
 
@@ -9383,6 +9442,7 @@ model LedgerRecord {
   @@index([employee_id])
   @@index([recurring_expense_id])
   @@index([branch_id])
+  @@index([organization_id, deleted_at])
   @@map("ledger_records")
 }
 
@@ -10634,6 +10694,10 @@ model Employee {
   directory_visible          Boolean                    @default(true)
   archived_at                DateTime?
   created_by_user_id         String?
+  /// Trash: set when the record is moved to the trash (restorable until the trash retention period ends, then purged).
+  deleted_at                 DateTime?
+  /// Trash: who moved the record to the trash (plain membership id).
+  deleted_by_membership_id   String?
   created_at                 DateTime                   @default(now())
   updated_at                 DateTime                   @updatedAt
 
@@ -10680,6 +10744,7 @@ model Employee {
   @@index([manager_employee_id])
   @@index([hire_date])
   @@index([date_of_birth])
+  @@index([organization_id, deleted_at])
   @@map("employees")
 }
 
@@ -12410,6 +12475,10 @@ model CommTemplate {
   last_used_at               DateTime?
   archived_at                DateTime?
   created_by_membership_id   String?
+  /// Trash: set when the record is moved to the trash (restorable until the trash retention period ends, then purged).
+  deleted_at                 DateTime?
+  /// Trash: who moved the record to the trash (plain membership id).
+  deleted_by_membership_id   String?
   created_at                 DateTime             @default(now())
   updated_at                 DateTime             @updatedAt
 
@@ -12426,6 +12495,7 @@ model CommTemplate {
   @@unique([organization_id, slug])
   @@index([organization_id, channel, status])
   @@index([organization_id, kind, category])
+  @@index([organization_id, deleted_at])
   @@map("comm_templates")
 }
 
@@ -12847,6 +12917,10 @@ model CommRecipientList {
   member_count             Int          @default(0)
   created_by_membership_id String?
   archived_at              DateTime?
+  /// Trash: set when the record is moved to the trash (restorable until the trash retention period ends, then purged).
+  deleted_at               DateTime?
+  /// Trash: who moved the record to the trash (plain membership id).
+  deleted_by_membership_id String?
   created_at               DateTime     @default(now())
   updated_at               DateTime     @updatedAt
 
@@ -12856,6 +12930,7 @@ model CommRecipientList {
   audiences    CampaignAudience[]
 
   @@unique([organization_id, name])
+  @@index([organization_id, deleted_at])
   @@map("comm_recipient_lists")
 }
 
@@ -12904,6 +12979,10 @@ model Segment {
   last_count               Int?
   created_by_membership_id String?
   archived_at              DateTime?
+  /// Trash: set when the record is moved to the trash (restorable until the trash retention period ends, then purged).
+  deleted_at               DateTime?
+  /// Trash: who moved the record to the trash (plain membership id).
+  deleted_by_membership_id String?
   created_at               DateTime          @default(now())
   updated_at               DateTime          @updatedAt
 
@@ -12914,6 +12993,7 @@ model Segment {
 
   @@unique([organization_id, name])
   @@index([organization_id, entity_type])
+  @@index([organization_id, deleted_at])
   @@map("segments")
 }
 
@@ -13076,6 +13156,10 @@ model Campaign {
   ai_generation_id         String?
   archived_at              DateTime?
   created_by_membership_id String?
+  /// Trash: set when the record is moved to the trash (restorable until the trash retention period ends, then purged).
+  deleted_at               DateTime?
+  /// Trash: who moved the record to the trash (plain membership id).
+  deleted_by_membership_id String?
   created_at               DateTime  @default(now())
   updated_at               DateTime  @updatedAt
 
@@ -13108,6 +13192,7 @@ model Campaign {
   @@index([next_run_at])
   @@index([owner_membership_id])
   @@index([topic_id])
+  @@index([organization_id, deleted_at])
   @@map("campaigns")
 }
 
@@ -15834,6 +15919,10 @@ model Ticket {
   created_by_membership_id   String?
   created_by_user_id         String?
   archived_at                DateTime?
+  /// Trash: set when the record is moved to the trash (restorable until the trash retention period ends, then purged).
+  deleted_at                 DateTime?
+  /// Trash: who moved the record to the trash (plain membership id).
+  deleted_by_membership_id   String?
   created_at                 DateTime                 @default(now())
   updated_at                 DateTime                 @updatedAt
   /// 13 §1, §2 — Postgres full-text search vector over subject + description; maintained by a database trigger (see migration). Not set by the API.
@@ -15895,6 +15984,7 @@ model Ticket {
   @@index([incident_id])
   @@index([resolution_due_at])
   @@index([first_response_due_at])
+  @@index([organization_id, deleted_at])
   @@map("tickets")
 }
 
@@ -16127,24 +16217,28 @@ model SupportCsatRating {
 
 /// 13 §1 — saved replies / response templates / macros with optional field actions.
 model SupportCannedResponse {
-  id                  String                     @id @default(uuid())
-  organization_id     String
-  scope               SupportCannedResponseScope @default(ORGANIZATION)
-  team_id             String?
-  owner_membership_id String?
-  name                String
+  id                       String                     @id @default(uuid())
+  organization_id          String
+  scope                    SupportCannedResponseScope @default(ORGANIZATION)
+  team_id                  String?
+  owner_membership_id      String?
+  name                     String
   /// Slash shortcut (e.g. "/refund").
-  shortcut            String?
-  category            String?
+  shortcut                 String?
+  category                 String?
   /// Markdown with placeholders ({{customer.first_name}}, {{ticket.reference}}, {{agent.name}}).
-  body                String
+  body                     String
   /// Macro actions applied when used: { status_slug, priority, assignee_membership_id, team_id, add_tag_ids, category_id }.
-  actions             Json?
-  usage_count         Int                        @default(0)
-  last_used_at        DateTime?
-  archived_at         DateTime?
-  created_at          DateTime                   @default(now())
-  updated_at          DateTime                   @updatedAt
+  actions                  Json?
+  usage_count              Int                        @default(0)
+  last_used_at             DateTime?
+  archived_at              DateTime?
+  /// Trash: set when the record is moved to the trash (restorable until the trash retention period ends, then purged).
+  deleted_at               DateTime?
+  /// Trash: who moved the record to the trash (plain membership id).
+  deleted_by_membership_id String?
+  created_at               DateTime                   @default(now())
+  updated_at               DateTime                   @updatedAt
 
   organization Organization     @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   team         Team?            @relation(fields: [team_id], references: [id], onDelete: Cascade)
@@ -16155,6 +16249,7 @@ model SupportCannedResponse {
   @@index([organization_id, scope])
   @@index([team_id])
   @@index([owner_membership_id])
+  @@index([organization_id, deleted_at])
   @@map("support_canned_responses")
 }
 
@@ -16190,51 +16285,55 @@ model KnowledgeCategory {
 /// help center and the portal (07); INTERNAL ones only to agents. Approved content is the AI agent's
 /// primary source (§3). Tags → taggings (entity KNOWLEDGE_ARTICLE). Embedded media are Documents (17).
 model KnowledgeArticle {
-  id                      String                   @id @default(uuid())
-  organization_id         String
-  category_id             String?
-  title                   String
-  slug                    String
-  summary                 String?
+  id                       String                   @id @default(uuid())
+  organization_id          String
+  category_id              String?
+  title                    String
+  slug                     String
+  summary                  String?
   /// Markdown/HTML body of the current version (denormalized from the latest version).
-  body                    String
-  status                  KnowledgeArticleStatus   @default(DRAFT)
-  visibility              KnowledgeVisibility      @default(PUBLIC)
+  body                     String
+  status                   KnowledgeArticleStatus   @default(DRAFT)
+  visibility               KnowledgeVisibility      @default(PUBLIC)
   /// 13 §6 — shown in the FAQ section.
-  is_faq                  Boolean                  @default(false)
-  locale                  String                   @default("en")
+  is_faq                   Boolean                  @default(false)
+  locale                   String                   @default("en")
   /// 13 §6 — groups translations of the same article (one id per article, shared by its locale rows); no table.
-  translation_group_id    String?
-  keywords                String[]                 @default([])
+  translation_group_id     String?
+  keywords                 String[]                 @default([])
   /// Related article ids (manual + AI suggestions, §6).
-  related_article_ids     String[]                 @default([])
+  related_article_ids      String[]                 @default([])
   /// 17 Document ids for images/videos/attachments.
-  attachment_document_ids String[]                 @default([])
+  attachment_document_ids  String[]                 @default([])
   /// 06 Release whose notes this article publishes, when applicable; id only.
-  release_id              String?
+  release_id               String?
   /// 05 Project this article is about (client-specific help); null = applies to every customer. The AI assistant only
   /// grounds answers on articles of the conversation's project (its inbox's project) or on general ones.
-  project_id              String?
+  project_id               String?
   /// 13 §6 — AI-generated draft from a resolved ticket.
-  ai_generated            Boolean                  @default(false)
-  source_ticket_id        String?
-  author_membership_id    String?
-  reviewer_membership_id  String?
-  current_version         Int                      @default(1)
-  published_at            DateTime?
-  last_reviewed_at        DateTime?
+  ai_generated             Boolean                  @default(false)
+  source_ticket_id         String?
+  author_membership_id     String?
+  reviewer_membership_id   String?
+  current_version          Int                      @default(1)
+  published_at             DateTime?
+  last_reviewed_at         DateTime?
   /// 13 §6, §9 — usage counters (detail in KnowledgeArticleFeedback).
-  view_count              Int                      @default(0)
-  helpful_count           Int                      @default(0)
-  not_helpful_count       Int                      @default(0)
+  view_count               Int                      @default(0)
+  helpful_count            Int                      @default(0)
+  not_helpful_count        Int                      @default(0)
   /// SEO metadata for public articles { meta_title, meta_description, canonical_url }.
-  seo                     Json?
-  sort_order              Int                      @default(0)
-  archived_at             DateTime?
-  created_at              DateTime                 @default(now())
-  updated_at              DateTime                 @updatedAt
+  seo                      Json?
+  sort_order               Int                      @default(0)
+  archived_at              DateTime?
+  /// Trash: set when the record is moved to the trash (restorable until the trash retention period ends, then purged).
+  deleted_at               DateTime?
+  /// Trash: who moved the record to the trash (plain membership id).
+  deleted_by_membership_id String?
+  created_at               DateTime                 @default(now())
+  updated_at               DateTime                 @updatedAt
   /// 13 §6 — Postgres full-text search vector over title + body; maintained by a database trigger (see migration). Not set by the API.
-  search_vector           Unsupported("tsvector")?
+  search_vector            Unsupported("tsvector")?
 
   organization     Organization               @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   category         KnowledgeCategory?         @relation(fields: [category_id], references: [id], onDelete: SetNull)
@@ -16253,6 +16352,7 @@ model KnowledgeArticle {
   @@index([category_id, sort_order])
   @@index([source_ticket_id])
   @@index([project_id])
+  @@index([organization_id, deleted_at])
   @@map("knowledge_articles")
 }
 
@@ -18876,8 +18976,6 @@ model DocumentSettings {
   watermark_customer_documents Boolean  @default(false)
   /// 17 §8 — lifetime of signed download / preview URLs.
   signed_url_ttl_seconds       Int      @default(900)
-  /// 17 §13 — soft delete recovery window.
-  soft_delete_recovery_days    Int      @default(30)
   /// 17 §5 — Customer Portal uploads into permitted folders, projects, tickets, conversations (07 §9).
   portal_upload_enabled        Boolean  @default(true)
   /// 17 §12 — vault sharing to Customer Portal users (Phase 2).
@@ -19149,10 +19247,9 @@ model Document {
   legal_hold_set_by_user_id String?
   legal_hold_set_at         DateTime?
   archived_at               DateTime?
-  /// Soft delete; recoverable until purge_scheduled_at.
+  /// Trash (17 §13): soft delete; restorable until the Files trash retention period ends, then purged.
   deleted_at                DateTime?
   deleted_by_user_id        String?
-  purge_scheduled_at        DateTime?
   last_accessed_at          DateTime?
   created_at                DateTime  @default(now())
   updated_at                DateTime  @updatedAt
@@ -20202,6 +20299,8 @@ model TimeEntry {
   created_by_user_id        String?
   /// Soft delete (deleted entries stay for audit; invoiced entries cannot be deleted).
   deleted_at                DateTime?
+  /// Trash: who moved the record to the trash (plain membership id).
+  deleted_by_membership_id  String?
   created_at                DateTime                 @default(now())
   updated_at                DateTime                 @updatedAt
 
@@ -20245,6 +20344,7 @@ model TimeEntry {
   @@index([invoice_line_item_id])
   @@index([branch_id, date])
   @@index([activity_type_id])
+  @@index([organization_id, deleted_at])
   @@map("time_entries")
 }
 
@@ -21069,6 +21169,10 @@ model CalendarEvent {
   /// 20 AutomationRule when created by a rule.
   automation_rule_id       String?
   created_by_user_id       String?
+  /// Trash: set when the record is moved to the trash (restorable until the trash retention period ends, then purged).
+  deleted_at               DateTime?
+  /// Trash: who moved the record to the trash (plain membership id).
+  deleted_by_membership_id String?
   created_at               DateTime                @default(now())
   updated_at               DateTime                @updatedAt
 
@@ -21102,6 +21206,7 @@ model CalendarEvent {
   @@index([project_id])
   @@index([event_type_id])
   @@index([recurrence_ends_at])
+  @@index([organization_id, deleted_at])
   @@map("calendar_events")
 }
 
@@ -22105,13 +22210,17 @@ model AutomationRule {
   /// 20 §3 — next evaluation for SCHEDULE and DATE_RELATIVE triggers (mirrors the hosting ScheduledJob).
   next_run_at     DateTime?
 
-  enabled_at         DateTime?
-  disabled_at        DateTime?
-  published_at       DateTime?
-  archived_at        DateTime?
-  created_by_user_id String?
-  created_at         DateTime  @default(now())
-  updated_at         DateTime  @updatedAt
+  enabled_at               DateTime?
+  disabled_at              DateTime?
+  published_at             DateTime?
+  archived_at              DateTime?
+  created_by_user_id       String?
+  /// Trash: set when the record is moved to the trash (restorable until the trash retention period ends, then purged).
+  deleted_at               DateTime?
+  /// Trash: who moved the record to the trash (plain membership id).
+  deleted_by_membership_id String?
+  created_at               DateTime  @default(now())
+  updated_at               DateTime  @updatedAt
 
   organization       Organization                 @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   trigger_definition AutomationTriggerDefinition? @relation(fields: [trigger_definition_id], references: [id], onDelete: SetNull)
@@ -22147,6 +22256,7 @@ model AutomationRule {
   @@index([project_id])
   @@index([template_id])
   @@index([next_run_at])
+  @@index([organization_id, deleted_at])
   @@map("automation_rules")
 }
 

@@ -70,7 +70,7 @@ export default function RecordDetailPage() {
                         )}
                         {canUpdate && r.status === "POSTED" && r.can_edit_amounts && Number(r.amount_remaining) > 0 && <Button variant="outline" onClick={() => setDialog("pay")}><CreditCard /> Record payment</Button>}
                         {canUpdate && r.status !== "VOIDED" && r.source !== "INVOICE_SYNC" && r.status !== "DRAFT" && <Button variant="destructive" onClick={() => setDialog("void")}><XCircle /> Void</Button>}
-                        {r.status === "DRAFT" && p.can(`${key}.delete`) && <Button variant="destructive" onClick={() => setDialog("delete")}><Trash2 /> Delete</Button>}
+                        {r.status === "DRAFT" && p.can(`${key}.delete`) && <Button variant="destructive" onClick={() => setDialog("delete")}><Trash2 /> Move to trash</Button>}
                     </>
                 }
             />
@@ -139,7 +139,7 @@ export default function RecordDetailPage() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-            <ConfirmationDialog isOpen={dialog === "delete"} onClose={() => setDialog(null)} title="Delete this draft?" description="The draft is removed; its history stays in the audit log." confirmText="Delete" variant="destructive" onConfirm={() => { remove.mutate(r.id); navigate("/expenses/ledger"); }} />
+            <ConfirmationDialog isOpen={dialog === "delete"} onClose={() => setDialog(null)} title="Move this draft to the trash?" description="You can restore it from the Income & expenses trash. After the trash period it is deleted permanently; its history stays in the audit log." confirmText="Move to trash" variant="destructive" onConfirm={() => { remove.mutate(r.id); navigate("/expenses/ledger"); }} />
         </Page>
     );
 }

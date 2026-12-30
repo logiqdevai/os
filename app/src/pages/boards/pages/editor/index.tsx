@@ -17,6 +17,7 @@ import { useRealtime } from "@/hooks/use-realtime";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useToast } from "@/hooks/use-toast";
 import { usePermission } from "@/hooks/use-permission";
+import { useBoardsTrashPeriod } from "@/features/boards/hooks/use-boards-trash-period";
 import { useSessionData } from "@/features/session/hooks/use-session";
 import { personName } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -144,6 +145,7 @@ function Editor({ board, initialNode, initialComment, openShare, onReload }: { b
     const favorite = useToggleFavorite();
     const duplicate = useDuplicateBoard();
     const trash = useTrashBoard();
+    const trashPeriod = useBoardsTrashPeriod();
     const exportBoard = useExportBoard();
     const importFile = useImportBoardFile();
     const fileRef = useRef<HTMLInputElement>(null);
@@ -466,7 +468,7 @@ function Editor({ board, initialNode, initialComment, openShare, onReload }: { b
                 onClose={() => setTrashing(false)}
                 onConfirm={async () => { await trash.mutateAsync(board.id); setTrashing(false); navigate("/boards"); }}
                 title="Move to trash?"
-                description={`“${board.title}” moves to the trash. You can restore it for 30 days.`}
+                description={`“${board.title}” moves to the Boards trash. You can restore it ${trashPeriod.restoreFor}.`}
                 confirmText="Move to trash"
                 variant="destructive"
                 isLoading={trash.isPending}

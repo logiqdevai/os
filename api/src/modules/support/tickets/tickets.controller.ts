@@ -174,7 +174,7 @@ export class TicketsController {
 
     @Delete(':id')
     @RequirePermission('support.tickets.delete')
-    @ApiOperation({ summary: 'Permanently delete a ticket (history, SLA timers, relations and task links go with it; conversations stay)' })
+    @ApiOperation({ summary: 'Move a ticket to the Support trash (restorable; after the trash period it is deleted with its history, SLA timers, relations and task links; conversations stay)' })
     remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.tickets.remove(ctx, id);
     }

@@ -75,7 +75,7 @@ export default function EventDetailPage() {
                         {e.can_edit && e.recurring && occurrence && <Button variant="outline" size="sm" onClick={() => setEditing("occurrence")}><Pencil /> Edit this one</Button>}
                         {e.can_edit && <Button variant="outline" size="sm" onClick={() => setEditing("series")}><Pencil /> {e.recurring && occurrence ? "Edit series" : "Edit"}</Button>}
                         {e.can_edit && <Button variant="outline" size="sm" onClick={() => setCancelOpen(true)}><Ban /> Cancel event</Button>}
-                        {e.can_delete && <Button variant="destructive" size="sm" onClick={() => setDeleting(true)}><Trash2 /> Delete</Button>}
+                        {e.can_delete && <Button variant="destructive" size="sm" onClick={() => setDeleting(true)}><Trash2 /> Move to trash</Button>}
                     </>
                 )}
             />

@@ -16,6 +16,7 @@ const JobDetailPage = lazy(() => import("./pages/job-detail"));
 const SettingsPage = lazy(() => import("./pages/settings"));
 const ApprovalPoliciesPage = lazy(() => import("./pages/approval-policies"));
 const AgentsOverviewPage = lazy(() => import("./pages/agents"));
+const TrashPage = lazy(() => import("@/pages/trash"));
 
 /** /automation/* — each route gated by its VIEW permission (app/mockups/modules/20-automation). */
 export default function AutomationRoutes() {
@@ -36,6 +37,7 @@ export default function AutomationRoutes() {
             <Route path="jobs" element={<RequirePermission permission="automation.jobs.read"><JobsPage /></RequirePermission>} />
             <Route path="jobs/:id" element={<RequirePermission permission="automation.jobs.read"><JobDetailPage /></RequirePermission>} />
             <Route path="agents" element={<RequirePermission permission="automation.rules.read"><AgentsOverviewPage /></RequirePermission>} />
+            <Route path="trash" element={<RequirePermission anyOf={["automation.rules.delete", "automation.trash.manage"]}><TrashPage module="AUTOMATION" appLabel="Automation" appPath="/automation" /></RequirePermission>} />
             <Route path="settings" element={<RequirePermission permission="automation.rules.read"><SettingsPage /></RequirePermission>} />
             <Route path="*" element={<Navigate to="/automation" replace />} />
         </Routes>

@@ -39,6 +39,7 @@ import { AiIntegrationModule } from '@/integrations/ai/ai.module';
 import { SupportEmailService } from './email/support-email.service';
 import { SupportEmailInboundController, SupportEmailSetupController } from './email/support-email.controller';
 import { SupportStarterData } from './support.starter-data';
+import { SupportTrash } from './support.trash';
 
 /** 13 Customer Support & Communication Hub (docs/features/13-customer-support-communication-hub.md). */
 @Module({
@@ -63,7 +64,7 @@ import { SupportStarterData } from './support.starter-data';
     ],
     providers: [
         SupportFormIntakeService,
-        SupportSetupService, SupportStarterData,
+        SupportSetupService, SupportStarterData, SupportTrash,
         SlaService,
         SlaPoliciesService,
         SupportSettingsService,

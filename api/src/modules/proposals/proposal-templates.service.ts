@@ -3,6 +3,7 @@ import { ModuleKey, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { slugify } from '@/modules/auth/services/organization-setup.service';
@@ -19,6 +20,7 @@ export class ProposalTemplatesService {
         private readonly prisma: PrismaService,
         private readonly audit: AuditService,
         private readonly events: EventsService,
+        private readonly trash: TrashService,
     ) { }
 
     // --- Templates ----------------------------------------------------------------------------------
@@ -125,10 +127,17 @@ export class ProposalTemplatesService {
         return updated;
     }
 
+    /** Move to the Proposals trash (restorable until the trash period ends; shared/trash purges it with its version snapshots). */
+    async remove(ctx: OrgContext, id: string) {
+        await this.findOne(ctx, id);
+        return this.trash.moveToTrash(ctx, 'proposal_template', id);
+    }
+
+    /** Trashed templates keep their slug (unique per organization) until they are purged, so they count here too. */
     private async uniqueSlug(tx: Prisma.TransactionClient, ctx: OrgContext, name: string) {
         const base = slugify(name) || 'template';
         let slug = base;
-        for (let i = 2; await tx.proposalTemplate.findFirst({ where: { organization_id: ctx.organization_id, slug }, select: { id: true } }); i++) slug = `${base}-${i}`;
+        for (let i = 2; await tx.proposalTemplate.findFirst({ where: { organization_id: ctx.organization_id, slug, deleted_at: undefined }, select: { id: true } }); i++) slug = `${base}-${i}`;
         return slug;
     }
 

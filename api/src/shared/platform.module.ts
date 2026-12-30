@@ -13,15 +13,17 @@ import { McpToolPermissionsService } from '@/core/mcp/mcp-tool-permissions.servi
 import { StarterDataRegistry } from './starter-data/starter-data.registry';
 import { StarterDataService } from './starter-data/starter-data.service';
 import { ActivityUndoRegistry } from './activity-undo/activity-undo.registry';
+import { TrashRegistry } from './trash/trash.registry';
+import { TrashService } from './trash/trash.service';
 
 /**
  * Cross-cutting platform services available to every feature module without importing:
- * authorization (01 §136), credentials, audit, event bus, MCP registry and MCP tool permissions, organization starter data, undoable activity, and the guards.
+ * authorization (01 §136), credentials, audit, event bus, MCP registry and MCP tool permissions, organization starter data, undoable activity, the shared trash, and the guards.
  */
 @Global()
 @Module({
     imports: [PrismaModule, JwtModule.register({})],
-    providers: [AuthorizationService, CredentialsService, MfaRequirementService, PermissionsGuard, JwtGuard, AuditService, EventsService, McpRegistry, McpToolPermissionsService, StarterDataRegistry, StarterDataService, ActivityUndoRegistry],
-    exports: [PrismaModule, JwtModule, AuthorizationService, CredentialsService, MfaRequirementService, PermissionsGuard, JwtGuard, AuditService, EventsService, McpRegistry, McpToolPermissionsService, StarterDataRegistry, StarterDataService, ActivityUndoRegistry],
+    providers: [AuthorizationService, CredentialsService, MfaRequirementService, PermissionsGuard, JwtGuard, AuditService, EventsService, McpRegistry, McpToolPermissionsService, StarterDataRegistry, StarterDataService, ActivityUndoRegistry, TrashRegistry, TrashService],
+    exports: [PrismaModule, JwtModule, AuthorizationService, CredentialsService, MfaRequirementService, PermissionsGuard, JwtGuard, AuditService, EventsService, McpRegistry, McpToolPermissionsService, StarterDataRegistry, StarterDataService, ActivityUndoRegistry, TrashRegistry, TrashService],
 })
 export class PlatformModule { }

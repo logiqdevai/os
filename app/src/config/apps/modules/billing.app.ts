@@ -1,4 +1,4 @@
-import { BarChart3, Building2, CheckCircle2, CreditCard, DollarSign, LayoutDashboard, Link2, Package, Percent, Plug, Receipt, ReceiptText, Repeat } from "lucide-react";
+import { BarChart3, Building2, CheckCircle2, CreditCard, DollarSign, LayoutDashboard, Link2, Package, Percent, Plug, Receipt, ReceiptText, Repeat, Trash2 } from "lucide-react";
 import type { AppDefinition } from "../app.types";
 
 export const billingApp: AppDefinition = {
@@ -16,6 +16,7 @@ export const billingApp: AppDefinition = {
             { label: "Invoices", to: "/billing/invoices", icon: Receipt, permissions: ["finance.invoices.read"] },
             { label: "Credit notes", to: "/billing/credit-notes", icon: ReceiptText, permissions: ["finance.invoices.read"] },
             { label: "Approvals", to: "/billing/approvals", icon: CheckCircle2, permissions: ["finance.invoices.approve", "finance.refunds.approve", "finance.adjustments.approve"] },
+            { label: "Trash", to: "/billing/trash", icon: Trash2, permissions: ["finance.invoices.delete", "finance.billing_trash.manage"] },
         ] },
         { label: "Collect", items: [
             { label: "Subscriptions", to: "/billing/subscriptions", icon: Repeat, permissions: ["finance.subscriptions.read"] },

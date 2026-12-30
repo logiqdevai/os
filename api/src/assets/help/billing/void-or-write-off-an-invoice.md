@@ -1,20 +1,27 @@
 ---
 title: Void, write off or delete an invoice
-summary: Cancel an issued invoice, mark an unpaid invoice as uncollectible, or delete a draft.
+summary: Cancel an issued invoice, mark an unpaid invoice as uncollectible, or move a draft to the trash.
 order: 90
-keywords: [void invoice, cancel invoice, delete invoice, write off, bad debt, uncollectible, duplicate invoice]
-permissions: [finance.invoices.void, finance.invoices.delete, finance.adjustments.manage, finance.invoices.create]
-mcp_tools: [finance_invoices_void]
-related: [issue-a-credit-note, create-an-invoice]
+keywords: [void invoice, cancel invoice, delete invoice, write off, bad debt, uncollectible, duplicate invoice, trash, restore draft, deleted invoice]
+permissions: [finance.invoices.void, finance.invoices.delete, finance.adjustments.manage, finance.invoices.create, finance.billing_trash.manage]
+mcp_tools: [finance_invoices_void, billing_trash_list, billing_trash_restore]
+related: [issue-a-credit-note, create-an-invoice, restore-from-the-trash]
 ---
 
 All three actions are in the **More actions** menu (three dots) on the invoice. Which one you see depends on the invoice's
 status and your permissions.
 
 ## Delete a draft
-Choose **Delete draft** and confirm. Drafts have no number yet, so nothing is lost from your numbering. You need
-permission to delete invoices. Time entries billed on the draft go back to
-[Ready to invoice](/time/unbilled) so you can bill them again.
+Choose **Move draft to trash** and confirm with **Move to trash**. Drafts have no number yet, so nothing is lost from
+your numbering. You need permission to delete invoices. Only drafts can be deleted: an issued invoice is a financial
+record, so you void it instead (see below).
+
+The draft goes to the [Billing trash](/billing/trash) (**Trash** in the sidebar). From there you can restore it until
+the trash period ends (30 days by default); then it is deleted permanently. Time entries billed on the draft stay on it
+while it is in the trash and go back to [Ready to invoice](/time/unbilled) when it is deleted permanently. To bill
+them sooner, remove their lines from the draft before you delete it, or delete the draft forever from the trash. Only
+members who can manage the Billing trash can delete items forever, empty the trash or change the trash period. See
+[Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
 
 ## Void an issued invoice
 Use this when an invoice was issued by mistake and nothing was paid on it.

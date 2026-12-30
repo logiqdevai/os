@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable } from '@nestjs/comm
 import { CommChannel, CommTemplateStatus, CommTemplateVersionStatus, ModuleKey, Prisma, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
@@ -19,6 +20,7 @@ export class TemplatesService {
         private readonly prisma: PrismaService,
         private readonly audit: AuditService,
         private readonly events: EventsService,
+        private readonly trash: TrashService,
     ) { }
 
     private scope(ctx: OrgContext): Prisma.CommTemplateWhereInput {
@@ -230,14 +232,12 @@ export class TemplatesService {
         return row;
     }
 
+    /** Move to the Campaigns trash (restorable until the trash period ends). Not while a scheduled or sending campaign uses it. */
     async remove(ctx: OrgContext, id: string) {
-        const t = await this.findOne(ctx, id);
+        await this.findOne(ctx, id);
         const inUse = await this.prisma.campaign.count({ where: { template_id: id, status: { in: ['SCHEDULED', 'SENDING', 'PAUSED'] } } });
         if (inUse) throw new ConflictException({ message: 'The template is used by a scheduled or sending campaign', code: 'template_in_use' });
-        await this.prisma.commTemplate.delete({ where: { id } });
-        await this.audit.record(ctx, 'communications.template.deleted', { resource_type: 'comm_template', resource_id: id, branch_id: t.branch_id, metadata: { before: { name: t.name } } });
-        this.events.publish(ctx, { event_key: 'communications.template.deleted', module: ModuleKey.COMMUNICATION, entity_type: RecordEntityType.COMM_TEMPLATE, entity_id: id, payload: { name: t.name } });
-        return { success: true };
+        return this.trash.moveToTrash(ctx, 'comm_template', id);
     }
 
     /** Render content with sample values or a contact's values. Shows missing variables and SMS segment count. */
@@ -286,7 +286,8 @@ export class TemplatesService {
     private async uniqueSlug(ctx: OrgContext, name: string) {
         const base = slugify(name);
         let slug = base;
-        for (let i = 2; await this.prisma.commTemplate.findFirst({ where: { organization_id: ctx.organization_id, slug }, select: { id: true } }); i++) slug = `${base}-${i}`;
+        // `deleted_at: undefined` also sees trashed templates: they still hold their slug (unique per organization).
+        for (let i = 2; await this.prisma.commTemplate.findFirst({ where: { organization_id: ctx.organization_id, slug, deleted_at: undefined }, select: { id: true } }); i++) slug = `${base}-${i}`;
         return slug;
     }
 }

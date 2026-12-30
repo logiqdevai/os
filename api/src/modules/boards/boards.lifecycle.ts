@@ -6,11 +6,11 @@ import { RealtimeService } from '@/core/realtime/realtime.service';
 import { BoardDocumentService } from './services/board-document.service';
 
 const ROOM_PREFIX = 'boards.room:';
-const TRASH_DAYS = 30;
 
 /**
  * Board rooms and housekeeping: a tab that disconnects leaves its room (presence + last-out checkpoint); daily jobs
- * expire automatic checkpoints (retention), stale access requests, and purge boards 30 days in the trash (21 §4, §13).
+ * expire automatic checkpoints (retention) and stale access requests (21 §4, §13). Trashed boards are deleted by the
+ * shared trash's daily clean-up after the Boards trash period (`boards.trash.ts`).
  */
 @Injectable()
 export class BoardsLifecycle implements OnModuleInit {
@@ -30,7 +30,6 @@ export class BoardsLifecycle implements OnModuleInit {
         const now = new Date();
         const versions = await this.prisma.boardVersion.deleteMany({ where: { expires_at: { lt: now } } });
         const requests = await this.prisma.boardAccessRequest.updateMany({ where: { status: BoardAccessRequestStatus.PENDING, expires_at: { lt: now } }, data: { status: BoardAccessRequestStatus.EXPIRED } });
-        const purged = await this.prisma.board.deleteMany({ where: { deleted_at: { lt: new Date(now.getTime() - TRASH_DAYS * 86_400_000) } } });
-        if (versions.count || requests.count || purged.count) this.logger.log(`boards housekeeping: ${versions.count} checkpoints expired, ${requests.count} requests expired, ${purged.count} boards purged`);
+        if (versions.count || requests.count) this.logger.log(`boards housekeeping: ${versions.count} checkpoints expired, ${requests.count} requests expired`);
     }
 }

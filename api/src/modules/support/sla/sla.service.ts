@@ -264,7 +264,7 @@ export class SlaService {
     private async markBreaches() {
         const now = new Date();
         const due = await this.prisma.ticketSlaTimer.findMany({
-            where: { status: 'RUNNING', due_at: { lt: now } },
+            where: { status: 'RUNNING', due_at: { lt: now }, ticket: { deleted_at: null } }, // trashed tickets keep their timers for a restore
             take: 200,
             include: { ticket: { select: { id: true, organization_id: true, reference: true, subject: true, assignee_membership_id: true, company_id: true, project_id: true, branch_id: true } } },
         });
@@ -290,7 +290,7 @@ export class SlaService {
     private async markAtRisk() {
         const now = new Date();
         const running = await this.prisma.ticketSlaTimer.findMany({
-            where: { status: 'RUNNING', at_risk_at: null, due_at: { gt: now } },
+            where: { status: 'RUNNING', at_risk_at: null, due_at: { gt: now }, ticket: { deleted_at: null } },
             take: 500,
             include: { policy: { select: { at_risk_threshold_percent: true } }, ticket: { select: { organization_id: true, reference: true, subject: true, assignee_membership_id: true } } },
         });

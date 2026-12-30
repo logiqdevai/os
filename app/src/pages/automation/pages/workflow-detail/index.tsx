@@ -290,12 +290,12 @@ export default function WorkflowDetailPage() {
                 isOpen={!!confirm}
                 onClose={() => setConfirm(null)}
                 title={
-                    confirm === "delete" ? `Delete ${r.name}?` : confirm === "archive" ? `Archive ${r.name}?` : confirm === "discard" ? "Discard unpublished changes?" : confirm === "run" ? "Run now?" : `Restore version ${typeof confirm === "object" && confirm ? confirm.version : ""}?`
+                    confirm === "delete" ? `Move ${r.name} to the trash?` : confirm === "archive" ? `Archive ${r.name}?` : confirm === "discard" ? "Discard unpublished changes?" : confirm === "run" ? "Run now?" : `Restore version ${typeof confirm === "object" && confirm ? confirm.version : ""}?`
                 }
                 description={
-                    confirm === "delete" ? "The workflow, its versions and run history are deleted permanently." : confirm === "archive" ? "The workflow is disabled and hidden from the list." : confirm === "discard" ? "Your draft is dropped; the live version stays as it is." : confirm === "run" ? "The published version runs live with an empty payload." : "Its definition is published again as a new version. History is never rewritten."
+                    confirm === "delete" ? "The workflow stops running at once. You can restore it from the Automation trash; after the trash period it is deleted permanently with its versions and run history." : confirm === "archive" ? "The workflow is disabled and hidden from the list." : confirm === "discard" ? "Your draft is dropped; the live version stays as it is." : confirm === "run" ? "The published version runs live with an empty payload." : "Its definition is published again as a new version. History is never rewritten."
                 }
-                confirmText={confirm === "delete" ? "Delete" : confirm === "archive" ? "Archive" : confirm === "discard" ? "Discard" : confirm === "run" ? "Run now" : "Restore"}
+                confirmText={confirm === "delete" ? "Move to trash" : confirm === "archive" ? "Archive" : confirm === "discard" ? "Discard" : confirm === "run" ? "Run now" : "Restore"}
                 variant={confirm === "delete" || confirm === "archive" || confirm === "discard" ? "destructive" : "default"}
                 isLoading={discard.isPending || run.isPending || restoreVersion.isPending}
                 onConfirm={() => {

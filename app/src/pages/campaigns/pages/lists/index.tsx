@@ -99,9 +99,9 @@ export default function ListsPage() {
             <ConfirmationDialog
                 isOpen={!!deleting}
                 onClose={() => setDeleting(null)}
-                title={`Delete ${deleting?.name}?`}
-                description="The list and its members are removed. Contacts stay in the CRM."
-                confirmText="Delete"
+                title={`Move ${deleting?.name} to the trash?`}
+                description="You can restore the list from the Campaigns trash. While it is there it adds no recipients to campaigns. After the trash period it is deleted permanently with its members; contacts stay in the CRM."
+                confirmText="Move to trash"
                 variant="destructive"
                 onConfirm={() => { if (!deleting) return; del.mutate(deleting.id); setDeleting(null); }}
             />

@@ -5,7 +5,6 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { StorageService } from '../storage/storage.service';
 import { DocumentsService } from './documents.service';
 import { CreateRetentionPolicyDto, DeletionQuery, RequestDeletionDto, UpdateRetentionPolicyDto } from '../dto/retention.dto';
 
@@ -19,7 +18,6 @@ export class RetentionService {
         private readonly prisma: PrismaService,
         private readonly audit: AuditService,
         private readonly events: EventsService,
-        private readonly storage: StorageService,
         private readonly documents: DocumentsService,
     ) { }
 
@@ -109,35 +107,24 @@ export class RetentionService {
         return request;
     }
 
-    /** Approve (four-eyes: never the requester) and execute: purge every version's bytes, then the record. */
+    /**
+     * Approve (four-eyes: never the requester) and execute: every version's bytes, then the record
+     * (`DocumentsService.purgePermanently`, the same code as the Files trash's daily clean-up).
+     */
     async approve(ctx: OrgContext, id: string) {
         const request = await this.getRequest(ctx, id);
         if (request.requested_by_user_id && request.requested_by_user_id === ctx.user_id) {
             throw new ForbiddenException({ message: 'A different person must approve a permanent deletion', code: 'deletion_self_approval' });
         }
-        const doc = request.document_id ? await this.prisma.document.findFirst({ where: { id: request.document_id, organization_id: ctx.organization_id } }) : null;
-        if (!doc) throw new NotFoundException({ message: 'The document no longer exists', code: 'document_not_found' });
-        const hold = await this.documents.effectiveHold(doc);
-        if (hold.held) throw new ConflictException({ message: 'This document is under legal hold', code: 'document_legal_hold' });
-
-        const versions = await this.prisma.documentVersion.findMany({ where: { document_id: doc.id }, select: { storage_key: true, previews: { select: { storage_key: true } } } });
-        const keys = [...new Set(versions.flatMap((v) => [v.storage_key, ...v.previews.map((p) => p.storage_key).filter((k): k is string => !!k)]))];
+        if (!request.document_id) throw new NotFoundException({ message: 'The document no longer exists', code: 'document_not_found' });
         const now = new Date();
-        try {
-            await this.prisma.$transaction(async (tx) => {
-                await tx.documentDeletionRequest.update({ where: { id }, data: { status: DocumentDeletionStatus.EXECUTED, approved_by_user_id: ctx.user_id, approved_at: now, executed_at: now, executed_by_user_id: ctx.user_id, purged_storage_keys: keys } });
-                await tx.document.update({ where: { id: doc.id }, data: { current_version_id: null } });
-                await tx.document.delete({ where: { id: doc.id } });
-            });
-        } catch (error) {
-            if (error instanceof Prisma.PrismaClientKnownRequestError && (error.code === 'P2003' || error.code === 'P2014')) {
-                throw new ConflictException({ message: 'Another record still references this document (e.g. a contract or invoice); it cannot be purged', code: 'document_referenced' });
-            }
-            throw error;
-        }
-        await Promise.all(keys.map((k) => this.storage.delete(k)));
-        await this.audit.record(ctx, 'document.permanently_deleted', { resource_type: 'document', resource_id: doc.id, metadata: { request_id: id, title: request.document_title, purged_keys: keys.length } });
-        this.events.publish(ctx, { event_key: 'documents.document.purged', module: ModuleKey.DOCUMENTS, entity_type: RecordEntityType.DOCUMENT, entity_id: doc.id, payload: { title: request.document_title, request_id: id } });
+        await this.documents.purgePermanently(ctx, request.document_id, {
+            request_id: id,
+            inTransaction: (tx, keys) => tx.documentDeletionRequest.update({
+                where: { id },
+                data: { status: DocumentDeletionStatus.EXECUTED, approved_by_user_id: ctx.user_id, approved_at: now, executed_at: now, executed_by_user_id: ctx.user_id, purged_storage_keys: keys },
+            }),
+        });
         return this.prisma.documentDeletionRequest.findUniqueOrThrow({ where: { id } });
     }
 

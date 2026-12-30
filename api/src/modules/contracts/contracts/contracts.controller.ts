@@ -70,7 +70,7 @@ export class ContractsController {
     @Post(':id/restore') @RequirePermission('contracts.contracts.archive') @ApiOperation({ summary: 'Restore from archive' })
     restore(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) { return this.contracts.archive(ctx, id, false); }
 
-    @Delete(':id') @RequirePermission('contracts.contracts.delete') @ApiOperation({ summary: 'Delete an unsent draft' })
+    @Delete(':id') @RequirePermission('contracts.contracts.delete') @ApiOperation({ summary: 'Move an unsent draft to the Contracts trash (restorable)' })
     remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) { return this.contracts.remove(ctx, id); }
 
     @Post(':id/renewal-decision') @RequirePermission('contracts.contracts.renew') @ApiOperation({ summary: 'Record renew / do-not-renew decision' })

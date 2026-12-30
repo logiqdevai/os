@@ -63,7 +63,7 @@ export default function EntriesPage() {
                     <DropdownMenuContent align="end">
                         <DropdownMenuItem disabled={e.is_locked} onSelect={() => setEditing(e)}><Pencil /> Edit</DropdownMenuItem>
                         {e.is_locked && p.can("time.entries.unlock") && <DropdownMenuItem onSelect={() => setUnlocking(e)}><Unlock /> Unlock</DropdownMenuItem>}
-                        {["DRAFT", "REJECTED"].includes(e.status) && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDeleting(e)}><Trash2 /> Delete</DropdownMenuItem>}
+                        {["DRAFT", "REJECTED"].includes(e.status) && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDeleting(e)}><Trash2 /> Move to trash</DropdownMenuItem>}
                     </DropdownMenuContent>
                 </DropdownMenu>
             ),
@@ -110,9 +110,9 @@ export default function EntriesPage() {
             <ConfirmationDialog
                 isOpen={!!deleting}
                 onClose={() => setDeleting(null)}
-                title="Delete this entry?"
-                description={deleting ? `${formatMinutes(deleting.duration_minutes)} on ${formatDate(deleting.date)}.` : ""}
-                confirmText="Delete"
+                title="Move this entry to the trash?"
+                description={deleting ? `${formatMinutes(deleting.duration_minutes)} on ${formatDate(deleting.date)}. You can restore it from the Time trash until the trash period ends.` : ""}
+                confirmText="Move to trash"
                 variant="destructive"
                 onConfirm={() => { if (deleting) del.mutate(deleting.id); setDeleting(null); }}
             />

@@ -2,10 +2,10 @@
 title: Set up proposal templates and approval rules
 summary: Create templates per type of work so new proposals start with the right sections and terms, and rules for who approves.
 order: 70
-keywords: [template, proposal template, boilerplate, standard sections, approval rule, default terms]
-permissions: [proposals.templates.manage, proposals.approval_rules.manage]
-mcp_tools: [proposals_proposals_create]
-related: [create-a-proposal, proposal-approval]
+keywords: [template, proposal template, boilerplate, standard sections, approval rule, default terms, delete template, trash]
+permissions: [proposals.templates.manage, proposals.approval_rules.manage, proposals.trash.manage]
+mcp_tools: [proposals_proposals_create, proposals_trash_list, proposals_trash_restore]
+related: [create-a-proposal, proposal-approval, restore-from-the-trash]
 ---
 
 Templates give new proposals their sections, payment terms and validity. Approval rules decide who approves a version
@@ -32,4 +32,5 @@ before it is sent.
 ## Good to know
 - Saving changed template content creates a new template version. Existing proposals never change.
 - Use **Duplicate** to start a new template from an existing one, and **Archive** to stop offering it.
+- **Move to trash** deletes a template. It stays in the [Proposals trash](/proposals/trash) for the trash period (30 days by default) and can be restored from there by anyone who manages templates; then it is deleted permanently. A trashed template is no longer the default. Proposals made from it keep their content. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
 - Without approval rules, proposals can be sent without approval.

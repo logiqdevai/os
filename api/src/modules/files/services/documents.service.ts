@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'crypto';
 import { Readable } from 'stream';
 import {
     DocumentApprovalStatus,
+    DocumentDeletionStatus,
     DocumentPreviewStatus,
     DocumentScanStatus,
     DocumentScope,
@@ -18,6 +19,7 @@ import {
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { ENTITLEMENT_KEYS } from '@/shared/constants/entitlement-keys';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
@@ -90,6 +92,7 @@ export class DocumentsService {
         private readonly events: EventsService,
         private readonly storage: StorageService,
         private readonly settings: FileSettingsService,
+        private readonly trashService: TrashService,
     ) { }
 
     // ---------------------------------------------------------------------------------------------
@@ -689,37 +692,91 @@ export class DocumentsService {
         return purged;
     }
 
-    /** Soft delete → trash with a recovery window (17 §13). Blocked by legal hold and locked versions. */
+    /**
+     * Move to the Files trash (shared trash, type `document`, 17 §13): restorable until the Files trash period ends, then
+     * the daily clean-up deletes it permanently (`purgePermanently`). Legal hold and locked versions block it
+     * (`assertTrashable`, run by the trash service).
+     */
     async softDelete(ctx: OrgContext, id: string) {
-        const before = await this.getAccessible(ctx, id);
-        const hold = await this.effectiveHold(before);
+        await this.getAccessible(ctx, id);
+        return this.trashService.moveToTrash(ctx, 'document', id);
+    }
+
+    /** A document under legal hold (its own or a folder above it) or with a version locked by another module stays out of the trash. */
+    async assertTrashable(id: string) {
+        const doc = await this.prisma.document.findUniqueOrThrow({ where: { id }, select: { legal_hold: true, folder_id: true } });
+        const hold = await this.effectiveHold(doc);
         if (hold.held) throw new ConflictException({ message: 'This document is under legal hold and cannot be deleted', code: 'document_legal_hold' });
         const locked = await this.prisma.documentVersion.findFirst({ where: { document_id: id, is_locked: true }, select: { locked_by_module: true } });
         if (locked) throw new ConflictException({ message: `A version is locked by ${locked.locked_by_module ?? 'another module'} and cannot be deleted`, code: 'document_version_locked' });
-        const settings = await this.settings.get(ctx.organization_id);
-        const now = new Date();
-        const doc = await this.prisma.document.update({
-            where: { id },
-            data: { status: DocumentStatus.DELETED, deleted_at: now, deleted_by_user_id: ctx.user_id, purge_scheduled_at: new Date(now.getTime() + settings.soft_delete_recovery_days * 86_400_000) },
-        });
-        await this.audit.record(ctx, 'document.deleted', { resource_type: 'document', resource_id: id, branch_id: doc.branch_id, metadata: { kind: 'soft', purge_scheduled_at: doc.purge_scheduled_at } });
-        this.events.publish(ctx, { event_key: 'documents.document.deleted', module: ModuleKey.DOCUMENTS, entity_type: RecordEntityType.DOCUMENT, entity_id: id, payload: { title: doc.title, permanent: false } });
-        return doc;
     }
 
+    /** Restore from the Files trash (REST, MCP and the shared trash): back to archived, approved or active. */
     async restore(ctx: OrgContext, id: string) {
         const before = await this.getAccessible(ctx, id, { includeDeleted: true });
         if (!before.deleted_at) throw new ConflictException({ message: 'The document is not in the trash', code: 'document_not_deleted' });
-        const doc = await this.prisma.document.update({
-            where: { id },
-            data: {
-                status: before.archived_at ? DocumentStatus.ARCHIVED : before.approval_status === DocumentApprovalStatus.APPROVED ? DocumentStatus.APPROVED : DocumentStatus.ACTIVE,
-                deleted_at: null, deleted_by_user_id: null, purge_scheduled_at: null,
-            },
+        const doc = await this.prisma.$transaction(async (tx) => {
+            const row = await tx.document.update({
+                where: { id },
+                data: {
+                    status: before.archived_at ? DocumentStatus.ARCHIVED : before.approval_status === DocumentApprovalStatus.APPROVED ? DocumentStatus.APPROVED : DocumentStatus.ACTIVE,
+                    deleted_at: null, deleted_by_user_id: null,
+                },
+            });
+            await this.audit.record(ctx, 'document.restored_from_trash', { resource_type: 'document', resource_id: id, branch_id: row.branch_id, metadata: { title: row.title ?? row.filename } }, tx);
+            return row;
         });
-        await this.audit.record(ctx, 'document.restored', { resource_type: 'document', resource_id: id, branch_id: doc.branch_id });
-        this.events.publish(ctx, { event_key: 'documents.document.restored', module: ModuleKey.DOCUMENTS, entity_type: RecordEntityType.DOCUMENT, entity_id: id, payload: { title: doc.title } });
+        const title = doc.title ?? doc.filename;
+        this.events.publish(ctx, {
+            event_key: 'documents.document.restored_from_trash', module: ModuleKey.DOCUMENTS, entity_type: RecordEntityType.DOCUMENT, entity_id: id,
+            payload: { title }, activity: { summary: `restored file ${title} from the trash`, entity_label: title },
+        });
         return doc;
+    }
+
+    /**
+     * Delete a trashed document for good: the record, then every version's bytes and previews in storage (17 §13). One
+     * code path for the approved deletion request (four-eyes, `RetentionService.approve`) and the shared trash's daily
+     * clean-up after the Files trash period. A legal hold (organization, document or folder) or a locked version blocks
+     * it; a document another record still points at (contract, invoice …) is kept with 409 `document_referenced` (the
+     * daily clean-up tries again the next night). `inTransaction` runs with the delete (the approval marks its request).
+     */
+    async purgePermanently(ctx: OrgContext, id: string, opts: { request_id?: string; inTransaction?: (tx: Prisma.TransactionClient, keys: string[]) => Promise<unknown> } = {}) {
+        const doc = await this.prisma.document.findFirst({ where: { id, organization_id: ctx.organization_id } });
+        if (!doc) throw new NotFoundException({ message: 'The document no longer exists', code: 'document_not_found' });
+        if (!doc.deleted_at) throw new ConflictException({ message: 'Move the document to the trash first', code: 'document_not_deleted' });
+        if (await this.trashService.legalHold(ctx.organization_id)) throw new ConflictException({ message: 'A legal hold is on: nothing can be deleted permanently until it is lifted (Admin → Data retention)', code: 'legal_hold' });
+        const hold = await this.effectiveHold(doc);
+        if (hold.held) throw new ConflictException({ message: 'This document is under legal hold', code: 'document_legal_hold' });
+        const locked = await this.prisma.documentVersion.findFirst({ where: { document_id: id, is_locked: true }, select: { locked_by_module: true } });
+        if (locked) throw new ConflictException({ message: `A version is locked by ${locked.locked_by_module ?? 'another module'} and cannot be deleted`, code: 'document_version_locked' });
+
+        const versions = await this.prisma.documentVersion.findMany({ where: { document_id: id }, select: { storage_key: true, previews: { select: { storage_key: true } } } });
+        const keys = [...new Set(versions.flatMap((v) => [v.storage_key, ...v.previews.map((p) => p.storage_key).filter((k): k is string => !!k)]))];
+        const now = new Date();
+        try {
+            await this.prisma.$transaction(async (tx) => {
+                await opts.inTransaction?.(tx, keys);
+                // A request still waiting for approval is settled by the purge (the trash period ended first).
+                await tx.documentDeletionRequest.updateMany({
+                    where: { document_id: id, status: DocumentDeletionStatus.REQUESTED, ...(opts.request_id ? { id: { not: opts.request_id } } : {}) },
+                    data: { status: DocumentDeletionStatus.EXECUTED, executed_at: now, purged_storage_keys: keys },
+                });
+                await tx.document.update({ where: { id }, data: { current_version_id: null } });
+                await tx.document.delete({ where: { id } });
+            });
+        } catch (error) {
+            if (error instanceof Prisma.PrismaClientKnownRequestError && (error.code === 'P2003' || error.code === 'P2014')) {
+                throw new ConflictException({ message: 'Another record still references this document (e.g. a contract or invoice); it cannot be purged', code: 'document_referenced' });
+            }
+            throw error;
+        }
+        await Promise.all(keys.map((k) => this.storage.delete(k).catch((e: Error) => this.logger.warn(`could not delete ${k} from storage: ${e.message}`))));
+        const title = doc.title ?? doc.filename;
+        const automatic = !opts.request_id;
+        await this.audit.record(ctx, 'document.purged', { resource_type: 'document', resource_id: id, branch_id: doc.branch_id, metadata: { title, request_id: opts.request_id ?? null, automatic, purged_keys: keys.length } });
+        this.events.publish(ctx, { event_key: 'documents.document.deleted', module: ModuleKey.DOCUMENTS, entity_type: RecordEntityType.DOCUMENT, entity_id: id, payload: { title, permanent: true, request_id: opts.request_id ?? null, automatic } });
+        return { id, purged: true, purged_keys: keys.length };
     }
 
     /** Restore an older version by creating a new version that points at the same immutable bytes (17 §6). */

@@ -145,7 +145,7 @@ function Editor({ article }: { article: ArticleDetail | null }) {
                                 {article.status !== "ARCHIVED" && <Button variant="ghost" size="icon-sm" aria-label="Archive" onClick={() => { autosave.flush(); archive.mutate(article.id); navigate(SUPPORT_PATHS.knowledge); }}><Archive /></Button>}
                             </Can>
                             <Can permission="support.knowledge.delete">
-                                <Button variant="ghost" size="icon-sm" aria-label="Delete" onClick={() => setDeleting(true)}><Trash2 /></Button>
+                                <Button variant="ghost" size="icon-sm" aria-label="Move to trash" onClick={() => setDeleting(true)}><Trash2 /></Button>
                             </Can>
                         </>
                     )
@@ -237,9 +237,9 @@ function Editor({ article }: { article: ArticleDetail | null }) {
                 <ConfirmationDialog
                     isOpen={deleting}
                     onClose={() => setDeleting(false)}
-                    title={`Delete "${article.title}"?`}
-                    description="The article and all its versions are deleted permanently. Archive it instead to keep the history."
-                    confirmText="Delete"
+                    title={`Move "${article.title}" to the trash?`}
+                    description="It leaves the help center at once. You can restore it from the Support trash; after the trash period it is deleted permanently with all its versions."
+                    confirmText="Move to trash"
                     variant="destructive"
                     onConfirm={() => { remove.mutate(article.id); navigate(SUPPORT_PATHS.knowledge); }}
                 />

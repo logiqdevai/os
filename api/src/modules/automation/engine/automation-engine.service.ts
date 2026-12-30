@@ -292,6 +292,8 @@ export class AutomationEngineService implements OnModuleInit, OnModuleDestroy {
         if (!run) return;
         if (!run.started_at) await this.prisma.automationRun.update({ where: { id: run.id }, data: { started_at: new Date() } });
         const startedAt = run.started_at ?? new Date();
+        // The to-one `rule` include is not trash-filtered: a workflow in the trash never runs (resumed delays, retries).
+        if (run.rule.deleted_at) return this.finish(run.id, AutomationRunStatus.CANCELLED, { code: 'rule_trashed', message: 'The workflow is in the trash' }, startedAt);
 
         try {
             await automationRunStorage.run({ run_id: run.id, rule_id: run.rule_id, trigger_depth: run.trigger_depth }, async () => {

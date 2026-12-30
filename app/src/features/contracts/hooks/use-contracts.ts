@@ -92,7 +92,7 @@ export const useUnlinkProject = () =>
     });
 export const useArchiveContract = () => usePatchById(s.archiveContract, () => ({ archived_at: now() }), { errorTitle: "Could not archive the contract" }, true, LINKED);
 export const useRestoreContract = () => usePatchById(s.restoreContract, () => ({ archived_at: null }), { errorTitle: "Could not restore the contract" }, false, LINKED);
-export const useDeleteContract = () => useEntityRemove({ root: KEY, alsoInvalidate: LINKED, mutationFn: s.deleteContract, meta: { errorTitle: "Could not delete the contract" } });
+export const useDeleteContract = () => useEntityRemove({ root: KEY, alsoInvalidate: LINKED, mutationFn: s.deleteContract, meta: { errorTitle: "Could not move the contract to the trash" } });
 export const useRenewalDecision = () => useInvalidating(s.renewalDecision, { errorTitle: "Could not record the renewal decision" });
 export const useRenewContract = () => useInvalidating(s.renewContract, { errorTitle: "Could not renew the contract" }, LINKED);
 export const useAmendContract = () => useInvalidating(s.amendContract, { errorTitle: "Could not create the amendment" }, LINKED);

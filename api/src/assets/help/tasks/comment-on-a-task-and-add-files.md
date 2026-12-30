@@ -34,5 +34,5 @@ Customer-visible comments carry a **Customer can see** badge.
 3. Click a file to preview it, or use the download button. Use the bin button to remove it from the task.
 
 ## Good to know
-- Removing a file from the task, or deleting the task, does not delete the uploaded document from [Files](/files).
+- Removing a file from the task, or deleting the task (even permanently from the trash), does not delete the uploaded document from [Files](/files).
 - Subscribe to a task (**Subscribe** in the properties panel) to be notified about new comments.

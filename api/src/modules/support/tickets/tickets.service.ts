@@ -3,6 +3,7 @@ import { ModuleKey, Prisma, SupportChannelType, TaskPriority, TicketPriority, Ti
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { isAgentChannel, OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { NumberingService } from '@/modules/numbering/numbering.service';
@@ -15,6 +16,7 @@ import { SlaService } from '../sla/sla.service';
 import { ConversationsService } from '../conversations/conversations.service';
 import { CsatService } from '../csat/csat.service';
 import { TicketWorkflowService } from './ticket-workflow.service';
+import { refreshIncidentTicketCount } from '../support.trash';
 import {
     AssignTicketDto,
     ChangeTicketStatusDto,
@@ -81,6 +83,7 @@ export class TicketsService {
         private readonly workflow: TicketWorkflowService,
         private readonly conversations: ConversationsService,
         private readonly csat: CsatService,
+        private readonly trash: TrashService,
     ) { }
 
     // ---------------------------------------------------------------------------------------------
@@ -647,17 +650,16 @@ export class TicketsService {
         return { success: true };
     }
 
-    /** Hard delete (support.tickets.delete). Archived tickets can be deleted too. Children cascade; incident counters are refreshed. */
+    /**
+     * Move to the Support trash (support.tickets.delete; archived tickets too). Restorable until the trash period ends;
+     * then shared/trash deletes it with its history, SLA timers, relations and task links. The incident counter skips it.
+     */
     async remove(ctx: OrgContext, id: string) {
-        const t = await this.prisma.ticket.findFirst({ where: { AND: [{ id, organization_id: ctx.organization_id }, ticketScopeWhere(ctx, READ)] } });
+        const t = await this.prisma.ticket.findFirst({ where: { AND: [{ id, organization_id: ctx.organization_id }, ticketScopeWhere(ctx, READ)] }, select: { id: true, incident_id: true } });
         if (!t) throw new NotFoundException({ message: 'Ticket not found', code: 'ticket_not_found' });
-        await this.prisma.$transaction(async (tx) => {
-            await tx.ticket.delete({ where: { id } });
-            if (t.incident_id) await tx.supportIncident.update({ where: { id: t.incident_id }, data: { ticket_count: await tx.ticket.count({ where: { incident_id: t.incident_id } }) } });
-        });
-        await this.audit.record(ctx, 'ticket.deleted', { resource_type: 'ticket', resource_id: id, branch_id: t.branch_id, metadata: { reference: t.reference, subject: t.subject } });
-        this.events.publish(ctx, { event_key: 'support.ticket.deleted', module: ModuleKey.SUPPORT, entity_type: 'TICKET', entity_id: id, payload: { reference: t.reference } });
-        return { success: true };
+        const result = await this.trash.moveToTrash(ctx, 'ticket', id);
+        await refreshIncidentTicketCount(this.prisma, t.incident_id);
+        return result;
     }
 
     async restore(ctx: OrgContext, id: string) {

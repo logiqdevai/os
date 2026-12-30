@@ -2,10 +2,10 @@
 title: Publish help center articles for your customers
 summary: Write self-service articles for your own customers, and choose whether they appear on your public help center, in the client portal or only for your agents.
 order: 110
-keywords: [knowledge base, help center, faq, self service, customer articles, public articles, kb, documentation for clients]
-permissions: [support.knowledge.read, support.knowledge.create, support.knowledge.update, support.knowledge.publish, support.knowledge.archive, support.knowledge.delete]
-mcp_tools: [support_knowledge_read, support_knowledge_get, support_knowledge_create, support_knowledge_publish]
-related: [let-the-ai-assistant-answer-customers, add-a-chat-widget-to-your-website, reply-to-support-conversations]
+keywords: [knowledge base, help center, faq, self service, customer articles, public articles, kb, documentation for clients, delete article, restore article, trash]
+permissions: [support.knowledge.read, support.knowledge.create, support.knowledge.update, support.knowledge.publish, support.knowledge.archive, support.knowledge.delete, support.trash.manage]
+mcp_tools: [support_knowledge_read, support_knowledge_get, support_knowledge_create, support_knowledge_publish, support_trash_list, support_trash_restore]
+related: [let-the-ai-assistant-answer-customers, add-a-chat-widget-to-your-website, reply-to-support-conversations, restore-from-the-trash]
 ---
 
 The help center is the knowledge base your organization runs for its own customers. Articles answer common questions so customers can help themselves, and the support AI assistant uses them to answer.
@@ -46,5 +46,5 @@ Readers can answer **Was this article helpful?**. The **Feedback** section of th
 
 ## Good to know
 - The **Versions** section keeps every published version of the article.
-- Archive an article to hide it and keep its history. **Delete** removes the article and all its versions permanently.
+- Archive an article to hide it and keep its history. The bin button moves it to the trash: it leaves the help center, the portal and the AI assistant at once. You can restore it from [Support trash](/support/trash) until the trash period ends; then it is deleted permanently with all its versions. Deleting from the trash right away needs permission to manage the Support trash. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
 - Filter the list by **Status**, **Visibility** and **Category**, or search it.

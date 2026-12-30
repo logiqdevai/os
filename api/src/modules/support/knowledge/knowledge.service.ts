@@ -3,6 +3,7 @@ import { KnowledgeVisibility, ModuleKey, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { slugify } from '@/modules/auth/services/organization-setup.service';
@@ -30,6 +31,7 @@ export class KnowledgeService {
         private readonly prisma: PrismaService,
         private readonly audit: AuditService,
         private readonly events: EventsService,
+        private readonly trash: TrashService,
     ) { }
 
     // --- Categories ------------------------------------------------------------------------------
@@ -170,7 +172,7 @@ export class KnowledgeService {
             this.events.publish(ctx, { event_key: 'support.knowledge_article.created', module: ModuleKey.SUPPORT, entity_type: 'KNOWLEDGE_ARTICLE', entity_id: article.id, payload: { title: article.title } });
             return article;
         } catch (e) {
-            this.rethrow(e);
+            return this.rethrow(e, ctx, slug, locale);
         }
     }
 
@@ -212,7 +214,7 @@ export class KnowledgeService {
             this.events.publish(ctx, { event_key: 'support.knowledge_article.updated', module: ModuleKey.SUPPORT, entity_type: 'KNOWLEDGE_ARTICLE', entity_id: id, payload: { title: article.title, version: article.current_version } });
             return this.findOne(ctx, id);
         } catch (e) {
-            this.rethrow(e);
+            return this.rethrow(e, ctx, dto.slug ?? before.slug, dto.locale ?? before.locale);
         }
     }
 
@@ -249,12 +251,13 @@ export class KnowledgeService {
         return { success: true };
     }
 
+    /**
+     * Move to the Support trash (support.knowledge.delete). It leaves the help center, the portal and the AI assistant at
+     * once; restorable until the trash period ends, then shared/trash deletes it with its versions and feedback.
+     */
     async remove(ctx: OrgContext, id: string) {
-        const a = await this.findOne(ctx, id);
-        await this.prisma.knowledgeArticle.delete({ where: { id } });
-        await this.audit.record(ctx, 'knowledge_article.deleted', { resource_type: 'knowledge_article', resource_id: id, metadata: { title: a.title } });
-        this.events.publish(ctx, { event_key: 'support.knowledge_article.deleted', module: ModuleKey.SUPPORT, entity_type: 'KNOWLEDGE_ARTICLE', entity_id: id, payload: { title: a.title } });
-        return { success: true };
+        await this.findOne(ctx, id);
+        return this.trash.moveToTrash(ctx, 'knowledge_article', id);
     }
 
     async version(ctx: OrgContext, id: string, version: number) {
@@ -358,7 +361,7 @@ export class KnowledgeService {
     private async uniqueArticleSlug(ctx: OrgContext, title: string, locale: string) {
         const base = slugify(title) || 'article';
         let slug = base;
-        for (let i = 2; await this.prisma.knowledgeArticle.findFirst({ where: { organization_id: ctx.organization_id, slug, locale }, select: { id: true } }); i++) slug = `${base}-${i}`;
+        for (let i = 2; await this.prisma.knowledgeArticle.findFirst({ where: { organization_id: ctx.organization_id, slug, locale, deleted_at: undefined }, select: { id: true } }); i++) slug = `${base}-${i}`;
         return slug;
     }
 
@@ -369,8 +372,13 @@ export class KnowledgeService {
         return slug;
     }
 
-    private rethrow(e: unknown): never {
-        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictException({ message: 'Another article already uses this slug in this language', code: 'knowledge_slug_taken' });
+    /** Slug taken (organization + slug + language): say so when the article holding it is in the trash. */
+    private async rethrow(e: unknown, ctx: OrgContext, slug?: string, locale?: string): Promise<never> {
+        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+            const trashed = slug ? await this.prisma.knowledgeArticle.findFirst({ where: { organization_id: ctx.organization_id, slug, ...(locale && { locale }), deleted_at: { not: null } }, select: { id: true } }) : null;
+            if (trashed) throw new ConflictException({ message: 'An article with this slug is in the trash — restore it or delete it permanently', code: 'knowledge_slug_in_trash' });
+            throw new ConflictException({ message: 'Another article already uses this slug in this language', code: 'knowledge_slug_taken' });
+        }
         throw e;
     }
 }

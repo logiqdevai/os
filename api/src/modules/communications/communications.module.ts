@@ -31,6 +31,7 @@ import { AiIntegrationModule } from '@/integrations/ai/ai.module';
 import { CommThreadsService } from './threads/comm-threads.service';
 import { CommThreadsController } from './threads/comm-threads.controller';
 import { CommunicationsMcp } from './communications.mcp';
+import { CommunicationsTrash } from './communications.trash';
 
 /**
  * 11 Communication Center — outbound email & SMS (docs/features/11-communication-center.md).
@@ -47,7 +48,7 @@ import { CommunicationsMcp } from './communications.mcp';
     ],
     providers: [
         CommStatsService, CommDispatchService, CommQueueService, CommMessageProcessor, CampaignProcessor, AudienceService, ListsService, SegmentsService, ComplianceService,
-        SendersService, TemplatesService, CampaignsService, CampaignRunnerService, CampaignVariantsService, MessagesService, AnalyticsService, TopicsService, CommAiService, CommThreadsService, CommunicationsMcp,
+        SendersService, TemplatesService, CampaignsService, CampaignRunnerService, CampaignVariantsService, MessagesService, AnalyticsService, TopicsService, CommAiService, CommThreadsService, CommunicationsMcp, CommunicationsTrash,
     ],
     exports: [MessagesService, CommDispatchService, TemplatesService, OrgMailModule],
 })

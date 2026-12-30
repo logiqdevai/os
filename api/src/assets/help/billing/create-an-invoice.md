@@ -60,8 +60,9 @@ Open the invoice, click the **More actions** button (three dots) and choose **Do
 ## Good to know
 - Only drafts can be edited. To change an issued invoice, issue a credit note or use **Duplicate** in the more actions
   menu to start a new draft from it. See [Issue a credit note](/guide/billing/issue-a-credit-note).
-- The customer cannot be changed once the draft exists. Delete the draft (**Delete draft** in the more actions menu)
-  and start again.
+- The customer cannot be changed once the draft exists. Delete the draft (**Move draft to trash** in the more actions
+  menu) and start again. A deleted draft stays in the [Billing trash](/billing/trash) for the trash period, so you can
+  restore it.
 - For customers marked **EU reverse charge** or **Tax exempt** in their billing profile, lines are invoiced without VAT.
 - Issued invoices are booked as income in the ledger automatically. The **Ledger record** field on the invoice links to it.
 - Totals shown while you type are a preview. The saved invoice is calculated by the server.

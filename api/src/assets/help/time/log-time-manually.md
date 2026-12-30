@@ -2,10 +2,10 @@
 title: Log time manually
 summary: Add time after the fact, either with the Log time form or by typing hours into your weekly timesheet.
 order: 20
-keywords: [log time, add hours, time entry, manual entry, timesheet, billable hours, record hours, edit time entry]
-permissions: [time.entries.create_own, time.entries.update_own, time.entries.delete_own]
-mcp_tools: [time_entries_create, time_entries_update, time_entries_delete, time_timesheets_week]
-related: [start-a-timer, submit-your-timesheet, accept-time-suggestions]
+keywords: [log time, add hours, time entry, manual entry, timesheet, billable hours, record hours, edit time entry, delete time entry, restore time entry, trash]
+permissions: [time.entries.create_own, time.entries.update_own, time.entries.delete_own, time.entries.update_team, time.trash.manage]
+mcp_tools: [time_entries_create, time_entries_update, time_entries_delete, time_timesheets_week, time_trash_list, time_trash_restore]
+related: [start-a-timer, submit-your-timesheet, accept-time-suggestions, restore-from-the-trash]
 ---
 
 ## Before you start
@@ -28,8 +28,23 @@ Use the arrows and **This week** to move between weeks. The header shows your to
 
 ## Edit or delete an entry
 - Click an entry in the week (or in [Entries](/time/entries)) to open it. Changes save automatically; click **Done**.
-- In [Entries](/time/entries), use the actions button on a row and choose **Delete**. Only draft or returned entries can
-  be deleted.
+- In [Entries](/time/entries), use the actions button on a row and choose **Move to trash**. Only draft or returned
+  entries can be deleted. Clearing a day cell in the week grid deletes that entry too.
+
+## Restore a deleted entry
+Deleted entries go to the Time trash, not straight away. Your timesheet totals drop at once.
+
+1. Go to [Trash](/time/trash) in the Time sidebar.
+2. Find the entry (it shows the hours, the date, the person and the project) and click **Restore**.
+
+The entry goes back onto its timesheet and the totals are recalculated. If that timesheet has been submitted or
+approved in the meantime, ask an approver to return or unlock it first.
+
+- You see your own deleted entries (permission to delete your own time). Team leads who may edit their team's time
+  also see the entries of the people they manage.
+- Entries stay in the trash for the trash period (30 days by default), then they are deleted permanently. People who
+  manage the Time trash can delete entries forever, empty the trash, and change the period in
+  [Time settings](/time/settings). See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
 
 ## Good to know
 - Your organization may require a project, task, activity or description. The form tells you what is missing.

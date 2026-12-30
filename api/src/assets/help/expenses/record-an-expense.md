@@ -3,9 +3,9 @@ title: Record an expense
 summary: Add a supplier bill or purchase to the ledger with its category, VAT and payment status.
 order: 10
 keywords: [expense, bill, purchase, cost, supplier invoice, receipt, spend, add expense, vat on expenses, upload receipt, attach invoice, receipt photo]
-permissions: [finance.expenses.create, finance.expenses.update, finance.expenses.read]
-mcp_tools: [finance_records_create, finance_records_update, finance_records_get, finance_categories_read, finance_records_attachments_add, finance_records_attachments_remove, finance_records_attachment_url]
-related: [read-supplier-invoices-with-ai, record-income, mark-a-record-as-paid, manage-categories-and-payment-methods, set-supplier-defaults, approve-expense-records]
+permissions: [finance.expenses.create, finance.expenses.update, finance.expenses.read, finance.expenses.delete, finance.expenses_trash.manage]
+mcp_tools: [finance_records_create, finance_records_update, finance_records_get, finance_categories_read, finance_records_attachments_add, finance_records_attachments_remove, finance_records_attachment_url, expenses_trash_list, expenses_trash_restore]
+related: [read-supplier-invoices-with-ai, record-income, mark-a-record-as-paid, manage-categories-and-payment-methods, set-supplier-defaults, approve-expense-records, restore-from-the-trash]
 ---
 
 Every expense is a record in the ledger. VAT is calculated from the amount and the rate you pick.
@@ -42,5 +42,11 @@ Every expense is a record in the ledger. VAT is calculated from the amount and t
   [Approve expense records](/guide/expenses/approve-expense-records).
 - To change a posted record, click **Edit**, then **Save changes**. Every change to a posted record is kept in its **History**.
 - To cancel a posted record, click **Void** and give a reason. It stays in the history but no longer counts in reports.
+- Only drafts can be deleted. Open the draft, click **Move to trash** and confirm. It goes to the
+  [Income & expenses trash](/expenses/trash) (**Trash** in the sidebar), where it can be restored until the trash period
+  ends (30 days by default); then it is deleted permanently. Its history stays in the audit log and its files stay in
+  [Files](/files). Only members who can manage the Income & expenses trash can delete records forever or change the
+  trash period (**Trash** tab in [Categories & settings](/expenses/categories)). See
+  [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
 - You need permission to edit expenses to upload or remove files. A voided record's files can be viewed but not changed.
 - Files are stored in [Files](/files) with the record. Removing one from the record does not delete the file.

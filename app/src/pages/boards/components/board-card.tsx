@@ -24,7 +24,7 @@ interface BoardCardProps {
 
 /**
  * One board in the grid: preview, title, kind, visibility, owner and last edit; actions in the kebab menu.
- * @perm duplicate boards.boards.create (+ role) · trash / restore / purge boards.boards.delete (owner)
+ * @perm duplicate boards.boards.create (+ role) · trash / restore boards.boards.delete (owner) · purge the owner, or boards.trash.manage
  */
 export function BoardCard({ board, onFavorite, onDuplicate, onTrash, onRestore, onPurge }: BoardCardProps) {
     const trashed = !!board.deleted_at;

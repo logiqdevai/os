@@ -34,10 +34,11 @@ import type { TaskLabel, TaskStatus, TaskStatusCategory, TaskType } from "@/feat
 import { TaskStatusCategoryFormOptions } from "@/config/constants/dropdowns/tasks/task-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { LabelDot, StatusIcon } from "../../components/task-badges";
+import { TrashRetentionCard } from "@/pages/trash/components/trash-retention-card";
 
 /**
- * /tasks/settings?tab=statuses|types|labels — workflows per team, task types and labels.
- * @perm tasks.workflows.manage · @api /task-statuses · /task-types · /task-labels
+ * /tasks/settings?tab=statuses|types|labels|trash — workflows per team, task types, labels and the trash period.
+ * @perm tasks.workflows.manage · trash period tasks.trash.manage (read-only otherwise) · @api /task-statuses · /task-types · /task-labels · PUT /trash/settings/TASKS
  * @audit workflow changed · type or label created, archived
  */
 export default function TaskSettingsPage() {
@@ -51,10 +52,12 @@ export default function TaskSettingsPage() {
                     <TabsTrigger value="statuses">Workflows</TabsTrigger>
                     <TabsTrigger value="types">Types</TabsTrigger>
                     <TabsTrigger value="labels">Labels</TabsTrigger>
+                    <TabsTrigger value="trash">Trash</TabsTrigger>
                 </TabsList>
                 <TabsContent value="statuses" className="mt-4"><WorkflowSection /></TabsContent>
                 <TabsContent value="types" className="mt-4"><TypesSection /></TabsContent>
                 <TabsContent value="labels" className="mt-4"><LabelsSection /></TabsContent>
+                <TabsContent value="trash" className="mt-4 max-w-2xl"><TrashRetentionCard module="TASKS" /></TabsContent>
             </Tabs>
         </Page>
     );

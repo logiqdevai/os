@@ -13,7 +13,8 @@ export async function nextTaskNumber(tx: Prisma.TransactionClient, organizationI
     const prefix = teamId ?? PREFIX;
     let seq = await tx.numberSequence.findFirst({ where: { organization_id: organizationId, entity_type: ENTITY, prefix, year: null } });
     if (!seq) {
-        const max = await tx.task.aggregate({ where: { organization_id: organizationId, team_id: teamId }, _max: { number: true } });
+        // Trashed tasks keep their number (and the unique key), so they count too.
+        const max = await tx.task.aggregate({ where: { organization_id: organizationId, team_id: teamId, deleted_at: undefined }, _max: { number: true } });
         try {
             seq = await tx.numberSequence.create({
                 data: { organization_id: organizationId, entity_type: ENTITY, prefix, year: null, reset_policy: NumberResetPolicy.NEVER, padding: 0, next_number: (max._max.number ?? 0) + 1 },

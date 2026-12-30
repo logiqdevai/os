@@ -3,9 +3,9 @@ title: Publish and turn on a workflow
 summary: Publish a draft as a new version, turn the workflow on or off, and restore or discard versions.
 order: 40
 keywords: [publish workflow, enable workflow, turn on automation, disable, versions, rollback, discard changes, export workflow]
-permissions: [automation.rules.enable, automation.rules.update, automation.rules.delete]
-mcp_tools: [automation_rules_publish, automation_rules_enable, automation_rules_delete]
-related: [test-a-workflow, create-a-workflow, review-workflow-runs-and-fix-errors]
+permissions: [automation.rules.enable, automation.rules.update, automation.rules.delete, automation.trash.manage]
+mcp_tools: [automation_rules_publish, automation_rules_enable, automation_rules_delete, automation_trash_list, automation_trash_restore]
+related: [test-a-workflow, create-a-workflow, review-workflow-runs-and-fix-errors, restore-from-the-trash]
 ---
 
 Workflows start as drafts. Publishing creates a version that can run. Turning the workflow on makes it react to its trigger.
@@ -33,5 +33,6 @@ The new version replaces the live one. Runs already in progress finish on their 
 The **Versions** tab lists every published version, marked **Live** for the current one. Click **Restore as new version** to publish an older definition again. History is never rewritten.
 
 ## Good to know
-- **More actions** also has **Export JSON**, **Duplicate**, **Archive** and **Delete**. Archiving disables the workflow and hides it, but keeps its history. Deleting removes the workflow, its versions and its run history for good.
+- **More actions** also has **Export JSON**, **Duplicate**, **Archive** and **Delete**. Archiving disables the workflow and hides it, but keeps its history.
+- **Delete** moves the workflow to the [Automation trash](/automation/trash). It stops running at once: its trigger and schedule are ignored and runs still waiting (delays, approvals, retries) are cancelled. Restore it until the trash period ends (30 days by default); a workflow that was on is on again and its schedule restarts. After the trash period it is deleted permanently with its versions and run history. Deleting for good, emptying the trash and changing the trash period need permission to manage the Automation trash. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
 - Import an exported workflow with **Import** on [Workflows](/automation/workflows).

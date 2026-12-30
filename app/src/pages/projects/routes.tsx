@@ -11,6 +11,7 @@ const RaidPage = lazy(() => import("./pages/raid"));
 const WorkloadPage = lazy(() => import("./pages/workload"));
 const SettingsPage = lazy(() => import("./pages/settings"));
 const TimelinePage = lazy(() => import("./pages/timeline"));
+const TrashPage = lazy(() => import("@/pages/trash"));
 
 /** /projects/* — 05 Project Management (app/mockups/modules/05-projects). Each route is gated by its VIEW permission. */
 export default function ProjectsRoutes() {
@@ -24,6 +25,7 @@ export default function ProjectsRoutes() {
             <Route path="raid" element={<RequirePermission permission="projects.projects.read"><RaidPage /></RequirePermission>} />
             <Route path="workload" element={<RequirePermission anyOf={["projects.portfolio.read", "projects.members.manage"]}><WorkloadPage /></RequirePermission>} />
             <Route path="settings" element={<RequirePermission permission="projects.settings.manage"><SettingsPage /></RequirePermission>} />
+            <Route path="trash" element={<RequirePermission anyOf={["projects.projects.delete", "projects.trash.manage"]}><TrashPage module="PROJECTS" appLabel="Projects" appPath="/projects" /></RequirePermission>} />
             <Route path=":projectId" element={<RequirePermission permission="projects.projects.read"><DetailPage /></RequirePermission>} />
         </Routes>
     );

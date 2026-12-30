@@ -143,7 +143,7 @@ function TicketView({ t }: { t: TicketDetail }) {
                                 <DropdownMenuContent align="end">
                                     {canMerge && !t.merged_into && <DropdownMenuItem onSelect={() => setMerging(true)}><GitMerge /> Merge…</DropdownMenuItem>}
                                     {canArchive && <DropdownMenuItem onSelect={() => setArchiving(true)}><Archive /> Archive</DropdownMenuItem>}
-                                    {canDelete && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDeleting(true)}><Trash2 /> Delete</DropdownMenuItem>}
+                                    {canDelete && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDeleting(true)}><Trash2 /> Move to trash</DropdownMenuItem>}
                                 </DropdownMenuContent>
                             </DropdownMenu>
                         </Can>
@@ -348,9 +348,9 @@ function TicketView({ t }: { t: TicketDetail }) {
             <ConfirmationDialog
                 isOpen={deleting}
                 onClose={() => setDeleting(false)}
-                title={`Delete ${t.reference}?`}
-                description="The ticket, its history, SLA timers and task links are removed for good. Linked conversations stay in the inbox. This cannot be undone."
-                confirmText="Delete"
+                title={`Move ${t.reference} to the trash?`}
+                description="You can restore the ticket from the Support trash. After the trash period it is deleted permanently with its history, SLA timers and task links. Linked conversations stay in the inbox."
+                confirmText="Move to trash"
                 variant="destructive"
                 onConfirm={() => { remove.mutate(t.id); setDeleting(false); navigate(SUPPORT_PATHS.tickets); }}
             />

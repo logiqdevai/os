@@ -3,9 +3,9 @@ title: Record income
 summary: Add income that does not come from an invoice, such as a one-off sale or a grant.
 order: 20
 keywords: [income, revenue, money in, sale, receipt of payment, other income]
-permissions: [finance.income.create, finance.income.read]
-mcp_tools: [finance_records_create, finance_income_read]
-related: [record-an-expense, mark-a-record-as-paid, create-an-invoice]
+permissions: [finance.income.create, finance.income.read, finance.income.delete]
+mcp_tools: [finance_records_create, finance_income_read, expenses_trash_list, expenses_trash_restore]
+related: [record-an-expense, mark-a-record-as-paid, create-an-invoice, restore-from-the-trash]
 ---
 
 Invoices from Billing are added to the ledger as income automatically. Record income by hand only for money that has no

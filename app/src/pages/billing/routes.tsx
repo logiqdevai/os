@@ -21,6 +21,7 @@ const Providers = lazy(() => import("./pages/providers"));
 const PaymentLinks = lazy(() => import("./pages/payment-links"));
 const Reports = lazy(() => import("./pages/reports"));
 const Approvals = lazy(() => import("./pages/approvals"));
+const TrashPage = lazy(() => import("@/pages/trash"));
 
 /** /billing/* — each route gated by its VIEW permission (app/mockups/modules/08-billing). */
 export default function BillingRoutes() {
@@ -44,6 +45,7 @@ export default function BillingRoutes() {
             <Route path="links" element={<RequirePermission anyOf={["finance.payments.read", "finance.payment_links.manage"]}><PaymentLinks /></RequirePermission>} />
             <Route path="reports" element={<RequirePermission permission="finance.reports.read"><Reports /></RequirePermission>} />
             <Route path="approvals" element={<RequirePermission anyOf={["finance.invoices.approve", "finance.refunds.approve", "finance.adjustments.approve"]}><Approvals /></RequirePermission>} />
+            <Route path="trash" element={<RequirePermission anyOf={["finance.invoices.delete", "finance.billing_trash.manage"]}><TrashPage module="FINANCE" appLabel="Billing" appPath="/billing" /></RequirePermission>} />
             <Route path="*" element={<Page><EmptyState card title="Page not found" description="This billing page does not exist." /></Page>} />
         </Routes>
     );

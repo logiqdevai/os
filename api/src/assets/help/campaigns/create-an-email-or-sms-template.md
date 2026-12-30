@@ -3,9 +3,9 @@ title: Create an email or SMS template
 summary: Write reusable email or SMS content with {{variables}}, preview it with sample data and publish a version for campaigns and messages.
 order: 20
 keywords: [template, email template, sms template, newsletter template, variables, merge fields, publish template, versions]
-permissions: [communications.templates.read, communications.templates.create, communications.templates.update, communications.templates.archive, communications.templates.delete]
-mcp_tools: [communications_templates_list, communications_templates_get, communications_templates_create, communications_templates_update, communications_templates_publish, communications_templates_preview]
-related: [create-and-send-a-campaign, send-a-one-off-email-or-sms, write-campaign-content-with-ai]
+permissions: [communications.templates.read, communications.templates.create, communications.templates.update, communications.templates.archive, communications.templates.delete, communications.trash.manage]
+mcp_tools: [communications_templates_list, communications_templates_get, communications_templates_create, communications_templates_update, communications_templates_publish, communications_templates_preview, communications_trash_list, communications_trash_restore]
+related: [create-and-send-a-campaign, send-a-one-off-email-or-sms, write-campaign-content-with-ai, restore-from-the-trash]
 ---
 
 Templates hold content you send again and again: a newsletter, a welcome email, an SMS reminder. Campaigns and one-off messages always use a template's published version.
@@ -30,5 +30,5 @@ Templates hold content you send again and again: a newsletter, a welcome email, 
 The **Versions** section lists every version, marked **Published**, **Draft** or **Previous**.
 
 ## Good to know
-- From the list you can **Duplicate**, **Archive**, **Restore** or **Delete** a template. Deleting removes all versions; messages already sent keep their content.
+- From the list you can **Duplicate**, **Archive**, **Restore** or **Delete** a template. **Delete** moves it to the [Campaigns trash](/campaigns/trash), where it can be restored until the trash period ends (30 days by default); then it is deleted permanently with all its versions. Messages already sent keep their content. A template used by a scheduled or sending campaign can't be deleted. Deleting for good needs permission to manage the Campaigns trash. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
 - Filter the list by channel, category or archived state.

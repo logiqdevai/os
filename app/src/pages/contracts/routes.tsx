@@ -11,6 +11,7 @@ const ObligationsPage = lazy(() => import("./pages/obligations"));
 const RenewalsPage = lazy(() => import("./pages/renewals"));
 const LibraryPage = lazy(() => import("./pages/library"));
 const AnalyticsPage = lazy(() => import("./pages/analytics"));
+const TrashPage = lazy(() => import("@/pages/trash"));
 
 const LIBRARY = ["contracts.templates.manage", "contracts.clauses.manage", "contracts.types.manage", "contracts.approval_rules.manage"];
 
@@ -27,6 +28,7 @@ export default function ContractsRoutes() {
             <Route path="renewals" element={read(<RenewalsPage />)} />
             <Route path="analytics" element={read(<AnalyticsPage />)} />
             <Route path="templates" element={<RequirePermission anyOf={LIBRARY}><LibraryPage /></RequirePermission>} />
+            <Route path="trash" element={<RequirePermission anyOf={["contracts.contracts.delete", "contracts.trash.manage"]}><TrashPage module="CONTRACTS" appLabel="Contracts" appPath="/contracts" /></RequirePermission>} />
             <Route path=":id" element={read(<DetailPage />)} />
             <Route path="*" element={read(<ListPage />)} />
         </Routes>

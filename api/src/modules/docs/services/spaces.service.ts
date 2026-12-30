@@ -3,12 +3,13 @@ import { ModuleKey, Prisma, RecordEntityType, WikiPermissionLevel, WikiPrincipal
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { slugify } from '@/modules/auth/services/organization-setup.service';
 import { DocsAccessService } from '../docs-access.service';
 import { CreateSpaceDto, SpaceQuery, UpdateSpaceDto } from '../dto/space.dto';
-import { MEMBER_SELECT } from '../utils/docs.utils';
+import { MEMBER_SELECT, removePageReferences } from '../utils/docs.utils';
 
 /** Wiki spaces (15 §2, §4): CRUD, members, archive and trash. Managers hold `docs.spaces.manage`. */
 @Injectable()
@@ -18,6 +19,7 @@ export class DocsSpacesService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly access: DocsAccessService,
+        private readonly trashService: TrashService,
     ) { }
 
     async findAll(ctx: OrgContext, query: SpaceQuery) {
@@ -125,29 +127,49 @@ export class DocsSpacesService {
         return updated;
     }
 
-    /** Move a space (and its pages) to trash. Restorable for 30 days. */
+    /**
+     * Move a space and its pages to the Docs trash (shared trash, type `wiki_space`). Restorable until the Docs trash
+     * period ends; then the daily clean-up deletes the space and its pages (`purgeTrashed`).
+     */
     async trash(ctx: OrgContext, id: string) {
         const { space, level } = await this.access.readableSpace(ctx, id);
         this.access.assert(level, 'MANAGE', 'this space');
         const now = new Date();
-        await this.prisma.$transaction([
-            this.prisma.wikiSpace.update({ where: { id: space.id }, data: { deleted_at: now, deleted_by_membership_id: ctx.membership_id } }),
-            this.prisma.wikiPage.updateMany({ where: { space_id: space.id, deleted_at: null }, data: { deleted_at: now, deleted_by_membership_id: ctx.membership_id } }),
-        ]);
-        await this.audit.record(ctx, 'wiki_space.deleted', { resource_type: 'wiki_space', resource_id: space.id, metadata: { name: space.name } });
-        this.events.publish(ctx, { event_key: 'docs.space.deleted', module: ModuleKey.BUSINESS_DOCS, entity_type: RecordEntityType.WIKI_SPACE, entity_id: space.id, payload: { name: space.name } });
-        return { success: true };
+        await this.prisma.$transaction(async (tx) => {
+            await tx.wikiSpace.update({ where: { id: space.id }, data: { deleted_at: now, deleted_by_membership_id: ctx.membership_id } });
+            await tx.wikiPage.updateMany({ where: { space_id: space.id, deleted_at: null }, data: { deleted_at: now, deleted_by_membership_id: ctx.membership_id } });
+            await this.audit.record(ctx, 'wiki_space.trashed', { resource_type: 'wiki_space', resource_id: space.id, metadata: { name: space.name } }, tx);
+        });
+        this.events.publish(ctx, {
+            event_key: 'docs.space.trashed', module: ModuleKey.BUSINESS_DOCS, entity_type: RecordEntityType.WIKI_SPACE, entity_id: space.id,
+            payload: { name: space.name }, activity: { summary: `moved the space ${space.name} to the trash`, entity_label: space.name },
+        });
+        return { success: true, purge_at: await this.trashService.purgeAt(ctx.organization_id, ModuleKey.BUSINESS_DOCS, now) };
     }
 
+    /** Restore a trashed space with the pages trashed together with it (REST, the shared trash and MCP). */
     async restore(ctx: OrgContext, id: string) {
         const space = await this.prisma.wikiSpace.findFirst({ where: { id, organization_id: ctx.organization_id, deleted_at: { not: null } } });
         if (!space) throw new NotFoundException({ message: 'Space not found in trash', code: 'wiki_space_not_found' });
-        await this.prisma.$transaction([
-            this.prisma.wikiSpace.update({ where: { id }, data: { deleted_at: null, deleted_by_membership_id: null } }),
-            this.prisma.wikiPage.updateMany({ where: { space_id: id, deleted_at: space.deleted_at }, data: { deleted_at: null, deleted_by_membership_id: null } }),
-        ]);
-        await this.audit.record(ctx, 'wiki_space.restored', { resource_type: 'wiki_space', resource_id: id });
+        await this.prisma.$transaction(async (tx) => {
+            await tx.wikiSpace.update({ where: { id }, data: { deleted_at: null, deleted_by_membership_id: null } });
+            await tx.wikiPage.updateMany({ where: { space_id: id, deleted_at: space.deleted_at }, data: { deleted_at: null, deleted_by_membership_id: null } });
+            await this.audit.record(ctx, 'wiki_space.restored_from_trash', { resource_type: 'wiki_space', resource_id: id, metadata: { name: space.name } }, tx);
+        });
+        this.events.publish(ctx, {
+            event_key: 'docs.space.restored_from_trash', module: ModuleKey.BUSINESS_DOCS, entity_type: RecordEntityType.WIKI_SPACE, entity_id: id,
+            payload: { name: space.name }, activity: { summary: `restored the space ${space.name} from the trash`, entity_label: space.name },
+        });
         return { success: true };
+    }
+
+    /** Delete a trashed space and every page in it for good (called by the shared trash: "Delete forever" and the daily clean-up). */
+    async purgeTrashed(db: Prisma.TransactionClient, row: { id: string; organization_id: string }) {
+        const ids = (await db.wikiPage.findMany({ where: { space_id: row.id, organization_id: row.organization_id }, select: { id: true } })).map((r) => r.id);
+        await removePageReferences(db, ids);
+        await db.wikiPage.updateMany({ where: { id: { in: ids } }, data: { parent_page_id: null } });
+        await db.wikiPage.deleteMany({ where: { id: { in: ids } } });
+        await db.wikiSpace.deleteMany({ where: { id: row.id, organization_id: row.organization_id } });
     }
 
     /** Lightweight people / team / branch lookup for docs pickers (space members, grants, assignments, run subjects). */

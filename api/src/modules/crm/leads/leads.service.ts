@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ModuleKey, Prisma, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
@@ -48,6 +49,7 @@ export class CrmLeadsService {
         private readonly cf: CrmCustomFieldValuesService,
         private readonly leadRules: CrmLeadRulesService,
         private readonly billingProfiles: BillingProfilesService,
+        private readonly trash: TrashService,
     ) { }
 
     private where(ctx: OrgContext, query: LeadQuery, ids?: string[]): Prisma.CrmLeadWhereInput {
@@ -385,16 +387,10 @@ export class CrmLeadsService {
         return redactLead(ctx, updated);
     }
 
+    /** Move to the CRM trash (restorable until the trash period ends). */
     async remove(ctx: OrgContext, id: string) {
-        const lead = await this.getForWrite(ctx, id, 'crm.leads.delete');
-        await this.prisma.$transaction(async (tx) => {
-            await tx.tagging.deleteMany({ where: { entity_type: RecordEntityType.CRM_LEAD, entity_id: id } });
-            await tx.crmNote.deleteMany({ where: { entity_type: RecordEntityType.CRM_LEAD, entity_id: id, organization_id: ctx.organization_id } });
-            await tx.crmLead.delete({ where: { id } });
-            await this.audit.record(ctx, 'crm.lead.deleted', { resource_type: 'crm_lead', resource_id: id, branch_id: lead.branch_id, metadata: { before: { name: lead.name, email: lead.email } } }, tx);
-        });
-        this.events.publish(ctx, { event_key: 'crm.lead.deleted', module: ModuleKey.CRM, entity_type: RecordEntityType.CRM_LEAD, entity_id: id, payload: { name: lead.name } });
-        return { success: true };
+        await this.getForWrite(ctx, id, 'crm.leads.delete');
+        return this.trash.moveToTrash(ctx, 'crm_lead', id);
     }
 
     async export(ctx: OrgContext, query: LeadQuery): Promise<CsvExport> {

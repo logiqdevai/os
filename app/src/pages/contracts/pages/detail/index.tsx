@@ -104,7 +104,7 @@ export default function ContractDetailPage() {
                                 {p.can("contracts.contracts.archive") && (c.archived_at
                                     ? <DropdownMenuItem onSelect={() => restore.mutate(c.id)}><Archive /> Restore</DropdownMenuItem>
                                     : <DropdownMenuItem onSelect={() => setDialog("archive")}><Archive /> Archive</DropdownMenuItem>)}
-                                {p.can("contracts.contracts.delete") && c.status === "DRAFT" && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDialog("delete")}><Trash2 /> Delete draft</DropdownMenuItem>}
+                                {p.can("contracts.contracts.delete") && c.status === "DRAFT" && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDialog("delete")}><Trash2 /> Move to trash</DropdownMenuItem>}
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </div>
@@ -169,9 +169,9 @@ export default function ContractDetailPage() {
             <ConfirmationDialog
                 isOpen={dialog === "delete" || dialog === "archive"}
                 onClose={() => setDialog(null)}
-                title={dialog === "delete" ? `Delete ${c.number}?` : `Archive ${c.number}?`}
-                description={dialog === "delete" ? "This permanently deletes the draft. Contracts sent for signature cannot be deleted." : "Archived contracts are hidden from lists."}
-                confirmText={dialog === "delete" ? "Delete" : "Archive"}
+                title={dialog === "delete" ? `Move ${c.number} to the trash?` : `Archive ${c.number}?`}
+                description={dialog === "delete" ? "You can restore the draft from the Contracts trash. After the trash period it is deleted permanently. Contracts sent for signature cannot be deleted." : "Archived contracts are hidden from lists."}
+                confirmText={dialog === "delete" ? "Move to trash" : "Archive"}
                 variant="destructive"
                 onConfirm={() => {
                     // Optimistic: archive shows at once / delete leaves the list; a refusal rolls back and toasts.

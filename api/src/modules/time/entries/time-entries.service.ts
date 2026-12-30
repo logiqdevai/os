@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { ModuleKey, Prisma, TimeEntrySource, TimeEntryStatus, TimesheetActionType, TimesheetStatus } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
@@ -40,7 +41,7 @@ export interface EntryOrigin {
     external_ref?: string | null;
 }
 
-/** 18 §3 — time entries: scoped reads (own / team / all), validated writes, soft delete, single approvals, unlock. */
+/** 18 §3 — time entries: scoped reads (own / team / all), validated writes, delete to the Time trash, single approvals, unlock. */
 @Injectable()
 export class TimeEntriesService {
     constructor(
@@ -49,6 +50,7 @@ export class TimeEntriesService {
         private readonly events: EventsService,
         private readonly access: TimeAccessService,
         private readonly ledger: TimeLedgerService,
+        private readonly trash: TrashService,
     ) { }
 
     async findAll(ctx: OrgContext, query: TimeEntryQuery) {
@@ -183,14 +185,10 @@ export class TimeEntriesService {
             throw new ForbiddenException({ message: 'You cannot delete this entry', code: 'permission_denied' });
         }
         this.ledger.assertEditable(entry);
-        await this.prisma.$transaction(async (tx) => {
-            await tx.timeEntry.update({ where: { id }, data: { deleted_at: new Date() } });
-            if (entry.timer_id) await tx.timeEntry.update({ where: { id }, data: { timer_id: null } });
-            await this.ledger.recompute(tx, entry.timesheet_id);
-        });
-        await this.audit.record(ctx, 'time.entry.deleted', { resource_type: 'time_entry', resource_id: id, branch_id: entry.branch_id, metadata: { before: { date: isoDate(entry.date), duration_minutes: entry.duration_minutes, project_id: entry.project_id } } });
-        this.events.publish(ctx, { event_key: 'time.entry.deleted', module: ModuleKey.TIME_TRACKING, entity_type: 'TIME_ENTRY', entity_id: id, payload: { owner_membership_id: entry.membership_id } });
-        return { success: true };
+        // Time trash (time.trash.ts): clears the timer link, writes the audit event and `time.entry.trashed`.
+        const result = await this.trash.moveToTrash(ctx, 'time_entry', id);
+        await this.ledger.recompute(this.prisma, entry.timesheet_id);
+        return result;
     }
 
     /** Single-entry approval (outside a timesheet flow, e.g. corrections). */

@@ -1,9 +1,10 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Board, BoardGeneralAccess, BoardKind, BoardRole, ModuleKey, Prisma, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { NotificationsService } from '@/modules/notifications/notifications.service';
 import { BOARD_PERMS, BoardCapabilities, BoardPrincipals, BoardsAccessService } from './boards-access.service';
 import { BoardDocumentService } from './board-document.service';
@@ -11,7 +12,7 @@ import { BoardSettingsService } from './board-settings.service';
 import { HeadlessBoardEngine } from '../engine/headless-board-engine';
 import { BUILTIN_TEMPLATES, templateByKey } from '../engine/board-templates';
 import { BoardListQuery, CreateBoardDto, DuplicateBoardDto, GeneralAccessDto, TransferBoardDto, UpdateBoardDto } from '../dto/boards.dto';
-import { boardLink, memberName, membersById, visibilityOf } from '../utils/boards.utils';
+import { boardLink, memberName, membersById, purgeTrashedBoard, visibilityOf } from '../utils/boards.utils';
 
 const M = ModuleKey.BOARDS;
 const E = RecordEntityType.BOARD;
@@ -33,6 +34,7 @@ export class BoardsService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly notifications: NotificationsService,
+        private readonly trashService: TrashService,
     ) { }
 
     // --- Reads -----------------------------------------------------------------------------------------------------
@@ -321,39 +323,50 @@ export class BoardsService {
         return this.detail(ctx, updated, this.access.capabilities(ctx, updated, caps.break_glass ? null : caps.role));
     }
 
+    /**
+     * Move to the Boards trash (shared trash, type `board`): the owner (with boards.boards.delete) or an admin. Restorable
+     * until the Boards trash period ends; then the daily clean-up deletes it permanently.
+     */
     async trash(ctx: OrgContext, id: string) {
-        const { board, caps } = await this.access.get(ctx, id);
+        const { caps } = await this.access.get(ctx, id);
         this.access.assert(caps, 'can_delete', 'Only the owner (with boards.boards.delete) can move a board to the trash');
-        await this.prisma.$transaction(async (tx) => {
-            await tx.board.update({ where: { id }, data: { deleted_at: new Date(), deleted_by_membership_id: ctx.membership_id } });
-            await this.audit.record(ctx, 'board.deleted', { resource_type: 'board', resource_id: id, metadata: { title: board.title } }, tx);
-        });
-        this.events.publish(ctx, { event_key: 'boards.board.deleted', module: M, entity_type: E, entity_id: id, payload: { title: board.title }, activity: { summary: `moved the board ${board.title} to the trash`, entity_label: board.title } });
+        const res = await this.trashService.moveToTrash(ctx, 'board', id);
         void this.docs.notifyBoardChanged(id, 'deleted');
-        return { id, deleted: true };
+        return { id, deleted: true, purge_at: res.purge_at };
     }
 
+    /** Restore from the trash (the board owner or an admin; the shared Boards trash restores too). */
     async restore(ctx: OrgContext, id: string) {
         const { board, caps } = await this.access.get(ctx, id, { includeDeleted: true });
         this.access.assert(caps, 'can_delete', 'Only the owner can restore this board');
         if (!board.deleted_at) return this.detail(ctx, board, caps);
         const restored = await this.prisma.$transaction(async (tx) => {
             const row = await tx.board.update({ where: { id }, data: { deleted_at: null, deleted_by_membership_id: null } });
-            await this.audit.record(ctx, 'board.restored', { resource_type: 'board', resource_id: id, metadata: { title: board.title } }, tx);
+            await this.audit.record(ctx, 'board.restored_from_trash', { resource_type: 'board', resource_id: id, metadata: { title: board.title } }, tx);
             return row;
         });
-        this.events.publish(ctx, { event_key: 'boards.board.restored', module: M, entity_type: E, entity_id: id, payload: { title: board.title } });
+        this.events.publish(ctx, {
+            event_key: 'boards.board.restored_from_trash', module: M, entity_type: E, entity_id: id,
+            payload: { title: board.title }, activity: { summary: `restored board ${board.title} from the trash`, entity_label: board.title },
+        });
         return this.detail(ctx, restored, this.access.capabilities(ctx, restored, caps.break_glass ? null : caps.role));
     }
 
+    /**
+     * Delete a trashed board permanently. A Boards trash manager (boards.trash.manage) goes through the shared trash; the
+     * owner (with boards.boards.delete) or an admin may still delete their own trashed board. Refused during a legal hold.
+     */
     async purge(ctx: OrgContext, id: string) {
+        if (ctx.can('boards.trash.manage')) return this.trashService.purge(ctx, 'board', id);
         const { board, caps } = await this.access.get(ctx, id, { includeDeleted: true });
         this.access.assert(caps, 'can_delete', 'Only the owner can delete this board permanently');
         if (!board.deleted_at) throw new BadRequestException({ message: 'Move the board to the trash first', code: 'board_not_in_trash' });
+        if (await this.trashService.legalHold(ctx.organization_id)) throw new ConflictException({ message: 'A legal hold is on: nothing can be deleted permanently until it is lifted (Admin → Data retention)', code: 'legal_hold' });
         await this.prisma.$transaction(async (tx) => {
-            await this.audit.record(ctx, 'board.purged', { resource_type: 'board', resource_id: id, metadata: { title: board.title } }, tx);
-            await tx.board.delete({ where: { id } });
+            await purgeTrashedBoard(tx, board);
+            await this.audit.record(ctx, 'board.purged', { resource_type: 'board', resource_id: id, metadata: { title: board.title, automatic: false } }, tx);
         });
+        this.events.publish(ctx, { event_key: 'boards.board.deleted', module: M, entity_type: E, entity_id: id, payload: { title: board.title, automatic: false } });
         return { id, purged: true };
     }
 

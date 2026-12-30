@@ -7,7 +7,7 @@ import { RedisService } from '@/core/databases/redis/redis.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { McpCallContext, OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { AuditService } from '@/shared/audit/audit.service';
-import { isReadOnlyTool, McpRegistry } from './mcp.registry';
+import { holdsToolPermission, isReadOnlyTool, McpRegistry } from './mcp.registry';
 import { McpToolPermissionsService, memberModesApply } from './mcp-tool-permissions.service';
 import { withMediaUrls } from '@/shared/media/media-urls';
 import { summarizeInput } from '@/core/api-calls/api-call.utils';
@@ -180,7 +180,7 @@ export class McpService {
         };
         const readOnly = isReadOnlyTool(tool);
 
-        if (!ctx.can(tool.permission) || !ctx.effective.modules.includes(tool.module)) {
+        if (!holdsToolPermission(ctx, tool) || !ctx.effective.modules.includes(tool.module)) {
             this.audit.recordDenied(ctx, [tool.permission], `mcp:${tool.name}`);
             await this.logCall(confirmedCallId, { ...base, status: ApiCallStatus.DENIED, error_code: 'permission_denied', audit_event_id: mcp.audit_event_ids[0] ?? null });
             throw new ForbiddenException(`Missing permission ${tool.permission}`);

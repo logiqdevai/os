@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable } from '@nestjs/comm
 import { CommChannel, CommRecipientKind, ModuleKey, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { BaseListQuery, orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
@@ -16,7 +17,16 @@ export class ListsService {
         private readonly prisma: PrismaService,
         private readonly audit: AuditService,
         private readonly events: EventsService,
+        private readonly trash: TrashService,
     ) { }
+
+    /** 409 for a name taken by another list; says so when that list is in the trash (it still holds the name). */
+    private async nameConflict(ctx: OrgContext, name: string | undefined) {
+        const trashed = name ? await this.prisma.commRecipientList.findFirst({ where: { organization_id: ctx.organization_id, name, deleted_at: { not: null } }, select: { id: true } }) : null;
+        return trashed
+            ? new ConflictException({ message: 'A list with this name is in the trash — restore it or delete it permanently', code: 'recipient_list_conflict_trashed' })
+            : new ConflictException({ message: 'A list with this name already exists', code: 'recipient_list_conflict' });
+    }
 
     async findAll(ctx: OrgContext, query: ListQuery) {
         const where: Prisma.CommRecipientListWhereInput = {
@@ -77,7 +87,7 @@ export class ListsService {
             this.events.publish(ctx, { event_key: 'communications.recipient_list.created', module: ModuleKey.COMMUNICATION, entity_kind: 'comm_recipient_list', entity_id: list.id, payload: { name: list.name } });
             return list;
         } catch (error) {
-            if (isUniqueError(error)) throw new ConflictException({ message: 'A list with this name already exists', code: 'recipient_list_conflict' });
+            if (isUniqueError(error)) throw await this.nameConflict(ctx, dto.name);
             throw error;
         }
     }
@@ -90,7 +100,7 @@ export class ListsService {
             this.events.publish(ctx, { event_key: 'communications.recipient_list.updated', module: ModuleKey.COMMUNICATION, entity_kind: 'comm_recipient_list', entity_id: id, payload: { name: list.name }, changes: dto as Record<string, unknown> });
             return list;
         } catch (error) {
-            if (isUniqueError(error)) throw new ConflictException({ message: 'A list with this name already exists', code: 'recipient_list_conflict' });
+            if (isUniqueError(error)) throw await this.nameConflict(ctx, dto.name);
             throw error;
         }
     }
@@ -103,14 +113,12 @@ export class ListsService {
         return list;
     }
 
+    /** Move to the Campaigns trash (restorable until the trash period ends). Not while a scheduled or sending campaign uses it. */
     async remove(ctx: OrgContext, id: string) {
-        const list = await this.findOne(ctx, id);
+        await this.findOne(ctx, id);
         const active = await this.prisma.campaignAudience.count({ where: { list_id: id, campaign: { status: { in: ['SCHEDULED', 'SENDING', 'PAUSED'] } } } });
         if (active) throw new ConflictException({ message: 'The list is used by a scheduled or sending campaign', code: 'recipient_list_in_use' });
-        await this.prisma.commRecipientList.delete({ where: { id } });
-        await this.audit.record(ctx, 'communications.recipient_list.deleted', { resource_type: 'comm_recipient_list', resource_id: id, metadata: { before: { name: list.name, member_count: list.member_count } } });
-        this.events.publish(ctx, { event_key: 'communications.recipient_list.deleted', module: ModuleKey.COMMUNICATION, entity_kind: 'comm_recipient_list', entity_id: id, payload: { name: list.name } });
-        return { success: true };
+        return this.trash.moveToTrash(ctx, 'comm_recipient_list', id);
     }
 
     /**

@@ -15,11 +15,13 @@ import { ApproverPolicyFormOptions, RoundingModeFormOptions } from "@/config/con
 import { useAutosave } from "@/hooks/use-autosave";
 import { SaveStatus } from "@/components/ui/save-status";
 import { Panel } from "@/pages/people/components/person";
+import { TrashRetentionCard } from "@/pages/trash/components/trash-retention-card";
 
 /**
  * /time/settings — organization time rules (enforced by the API, new entries only) and activity types. Rules autosave
  * as they change (no Save button; <SaveStatus /> in the header).
- * @perm time.settings.manage · @api GET/PATCH /time/settings · /time/activity-types
+ * @perm time.settings.manage · trash period time.trash.manage (read-only otherwise)
+ * @api GET/PATCH /time/settings · /time/activity-types · GET /trash/settings · PUT /trash/settings/TIME_TRACKING
  */
 export default function TimeSettingsPage() {
     const q = useTimeSettings();
@@ -90,6 +92,9 @@ function SettingsForm({ settings }: { settings: TimeTrackingSettings }) {
                         <div className="space-y-1.5"><Label htmlFor="s-inc">Increment (minutes)</Label><Input id="s-inc" type="number" min={1} max={60} value={s.rounding_increment_minutes} onChange={(e) => set("rounding_increment_minutes", Number(e.target.value))} /></div>
                     </div>
                     <p className="mt-2 text-xs text-muted-foreground">Rounding is applied when an entry is saved or a timer stops; the original is kept in the audit log.</p>
+                </Panel>
+                <Panel title="Trash" className="lg:col-span-2">
+                    <TrashRetentionCard module="TIME_TRACKING" bare />
                 </Panel>
                 <ActivityTypesPanel />
             </div>

@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { CrmDealStatus, CrmPipelineStage, ModuleKey, Prisma, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
@@ -58,6 +59,7 @@ export class CrmDealsService {
         private readonly refs: CrmRefsService,
         private readonly pipelines: CrmPipelinesService,
         private readonly cf: CrmCustomFieldValuesService,
+        private readonly trash: TrashService,
     ) { }
 
     private where(ctx: OrgContext, query: Partial<DealQuery>, ids?: string[]): Prisma.CrmDealWhereInput {
@@ -469,16 +471,10 @@ export class CrmDealsService {
         return redactDeal(ctx, updated);
     }
 
+    /** Move to the CRM trash (restorable until the trash period ends). */
     async remove(ctx: OrgContext, id: string) {
-        const deal = await this.getForWrite(ctx, id, 'crm.deals.delete');
-        await this.prisma.$transaction(async (tx) => {
-            await tx.tagging.deleteMany({ where: { entity_type: RecordEntityType.CRM_DEAL, entity_id: id } });
-            await tx.crmNote.deleteMany({ where: { entity_type: RecordEntityType.CRM_DEAL, entity_id: id, organization_id: ctx.organization_id } });
-            await tx.crmDeal.delete({ where: { id } });
-            await this.audit.record(ctx, 'crm.deal.deleted', { resource_type: 'crm_deal', resource_id: id, branch_id: deal.branch_id, metadata: { before: { name: deal.name, status: deal.status } } }, tx);
-        });
-        this.events.publish(ctx, { event_key: 'crm.deal.deleted', module: ModuleKey.CRM, entity_type: RecordEntityType.CRM_DEAL, entity_id: id, payload: { name: deal.name } });
-        return { success: true };
+        await this.getForWrite(ctx, id, 'crm.deals.delete');
+        return this.trash.moveToTrash(ctx, 'crm_deal', id);
     }
 
     async export(ctx: OrgContext, query: DealQuery): Promise<CsvExport> {

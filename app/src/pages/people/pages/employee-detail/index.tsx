@@ -11,7 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { usePermissions } from "@/hooks/use-permission";
 import {
-    useArchiveEmployee, useCompensation, useCompleteOffboarding, useCompleteOnboarding, useEmployee, useMyEmployee, useRemoveEmergencyContact, useRemoveHrNote, useUpdateEquipment,
+    useArchiveEmployee, useDeleteEmployee, useCompensation, useCompleteOffboarding, useCompleteOnboarding, useEmployee, useMyEmployee, useRemoveEmergencyContact, useRemoveHrNote, useUpdateEquipment,
 } from "@/features/people/employees/hooks/use-employees";
 import { useLeaveBalances, useLeaveRequests } from "@/features/people/leave/hooks/use-leave";
 import { useAttendanceRecords } from "@/features/people/attendance/hooks/use-attendance";
@@ -61,8 +61,9 @@ function Profile({ employee: e }: { employee: EmployeeDetail }) {
     const p = usePermissions();
     const [sp, setSp] = useSearchParams();
     const [dialog, setDialog] = useState<DialogKey>(null);
-    const [confirm, setConfirm] = useState<"archive" | "onboarded" | "offboarded" | null>(null);
+    const [confirm, setConfirm] = useState<"archive" | "trash" | "onboarded" | "offboarded" | null>(null);
     const archive = useArchiveEmployee();
+    const trash = useDeleteEmployee();
     const onboard = useCompleteOnboarding();
     const offboard = useCompleteOffboarding();
     const own = e.is_me;
@@ -99,7 +100,7 @@ function Profile({ employee: e }: { employee: EmployeeDetail }) {
                         {canAvailability && <Button variant="outline" onClick={() => setDialog("availability")}>Set availability</Button>}
                         {own && p.can("employees.leave.request_own") && <Button onClick={() => setDialog("leave")}><CalendarPlus /> Request leave</Button>}
                         {editMode && <Button variant={own ? "outline" : "default"} onClick={() => setDialog("edit")}><Pencil /> Edit</Button>}
-                        {!own && (p.canAny("employees.employees.update", "employees.employees.archive", "employees.employees.offboard")) && (
+                        {!own && (p.canAny("employees.employees.update", "employees.employees.archive", "employees.employees.offboard", "employees.employees.delete")) && (
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild><Button variant="outline" size="icon" aria-label="More actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
@@ -107,6 +108,7 @@ function Profile({ employee: e }: { employee: EmployeeDetail }) {
                                     {p.can("employees.employees.offboard") && !["OFFBOARDING", "TERMINATED"].includes(e.employment_status) && <DropdownMenuItem onSelect={() => setDialog("offboarding")}><LogOut /> Start offboarding</DropdownMenuItem>}
                                     {p.can("employees.employees.offboard") && e.employment_status === "OFFBOARDING" && <DropdownMenuItem onSelect={() => setConfirm("offboarded")}><CheckCircle2 /> Complete offboarding</DropdownMenuItem>}
                                     {p.can("employees.employees.archive") && !e.archived_at && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setConfirm("archive")}><Archive /> Archive</DropdownMenuItem>}
+                                    {p.can("employees.employees.delete") && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setConfirm("trash")}><Trash2 /> Move to trash</DropdownMenuItem>}
                                 </DropdownMenuContent>
                             </DropdownMenu>
                         )}
@@ -142,14 +144,19 @@ function Profile({ employee: e }: { employee: EmployeeDetail }) {
             <ConfirmationDialog
                 isOpen={!!confirm}
                 onClose={() => setConfirm(null)}
-                title={confirm === "archive" ? `Archive ${e.name}?` : confirm === "onboarded" ? "Complete onboarding?" : "Complete offboarding?"}
-                description={confirm === "archive" ? "Archived employees are hidden from lists and pickers." : confirm === "onboarded" ? "The status changes to Active." : "Closes the position and compensation, cancels future leave and hides the person from the directory."}
-                confirmText={confirm === "archive" ? "Archive" : "Complete"}
+                title={confirm === "archive" ? `Archive ${e.name}?` : confirm === "trash" ? `Move ${e.name} to the trash?` : confirm === "onboarded" ? "Complete onboarding?" : "Complete offboarding?"}
+                description={
+                    confirm === "archive" ? "Archived employees are hidden from lists and pickers."
+                        : confirm === "trash" ? "The HR record (with leave, attendance, reviews and documents) moves to the People trash and can be restored from there. After the trash period it is deleted permanently. The member account stays."
+                            : confirm === "onboarded" ? "The status changes to Active." : "Closes the position and compensation, cancels future leave and hides the person from the directory."
+                }
+                confirmText={confirm === "archive" ? "Archive" : confirm === "trash" ? "Move to trash" : "Complete"}
                 variant={confirm === "onboarded" ? "default" : "destructive"}
                 isLoading={onboard.isPending || offboard.isPending}
                 onConfirm={() => {
                     // Archive is optimistic: the employee leaves every list at once, so go straight back to the list.
                     if (confirm === "archive") { archive.mutate(e.id); setConfirm(null); navigate(PeoplePaths.root); }
+                    if (confirm === "trash") { trash.mutate(e.id); setConfirm(null); navigate(PeoplePaths.root); }
                     if (confirm === "onboarded") onboard.mutate(e.id, done);
                     if (confirm === "offboarded") offboard.mutate(e.id, done);
                 }}

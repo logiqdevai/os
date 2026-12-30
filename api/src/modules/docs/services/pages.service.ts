@@ -4,6 +4,7 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { DocumentsService, IncomingFile } from '@/modules/files/services/documents.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { slugify } from '@/modules/auth/services/organization-setup.service';
@@ -23,7 +24,7 @@ import {
     TrashQuery,
     UpdatePageDto,
 } from '../dto/page.dto';
-import { excerptOf, markdownToText, MEMBER_SELECT, parseAttachmentRefs, parsePageRefs, wordCount } from '../utils/docs.utils';
+import { excerptOf, markdownToText, MEMBER_SELECT, parseAttachmentRefs, parsePageRefs, removePageReferences, wordCount } from '../utils/docs.utils';
 
 const LIST_SELECT = {
     id: true,
@@ -75,6 +76,7 @@ export class DocsPagesService {
         private readonly events: EventsService,
         private readonly access: DocsAccessService,
         private readonly documents: DocumentsService,
+        private readonly trashService: TrashService,
     ) { }
 
     // ---------------------------------------------------------------------------------------------
@@ -495,20 +497,30 @@ export class DocsPagesService {
         return updated;
     }
 
-    /** Move a page and its subtree to trash (restorable for 30 days). */
+    /**
+     * Move a page and its subtree to the Docs trash (shared trash, `docs.ts` registers `wiki_page`). Restorable until
+     * the Docs trash period ends; then the daily clean-up deletes it permanently (`purgeTrashed`).
+     */
     async trash(ctx: OrgContext, id: string) {
         const { page, level } = await this.access.readablePage(ctx, id);
         this.access.assert(level, 'EDIT');
         const now = new Date();
-        const res = await this.prisma.wikiPage.updateMany({
-            where: { organization_id: ctx.organization_id, deleted_at: null, OR: [{ id }, { path: { startsWith: `${page.path}${id}/` } }] },
-            data: { deleted_at: now, deleted_by_membership_id: ctx.membership_id },
+        const res = await this.prisma.$transaction(async (tx) => {
+            const r = await tx.wikiPage.updateMany({
+                where: { organization_id: ctx.organization_id, deleted_at: null, OR: [{ id }, { path: { startsWith: `${page.path}${id}/` } }] },
+                data: { deleted_at: now, deleted_by_membership_id: ctx.membership_id },
+            });
+            await this.audit.record(ctx, 'wiki_page.trashed', { resource_type: 'wiki_page', resource_id: id, metadata: { title: page.title, pages: r.count } }, tx);
+            return r;
         });
-        await this.audit.record(ctx, 'wiki_page.trashed', { resource_type: 'wiki_page', resource_id: id, metadata: { title: page.title, pages: res.count } });
-        this.events.publish(ctx, { event_key: 'docs.page.deleted', module: ModuleKey.BUSINESS_DOCS, entity_type: RecordEntityType.WIKI_PAGE, entity_id: id, payload: { title: page.title, pages: res.count } });
-        return { success: true, pages: res.count };
+        this.events.publish(ctx, {
+            event_key: 'docs.page.trashed', module: ModuleKey.BUSINESS_DOCS, entity_type: RecordEntityType.WIKI_PAGE, entity_id: id,
+            payload: { title: page.title, pages: res.count }, activity: { summary: `moved the page ${page.title} to the trash`, entity_label: page.title },
+        });
+        return { success: true, pages: res.count, purge_at: await this.trashService.purgeAt(ctx.organization_id, ModuleKey.BUSINESS_DOCS, now) };
     }
 
+    /** Restore a trashed page with the sub-pages trashed together with it (the Docs trash page, the shared trash and MCP). */
     async restore(ctx: OrgContext, id: string) {
         const { page, level } = await this.access.readablePage(ctx, id, undefined, { includeDeleted: true });
         if (!page.deleted_at) throw new BadRequestException({ message: 'Page is not in trash', code: 'wiki_page_not_trashed' });
@@ -527,25 +539,35 @@ export class DocsPagesService {
             });
             // Parent still in trash → restore to the top level of the space.
             if (!parentOk) await tx.wikiPage.update({ where: { id }, data: { parent_page_id: null, path: '', depth: 0 } });
+            await this.audit.record(ctx, 'wiki_page.restored_from_trash', { resource_type: 'wiki_page', resource_id: id, metadata: { title: page.title, pages: r.count } }, tx);
             return r;
         });
-        await this.audit.record(ctx, 'wiki_page.restored', { resource_type: 'wiki_page', resource_id: id, metadata: { pages: res.count } });
-        this.events.publish(ctx, { event_key: 'docs.page.restored', module: ModuleKey.BUSINESS_DOCS, entity_type: RecordEntityType.WIKI_PAGE, entity_id: id, payload: { title: page.title } });
+        this.events.publish(ctx, {
+            event_key: 'docs.page.restored_from_trash', module: ModuleKey.BUSINESS_DOCS, entity_type: RecordEntityType.WIKI_PAGE, entity_id: id,
+            payload: { title: page.title, pages: res.count }, activity: { summary: `restored the page ${page.title} from the trash`, entity_label: page.title },
+        });
         return { success: true, pages: res.count };
     }
 
-    /** Permanent delete of a trashed page and its trashed subtree (sensitive, docs.pages.delete). */
-    async purge(ctx: OrgContext, id: string) {
-        const { page, level } = await this.access.readablePage(ctx, id, undefined, { includeDeleted: true });
-        if (!page.deleted_at) throw new BadRequestException({ message: 'Move the page to trash first', code: 'wiki_page_not_trashed' });
-        this.access.assert(level, 'MANAGE');
-        const ids = (await this.prisma.wikiPage.findMany({ where: { organization_id: ctx.organization_id, OR: [{ id }, { path: { startsWith: `${page.path}${id}/` } }] }, select: { id: true } })).map((r) => r.id);
-        await this.prisma.$transaction(async (tx) => {
-            await tx.wikiPage.updateMany({ where: { id: { in: ids } }, data: { parent_page_id: null } });
-            await tx.wikiPage.deleteMany({ where: { id: { in: ids } } });
-            await this.audit.record(ctx, 'wiki_page.purged', { resource_type: 'wiki_page', resource_id: id, metadata: { title: page.title, pages: ids.length } }, tx);
-        });
-        return { success: true, pages: ids.length };
+    /**
+     * "Delete forever" on the Docs trash page: the shared trash's permanent delete (`docs.trash.manage`, refused during a
+     * legal hold), which runs `purgeTrashed` and writes `wiki_page.purged`.
+     */
+    purge(ctx: OrgContext, id: string) {
+        return this.trashService.purge(ctx, 'wiki_page', id);
+    }
+
+    /**
+     * Delete a trashed page and its sub-pages for good (versions, comments, grants … cascade). Called by the shared trash
+     * for "Delete forever" and the daily clean-up. A page already removed with its parent is skipped.
+     */
+    async purgeTrashed(db: Prisma.TransactionClient, row: { id: string; organization_id: string }) {
+        const page = await db.wikiPage.findFirst({ where: { id: row.id, organization_id: row.organization_id }, select: { path: true } });
+        if (!page) return;
+        const ids = (await db.wikiPage.findMany({ where: { organization_id: row.organization_id, OR: [{ id: row.id }, { path: { startsWith: `${page.path}${row.id}/` } }] }, select: { id: true } })).map((r) => r.id);
+        await removePageReferences(db, ids.filter((x) => x !== row.id));
+        await db.wikiPage.updateMany({ where: { id: { in: ids } }, data: { parent_page_id: null } });
+        await db.wikiPage.deleteMany({ where: { id: { in: ids } } });
     }
 
     async trashList(ctx: OrgContext, query: TrashQuery) {

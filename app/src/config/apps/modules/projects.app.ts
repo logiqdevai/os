@@ -1,4 +1,4 @@
-import { CalendarRange, Flag, Folder, LayoutDashboard, Settings, TriangleAlert, Users } from "lucide-react";
+import { CalendarRange, Flag, Folder, LayoutDashboard, Settings, Trash2, TriangleAlert, Users } from "lucide-react";
 import type { AppDefinition } from "../app.types";
 
 export const projectsApp: AppDefinition = {
@@ -18,6 +18,7 @@ export const projectsApp: AppDefinition = {
             { label: "Milestones", to: "/projects/milestones", icon: Flag },
             { label: "RAID log", to: "/projects/raid", icon: TriangleAlert },
             { label: "Workload", to: "/projects/workload", icon: Users, permissions: ["projects.portfolio.read", "projects.members.manage"] },
+            { label: "Trash", to: "/projects/trash", icon: Trash2, permissions: ["projects.projects.delete", "projects.trash.manage"] },
         ] },
         { items: [
             { label: "Setup", to: "/projects/settings", icon: Settings, permissions: ["projects.settings.manage"] },

@@ -73,7 +73,7 @@ export class BoardsMcp implements OnModuleInit {
                 handler: (ctx, { board_id, ...rest }) => this.boards.duplicate(ctx, board_id, rest),
             },
             {
-                name: 'boards_boards_delete', description: 'Move a board to the trash (owner only; restorable).',
+                name: 'boards_boards_delete', description: 'Move a board to the Boards trash (owner only; restorable with boards_boards_restore until the Boards trash period ends, then deleted permanently).',
                 permission: P.delete, module: M, resource_type: R, sensitive: true, input: board,
                 handler: (ctx, args) => this.boards.trash(ctx, args.board_id),
             },
@@ -236,8 +236,8 @@ export class BoardsMcp implements OnModuleInit {
                 handler: (ctx, { board_id }) => this.boards.restore(ctx, board_id),
             },
             {
-                name: 'boards_boards_purge', description: 'Delete a board in the trash permanently, with its document, versions and comments. Cannot be undone.',
-                permission: P.delete, module: M, resource_type: R, sensitive: true, read_only: false, input: board,
+                name: 'boards_boards_purge', description: 'Delete a board in the trash permanently, with its document, versions and comments. The board owner, or a Boards trash manager (boards.trash.manage). Refused during a legal hold. Cannot be undone.',
+                permission: P.delete, any_permissions: ['boards.trash.manage'], module: M, resource_type: R, sensitive: true, read_only: false, input: board,
                 handler: (ctx, { board_id }) => this.boards.purge(ctx, board_id),
             },
             {

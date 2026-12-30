@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { CrmDealStatus, ModuleKey, Prisma, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
@@ -39,6 +40,7 @@ export class CrmCompaniesService {
         private readonly refs: CrmRefsService,
         private readonly defaults: CrmDefaultsService,
         private readonly cf: CrmCustomFieldValuesService,
+        private readonly trash: TrashService,
     ) { }
 
     private where(ctx: OrgContext, query: CompanyQuery, extraIds?: string[]): Prisma.CrmCompanyWhereInput {
@@ -317,21 +319,12 @@ export class CrmCompaniesService {
         return company;
     }
 
+    /** Move to the CRM trash (restorable until the trash period ends). Companies with open deals are archived instead. */
     async remove(ctx: OrgContext, id: string) {
-        const before = await this.getForWrite(ctx, id, 'crm.companies.delete');
+        await this.getForWrite(ctx, id, 'crm.companies.delete');
         const links = await this.prisma.crmDeal.count({ where: { company_id: id } });
         if (links) throw new ConflictException({ message: 'This company has deals. Archive it instead, or delete the deals first.', code: 'company_has_deals' });
-        await this.prisma.$transaction(async (tx) => {
-            await tx.tagging.deleteMany({ where: { entity_type: RecordEntityType.CRM_COMPANY, entity_id: id } });
-            await tx.crmNote.deleteMany({ where: { entity_type: RecordEntityType.CRM_COMPANY, entity_id: id, organization_id: ctx.organization_id } });
-            await tx.crmCompany.delete({ where: { id } });
-            await this.audit.record(ctx, 'crm.company.deleted', { resource_type: 'crm_company', resource_id: id, metadata: { before: { name: before.name } } }, tx);
-        });
-        this.events.publish(ctx, {
-            event_key: 'crm.company.deleted', module: ModuleKey.CRM, entity_type: RecordEntityType.CRM_COMPANY, entity_id: id, payload: { name: before.name },
-            activity: { summary: `deleted company ${before.name}`, entity_label: before.name },
-        });
-        return { success: true };
+        return this.trash.moveToTrash(ctx, 'crm_company', id);
     }
 
     /** CSV export (sensitive, audited). Applies the same filters and scope as the list. */

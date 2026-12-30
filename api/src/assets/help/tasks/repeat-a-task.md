@@ -41,6 +41,6 @@ Copies that were already created stay when you stop repeating.
 
 ## Good to know
 - No copy is made on the day the original itself is due, so you don't get the same task twice.
-- While the original task is archived, no copies are made. Deleting the original stops the repetition; existing copies stay.
+- While the original task is archived or in the trash, no copies are made. Restoring it starts them again. When the original is deleted permanently, the repetition stops; existing copies stay.
 - Editing the original changes what future copies contain. Copies already created don't change.
 - The schedule runs in the automation engine. Admins can see each run under the automation jobs.

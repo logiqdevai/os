@@ -45,7 +45,7 @@ export class CannedResponsesController {
 
     @Delete(':id')
     @RequireAnyPermission('support.conversations.reply', 'support.canned_responses.manage')
-    @ApiOperation({ summary: 'Remove a saved reply' })
+    @ApiOperation({ summary: 'Move a saved reply to the Support trash (restorable until the trash period ends)' })
     remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.canned.remove(ctx, id);
     }

@@ -33,7 +33,7 @@ export const ProjectPriorities = { CRITICAL: "CRITICAL", HIGH: "HIGH", MEDIUM: "
 export type ProjectPriority = (typeof ProjectPriorities)[keyof typeof ProjectPriorities];
 
 export type ProjectVisibility = "INTERNAL" | "CUSTOMER_VISIBLE";
-/** What happens to a project's tasks when the project is deleted. */
+/** What happens to a project's tasks when the project goes to the trash. */
 export type ProjectDeleteTasksMode = "delete" | "keep";
 export type ProjectItemStatus = "PLANNED" | "IN_PROGRESS" | "AT_RISK" | "COMPLETED" | "CANCELLED";
 export type DeliverableStatus = "PLANNED" | "IN_PROGRESS" | "READY_FOR_REVIEW" | "SUBMITTED" | "CHANGES_REQUESTED" | "ACCEPTED" | "REJECTED" | "CANCELLED";

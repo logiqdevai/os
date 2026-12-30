@@ -61,6 +61,8 @@ export const useUpdateEmployee = () => useEntityUpdate({ root: PEOPLE_KEY, mutat
 export const useUpdateMyProfile = () => useMutate(service.updateMyProfile, "Could not update your profile");
 /** Optimistic: the employee leaves every list at once and comes back if the API refuses. */
 export const useArchiveEmployee = () => useEntityRemove({ root: PEOPLE_KEY, mutationFn: service.archiveEmployee, meta: meta("Could not archive the employee") });
+/** Optimistic: the employee moves to the People trash and leaves every list at once; comes back if the API refuses. */
+export const useDeleteEmployee = () => useEntityRemove({ root: PEOPLE_KEY, mutationFn: service.deleteEmployee, meta: meta("Could not move the employee to the trash") });
 export const useCompleteOnboarding = () => useMutate(service.completeOnboarding, "Could not complete onboarding");
 export const useStartOffboarding = () => useMutate(service.startOffboarding, "Could not start offboarding");
 export const useCompleteOffboarding = () => useMutate(service.completeOffboarding, "Could not complete offboarding");

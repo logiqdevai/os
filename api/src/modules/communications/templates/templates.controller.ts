@@ -94,7 +94,7 @@ export class TemplatesController {
 
     @Delete(':id')
     @RequirePermission('communications.templates.delete')
-    @ApiOperation({ summary: 'Delete a template' })
+    @ApiOperation({ summary: 'Move a template to the Campaigns trash (restorable)' })
     remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.templates.remove(ctx, id);
     }

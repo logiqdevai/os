@@ -11,15 +11,16 @@ export interface TaskActionTarget {
     id: string;
     identifier: string;
     archived_at?: string | null;
-    /** Number of direct sub-tasks (shown in the delete warning; they are kept and become top-level tasks). */
+    /** Number of direct sub-tasks (shown in the delete warning; they stay, and become top-level tasks if the task is deleted permanently). */
     subtask_count?: number;
 }
 
 /**
- * Confirm-and-delete dialog for one task (detail page, side sheet, board card menu).
- * @perm tasks.tasks.delete · @api DELETE /tasks/:id · @mcp tasks_tasks_delete · @audit task.deleted
- * Comments, checklist, dependencies, links, watchers and file attachments are removed with the task (the uploaded
- * documents stay in Documents); sub-tasks are kept and lose their parent; time entries keep their hours without the task.
+ * Confirm-and-move-to-trash dialog for one task (detail page, side sheet, board card menu).
+ * @perm tasks.tasks.delete · @api DELETE /tasks/:id (moves it to the Tasks trash) · @mcp tasks_tasks_delete · @audit task.trashed
+ * The task is restorable from Tasks → Trash until the trash period ends. The permanent delete then removes comments,
+ * checklist, dependencies, links, watchers and file attachments (the uploaded documents stay in Files); sub-tasks stay
+ * and lose their parent; time entries keep their hours without the task.
  */
 export function TaskDeleteDialog({ task, open, onClose, onDeleted }: { task: TaskActionTarget; open: boolean; onClose: () => void; onDeleted?: () => void }) {
     const remove = useDeleteTask();
@@ -28,9 +29,9 @@ export function TaskDeleteDialog({ task, open, onClose, onDeleted }: { task: Tas
         <ConfirmationDialog
             isOpen={open}
             onClose={onClose}
-            title={`Delete ${task.identifier}?`}
-            description={`Comments, checklist, links and attachments are deleted with it.${sub ? ` Its ${sub === 1 ? "sub-task is" : `${sub} sub-tasks are`} kept as ${sub === 1 ? "a top-level task" : "top-level tasks"}.` : ""} This cannot be undone.`}
-            confirmText="Delete task"
+            title={`Move ${task.identifier} to the trash?`}
+            description={`You can restore it from the Tasks trash. After the trash period it is deleted permanently with its comments, checklist, links and attachments.${sub ? ` Its ${sub === 1 ? "sub-task stays" : `${sub} sub-tasks stay`}.` : ""}`}
+            confirmText="Move to trash"
             variant="destructive"
             onConfirm={() => {
                 // Optimistic: the task leaves every cached list and board at once; a refusal is toasted globally and refetched.

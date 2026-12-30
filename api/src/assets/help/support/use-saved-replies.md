@@ -2,9 +2,10 @@
 title: Use saved replies
 summary: Save answers you send often, with placeholders and a /shortcut, and insert them into any conversation or ticket.
 order: 80
-keywords: [canned response, macro, saved reply, template reply, shortcut, snippet, placeholder]
-permissions: [support.conversations.reply, support.canned_responses.manage]
-related: [reply-to-support-conversations, create-and-manage-support-tickets]
+keywords: [canned response, macro, saved reply, template reply, shortcut, snippet, placeholder, delete saved reply, trash]
+permissions: [support.conversations.reply, support.canned_responses.manage, support.trash.manage]
+mcp_tools: [support_trash_list, support_trash_restore]
+related: [reply-to-support-conversations, create-and-manage-support-tickets, restore-from-the-trash]
 ---
 
 Saved replies are reusable answers. They can include placeholders such as `{{customer.first_name}}` or `{{ticket.reference}}`, which are filled in for the conversation or ticket you are answering.
@@ -28,5 +29,5 @@ You can also save text you just wrote: in the composer, open **Saved replies** a
 
 ## Good to know
 - To edit a reply, click **Edit** on [Saved replies](/support/macros). Changes save as you type.
-- **Remove** deletes the reply from the composer for everyone it was shared with.
+- **Move to trash** removes the reply from the composer for everyone it was shared with. People who can manage shared replies can restore it from [Support trash](/support/trash) until the trash period ends; then it is deleted permanently. Its shortcut stays taken while it is in the trash. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
 - Click **Manage** in the composer's saved replies list to jump to the saved replies page.

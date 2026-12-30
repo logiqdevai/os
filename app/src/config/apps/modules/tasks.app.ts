@@ -1,4 +1,4 @@
-import { ChartColumn, List, ListTodo, RefreshCw, Rocket, Settings, SquareCheck, Users } from "lucide-react";
+import { ChartColumn, List, ListTodo, RefreshCw, Rocket, Settings, SquareCheck, Trash2, Users } from "lucide-react";
 import type { AppDefinition } from "../app.types";
 import { TaskSavedViewsNav } from "@/pages/tasks/components/saved-views-nav";
 
@@ -18,6 +18,7 @@ export const tasksApp: AppDefinition = {
             { label: "Releases", to: "/tasks/releases", icon: Rocket },
             { label: "Workload", to: "/tasks/workload", icon: Users, permissions: ["tasks.workload.read"] },
             { label: "Reports", to: "/tasks/reports", icon: ChartColumn, permissions: ["tasks.tasks.read"] },
+            { label: "Trash", to: "/tasks/trash", icon: Trash2, permissions: ["tasks.tasks.delete", "tasks.trash.manage"] },
         ] },
         { items: [
             { label: "Setup", to: "/tasks/settings", icon: Settings, permissions: ["tasks.workflows.manage"] },

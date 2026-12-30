@@ -143,6 +143,15 @@ export class ProposalsMcp implements OnModuleInit {
             },
             {
                 ...base,
+                name: 'proposals_proposals_delete',
+                description: 'Move a proposal that was never sent to the Proposals trash (restorable with proposals_trash_restore until the trash period ends). A sent proposal cannot be deleted: cancel or archive it.',
+                permission: 'proposals.proposals.delete',
+                sensitive: true,
+                input: id,
+                handler: (ctx, args) => this.proposals.remove(ctx, args.id),
+            },
+            {
+                ...base,
                 name: 'proposals_proposals_mark_lost',
                 description: 'Record that a proposal was lost, with a reason.',
                 permission: 'proposals.proposals.update',

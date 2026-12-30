@@ -24,13 +24,14 @@ import { categoryFormSchema, paymentMethodFormSchema, type CategoryFormValues, t
 import { LedgerPaymentMethodTypeOptions, PlLineOptions } from "@/config/constants/dropdowns/expenses/expenses.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatMoney } from "@/lib/format";
+import { TrashRetentionCard } from "@/pages/trash/components/trash-retention-card";
 
 const NONE = "__none";
 
 /**
- * /expenses/categories — categories & subcategories, payment methods (bank accounts, cash), ledger settings.
- * @perm finance.categories.manage (edit categories and methods) · finance.ledger_settings.manage (settings) · read with finance.*.read
- * @api /ledger/categories · /ledger/payment-methods · /ledger/settings
+ * /expenses/categories — categories & subcategories, payment methods (bank accounts, cash), ledger settings, trash period.
+ * @perm finance.categories.manage (edit categories and methods) · finance.ledger_settings.manage (settings) · finance.expenses_trash.manage (trash period; read-only otherwise) · read with finance.*.read
+ * @api /ledger/categories · /ledger/payment-methods · /ledger/settings · GET /trash/settings · PUT /trash/settings/INCOME_EXPENSE
  */
 export default function CategoriesPage() {
     const p = usePermissions();
@@ -70,6 +71,7 @@ export default function CategoriesPage() {
                     <TabsTrigger value="income">Income categories</TabsTrigger>
                     <TabsTrigger value="methods">Payment methods</TabsTrigger>
                     {p.canAny("finance.ledger_settings.manage") && <TabsTrigger value="settings">Settings</TabsTrigger>}
+                    <TabsTrigger value="trash">Trash</TabsTrigger>
                 </TabsList>
                 {(["expense", "income"] as const).map((k) => (
                     <TabsContent key={k} value={k} className="space-y-3">
@@ -91,6 +93,7 @@ export default function CategoriesPage() {
                     )}
                 </TabsContent>
                 <TabsContent value="settings"><SettingsPanel /></TabsContent>
+                <TabsContent value="trash" className="max-w-2xl"><TrashRetentionCard module="INCOME_EXPENSE" /></TabsContent>
             </Tabs>
             <CategoryDialog kind={catOpen} onClose={() => setCatOpen(null)} category={editing} parents={(cats.data ?? []).filter((c) => !c.parent_category_id && c.kind === catOpen)} />
             <PaymentMethodDialog open={methodOpen} onOpenChange={setMethodOpen} />

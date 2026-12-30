@@ -5,6 +5,7 @@ import {
 } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
@@ -46,6 +47,7 @@ export class InvoicesService {
         private readonly catalog: CatalogService,
         private readonly ledger: LedgerSyncService,
         private readonly time: TimeEntriesService,
+        private readonly trash: TrashService,
     ) { }
 
     scope(ctx: OrgContext, key = READ): Prisma.InvoiceWhereInput {
@@ -251,17 +253,15 @@ export class InvoicesService {
         return invoice;
     }
 
+    /**
+     * Move a draft to the Billing trash (restorable until the trash period ends). Issued invoices are never deleted, they
+     * are voided (BillingTrash.assertTrashable). The permanent delete (BillingTrash.purge) releases the billed time.
+     */
     async remove(ctx: OrgContext, id: string) {
-        const before = await this.getForWrite(ctx, id, 'finance.invoices.delete');
-        if (before.status !== InvoiceStatus.DRAFT) throw new ConflictException({ message: 'Only drafts can be deleted; void a finalized invoice instead', code: 'invoice_not_draft' });
+        await this.getForWrite(ctx, id, 'finance.invoices.delete');
+        const res = await this.trash.moveToTrash(ctx, 'invoice', id);
         await this.approvals.cancel(ctx.organization_id, FinanceApprovalEntityType.INVOICE, id);
-        await this.prisma.$transaction(async (tx) => {
-            await this.time.releaseFromInvoice(ctx, tx, id);
-            await tx.invoice.delete({ where: { id } });
-        });
-        await this.audit.record(ctx, 'finance.invoice.deleted', { resource_type: 'invoice', resource_id: id, metadata: { number: before.number, total: before.total.toString(), sensitive: true } });
-        this.events.publish(ctx, { event_key: 'finance.invoice.deleted', module: M, entity_kind: 'invoice', entity_id: id, payload: { number: before.number } });
-        return { success: true };
+        return res;
     }
 
     /** Copy an invoice (any status) into a new draft. `revise` links it as a revision and voids the original on finalize. */

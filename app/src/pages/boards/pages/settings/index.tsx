@@ -6,6 +6,7 @@ import { ErrorState } from "@/components/ui/states";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BoardGeneralAccessFormOptions, BoardShareRoleFormOptions } from "@/config/constants/dropdowns/boards/boards.options";
 import { useBoardSettings, useUpdateBoardSettings } from "@/features/boards/hooks/use-boards";
+import { TrashRetentionCard } from "@/pages/trash/components/trash-retention-card";
 import { PluginsSettings } from "../../components/extensions-dialog";
 import type { BoardGeneralAccess, BoardRole } from "@/features/boards/interfaces/boards.interfaces";
 
@@ -13,9 +14,10 @@ const RETENTION = [30, 90, 180, 365];
 
 /**
  * /boards/settings — organization policy for Boards (21 §12, §13): whether boards can be public to the organization,
- * the default access of new boards, and how long autosaved versions are kept. Saved on change.
- * @perm boards.settings.manage
- * @api GET/PATCH /board-spaces/settings · organization plugins: /boards/plugins (see PluginsSettings)
+ * the default access of new boards, how long autosaved versions are kept, and how long trashed boards stay restorable.
+ * Saved on change.
+ * @perm boards.settings.manage · trash period boards.trash.manage (read-only otherwise)
+ * @api GET/PATCH /board-spaces/settings · GET /trash/settings · PUT /trash/settings/BOARDS · organization plugins: /boards/plugins (see PluginsSettings)
  */
 export default function BoardSettingsPage() {
     const settings = useBoardSettings();
@@ -59,6 +61,9 @@ export default function BoardSettingsPage() {
                             </Select>
                             <p className="text-sm text-muted-foreground">Named versions are kept until the board is deleted.</p>
                         </div>
+                    </Section>
+                    <Section title="Trash">
+                        <TrashRetentionCard module="BOARDS" />
                     </Section>
                     <Section title="Plugins">
                         <div className="rounded-xl border bg-card p-4 text-card-foreground"><PluginsSettings /></div>

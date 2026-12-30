@@ -1,4 +1,4 @@
-import { BookOpen, Bot, ChartColumn, Inbox, LifeBuoy, MessageSquareText, Plug, Settings, Siren, Ticket, Timer, Workflow } from "lucide-react";
+import { BookOpen, Bot, ChartColumn, Inbox, LifeBuoy, MessageSquareText, Plug, Settings, Siren, Ticket, Timer, Trash2, Workflow } from "lucide-react";
 import type { AppDefinition } from "../app.types";
 
 /** 13 Support — every key below exists in api/prisma/seed/permission-catalog.ts. */
@@ -17,6 +17,7 @@ export const supportApp: AppDefinition = {
             { label: "Tickets", to: "/support/tickets", icon: Ticket, permissions: ["support.tickets.read"] },
             { label: "Incidents", to: "/support/incidents", icon: Siren, permissions: ["support.tickets.read"] },
             { label: "AI review", to: "/support/ai-review", icon: Bot, permissions: ["support.ai.use"] },
+            { label: "Trash", to: "/support/trash", icon: Trash2, permissions: ["support.tickets.delete", "support.knowledge.delete", "support.canned_responses.manage", "support.conversations.reply", "support.trash.manage"] },
         ] },
         { label: "Help center", items: [
             { label: "Articles", to: "/support/knowledge", icon: BookOpen, permissions: ["support.knowledge.read"] },

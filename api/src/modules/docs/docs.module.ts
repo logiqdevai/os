@@ -14,6 +14,7 @@ import { DocsChecklistsController } from './controllers/checklists.controller';
 import { DocsFormsController } from './controllers/forms.controller';
 import { DocsPublicFormsController } from './controllers/public-forms.controller';
 import { DocsMcp } from './docs.mcp';
+import { DocsTrash } from './docs.trash';
 import { AiIntegrationModule } from '@/integrations/ai/ai.module';
 import { FilesModule } from '@/modules/files/files.module';
 import { DocsAiService } from './services/docs-ai.service';
@@ -25,7 +26,7 @@ import { DocsTransferController } from './controllers/transfer.controller';
 @Module({
     imports: [AiIntegrationModule, FilesModule],
     controllers: [DocsAiController, DocsTransferController, DocsSpacesController, DocsPagesController, DocsTemplatesController, DocsChecklistsController, DocsFormsController, DocsPollsController, DocsPublicFormsController],
-    providers: [DocsAccessService, DocsSpacesService, DocsPagesService, DocsTemplatesService, DocsChecklistsService, DocsFormsService, DocsPollsService, DocsAiService, DocsTransferService, DocsMcp],
+    providers: [DocsAccessService, DocsSpacesService, DocsPagesService, DocsTemplatesService, DocsChecklistsService, DocsFormsService, DocsPollsService, DocsAiService, DocsTransferService, DocsMcp, DocsTrash],
     exports: [DocsAiService, DocsAccessService, DocsSpacesService, DocsPagesService, DocsTemplatesService, DocsChecklistsService, DocsFormsService, DocsPollsService],
 })
 export class DocsModule { }

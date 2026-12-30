@@ -23,12 +23,13 @@ import { ContractAnalyticsService } from './contracts/contract-analytics.service
 import { ContractAiService } from './ai/contract-ai.service';
 import { ContractAiController } from './ai/contract-ai.controller';
 import { ContractsStarterData } from './contracts.starter-data';
+import { ContractsTrash } from './contracts.trash';
 
 /** 04 Contracts — records, library, versions/review/approval, obligations, in-house e-signature (also usable by 03). */
 @Module({
     imports: [ConfigModule, OrgMailModule, NumberingModule, FilesModule, PdfModule, CommunicationsModule],
     controllers: [ContractLibraryController, ContractsController, ContractVersionsController, ContractObligationsController, SignaturesController, PublicSigningController, ContractAiController],
-    providers: [ContractsService, ContractLibraryService, ContractVersionsService, ContractObligationsService, SignaturesService, ContractMailerService, ContractsMcp, ContractsStarterData, ContractPdfService, SignatureRemindersService, ContractAnalyticsService, ContractAiService],
+    providers: [ContractsService, ContractLibraryService, ContractVersionsService, ContractObligationsService, SignaturesService, ContractMailerService, ContractsMcp, ContractsStarterData, ContractPdfService, SignatureRemindersService, ContractAnalyticsService, ContractAiService, ContractsTrash],
     exports: [ContractsService, SignaturesService, ContractPdfService],
 })
 export class ContractsModule { }

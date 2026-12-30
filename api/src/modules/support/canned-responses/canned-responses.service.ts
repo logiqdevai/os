@@ -3,6 +3,7 @@ import { ModuleKey, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { MEMBER_SELECT, SUPPORT_PERMS } from '../common/support.constants';
@@ -19,6 +20,7 @@ export class CannedResponsesService {
         private readonly prisma: PrismaService,
         private readonly audit: AuditService,
         private readonly events: EventsService,
+        private readonly trash: TrashService,
     ) { }
 
     private async visibleWhere(ctx: OrgContext): Promise<Prisma.SupportCannedResponseWhereInput> {
@@ -80,7 +82,7 @@ export class CannedResponsesService {
             this.events.publish(ctx, { event_key: 'support.canned_response.created', module: ModuleKey.SUPPORT, entity_kind: 'support_canned_response', entity_id: row.id, payload: { name: row.name, scope } });
             return row;
         } catch (e) {
-            this.rethrow(e);
+            return this.rethrow(e, ctx, dto.shortcut);
         }
     }
 
@@ -102,16 +104,15 @@ export class CannedResponsesService {
             await this.audit.record(ctx, 'support_canned_response.updated', { resource_type: 'support_canned_response', resource_id: id, metadata: { before: { name: before.name, scope: before.scope }, after: dto } });
             return row;
         } catch (e) {
-            this.rethrow(e);
+            return this.rethrow(e, ctx, dto.shortcut);
         }
     }
 
+    /** Move to the Support trash; it keeps its shortcut, so the shortcut stays taken until it is deleted permanently. */
     async remove(ctx: OrgContext, id: string) {
         const before = await this.findOne(ctx, id);
         this.assertCanManage(ctx, before.scope, before.owner_membership_id);
-        await this.prisma.supportCannedResponse.update({ where: { id }, data: { archived_at: new Date(), shortcut: null } });
-        await this.audit.record(ctx, 'support_canned_response.archived', { resource_type: 'support_canned_response', resource_id: id, metadata: { name: before.name } });
-        return { success: true };
+        return this.trash.moveToTrash(ctx, 'canned_response', id);
     }
 
     /** Fill placeholders for a conversation or ticket. Unknown placeholders are left empty. */
@@ -154,8 +155,13 @@ export class CannedResponsesService {
         if (!ctx.can(SUPPORT_PERMS.cannedManage)) throw new ForbiddenException({ message: 'Shared responses need support.canned_responses.manage', code: 'permission_denied', permissions: [SUPPORT_PERMS.cannedManage] });
     }
 
-    private rethrow(e: unknown): never {
-        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictException({ message: 'This shortcut is already used', code: 'canned_shortcut_taken' });
+    /** Shortcut taken: say so when the reply holding it is in the trash. */
+    private async rethrow(e: unknown, ctx: OrgContext, shortcut?: string | null): Promise<never> {
+        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+            const trashed = shortcut ? await this.prisma.supportCannedResponse.findFirst({ where: { organization_id: ctx.organization_id, shortcut, deleted_at: { not: null } }, select: { id: true } }) : null;
+            if (trashed) throw new ConflictException({ message: 'A saved reply with this shortcut is in the trash — restore it or delete it permanently', code: 'canned_shortcut_in_trash' });
+            throw new ConflictException({ message: 'This shortcut is already used', code: 'canned_shortcut_taken' });
+        }
         throw e;
     }
 }

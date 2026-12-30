@@ -7,6 +7,7 @@ import { AuthorizationService } from '@/shared/authorization/authorization.servi
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { NumberingService } from '@/modules/numbering/numbering.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { PeopleAccessService } from '../common/people-access.service';
 import { EmployeeChecklistsService } from '../lifecycle/employee-checklists.service';
 import { DIRECTORY_FIELDS, P, PERSONAL_FIELDS, SELF_SERVICE_FIELDS, dates, defined, personName, toDay, today, userSelect } from '../common/people.utils';
@@ -42,6 +43,7 @@ export class EmployeesService {
         private readonly numbering: NumberingService,
         private readonly authorization: AuthorizationService,
         private readonly lifecycle: EmployeeChecklistsService,
+        private readonly trash: TrashService,
     ) { }
 
     // ------------------------------------------------------------------ reads
@@ -214,12 +216,13 @@ export class EmployeesService {
         const employee = await this.prisma.$transaction(async (tx) => {
             let membershipId = membership_id;
             if (membershipId) {
-                const membership = await tx.membership.findFirst({ where: { id: membershipId, organization_id: ctx.organization_id }, include: { employee: { select: { id: true } } } });
+                const membership = await tx.membership.findFirst({ where: { id: membershipId, organization_id: ctx.organization_id }, include: { employee: { select: { id: true, deleted_at: true } } } });
                 if (!membership) throw new NotFoundException({ message: 'Member not found', code: 'membership_not_found' });
-                if (membership.employee) throw new ConflictException({ message: 'This member already has an employee record', code: 'employee_exists' });
+                this.assertNoEmployee(membership.employee, 'This member already has an employee record');
             } else {
                 membershipId = await this.createPendingMember(tx, ctx, new_hire);
             }
+            if (employee_number) await this.assertNumberFree(tx, ctx, employee_number);
             const number = employee_number || (await this.numbering.next(tx, ctx.organization_id, 'employee', { prefix: 'EMP', reset_policy: NumberResetPolicy.NEVER }));
             const created = await tx.employee.create({
                 data: {
@@ -270,6 +273,7 @@ export class EmployeesService {
         const before = await this.access.employeeOrThrow(ctx, id, P.update);
         this.assertFieldPermissions(ctx, dto);
         await this.assertRefs(ctx, dto, id);
+        if (dto.employee_number && dto.employee_number !== before.employee_number) await this.assertNumberFree(this.prisma, ctx, dto.employee_number, id);
         const data = dates(defined(dto as Record<string, unknown>), DATE_FIELDS) as Prisma.EmployeeUncheckedUpdateInput;
         if (dto.employment_status && dto.employment_status !== before.employment_status) data.employment_status_since = today();
         const updated = await this.prisma.employee.update({ where: { id }, data }).catch((e) => this.rethrow(e));
@@ -334,12 +338,10 @@ export class EmployeesService {
         return updated;
     }
 
+    /** Move to the People trash (restorable until the trash period ends; shared/trash then deletes it with everything it owns). */
     async remove(ctx: OrgContext, id: string) {
-        const e = await this.access.employeeOrThrow(ctx, id, P.delete);
-        await this.prisma.employee.delete({ where: { id } });
-        await this.audit.record(ctx, 'employee.deleted', { resource_type: 'employee', resource_id: id, metadata: { employee_number: e.employee_number } });
-        this.events.publish(ctx, { event_key: 'employees.employee.deleted', module: ModuleKey.EMPLOYEES, entity_type: RecordEntityType.EMPLOYEE, entity_id: id, payload: { employee_number: e.employee_number } });
-        return { success: true };
+        await this.access.employeeOrThrow(ctx, id, P.delete);
+        return this.trash.moveToTrash(ctx, 'employee', id);
     }
 
     /** Effective-dated position change: closes the open EmployeePosition, opens a new one and mirrors it onto Employee. */
@@ -579,8 +581,8 @@ export class EmployeesService {
                 data: { email, first_name: hire.first_name, last_name: hire.last_name, status: 'INVITED' }, // no password until they sign up through their invitation
             });
         }
-        const existing = await tx.membership.findUnique({ where: { user_id_organization_id: { user_id: user.id, organization_id: ctx.organization_id } }, include: { employee: { select: { id: true } } } });
-        if (existing?.employee) throw new ConflictException({ message: 'This person already has an employee record', code: 'employee_exists' });
+        const existing = await tx.membership.findUnique({ where: { user_id_organization_id: { user_id: user.id, organization_id: ctx.organization_id } }, include: { employee: { select: { id: true, deleted_at: true } } } });
+        this.assertNoEmployee(existing?.employee, 'This person already has an employee record');
         const membership = existing ?? (await tx.membership.create({ data: { user_id: user.id, organization_id: ctx.organization_id, status: 'INVITED', type: 'INTERNAL', provisioning_source: 'MANUAL', invited_by_user_id: ctx.user_id } }));
         await this.audit.record(ctx, 'membership.created', { resource_type: 'membership', resource_id: membership.id, metadata: { source: 'employee_new_hire', email } }, tx);
         setImmediate(() => this.authorization.invalidate(ctx.organization_id).catch(() => undefined));
@@ -603,6 +605,27 @@ export class EmployeesService {
         const out: Record<string, unknown> = {};
         for (const k of keys) out[k] = (PERSONAL_FIELDS as readonly string[]).includes(k) ? '[masked]' : obj[k];
         return out;
+    }
+
+    /**
+     * One HR record per member (Employee.membership_id is unique). A to-one include still returns a record in the
+     * trash, so say where it is instead of "already has a record".
+     */
+    private assertNoEmployee(employee: { id: string; deleted_at: Date | null } | null | undefined, message: string) {
+        if (!employee) return;
+        if (employee.deleted_at) {
+            throw new ConflictException({ message: 'This person\'s employee record is in the People trash — restore it or delete it permanently', code: 'employee_in_trash', employee_id: employee.id });
+        }
+        throw new ConflictException({ message, code: 'employee_exists' });
+    }
+
+    /** Employee numbers are unique per organization, trashed records included. */
+    private async assertNumberFree(db: Prisma.TransactionClient | PrismaService, ctx: OrgContext, employeeNumber: string, selfId?: string) {
+        const trashed = await db.employee.findFirst({
+            where: { organization_id: ctx.organization_id, employee_number: employeeNumber, deleted_at: { not: null }, ...(selfId && { id: { not: selfId } }) },
+            select: { id: true },
+        });
+        if (trashed) throw new ConflictException({ message: 'An employee with this employee number is in the People trash — restore it or delete it permanently', code: 'employee_number_in_trash', employee_id: trashed.id });
     }
 
     private rethrow(error: unknown): never {

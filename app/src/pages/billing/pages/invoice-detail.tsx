@@ -84,7 +84,7 @@ export default function InvoiceDetailPage() {
                                 <DropdownMenuSeparator />
                                 {open && p.can("finance.adjustments.manage") && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDialog("writeoff")}>Mark uncollectible</DropdownMenuItem>}
                                 {!draft && inv.status !== "VOID" && Number(inv.amount_paid) === 0 && p.can("finance.invoices.void") && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDialog("void")}><XCircle /> Void</DropdownMenuItem>}
-                                {draft && p.can("finance.invoices.delete") && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDialog("delete")}><Trash2 /> Delete draft</DropdownMenuItem>}
+                                {draft && p.can("finance.invoices.delete") && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDialog("delete")}><Trash2 /> Move draft to trash</DropdownMenuItem>}
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </>
@@ -252,7 +252,7 @@ export default function InvoiceDetailPage() {
             <ReasonDialog open={dialog === "void"} onOpenChange={(o) => setDialog(o ? "void" : null)} title={`Void ${inv.number}?`} description="The invoice stays for the audit trail but is no longer owed. Its income record is voided." confirmText="Void invoice" destructive pending={action.isPending} onConfirm={(reason) => run("void", { reason })} />
             <ReasonDialog open={dialog === "writeoff"} onOpenChange={(o) => setDialog(o ? "writeoff" : null)} title="Mark as uncollectible?" description={`${formatMoney(inv.amount_due, cur)} is written off. The invoice stays overdue for reporting.`} confirmText="Write off" destructive pending={action.isPending} onConfirm={(reason) => run("write-off", { reason })} />
             <ReasonDialog open={dialog === "reject"} onOpenChange={(o) => setDialog(o ? "reject" : null)} title="Reject approval" confirmText="Reject" destructive pending={action.isPending} onConfirm={(reason) => run("reject", { reason })} />
-            <ConfirmationDialog isOpen={dialog === "delete"} onClose={() => setDialog(null)} title="Delete this draft?" description="Drafts have no number yet, so nothing is lost from the sequence." confirmText="Delete" variant="destructive" isLoading={remove.isPending} onConfirm={() => { remove.mutate(inv.id); navigate("/billing/invoices"); }} />
+            <ConfirmationDialog isOpen={dialog === "delete"} onClose={() => setDialog(null)} title="Move this draft to the trash?" description="You can restore it from the Billing trash. After the trash period it is deleted permanently and its billed time is released. Drafts have no number yet, so nothing is lost from the sequence." confirmText="Move to trash" variant="destructive" isLoading={remove.isPending} onConfirm={() => { remove.mutate(inv.id); navigate("/billing/invoices"); }} />
         </Page>
     );
 }

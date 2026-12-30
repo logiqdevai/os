@@ -204,6 +204,9 @@ export class TaskRecurrenceService implements OnModuleInit {
             include: { labels: { select: { label_id: true } }, assignees: { select: { membership_id: true } }, checklist_items: { orderBy: [{ sort_order: 'asc' }, { id: 'asc' }], select: { title: true } } },
         });
         if (!template) {
+            // In the trash: skip the runs (the rule comes back with a restore; the purge deletes it).
+            const trashed = await this.prisma.task.findFirst({ where: { id: payload.task_id, organization_id: organizationId, deleted_at: { not: null } }, select: { id: true } });
+            if (trashed) return { skipped: 'task_in_trash' };
             // The original was deleted (e.g. with its project): the series ends.
             this.scheduler.unschedule(job.job.id);
             await this.prisma.scheduledJob.update({ where: { id: job.job.id }, data: { status: ScheduledJobStatus.DISABLED, last_error: 'The repeating task was deleted' } });

@@ -55,8 +55,9 @@ export function CancelEventDialog({ event, occurrence, open, onOpenChange, onDon
 }
 
 /**
- * Delete an event permanently (event page and the calendar quick view). Synced events offer to keep the Google /
- * Microsoft copy. @perm calendar.events.delete_own · @api DELETE /calendar/events/:id?remove_from_provider= · @audit calendar_event.deleted
+ * Move an event to the Calendar trash (event page and the calendar quick view); a series takes its edited occurrences
+ * with it. Synced events offer to keep the Google / Microsoft copy. @perm calendar.events.delete_own (can_delete)
+ * · @api DELETE /calendar/events/:id?remove_from_provider= · @audit calendar_event.trashed
  */
 export function DeleteEventDialog({ event, open, onOpenChange, onDone }: { event: EventLike; open: boolean; onOpenChange: (o: boolean) => void; onDone?: () => void }) {
     const remove = useDeleteEvent();
@@ -69,9 +70,9 @@ export function DeleteEventDialog({ event, open, onOpenChange, onDone }: { event
         <ConfirmationDialog
             isOpen={open}
             onClose={() => onOpenChange(false)}
-            title="Delete this event?"
-            description="It is removed for everyone, without a cancellation notice. Prefer “Cancel event” when people were invited."
-            confirmText="Delete"
+            title="Move this event to the trash?"
+            description="It is removed for everyone, without a cancellation notice. Prefer “Cancel event” when people were invited. You can restore it from the Calendar trash; after the trash period it is deleted permanently."
+            confirmText="Move to trash"
             variant="destructive"
             onConfirm={() => { remove.mutate({ id: event.id, remove_from_provider: removeFromProvider }); onOpenChange(false); onDone?.(); }}
         >

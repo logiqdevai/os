@@ -116,7 +116,7 @@ export default function ProposalsListPage() {
                             </DropdownMenuItem>
                         )}
                         {p.can("proposals.proposals.delete") && !r.sent_version_id && (
-                            <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setPending({ kind: "delete", proposal: r })}><Trash2 /> Delete</DropdownMenuItem>
+                            <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setPending({ kind: "delete", proposal: r })}><Trash2 /> Move to trash</DropdownMenuItem>
                         )}
                     </DropdownMenuContent>
                 </DropdownMenu>
@@ -222,15 +222,15 @@ export default function ProposalsListPage() {
             <ConfirmationDialog
                 isOpen={!!pending}
                 onClose={() => setPending(null)}
-                title={pending ? `${pending.kind === "cancel" ? "Cancel" : pending.kind === "archive" ? "Archive" : "Delete"} ${pending.proposal.number}?` : ""}
+                title={pending ? (pending.kind === "delete" ? `Move ${pending.proposal.number} to the trash?` : `${pending.kind === "cancel" ? "Cancel" : "Archive"} ${pending.proposal.number}?`) : ""}
                 description={
                     pending?.kind === "cancel"
                         ? "The customer link stops working and the proposal can no longer be accepted."
                         : pending?.kind === "archive"
                           ? "Archived proposals are hidden from the list. You can restore them later."
-                          : "This permanently deletes the draft and its versions."
+                          : "You can restore the draft from the Proposals trash. After the trash period it is deleted permanently with its versions."
                 }
-                confirmText={pending?.kind === "cancel" ? "Cancel proposal" : pending?.kind === "archive" ? "Archive" : "Delete"}
+                confirmText={pending?.kind === "cancel" ? "Cancel proposal" : pending?.kind === "archive" ? "Archive" : "Move to trash"}
                 variant="destructive"
                 onConfirm={confirm}
             />

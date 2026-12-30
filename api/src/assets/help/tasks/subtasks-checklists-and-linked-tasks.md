@@ -32,5 +32,5 @@ Sub-tasks get the parent's team and project. Each one is a full task with its ow
 The other task shows the reverse link — **Blocked by**, **Related to** or **Duplicated by**. Click the **×** on a link to remove it.
 
 ## Good to know
-- Deleting a parent task keeps its sub-tasks; they become top-level tasks.
+- Deleting a parent task keeps its sub-tasks. While the parent is in the trash they show no parent; when it is deleted permanently they become top-level tasks.
 - Links are informational. To mark a task as blocked, also turn on **Blocked** in the properties panel — blocked tasks are counted in [Reports](/tasks/reports).

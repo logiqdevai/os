@@ -4,8 +4,8 @@ summary: Keep the organizations you work with and the people at them, and see th
 order: 30
 keywords: [account, customer, client, organization, person, people, contact person, company record, customer 360, customer view]
 permissions: [crm.companies.create, crm.companies.read, crm.contacts.create, crm.contacts.read, tasks.tasks.read, projects.projects.read, proposals.proposals.read, contracts.contracts.read, finance.invoices.read, support.tickets.read]
-mcp_tools: [crm_companies_create, crm_companies_list, crm_contacts_create, crm_contacts_list, tasks_tasks_list, tasks_tasks_create]
-related: [convert-a-lead, manage-deals, crm-custom-fields, merge-crm-duplicates]
+mcp_tools: [crm_companies_create, crm_companies_list, crm_contacts_create, crm_contacts_list, tasks_tasks_list, tasks_tasks_create, crm_trash_list, crm_trash_restore]
+related: [convert-a-lead, manage-deals, crm-custom-fields, merge-crm-duplicates, restore-from-the-trash]
 ---
 
 Companies are the organizations you deal with: prospects, customers, partners and vendors share one company record.
@@ -48,6 +48,6 @@ You only see a tab if you can see that kind of record. For example, **Billing** 
 ## Good to know
 - If the new record looks like an existing one, the app warns you. Click **Create anyway** to keep both, or [merge duplicates](/guide/crm/merge-crm-duplicates) later.
 - Archived companies and contacts are hidden from lists and pickers. Their deals and history stay.
-- Only companies without deals can be deleted.
+- Deleting a company or contact moves it to the [CRM trash](/crm/trash), where it can be restored until the trash period ends (30 days by default); then it is deleted permanently. Only companies without deals can be deleted. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
 - Select several rows in a list to change them in bulk. **Owner**, **Lifecycle** and (for companies) **Type** are drop-down menus that apply your choice right away. **Tags** lists every tag with a tick when all selected rows have it and a dash when some do: click a tag to add it to all of them, or click a ticked one to remove it. **Archive** asks you to confirm.
 - When a deal is won you can mark the company as a customer. Customer companies appear in the [client portal](/guide/client-portal/invite-a-client-to-the-portal).

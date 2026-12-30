@@ -11,6 +11,7 @@ import { useAutosave } from "@/hooks/use-autosave";
 import { formatDateTime, personName } from "@/lib/format";
 import { useAutomationSettings, useAutomationUsage, useUpdateAutomationSettings } from "@/features/automation/hooks/use-automation";
 import type { UpdateAutomationSettingsDto } from "@/features/automation/interfaces/automation.interfaces";
+import { TrashRetentionCard } from "@/pages/trash/components/trash-retention-card";
 
 type NumKey = "org_rate_limit_per_hour" | "default_rule_rate_limit_per_hour" | "max_trigger_depth" | "default_max_retries" | "default_retry_backoff_seconds" | "run_retention_days" | "event_retention_days" | "job_run_retention_days";
 
@@ -28,6 +29,7 @@ const NUMBERS: { key: NumKey; label: string; hint: string; min: number; max: num
 /**
  * /automation/settings — limits, safety, retention (20 §6, §8, §10) + usage
  * @perm VIEW automation.rules.read · edit automation.settings.manage · destructive switch automation.actions.destructive.enable
+ *       · trash period shown with automation.rules.delete or automation.trash.manage, saved with automation.trash.manage
  * @api GET/PATCH /automation/settings · GET /automation/usage?days=
  * Autosaves (no Save button): valid changes are sent after a short pause; an out-of-range number shows its error inline and is not sent.
  */
@@ -146,6 +148,11 @@ export default function AutomationSettingsPage() {
                         <div className="text-xs text-muted-foreground">Default service account: {s.default_service_account ? s.default_service_account.name : "none — workflows run as their owner"}</div>
                     </div>
                 </Section>
+                {p.canAny("automation.rules.delete", "automation.trash.manage") && (
+                    <Section title="Trash">
+                        <TrashRetentionCard module="AUTOMATION" />
+                    </Section>
+                )}
             </div>
         </Page>
     );

@@ -30,6 +30,7 @@ import { senderIdentityFormSchema, type SenderIdentityFormValues } from "@/featu
 import { CommSenderDomainStatusOptions, CommSenderIdentityStatusOptions } from "@/config/constants/dropdowns/communications/comm-compliance.options";
 import { CommChannelFormOptions } from "@/config/constants/dropdowns/communications/comm-channel-form.options";
 import { ChannelBadge } from "../../components/comm-badges";
+import { TrashRetentionCard } from "@/pages/trash/components/trash-retention-card";
 
 const statusVariant = (s: string) => (s === "VERIFIED" ? "success" : s === "FAILED" ? "danger" : "warning") as "success" | "danger" | "warning";
 
@@ -267,14 +268,16 @@ function PolicyForm({ s }: { s: CommSettings }) {
 }
 
 /**
- * /campaigns/senders?tab=domains|identities|policy
+ * /campaigns/senders?tab=domains|identities|policy|trash
  * @perm domains & senders communications.sender_identities.manage (sensitive) · policy communications.settings.manage (sensitive)
+ *       · trash tab any Campaigns delete key or communications.trash.manage (saving the period needs communications.trash.manage)
  * @api GET/POST /communications/sender-domains · POST /:id/verify · GET/POST/PATCH /communications/sender-identities · GET/PATCH /communications/settings
  */
 export default function SendersPage() {
-    const { can } = usePermissions();
+    const { can, canAny } = usePermissions();
     const canSenders = can("communications.sender_identities.manage");
     const canSettings = can("communications.settings.manage");
+    const canTrash = canAny("communications.trash.manage", "communications.campaigns.delete", "communications.templates.delete", "communications.segments.delete", "communications.recipient_lists.delete");
     const [sp, setSp] = useSearchParams();
     const tab = sp.get("tab") ?? (canSenders ? "identities" : "policy");
     return (
@@ -285,10 +288,12 @@ export default function SendersPage() {
                     {canSenders && <TabsTrigger value="identities">Senders</TabsTrigger>}
                     {canSenders && <TabsTrigger value="domains">Domains</TabsTrigger>}
                     {canSettings && <TabsTrigger value="policy">Policy</TabsTrigger>}
+                    {canTrash && <TabsTrigger value="trash">Trash</TabsTrigger>}
                 </TabsList>
                 {canSenders && <TabsContent value="identities" className="pt-3">{tab === "identities" && <IdentitiesTab />}</TabsContent>}
                 {canSenders && <TabsContent value="domains" className="pt-3">{tab === "domains" && <DomainsTab />}</TabsContent>}
                 {canSettings && <TabsContent value="policy" className="pt-3">{tab === "policy" && <PolicyTab />}</TabsContent>}
+                {canTrash && <TabsContent value="trash" className="max-w-2xl pt-3"><TrashRetentionCard module="COMMUNICATION" /></TabsContent>}
             </Tabs>
         </Page>
     );

@@ -1,9 +1,12 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import {
+    AutomationApprovalDecision,
     AutomationRule,
     AutomationRuleScopeType,
     AutomationRuleStatus,
     AutomationRunMode,
+    AutomationRunStatus,
+    AutomationStepStatus,
     AutomationTriggerKind,
     ModuleKey,
     Prisma,
@@ -14,6 +17,7 @@ import {
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
 import { AuditService } from '@/shared/audit/audit.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
@@ -45,6 +49,7 @@ export class RulesService {
         private readonly scheduler: SchedulerService,
         private readonly mcp: McpRegistry,
         private readonly dateTriggers: DateTriggerService,
+        private readonly trash: TrashService,
     ) { }
 
     /** Organization-wide readers see every rule; scoped readers see organization rules plus those in their branches / teams / projects. */
@@ -308,13 +313,59 @@ export class RulesService {
         return updated;
     }
 
+    /**
+     * Move to the Automation trash (restorable until the trash period ends). A trashed workflow never runs: event and
+     * date triggers skip it (the Prisma trash filter), its schedule is paused and its open runs are cancelled here.
+     * `enabled` is kept, so restoring re-arms the schedule of a workflow that was on.
+     */
     async remove(ctx: OrgContext, id: string) {
-        const rule = await this.findOne(ctx, id);
-        for (const job of rule.scheduled_jobs) this.scheduler.unschedule(job.id);
-        await this.prisma.automationRule.delete({ where: { id } });
-        await this.audit.record(ctx, 'automation.rule.deleted', { resource_type: 'automation_rule', resource_id: id, metadata: { before: { name: rule.name, trigger_key: rule.trigger_key } } });
-        this.emit(ctx, 'automation.rule.deleted', rule);
-        return { success: true };
+        await this.findOne(ctx, id);
+        const result = await this.trash.moveToTrash(ctx, 'automation_rule', id);
+        const now = new Date();
+        const jobs = await this.prisma.scheduledJob.findMany({ where: { rule_id: id }, select: { id: true } });
+        for (const job of jobs) {
+            this.scheduler.unschedule(job.id);
+            await this.prisma.scheduledJob.update({ where: { id: job.id }, data: { status: ScheduledJobStatus.PAUSED, paused_at: now, next_run_at: null } });
+        }
+        await this.prisma.automationRule.update({ where: { id }, data: { next_run_at: null } });
+        const open = await this.prisma.automationRun.findMany({
+            where: { rule_id: id, status: { in: [AutomationRunStatus.PENDING, AutomationRunStatus.WAITING, AutomationRunStatus.AWAITING_APPROVAL, AutomationRunStatus.RETRY_SCHEDULED] } },
+            select: { id: true },
+        });
+        const runIds = open.map((r) => r.id);
+        if (runIds.length) {
+            await this.prisma.$transaction([
+                this.prisma.automationRun.updateMany({ where: { id: { in: runIds } }, data: { status: AutomationRunStatus.CANCELLED, cancelled_at: now, cancelled_by_membership_id: ctx.membership_id, finished_at: now, error_code: 'rule_trashed', error_message: 'The workflow was moved to the trash' } }),
+                this.prisma.automationRunStep.updateMany({ where: { run_id: { in: runIds }, status: { in: [AutomationStepStatus.PENDING, AutomationStepStatus.WAITING, AutomationStepStatus.AWAITING_APPROVAL, AutomationStepStatus.RUNNING] } }, data: { status: AutomationStepStatus.CANCELLED } }),
+                this.prisma.automationApproval.updateMany({ where: { run_id: { in: runIds }, decision: AutomationApprovalDecision.PENDING }, data: { decision: AutomationApprovalDecision.CANCELLED, decided_at: now } }),
+            ]);
+        }
+        return result;
+    }
+
+    /**
+     * Trash restore (shared/trash `custom.restore`, called after its access checks): clears the trash columns, writes the
+     * audit event and event like the trash service does, then re-arms the schedule (active again if the workflow is
+     * published and enabled) and scans a date trigger.
+     */
+    async restoreFromTrash(ctx: OrgContext, id: string) {
+        const rule = await this.prisma.automationRule.update({ where: { id }, data: { deleted_at: null, deleted_by_membership_id: null } });
+        await this.audit.record(ctx, 'automation_rule.restored_from_trash', { resource_type: 'automation_rule', resource_id: id, metadata: { title: rule.name } });
+        this.events.publish(ctx, {
+            event_key: 'automation.rule.restored_from_trash', module: ModuleKey.AUTOMATION, entity_type: RecordEntityType.AUTOMATION_RULE, entity_id: id,
+            payload: { title: rule.name },
+            activity: { summary: `restored workflow ${rule.name} from the trash`, entity_label: rule.name },
+        });
+        await this.syncSchedule(rule);
+        if (rule.status === AutomationRuleStatus.PUBLISHED && rule.enabled) this.scanDateTrigger(rule);
+        return rule;
+    }
+
+    /** Permanent delete (shared/trash purge): drop the in-memory schedule; the row delete cascades jobs, versions and runs. */
+    async purgeTrashed(ruleId: string, db: Prisma.TransactionClient) {
+        const jobs = await db.scheduledJob.findMany({ where: { rule_id: ruleId }, select: { id: true } });
+        for (const job of jobs) this.scheduler.unschedule(job.id);
+        await db.automationRule.delete({ where: { id: ruleId } });
     }
 
     // ---------------------------------------------------------------------------------------------

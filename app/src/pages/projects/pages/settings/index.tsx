@@ -36,10 +36,11 @@ import { ProjectStatusCategoryFormOptions } from "@/config/constants/dropdowns/p
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ProjectStatusBadge } from "../../components/project-badges";
 import { TemplateDialog } from "../../components/template-dialog";
+import { TrashRetentionCard } from "@/pages/trash/components/trash-retention-card";
 
 /**
- * /projects/settings?tab=statuses|types|templates|tags — project setup.
- * @perm projects.settings.manage · tags tab platform.tags.manage
+ * /projects/settings?tab=statuses|types|templates|tags|trash — project setup.
+ * @perm projects.settings.manage · tags tab platform.tags.manage · trash period projects.trash.manage (read-only otherwise)
  * @api /project-statuses · /project-types · /project-templates · /tags?entity_type=PROJECT
  * @audit status, type, template or tag changed · template version published
  */
@@ -56,11 +57,13 @@ export default function ProjectSettingsPage() {
                     <TabsTrigger value="types">Types</TabsTrigger>
                     <TabsTrigger value="templates">Templates</TabsTrigger>
                     {canTags && <TabsTrigger value="tags">Tags</TabsTrigger>}
+                    <TabsTrigger value="trash">Trash</TabsTrigger>
                 </TabsList>
                 <TabsContent value="statuses" className="mt-4"><StatusesSection /></TabsContent>
                 <TabsContent value="types" className="mt-4"><TypesSection /></TabsContent>
                 <TabsContent value="templates" className="mt-4"><TemplatesSection /></TabsContent>
                 {canTags && <TabsContent value="tags" className="mt-4"><ProjectTagsSection /></TabsContent>}
+                <TabsContent value="trash" className="mt-4 max-w-2xl"><TrashRetentionCard module="PROJECTS" /></TabsContent>
             </Tabs>
         </Page>
     );

@@ -14,6 +14,7 @@ const ReleasePage = lazy(() => import("./pages/release"));
 const WorkloadPage = lazy(() => import("./pages/workload"));
 const SettingsPage = lazy(() => import("./pages/settings"));
 const ReportsPage = lazy(() => import("./pages/reports"));
+const TrashPage = lazy(() => import("@/pages/trash"));
 
 const read = (el: ReactElement) => <RequirePermission permission="tasks.tasks.read">{el}</RequirePermission>;
 
@@ -32,6 +33,7 @@ export default function TasksRoutes() {
                 <Route path="workload" element={<RequirePermission permission="tasks.workload.read"><WorkloadPage /></RequirePermission>} />
                 <Route path="reports" element={read(<ReportsPage />)} />
                 <Route path="settings" element={<RequirePermission permission="tasks.workflows.manage"><SettingsPage /></RequirePermission>} />
+                <Route path="trash" element={<RequirePermission anyOf={["tasks.tasks.delete", "tasks.trash.manage"]}><TrashPage module="TASKS" appLabel="Tasks" appPath="/tasks" /></RequirePermission>} />
                 <Route path=":identifier" element={read(<DetailPage />)} />
             </Routes>
         </QuickCreateProvider>

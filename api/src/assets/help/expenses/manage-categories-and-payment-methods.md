@@ -1,15 +1,15 @@
 ---
 title: Manage categories and payment methods
-summary: Set up income and expense categories, bank accounts and cash boxes, and ledger defaults like VAT and fiscal year.
+summary: Set up income and expense categories, bank accounts and cash boxes, ledger defaults like VAT and fiscal year, and the trash period.
 order: 80
-keywords: [category, chart of accounts, expense category, bank account, cash, payment method, fiscal year, default vat, p&l line]
-permissions: [finance.categories.manage, finance.ledger_settings.manage]
-mcp_tools: [finance_categories_manage, finance_categories_read]
-related: [record-an-expense, view-profit-and-loss, approve-expense-records]
+keywords: [category, chart of accounts, expense category, bank account, cash, payment method, fiscal year, default vat, p&l line, trash period, keep deleted records]
+permissions: [finance.categories.manage, finance.ledger_settings.manage, finance.expenses_trash.manage]
+mcp_tools: [finance_categories_manage, finance_categories_read, expenses_trash_retention_update]
+related: [record-an-expense, view-profit-and-loss, approve-expense-records, restore-from-the-trash]
 ---
 
-Go to [Categories & settings](/expenses/categories). It has four tabs: **Expense categories**, **Income categories**,
-**Payment methods** and **Settings**.
+Go to [Categories & settings](/expenses/categories). It has five tabs: **Expense categories**, **Income categories**,
+**Payment methods**, **Settings** and **Trash**.
 
 ## Add a category
 1. Open **Expense categories** or **Income categories** and click **New category**.
@@ -31,4 +31,10 @@ Tracked accounts appear in **Cash position** on [Income & expenses](/expenses).
 On the **Settings** tab, set **Default VAT on expenses**, **Default VAT on income**, **Fiscal year starts** and the
 **Approval threshold**. You need permission to manage ledger settings.
 
-You need permission to manage categories for the other tabs.
+## Trash
+On the **Trash** tab, **Keep trashed items for** sets how long deleted draft records stay in the
+[Income & expenses trash](/expenses/trash) before they are deleted permanently. **Organization default** follows the
+period set for the whole organization. You need permission to manage the Income & expenses trash to change it; others
+see the current period. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
+
+You need permission to manage categories for the category and payment method tabs.

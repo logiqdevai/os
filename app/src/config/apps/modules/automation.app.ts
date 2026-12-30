@@ -1,4 +1,4 @@
-import { Bot, CheckCheck, Clock, Globe, Inbox, LayoutDashboard, List, Settings2, ShieldCheck, Zap } from "lucide-react";
+import { Bot, CheckCheck, Clock, Globe, Inbox, LayoutDashboard, List, Settings2, ShieldCheck, Trash2, Zap } from "lucide-react";
 import type { AppDefinition } from "../app.types";
 
 export const automationApp: AppDefinition = {
@@ -15,6 +15,7 @@ export const automationApp: AppDefinition = {
             { label: "Workflows", to: "/automation/workflows", icon: Zap },
             { label: "Approvals", to: "/automation/approvals", icon: CheckCheck },
             { label: "Approval policies", to: "/automation/approval-policies", icon: ShieldCheck, permissions: ["automation.rules.read"] },
+            { label: "Trash", to: "/automation/trash", icon: Trash2, permissions: ["automation.rules.delete", "automation.trash.manage"] },
         ] },
         { label: "Executions", items: [
             { label: "Runs", to: "/automation/runs", icon: List, permissions: ["automation.runs.read"] },

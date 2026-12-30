@@ -1,6 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { ModuleKey, Prisma, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
@@ -30,6 +31,7 @@ export class CrmContactsService {
         private readonly events: EventsService,
         private readonly refs: CrmRefsService,
         private readonly cf: CrmCustomFieldValuesService,
+        private readonly trash: TrashService,
     ) { }
 
     private where(ctx: OrgContext, query: ContactQuery, ids?: string[]): Prisma.CrmContactWhereInput {
@@ -207,16 +209,10 @@ export class CrmContactsService {
         return contact;
     }
 
+    /** Move to the CRM trash (restorable until the trash period ends; shared/trash purges it with its notes and tags). */
     async remove(ctx: OrgContext, id: string) {
-        const before = await this.getForWrite(ctx, id, 'crm.contacts.delete');
-        await this.prisma.$transaction(async (tx) => {
-            await tx.tagging.deleteMany({ where: { entity_type: RecordEntityType.CRM_CONTACT, entity_id: id } });
-            await tx.crmNote.deleteMany({ where: { entity_type: RecordEntityType.CRM_CONTACT, entity_id: id, organization_id: ctx.organization_id } });
-            await tx.crmContact.delete({ where: { id } });
-            await this.audit.record(ctx, 'crm.contact.deleted', { resource_type: 'crm_contact', resource_id: id, metadata: { before: { first_name: before.first_name, last_name: before.last_name, email: before.email } } }, tx);
-        });
-        this.events.publish(ctx, { event_key: 'crm.contact.deleted', module: ModuleKey.CRM, entity_type: RecordEntityType.CRM_CONTACT, entity_id: id, payload: {} });
-        return { success: true };
+        await this.getForWrite(ctx, id, 'crm.contacts.delete');
+        return this.trash.moveToTrash(ctx, 'crm_contact', id);
     }
 
     async export(ctx: OrgContext, query: ContactQuery): Promise<CsvExport> {

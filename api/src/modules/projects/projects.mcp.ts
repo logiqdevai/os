@@ -35,7 +35,7 @@ export class ProjectsMcp implements OnModuleInit {
             { ...base, name: 'projects_projects_lookup', description: 'Find projects by name or code (small picker result).', permission: 'projects.projects.read', input: LookupQuerySchema, handler: (ctx, a) => this.projects.lookup(ctx, a) },
             { ...base, name: 'projects_projects_get', description: 'Get one project with members, task/milestone counts, open risks and the latest status update.', permission: 'projects.projects.read', input: id, handler: (ctx, a) => this.projects.findOne(ctx, a.id) },
             {
-                ...base, name: 'projects_projects_delete', description: 'Delete a project permanently. tasks: "delete" (default) deletes its tasks too (needs tasks.tasks.delete), "keep" leaves them without a project.', permission: 'projects.projects.delete', sensitive: true, input: id.merge(DeleteProjectQuerySchema),
+                ...base, name: 'projects_projects_delete', description: 'Move a project to the Projects trash (restorable with projects_trash_restore until the trash period ends). tasks: "delete" (default) moves its tasks to the trash with it (needs tasks.tasks.delete; they come back with a restore), "keep" leaves them live without a project.', permission: 'projects.projects.delete', sensitive: true, input: id.merge(DeleteProjectQuerySchema),
                 handler: (ctx, { id: projectId, ...query }) => this.projects.remove(ctx, projectId, query),
             },
             { ...base, name: 'projects_projects_create', description: 'Create a project, optionally from a template (template_id) and for a customer (company_id).', permission: 'projects.projects.create', input: CreateProjectSchema, handler: (ctx, a) => this.projects.create(ctx, a) },

@@ -1,4 +1,4 @@
-import { BookOpen, CalendarClock, ChartColumn, LayoutDashboard, ListChecks, PenLine, Send } from "lucide-react";
+import { BookOpen, CalendarClock, ChartColumn, LayoutDashboard, ListChecks, PenLine, Send, Trash2 } from "lucide-react";
 import type { AppDefinition } from "../app.types";
 
 export const contractsApp: AppDefinition = {
@@ -17,6 +17,7 @@ export const contractsApp: AppDefinition = {
             { label: "Obligations", to: "/contracts/obligations", icon: ListChecks },
             { label: "Renewals", to: "/contracts/renewals", icon: CalendarClock },
             { label: "Analytics", to: "/contracts/analytics", icon: ChartColumn },
+            { label: "Trash", to: "/contracts/trash", icon: Trash2, permissions: ["contracts.contracts.delete", "contracts.trash.manage"] },
         ] },
         { label: "Library", items: [
             { label: "Templates & clauses", to: "/contracts/templates", icon: BookOpen, permissions: ["contracts.templates.manage", "contracts.clauses.manage", "contracts.types.manage", "contracts.approval_rules.manage"] },

@@ -122,7 +122,7 @@ export class KnowledgeController {
 
     @Delete('articles/:id')
     @RequirePermission('support.knowledge.delete')
-    @ApiOperation({ summary: 'Delete the article permanently' })
+    @ApiOperation({ summary: 'Move the article to the Support trash (restorable until the trash period ends)' })
     remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.kb.remove(ctx, id);
     }

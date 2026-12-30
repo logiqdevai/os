@@ -93,7 +93,8 @@ export class CalendarSyncService implements OnModuleInit, OnModuleDestroy {
         const key = e.event_key;
         let members: string[] = [];
         let calendarIds: string[] = [];
-        if (key.startsWith('calendar.event_') || key === 'calendar.attendee_responded') {
+        // calendar.event.trashed / .restored_from_trash / .deleted (shared/trash): a trashed event reads as gone, so its copies are removed; a restored one is pushed again.
+        if (key.startsWith('calendar.event_') || key.startsWith('calendar.event.') || key === 'calendar.attendee_responded') {
             if (!e.entity_id) return;
             const ev = await this.prisma.calendarEvent.findUnique({ where: { id: e.entity_id }, select: { calendar_id: true, organizer_membership_id: true, recurring_event_id: true, attendees: { select: { membership_id: true } }, calendar: { select: { owner_membership_id: true } } } });
             // Deleted events: every connection of the organization re-checks its mappings.

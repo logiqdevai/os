@@ -59,6 +59,13 @@ export class ProposalTemplatesController {
     restore(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.templates.archive(ctx, id, true);
     }
+
+    @Delete(':id')
+    @RequirePermission('proposals.templates.manage')
+    @ApiOperation({ summary: 'Move a template to the Proposals trash (restorable from the trash)' })
+    remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.templates.remove(ctx, id);
+    }
 }
 
 @ApiTags('Proposals · Approval rules')

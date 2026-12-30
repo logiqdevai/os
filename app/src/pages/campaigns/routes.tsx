@@ -19,6 +19,7 @@ const MessageDetailPage = lazy(() => import("./pages/message-detail"));
 const SendersPage = lazy(() => import("./pages/senders"));
 const ThreadsPage = lazy(() => import("./pages/threads"));
 const ThreadDetailPage = lazy(() => import("./pages/thread-detail"));
+const TrashPage = lazy(() => import("@/pages/trash"));
 
 const gate = (anyOf: string[], element: ReactNode) => <RequirePermission anyOf={anyOf}>{element}</RequirePermission>;
 
@@ -43,6 +44,7 @@ export default function CampaignsRoutes() {
             <Route path="messages/:id" element={gate(["communications.messages.read"], <MessageDetailPage />)} />
             <Route path="threads" element={gate(["communications.messages.read"], <ThreadsPage />)} />
             <Route path="threads/:id" element={gate(["communications.messages.read"], <ThreadDetailPage />)} />
+            <Route path="trash" element={gate(["communications.campaigns.delete", "communications.templates.delete", "communications.segments.delete", "communications.recipient_lists.delete", "communications.trash.manage"], <TrashPage module="COMMUNICATION" appLabel="Campaigns" appPath="/campaigns" />)} />
             <Route path="senders" element={gate(["communications.sender_identities.manage", "communications.settings.manage"], <SendersPage />)} />
             <Route path=":id/edit" element={gate(["communications.campaigns.update"], <CampaignWizardPage />)} />
             <Route path=":id" element={gate(["communications.campaigns.read"], <CampaignDetailPage />)} />

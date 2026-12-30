@@ -2,10 +2,10 @@
 title: Create a proposal
 summary: Start a draft proposal for a CRM company, optionally from a template and linked to a deal, then write its content.
 order: 10
-keywords: [quote, quotation, estimate, offer, new proposal, pitch, bid, deal line items, copy products from deal]
-permissions: [proposals.proposals.create, proposals.proposals.update, crm.deals.read, crm.financials.read]
-mcp_tools: [proposals_proposals_create, proposals_proposals_update_content, proposals_ai_generate]
-related: [proposal-pricing-and-payments, proposal-templates, send-a-proposal, lead-to-proposal]
+keywords: [quote, quotation, estimate, offer, new proposal, pitch, bid, deal line items, copy products from deal, delete proposal, trash, restore proposal]
+permissions: [proposals.proposals.create, proposals.proposals.update, crm.deals.read, crm.financials.read, proposals.proposals.delete, proposals.trash.manage]
+mcp_tools: [proposals_proposals_create, proposals_proposals_update_content, proposals_ai_generate, proposals_proposals_delete, proposals_trash_list, proposals_trash_restore]
+related: [proposal-pricing-and-payments, proposal-templates, send-a-proposal, lead-to-proposal, restore-from-the-trash]
 ---
 
 A proposal (or quote) is made for a company in the CRM. It goes through versions: you edit a draft, send it, and every
@@ -35,3 +35,5 @@ Changes save automatically while you type.
 - Later edits to the template never change proposals already created from it.
 - **AI draft** writes sections and line items from the linked deal and your notes, using your organization's OpenAI key. Nothing changes until you click **Apply**.
 - **Preview** shows what the customer will see.
+- To delete a draft, click **Move to trash** in its row menu on [Proposals](/proposals). Only proposals that were never sent can be deleted; cancel or archive a sent one instead.
+- A trashed draft stays in the [Proposals trash](/proposals/trash) for the trash period (30 days by default). Anyone who can delete proposals can restore it from there; after the period it is deleted permanently with its versions. Deleting it forever right away or emptying the trash needs permission to manage the Proposals trash. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).

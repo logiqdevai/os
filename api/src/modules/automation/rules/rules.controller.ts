@@ -112,7 +112,7 @@ export class RulesController {
 
     @Delete('rules/:id')
     @RequirePermission('automation.rules.delete')
-    @ApiOperation({ summary: 'Delete a workflow permanently (runs are deleted with it)' })
+    @ApiOperation({ summary: 'Move a workflow to the Automation trash (restorable; it stops running at once)' })
     remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.rules.remove(ctx, id);
     }

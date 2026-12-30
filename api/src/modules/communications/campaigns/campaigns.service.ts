@@ -5,6 +5,7 @@ import {
 } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
@@ -50,6 +51,7 @@ export class CampaignsService {
         private readonly dispatch: CommDispatchService,
         private readonly runner: CampaignRunnerService,
         private readonly queue: CommQueueService,
+        private readonly trash: TrashService,
     ) { }
 
     private scope(ctx: OrgContext): Prisma.CampaignWhereInput {
@@ -460,14 +462,12 @@ export class CampaignsService {
         return row;
     }
 
+    /** Move to the Campaigns trash (restorable until the trash period ends). Live campaigns and campaigns that sent messages stay. */
     async remove(ctx: OrgContext, id: string) {
         const campaign = await this.findOne(ctx, id);
         if (LIVE.includes(campaign.status)) throw new ConflictException({ message: 'Cancel the campaign before deleting it', code: 'campaign_live' });
         if (campaign.sent_count > 0) throw new ConflictException({ message: 'Campaigns that sent messages are kept for history; archive it instead', code: 'campaign_has_history' });
-        await this.prisma.campaign.delete({ where: { id } });
-        await this.audit.record(ctx, 'communications.campaign.deleted', { resource_type: 'campaign', resource_id: id, branch_id: campaign.branch_id, metadata: { before: { name: campaign.name, status: campaign.status } } });
-        this.events.publish(ctx, { event_key: 'communications.campaign.deleted', module: ModuleKey.COMMUNICATION, entity_type: RecordEntityType.CAMPAIGN, entity_id: id, payload: { name: campaign.name } });
-        return { success: true };
+        return this.trash.moveToTrash(ctx, 'campaign', id);
     }
 
     /** Send test copies (rendered with sample values) to up to 5 addresses. Test sends never count in analytics. */

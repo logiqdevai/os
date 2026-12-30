@@ -29,4 +29,4 @@ You can have one running timer at a time. If a timer is running on something els
 
 ## Good to know
 - The section lists the last entries you logged on this task and your total. Entries from the timer carry a **Timer** badge.
-- If the task is deleted, its time entries keep their hours.
+- If the task is deleted, its time entries keep their hours (also after the task is deleted permanently from the trash).

@@ -17,6 +17,7 @@ const SuggestionsPage = lazy(() => import("./pages/suggestions"));
 const ImportPage = lazy(() => import("./pages/import"));
 const SchedulesPage = lazy(() => import("./pages/schedules"));
 const ProjectSettingsPage = lazy(() => import("./pages/project-settings"));
+const TrashPage = lazy(() => import("@/pages/trash"));
 
 const READ = ["time.entries.read_own", "time.entries.read_team", "time.entries.read_all"];
 
@@ -49,6 +50,7 @@ export default function TimeRoutes() {
             <Route path="import" element={<RequirePermission allOf={["time.imports.manage", "time.entries.create_own"]}><ImportPage /></RequirePermission>} />
             <Route path="schedules" element={<RequirePermission allOf={["time.reports.read", "time.entries.export"]}><SchedulesPage /></RequirePermission>} />
             <Route path="projects" element={<RequirePermission permission="time.settings.manage"><ProjectSettingsPage /></RequirePermission>} />
+            <Route path="trash" element={<RequirePermission anyOf={["time.entries.delete_own", "time.entries.update_team", "time.trash.manage"]}><TrashPage module="TIME_TRACKING" appLabel="Time" appPath="/time" /></RequirePermission>} />
             <Route path="*" element={<RequirePermission anyOf={READ}><EntriesPage /></RequirePermission>} />
         </Routes>
     );

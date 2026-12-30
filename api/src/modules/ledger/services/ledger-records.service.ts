@@ -5,6 +5,7 @@ import {
 } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
@@ -40,7 +41,8 @@ export const RECORD_LIST_INCLUDE = {
 
 /**
  * 09 ledger records — the standardized income / expense record. Every write: org + scope check → period check →
- * VAT computation (Decimal) → approval policy → audit (before/after) → event. Records are never hard-deleted.
+ * VAT computation (Decimal) → approval policy → audit (before/after) → event. Drafts go to the Expenses trash (LedgerTrash);
+ * posted records are voided, never deleted.
  */
 @Injectable()
 export class LedgerRecordsService {
@@ -52,6 +54,7 @@ export class LedgerRecordsService {
         private readonly approvals: FinanceApprovalsService,
         private readonly config: LedgerConfigService,
         private readonly documents: DocumentsService,
+        private readonly trash: TrashService,
     ) { }
 
     // --- Access helpers -----------------------------------------------------------------------------
@@ -350,14 +353,13 @@ export class LedgerRecordsService {
         return record;
     }
 
-    /** Only drafts can be deleted (soft delete, audit kept). Posted records are voided instead. */
+    /**
+     * Move a draft to the Expenses trash (restorable until the trash period ends; LedgerTrash.assertTrashable allows
+     * drafts only). Posted records are voided instead.
+     */
     async remove(ctx: OrgContext, id: string) {
-        const before = await this.getForWrite(ctx, id, 'delete');
-        if (before.status !== LedgerRecordStatus.DRAFT) throw new ConflictException({ message: 'Only draft records can be deleted; void posted records instead', code: 'ledger_record_not_draft' });
-        await this.prisma.ledgerRecord.update({ where: { id }, data: { deleted_at: new Date() } });
-        await this.audit.record(ctx, 'ledger.record.deleted', { resource_type: 'ledger_record', resource_id: id, metadata: { before: this.snapshot(before), sensitive: true } });
-        this.events.publish(ctx, { event_key: 'finance.record.deleted', module: ModuleKey.INCOME_EXPENSE, entity_kind: 'ledger_record', entity_id: id, payload: { number: before.number } });
-        return { success: true };
+        await this.getForWrite(ctx, id, 'delete');
+        return this.trash.moveToTrash(ctx, 'ledger_record', id);
     }
 
     // --- Settlements & attachments ---------------------------------------------------------------------

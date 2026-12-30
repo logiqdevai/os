@@ -31,12 +31,13 @@ import {
 import type { SupportSettings, TicketStatusCategory, TicketStatusRow } from "@/features/support/interfaces/support.interfaces";
 import { TicketStatusBadge } from "../../components/support-badges";
 import { SignatureField } from "../../components/signature-field";
+import { TrashRetentionCard } from "@/pages/trash/components/trash-retention-card";
 
 const NONE = "__none";
 
 /**
- * Support settings — /support/settings?tab=general|csat|statuses|categories (mockup 13-support `settings`, `setup`).
- * @perm support.settings.manage
+ * Support settings — /support/settings?tab=general|csat|statuses|categories|trash (mockup 13-support `settings`, `setup`).
+ * @perm support.settings.manage · trash period support.trash.manage (read-only otherwise)
  */
 export default function SupportSettingsPage() {
     const [sp, setSp] = useSearchParams();
@@ -51,11 +52,13 @@ export default function SupportSettingsPage() {
                     <TabsTrigger value="csat">Satisfaction</TabsTrigger>
                     <TabsTrigger value="statuses">Statuses</TabsTrigger>
                     <TabsTrigger value="categories">Categories</TabsTrigger>
+                    <TabsTrigger value="trash">Trash</TabsTrigger>
                 </TabsList>
                 <TabsContent value="general" className="mt-4">{settings.isLoading ? <PageSkeleton /> : settings.error || !settings.data ? <ErrorState error={settings.error} onRetry={() => settings.refetch()} /> : <GeneralTab s={settings.data} />}</TabsContent>
                 <TabsContent value="csat" className="mt-4">{settings.data ? <CsatTab s={settings.data} /> : <ListSkeleton />}</TabsContent>
                 <TabsContent value="statuses" className="mt-4"><StatusesTab /></TabsContent>
                 <TabsContent value="categories" className="mt-4"><CategoriesTab /></TabsContent>
+                <TabsContent value="trash" className="mt-4"><TrashRetentionCard module="SUPPORT" /></TabsContent>
             </Tabs>
         </Page>
     );

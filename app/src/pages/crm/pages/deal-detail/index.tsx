@@ -182,9 +182,9 @@ export default function DealDetailPage() {
             <ConfirmationDialog
                 isOpen={confirm === "delete"}
                 onClose={() => setConfirm(null)}
-                title={`Delete ${d.name}?`}
-                description="The deal, its line items, activities and notes are deleted permanently. This is recorded in the audit log."
-                confirmText="Delete"
+                title={`Move ${d.name} to the trash?`}
+                description="You can restore the deal from the CRM trash. After the trash period it is deleted permanently with its line items, activities and notes."
+                confirmText="Move to trash"
                 variant="destructive"
                 onConfirm={() => { del.mutate(d.id); navigate(CrmPaths.deals); }}
             />

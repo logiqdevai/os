@@ -99,7 +99,7 @@ export class CalendarEventsController {
 
     @Delete(':id')
     @RequireAnyPermission('calendar.events.delete_own', 'calendar.events.manage')
-    @ApiOperation({ summary: 'Delete an event permanently' })
+    @ApiOperation({ summary: 'Move an event to the Calendar trash (restorable until the trash period ends; a series takes its edited occurrences with it)' })
     @ApiQuery({ name: 'remove_from_provider', required: false, type: Boolean, description: 'Also remove the copies in connected Google / Microsoft calendars (default true); false keeps them there, no longer synced' })
     remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Query('remove_from_provider') removeFromProvider?: string) {
         return this.events.remove(ctx, id, removeFromProvider !== 'false');

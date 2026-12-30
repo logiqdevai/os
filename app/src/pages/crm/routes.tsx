@@ -26,6 +26,7 @@ const ImportDetailPage = lazy(() => import("./pages/import-detail"));
 const DuplicatesPage = lazy(() => import("./pages/duplicates"));
 const MergePage = lazy(() => import("./pages/merge"));
 const ReportsPage = lazy(() => import("./pages/reports"));
+const TrashPage = lazy(() => import("@/pages/trash"));
 
 function NotFound() {
     return <Page><EmptyState card icon={SearchX} title="Page not found" description="This CRM page does not exist." /></Page>;
@@ -58,6 +59,7 @@ export default function CrmRoutes() {
             <Route path="duplicates" element={<RequirePermission anyOf={["crm.companies.read", "crm.contacts.read", "crm.leads.read"]}><DuplicatesPage /></RequirePermission>} />
             <Route path="merge" element={<RequirePermission anyOf={["crm.companies.merge", "crm.contacts.merge", "crm.leads.merge", "crm.deals.merge"]}><MergePage /></RequirePermission>} />
             <Route path="reports" element={<RequirePermission permission="crm.dashboards.read"><ReportsPage /></RequirePermission>} />
+            <Route path="trash" element={<RequirePermission anyOf={["crm.companies.delete", "crm.contacts.delete", "crm.leads.delete", "crm.deals.delete", "crm.trash.manage"]}><TrashPage module="CRM" appLabel="CRM" appPath="/crm" /></RequirePermission>} />
             <Route path="*" element={<NotFound />} />
         </Routes>
     );

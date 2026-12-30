@@ -5,6 +5,7 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
+import { TrashService } from '@/shared/trash/trash.service';
 import { NumberingService } from '@/modules/numbering/numbering.service';
 import { CreateProposalDto, CreateVersionDto, MarkLostDto, ProposalLineItemInputDto, SaveProposalContentDto, UpdateProposalDto } from './dto/proposal.dto';
 import { dealScopeWhere } from '@/modules/crm/common/crm-scope.utils';
@@ -60,6 +61,7 @@ export class ProposalsService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly numbering: NumberingService,
+        private readonly trash: TrashService,
     ) { }
 
     // --- Scope ---------------------------------------------------------------------------------
@@ -566,14 +568,13 @@ export class ProposalsService {
         return updated;
     }
 
-    /** Hard delete is only allowed for proposals that never reached a customer. */
+    /**
+     * Move to the Proposals trash (restorable until the trash period ends). Only proposals that never reached a customer
+     * (no sent version, no contract) — the rule is enforced by the `proposal` trash type (proposals.trash.ts).
+     */
     async remove(ctx: OrgContext, id: string) {
-        const p = await this.getRecord(ctx, id, 'proposals.proposals.delete');
-        if (p.sent_version_id || p.contract_id) throw new ConflictException({ message: 'A proposal that was sent cannot be deleted. Cancel or archive it instead.', code: 'proposal_was_sent' });
-        await this.prisma.proposal.delete({ where: { id } });
-        await this.audit.record(ctx, 'proposal.deleted', { resource_type: 'proposal', resource_id: id, branch_id: p.branch_id, metadata: { before: { number: p.number, title: p.title, status: p.status } } });
-        this.events.publish(ctx, { event_key: 'proposals.proposal.deleted', module: ModuleKey.PROPOSALS, entity_kind: 'proposal', entity_id: id, payload: { number: p.number, owner_membership_id: p.owner_membership_id } });
-        return { success: true };
+        await this.getRecord(ctx, id, 'proposals.proposals.delete');
+        return this.trash.moveToTrash(ctx, 'proposal', id);
     }
 
     // --- Lookups for pickers (read-only queries on other modules' tables, ids + labels only) -----

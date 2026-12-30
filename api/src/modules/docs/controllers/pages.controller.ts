@@ -148,7 +148,7 @@ export class DocsPagesController {
 
     @Post('pages/:id/trash')
     @RequirePermission('docs.pages.archive')
-    @ApiOperation({ summary: 'Move a page and its subtree to trash' })
+    @ApiOperation({ summary: 'Move a page and its subtree to the Docs trash (restorable until the Docs trash period ends)' })
     trash(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.pages.trash(ctx, id);
     }
@@ -161,8 +161,8 @@ export class DocsPagesController {
     }
 
     @Delete('pages/:id')
-    @RequirePermission('docs.pages.delete')
-    @ApiOperation({ summary: 'Permanently delete a trashed page (sensitive)' })
+    @RequirePermission('docs.trash.manage')
+    @ApiOperation({ summary: 'Permanently delete a trashed page and its sub-pages (Docs trash manager; refused during a legal hold)' })
     purge(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.pages.purge(ctx, id);
     }

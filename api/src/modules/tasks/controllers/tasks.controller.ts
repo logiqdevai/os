@@ -85,7 +85,7 @@ export class TasksController {
 
     @Post('bulk')
     @RequirePermission('tasks.bulk.execute')
-    @ApiOperation({ summary: 'Bulk update, label, archive or delete tasks (each task is still checked)' })
+    @ApiOperation({ summary: 'Bulk update, label, archive or delete (move to the trash) tasks (each task is still checked)' })
     bulk(@CurrentOrg() ctx: OrgContext, @Body() dto: BulkTaskDto) {
         return this.tasks.bulk(ctx, dto);
     }
@@ -107,7 +107,7 @@ export class TasksController {
 
     @Delete(':id')
     @RequirePermission('tasks.tasks.delete')
-    @ApiOperation({ summary: 'Delete a task permanently' })
+    @ApiOperation({ summary: 'Move a task to the Tasks trash (restore or delete permanently through /trash)' })
     remove(@CurrentOrg() ctx: OrgContext, @Param('id') id: string) {
         return this.tasks.remove(ctx, id);
     }

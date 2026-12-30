@@ -117,9 +117,9 @@ export default function TemplatesPage() {
             <ConfirmationDialog
                 isOpen={!!deleting}
                 onClose={() => setDeleting(null)}
-                title={`Delete ${deleting?.name}?`}
-                description="All versions are deleted. Messages already sent keep their content."
-                confirmText="Delete"
+                title={`Move ${deleting?.name} to the trash?`}
+                description="You can restore the template from the Campaigns trash. After the trash period it is deleted permanently with all its versions. Messages already sent keep their content."
+                confirmText="Move to trash"
                 variant="destructive"
                 onConfirm={() => { if (!deleting) return; del.mutate(deleting.id); setDeleting(null); }}
             />

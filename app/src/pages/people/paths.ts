@@ -12,6 +12,7 @@ export const PeoplePaths = {
     changes: "/people/changes",
     settings: "/people/settings",
     import: "/people/import",
+    trash: "/people/trash",
     leave: "/people/leave",
     leaveCalendar: "/people/leave/calendar",
     balances: "/people/leave/balances",

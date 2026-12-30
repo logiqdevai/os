@@ -213,9 +213,9 @@ export default function CompanyDetailPage() {
             <ConfirmationDialog
                 isOpen={confirm === "delete"}
                 onClose={() => setConfirm(null)}
-                title={`Delete ${c.name}?`}
-                description="Only companies without deals can be deleted. This cannot be undone."
-                confirmText="Delete"
+                title={`Move ${c.name} to the trash?`}
+                description="Only companies without deals can be deleted. You can restore it from the CRM trash until it is deleted permanently."
+                confirmText="Move to trash"
                 variant="destructive"
                 onConfirm={() => { del.mutate(c.id); navigate(CrmPaths.companies); }}
             />

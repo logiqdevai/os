@@ -164,9 +164,9 @@ export default function ContactDetailPage() {
             <ConfirmationDialog
                 isOpen={confirm === "delete"}
                 onClose={() => setConfirm(null)}
-                title={`Delete ${name}?`}
-                description="The contact and its notes are deleted permanently. Deals keep their history."
-                confirmText="Delete"
+                title={`Move ${name} to the trash?`}
+                description="You can restore the contact from the CRM trash. After the trash period it is deleted permanently with its notes."
+                confirmText="Move to trash"
                 variant="destructive"
                 onConfirm={() => { del.mutate(c.id); navigate(CrmPaths.contacts); }}
             />

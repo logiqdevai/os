@@ -16,6 +16,7 @@ import { ProjectAiService } from './services/project-ai.service';
 import { ProjectsMcp } from './projects.mcp';
 import { ProjectsStarterData } from './projects.starter-data';
 import { ProjectsActivityUndo } from './projects.activity-undo';
+import { ProjectsTrash } from './projects.trash';
 
 /**
  * 05 Project Management. Other modules (tasks, time, billing, support, home) import this module and use
@@ -25,7 +26,7 @@ import { ProjectsActivityUndo } from './projects.activity-undo';
 @Module({
     imports: [TasksModule, AiIntegrationModule],
     controllers: [ProjectSettingsController, ProjectTimelineController, ProjectsController, ProjectAiController, ProjectItemsController, ProjectGovernanceController],
-    providers: [ProjectsService, ProjectItemsService, ProjectSettingsService, ProjectTimelineService, ProjectGovernanceService, ProjectAiService, ProjectsMcp, ProjectsStarterData, ProjectsActivityUndo],
+    providers: [ProjectsService, ProjectItemsService, ProjectSettingsService, ProjectTimelineService, ProjectGovernanceService, ProjectAiService, ProjectsMcp, ProjectsStarterData, ProjectsActivityUndo, ProjectsTrash],
     exports: [ProjectsService, ProjectItemsService, ProjectSettingsService, ProjectGovernanceService],
 })
 export class ProjectsModule { }

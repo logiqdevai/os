@@ -57,7 +57,7 @@ export default function MacrosPage() {
                         <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${c.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                             <DropdownMenuItem onSelect={() => { setEditing(c); setOpen(true); }}><Pencil /> Edit</DropdownMenuItem>
-                            <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDeleting(c)}><Trash2 /> Remove</DropdownMenuItem>
+                            <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDeleting(c)}><Trash2 /> Move to trash</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
                 ),
@@ -93,9 +93,9 @@ export default function MacrosPage() {
             <ConfirmationDialog
                 isOpen={!!deleting}
                 onClose={() => setDeleting(null)}
-                title={`Remove "${deleting?.name}"?`}
-                description="It disappears from the composer for everyone it was shared with."
-                confirmText="Remove"
+                title={`Move "${deleting?.name}" to the trash?`}
+                description="It disappears from the composer for everyone it was shared with. You can restore it from the Support trash; after the trash period it is deleted permanently."
+                confirmText="Move to trash"
                 variant="destructive"
                 onConfirm={() => { if (!deleting) return; remove.mutate(deleting.id); setDeleting(null); }}
             />
