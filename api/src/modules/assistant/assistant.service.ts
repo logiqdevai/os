@@ -9,6 +9,7 @@ import { ASSISTANT_TOOLS, AssistantToolsService } from './assistant-tools.servic
 import { McpToolPermissionsService } from '@/core/mcp/mcp-tool-permissions.service';
 import { assistantSystemPrompt, userContextLine } from './assistant-prompt';
 import { AssistantPageContextService } from './assistant-page-context';
+import { digestResult } from './assistant-result.utils';
 import { runAnthropicTurn } from './providers/anthropic.adapter';
 import { runOpenAiTurn } from './providers/openai.adapter';
 import { AssistantHistoryItem, AssistantPart, AssistantStreamEvent, AssistantToolCallPart, ModelTurnResult } from './assistant.types';
@@ -351,11 +352,16 @@ export class AssistantService {
         return this.prisma.assistantMessage.update({ where: { id: messageId }, data: { parts: parts as unknown as Prisma.InputJsonValue } });
     }
 
-    /** The model's view of the chat: COMPLETE messages only, user text with its saved context line. */
+    /**
+     * The model's view of the chat: COMPLETE messages only, user text with its saved context line. Tool results of earlier
+     * turns (before the latest user message) are cut down to a digest: they were paid for on every step since.
+     */
     private async history(conversationId: string): Promise<AssistantHistoryItem[]> {
         const rows = await this.prisma.assistantMessage.findMany({ where: { conversation_id: conversationId, status: 'COMPLETE' }, orderBy: { created_at: 'asc' } });
-        return rows.map((m): AssistantHistoryItem => {
-            const parts = m.parts as unknown as AssistantPart[];
+        const lastUser = rows.map((m) => m.role).lastIndexOf('USER');
+        return rows.map((m, i): AssistantHistoryItem => {
+            let parts = m.parts as unknown as AssistantPart[];
+            if (m.role === 'ASSISTANT' && i < lastUser) parts = parts.map((p) => (p.type === 'tool_call' ? { ...p, result: digestResult(p.name, p.input, p.result) } : p));
             if (m.role === 'USER') {
                 const text = parts.map((p) => (p.type === 'text' ? p.text : '')).join('\n');
                 const line = (m.page_context as UserPageContext | null)?.context_line;

@@ -8,11 +8,10 @@ import { HelpService } from '@/modules/help/help.service';
 import { McpToolMode } from 'generated/prisma';
 import { McpToolModes, McpToolPermissionsService, mcpToolTitle } from '@/core/mcp/mcp-tool-permissions.service';
 import { AssistantToolCallPart, AssistantToolDefinition } from './assistant.types';
+import { compactJson, compactText, truncate } from './assistant-result.utils';
 
 /** MCP client name on the ApiCall, audit and activity rows of the assistant's tool calls. */
 export const ASSISTANT_CLIENT_NAME = 'Logiqdev Assistant';
-/** Most characters of one tool result the model sees. */
-const MAX_RESULT_CHARS = 24_000;
 
 const SearchGuideInput = z.object({
     query: z.string().min(1).max(200).describe('What the user wants to do, in plain words, e.g. "invoice a lead".'),
@@ -54,8 +53,6 @@ export function parseAssistantToolInput(name: string, input: unknown): { ok: tru
     return parsed.success ? { ok: true, input: parsed.data as Record<string, unknown> } : { ok: false, error: z.prettifyError(parsed.error) };
 }
 
-const truncate = (text: string) => (text.length > MAX_RESULT_CHARS ? `${text.slice(0, MAX_RESULT_CHARS)}\n…(truncated; ask for fewer records or a narrower filter)` : text);
-const json = (value: unknown) => truncate(JSON.stringify(value, null, 1));
 
 /**
  * The assistant's tools (21). Guide tools read the product documentation; `find_tools` / `run_tool` expose every MCP tool
@@ -129,7 +126,7 @@ export class AssistantToolsService {
             case 'search_guide': {
                 const found = this.help.search({ q: String(input.query ?? ''), limit: 6 });
                 if (!found.results.length) return { result: 'No Guide article matches. Try other words, or answer from the tools and say the Guide has no article on it.' };
-                return { result: json(found.results.map((r) => ({ slug: r.slug, title: r.title, summary: r.summary, path: r.path }))) };
+                return { result: compactJson(found.results.map((r) => ({ slug: r.slug, title: r.title, summary: r.summary, path: r.path }))) };
             }
             case 'read_guide_article': {
                 try {
@@ -141,10 +138,11 @@ export class AssistantToolsService {
             }
             case 'find_tools':
                 return {
-                    result: json({
+                    // Not pruned: input schemas must reach the model whole (long enums, empty objects).
+                    result: truncate(JSON.stringify({
                         ...this.findTools(ctx, input as z.infer<typeof FindToolsInput>, await this.permissions.modes(ctx, true)),
                         note: 'These are actions, not records. To act on a record the user named, first run_tool a list/search tool to get its id, then pass that id.',
-                    }),
+                    })),
                 };
             case 'run_tool': {
                 const run = await this.describeRun(ctx, input);
@@ -153,10 +151,13 @@ export class AssistantToolsService {
                     const res = (await this.mcp.callTool({ ...ctx, channel: 'assistant' }, run.tool.name, (input.arguments ?? {}) as Record<string, unknown>, ASSISTANT_CLIENT_NAME, undefined, opts)) as {
                         isError?: boolean;
                         content?: { type: string; text?: string }[];
+                        structuredContent?: Record<string, unknown>;
                         _meta?: { call_id?: string };
                     };
+                    // Compact form of the result (the text content is indented JSON made for MCP clients).
                     const text = (res.content ?? []).map((c) => c.text ?? '').join('\n');
-                    return { result: truncate(text || '{"ok":true}'), is_error: !!res.isError, api_call_id: res._meta?.call_id };
+                    const result = !res.isError && res.structuredContent ? compactJson(res.structuredContent) : compactText(text || '{"ok":true}');
+                    return { result, is_error: !!res.isError, api_call_id: res._meta?.call_id };
                 } catch (error) {
                     const message = error instanceof HttpException ? (error.getResponse() as { message?: string })?.message ?? error.message : (error as Error).message;
                     return { result: `Tool failed: ${Array.isArray(message) ? message.join('; ') : String(message)}`, is_error: true };
