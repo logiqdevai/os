@@ -28,6 +28,7 @@ import { ProposalsModule } from '../proposals/proposals.module';
 import { ContractsModule } from '../contracts/contracts.module';
 import { MessageRecordSharesService } from './services/record-shares.service';
 import { MessagingMcp } from './messaging.mcp';
+import { MessageWorkService } from './services/message-work.service';
 import { MessagingEncryptionService } from './services/encryption.service';
 import { MessagingEncryptionController } from './controllers/encryption.controller';
 
@@ -45,7 +46,7 @@ import { MessageTimersService } from './services/message-timers.service';
     providers: [
         MessagingAccessService, MessagingRealtimeService, MessagesService, ChannelsService, PresenceService, MessagingRealtimeLifecycle, CallMediaService, MessagingMcp,
         MessagingAttachmentsService, ChannelCallsService, MessagingModerationService, MessagingGovernanceService, MessagingAdminService, MessageRemindersService,
-        MessagingEncryptionService, MessageTimersService, MessageRecordSharesService,
+        MessagingEncryptionService, MessageTimersService, MessageRecordSharesService, MessageWorkService,
     ],
     exports: [MessagingAccessService, MessagesService, ChannelsService, MessagingRealtimeService, MessagingEncryptionService],
 })

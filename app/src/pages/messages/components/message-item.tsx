@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlarmClock, Bookmark, BookmarkCheck, CalendarClock, ChevronRight, Flag, Forward, Lock, MessageSquareReply, MoreHorizontal, Pencil, Pin, PinOff, SmilePlus, Timer, TimerOff, Trash2, X } from "lucide-react";
+import { AlarmClock, Bookmark, BookmarkCheck, CalendarClock, ChevronRight, Flag, Forward, LifeBuoy, ListTodo, Lock, MessageSquareReply, MoreHorizontal, Pencil, Pin, PinOff, SmilePlus, Timer, TimerOff, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -27,6 +27,8 @@ import { DateTimeDialog, ExpiryBadge, TIMER_PRESETS, useSecondsLeft } from "./me
 import { explodeMessageRow } from "@/features/messaging/utils/message-explosion";
 import type { SnippetEditTarget } from "./message-attachments";
 import { SnippetDialog } from "./snippet-dialog";
+import { MessageWorkDialog } from "./message-work-dialog";
+import type { MessageWorkKind } from "@/features/messaging/interfaces/messaging.interfaces";
 
 interface MessageItemProps {
     message: Message;
@@ -57,6 +59,7 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
     const startEditAfterClose = useRef(false);
     const [reporting, setReporting] = useState(false);
     const [forwarding, setForwarding] = useState(false);
+    const [workKind, setWorkKind] = useState<MessageWorkKind | null>(null);
     const [customTime, setCustomTime] = useState<"remind" | "expiry" | null>(null);
     const setExpiry = useSetMessageExpiry();
     const upload = useUploadAttachment();
@@ -184,6 +187,10 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
     const canReport = !mine && !integration && !!myMembershipId;
     /** Encrypted and self-destructing messages cannot be forwarded. */
     const canForward = can("messaging.messages.forward") && m.kind === "USER" && !m.is_encrypted && !m.expires_at && !m.expire_after_seconds;
+    /** 12 §64 — task / ticket from a sent message; an encrypted one only once it is decrypted here (the dialog starts from its text). */
+    const workable = !pending && (m.kind === "USER" || integration) && (!m.is_encrypted || decrypted.status === "ok");
+    const canMakeTask = workable && can("tasks.tasks.create");
+    const canMakeTicket = workable && can("support.tickets.create");
     const canChangeTimer = mine && m.kind === "USER" && can("messaging.messages.self_destruct");
     const timerSet = !!(m.expires_at || m.expire_after_seconds);
     const changeTimer = (body: { expire_after_seconds?: number; expires_at?: string; off?: boolean }, label: string) =>
@@ -342,6 +349,10 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
                                 )}
                                 {/* @api POST /messaging/messages/:id/forward · @mcp messaging_messages_forward · @perm messaging.messages.forward */}
                                 {canForward && <DropdownMenuItem onSelect={() => setForwarding(true)}><Forward /> Forward…</DropdownMenuItem>}
+                                {/* @api POST /messaging/messages/:id/work-items(/draft) · @mcp messaging_messages_create_work_item · @perm tasks.tasks.create / support.tickets.create */}
+                                {(canMakeTask || canMakeTicket) && <DropdownMenuSeparator />}
+                                {canMakeTask && <DropdownMenuItem onSelect={() => setWorkKind("TASK")}><ListTodo /> {m.is_encrypted ? "Create task…" : "Create task with AI…"}</DropdownMenuItem>}
+                                {canMakeTicket && <DropdownMenuItem onSelect={() => setWorkKind("TICKET")}><LifeBuoy /> {m.is_encrypted ? "Create ticket…" : "Create ticket with AI…"}</DropdownMenuItem>}
                                 {canReport && <DropdownMenuItem onSelect={() => setReporting(true)}><Flag /> Report message</DropdownMenuItem>}
                                 {canDelete && (
                                     <>
@@ -374,6 +385,7 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
                     onSave={saveSnippet}
                 />
             )}
+            {workKind && <MessageWorkDialog messageId={m.id} kind={workKind} plainBody={plainBody} encrypted={!!m.is_encrypted} open={!!workKind} onOpenChange={(o) => !o && setWorkKind(null)} />}
             {forwarding && <ForwardMessageDialog message={m} open={forwarding} onOpenChange={setForwarding} />}
             {reporting && <ReportMessageDialog messageId={m.id} open={reporting} onOpenChange={setReporting} disclosure={m.is_encrypted && decrypted.status === "ok" && decrypted.sig ? { body: decrypted.body, signature: decrypted.sig } : undefined} encrypted={!!m.is_encrypted} />}
             <ConfirmationDialog

@@ -218,7 +218,8 @@ export class TicketsService {
     // Create
     // ---------------------------------------------------------------------------------------------
 
-    async create(ctx: OrgContext, dto: CreateTicketDto, portal?: PortalRequester) {
+    /** `opts.source_message_id`: the Messages chat message the ticket is created from (12 §64; source CHANNEL_MESSAGE). */
+    async create(ctx: OrgContext, dto: CreateTicketDto, portal?: PortalRequester, opts: { source_message_id?: string } = {}) {
         await this.setup.ensureDefaults(ctx.organization_id);
         if (dto.assignee_membership_id && dto.assignee_membership_id !== ctx.membership_id && !portal && !ctx.can(SUPPORT_PERMS.ticketsAssign)) {
             throw new ForbiddenException({ message: 'Assigning to someone else needs support.tickets.assign', code: 'permission_denied', permissions: [SUPPORT_PERMS.ticketsAssign] });
@@ -271,6 +272,7 @@ export class TicketsService {
                     branch_id: dto.branch_id ?? inbox?.branch_id ?? null,
                     inbox_id: inboxId,
                     conversation_id: conv?.id ?? null,
+                    source_message_id: opts.source_message_id ?? null,
                     subject: dto.subject,
                     description: dto.description,
                     type: dto.type ?? 'QUESTION',

@@ -416,3 +416,41 @@ export interface TypingEvent {
     membership_id: string;
     name: string;
 }
+
+// ------------------------------------------------------------------------------------------------
+// 12 §64 — tasks and tickets from a chat message
+// ------------------------------------------------------------------------------------------------
+
+export type MessageWorkKind = "TICKET" | "TASK";
+export type MessageWorkPriority = "LOW" | "NORMAL" | "HIGH" | "URGENT";
+
+/** POST /messaging/messages/:id/work-items/draft */
+export interface MessageWorkDraft {
+    kind: MessageWorkKind;
+    message_id: string;
+    channel_id: string;
+    title: string;
+    description: string;
+    priority: MessageWorkPriority;
+    ticket_type: string;
+    project: { id: string; name: string; code: string | null } | null;
+    team: { id: string; name: string; task_key: string | null } | null;
+    ai: { available: true; model: string } | { available: false; reason: string; message: string };
+}
+
+export interface CreateMessageWorkItemDto {
+    kind: MessageWorkKind;
+    title: string;
+    description?: string;
+    priority?: MessageWorkPriority;
+    ticket_type?: string;
+    project_id?: string | null;
+    team_id?: string | null;
+}
+
+export interface MessageWorkItem {
+    kind: MessageWorkKind;
+    id: string;
+    reference: string;
+    title: string;
+}

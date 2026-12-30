@@ -78,6 +78,9 @@ export const MessagingApiRoutes = {
         pin: (id: string) => `/messaging/messages/${id}/pin`,
         save: (id: string) => `/messaging/messages/${id}/save`,
         reminders: (id: string) => `/messaging/messages/${id}/reminders`,
+        /** 12 §64 — tasks and tickets from a message (AI draft, create, created from it). */
+        work_items: (id: string) => `/messaging/messages/${id}/work-items`,
+        work_items_draft: (id: string) => `/messaging/messages/${id}/work-items/draft`,
         /** 12 §11 — forward, reschedule. */
         forward: (id: string) => `/messaging/messages/${id}/forward`,
         schedule: (id: string) => `/messaging/messages/${id}/schedule`,

@@ -23,6 +23,8 @@ export const messagingKeys = {
     presence: [...MESSAGING_KEY, "presence"] as const,
     /** 12 §11 — my scheduled messages (all, or one conversation). */
     scheduled: (channelId?: string) => [...MESSAGING_KEY, "scheduled", channelId ?? "all"] as const,
+    /** 12 §64 — tasks and tickets created from a message. */
+    workItems: (messageId: string) => [...MESSAGING_KEY, "work-items", messageId] as const,
 };
 
 // ------------------------------------------------------------------------------------------------
@@ -447,4 +449,25 @@ export const useUpdateMyPresence = () => useInvalidating(service.updateMyPresenc
 export const useRemindMessage = () => {
     const qc = useQueryClient();
     return useMutation({ mutationFn: service.remindMessage, meta: { errorTitle: "Could not set the reminder" }, onSuccess: () => qc.invalidateQueries({ queryKey: ["calendar"] }) });
+};
+
+// ------------------------------------------------------------------------------------------------
+// 12 §64 — tasks and tickets from a chat message
+// ------------------------------------------------------------------------------------------------
+
+/** AI draft of a task or ticket from a message (errors are shown in the dialog). */
+export const useDraftMessageWorkItem = () => useMutation({ mutationFn: service.draftMessageWorkItem, meta: { errorToast: false } });
+export const useMessageWorkItems = (messageId: string | undefined, enabled = true) =>
+    useQuery({ queryKey: messagingKeys.workItems(messageId ?? ""), queryFn: () => service.getMessageWorkItems(messageId as string), enabled: !!messageId && enabled });
+export const useCreateMessageWorkItem = () => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: service.createMessageWorkItem,
+        meta: { errorToast: false },
+        onSuccess: (_r, v) => {
+            void qc.invalidateQueries({ queryKey: messagingKeys.workItems(v.id) });
+            void qc.invalidateQueries({ queryKey: ["tasks"] });
+            void qc.invalidateQueries({ queryKey: ["support"] });
+        },
+    });
 };

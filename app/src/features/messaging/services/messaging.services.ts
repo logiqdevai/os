@@ -4,6 +4,7 @@ import type {
     BrowseChannel, ChannelDetail, ChannelFile, ChannelMemberRow, CreateChannelDto, DirectoryMember, Draft, ForwardMessageDto, MentionItem, Message, MessagePage, MessageWithChannel, MyChannel,
     Paginated, PostMessageDto, Presence, ReactionGroup, ReplaceAttachment, SavedItem, ThreadInboxItem, ThreadResponse, UpdateChannelDto, ChannelSources,
     ChannelEncryptionState, EncryptedContent, EnvelopeOut, KeyVerification, MyEncryptionKeys, PublicKey,
+    CreateMessageWorkItemDto, MessageWorkDraft, MessageWorkItem, MessageWorkKind,
 } from "../interfaces/messaging.interfaces";
 
 const R = () => ApiRoutes.messaging;
@@ -108,3 +109,8 @@ export const watchChannel = async ({ channel_id, connection_id, watching }: { ch
 /** 12 — "Remind me about this message" (notified at the time, shown on my calendar, synced to my connected calendar). */
 export const remindMessage = async ({ id, ...body }: { id: string; preset?: "later_today" | "tomorrow" | "next_week"; remind_at?: string; note?: string }): Promise<{ id: string; remind_at: string }> =>
     (await axiosInstance.post(ApiRoutes.messaging.messages.reminders(id), body)).data;
+
+// 12 §64 — tasks and tickets from a chat message.
+export const draftMessageWorkItem = async ({ id, kind }: { id: string; kind: MessageWorkKind }): Promise<MessageWorkDraft> => (await axiosInstance.post(R().messages.work_items_draft(id), { kind })).data;
+export const createMessageWorkItem = async ({ id, ...dto }: CreateMessageWorkItemDto & { id: string }): Promise<MessageWorkItem> => (await axiosInstance.post(R().messages.work_items(id), dto)).data;
+export const getMessageWorkItems = async (id: string): Promise<{ data: MessageWorkItem[] }> => (await axiosInstance.get(R().messages.work_items(id))).data;

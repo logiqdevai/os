@@ -2,6 +2,7 @@ import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ModuleKey } from 'generated/prisma';
 import { z } from 'zod';
 import { MessageRemindersService } from './services/message-reminders.service';
+import { CreateMessageWorkItemSchema, DraftMessageWorkItemSchema, MessageWorkService } from './services/message-work.service';
 import { CreateMessageReminderSchema, ListMessageRemindersSchema } from './dto/message-reminder.dto';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
 import { ChannelsService } from './services/channels.service';
@@ -32,11 +33,21 @@ export class MessagingMcp implements OnModuleInit {
         private readonly admin: MessagingAdminService,
         private readonly attachments: MessagingAttachmentsService,
         private readonly reminders: MessageRemindersService,
+        private readonly work: MessageWorkService,
     ) { }
 
     onModuleInit() {
         const m = ModuleKey.MESSAGING;
         this.registry.registerMany([
+            {
+                name: 'messaging_messages_draft_work_item', description: 'Draft a task or ticket (title, description, priority, ticket type, default project and team) from a chat message and the messages around it, with the organization\'s text AI. Needs tasks.tasks.create (TASK) or support.tickets.create (TICKET). Encrypted messages are never drafted.', permission: 'messaging.messages.read', module: m, resource_type: 'message',
+                input: DraftMessageWorkItemSchema, handler: (ctx, a) => this.work.draft(ctx, a),
+            },
+            {
+                name: 'messaging_messages_create_work_item', description: 'Create a task or ticket from a chat message (the task is linked to the message; the ticket records it as its source). Omit project_id / team_id to use the conversation\'s. Needs tasks.tasks.create (TASK) or support.tickets.create (TICKET).', permission: 'messaging.messages.read', module: m, resource_type: 'message',
+                input: CreateMessageWorkItemSchema, handler: (ctx, a) => this.work.create(ctx, a),
+            },
+            { name: 'messaging_messages_work_items', description: 'Tasks and tickets already created from a chat message.', permission: 'messaging.messages.read', module: m, resource_type: 'message', input: id, handler: (ctx, a) => this.work.createdFrom(ctx, a.id) },
             { name: 'messaging_reminders_list', description: 'My message reminders ("remind me about this message"): open, completed or all.', permission: 'messaging.messages.read', module: m, resource_type: 'message_reminder', input: ListMessageRemindersSchema, handler: (ctx, a) => this.reminders.list(ctx, a) },
             {
                 name: 'messaging_reminders_create', description: 'Remind me about a message: preset later_today / tomorrow / next_week, or remind_at. Setting it again on the same message moves it.', permission: 'messaging.messages.read', module: m, resource_type: 'message_reminder',

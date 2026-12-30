@@ -10,6 +10,7 @@ import { MessagesService } from '../services/messages.service';
 import { MessageRemindersService } from '../services/message-reminders.service';
 import { CreateMessageReminderDto, ListMessageRemindersQuery, UpdateMessageReminderDto } from '../dto/message-reminder.dto';
 import { PresenceService } from '../services/presence.service';
+import { CreateMessageWorkItemBody, CreateMessageWorkItemBodySchema, DraftMessageWorkItemBody, DraftMessageWorkItemBodySchema, MessageWorkService } from '../services/message-work.service';
 import { OpenDmDto } from '../dto/channel.dto';
 import { EditMessageDto, ForwardMessageDto, ReactionDto, RescheduleMessageDto, SaveMessageDto, SetMessageExpiryDto, UpdatePresenceDto } from '../dto/message.dto';
 import {
@@ -27,7 +28,31 @@ export class MessagesController {
         private readonly messages: MessagesService,
         private readonly presence: PresenceService,
         private readonly messageReminders: MessageRemindersService,
+        private readonly work: MessageWorkService,
     ) { }
+
+    // 12 §64 — tasks and tickets from a chat message (the create permission is checked per kind in the service).
+
+    @Post('messages/:id/work-items/draft')
+    @RequirePermission('messaging.messages.read')
+    @ApiOperation({ summary: 'Draft a task or ticket from a message with the text AI (tasks.tasks.create / support.tickets.create)' })
+    draftWorkItem(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(DraftMessageWorkItemBodySchema)) body: DraftMessageWorkItemBody) {
+        return this.work.draft(ctx, { ...body, id });
+    }
+
+    @Post('messages/:id/work-items')
+    @RequirePermission('messaging.messages.read')
+    @ApiOperation({ summary: 'Create a task or ticket from a message (tasks.tasks.create / support.tickets.create)' })
+    createWorkItem(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(CreateMessageWorkItemBodySchema)) body: CreateMessageWorkItemBody) {
+        return this.work.create(ctx, { ...body, id });
+    }
+
+    @Get('messages/:id/work-items')
+    @RequirePermission('messaging.messages.read')
+    @ApiOperation({ summary: 'Tasks and tickets created from a message' })
+    workItems(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.work.createdFrom(ctx, id);
+    }
 
     @Post('dms')
     @RequirePermission('messaging.messages.post')
