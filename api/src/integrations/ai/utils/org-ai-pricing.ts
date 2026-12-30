@@ -18,6 +18,7 @@ const PRICES: Record<PricedAiProvider, Record<string, Price>> = {
     },
     openai: {
         'chat-latest': { input: 5, output: 30 },
+        'gpt-5.4-mini': { input: 0.75, output: 4.5 },
         'gpt-5-mini': { input: 0.25, output: 2 },
         'gpt-4.1': { input: 2, output: 8 },
         'gpt-4.1-mini': { input: 0.4, output: 1.6 },

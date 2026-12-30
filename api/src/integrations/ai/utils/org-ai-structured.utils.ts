@@ -105,14 +105,26 @@ export async function generateOrgAiObject<S extends z.ZodTypeAny>(
 ): Promise<OrgAiObjectResult<z.infer<S>>> {
     const found = await lookupOrgAiConnection(prisma, organizationId);
     const missing = found.missing;
-    const conn = found.conn && options.cheap ? withCheapModel(found.conn) : found.conn;
+    let conn = found.conn && options.cheap ? withCheapModel(found.conn) : found.conn;
     if (!conn) return missing === 'unreadable' ? { available: false, reason: 'ai_provider_error', message: AI_KEY_UNREADABLE_MESSAGE } : { available: false, reason: 'ai_not_configured', message: ORG_AI_NOT_CONFIGURED };
     const ai = new OrgAiService(prisma);
     if (await ai.spendLimitReached(conn)) return { available: false, reason: 'ai_spend_limit_reached', message: AI_SPEND_LIMIT_MESSAGE };
     const meta = { id: conn.id, provider: conn.provider, organization_id: organizationId };
     const started = Date.now();
     try {
-        const { object, usage } = conn.provider === 'anthropic' ? await anthropicObject(conn, options) : await openAiObject(conn, options);
+        const call = (c: typeof conn) => (c.provider === 'anthropic' ? anthropicObject(c, options) : openAiObject(c, options));
+        let result: Awaited<ReturnType<typeof call>>;
+        try {
+            result = await call(conn);
+        } catch (error) {
+            // Providers retire low-cost model names (e.g. gpt-5-mini): fall back once to the connection's own default model.
+            const own = found.conn!;
+            if (!options.cheap || own.model === conn.model || !/model|deprecat|not.?found|does not exist|not supported/i.test(describeAiError(error))) throw error;
+            logger.warn(`Low-cost model ${conn.model} rejected (${describeAiError(error).slice(0, 200)}); using the connection's default ${own.model}`);
+            conn = own;
+            result = await call(own);
+        }
+        const { object, usage } = result;
         const micros = await ai.recordUsage(meta, conn.model, usage);
         return {
             available: true,

@@ -94,7 +94,7 @@ export async function lookupOrgAiConnection(prisma: PrismaService, organizationI
 }
 
 /**
- * The connection with its provider's low-cost model (gpt-5-mini / claude-haiku-5-5) instead of the chosen default: for
+ * The connection with its provider's low-cost model (gpt-5.4-mini / claude-haiku-5-5) instead of the chosen default: for
  * high-volume background work such as classifying every incoming message.
  */
 export function withCheapModel(conn: OrgAiConnection): OrgAiConnection {

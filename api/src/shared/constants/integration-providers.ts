@@ -79,7 +79,7 @@ const optSecret = (key: string, label: string, placeholder?: string, help?: stri
 const text = (key: string, label: string, required = false, placeholder?: string, help?: string): IntegrationFieldSpec => ({ key, label, input: 'text', required, placeholder, help });
 
 /** Small, low-cost OpenAI model with tool calling ($0.25 / $2 per 1M tokens): good value for the assistant and AI steps. */
-export const OPENAI_DEFAULT_MODEL = 'gpt-5-mini';
+export const OPENAI_DEFAULT_MODEL = 'gpt-5.4-mini';
 /** Current Haiku: tool calling, 1M context, $0.10 / $0.50 per 1M tokens. Organizations can pick Sonnet or Opus for harder work. */
 export const ANTHROPIC_DEFAULT_MODEL = 'claude-haiku-5-5';
 /** TypeSafe Jev, pinned (LTS) so answers don't shift when the jev-latest alias moves. Input only is billed ($0.042 / 1M tokens). */
@@ -105,7 +105,7 @@ export const INTEGRATION_PROVIDERS: Record<IntegrationProvider, IntegrationProvi
             text('organization_id', 'Organization ID', false, 'org-…'),
             text('project_id', 'Project ID', false, 'proj_…'),
             text('base_url', 'Base URL (proxy / Azure)', false, 'https://api.openai.com/v1'),
-            { ...text('default_model', 'Default model', true, OPENAI_DEFAULT_MODEL, 'For example gpt-5-mini (low cost) or a larger GPT model.'), default_value: OPENAI_DEFAULT_MODEL },
+            { ...text('default_model', 'Default model', true, OPENAI_DEFAULT_MODEL, 'For example gpt-5.4-mini (low cost) or a larger GPT model.'), default_value: OPENAI_DEFAULT_MODEL },
             text('embedding_model', 'Embedding model'),
         ],
         hasTestMode: false,

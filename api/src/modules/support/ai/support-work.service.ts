@@ -207,11 +207,15 @@ export class SupportWorkService implements OnModuleInit, OnModuleDestroy {
      */
     async createWorkItem(ctx: OrgContext, conversationId: string, dto: CreateWorkItemInput, opts: { by_ai?: boolean; suggestion_id?: string } = {}) {
         this.assertCanCreate(ctx, dto.kind);
-        const base = await this.conversations.findBase(ctx, conversationId);
-        const conv = await this.convContext(ctx.organization_id, conversationId);
-        const message = await this.prisma.supportMessage.findFirst({ where: { id: dto.message_id, conversation_id: conversationId }, select: { id: true } });
+        // Independent reads run together (each is a round trip to the database).
+        const [base, conv, message] = await Promise.all([
+            this.conversations.findBase(ctx, conversationId),
+            this.convContext(ctx.organization_id, conversationId),
+            this.prisma.supportMessage.findFirst({ where: { id: dto.message_id, conversation_id: conversationId }, select: { id: true } }),
+        ]);
         if (!message) throw new NotFoundException({ message: 'Message not found in this conversation', code: 'message_not_found' });
-        const defaults = await this.defaults(ctx.organization_id, conv, dto.kind);
+        // Defaults only for what the caller left out (the team lookup is skipped when a team or none was chosen).
+        const defaults = dto.team_id === undefined ? await this.defaults(ctx.organization_id, conv, dto.kind) : { project: conv.inbox?.project ?? null, team: null };
         const projectId = dto.project_id === undefined ? defaults.project?.id ?? null : dto.project_id;
         const teamId = dto.team_id === undefined ? defaults.team?.id ?? null : dto.team_id;
         const priority = (dto.priority ?? 'NORMAL') as TicketPriority;
@@ -229,17 +233,22 @@ export class SupportWorkService implements OnModuleInit, OnModuleDestroy {
                 ...(dto.assignee_membership_id && { assignee_membership_id: dto.assignee_membership_id }),
                 ...(opts.by_ai && { source: 'AI_AGENT' as const }),
             } as never);
-            await this.note(ctx, conversationId, `${who ? 'AI created' : 'Created'} ticket ${ticket.reference} from a message`);
             // Ticket.source_message_id is for Messages-module chat messages (12 §64); a support message is kept in the audit row.
-            await this.audit.record(ctx, 'support_conversation.ticket_created_from_message', { resource_type: 'ticket', resource_id: ticket.id, metadata: { reference: ticket.reference, conversation_id: conversationId, message_id: message.id, by_ai: !!opts.by_ai, suggestion_id: opts.suggestion_id ?? null } });
+            await Promise.all([
+                this.note(ctx, conversationId, `${who ? 'AI created' : 'Created'} ticket ${ticket.reference} from a message`),
+                this.audit.record(ctx, 'support_conversation.ticket_created_from_message', { resource_type: 'ticket', resource_id: ticket.id, metadata: { reference: ticket.reference, conversation_id: conversationId, message_id: message.id, by_ai: !!opts.by_ai, suggestion_id: opts.suggestion_id ?? null } }),
+            ]);
             return { kind: 'TICKET' as const, id: ticket.id, reference: ticket.reference, title: ticket.subject };
         }
 
-        if (projectId && !(await this.prisma.project.findFirst({ where: { id: projectId, organization_id: ctx.organization_id }, select: { id: true } }))) throw new NotFoundException({ message: 'Project not found', code: 'project_not_found' });
-        if (teamId && !(await this.prisma.team.findFirst({ where: { id: teamId, organization_id: ctx.organization_id }, select: { id: true } }))) throw new NotFoundException({ message: 'Team not found', code: 'team_not_found' });
-        if (dto.assignee_membership_id && !(await this.prisma.membership.findFirst({ where: { id: dto.assignee_membership_id, organization_id: ctx.organization_id }, select: { id: true } }))) {
-            throw new BadRequestException({ message: 'Member not found', code: 'membership_not_found' });
-        }
+        const [project, team, member] = await Promise.all([
+            projectId ? this.prisma.project.findFirst({ where: { id: projectId, organization_id: ctx.organization_id }, select: { id: true } }) : true,
+            teamId ? this.prisma.team.findFirst({ where: { id: teamId, organization_id: ctx.organization_id }, select: { id: true } }) : true,
+            dto.assignee_membership_id ? this.prisma.membership.findFirst({ where: { id: dto.assignee_membership_id, organization_id: ctx.organization_id }, select: { id: true } }) : true,
+        ]);
+        if (!project) throw new NotFoundException({ message: 'Project not found', code: 'project_not_found' });
+        if (!team) throw new NotFoundException({ message: 'Team not found', code: 'team_not_found' });
+        if (!member) throw new BadRequestException({ message: 'Member not found', code: 'membership_not_found' });
         const appUrl = (this.config.get<string>('APP_URL') ?? 'http://localhost:5173').replace(/\/+$/, '');
         const link = `${appUrl}/support/c/${conversationId}`;
         const task = await this.prisma.$transaction(async (tx) => {
@@ -265,8 +274,10 @@ export class SupportWorkService implements OnModuleInit, OnModuleDestroy {
             return created;
         });
         const identifier = taskIdentifier(task);
-        await this.note(ctx, conversationId, `${who ? 'AI created' : 'Created'} task ${identifier} from a message`);
-        await this.audit.record(ctx, 'support_conversation.task_created', { resource_type: 'support_conversation', resource_id: conversationId, metadata: { task_id: task.id, identifier, message_id: message.id, by_ai: !!opts.by_ai, suggestion_id: opts.suggestion_id ?? null } });
+        await Promise.all([
+            this.note(ctx, conversationId, `${who ? 'AI created' : 'Created'} task ${identifier} from a message`),
+            this.audit.record(ctx, 'support_conversation.task_created', { resource_type: 'support_conversation', resource_id: conversationId, metadata: { task_id: task.id, identifier, message_id: message.id, by_ai: !!opts.by_ai, suggestion_id: opts.suggestion_id ?? null } }),
+        ]);
         this.events.publish(ctx, { event_key: 'tasks.task.created', module: ModuleKey.TASKS, entity_type: 'TASK', entity_id: task.id, payload: { identifier, title: task.title, source: 'support_conversation', conversation_id: conversationId }, activity: { summary: `Task ${identifier} created from a support conversation`, entity_label: identifier, project_id: projectId } });
         return { kind: 'TASK' as const, id: task.id, reference: identifier, title: task.title };
     }
