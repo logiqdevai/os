@@ -49,7 +49,8 @@ Click **Set secret** and **Generate secret**. Your forwarder posts each email as
 ## Send replies
 - Replies go out **from the inbound address** you entered, with the agent's name, through your organization's email connection (Resend, SendGrid or SMTP). **Sending replies** on the channel page shows which connection is used, or why sending isn't set up yet.
 - Verify your domain with the provider so replies don't land in spam: in Resend under **Domains**, in SendGrid under **Settings → Sender Authentication**.
-- Customer replies come back through the same route and join the same conversation.
+- Replies set **Reply-To** to the plain support address, so they work with forwarding aliases that don't accept `support+tag@` addresses. Customer replies come back through the same route and join the same conversation, matched by the `[#…]` tag in the subject or the email's reply headers.
+- People the customer copied (**Cc**) are copied on your replies too. See [Reply to support conversations](/guide/support/reply-to-support-conversations#people-copied-on-email-replies).
 
 ## Good to know
 - Send a test email to the support address. It appears in the inbox, and the channel shows **Verified** after the first email arrives.

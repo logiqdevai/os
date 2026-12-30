@@ -2,9 +2,9 @@
 title: Reply to support conversations
 summary: Work through the support inbox, reply or add internal notes, assign, snooze and resolve conversations.
 order: 40
-keywords: [inbox, conversation, reply, answer customer, internal note, assign, snooze, resolve, reopen, summary]
+keywords: [inbox, conversation, reply, answer customer, internal note, assign, snooze, resolve, reopen, summary, cc, copy, merge conversations, duplicate conversation]
 permissions: [support.conversations.read, support.conversations.reply, support.conversations.assign, support.conversations.update, support.conversations.close]
-mcp_tools: [support_conversations_read, support_conversations_get, support_conversations_reply, support_conversations_assign, support_conversations_close]
+mcp_tools: [support_conversations_read, support_conversations_get, support_conversations_reply, support_conversations_assign, support_conversations_update, support_conversations_merge, support_conversations_close]
 related: [use-saved-replies, create-and-manage-support-tickets, let-the-ai-assistant-answer-customers, create-tickets-and-tasks-from-messages]
 ---
 
@@ -34,6 +34,7 @@ The support inbox collects every customer conversation from your channels: email
 ## The details panel
 On wide screens the details panel is on the right. On smaller screens, open it with the panel button in the header. It shows:
 - **Customer** — name, email, company and the channel and inbox the conversation came from.
+- **Cc** — for email conversations: the people copied on every reply. See [People copied on email replies](#people-copied-on-email-replies).
 - **Project** — the project and client of the inbox, when the inbox serves one project.
 - **From the app** — for website widget chats from a logged-in user: the app's user id, **Verified** or **Unverified**, and the details the app sent.
 - **Tickets** — linked tickets with their SLA state. Click **Ticket** (the button with a plus) to create a ticket from this conversation.
@@ -41,6 +42,18 @@ On wide screens the details panel is on the right. On smaller screens, open it w
 - **Summary** — click **Summarize** for an AI summary of the thread (needs an AI provider and permission to use support AI).
 - **Satisfaction** — the customer's rating, if they gave one.
 - **Previous conversations** with the same customer.
+
+## People copied on email replies
+When a customer writes to your support address and copies colleagues (**Cc**), or sends to several people at once, those people are kept on the conversation. Your replies go to the customer and copy all of them, so a reply-all from any of them joins the same conversation. If someone new joins the thread and writes in, they are added too.
+
+To change the list, open the details panel and use **Cc**: type an address and press **Enter** to add it, or remove one with its delete button. You need permission to update conversations. Your own support addresses are never copied.
+
+## Same customer, several conversations
+Each new email thread opens its own conversation, so a customer who writes again with a new subject gets a second one. When the same customer has other open, pending or snoozed conversations, a notice above the messages lists them.
+1. Click a subject to open that conversation.
+2. Or click **Merge here** to move its messages and tickets into the conversation you are in. Confirm with **Merge**. The other conversation is resolved and points here. This can't be undone.
+
+Merging needs permission to update conversations.
 
 ## Good to know
 - To turn one message into a ticket or task with an AI draft, use the **…** button on the message. See [Create tickets and tasks from messages](/guide/support/create-tickets-and-tasks-from-messages).

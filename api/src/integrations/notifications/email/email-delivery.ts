@@ -18,6 +18,8 @@ export interface EmailConnectionSettings {
 export interface OutgoingEmail {
     from: string;
     to: string;
+    /** Copied recipients (plain addresses). */
+    cc?: string[];
     subject: string;
     html?: string | null;
     text?: string | null;
@@ -72,6 +74,7 @@ async function sendResend({ secrets }: EmailConnectionSettings, mail: OutgoingEm
     const { data, error } = await client.emails.send({
         from: mail.from,
         to: [mail.to],
+        ...(mail.cc?.length ? { cc: mail.cc } : {}),
         subject: mail.subject,
         html: mail.html ?? undefined,
         text: mail.text ?? undefined,
@@ -98,7 +101,7 @@ async function sendSendgrid({ secrets }: EmailConnectionSettings, mail: Outgoing
     ];
     if (!content.length) content.push({ type: 'text/plain', value: ' ' });
     const body = {
-        personalizations: [{ to: [{ email: mail.to }] }],
+        personalizations: [{ to: [{ email: mail.to }], ...(mail.cc?.length ? { cc: mail.cc.map((email) => ({ email })) } : {}) }],
         from: { email: from.address, ...(from.name ? { name: from.name } : {}) },
         ...(replyTo ? { reply_to: { email: replyTo.address, ...(replyTo.name ? { name: replyTo.name } : {}) } } : {}),
         subject: mail.subject,
@@ -135,6 +138,7 @@ async function sendSmtp({ secrets, config }: EmailConnectionSettings, mail: Outg
         const info = await transport.sendMail({
             from: mail.from,
             to: mail.to,
+            ...(mail.cc?.length ? { cc: mail.cc } : {}),
             subject: mail.subject,
             html: mail.html ?? undefined,
             text: mail.text ?? undefined,

@@ -106,16 +106,16 @@ Columns in other modules that point at this module by plain string id or JSON (n
 - `User.messaging_user_keys` ([01](./01-users-organizations-permissions.md), [L386](../../api/prisma/schema.prisma#L386)) — 12 §56 — end-to-end encryption key sets (one per organization).
 - `Project.channel_id` ([05](./05-project-management.md), [L6223](../../api/prisma/schema.prisma#L6223)) — Messaging project channel (12 §26); id only.
 - `ProjectDecision.source_message_id` ([05](./05-project-management.md), [L6694](../../api/prisma/schema.prisma#L6694)) — Source message permalink (12 §63) when converted from a conversation.
-- `Ticket.source_message_id` ([13](./13-customer-support-communication-hub.md), [L15752](../../api/prisma/schema.prisma#L15752)) — 12 §64, §60 — Message the ticket was created from ("Create ticket" on a channel message); id of the source message.
-- `Ticket.channel_id` ([13](./13-customer-support-communication-hub.md), [L15752](../../api/prisma/schema.prisma#L15752)) — Messaging thread for internal discussion (12 §60); id only.
-- `NotificationRecipientSettings.show_previews` ([14](./14-notifications-activity-center.md), [L16958](../../api/prisma/schema.prisma#L16958)) — 14 §6, §11 — whether push / desktop / email previews include message content (12 §87).
-- `NotificationPreference.enabled` ([14](./14-notifications-activity-center.md), [L17015](../../api/prisma/schema.prisma#L17015)) — false = muted for this scope / channel (14 §6 per-record mute, 12 §17 per-channel settings).
-- `NotificationPreference.level` ([14](./14-notifications-activity-center.md), [L17015](../../api/prisma/schema.prisma#L17015)) — Record / module scope: all / important only / mentions and direct only / none (12 §17).
-- `NotificationKeyword.disabled_until` ([14](./14-notifications-activity-center.md), [L17059](../../api/prisma/schema.prisma#L17059)) — 12 §32 — "disable temporarily": no matches until this time (null = while is_enabled).
-- `WikiPoll.created_in_channel_id` ([15](./15-notion-business-docs.md), [L18148](../../api/prisma/schema.prisma#L18148)) — Messaging channel (12) the poll was created from in the composer; id only.
-- `AutomationSettings.dead_letter_alert_channel_id` ([20](./20-automation-engine.md), [L21865](../../api/prisma/schema.prisma#L21865)) — 12 Messaging channel that also receives the alert; id only.
-- `OutboundWebhook.channel_id` ([20](./20-automation-engine.md), [L22678](../../api/prisma/schema.prisma#L22678)) — 12 §40 — only messaging events from this channel; null = all channels the endpoint may see.
-- `OutboundWebhook.include_direct_messages` ([20](./20-automation-engine.md), [L22678](../../api/prisma/schema.prisma#L22678)) — 12 §40, §53 — direct-message events are excluded unless explicitly enabled.
+- `Ticket.source_message_id` ([13](./13-customer-support-communication-hub.md), [L15754](../../api/prisma/schema.prisma#L15754)) — 12 §64, §60 — Message the ticket was created from ("Create ticket" on a channel message); id of the source message.
+- `Ticket.channel_id` ([13](./13-customer-support-communication-hub.md), [L15754](../../api/prisma/schema.prisma#L15754)) — Messaging thread for internal discussion (12 §60); id only.
+- `NotificationRecipientSettings.show_previews` ([14](./14-notifications-activity-center.md), [L16960](../../api/prisma/schema.prisma#L16960)) — 14 §6, §11 — whether push / desktop / email previews include message content (12 §87).
+- `NotificationPreference.enabled` ([14](./14-notifications-activity-center.md), [L17017](../../api/prisma/schema.prisma#L17017)) — false = muted for this scope / channel (14 §6 per-record mute, 12 §17 per-channel settings).
+- `NotificationPreference.level` ([14](./14-notifications-activity-center.md), [L17017](../../api/prisma/schema.prisma#L17017)) — Record / module scope: all / important only / mentions and direct only / none (12 §17).
+- `NotificationKeyword.disabled_until` ([14](./14-notifications-activity-center.md), [L17061](../../api/prisma/schema.prisma#L17061)) — 12 §32 — "disable temporarily": no matches until this time (null = while is_enabled).
+- `WikiPoll.created_in_channel_id` ([15](./15-notion-business-docs.md), [L18154](../../api/prisma/schema.prisma#L18154)) — Messaging channel (12) the poll was created from in the composer; id only.
+- `AutomationSettings.dead_letter_alert_channel_id` ([20](./20-automation-engine.md), [L21871](../../api/prisma/schema.prisma#L21871)) — 12 Messaging channel that also receives the alert; id only.
+- `OutboundWebhook.channel_id` ([20](./20-automation-engine.md), [L22684](../../api/prisma/schema.prisma#L22684)) — 12 §40 — only messaging events from this channel; null = all channels the endpoint may see.
+- `OutboundWebhook.include_direct_messages` ([20](./20-automation-engine.md), [L22684](../../api/prisma/schema.prisma#L22684)) — 12 §40, §53 — direct-message events are excluded unless explicitly enabled.
 
 <!-- schema-refs:end -->
 
@@ -663,7 +663,7 @@ Mentions should trigger notifications according to recipient notification prefer
 ## 16. Notifications
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `Notification` ([notifications](../../api/prisma/schema.prisma#L16711)) ([14](./14-notifications-activity-center.md))
+> **Schema:** other modules: `Notification` ([notifications](../../api/prisma/schema.prisma#L16713)) ([14](./14-notifications-activity-center.md))
 <!-- schema-section:end -->
 
 > Engine defined by → [14 Notifications & Activity Center](./14-notifications-activity-center.md) · Linear LOG-403. Messaging emits the events below; 14 owns channels, global preferences, inbox and delivery. Sections 17–18 describe only the messaging-specific settings layered on top of 14.
@@ -690,7 +690,7 @@ Channels (in-app, desktop, browser, push, email) are provided by 14 §5.
 ## 17. Notification Preferences
 
 <!-- schema-section:start -->
-> **Schema:** `ChannelMember` ([channel_members](../../api/prisma/schema.prisma#L13939)): `muted_until` · `ChannelNotificationSetting` ([channel_notification_settings](../../api/prisma/schema.prisma#L13983)): `schedule` · `MessagingMemberSettings` ([messaging_member_settings](../../api/prisma/schema.prisma#L14556)) · enum `ChannelNotificationLevel` ([L13477](../../api/prisma/schema.prisma#L13477)) — other modules: `NotificationPreference` ([notification_preferences](../../api/prisma/schema.prisma#L17015)): `enabled` ([14](./14-notifications-activity-center.md)) · `NotificationRecipientSettings` ([notification_recipient_settings](../../api/prisma/schema.prisma#L16958)) ([14](./14-notifications-activity-center.md)) · enum `NotificationLevel` ([L16482](../../api/prisma/schema.prisma#L16482)) ([14](./14-notifications-activity-center.md))
+> **Schema:** `ChannelMember` ([channel_members](../../api/prisma/schema.prisma#L13939)): `muted_until` · `ChannelNotificationSetting` ([channel_notification_settings](../../api/prisma/schema.prisma#L13983)): `schedule` · `MessagingMemberSettings` ([messaging_member_settings](../../api/prisma/schema.prisma#L14556)) · enum `ChannelNotificationLevel` ([L13477](../../api/prisma/schema.prisma#L13477)) — other modules: `NotificationPreference` ([notification_preferences](../../api/prisma/schema.prisma#L17017)): `enabled` ([14](./14-notifications-activity-center.md)) · `NotificationRecipientSettings` ([notification_recipient_settings](../../api/prisma/schema.prisma#L16960)) ([14](./14-notifications-activity-center.md)) · enum `NotificationLevel` ([L16484](../../api/prisma/schema.prisma#L16484)) ([14](./14-notifications-activity-center.md))
 <!-- schema-section:end -->
 
 Global preferences, Do Not Disturb and digest settings live in 14 §6. Messaging adds **per-channel and per-conversation** settings:
@@ -720,7 +720,7 @@ Additional settings:
 ## 18. Notification Inbox
 
 <!-- schema-section:start -->
-> **Schema:** `MessageMention` ([message_mentions](../../api/prisma/schema.prisma#L14204)): `read_at` — other modules: `Notification` ([notifications](../../api/prisma/schema.prisma#L16711)) ([14](./14-notifications-activity-center.md)) · enum `NotificationCategory` ([L16452](../../api/prisma/schema.prisma#L16452)) ([14](./14-notifications-activity-center.md))
+> **Schema:** `MessageMention` ([message_mentions](../../api/prisma/schema.prisma#L14204)): `read_at` — other modules: `Notification` ([notifications](../../api/prisma/schema.prisma#L16713)) ([14](./14-notifications-activity-center.md)) · enum `NotificationCategory` ([L16454](../../api/prisma/schema.prisma#L16454)) ([14](./14-notifications-activity-center.md))
 <!-- schema-section:end -->
 
 The inbox is the Activity Center of 14 §7. Messaging contributes these categories and actions to it rather than building a separate inbox:
@@ -1148,7 +1148,7 @@ All results must respect permissions.
 ## 32. Keywords & Custom Notifications
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `NotificationKeyword` ([notification_keywords](../../api/prisma/schema.prisma#L17059)): `disabled_until` ([14](./14-notifications-activity-center.md))
+> **Schema:** other modules: `NotificationKeyword` ([notification_keywords](../../api/prisma/schema.prisma#L17061)): `disabled_until` ([14](./14-notifications-activity-center.md))
 <!-- schema-section:end -->
 
 Users should optionally subscribe to specific keywords. Built as 14 keyword subscriptions (`NotificationKeyword`, 14 §6 "Keyword subscriptions"): Messaging owns no keyword table; 14 matches channel messages and notifies.
@@ -1323,7 +1323,7 @@ Integration messages should clearly indicate their external source.
 ## 39. Webhooks & API
 
 <!-- schema-section:start -->
-> **Schema:** `Message` ([messages](../../api/prisma/schema.prisma#L14040)): `client_message_id` — other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22678)) ([20](./20-automation-engine.md))
+> **Schema:** `Message` ([messages](../../api/prisma/schema.prisma#L14040)): `client_message_id` — other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22684)) ([20](./20-automation-engine.md))
 <!-- schema-section:end -->
 
 Messaging must expose an extensible API.
@@ -1368,7 +1368,7 @@ Messaging must expose an extensible API.
 ## 40. Messaging Webhooks
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22678)): `channel_id`, `include_direct_messages` ([20](./20-automation-engine.md))
+> **Schema:** other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22684)): `channel_id`, `include_direct_messages` ([20](./20-automation-engine.md))
 <!-- schema-section:end -->
 
 Support events such as:
@@ -1766,7 +1766,7 @@ Audit logs should be immutable and accessible only to authorized administrators.
 ## 52. Security
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22678)) ([20](./20-automation-engine.md)) · `Permission` ([permissions](../../api/prisma/schema.prisma#L1737)) ([01](./01-users-organizations-permissions.md))
+> **Schema:** other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22684)) ([20](./20-automation-engine.md)) · `Permission` ([permissions](../../api/prisma/schema.prisma#L1737)) ([01](./01-users-organizations-permissions.md))
 <!-- schema-section:end -->
 
 > Authentication, authorization, RBAC, organization isolation and session management are defined by → [01](./01-users-organizations-permissions.md) · Linear LOG-406.
@@ -1800,7 +1800,7 @@ Encrypted content (§56) cannot be read by the server, admins or agents at all.
 ## 53. Privacy
 
 <!-- schema-section:start -->
-> **Schema:** `MessagingMemberSettings` ([messaging_member_settings](../../api/prisma/schema.prisma#L14556)): `share_read_receipts` · `MessagingPresence` ([messaging_presence](../../api/prisma/schema.prisma#L14526)): `presence_hidden` · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13668)): `presence_visibility`, `read_receipts_direct` — other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22678)): `include_direct_messages` ([20](./20-automation-engine.md))
+> **Schema:** `MessagingMemberSettings` ([messaging_member_settings](../../api/prisma/schema.prisma#L14556)): `share_read_receipts` · `MessagingPresence` ([messaging_presence](../../api/prisma/schema.prisma#L14526)): `presence_hidden` · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13668)): `presence_visibility`, `read_receipts_direct` — other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22684)): `include_direct_messages` ([20](./20-automation-engine.md))
 <!-- schema-section:end -->
 
 Privacy controls should include:
@@ -2246,7 +2246,7 @@ The project interface should show recent relevant messages without duplicating t
 ## 60. Messaging & Support Integration
 
 <!-- schema-section:start -->
-> **Schema:** `MessageRecordShare` ([message_record_shares](../../api/prisma/schema.prisma#L14294)) — other modules: `Ticket` ([tickets](../../api/prisma/schema.prisma#L15752)): `channel_id`, `source_message_id` ([13](./13-customer-support-communication-hub.md))
+> **Schema:** `MessageRecordShare` ([message_record_shares](../../api/prisma/schema.prisma#L14294)) — other modules: `Ticket` ([tickets](../../api/prisma/schema.prisma#L15754)): `channel_id`, `source_message_id` ([13](./13-customer-support-communication-hub.md))
 <!-- schema-section:end -->
 
 Support tickets may have linked conversations.
@@ -2331,7 +2331,7 @@ This should be a user-controlled action.
 ## 64. Conversation Actions
 
 <!-- schema-section:start -->
-> **Schema:** `Message` ([messages](../../api/prisma/schema.prisma#L14040)): `forwarded_from_message_id` · `MessageReport` ([message_reports](../../api/prisma/schema.prisma#L14584)) · enum `MessageReportStatus` ([L13602](../../api/prisma/schema.prisma#L13602)) — other modules: `Ticket` ([tickets](../../api/prisma/schema.prisma#L15752)): `source_message_id` ([13](./13-customer-support-communication-hub.md))
+> **Schema:** `Message` ([messages](../../api/prisma/schema.prisma#L14040)): `forwarded_from_message_id` · `MessageReport` ([message_reports](../../api/prisma/schema.prisma#L14584)) · enum `MessageReportStatus` ([L13602](../../api/prisma/schema.prisma#L13602)) — other modules: `Ticket` ([tickets](../../api/prisma/schema.prisma#L15754)): `source_message_id` ([13](./13-customer-support-communication-hub.md))
 <!-- schema-section:end -->
 
 Every message should expose contextual actions.
@@ -2819,7 +2819,7 @@ A user should not be able to infer private message contents through search metad
 ## 87. Notifications & Privacy
 
 <!-- schema-section:start -->
-> **Schema:** `Message` ([messages](../../api/prisma/schema.prisma#L14040)): `body_plain` · `MessagingMemberSettings` ([messaging_member_settings](../../api/prisma/schema.prisma#L14556)): `notification_previews_with_text` · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13668)): `notification_previews_include_text` — other modules: `NotificationRecipientSettings` ([notification_recipient_settings](../../api/prisma/schema.prisma#L16958)): `show_previews` ([14](./14-notifications-activity-center.md))
+> **Schema:** `Message` ([messages](../../api/prisma/schema.prisma#L14040)): `body_plain` · `MessagingMemberSettings` ([messaging_member_settings](../../api/prisma/schema.prisma#L14556)): `notification_previews_with_text` · `MessagingSettings` ([messaging_settings](../../api/prisma/schema.prisma#L13668)): `notification_previews_include_text` — other modules: `NotificationRecipientSettings` ([notification_recipient_settings](../../api/prisma/schema.prisma#L16960)): `show_previews` ([14](./14-notifications-activity-center.md))
 <!-- schema-section:end -->
 
 Notifications must also respect permissions.

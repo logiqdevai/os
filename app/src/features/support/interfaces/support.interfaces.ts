@@ -122,6 +122,10 @@ export interface ConversationDetail extends Omit<ConversationListItem, "last_mes
     csat_ratings: { id: string; rating: number | null; comment: string | null; submitted_at: string | null; requested_at: string }[];
     messages: SupportMessage[];
     customer_history: { id: string; subject: string | null; status: ConversationStatus; channel_type: SupportChannelType; created_at: string }[];
+    /** EMAIL: people copied (Cc) on agent replies; kept from the customer's To / Cc and editable. */
+    cc_emails: string[];
+    /** The same customer's other open / pending / snoozed conversations (a new email thread opens a new one): candidates to merge. */
+    other_open_conversations: { id: string; subject: string | null; status: ConversationStatus; channel_type: SupportChannelType; last_message_at: string | null; created_at: string }[];
 }
 
 export interface ConversationCounts {

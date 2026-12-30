@@ -109,6 +109,7 @@ export const usePendingConversation = () => useSupportPatch(s.pendingConversatio
 export const useCreateConversation = () => useSupportMutation(s.createConversation, { errorTitle: "Could not start the conversation" });
 export const useLogCallConversation = () => useSupportMutation(s.logCallConversation, { errorTitle: "Could not log the call" });
 export const useLogCall = () => useSupportMutation(s.logCall, { errorTitle: "Could not log the call" });
+export const useMergeConversation = () => useSupportMutation(s.mergeConversation, { errorTitle: "Could not merge the conversations" });
 
 // Tickets
 export const useTickets = (params: Record<string, unknown>, enabled = true) => useQuery({ queryKey: k("tickets", params), queryFn: () => s.getTickets(params), placeholderData: keepPreviousData, enabled });

@@ -13,7 +13,7 @@ import { CommProviderService } from '@/modules/communications/delivery/comm-prov
 import { externalContext, RateLimiter } from '@/modules/proposals/utils/system-context.utils';
 import { ConversationsService } from '../conversations/conversations.service';
 import {
-    domainOf, htmlToPlain, messageIds, parseAddress, parseHeaderBlock, parseReplyToken, replyToken, recipientHeaders, sameMailbox, sameToken, stripQuotedReply, tokenCandidates, verifyGenericSignature, verifySvixSignature, withSignature,
+    domainOf, htmlToPlain, messageIds, parseAddress, parseHeaderBlock, parseReplyToken, replyToken, recipientHeaders, sameMailbox, sameToken, stripQuotedReply, threadCc, tokenCandidates, verifyGenericSignature, verifySvixSignature, withSignature,
 } from './email-threading.utils';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 import { repliesByEmail } from '../common/support.constants';
@@ -30,6 +30,8 @@ export interface InboundEmail {
     references?: string | string[] | null;
     /** Every address the email was delivered to (To, Cc and forwarding headers), for matching the channel address. */
     recipients?: string[];
+    /** Cc header addresses: kept on the conversation so agent replies copy them. */
+    cc?: string[];
 }
 
 export interface InboundRequest {
@@ -173,6 +175,7 @@ export class SupportEmailService implements OnModuleInit, OnModuleDestroy {
         if (!claimed.count) return null;
 
         const token = replyToken(conv.id, this.secret);
+        const cc = threadCc(conv.cc_emails, [channel.email_address, conv.customer_email]);
         const ownId = `<support-${msg.id}@${domainOf(channel.email_address)}>`;
         const previous = await this.prisma.supportMessage.findMany({
             where: { conversation_id: conv.id, external_message_id: { not: null }, id: { not: msg.id } },
@@ -216,7 +219,12 @@ export class SupportEmailService implements OnModuleInit, OnModuleDestroy {
                 tracking_enabled: false,
                 queued_at: new Date(),
                 provider_metadata: { headers: { 'Message-ID': ownId, ...(inReplyTo && { 'In-Reply-To': inReplyTo }), ...(refs.length && { References: refs.join(' ') }) } } as Prisma.InputJsonValue,
-                recipients: { create: { role: 'TO', kind: conv.contact_id ? 'CRM_CONTACT' : 'EXTERNAL', address: conv.customer_email, name: conv.customer_name, contact_id: conv.contact_id } },
+                recipients: {
+                    create: [
+                        { role: 'TO', kind: conv.contact_id ? 'CRM_CONTACT' : 'EXTERNAL', address: conv.customer_email, name: conv.customer_name, contact_id: conv.contact_id },
+                        ...cc.map((address) => ({ role: 'CC' as const, kind: 'EXTERNAL' as const, address })),
+                    ],
+                },
             },
         });
         await this.prisma.supportMessage.update({ where: { id: msg.id }, data: { comm_message_id: comm.id, external_message_id: ownId, in_reply_to_message_id: inReplyTo ?? null } });
@@ -322,6 +330,7 @@ export class SupportEmailService implements OnModuleInit, OnModuleDestroy {
         const email: InboundEmail = {
             from: str(fields.from) ?? headers['from'] ?? (typeof envelope.from === 'string' ? envelope.from : ''),
             to: addresses(fields.to),
+            cc: addresses(fields.cc),
             subject: str(fields.subject) ?? headers['subject'] ?? null,
             text: str(fields.text),
             html: str(fields.html),
@@ -351,6 +360,7 @@ export class SupportEmailService implements OnModuleInit, OnModuleDestroy {
             const email: InboundEmail = {
                 from: str(d.from) ?? '',
                 to: list(d.to),
+                cc: list(d.cc),
                 subject: str(d.subject),
                 text: str(d.text),
                 html: str(d.html),
@@ -361,7 +371,7 @@ export class SupportEmailService implements OnModuleInit, OnModuleDestroy {
             email.recipients = [...list(d.to), ...list(d.cc), ...list(d.bcc), ...recipientHeaders(headers)];
             if (!email.text && !email.html && typeof d.email_id === 'string') {
                 const fetched = await this.fetchResendBody(organizationId, d.email_id);
-                Object.assign(email, { ...fetched, recipients: [...email.recipients, ...(fetched.recipients ?? [])] });
+                Object.assign(email, { ...fetched, cc: email.cc?.length ? email.cc : (fetched.cc ?? []), recipients: [...email.recipients, ...(fetched.recipients ?? [])] });
             }
             return email.from ? email : null;
         }
@@ -370,6 +380,7 @@ export class SupportEmailService implements OnModuleInit, OnModuleDestroy {
         return {
             from,
             to: list(payload.to),
+            cc: list(payload.cc),
             subject: str(payload.subject),
             text: str(payload.text),
             html: str(payload.html),
@@ -395,6 +406,7 @@ export class SupportEmailService implements OnModuleInit, OnModuleDestroy {
                 in_reply_to: s(headers['in-reply-to']),
                 references: s(headers['references']),
                 message_id: s(d.message_id) ?? s(headers['message-id']),
+                cc: l(d.cc),
                 recipients: [...l(d.to), ...l(d.cc), ...recipientHeaders(headers)],
             };
         } catch (error) {
@@ -432,10 +444,18 @@ export class SupportEmailService implements OnModuleInit, OnModuleDestroy {
                 (await this.prisma.supportConversation.findFirst({ where: { organization_id: org, email_thread_key: { in: parents } }, select: { id: true } }))?.id;
             conversationId = hit ?? null;
         }
+        let existing: { customer_email: string | null; cc_emails: string[] } | null = null;
         if (conversationId) {
             const conv = await this.prisma.supportConversation.findUniqueOrThrow({ where: { id: conversationId }, select: { merged_into_conversation_id: true } });
             conversationId = conv.merged_into_conversation_id ?? conversationId;
+            existing = await this.prisma.supportConversation.findUniqueOrThrow({ where: { id: conversationId }, select: { customer_email: true, cc_emails: true } });
         }
+        // Everyone else on the thread (To, Cc, and a Cc'd person who replies) stays copied on agent replies.
+        const own = (await this.prisma.supportChannel.findMany({ where: { organization_id: org, type: 'EMAIL', email_address: { not: null } }, select: { email_address: true } })).map((c) => c.email_address);
+        const cc = existing
+            ? threadCc([...existing.cc_emails, sender.email, ...email.to, ...(email.cc ?? [])], [...own, existing.customer_email])
+            : threadCc([...email.to, ...(email.cc ?? [])], [...own, sender.email]);
+        const ccChanged = !!existing && cc.join() !== existing.cc_emails.join();
 
         const ctx = externalContext(org, { ip: req.ip, user_agent: req.user_agent });
         const created = !conversationId;
@@ -454,12 +474,14 @@ export class SupportEmailService implements OnModuleInit, OnModuleDestroy {
                             subject: subject?.slice(0, 300) ?? body.split('\n')[0].slice(0, 80),
                             customer_email: sender.email,
                             customer_name: name,
+                            cc_emails: cc,
                             contact_id: contact?.id ?? null,
                             company_id: contact?.company_id ?? null,
                             email_thread_key: messageId,
                         },
                     })
                 ).id;
+            if (ccChanged) await tx.supportConversation.update({ where: { id: convId }, data: { cc_emails: cc } });
             const msg = await this.conversations.addMessage(tx, convId, { kind: 'CUSTOMER', body, author_name: name, author_email: sender.email, channel_type: 'EMAIL' });
             await tx.supportMessage.update({
                 where: { id: msg.id },

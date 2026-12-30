@@ -150,9 +150,18 @@ export class CommDispatchService {
                     headers['List-Unsubscribe'] = `<${this.unsubscribeUrl(message.unsubscribe_token)}>`;
                     headers['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click';
                 }
+                // Cc recipients (e.g. people on a support email thread), minus suppressed addresses.
+                const ccRows = await this.prisma.commMessageRecipient.findMany({ where: { message_id: message.id, role: 'CC' }, select: { id: true, address: true } });
+                const cc: string[] = [];
+                for (const r of ccRows) {
+                    if (await this.findSuppression(message.organization_id, message.channel, r.address, true)) {
+                        await this.prisma.commMessageRecipient.update({ where: { id: r.id }, data: { status: CommRecipientStatus.EXCLUDED, failure_reason: 'Address is on the suppression list' } });
+                    } else cc.push(r.address);
+                }
                 const res = await this.providers.sendEmail(provider, {
                     from,
                     to: message.to_name ? `${message.to_name.replace(/[<>"]/g, '')} <${message.to_address}>` : message.to_address,
+                    cc,
                     subject: message.subject ?? '(no subject)',
                     html,
                     text: message.body_text,

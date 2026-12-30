@@ -62,7 +62,9 @@ export const getConversation = async (id: string): Promise<ConversationDetail> =
 export const postConversationMessage = async ({ id, ...dto }: PostMessageDto & { id: string }): Promise<SupportMessage> => (await axiosInstance.post(R().conversations.messages(id), dto)).data;
 export const markConversationRead = async (id: string) => (await axiosInstance.post(R().conversations.read(id))).data;
 export const assignConversation = async ({ id, assignee_membership_id }: { id: string; assignee_membership_id: string | null }) => (await axiosInstance.post(R().conversations.assign(id), { assignee_membership_id })).data;
-export const updateConversation = async ({ id, ...dto }: { id: string; priority?: string; inbox_id?: string; subject?: string }) => (await axiosInstance.patch(R().conversations.detail(id), dto)).data;
+export const updateConversation = async ({ id, ...dto }: { id: string; priority?: string; inbox_id?: string; subject?: string; cc_emails?: string[] }) => (await axiosInstance.patch(R().conversations.detail(id), dto)).data;
+/** Merge conversation `id` into `into_conversation_id` (its messages and tickets move there; `id` is resolved). */
+export const mergeConversation = async ({ id, into_conversation_id }: { id: string; into_conversation_id: string }): Promise<ConversationDetail> => (await axiosInstance.post(R().conversations.merge(id), { into_conversation_id })).data;
 export const snoozeConversation = async ({ id, until }: { id: string; until: string }) => (await axiosInstance.post(R().conversations.snooze(id), { until })).data;
 export const closeConversation = async (id: string) => (await axiosInstance.post(R().conversations.close(id))).data;
 export const reopenConversation = async (id: string) => (await axiosInstance.post(R().conversations.reopen(id))).data;

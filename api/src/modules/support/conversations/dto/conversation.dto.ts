@@ -228,7 +228,26 @@ export class UpdateConversationDto {
     @ValidateIf((_, v) => v !== null)
     @IsUUID()
     contact_id?: string | null;
+
+    @ApiProperty({ required: false, type: [String], description: 'EMAIL: people copied (Cc) on agent replies. Replaces the list; [] removes everyone.' })
+    @IsOptional()
+    @IsArray()
+    @ArrayMaxSize(20)
+    @IsEmail({}, { each: true })
+    cc_emails?: string[];
 }
+
+/** MCP: same fields and rules as PATCH /support/conversations/:id. */
+export const UpdateConversationSchema = z.object({
+    id: z.string().uuid(),
+    subject: z.string().max(300).optional(),
+    priority: z.nativeEnum(TicketPriority).optional(),
+    inbox_id: z.string().uuid().optional().describe('Transfer to another inbox'),
+    team_id: z.string().uuid().nullable().optional(),
+    company_id: z.string().uuid().nullable().optional(),
+    contact_id: z.string().uuid().nullable().optional(),
+    cc_emails: z.array(z.string().email()).max(20).optional().describe('EMAIL: people copied (Cc) on agent replies; replaces the list'),
+});
 
 export class AddParticipantDto {
     @ApiProperty()

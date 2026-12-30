@@ -24,34 +24,34 @@
 
 | Model | Table | Schema line | Purpose |
 | -- | -- | -- | -- |
-| `BoardSettings` | `board_settings` | [L22948](../../api/prisma/schema.prisma#L22948) | 21 §12, §13 — organization policy for Boards (one row per organization; defaults when missing). |
-| `BoardSpace` | `board_spaces` | [L22972](../../api/prisma/schema.prisma#L22972) | 21 §4 — team space: boards created in it start with its members' roles. |
-| `BoardSpaceMember` | `board_space_members` | [L23000](../../api/prisma/schema.prisma#L23000) | 21 §4 — principal + role in a space. |
-| `BoardFolder` | `board_folders` | [L23017](../../api/prisma/schema.prisma#L23017) | 21 §4 — nested folder in a space, or in a member's personal area (space_id null, owner_membership_id set). |
-| `Board` | `boards` | [L23042](../../api/prisma/schema.prisma#L23042) | 21 §2, §12 — a board: metadata, sharing settings and one live collaborative document (board_document_updates + board_snapshots). Templates are boards with is… |
-| `BoardPage` | `board_pages` | [L23126](../../api/prisma/schema.prisma#L23126) | 21 §2 — page metadata mirrored from the document for lists and ?page= deep links. |
-| `BoardDocumentUpdate` | `board_document_updates` | [L23142](../../api/prisma/schema.prisma#L23142) | 21 §9 — append-only Yjs (V2) updates after the latest snapshot; id orders them. Written before broadcast. |
-| `BoardSnapshot` | `board_snapshots` | [L23160](../../api/prisma/schema.prisma#L23160) | 21 §9 — compacted Yjs (V2) state including every update with id <= upto_update_id. |
-| `BoardVersion` | `board_versions` | [L23175](../../api/prisma/schema.prisma#L23175) | 21 §13 — immutable snapshot of the whole board. AUTO expires (retention), NAMED kept, RESTORE marks a restore. |
-| `BoardShare` | `board_shares` | [L23197](../../api/prisma/schema.prisma#L23197) | 21 §12 — explicit grant of a board role to a member, team, branch, project's members or service account. |
-| `BoardAccessRequest` | `board_access_requests` | [L23216](../../api/prisma/schema.prisma#L23216) | 21 §12 — "Request access" from a member who opened a board link without access. |
-| `BoardComment` | `board_comments` | [L23237](../../api/prisma/schema.prisma#L23237) | 21 §11 — comment pinned to the canvas (point, node or frame) or a reply (parent_id). |
-| `BoardCommentReaction` | `board_comment_reactions` | [L23271](../../api/prisma/schema.prisma#L23271) | 21 §11 — emoji per member per comment. |
-| `BoardRecordLink` | `board_record_links` | [L23285](../../api/prisma/schema.prisma#L23285) | 21 §16 — board or node → platform record (RecordEntityType + id), so each module shows its boards. |
-| `BoardAsset` | `board_assets` | [L23303](../../api/prisma/schema.prisma#L23303) | 21 §9 — image / font used on a board: content hash → Document (17). Never stored in the Yjs document. |
-| `BoardFavorite` | `board_favorites` | [L23319](../../api/prisma/schema.prisma#L23319) | 21 §4 — starred boards. |
-| `BoardView` | `board_views` | [L23333](../../api/prisma/schema.prisma#L23333) | 21 §4 — opens per member, for Recent (90 days). |
-| `BoardSearchEntry` | `board_search_entries` | [L23348](../../api/prisma/schema.prisma#L23348) | 21 §9 — derived searchable text per node (text content, layer / frame / component names), refreshed asynchronously. |
-| `BoardTransferJob` | `board_transfer_jobs` | [L23366](../../api/prisma/schema.prisma#L23366) | 21 §15 — import / export job: sources and results are Documents (17). |
-| `BoardReview` | `board_reviews` | [L23392](../../api/prisma/schema.prisma#L23392) | 21 §11 — design review: selected frames sent to reviewers, who approve or request changes per frame. |
-| `BoardReviewDecision` | `board_review_decisions` | [L23419](../../api/prisma/schema.prisma#L23419) | 21 §11 — one reviewer's decision on one frame, tied to the version they saw. |
-| `BoardFrameStatus` | `board_frame_statuses` | [L23437](../../api/prisma/schema.prisma#L23437) | 21 §7 — frame dev status mirrored out of the document for tasks, lists and automation. |
-| `BoardLibrary` | `board_libraries` | [L23463](../../api/prisma/schema.prisma#L23463) | 21 §7 — a board published to the organization as a library of components, styles and variables. |
-| `BoardLibraryVersion` | `board_library_versions` | [L23486](../../api/prisma/schema.prisma#L23486) | 21 §7 — immutable published payload of a library: the source document state and a manifest of its assets. |
-| `BoardLibrarySubscription` | `board_library_subscriptions` | [L23505](../../api/prisma/schema.prisma#L23505) | 21 §7 — a board using a library; pending update when the library's latest version is newer than the accepted one. |
-| `BoardVoteSession` | `board_vote_sessions` | [L23523](../../api/prisma/schema.prisma#L23523) | 21 §5 — time-boxed vote on a whiteboard: N votes per person, named or anonymous, counts shown on the stickies. |
-| `BoardVote` | `board_votes` | [L23544](../../api/prisma/schema.prisma#L23544) | 21 §5 — votes one member put on one node in a session. |
-| `BoardPlugin` | `board_plugins` | [L23560](../../api/prisma/schema.prisma#L23560) | 21 §28 — organization plugin: a Figma Plugin API script with typed inputs, run from the Plugins menu or as a canvas tool (widget). |
+| `BoardSettings` | `board_settings` | [L22954](../../api/prisma/schema.prisma#L22954) | 21 §12, §13 — organization policy for Boards (one row per organization; defaults when missing). |
+| `BoardSpace` | `board_spaces` | [L22978](../../api/prisma/schema.prisma#L22978) | 21 §4 — team space: boards created in it start with its members' roles. |
+| `BoardSpaceMember` | `board_space_members` | [L23006](../../api/prisma/schema.prisma#L23006) | 21 §4 — principal + role in a space. |
+| `BoardFolder` | `board_folders` | [L23023](../../api/prisma/schema.prisma#L23023) | 21 §4 — nested folder in a space, or in a member's personal area (space_id null, owner_membership_id set). |
+| `Board` | `boards` | [L23048](../../api/prisma/schema.prisma#L23048) | 21 §2, §12 — a board: metadata, sharing settings and one live collaborative document (board_document_updates + board_snapshots). Templates are boards with is… |
+| `BoardPage` | `board_pages` | [L23132](../../api/prisma/schema.prisma#L23132) | 21 §2 — page metadata mirrored from the document for lists and ?page= deep links. |
+| `BoardDocumentUpdate` | `board_document_updates` | [L23148](../../api/prisma/schema.prisma#L23148) | 21 §9 — append-only Yjs (V2) updates after the latest snapshot; id orders them. Written before broadcast. |
+| `BoardSnapshot` | `board_snapshots` | [L23166](../../api/prisma/schema.prisma#L23166) | 21 §9 — compacted Yjs (V2) state including every update with id <= upto_update_id. |
+| `BoardVersion` | `board_versions` | [L23181](../../api/prisma/schema.prisma#L23181) | 21 §13 — immutable snapshot of the whole board. AUTO expires (retention), NAMED kept, RESTORE marks a restore. |
+| `BoardShare` | `board_shares` | [L23203](../../api/prisma/schema.prisma#L23203) | 21 §12 — explicit grant of a board role to a member, team, branch, project's members or service account. |
+| `BoardAccessRequest` | `board_access_requests` | [L23222](../../api/prisma/schema.prisma#L23222) | 21 §12 — "Request access" from a member who opened a board link without access. |
+| `BoardComment` | `board_comments` | [L23243](../../api/prisma/schema.prisma#L23243) | 21 §11 — comment pinned to the canvas (point, node or frame) or a reply (parent_id). |
+| `BoardCommentReaction` | `board_comment_reactions` | [L23277](../../api/prisma/schema.prisma#L23277) | 21 §11 — emoji per member per comment. |
+| `BoardRecordLink` | `board_record_links` | [L23291](../../api/prisma/schema.prisma#L23291) | 21 §16 — board or node → platform record (RecordEntityType + id), so each module shows its boards. |
+| `BoardAsset` | `board_assets` | [L23309](../../api/prisma/schema.prisma#L23309) | 21 §9 — image / font used on a board: content hash → Document (17). Never stored in the Yjs document. |
+| `BoardFavorite` | `board_favorites` | [L23325](../../api/prisma/schema.prisma#L23325) | 21 §4 — starred boards. |
+| `BoardView` | `board_views` | [L23339](../../api/prisma/schema.prisma#L23339) | 21 §4 — opens per member, for Recent (90 days). |
+| `BoardSearchEntry` | `board_search_entries` | [L23354](../../api/prisma/schema.prisma#L23354) | 21 §9 — derived searchable text per node (text content, layer / frame / component names), refreshed asynchronously. |
+| `BoardTransferJob` | `board_transfer_jobs` | [L23372](../../api/prisma/schema.prisma#L23372) | 21 §15 — import / export job: sources and results are Documents (17). |
+| `BoardReview` | `board_reviews` | [L23398](../../api/prisma/schema.prisma#L23398) | 21 §11 — design review: selected frames sent to reviewers, who approve or request changes per frame. |
+| `BoardReviewDecision` | `board_review_decisions` | [L23425](../../api/prisma/schema.prisma#L23425) | 21 §11 — one reviewer's decision on one frame, tied to the version they saw. |
+| `BoardFrameStatus` | `board_frame_statuses` | [L23443](../../api/prisma/schema.prisma#L23443) | 21 §7 — frame dev status mirrored out of the document for tasks, lists and automation. |
+| `BoardLibrary` | `board_libraries` | [L23469](../../api/prisma/schema.prisma#L23469) | 21 §7 — a board published to the organization as a library of components, styles and variables. |
+| `BoardLibraryVersion` | `board_library_versions` | [L23492](../../api/prisma/schema.prisma#L23492) | 21 §7 — immutable published payload of a library: the source document state and a manifest of its assets. |
+| `BoardLibrarySubscription` | `board_library_subscriptions` | [L23511](../../api/prisma/schema.prisma#L23511) | 21 §7 — a board using a library; pending update when the library's latest version is newer than the accepted one. |
+| `BoardVoteSession` | `board_vote_sessions` | [L23529](../../api/prisma/schema.prisma#L23529) | 21 §5 — time-boxed vote on a whiteboard: N votes per person, named or anonymous, counts shown on the stickies. |
+| `BoardVote` | `board_votes` | [L23550](../../api/prisma/schema.prisma#L23550) | 21 §5 — votes one member put on one node in a session. |
+| `BoardPlugin` | `board_plugins` | [L23566](../../api/prisma/schema.prisma#L23566) | 21 §28 — organization plugin: a Figma Plugin API script with typed inputs, run from the Plugins menu or as a canvas tool (widget). |
 
 **Owned enums (14):** `BoardKind`, `BoardGeneralAccess`, `BoardRole`, `BoardPrincipalType`, `BoardAccessRequestStatus`, `BoardVersionKind`, `BoardTransferDirection`, `BoardTransferFormat`, `BoardTransferStatus`, `BoardReviewStatus`, `BoardReviewDecisionKind`, `BoardFrameDevStatus`, `BoardVoteSessionStatus`, `BoardPluginPlacement`
 
@@ -119,7 +119,7 @@ Core rules:
 ## 2. Core Concepts
 
 <!-- schema-section:start -->
-> **Schema:** `Board` ([boards](../../api/prisma/schema.prisma#L23042)) · `BoardPage` ([board_pages](../../api/prisma/schema.prisma#L23126))
+> **Schema:** `Board` ([boards](../../api/prisma/schema.prisma#L23048)) · `BoardPage` ([board_pages](../../api/prisma/schema.prisma#L23132))
 <!-- schema-section:end -->
 
 ### Board
@@ -217,7 +217,7 @@ Engine WASM (CanvasKit, Taffy) is lazy-loaded only on board routes so the rest o
 ## 4. Board Kinds, Spaces & Templates
 
 <!-- schema-section:start -->
-> **Schema:** `BoardFavorite` ([board_favorites](../../api/prisma/schema.prisma#L23319)) · `BoardFolder` ([board_folders](../../api/prisma/schema.prisma#L23017)) · `BoardSpace` ([board_spaces](../../api/prisma/schema.prisma#L22972)) · `BoardSpaceMember` ([board_space_members](../../api/prisma/schema.prisma#L23000)) · `BoardView` ([board_views](../../api/prisma/schema.prisma#L23333)) · enum `BoardKind` ([L22833](../../api/prisma/schema.prisma#L22833))
+> **Schema:** `BoardFavorite` ([board_favorites](../../api/prisma/schema.prisma#L23325)) · `BoardFolder` ([board_folders](../../api/prisma/schema.prisma#L23023)) · `BoardSpace` ([board_spaces](../../api/prisma/schema.prisma#L22978)) · `BoardSpaceMember` ([board_space_members](../../api/prisma/schema.prisma#L23006)) · `BoardView` ([board_views](../../api/prisma/schema.prisma#L23339)) · enum `BoardKind` ([L22839](../../api/prisma/schema.prisma#L22839))
 <!-- schema-section:end -->
 
 ### Board kinds
@@ -246,7 +246,7 @@ The kind can be changed at any time; nothing on the canvas is lost because every
 ## 5. Whiteboard Tools (Excalidraw / FigJam style)
 
 <!-- schema-section:start -->
-> **Schema:** `Board` ([boards](../../api/prisma/schema.prisma#L23042)): `facilitation`, `hand_drawn` · `BoardVote` ([board_votes](../../api/prisma/schema.prisma#L23544)) · `BoardVoteSession` ([board_vote_sessions](../../api/prisma/schema.prisma#L23523)) · enum `BoardVoteSessionStatus` ([L22936](../../api/prisma/schema.prisma#L22936))
+> **Schema:** `Board` ([boards](../../api/prisma/schema.prisma#L23048)): `facilitation`, `hand_drawn` · `BoardVote` ([board_votes](../../api/prisma/schema.prisma#L23550)) · `BoardVoteSession` ([board_vote_sessions](../../api/prisma/schema.prisma#L23529)) · enum `BoardVoteSessionStatus` ([L22942](../../api/prisma/schema.prisma#L22942))
 <!-- schema-section:end -->
 
 * **Infinite canvas** with smooth pan (space-drag, trackpad, middle mouse) and zoom (0.02×–256×, zoom to fit / selection, minimap).
@@ -299,7 +299,7 @@ A **diagram block** is a node whose source is text; the canvas renders it as rea
 ## 7. Design Tools (Figma style)
 
 <!-- schema-section:start -->
-> **Schema:** `BoardFrameStatus` ([board_frame_statuses](../../api/prisma/schema.prisma#L23437)) · `BoardLibrary` ([board_libraries](../../api/prisma/schema.prisma#L23463)) · `BoardLibrarySubscription` ([board_library_subscriptions](../../api/prisma/schema.prisma#L23505)) · `BoardLibraryVersion` ([board_library_versions](../../api/prisma/schema.prisma#L23486)) · enum `BoardFrameDevStatus` ([L22927](../../api/prisma/schema.prisma#L22927))
+> **Schema:** `BoardFrameStatus` ([board_frame_statuses](../../api/prisma/schema.prisma#L23443)) · `BoardLibrary` ([board_libraries](../../api/prisma/schema.prisma#L23469)) · `BoardLibrarySubscription` ([board_library_subscriptions](../../api/prisma/schema.prisma#L23511)) · `BoardLibraryVersion` ([board_library_versions](../../api/prisma/schema.prisma#L23492)) · enum `BoardFrameDevStatus` ([L22933](../../api/prisma/schema.prisma#L22933))
 <!-- schema-section:end -->
 
 ### Frames and layout
@@ -366,7 +366,7 @@ Figma's FigJam (`.jam`) files are out of scope for the MVP; whiteboards export t
 ## 9. Real-time Collaboration
 
 <!-- schema-section:start -->
-> **Schema:** `BoardAsset` ([board_assets](../../api/prisma/schema.prisma#L23303)) · `BoardDocumentUpdate` ([board_document_updates](../../api/prisma/schema.prisma#L23142)) · `BoardSearchEntry` ([board_search_entries](../../api/prisma/schema.prisma#L23348)) · `BoardSnapshot` ([board_snapshots](../../api/prisma/schema.prisma#L23160))
+> **Schema:** `BoardAsset` ([board_assets](../../api/prisma/schema.prisma#L23309)) · `BoardDocumentUpdate` ([board_document_updates](../../api/prisma/schema.prisma#L23148)) · `BoardSearchEntry` ([board_search_entries](../../api/prisma/schema.prisma#L23354)) · `BoardSnapshot` ([board_snapshots](../../api/prisma/schema.prisma#L23166))
 <!-- schema-section:end -->
 
 ### What people see
@@ -402,7 +402,7 @@ Every board can show a Markdown **document panel** next to the canvas (Eraser's 
 ## 11. Comments, Review & Approval
 
 <!-- schema-section:start -->
-> **Schema:** `BoardComment` ([board_comments](../../api/prisma/schema.prisma#L23237)) · `BoardCommentReaction` ([board_comment_reactions](../../api/prisma/schema.prisma#L23271)) · `BoardReview` ([board_reviews](../../api/prisma/schema.prisma#L23392)) · `BoardReviewDecision` ([board_review_decisions](../../api/prisma/schema.prisma#L23419)) · enum `BoardReviewDecisionKind` ([L22921](../../api/prisma/schema.prisma#L22921)) · enum `BoardReviewStatus` ([L22913](../../api/prisma/schema.prisma#L22913))
+> **Schema:** `BoardComment` ([board_comments](../../api/prisma/schema.prisma#L23243)) · `BoardCommentReaction` ([board_comment_reactions](../../api/prisma/schema.prisma#L23277)) · `BoardReview` ([board_reviews](../../api/prisma/schema.prisma#L23398)) · `BoardReviewDecision` ([board_review_decisions](../../api/prisma/schema.prisma#L23425)) · enum `BoardReviewDecisionKind` ([L22927](../../api/prisma/schema.prisma#L22927)) · enum `BoardReviewStatus` ([L22919](../../api/prisma/schema.prisma#L22919))
 <!-- schema-section:end -->
 
 * **Comments pinned to the canvas:** on a point, a node or a frame; the pin follows the node. Threaded replies, `@mentions` of Members and Teams who can access the board (mentioning someone without access offers to share), reactions, attachments (17).
@@ -415,7 +415,7 @@ Every board can show a Markdown **document panel** next to the canvas (Eraser's 
 ## 12. Visibility, Sharing & Access
 
 <!-- schema-section:start -->
-> **Schema:** `Board` ([boards](../../api/prisma/schema.prisma#L23042)): `owner_membership_id` · `BoardAccessRequest` ([board_access_requests](../../api/prisma/schema.prisma#L23216)) · `BoardSettings` ([board_settings](../../api/prisma/schema.prisma#L22948)) · `BoardShare` ([board_shares](../../api/prisma/schema.prisma#L23197)) · enum `BoardAccessRequestStatus` ([L22863](../../api/prisma/schema.prisma#L22863)) · enum `BoardGeneralAccess` ([L22840](../../api/prisma/schema.prisma#L22840)) · enum `BoardPrincipalType` ([L22854](../../api/prisma/schema.prisma#L22854)) · enum `BoardRole` ([L22846](../../api/prisma/schema.prisma#L22846))
+> **Schema:** `Board` ([boards](../../api/prisma/schema.prisma#L23048)): `owner_membership_id` · `BoardAccessRequest` ([board_access_requests](../../api/prisma/schema.prisma#L23222)) · `BoardSettings` ([board_settings](../../api/prisma/schema.prisma#L22954)) · `BoardShare` ([board_shares](../../api/prisma/schema.prisma#L23203)) · enum `BoardAccessRequestStatus` ([L22869](../../api/prisma/schema.prisma#L22869)) · enum `BoardGeneralAccess` ([L22846](../../api/prisma/schema.prisma#L22846)) · enum `BoardPrincipalType` ([L22860](../../api/prisma/schema.prisma#L22860)) · enum `BoardRole` ([L22852](../../api/prisma/schema.prisma#L22852))
 <!-- schema-section:end -->
 
 Only authenticated users with a membership in the organization can ever open a board. Boards has **no** public links, anonymous access, email invites or Customer Portal surface.
@@ -458,7 +458,7 @@ A member who opens a board link without access sees **Request access** with an o
 ## 13. Versions & History
 
 <!-- schema-section:start -->
-> **Schema:** `BoardSettings` ([board_settings](../../api/prisma/schema.prisma#L22948)) · `BoardVersion` ([board_versions](../../api/prisma/schema.prisma#L23175)) · enum `BoardVersionKind` ([L22871](../../api/prisma/schema.prisma#L22871))
+> **Schema:** `BoardSettings` ([board_settings](../../api/prisma/schema.prisma#L22954)) · `BoardVersion` ([board_versions](../../api/prisma/schema.prisma#L23181)) · enum `BoardVersionKind` ([L22877](../../api/prisma/schema.prisma#L22877))
 <!-- schema-section:end -->
 
 * **Automatic checkpoints** every 10 minutes of active editing and when the last person leaves, kept **90 days** (decision 2026-12-27; organization setting), then thinned to one per day for older history up to the retention limit.
@@ -486,7 +486,7 @@ Uses the shared AI layer with the organization's own key (Product Specification 
 ## 15. Import & Export
 
 <!-- schema-section:start -->
-> **Schema:** `BoardTransferJob` ([board_transfer_jobs](../../api/prisma/schema.prisma#L23366)) · enum `BoardTransferDirection` ([L22878](../../api/prisma/schema.prisma#L22878)) · enum `BoardTransferFormat` ([L22884](../../api/prisma/schema.prisma#L22884)) · enum `BoardTransferStatus` ([L22905](../../api/prisma/schema.prisma#L22905))
+> **Schema:** `BoardTransferJob` ([board_transfer_jobs](../../api/prisma/schema.prisma#L23372)) · enum `BoardTransferDirection` ([L22884](../../api/prisma/schema.prisma#L22884)) · enum `BoardTransferFormat` ([L22890](../../api/prisma/schema.prisma#L22890)) · enum `BoardTransferStatus` ([L22911](../../api/prisma/schema.prisma#L22911))
 <!-- schema-section:end -->
 
 | Direction | Formats |
@@ -499,7 +499,7 @@ Imports and exports are BullMQ jobs in the headless engine; sources and results 
 ## 16. Links to the Platform
 
 <!-- schema-section:start -->
-> **Schema:** `BoardRecordLink` ([board_record_links](../../api/prisma/schema.prisma#L23285))
+> **Schema:** `BoardRecordLink` ([board_record_links](../../api/prisma/schema.prisma#L23291))
 <!-- schema-section:end -->
 
 * **Record cards:** paste or `@`-insert a Project (05), Task (06), Deal or Company (02), Ticket (13), Document (17) or wiki page (15); the card shows live data the viewer may read and a locked placeholder otherwise.
@@ -750,7 +750,7 @@ Add `api/src/assets/help/boards/*.md` in the same change as each screen: getting
 ## 28. Phase 3
 
 <!-- schema-section:start -->
-> **Schema:** `BoardPlugin` ([board_plugins](../../api/prisma/schema.prisma#L23560)) · enum `BoardPluginPlacement` ([L22942](../../api/prisma/schema.prisma#L22942))
+> **Schema:** `BoardPlugin` ([board_plugins](../../api/prisma/schema.prisma#L23566)) · enum `BoardPluginPlacement` ([L22948](../../api/prisma/schema.prisma#L22948))
 <!-- schema-section:end -->
 
 * Organization plugins / widgets for custom canvas tools

@@ -46,6 +46,25 @@ export function sameMailbox(a: string, b: string) {
     return !!x && x === norm(b);
 }
 
+/** Inbound relays that forward mail to us (never a person to copy on replies). */
+const RELAY_DOMAINS = /(^|\.)(resend\.app|resend\.dev|sendgrid\.net|parse\.sendgrid\.net)$/i;
+
+/**
+ * People to keep on a thread: the email's To and Cc plus the sender, minus our own channel addresses (with any `+tag`),
+ * inbound relays and the conversation's customer. Lower-case, unique, at most `limit`.
+ */
+export function threadCc(addresses: (string | null | undefined)[], exclude: (string | null | undefined)[], limit = 20): string[] {
+    const out: string[] = [];
+    for (const raw of addresses) {
+        const email = parseAddress(raw).email;
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || RELAY_DOMAINS.test(email.split('@')[1])) continue;
+        if (exclude.some((x) => x && sameMailbox(x, email)) || out.includes(email)) continue;
+        out.push(email);
+        if (out.length >= limit) break;
+    }
+    return out;
+}
+
 /** Recipient addresses from headers that keep the original address when mail is forwarded (To, Cc, Delivered-To, X-Original-To…). */
 export function recipientHeaders(headers: unknown): string[] {
     const NAMES = new Set(['to', 'cc', 'delivered-to', 'x-original-to', 'x-forwarded-to', 'x-forwarded-for', 'envelope-to', 'x-envelope-to', 'resent-to']);

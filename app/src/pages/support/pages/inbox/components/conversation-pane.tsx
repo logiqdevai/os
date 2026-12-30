@@ -33,6 +33,7 @@ import { MessageThread } from "../../../components/message-thread";
 import { ReplyComposer } from "../../../components/reply-composer";
 import { ConversationDetails } from "./conversation-details";
 import { AiSessionBanner } from "./ai-session-banner";
+import { OtherConversationsBanner } from "./other-conversations-banner";
 import { TypingLine } from "./typing-line";
 import { MessageWorkMenu, WorkProposals } from "./work-items";
 import { WorkItemDialog, type WorkItemSource } from "../../../components/work-item-dialog";
@@ -171,6 +172,7 @@ export function ConversationPane({ id, live = false, showDetailsInline, typing =
                             Merged into <Link className="text-info hover:underline" to={SUPPORT_PATHS.conversation(c.merged_into.id)}>{c.merged_into.subject || "another conversation"}</Link>. Reply there.
                         </div>
                     )}
+                    <OtherConversationsBanner conversation={c} />
                     <MessageThread
                         messages={[...c.messages, ...outbox]}
                         onRetry={(m) => post.mutate({ local_id: m.id, id: c.id, kind: m.kind as "AGENT" | "INTERNAL_NOTE", body: m.body })}

@@ -15450,6 +15450,8 @@ model SupportConversation {
   visitor_key                 String?
   customer_name               String?
   customer_email              String?
+  /// EMAIL: other people on the thread (Cc / reply-all, lower-case). Agent replies go to customer_email with these in Cc; agents can edit the list.
+  cc_emails                   String[]                  @default([])
   /// PHONE: the caller's number, typed when the call was logged or taken from the CRM contact.
   customer_phone              String?
   /// Widget: the embedding app's own user id, from LogiqSupport("identify") (13 §5).

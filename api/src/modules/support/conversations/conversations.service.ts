@@ -192,7 +192,17 @@ export class ConversationsService {
                 take: 10,
             })
             : [];
-        return { ...conv, customer_history: history };
+        // The same person's other open conversations (a new email thread opens a new conversation): agents can merge them.
+        const sameCustomer = [...(conv.contact_id ? [{ contact_id: conv.contact_id }] : []), ...(conv.customer_email ? [{ customer_email: { equals: conv.customer_email, mode: 'insensitive' as const } }] : [])];
+        const otherOpen = sameCustomer.length
+            ? await this.prisma.supportConversation.findMany({
+                where: { AND: [{ organization_id: ctx.organization_id, id: { not: id }, merged_into_conversation_id: null, status: { in: ['OPEN', 'PENDING', 'SNOOZED'] }, OR: sameCustomer }, conversationScopeWhere(ctx, READ)] },
+                select: { id: true, subject: true, status: true, channel_type: true, last_message_at: true, created_at: true },
+                orderBy: { last_message_at: { sort: 'desc', nulls: 'last' } },
+                take: 10,
+            })
+            : [];
+        return { ...conv, customer_history: history, other_open_conversations: otherOpen };
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -510,11 +520,15 @@ export class ConversationsService {
     async update(ctx: OrgContext, id: string, dto: UpdateConversationDto) {
         const conv = await this.findBase(ctx, id);
         await this.assertRefs(ctx, { inbox_id: dto.inbox_id, team_id: dto.team_id ?? undefined, company_id: dto.company_id ?? undefined, contact_id: dto.contact_id ?? undefined });
+        if (dto.cc_emails) {
+            const customer = conv.customer_email?.toLowerCase();
+            dto = { ...dto, cc_emails: [...new Set(dto.cc_emails.map((e) => e.trim().toLowerCase()))].filter((e) => e && e !== customer) };
+        }
         await this.prisma.$transaction(async (tx) => {
             await tx.supportConversation.update({ where: { id }, data: dto });
             if (dto.inbox_id && dto.inbox_id !== conv.inbox_id) await this.systemNote(tx, id, 'Conversation transferred to another inbox', ctx);
         });
-        await this.audit.record(ctx, 'support_conversation.updated', { resource_type: 'support_conversation', resource_id: id, metadata: { before: { priority: conv.priority, inbox_id: conv.inbox_id, team_id: conv.team_id, subject: conv.subject }, after: dto } });
+        await this.audit.record(ctx, 'support_conversation.updated', { resource_type: 'support_conversation', resource_id: id, metadata: { before: { priority: conv.priority, inbox_id: conv.inbox_id, team_id: conv.team_id, subject: conv.subject, ...(dto.cc_emails && { cc_emails: conv.cc_emails }) }, after: dto } });
         this.events.publish(ctx, { event_key: dto.inbox_id && dto.inbox_id !== conv.inbox_id ? 'support.conversation.transferred' : 'support.conversation.updated', module: ModuleKey.SUPPORT, entity_type: 'SUPPORT_CONVERSATION', entity_id: id, changes: dto as Record<string, unknown> });
         return this.findOne(ctx, id);
     }

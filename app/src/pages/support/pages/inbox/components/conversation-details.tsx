@@ -5,12 +5,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Section } from "@/components/ui/page";
 import { Markdown } from "@/components/ui/markdown";
+import { ListInput } from "@/components/ui/list-input";
 import { Can } from "@/components/access/can";
 import { usePermission } from "@/hooks/use-permission";
 import { formatDate, formatRelative } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { SupportChannelTypeOptions } from "@/config/constants/dropdowns/support/support.options";
-import { useSummarizeConversation } from "@/features/support/hooks/use-support";
+import { useSummarizeConversation, useUpdateConversation } from "@/features/support/hooks/use-support";
 import type { ConversationDetail } from "@/features/support/interfaces/support.interfaces";
 import { ConversationStatusBadge, SlaChip, TicketStatusBadge } from "../../../components/support-badges";
 import { SUPPORT_PATHS } from "../../../support-paths";
@@ -20,6 +21,8 @@ import { ConversationTasksSection } from "./work-items";
 export function ConversationDetails({ conversation: c }: { conversation: ConversationDetail }) {
     const navigate = useNavigate();
     const canAi = usePermission("support.ai.use");
+    const canUpdate = usePermission("support.conversations.update");
+    const update = useUpdateConversation();
     const summarize = useSummarizeConversation();
     const [summary, setSummary] = useState<string | null>(c.ai_summary);
     const [unavailable, setUnavailable] = useState<string | null>(null);
@@ -43,6 +46,28 @@ export function ConversationDetails({ conversation: c }: { conversation: Convers
                     </div>
                 </div>
             </Section>
+
+            {c.channel_type === "EMAIL" && (canUpdate || c.cc_emails.length > 0) && (
+                <Section title="Cc">
+                    <p className="mb-2 text-xs text-muted-foreground">Copied on every reply. Filled from the customer's To and Cc.</p>
+                    {canUpdate ? (
+                        <ListInput
+                            value={c.cc_emails}
+                            onChange={(cc_emails) => update.mutate({ id: c.id, cc_emails })}
+                            type="email"
+                            itemLabel="email address"
+                            placeholder="Add an email address"
+                            normalize={(v) => v.trim().toLowerCase()}
+                            validate={(v) => (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? "Enter a valid email address" : v === c.customer_email?.toLowerCase() ? "This is the customer's address" : null)}
+                            max={20}
+                            pasteSeparator={/[\s,;]+/}
+                            emptyText="No one else is copied."
+                        />
+                    ) : (
+                        <ul className="space-y-1 text-[13px] text-muted-foreground">{c.cc_emails.map((e) => <li key={e} className="truncate">{e}</li>)}</ul>
+                    )}
+                </Section>
+            )}
 
             {c.inbox?.project && (
                 <Section title="Project">

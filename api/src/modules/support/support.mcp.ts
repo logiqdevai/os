@@ -3,7 +3,7 @@ import { ModuleKey } from 'generated/prisma';
 import { z } from 'zod';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
 import { ConversationsService } from './conversations/conversations.service';
-import { ConversationQuerySchema, CreateConversationSchema, LogCallConversationSchema, LogCallSchema, PostMessageSchema } from './conversations/dto/conversation.dto';
+import { ConversationQuerySchema, CreateConversationSchema, LogCallConversationSchema, LogCallSchema, PostMessageSchema, UpdateConversationSchema } from './conversations/dto/conversation.dto';
 import { TicketsService } from './tickets/tickets.service';
 import { CreateTicketSchema, TicketQuerySchema, UpdateTicketSchema } from './tickets/dto/ticket.dto';
 import { KnowledgeService } from './knowledge/knowledge.service';
@@ -42,7 +42,7 @@ export class SupportMcp implements OnModuleInit {
         this.registry.registerMany([
             // --- Conversations -----------------------------------------------------------------
             { name: 'support_conversations_read', description: 'List inbox conversations (views: all, mine, unassigned, mentions; filter by status, inbox, channel, customer).', permission: 'support.conversations.read', module: M, resource_type: 'support_conversation', input: ConversationQuerySchema, handler: (ctx, a) => this.conversations.findAll(ctx, a) },
-            { name: 'support_conversations_get', description: 'Get one conversation with its messages (replies and internal notes) and linked tickets.', permission: 'support.conversations.read', module: M, resource_type: 'support_conversation', input: id, handler: (ctx, a) => this.conversations.findOne(ctx, a.id) },
+            { name: 'support_conversations_get', description: 'Get one conversation with its messages (replies and internal notes), linked tickets, people copied on email replies (cc_emails) and the same customer\'s other open conversations (other_open_conversations).', permission: 'support.conversations.read', module: M, resource_type: 'support_conversation', input: id, handler: (ctx, a) => this.conversations.findOne(ctx, a.id) },
             {
                 name: 'support_conversations_create',
                 description: 'Start a conversation: from your own system through an API channel (channel_id; first_message_kind CUSTOMER for a customer request), or an outbound message (first_message_kind AGENT). channel_id sets the channel type and inbox.',
@@ -90,6 +90,24 @@ export class SupportMcp implements OnModuleInit {
                 handler: (ctx, { id: cid, ...dto }) => this.conversations.assign(ctx, cid, dto),
             },
             { name: 'support_conversations_close', description: 'Resolve a conversation.', permission: 'support.conversations.close', module: M, resource_type: 'support_conversation', input: id, handler: (ctx, a) => this.conversations.close(ctx, a.id) },
+            {
+                name: 'support_conversations_update',
+                description: 'Update a conversation: subject, priority, team, customer (company/contact), transfer to another inbox (inbox_id), or the people copied on email replies (cc_emails, replaces the list).',
+                permission: 'support.conversations.update',
+                module: M,
+                resource_type: 'support_conversation',
+                input: UpdateConversationSchema,
+                handler: (ctx, { id: cid, ...dto }) => this.conversations.update(ctx, cid, dto),
+            },
+            {
+                name: 'support_conversations_merge',
+                description: 'Merge a conversation into another one (e.g. the same customer wrote twice): its messages and tickets move to into_conversation_id and it is resolved. Get candidates from other_open_conversations in support_conversations_get.',
+                permission: 'support.conversations.update',
+                module: M,
+                resource_type: 'support_conversation',
+                input: z.object({ id: z.string().uuid(), into_conversation_id: z.string().uuid() }),
+                handler: (ctx, { id: cid, into_conversation_id }) => this.conversations.merge(ctx, cid, { into_conversation_id }),
+            },
             // --- Tickets -----------------------------------------------------------------------
             { name: 'support_tickets_read', description: 'List tickets (state=open|closed, priority, assignee=me|unassigned|<id>, sla=breached|at_risk, company, project, search).', permission: 'support.tickets.read', module: M, resource_type: 'ticket', input: TicketQuerySchema, handler: (ctx, a) => this.tickets.findAll(ctx, a) },
             { name: 'support_tickets_get', description: 'Get one ticket by id or reference (e.g. SUP-1042) with SLA timers, tasks, history and time spent (time_spent).', permission: 'support.tickets.read', module: M, resource_type: 'ticket', input: z.object({ id_or_reference: z.string().min(1) }), handler: (ctx, a) => this.tickets.findOne(ctx, a.id_or_reference) },
