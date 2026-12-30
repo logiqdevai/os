@@ -6,9 +6,11 @@ import { DocsPagesService } from './services/pages.service';
 import { DocsSpacesService } from './services/spaces.service';
 import { DocsChecklistsService } from './services/checklists.service';
 import { DocsFormsService } from './services/forms.service';
+import { DocsPollsService } from './services/polls.service';
+import { CreatePollSchema, PollQuerySchema, VotePollSchema } from './dto/poll.dto';
 import { CreateCommentSchema, DuplicatePageSchema, MovePageSchema, ReplaceContentSchema, CreatePageSchema, PageQuerySchema, SearchQuerySchema, UpdatePageSchema } from './dto/page.dto';
 import { SpaceMemberSchema, SpaceQuerySchema } from './dto/space.dto';
-import { ChecklistQuerySchema, StartChecklistRunSchema } from './dto/checklist.dto';
+import { ChecklistQuerySchema, RunQuerySchema, StartChecklistRunSchema } from './dto/checklist.dto';
 import { FormQuerySchema, SubmissionQuerySchema } from './dto/form.dto';
 import { AskDocsSchema } from './dto/ai-transfer.dto';
 import { DocsAiService } from './services/docs-ai.service';
@@ -26,6 +28,7 @@ export class DocsMcp implements OnModuleInit {
         private readonly spaces: DocsSpacesService,
         private readonly checklists: DocsChecklistsService,
         private readonly forms: DocsFormsService,
+        private readonly polls: DocsPollsService,
         private readonly ai: DocsAiService,
         private readonly templates: DocsTemplatesService,
     ) { }
@@ -174,9 +177,39 @@ export class DocsMcp implements OnModuleInit {
                 handler: (ctx, args) => this.checklists.findAll(ctx, args),
             },
             {
-                name: 'docs_checklists_run_start', description: 'Start a checklist run for a member (the person it is about, e.g. the new hire or the release owner).',
+                name: 'docs_checklists_run_start', description: 'Start a checklist run for a member (the new hire, leaver or release owner), for a record (the customer of a client onboarding, the project of a kickoff or release, a deal, a contact or a contract), or both. Employee onboarding / offboarding need a member. Linking a record needs read permission on its type.',
                 permission: 'docs.checklists.manage', module: M, resource_type: 'wiki_checklist_run', input: StartChecklistRunSchema,
-                handler: (ctx, args) => this.checklists.startRun(ctx, args.checklist_id, { subject_membership_id: args.subject_membership_id, due_at: args.due_at }),
+                handler: (ctx, args) => this.checklists.startRun(ctx, args.checklist_id, { subject_membership_id: args.subject_membership_id, entity_type: args.entity_type, entity_id: args.entity_id, due_at: args.due_at }),
+            },
+            {
+                name: 'docs_checklist_runs_list', description: 'List checklist runs with progress. Filter by status, checklist_id, kind, member (subject_id) or record (entity_type + entity_id, e.g. every run for one project or customer). Without docs.checklists.manage (or with mine=true) only runs you are the member of, started, or have an item in.',
+                permission: 'docs.pages.read', module: M, resource_type: 'wiki_checklist_run', input: RunQuerySchema,
+                handler: (ctx, args) => this.checklists.findRuns(ctx, args),
+            },
+            {
+                name: 'docs_polls_list', description: 'List polls with their options and the results you may see. Filter by status (OPEN / CLOSED), mine, space_id, search.',
+                permission: 'docs.polls.read', module: M, resource_type: 'wiki_poll', input: PollQuerySchema,
+                handler: (ctx, args) => this.polls.findAll(ctx, args),
+            },
+            {
+                name: 'docs_polls_get', description: 'Get one poll: question, options with ids, vote counts (when visible to you), voters on named polls, your own vote.',
+                permission: 'docs.polls.read', module: M, resource_type: 'wiki_poll', input: id,
+                handler: (ctx, args) => this.polls.findOne(ctx, args.id),
+            },
+            {
+                name: 'docs_polls_create', description: 'Create a poll: a question with 2–20 options, single or multiple choice, optional anonymous voting, results visibility (ALWAYS / AFTER_VOTE / AFTER_CLOSE) and closing time. Share it in a message as a WIKI_POLL record.',
+                permission: 'docs.polls.create', module: M, resource_type: 'wiki_poll', input: CreatePollSchema,
+                handler: (ctx, args) => this.polls.create(ctx, args),
+            },
+            {
+                name: 'docs_polls_vote', description: 'Vote on a poll with option ids (one for single choice). An empty list takes your vote back when vote changes are allowed.',
+                permission: 'docs.polls.vote', module: M, resource_type: 'wiki_poll', input: VotePollSchema,
+                handler: (ctx, args) => this.polls.vote(ctx, args.id, args.option_ids),
+            },
+            {
+                name: 'docs_polls_close', description: 'Close a poll so no more votes are accepted (its owner or docs.polls.update).',
+                permission: 'docs.polls.read', module: M, resource_type: 'wiki_poll', input: id,
+                handler: (ctx, args) => this.polls.setClosed(ctx, args.id, true),
             },
             {
                 name: 'docs_forms_list', description: 'List custom forms (surveys, requests, check-ins).',

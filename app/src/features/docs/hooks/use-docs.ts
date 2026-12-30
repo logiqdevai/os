@@ -4,7 +4,8 @@ import { STALE } from "@/lib/query/stale";
 import { memberOptionsKey } from "@/features/admin/members/hooks/use-members";
 import * as service from "../services/docs.services";
 import { useNavigate } from "react-router-dom";
-import type { MemberRef, WikiChecklistRunDetail, WikiPageComment, WikiPageDetail, WikiTreeNode } from "../interfaces/docs.interfaces";
+import { useRealtimeEvent } from "@/hooks/use-realtime";
+import type { MemberRef, WikiChecklistRunDetail, WikiPoll, WikiPageComment, WikiPageDetail, WikiTreeNode } from "../interfaces/docs.interfaces";
 
 export const DOCS_KEY = ["docs"] as const;
 const KEY = DOCS_KEY;
@@ -203,7 +204,7 @@ export const useRunItemAction = () =>
 export const useCancelChecklistRun = () =>
     useOptimisticMutation({ roots: [KEY], meta: { errorTitle: "Could not cancel the run" }, mutationFn: service.cancelChecklistRun, apply: (qc, id) => patchEntity(qc, KEY, id, { status: "CANCELLED" }) });
 
-export const useForms = (params: Params) => useQuery({ queryKey: [...KEY, "forms", params], queryFn: () => service.getForms(params), placeholderData: keepPreviousData });
+export const useForms = (params: Params, enabled = true) => useQuery({ queryKey: [...KEY, "forms", params], queryFn: () => service.getForms(params), placeholderData: keepPreviousData, enabled });
 export const useAssignedForms = () => useQuery({ queryKey: [...KEY, "forms", "assigned"], queryFn: service.getAssignedForms });
 export const useForm = (id: string | undefined) => useQuery({ queryKey: [...KEY, "form", id], queryFn: () => service.getForm(id as string), enabled: !!id });
 export const useCreateForm = mutation(service.createForm, "Could not create the form");
@@ -250,3 +251,48 @@ export const useDocsTransfers = (enabled = true) => useQuery({ queryKey: [...KEY
 export const useDuplicatePage = mutation(service.duplicatePage, "Could not duplicate the page");
 export const useSetSpaceMember = mutation(service.setSpaceMember, "Could not update access", true);
 export const useRemoveSpaceMember = mutation(service.removeSpaceMember, "Could not remove access", true);
+
+// --- Polls (15 §5b) -------------------------------------------------------------------
+export const pollKey = (id: string) => [...KEY, "poll", id] as const;
+export const usePolls = (params: Params) => useQuery({ queryKey: [...KEY, "polls", params], queryFn: () => service.getPolls(params), placeholderData: keepPreviousData });
+/** One poll; live: votes anywhere refetch it (the API sends only the id, the refetch applies the caller's permissions). */
+export const usePoll = (id: string | undefined) => {
+    const qc = useQueryClient();
+    useRealtimeEvent<{ id: string }>("docs.poll_updated", (e) => { if (e.id === id) qc.invalidateQueries({ queryKey: pollKey(e.id) }); }, !!id);
+    return useQuery({ queryKey: pollKey(id ?? ""), queryFn: () => service.getPoll(id as string), enabled: !!id, retry: false });
+};
+const setPoll = (qc: ReturnType<typeof useQueryClient>, poll: WikiPoll) => { qc.setQueryData(pollKey(poll.id), poll); qc.invalidateQueries({ queryKey: [...KEY, "polls"] }); };
+export const useCreatePoll = () => {
+    const qc = useQueryClient();
+    return useMutation({ mutationFn: service.createPoll, meta: { errorTitle: "Could not create the poll", errorToast: false }, onSuccess: (p) => setPoll(qc, p) });
+};
+export const useUpdatePoll = () => {
+    const qc = useQueryClient();
+    return useMutation({ mutationFn: service.updatePoll, meta: { errorTitle: "Could not save the poll", errorToast: false }, onSuccess: (p) => setPoll(qc, p) });
+};
+/** Optimistic: the picked options show at once; the counts come back from the server. */
+export const useVotePoll = () => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: service.votePoll,
+        meta: { errorTitle: "Could not save your vote" },
+        onMutate: async (v) => {
+            await qc.cancelQueries({ queryKey: pollKey(v.id) });
+            const before = qc.getQueryData<WikiPoll>(pollKey(v.id));
+            if (before) qc.setQueryData<WikiPoll>(pollKey(v.id), { ...before, my_option_ids: v.option_ids });
+            return { before };
+        },
+        onError: (_e, v, c) => { if (c?.before) qc.setQueryData(pollKey(v.id), c.before); },
+        onSuccess: (p) => setPoll(qc, p),
+    });
+};
+export const usePollAction = () => {
+    const qc = useQueryClient();
+    return useMutation({ mutationFn: service.pollAction, meta: { errorTitle: "Could not update the poll" }, onSuccess: (p) => setPoll(qc, p) });
+};
+export const useDeletePoll = () => {
+    const qc = useQueryClient();
+    return useMutation({ mutationFn: service.deletePoll, meta: { errorTitle: "Could not delete the poll" }, onSuccess: (_r, id) => { qc.removeQueries({ queryKey: pollKey(id) }); qc.invalidateQueries({ queryKey: [...KEY, "polls"] }); } });
+};
+/** The browser download is the feedback. */
+export const useExportPoll = () => useMutation({ mutationFn: service.exportPoll, meta: { errorTitle: "Export failed" } });

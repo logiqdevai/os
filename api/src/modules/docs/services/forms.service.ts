@@ -20,6 +20,7 @@ import {
     FieldsSchema,
     FormField,
     FormQuery,
+    isQuestionField,
     ReviewSubmissionDto,
     SubmissionQuery,
     UpdateFormDto,
@@ -122,7 +123,7 @@ export class DocsFormsService {
     async publish(ctx: OrgContext, id: string, changeSummary?: string) {
         const form = await this.findOne(ctx, id);
         const fields = this.parseFields(form.fields_schema as unknown[]);
-        if (!fields.filter((f) => f.type !== 'SECTION').length) throw new BadRequestException({ message: 'Add at least one question before publishing', code: 'form_empty' });
+        if (!fields.filter(isQuestionField).length) throw new BadRequestException({ message: 'Add at least one question before publishing', code: 'form_empty' });
         const next = form.current_version_number + 1;
         const updated = await this.prisma.$transaction(async (tx) => {
             await tx.customFormVersion.create({ data: { form_id: id, version_number: next, fields_schema: fields as unknown as Prisma.InputJsonValue, change_summary: changeSummary ?? null, created_by_user_id: ctx.user_id } });
@@ -301,7 +302,7 @@ export class DocsFormsService {
             this.prisma.formAssignmentRecipient.count({ where: { assignment: { form_id: id, cancelled_at: null }, status: { not: FormAssignmentRecipientStatus.CANCELLED } } }),
             this.prisma.formAssignmentRecipient.count({ where: { assignment: { form_id: id, cancelled_at: null }, status: FormAssignmentRecipientStatus.SUBMITTED } }),
         ]);
-        const questions = fields.filter((f) => f.type !== 'SECTION').map((f) => {
+        const questions = fields.filter(isQuestionField).map((f) => {
             const values = subs.map((s) => (s.answers as Record<string, unknown>)?.[f.key]).filter((v) => v !== undefined && v !== null && v !== '');
             if (f.type === 'SINGLE_CHOICE' || f.type === 'MULTI_CHOICE') {
                 const counts: Record<string, number> = {};
@@ -322,7 +323,7 @@ export class DocsFormsService {
     async exportCsv(ctx: OrgContext, id: string) {
         const form = await this.findOne(ctx, id);
         this.assertAnonymousAccess(ctx, form);
-        const fields = this.parseFields(form.fields_schema as unknown[]).filter((f) => f.type !== 'SECTION');
+        const fields = this.parseFields(form.fields_schema as unknown[]).filter(isQuestionField);
         const subs = await this.prisma.formSubmission.findMany({ where: { form_id: id, status: { not: FormSubmissionStatus.DRAFT } }, include: { respondent: { select: MEMBER_SELECT } }, orderBy: { submitted_at: 'asc' } });
         const header = ['submitted_at', 'status', ...(form.is_anonymous ? [] : ['respondent']), ...fields.map((f) => f.label)];
         const lines = subs.map((s) => [
@@ -381,7 +382,7 @@ export class DocsFormsService {
         const out: Record<string, unknown> = {};
         const errors: Record<string, string> = {};
         for (const f of fields) {
-            if (f.type === 'SECTION' || f.visible === false) continue;
+            if (!isQuestionField(f) || f.visible === false) continue;
             const v = answers[f.key];
             const empty = v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length) || (f.type === 'CHECKBOX' && v === false && f.required);
             if (empty) {

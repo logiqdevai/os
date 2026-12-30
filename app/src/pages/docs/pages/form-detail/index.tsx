@@ -22,7 +22,7 @@ import { useCreateForm, useCreateFormAssignment, useDeleteForm, useForm, useForm
 import type { CustomFormKind, FormField, FormSubmission } from "@/features/docs/interfaces/docs.interfaces";
 import { DocsMemberPicker, DocsStatusBadge } from "../../components/docs-ui";
 import { FormRenderer } from "../../components/form-renderer";
-import { CHOICE, FormBuilder } from "./form-builder";
+import { CHOICE, FormBuilder, LAYOUT } from "./form-builder";
 
 type FormDto = { name: string; description?: string; kind: CustomFormKind; is_anonymous: boolean; allow_multiple_submissions: boolean; requires_review: boolean; confirmation_message?: string; fields_schema: FormField[] };
 /** First problem that blocks saving, shown inline (no toast). */
@@ -110,7 +110,7 @@ export default function FormDetailPage() {
     };
     const removeQuestion = (i: number) => { setFields((l) => l.filter((_, idx) => idx !== i)); setRemoveIdx(null); };
 
-    const questionCount = fields.filter((x) => x.type !== "SECTION").length;
+    const questionCount = fields.filter((x) => !LAYOUT.includes(x.type)).length;
     const createForm = () => {
         setShowProblem(true);
         if (problem) return;
@@ -156,7 +156,7 @@ export default function FormDetailPage() {
                     <FormBuilder
                         fields={fields} setFields={setFields} canEdit={canEdit} name={name} setName={setName} description={description} setDescription={setDescription}
                         selected={selected} setSelected={setSelected} settleKey={settleKey}
-                        onRemoveQuestion={(i) => (hasResponses && persistedKeys.has(fields[i].key) ? setRemoveIdx(i) : removeQuestion(i))}
+                        onRemoveQuestion={(i) => (hasResponses && persistedKeys.has(fields[i].key) && !LAYOUT.includes(fields[i].type) ? setRemoveIdx(i) : removeQuestion(i))}
                         settings={(
                             <>
                                 <div className="space-y-1.5">

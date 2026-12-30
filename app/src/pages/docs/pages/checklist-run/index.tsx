@@ -13,10 +13,12 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { WikiChecklistAssigneeFormOptions } from "@/config/constants/dropdowns/docs/docs.options";
 import { useCancelChecklistRun, useChecklistRun, useRunItemAction } from "@/features/docs/hooks/use-docs";
 import { DocsStatusBadge } from "../../components/docs-ui";
+import { RunRecordLink, runSubjectTitle } from "../../components/checklist-run-record";
 
 /**
  * /docs/checklist-runs/:id — complete a checklist run (15 §7)
- * @perm VIEW docs.pages.read (subject, assignees, managers) · skip/cancel docs.checklists.manage
+ * @perm VIEW docs.pages.read (member, starter, assignees, managers) · skip/cancel docs.checklists.manage
+ * @data record name shown only with the record type's read permission (API returns label null otherwise)
  * @api GET /docs/runs/:id · POST /docs/runs/:id/items/:itemId/complete|reopen|skip · POST /docs/runs/:id/cancel
  */
 export default function ChecklistRunPage() {
@@ -37,13 +39,19 @@ export default function ChecklistRunPage() {
         <Page width="narrow">
             <PageHeader
                 back={{ to: "/docs/checklists?tab=runs", label: "Checklist runs" }}
-                title={`${r.checklist.name} — ${personName(r.subject.user)}`}
+                title={`${r.checklist.name} — ${runSubjectTitle(r.record, r.subject ? personName(r.subject.user) : null)}`}
                 meta={<DocsStatusBadge status={r.status} />}
                 actions={r.can_manage && open && <Button variant="outline" onClick={() => setCancelling(true)}><CircleSlash /> Cancel run</Button>}
             />
             <div className="mb-6 space-y-2 rounded-lg border border-border bg-card p-4">
                 <div className="flex items-center justify-between text-[13px]"><span className="text-muted-foreground">Progress</span><span className="tabular text-foreground">{r.progress_percent}%</span></div>
                 <Progress value={r.progress_percent} />
+                {(r.record || r.subject) && (
+                    <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+                        {r.record && <RunRecordLink record={r.record} />}
+                        {r.subject && <span>Member: {personName(r.subject.user)}</span>}
+                    </div>
+                )}
                 <div className="text-xs text-muted-foreground">{r.due_at ? `Due ${formatDate(r.due_at)}` : "No due date"}{r.checklist.guide_page && <> · Guide: <Link className="text-info hover:underline" to={`/docs/pages/${r.checklist.guide_page.id}`}>{r.checklist.guide_page.title}</Link></>}</div>
             </div>
             <ol className="space-y-2">

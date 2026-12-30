@@ -1,6 +1,6 @@
 import type {
     CustomFormFieldType, CustomFormKind, CustomFormStatus, FormSubmissionStatus, WikiChecklistAssigneeKind, WikiChecklistItemStatus, WikiChecklistKind,
-    WikiChecklistRunStatus, WikiPageType, WikiTemplateCategory, WikiPermissionLevel, WikiPrincipalType, WikiSpaceKind, WikiVisibility,
+    WikiChecklistRunStatus, WikiPageType, WikiTemplateCategory, WikiPermissionLevel, WikiPrincipalType, WikiSpaceKind, WikiVisibility, WikiPollResultsVisibility,
 } from "@/features/docs/interfaces/docs.interfaces";
 import type { DropdownOption } from "@/lib/dropdown-option-label.utils";
 
@@ -69,7 +69,7 @@ export const WikiChecklistKindFormOptions: DropdownOption<WikiChecklistKind>[] =
 export const WikiChecklistKindFilterOptions: DropdownOption<WikiChecklistKind | "all">[] = [{ id: "all", label: "All kinds" }, ...WikiChecklistKindFormOptions];
 
 export const WikiChecklistAssigneeFormOptions: DropdownOption<WikiChecklistAssigneeKind>[] = [
-    { id: "SUBJECT", label: "The new / leaving member" },
+    { id: "SUBJECT", label: "The run's member" },
     { id: "MANAGER", label: "Their manager" },
     { id: "CHECKLIST_OWNER", label: "Checklist owner" },
     { id: "SPECIFIC_MEMBER", label: "A specific member" },
@@ -121,6 +121,8 @@ export const CustomFormFieldTypeOptions: DropdownOption<CustomFormFieldType>[] =
     { id: "FILE_UPLOAD", label: "File upload" },
     { id: "SIGNATURE", label: "Signature" },
     { id: "SECTION", label: "Section heading" },
+    { id: "PAGE_BREAK", label: "Step break" },
+    { id: "DIVIDER", label: "Separator" },
 ];
 
 export const FormSubmissionStatusOptions: DropdownOption<FormSubmissionStatus>[] = [
@@ -162,4 +164,16 @@ export const DocsExportScopeOptions: DropdownOption<"PAGE" | "SUBTREE" | "SPACE"
     { id: "PAGE", label: "This page only" },
     { id: "SUBTREE", label: "This page and its sub-pages" },
     { id: "SPACE", label: "The whole space" },
+];
+
+/** 15 §5b — when voters see a poll's counts. */
+export const WikiPollResultsVisibilityOptions: DropdownOption<WikiPollResultsVisibility>[] = [
+    { id: "ALWAYS", label: "Always" },
+    { id: "AFTER_VOTE", label: "After voting" },
+    { id: "AFTER_CLOSE", label: "When it closes" },
+];
+export const WikiPollStatusFilterOptions: DropdownOption<"all" | "OPEN" | "CLOSED">[] = [
+    { id: "all", label: "All polls" },
+    { id: "OPEN", label: "Open" },
+    { id: "CLOSED", label: "Closed" },
 ];

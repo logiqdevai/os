@@ -852,6 +852,7 @@ model Organization {
   wiki_checklists                  WikiChecklist[]
   wiki_checklist_runs              WikiChecklistRun[]
   custom_forms                     CustomForm[]
+  wiki_polls                       WikiPoll[]
   form_assignments                 FormAssignment[]
   form_submissions                 FormSubmission[]
   wiki_ai_index_entries            WikiAiIndexEntry[]
@@ -1615,6 +1616,7 @@ model Membership {
   wiki_page_watches                   WikiPageWatcher[]
   wiki_checklist_runs                 WikiChecklistRun[]               @relation("WikiChecklistRunSubject")
   owned_custom_forms                  CustomForm[]                     @relation("CustomFormOwner")
+  wiki_poll_votes                     WikiPollVote[]
   form_assignment_receipts            FormAssignmentRecipient[]
   form_submissions                    FormSubmission[]                 @relation("FormSubmissionRespondent")
   owned_documents                     Document[]                       @relation("DocumentOwner")
@@ -2833,6 +2835,8 @@ enum RecordEntityType {
   WIKI_PAGE
   WIKI_CHECKLIST
   CUSTOM_FORM
+  /// 15 §5b — a poll (shared into messages, voted on inline).
+  WIKI_POLL
   FORM_SUBMISSION
   FOLDER
   VAULT_ENTRY
@@ -17458,6 +17462,14 @@ enum CustomFormKind {
   EXIT_INTERVIEW
   CUSTOM
 }
+/// 15 §5b — who sees a poll's counts: always, once they voted, or only after it closes. The poll's owner and
+/// docs.polls.update holders always see them.
+enum WikiPollResultsVisibility {
+  ALWAYS
+  AFTER_VOTE
+  AFTER_CLOSE
+}
+
 
 /// 15 §5 — allowed `type` values inside CustomForm.fields_schema. FILE_UPLOAD stores Documents (17);
 /// SIGNATURE captures a drawn/typed signature image stored as a Document (17) — not a 04 signature request.
@@ -17492,6 +17504,10 @@ enum FormAssignmentRecipientStatus {
   SUBMITTED
   OVERDUE
   CANCELLED
+  /// Multi-step forms: starts the next step (its label is the step title). Layout only, no answer.
+  PAGE_BREAK
+  /// Separator line between questions. Layout only, no answer.
+  DIVIDER
 }
 
 /// 15 §5 — submission lifecycle (review step is optional per form).
@@ -17646,6 +17662,7 @@ model WikiSpaceMember {
   id               String              @id @default(uuid())
   space_id         String
   /// Who gets access: a member, a team (user group), a branch, a role or a department.
+  polls         WikiPoll[]
   principal_type   WikiPrincipalType   @default(MEMBERSHIP)
   principal_id     String
   level            WikiPermissionLevel @default(VIEW)
@@ -18045,12 +18062,18 @@ model WikiChecklistItem {
   @@map("wiki_checklist_items")
 }
 
-/// 15 §3 — a checklist executed for one member; progress is tracked per employee (10).
+/// 15 §3 — a checklist executed for a member (onboarding: the new hire; progress is tracked per employee, 10)
+/// and/or for a business record (client onboarding: the customer; release: the project). At least one is set;
+/// employee onboarding / offboarding runs always have a member.
 model WikiChecklistRun {
   id                    String                 @id @default(uuid())
   organization_id       String
   checklist_id          String
-  subject_membership_id String
+  /// The member the run is about (new hire, leaver, release owner); null when the run is only about a record.
+  subject_membership_id String?
+  /// The record the run is about: CRM_COMPANY, CRM_CONTACT, CRM_DEAL, PROJECT or CONTRACT; id only (plain reference).
+  entity_type           RecordEntityType?
+  entity_id             String?
   /// Employees (10) Employee record of the subject; id only.
   employee_id           String?
   status                WikiChecklistRunStatus @default(NOT_STARTED)
@@ -18068,7 +18091,7 @@ model WikiChecklistRun {
 
   organization Organization           @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   checklist    WikiChecklist          @relation(fields: [checklist_id], references: [id], onDelete: Cascade)
-  subject      Membership             @relation("WikiChecklistRunSubject", fields: [subject_membership_id], references: [id], onDelete: Cascade)
+  subject      Membership?            @relation("WikiChecklistRunSubject", fields: [subject_membership_id], references: [id], onDelete: Cascade)
   items        WikiChecklistRunItem[]
 
   @@index([organization_id, status])
@@ -18092,6 +18115,7 @@ model WikiChecklistRunItem {
   skipped_reason             String?
   created_at                 DateTime                @default(now())
   updated_at                 DateTime                @updatedAt
+  @@index([entity_type, entity_id])
 
   run            WikiChecklistRun  @relation(fields: [run_id], references: [id], onDelete: Cascade)
   checklist_item WikiChecklistItem @relation(fields: [checklist_item_id], references: [id], onDelete: Cascade)
@@ -18120,6 +18144,78 @@ model CustomForm {
   status                     CustomFormStatus @default(DRAFT)
   fields_schema              Json
   /// 15 §5 — anonymous forms never store respondent ids (enforced at storage).
+// --- Polls ------------------------------------------------------------------------
+
+/// 15 §5b — a quick one-question poll (single or multiple choice), created in Docs or straight from a chat and shared
+/// into messages, where members vote inline. Readers need docs.polls.read, voters docs.polls.vote.
+/// Closed when `closed_at` is set or `closes_at` has passed.
+model WikiPoll {
+  id                    String                    @id @default(uuid())
+  organization_id       String
+  /// Optional home space (15 §2), like forms.
+  space_id              String?
+  question              String
+  description           String?
+  /// Voters may pick more than one option (up to max_choices when set).
+  allow_multiple        Boolean                   @default(false)
+  max_choices           Int?
+  /// Voter names are never shown or exported. Votes still store the member, only to keep one vote per member and
+  /// let them change it; locked after the first vote.
+  is_anonymous          Boolean                   @default(false)
+  results_visibility    WikiPollResultsVisibility @default(ALWAYS)
+  allow_vote_change     Boolean                   @default(true)
+  closes_at             DateTime?
+  closed_at             DateTime?
+  /// Messaging channel (12) the poll was created from in the composer; id only.
+  created_in_channel_id String?
+  owner_membership_id   String?
+  archived_at           DateTime?
+  created_by_user_id    String?
+  created_at            DateTime                  @default(now())
+  updated_at            DateTime                  @updatedAt
+
+  organization Organization     @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  space        WikiSpace?       @relation(fields: [space_id], references: [id], onDelete: SetNull)
+  options      WikiPollOption[]
+  votes        WikiPollVote[]
+
+  @@index([organization_id, archived_at, created_at])
+  @@index([space_id])
+  @@map("wiki_polls")
+}
+
+/// 15 §5b — one answer option of a poll, in display order.
+model WikiPollOption {
+  id         String   @id @default(uuid())
+  poll_id    String
+  label      String
+  sort_order Int      @default(0)
+  created_at DateTime @default(now())
+
+  poll  WikiPoll       @relation(fields: [poll_id], references: [id], onDelete: Cascade)
+  votes WikiPollVote[]
+
+  @@index([poll_id, sort_order])
+  @@map("wiki_poll_options")
+}
+
+/// 15 §5b — one member's vote for one option (several rows when the poll allows multiple choices).
+model WikiPollVote {
+  id            String   @id @default(uuid())
+  poll_id       String
+  option_id     String
+  membership_id String
+  created_at    DateTime @default(now())
+
+  poll       WikiPoll       @relation(fields: [poll_id], references: [id], onDelete: Cascade)
+  option     WikiPollOption @relation(fields: [option_id], references: [id], onDelete: Cascade)
+  membership Membership     @relation(fields: [membership_id], references: [id], onDelete: Cascade)
+
+  @@unique([option_id, membership_id])
+  @@index([poll_id, membership_id])
+  @@map("wiki_poll_votes")
+}
+
   is_anonymous               Boolean          @default(false)
   allow_multiple_submissions Boolean          @default(false)
   /// Submissions require review by a reviewer before they count as REVIEWED.

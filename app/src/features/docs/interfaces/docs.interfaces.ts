@@ -22,7 +22,7 @@ export type WikiChecklistRunStatus = "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED"
 export type WikiChecklistItemStatus = "PENDING" | "IN_PROGRESS" | "COMPLETED" | "SKIPPED";
 export type CustomFormStatus = "DRAFT" | "PUBLISHED" | "CLOSED" | "ARCHIVED";
 export type CustomFormKind = "FEEDBACK_SURVEY" | "CHECK_IN" | "EQUIPMENT_REQUEST" | "INCIDENT_REPORT" | "COMPLIANCE_ACKNOWLEDGEMENT" | "EXIT_INTERVIEW" | "CUSTOM";
-export type CustomFormFieldType = "SHORT_TEXT" | "LONG_TEXT" | "NUMBER" | "EMAIL" | "SINGLE_CHOICE" | "MULTI_CHOICE" | "CHECKBOX" | "SCALE" | "DATE" | "FILE_UPLOAD" | "SIGNATURE" | "SECTION";
+export type CustomFormFieldType = "SHORT_TEXT" | "LONG_TEXT" | "NUMBER" | "EMAIL" | "SINGLE_CHOICE" | "MULTI_CHOICE" | "CHECKBOX" | "SCALE" | "DATE" | "FILE_UPLOAD" | "SIGNATURE" | "SECTION" | "PAGE_BREAK" | "DIVIDER";
 export type FormAssignmentTargetType = "MEMBERSHIP" | "TEAM" | "DEPARTMENT" | "BRANCH" | "ORGANIZATION";
 export type FormAssignmentRecipientStatus = "PENDING" | "IN_PROGRESS" | "SUBMITTED" | "OVERDUE" | "CANCELLED";
 export type FormSubmissionStatus = "DRAFT" | "SUBMITTED" | "UNDER_REVIEW" | "REVIEWED" | "REJECTED";
@@ -270,10 +270,23 @@ export interface WikiChecklist {
     _count?: { items: number; runs: number };
 }
 
+/** 15 §3 — record types a checklist run can be about. */
+export type ChecklistRunRecordType = "CRM_COMPANY" | "CRM_CONTACT" | "CRM_DEAL" | "PROJECT" | "CONTRACT";
+/** The record a run is about; `label` is null when the reader cannot read that record type. */
+export interface ChecklistRunRecord {
+    entity_type: ChecklistRunRecordType;
+    entity_id: string;
+    label: string | null;
+}
+
 export interface WikiChecklistRun {
     id: string;
     checklist_id: string;
-    subject_membership_id: string;
+    /** The member the run is about; null when it is only about a record. */
+    subject_membership_id: string | null;
+    entity_type: ChecklistRunRecordType | null;
+    entity_id: string | null;
+    record: ChecklistRunRecord | null;
     status: WikiChecklistRunStatus;
     triggered_by: string;
     started_at: string | null;
@@ -282,7 +295,7 @@ export interface WikiChecklistRun {
     progress_percent: number;
     created_at: string;
     checklist: { id: string; name: string; kind: WikiChecklistKind; description?: string | null; guide_page?: { id: string; title: string } | null };
-    subject: MemberRef;
+    subject: MemberRef | null;
     _count?: { items: number };
 }
 
@@ -595,4 +608,59 @@ export interface DocsTransferJob {
     finished_at: string | null;
     space: { id: string; name: string } | null;
     page: { id: string; title: string } | null;
+}
+
+// --- Polls (15 §5b) -------------------------------------------------------------------
+
+export type WikiPollResultsVisibility = "ALWAYS" | "AFTER_VOTE" | "AFTER_CLOSE";
+
+export interface WikiPollOption {
+    id: string;
+    label: string;
+    /** null while the results are hidden from the caller. */
+    vote_count: number | null;
+    /** Named polls, detail only, when the results are visible (first 30 per option). */
+    voters?: MemberRef[];
+}
+
+export interface WikiPoll {
+    id: string;
+    question: string;
+    description: string | null;
+    allow_multiple: boolean;
+    max_choices: number | null;
+    is_anonymous: boolean;
+    results_visibility: WikiPollResultsVisibility;
+    allow_vote_change: boolean;
+    closes_at: string | null;
+    closed_at: string | null;
+    status: "OPEN" | "CLOSED";
+    archived_at: string | null;
+    space: { id: string; name: string } | null;
+    owner: MemberRef | null;
+    created_in_channel_id: string | null;
+    created_at: string;
+    updated_at: string;
+    results_visible: boolean;
+    total_voters: number | null;
+    options: WikiPollOption[];
+    my_option_ids: string[];
+    can_vote: boolean;
+    can_manage: boolean;
+    can_delete: boolean;
+    can_export: boolean;
+}
+
+export interface PollInput {
+    question: string;
+    description?: string;
+    options: { id?: string; label: string }[];
+    allow_multiple?: boolean;
+    max_choices?: number | null;
+    is_anonymous?: boolean;
+    results_visibility?: WikiPollResultsVisibility;
+    allow_vote_change?: boolean;
+    closes_at?: string | null;
+    space_id?: string | null;
+    created_in_channel_id?: string;
 }

@@ -76,14 +76,14 @@ export class DocsChecklistsController {
 
     @Post('checklists/:id/runs')
     @RequirePermission('docs.checklists.manage')
-    @ApiOperation({ summary: 'Start a run of the checklist for a member' })
+    @ApiOperation({ summary: 'Start a run of the checklist for a member, a record (customer, contact, deal, project, contract) or both' })
     start(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: StartChecklistRunDto) {
         return this.checklists.startRun(ctx, id, dto);
     }
 
     @Get('runs')
     @RequirePermission('docs.pages.read')
-    @ApiOperation({ summary: 'Checklist runs (own runs; all runs with docs.checklists.manage)' })
+    @ApiOperation({ summary: 'Checklist runs, filterable by record (runs you are the member of, started or have an item in; all runs with docs.checklists.manage)' })
     runs(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(RunQuerySchema)) query: RunQuery) {
         return this.checklists.findRuns(ctx, query);
     }

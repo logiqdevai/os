@@ -4,6 +4,13 @@ import { CustomFormFieldType, CustomFormKind, CustomFormStatus, FormAssignmentTa
 import { z } from 'zod';
 import { BaseListQuerySchema, boolish } from '@/shared/utils/pagination/pagination.utils';
 
+/**
+ * Layout entries of fields_schema: they carry no answer and are never validated, summarised or exported.
+ * SECTION = heading, PAGE_BREAK = step break (multi-step forms: what follows is the next step), DIVIDER = separator line.
+ */
+export const LAYOUT_FIELD_TYPES: CustomFormFieldType[] = [CustomFormFieldType.SECTION, CustomFormFieldType.PAGE_BREAK, CustomFormFieldType.DIVIDER];
+export const isQuestionField = (f: { type: CustomFormFieldType }) => !LAYOUT_FIELD_TYPES.includes(f.type);
+
 /** One field of CustomForm.fields_schema (schema.prisma comment on CustomForm). */
 export const FormFieldSchema = z.object({
     key: z.string().regex(/^[a-z][a-z0-9_]{0,59}$/, 'key must be snake_case'),
@@ -52,7 +59,7 @@ export class CreateFormDto {
     @IsUUID()
     space_id?: string;
 
-    @ApiProperty({ required: false, description: 'Array of fields: { key, type, label, description?, required, visible?, options?, scale? }' })
+    @ApiProperty({ required: false, description: 'Array of fields: { key, type, label, description?, required, visible?, options?, scale? }. Layout types: SECTION (heading), PAGE_BREAK (starts the next step of a multi-step form; label = step title), DIVIDER (separator line).' })
     @IsOptional()
     @IsArray()
     fields_schema?: unknown[];

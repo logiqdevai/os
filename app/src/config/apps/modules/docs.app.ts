@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, ClipboardList, House, Layers, LayoutTemplate, ListChecks, Sparkles, Trash2 } from "lucide-react";
+import { BarChart3, BookOpen, ClipboardList, House, Layers, LayoutTemplate, ListChecks, Sparkles, Trash2, Vote } from "lucide-react";
 import type { AppDefinition } from "../app.types";
 import { DocsPageTreeNav } from "@/pages/docs/components/page-tree-nav";
 
@@ -21,6 +21,7 @@ export const docsApp: AppDefinition = {
         { label: "Knowledge", items: [
             { label: "Checklists", to: "/docs/checklists", icon: ListChecks },
             { label: "Forms", to: "/docs/forms", icon: ClipboardList },
+            { label: "Polls", to: "/docs/polls", icon: Vote, permissions: ["docs.polls.read"] },
         ] },
         { items: [
             { label: "Analytics", to: "/docs/analytics", icon: BarChart3, permissions: ["docs.analytics.read"] },

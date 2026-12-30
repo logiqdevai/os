@@ -15,6 +15,8 @@ const ChecklistRunPage = lazy(() => import("./pages/checklist-run"));
 const FormsPage = lazy(() => import("./pages/forms"));
 const FormDetailPage = lazy(() => import("./pages/form-detail"));
 const FormFillPage = lazy(() => import("./pages/form-fill"));
+const PollsPage = lazy(() => import("./pages/polls"));
+const PollPage = lazy(() => import("./pages/poll"));
 const TrashPage = lazy(() => import("./pages/trash"));
 const AskPage = lazy(() => import("./pages/ask"));
 const AnalyticsPage = lazy(() => import("./pages/analytics"));
@@ -45,6 +47,8 @@ export default function DocsRoutes() {
             <Route path="forms/new" element={<RequirePermission permission="docs.forms.create"><FormDetailPage /></RequirePermission>} />
             <Route path="forms/:id" element={<RequirePermission permission="docs.forms.read"><FormDetailPage /></RequirePermission>} />
             <Route path="forms/:id/fill" element={<FormFillPage />} />
+            <Route path="polls" element={<RequirePermission permission="docs.polls.read"><PollsPage /></RequirePermission>} />
+            <Route path="polls/:id" element={<RequirePermission permission="docs.polls.read"><PollPage /></RequirePermission>} />
             <Route path="ask" element={<RequirePermission permission="docs.ai.query"><AskPage /></RequirePermission>} />
             <Route path="analytics" element={<RequirePermission permission="docs.analytics.read"><AnalyticsPage /></RequirePermission>} />
             <Route path="trash" element={<RequirePermission permission="docs.pages.read"><TrashPage /></RequirePermission>} />

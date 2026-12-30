@@ -1,6 +1,6 @@
 import { useEffect, useState, type DragEvent, type ReactNode } from "react";
 import {
-    AlignLeft, ArrowDown, ArrowUp, Calendar, Check, CircleDot, Copy, FileUp, Hash, ListChecks, Mail, PenLine, Plus, SlidersHorizontal, SquareCheck, ToggleLeft, Trash2, Type,
+    AlignLeft, ArrowDown, ArrowUp, Calendar, Check, CircleDot, Copy, FileUp, Footprints, Hash, ListChecks, Mail, Minus, PenLine, Plus, SlidersHorizontal, SquareCheck, ToggleLeft, Trash2, Type,
     type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,9 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import type { CustomFormFieldType, FormField } from "@/features/docs/interfaces/docs.interfaces";
 
 export const CHOICE: CustomFormFieldType[] = ["SINGLE_CHOICE", "MULTI_CHOICE"];
+/** Layout entries: no answer. SECTION and PAGE_BREAK head a group (PAGE_BREAK also starts a new step); DIVIDER is a line. */
+export const LAYOUT: CustomFormFieldType[] = ["SECTION", "PAGE_BREAK", "DIVIDER"];
+const isHead = (t: CustomFormFieldType) => t === "SECTION" || t === "PAGE_BREAK";
 export type Opts = NonNullable<FormField["options"]>;
 
 /** One option: its own input with Save (commit the text) and Delete. Unsaved text stays local until Save, so a half-typed option never reaches the form. */
@@ -68,20 +71,24 @@ function ChoiceOptions({ options, canEdit, onChange }: { options: Opts; canEdit:
 
 const ICONS: Record<CustomFormFieldType, LucideIcon> = {
     SHORT_TEXT: Type, LONG_TEXT: AlignLeft, NUMBER: Hash, EMAIL: Mail, DATE: Calendar, SINGLE_CHOICE: CircleDot, MULTI_CHOICE: ListChecks,
-    CHECKBOX: ToggleLeft, SCALE: SlidersHorizontal, FILE_UPLOAD: FileUp, SIGNATURE: PenLine, SECTION: SquareCheck,
+    CHECKBOX: ToggleLeft, SCALE: SlidersHorizontal, FILE_UPLOAD: FileUp, SIGNATURE: PenLine, SECTION: SquareCheck, PAGE_BREAK: Footprints, DIVIDER: Minus,
 };
 const PALETTE: { title: string; types: CustomFormFieldType[] }[] = [
     { title: "Questions", types: ["SHORT_TEXT", "LONG_TEXT", "NUMBER", "EMAIL", "DATE", "SINGLE_CHOICE", "MULTI_CHOICE", "CHECKBOX", "SCALE"] },
     { title: "Documents", types: ["FILE_UPLOAD", "SIGNATURE"] },
+    { title: "Layout", types: ["DIVIDER"] },
 ];
 const DRAG_TYPE = "application/x-form-field-type";
 
 type Group = { head: number | null; items: number[] };
-/** The flat schema read as sections: a SECTION entry starts a group, the questions after it belong to it. */
+/**
+ * The flat schema read as sections: a SECTION or PAGE_BREAK entry starts a group, the entries after it belong to it.
+ * A PAGE_BREAK group is a new step for respondents (multi-step form).
+ */
 function groupFields(fields: FormField[]): Group[] {
     const groups: Group[] = [{ head: null, items: [] }];
     fields.forEach((f, i) => {
-        if (f.type === "SECTION") groups.push({ head: i, items: [] });
+        if (isHead(f.type)) groups.push({ head: i, items: [] });
         else groups[groups.length - 1].items.push(i);
     });
     return groups.length > 1 && !groups[0].items.length ? groups.slice(1) : groups;
@@ -91,6 +98,7 @@ const flatten = (fields: FormField[], groups: Group[]): FormField[] => groups.fl
 /** Read-only look of a question, so the canvas shows what respondents will get. */
 function QuestionPreview({ field }: { field: FormField }) {
     const ph = getDropdownOptionLabel(CustomFormFieldTypeOptions, field.type);
+    if (field.type === "DIVIDER") return <hr className="border-border" />;
     if (CHOICE.includes(field.type)) {
         return (
             <ul className="space-y-1 text-[13px] text-muted-foreground">
@@ -105,6 +113,9 @@ function QuestionPreview({ field }: { field: FormField }) {
 
 /** Settings of the selected question: label, type, required, options, scale. */
 function FieldSettings({ field, index, canEdit, editField, settleKey }: { field: FormField; index: number; canEdit: boolean; editField: (i: number, p: Partial<FormField>) => void; settleKey: (i: number) => void }) {
+    if (field.type === "DIVIDER") {
+        return <p className="py-2 text-[13px] text-muted-foreground">A separator draws a line between questions. Move it with the arrows or remove it. It has no settings.</p>;
+    }
     return (
         <div className="space-y-4">
             <div className="space-y-1.5"><Label htmlFor="field-label">Question</Label><Input id="field-label" value={field.label} disabled={!canEdit} onChange={(e) => editField(index, { label: e.target.value })} onBlur={() => settleKey(index)} /></div>
@@ -113,7 +124,7 @@ function FieldSettings({ field, index, canEdit, editField, settleKey }: { field:
                 <Label>Type</Label>
                 <Select value={field.type} disabled={!canEdit} onValueChange={(v) => editField(index, { type: v as CustomFormFieldType, ...(CHOICE.includes(v as CustomFormFieldType) && !field.options?.length ? { options: [{ value: "option_1", label: "Option 1" }] } : {}), ...(v === "SCALE" ? { scale: { min: 1, max: 5 } } : {}) })}>
                     <SelectTrigger aria-label="Question type"><SelectValue /></SelectTrigger>
-                    <SelectContent>{CustomFormFieldTypeOptions.filter((o) => o.id !== "SECTION").map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                    <SelectContent>{CustomFormFieldTypeOptions.filter((o) => !LAYOUT.includes(o.id)).map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
             </div>
             <label className="flex items-center justify-between gap-3 text-[13px]">Required<Switch checked={field.required} onCheckedChange={(v) => editField(index, { required: v })} disabled={!canEdit} aria-label="Required" /></label>
@@ -149,7 +160,8 @@ export interface FormBuilderProps {
 export function FormBuilder({ fields, setFields, canEdit, name, setName, description, setDescription, selected, setSelected, onRemoveQuestion, settleKey, settings }: FormBuilderProps) {
     const [panel, setPanel] = useState("field");
     const groups = groupFields(fields);
-    const selectedIdx = fields.findIndex((f) => f.key === selected && f.type !== "SECTION");
+    const selectedIdx = fields.findIndex((f) => f.key === selected && !isHead(f.type));
+    const steps = fields.filter((f) => f.type === "PAGE_BREAK").length + 1;
     const editField = (i: number, patch: Partial<FormField>) => setFields((list) => list.map((x, idx) => (idx === i ? { ...x, ...patch } : x)));
 
     const nextKey = (prefix: string) => {
@@ -161,7 +173,7 @@ export function FormBuilder({ fields, setFields, canEdit, name, setName, descrip
     /** Index where a new item lands: the end of the section that starts at `head`. */
     const endOf = (head: number | null) => {
         let p = head === null ? 0 : head + 1;
-        while (p < fields.length && fields[p].type !== "SECTION") p++;
+        while (p < fields.length && !isHead(fields[p].type)) p++;
         return p;
     };
     const defaultHead = () => {
@@ -170,9 +182,9 @@ export function FormBuilder({ fields, setFields, canEdit, name, setName, descrip
     };
     const addField = (type: CustomFormFieldType, head: number | null | undefined = undefined) => {
         if (!canEdit) return;
-        const key = nextKey("question");
+        const key = nextKey(type === "DIVIDER" ? "separator" : "question");
         const field: FormField = {
-            key, type, label: "New question", required: false,
+            key, type, label: type === "DIVIDER" ? "Separator" : "New question", required: false,
             ...(CHOICE.includes(type) ? { options: [{ value: "option_1", label: "Option 1" }] } : {}),
             ...(type === "SCALE" ? { scale: { min: 1, max: 5 } } : {}),
         };
@@ -184,8 +196,12 @@ export function FormBuilder({ fields, setFields, canEdit, name, setName, descrip
         const n = fields.filter((f) => f.type === "SECTION").length + 1;
         setFields((l) => [...l, { key: nextKey("section"), type: "SECTION", label: `Section ${n}`, required: false }]);
     };
+    /** A step break: everything after it is shown on a new step, with Back / Next for respondents. */
+    const addStep = () => {
+        setFields((l) => [...l, { key: nextKey("step"), type: "PAGE_BREAK", label: `Step ${steps + 1}`, required: false }]);
+    };
     const duplicate = (i: number) => {
-        const key = nextKey("question");
+        const key = nextKey(fields[i].type === "DIVIDER" ? "separator" : "question");
         setFields((l) => [...l.slice(0, i + 1), { ...l[i], key, options: l[i].options?.map((o) => ({ ...o })) }, ...l.slice(i + 1)]);
         setSelected(key);
     };
@@ -201,7 +217,7 @@ export function FormBuilder({ fields, setFields, canEdit, name, setName, descrip
         const n = [...gs]; [n[gi], n[j]] = [n[j], n[gi]];
         return flatten(l, n);
     });
-    /** Removing a section keeps its questions: they fall into the section above. */
+    /** Removing a section or step break keeps its questions: they fall into the group above. */
     const removeSection = (head: number) => setFields((l) => l.filter((_, i) => i !== head));
 
     const onDrop = (e: DragEvent, head: number | null) => {
@@ -244,19 +260,24 @@ export function FormBuilder({ fields, setFields, canEdit, name, setName, descrip
                 </div>
                 {groups.map((g, gi) => (
                     <div key={g.head ?? "lead"} className="space-y-2" {...dropProps(g.head)}>
-                        {g.head !== null && (
-                            <div className="flex items-center gap-1 rounded-md bg-secondary px-3 py-1.5">
-                                <Input value={fields[g.head].label} aria-label="Section title" disabled={!canEdit} onChange={(e) => editField(g.head as number, { label: e.target.value })}
-                                    className="h-7 border-0 bg-transparent px-0 text-[13px] font-medium shadow-none focus-visible:ring-0" />
-                                {canEdit && (
-                                    <>
-                                        <Button variant="ghost" size="icon-sm" aria-label="Move section up" disabled={gi === 0} onClick={() => moveSection(gi, -1)}><ArrowUp /></Button>
-                                        <Button variant="ghost" size="icon-sm" aria-label="Move section down" disabled={gi === groups.length - 1} onClick={() => moveSection(gi, 1)}><ArrowDown /></Button>
-                                        <Button variant="ghost" size="icon-sm" aria-label="Remove section" onClick={() => removeSection(g.head as number)}><Trash2 /></Button>
-                                    </>
-                                )}
-                            </div>
-                        )}
+                        {g.head !== null && (() => {
+                            const step = fields[g.head].type === "PAGE_BREAK";
+                            const what = step ? "step" : "section";
+                            return (
+                                <div className={`flex items-center gap-1 rounded-md px-3 py-1.5 ${step ? "border border-primary/30 bg-primary/5" : "bg-secondary"}`}>
+                                    {step && <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-primary"><Footprints className="size-3.5" /> New step ·</span>}
+                                    <Input value={fields[g.head].label} aria-label={step ? "Step title" : "Section title"} disabled={!canEdit} onChange={(e) => editField(g.head as number, { label: e.target.value })}
+                                        className="h-7 border-0 bg-transparent px-0 text-[13px] font-medium shadow-none focus-visible:ring-0" />
+                                    {canEdit && (
+                                        <>
+                                            <Button variant="ghost" size="icon-sm" aria-label={`Move ${what} up`} disabled={gi === 0} onClick={() => moveSection(gi, -1)}><ArrowUp /></Button>
+                                            <Button variant="ghost" size="icon-sm" aria-label={`Move ${what} down`} disabled={gi === groups.length - 1} onClick={() => moveSection(gi, 1)}><ArrowDown /></Button>
+                                            <Button variant="ghost" size="icon-sm" aria-label={`Remove ${what}`} onClick={() => removeSection(g.head as number)}><Trash2 /></Button>
+                                        </>
+                                    )}
+                                </div>
+                            );
+                        })()}
                         {g.items.map((i) => {
                             const fl = fields[i];
                             const isSel = fl.key === selected;
@@ -264,15 +285,17 @@ export function FormBuilder({ fields, setFields, canEdit, name, setName, descrip
                                 <div key={fl.key} role="button" tabIndex={0} onClick={() => { setSelected(fl.key); setPanel("field"); }} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setSelected(fl.key); setPanel("field"); } }}
                                     className={`flex cursor-pointer items-start gap-2 rounded-lg border bg-card p-3 transition-colors ${isSel ? "border-primary ring-1 ring-primary" : "border-border hover:border-muted-foreground/40"} ${fl.visible === false ? "border-dashed opacity-70" : ""}`}>
                                     <div className="min-w-0 flex-1 space-y-2">
-                                        <div className="text-[13px] font-medium text-foreground">{fl.label || "Untitled question"}{fl.required && <span className="text-destructive"> *</span>}{fl.visible === false && <span className="ml-2 text-xs font-normal text-muted-foreground">Hidden</span>}</div>
+                                        {fl.type === "DIVIDER"
+                                            ? <div className="flex items-center gap-2 text-xs text-muted-foreground"><Minus className="size-3.5" /> Separator</div>
+                                            : <div className="text-[13px] font-medium text-foreground">{fl.label || "Untitled question"}{fl.required && <span className="text-destructive"> *</span>}{fl.visible === false && <span className="ml-2 text-xs font-normal text-muted-foreground">Hidden</span>}</div>}
                                         <QuestionPreview field={fl} />
                                     </div>
                                     {canEdit && (
                                         <div className="flex shrink-0" onClick={(e) => e.stopPropagation()}>
                                             <Button variant="ghost" size="icon-sm" aria-label="Move up" disabled={i === 0} onClick={() => moveQuestion(i, -1)}><ArrowUp /></Button>
                                             <Button variant="ghost" size="icon-sm" aria-label="Move down" disabled={i === fields.length - 1} onClick={() => moveQuestion(i, 1)}><ArrowDown /></Button>
-                                            <Button variant="ghost" size="icon-sm" aria-label="Duplicate question" onClick={() => duplicate(i)}><Copy /></Button>
-                                            <Button variant="ghost" size="icon-sm" aria-label="Remove question" onClick={() => onRemoveQuestion(i)}><Trash2 /></Button>
+                                            {fl.type !== "DIVIDER" && <Button variant="ghost" size="icon-sm" aria-label="Duplicate question" onClick={() => duplicate(i)}><Copy /></Button>}
+                                            <Button variant="ghost" size="icon-sm" aria-label={fl.type === "DIVIDER" ? "Remove separator" : "Remove question"} onClick={() => onRemoveQuestion(i)}><Trash2 /></Button>
                                         </div>
                                     )}
                                 </div>
@@ -283,7 +306,13 @@ export function FormBuilder({ fields, setFields, canEdit, name, setName, descrip
                         )}
                     </div>
                 ))}
-                {canEdit && <Button variant="outline" size="sm" onClick={addSection}><Plus /> Add section</Button>}
+                {canEdit && (
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button variant="outline" size="sm" onClick={addSection}><Plus /> Add section</Button>
+                        <Button variant="outline" size="sm" onClick={addStep}><Footprints /> Add step</Button>
+                        {steps > 1 && <span className="text-xs text-muted-foreground">{steps} steps: respondents use Back / Next.</span>}
+                    </div>
+                )}
             </div>
 
             {/* Settings */}

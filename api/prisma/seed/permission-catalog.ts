@@ -232,6 +232,8 @@ const CATALOG_ENTRIES: PermissionSeed[] = [
   ...crud(ModuleKey.SUPPORT, 'support', 'conversations', ['assign', 'reply', 'close']),
   ...crud(ModuleKey.SUPPORT, 'support', 'knowledge', ['publish'], ['publish']),
   ...crud(ModuleKey.BUSINESS_DOCS, 'docs', 'forms', ['assign', 'review']),
+  // 15 §5b — polls (Docs), shared and voted on in messages. The owner manages their own poll with docs.polls.create.
+  ...crud(ModuleKey.BUSINESS_DOCS, 'docs', 'polls', ['vote']),
   { key: 'finance.dashboard.read', module: ModuleKey.FINANCE, resource: 'dashboard', action: 'read', is_sensitive: true },
   { key: 'finance.invoice_templates.manage', module: ModuleKey.FINANCE, resource: 'invoice_templates', action: 'manage' },
   { key: 'finance.adjustments.manage', module: ModuleKey.FINANCE, resource: 'adjustments', action: 'manage', is_sensitive: true },
@@ -810,6 +812,7 @@ const SELF_SERVICE_PERMISSIONS = [
   'time.entries.delete_own', 'calendar.availability.manage', 'calendar.bookings.read',
   'finance.expense_claims.create_own', 'finance.expense_claims.read_own',
   'messaging.channels.read', 'messaging.messages.read', 'messaging.messages.post', 'messaging.calls.start', 'messaging.encryption.use', 'docs.pages.read',
+  'docs.polls.read', 'docs.polls.create', 'docs.polls.vote',
   'messaging.messages.forward', 'messaging.messages.schedule', 'messaging.messages.self_destruct',
   'notifications.activity.read',
 ];
@@ -839,7 +842,7 @@ const BOARDS_DESIGNER = [...BOARDS_MEMBER, 'boards.libraries.manage', 'boards.te
 
 const DOCS_OPERATIONAL = [
   'docs.pages.*', 'docs.forms.read', 'docs.forms.create', 'docs.forms.update', 'docs.forms.assign', 'docs.forms.review',
-  'docs.checklists.manage', 'docs.ai.query', 'docs.analytics.read',
+  'docs.checklists.manage', 'docs.ai.query', 'docs.analytics.read', 'docs.polls.*',
 ];
 
 const ROLE_EXTRAS: Record<string, string[]> = {
@@ -878,7 +881,7 @@ const ROLE_EXTRAS: Record<string, string[]> = {
   ],
   developer: ['tasks.releases.manage', ...BOARDS_DESIGNER],
   employee: [...BOARDS_MEMBER],
-  viewer: ['boards.boards.read', 'boards.comments.create', 'platform.help.read', 'platform.assistant.use', 'notifications.preferences.manage_own', 'employees.directory.read', 'calendar.availability.read', 'messaging.channels.read', 'messaging.messages.read', 'docs.pages.read'],
+  viewer: ['boards.boards.read', 'boards.comments.create', 'platform.help.read', 'platform.assistant.use', 'notifications.preferences.manage_own', 'employees.directory.read', 'calendar.availability.read', 'messaging.channels.read', 'messaging.messages.read', 'docs.pages.read', 'docs.polls.read'],
   // 21 §18 — guests reach boards only through explicit shares.
   'external-collaborator': ['platform.help.read', 'notifications.preferences.manage_own', 'boards.boards.read', 'boards.comments.create'],
 };

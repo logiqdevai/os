@@ -3,8 +3,8 @@ import { ApiRoutes } from "@/config/api/routes";
 import type {
     ChecklistItemInput, CreateChecklistDto, CreateFormDto, CreatePageDto, CreateSpaceDto, CreateTemplateDto, TemplateFromPageDto, CustomForm, CustomFormDetail, DocsDirectory,
     FillableForm, FormAssignment, FormRecipient, FormSubmission, FormSummary, MyFormAssignment, Paginated, UpdateFormDto, UpdatePageDto, UpdateSpaceDto,
-    WikiAcknowledgements, WikiChecklist, WikiChecklistRun, WikiChecklistRunDetail, WikiHome, WikiPageComment, WikiPageDetail, WikiPageLinks, WikiPageListItem, WikiPagePermissions, SetPagePermissionsDto,
-    WikiPageVersion, WikiSpace, WikiSpaceDetail, WikiPrincipalType, WikiPermissionLevel, WikiTemplate, WikiTreeNode, DocsAiAnswer, DocsAiStatus, DocsAnalytics, DocsExportScope, DocsImportResult, DocsTransferJob,
+    WikiAcknowledgements, ChecklistRunRecordType, WikiChecklist, WikiChecklistRun, WikiChecklistRunDetail, WikiHome, WikiPageComment, WikiPageDetail, WikiPageLinks, WikiPageListItem, WikiPagePermissions, SetPagePermissionsDto,
+    PollInput, WikiPoll, WikiPageVersion, WikiSpace, WikiSpaceDetail, WikiPrincipalType, WikiPermissionLevel, WikiTemplate, WikiTreeNode, DocsAiAnswer, DocsAiStatus, DocsAnalytics, DocsExportScope, DocsImportResult, DocsTransferJob,
 } from "../interfaces/docs.interfaces";
 
 const R = () => ApiRoutes.docs;
@@ -73,7 +73,7 @@ export const createChecklist = (dto: CreateChecklistDto) => post<WikiChecklist>(
 export const updateChecklist = ({ id, ...dto }: Partial<Omit<CreateChecklistDto, "items">> & { id: string }) => patch<WikiChecklist>(R().checklists.detail(id), dto);
 export const replaceChecklistItems = ({ id, items }: { id: string; items: ChecklistItemInput[] }) => put<WikiChecklist>(R().checklists.items(id), { items });
 export const archiveChecklist = (id: string) => post(R().checklists.archive(id));
-export const startChecklistRun = ({ id, subject_membership_id, due_at }: { id: string; subject_membership_id: string; due_at?: string }) => post<WikiChecklistRun>(R().checklists.runs(id), { subject_membership_id, due_at });
+export const startChecklistRun = ({ id, ...body }: { id: string; subject_membership_id?: string; entity_type?: ChecklistRunRecordType; entity_id?: string; due_at?: string }) => post<WikiChecklistRun>(R().checklists.runs(id), body);
 export const getChecklistRuns = (params: Params) => get<Paginated<WikiChecklistRun>>(R().runs.list, params);
 export const getChecklistRun = (id: string) => get<WikiChecklistRunDetail>(R().runs.detail(id));
 export const runItemAction = ({ id, itemId, action, reason }: { id: string; itemId: string; action: "complete" | "reopen" | "skip"; reason?: string }) => post(R().runs.item(id, itemId, action), action === "skip" ? { reason } : {});
@@ -142,3 +142,25 @@ export const getDocsTransfers = () => get<DocsTransferJob[]>(R().transfers);
 export const duplicatePage = ({ id, ...dto }: { id: string; title?: string; parent_page_id?: string | null; space_id?: string; include_children?: boolean }) => post<{ id: string; title: string }>(R().pages.action(id, "duplicate"), dto);
 export const setSpaceMember = ({ id, ...dto }: { id: string; principal_type: WikiPrincipalType; principal_id: string; level: WikiPermissionLevel }) => put(R().spaces.members(id), dto);
 export const removeSpaceMember = ({ id, memberId }: { id: string; memberId: string }) => del(R().spaces.member(id, memberId));
+
+// --- Polls (15 §5b) -------------------------------------------------------------------
+export const getPolls = (params: Params) => get<Paginated<WikiPoll>>(R().polls.list, params);
+export const getPoll = (id: string) => get<WikiPoll>(R().polls.detail(id));
+export const createPoll = (dto: PollInput) => post<WikiPoll>(R().polls.list, dto);
+export const updatePoll = ({ id, ...dto }: Partial<PollInput> & { id: string }) => patch<WikiPoll>(R().polls.detail(id), dto);
+export const votePoll = ({ id, option_ids }: { id: string; option_ids: string[] }) => put<WikiPoll>(R().polls.vote(id), { option_ids });
+export const pollAction = ({ id, action }: { id: string; action: "close" | "reopen" | "archive" | "unarchive" }) => post<WikiPoll>(R().polls.action(id, action));
+export const deletePoll = (id: string) => del<{ success: true }>(R().polls.detail(id));
+/** Downloads the results CSV (the API returns { filename, content }). */
+export const exportPoll = async (id: string) => {
+    const { filename, content } = await post<{ filename: string; content: string }>(R().polls.action(id, "export"));
+    const href = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = href;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+    return filename;
+};

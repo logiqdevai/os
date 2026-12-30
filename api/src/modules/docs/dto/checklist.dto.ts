@@ -1,7 +1,7 @@
 import { ApiProperty, OmitType, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsArray, IsBoolean, IsDateString, IsEnum, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
-import { WikiChecklistAssigneeKind, WikiChecklistKind, WikiChecklistRunStatus } from 'generated/prisma';
+import { IsArray, IsBoolean, IsDateString, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
+import { RecordEntityType, WikiChecklistAssigneeKind, WikiChecklistKind, WikiChecklistRunStatus } from 'generated/prisma';
 import { z } from 'zod';
 import { BaseListQuerySchema, boolish } from '@/shared/utils/pagination/pagination.utils';
 
@@ -142,10 +142,31 @@ export class ReplaceChecklistItemsDto {
     items: ChecklistItemInputDto[];
 }
 
+/** 15 §3 — record types a checklist run can be about (customer, contact, deal, project, contract). */
+export const CHECKLIST_RUN_RECORD_TYPES = [
+    RecordEntityType.CRM_COMPANY,
+    RecordEntityType.CRM_CONTACT,
+    RecordEntityType.CRM_DEAL,
+    RecordEntityType.PROJECT,
+    RecordEntityType.CONTRACT,
+] as const;
+export type ChecklistRunRecordType = (typeof CHECKLIST_RUN_RECORD_TYPES)[number];
+
 export class StartChecklistRunDto {
-    @ApiProperty()
+    @ApiProperty({ required: false, description: 'The member the run is about (new hire, leaver, release owner). Required for employee onboarding / offboarding; otherwise give a member, a record or both.' })
+    @IsOptional()
     @IsUUID()
-    subject_membership_id: string;
+    subject_membership_id?: string;
+
+    @ApiProperty({ required: false, enum: CHECKLIST_RUN_RECORD_TYPES, description: 'Type of the record the run is about (with entity_id).' })
+    @IsOptional()
+    @IsIn(CHECKLIST_RUN_RECORD_TYPES)
+    entity_type?: ChecklistRunRecordType;
+
+    @ApiProperty({ required: false, description: 'Id of the customer, contact, deal, project or contract the run is about (with entity_type).' })
+    @IsOptional()
+    @IsUUID()
+    entity_id?: string;
 
     @ApiProperty({ required: false })
     @IsOptional()
@@ -175,12 +196,17 @@ export const RunQuerySchema = BaseListQuerySchema.extend({
     checklist_id: z.string().uuid().optional(),
     subject_id: z.string().uuid().optional(),
     kind: z.nativeEnum(WikiChecklistKind).optional(),
+    /** Runs about one record: both entity_type and entity_id. */
+    entity_type: z.enum(CHECKLIST_RUN_RECORD_TYPES).optional(),
+    entity_id: z.string().uuid().optional(),
     mine: boolish,
 });
 export type RunQuery = z.infer<typeof RunQuerySchema>;
 
 export const StartChecklistRunSchema = z.object({
     checklist_id: z.string().uuid(),
-    subject_membership_id: z.string().uuid(),
+    subject_membership_id: z.string().uuid().optional().describe('The member the run is about. Required for employee onboarding / offboarding.'),
+    entity_type: z.enum(CHECKLIST_RUN_RECORD_TYPES).optional().describe('Type of the record the run is about: CRM_COMPANY (customer), CRM_CONTACT, CRM_DEAL, PROJECT or CONTRACT.'),
+    entity_id: z.string().uuid().optional().describe('Id of that record (with entity_type).'),
     due_at: z.string().optional(),
 });

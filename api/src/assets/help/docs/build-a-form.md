@@ -2,7 +2,7 @@
 title: Build and publish a form
 summary: Create a survey, check-in, request or incident report form with the form builder, then publish it.
 order: 80
-keywords: [form, survey, questionnaire, feedback form, check-in, incident report, form builder, questions]
+keywords: [form, survey, questionnaire, feedback form, check-in, incident report, form builder, questions, multi-step form, steps, wizard, page break, separator, divider]
 permissions: [docs.forms.create, docs.forms.update, docs.forms.delete]
 mcp_tools: [docs_forms_list]
 related: [share-a-form-and-review-responses, run-an-onboarding-checklist]
@@ -20,6 +20,9 @@ incident reports, exit interviews and more. You build the form, publish it, then
 3. Add questions from the list on the left (click, or drag onto the form): **Short text**, **Long text**, **Number**, **Email**, **Single choice**, **Multiple choice**, **Checkbox**, **Scale**, **Date**, **File upload** and **Signature**.
 4. Click a question to edit it in the **Field** tab on the right: **Question**, **Help text**, **Type**, **Required** and **Visible to respondents**. Choice questions have **Options**; a **Scale** has a minimum, maximum and labels.
 5. Use **Add section** to group questions under a heading. Move, duplicate or remove questions with the buttons on each question.
+   - **Add step** splits the form into steps. Everything after a step goes on the next page, and respondents use **Back** and **Next**.
+     Give each step a title (for example "Your details" or "Equipment"). Move or remove a step with its buttons; removing it keeps its questions.
+   - **Separator** (under **Layout** on the left) draws a line between questions. Move or remove it like a question.
 6. In the **Form** tab, set:
    - **Kind** (for example **Feedback survey** or **Incident report**).
    - **Confirmation message** shown after submitting.
@@ -33,5 +36,8 @@ incident reports, exit interviews and more. You build the form, publish it, then
 - Each publish creates a new version of the form (shown as v1, v2 …).
 - **Close** stops new responses; **Reopen** accepts them again.
 - Removing a question from a form with responses keeps the old answers in the saved responses.
+- In a form with steps, respondents see **Step 2 of 3** and a progress bar. **Next** checks the current step's required
+  questions before moving on. **Submit** is on the last step. The public link works the same way.
+- Steps, sections and separators are layout only: they hold no answers and don't appear in responses, the summary or the export.
 - The bin button deletes the form with all its versions and responses permanently (`docs.forms.delete`).
 - Next: [Share a form and review responses](/guide/docs/share-a-form-and-review-responses).

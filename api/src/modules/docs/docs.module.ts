@@ -5,6 +5,8 @@ import { DocsPagesService } from './services/pages.service';
 import { DocsTemplatesService } from './services/templates.service';
 import { DocsChecklistsService } from './services/checklists.service';
 import { DocsFormsService } from './services/forms.service';
+import { DocsPollsService } from './services/polls.service';
+import { DocsPollsController } from './controllers/polls.controller';
 import { DocsSpacesController } from './controllers/spaces.controller';
 import { DocsPagesController } from './controllers/pages.controller';
 import { DocsTemplatesController } from './controllers/templates.controller';
@@ -19,11 +21,11 @@ import { DocsTransferService } from './services/docs-transfer.service';
 import { DocsAiController } from './controllers/docs-ai.controller';
 import { DocsTransferController } from './controllers/transfer.controller';
 
-/** 15 Business Docs — spaces, pages, templates, checklists, forms. Services are exported for automation (20) and other modules. */
+/** 15 Business Docs — spaces, pages, templates, checklists, forms, polls. Services are exported for automation (20) and other modules. */
 @Module({
     imports: [AiIntegrationModule, FilesModule],
-    controllers: [DocsAiController, DocsTransferController, DocsSpacesController, DocsPagesController, DocsTemplatesController, DocsChecklistsController, DocsFormsController, DocsPublicFormsController],
-    providers: [DocsAccessService, DocsSpacesService, DocsPagesService, DocsTemplatesService, DocsChecklistsService, DocsFormsService, DocsAiService, DocsTransferService, DocsMcp],
-    exports: [DocsAiService, DocsAccessService, DocsSpacesService, DocsPagesService, DocsTemplatesService, DocsChecklistsService, DocsFormsService],
+    controllers: [DocsAiController, DocsTransferController, DocsSpacesController, DocsPagesController, DocsTemplatesController, DocsChecklistsController, DocsFormsController, DocsPollsController, DocsPublicFormsController],
+    providers: [DocsAccessService, DocsSpacesService, DocsPagesService, DocsTemplatesService, DocsChecklistsService, DocsFormsService, DocsPollsService, DocsAiService, DocsTransferService, DocsMcp],
+    exports: [DocsAiService, DocsAccessService, DocsSpacesService, DocsPagesService, DocsTemplatesService, DocsChecklistsService, DocsFormsService, DocsPollsService],
 })
 export class DocsModule { }

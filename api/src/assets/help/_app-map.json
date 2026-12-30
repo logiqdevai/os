@@ -1482,6 +1482,14 @@
           "permissions": []
         },
         {
+          "section": "Knowledge",
+          "label": "Polls",
+          "to": "/docs/polls",
+          "permissions": [
+            "docs.polls.read"
+          ]
+        },
+        {
           "section": null,
           "label": "Analytics",
           "to": "/docs/analytics",
@@ -2254,6 +2262,8 @@
     "/docs/pages/:id",
     "/docs/pages/:id/edit",
     "/docs/pages/new",
+    "/docs/polls",
+    "/docs/polls/:id",
     "/docs/spaces",
     "/docs/spaces/:id",
     "/docs/templates",

@@ -17,15 +17,18 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
-import { formatDate } from "@/lib/format";
+import { formatDate, personName } from "@/lib/format";
 import { WikiChecklistKindFilterOptions, WikiChecklistKindFormOptions, WikiChecklistRunStatusFilterOptions } from "@/config/constants/dropdowns/docs/docs.options";
 import { useChecklistRuns, useChecklists, useCreateChecklist } from "@/features/docs/hooks/use-docs";
 import type { WikiChecklist, WikiChecklistKind, WikiChecklistRun } from "@/features/docs/interfaces/docs.interfaces";
 import { ChecklistKindBadge, DocsStatusBadge } from "../../components/docs-ui";
 import { MemberCell } from "@/components/ui/member-avatar";
+import { runRecordTypeLabel, runSubjectTitle } from "../../components/checklist-run-record";
+
+const clean = (xs: (string | null | undefined | false)[]) => xs.filter(Boolean) as string[];
 
 /**
- * /docs/checklists?tab=templates|runs — onboarding / offboarding checklists and their runs (15 §7)
+ * /docs/checklists?tab=templates|runs — checklists and their runs; a run is for a member, a record (customer, contact, deal, project, contract) or both (15 §3, §7)
  * @perm VIEW docs.pages.read · manage docs.checklists.manage
  * @api GET /docs/checklists · POST /docs/checklists · GET /docs/runs
  */
@@ -48,7 +51,11 @@ export default function ChecklistsPage() {
         { key: "active", header: "Status", cell: (c) => (c.archived_at ? <Badge variant="neutral">Archived</Badge> : c.is_active ? <Badge variant="success">Active</Badge> : <Badge variant="neutral">Inactive</Badge>), hideBelow: "md" },
     ];
     const runColumns: DataTableColumn<WikiChecklistRun>[] = [
-        { key: "subject", header: "Person", cell: (r) => <MemberCell person={r.subject.user} subtitle={r.checklist.name} size="sm" /> },
+        {
+            key: "subject", header: "For", cell: (r) => r.record
+                ? <div className="min-w-0"><div className="truncate font-medium text-foreground">{runSubjectTitle(r.record, null)}</div><div className="truncate text-xs text-muted-foreground">{clean([runRecordTypeLabel(r.record.entity_type), r.subject && personName(r.subject.user), r.checklist.name]).join(" · ")}</div></div>
+                : r.subject ? <MemberCell person={r.subject.user} subtitle={r.checklist.name} size="sm" /> : <span className="text-muted-foreground">{r.checklist.name}</span>,
+        },
         { key: "progress", header: "Progress", cell: (r) => <div className="flex min-w-24 items-center gap-2"><Progress value={r.progress_percent} className="h-1.5" /><span className="text-xs tabular text-muted-foreground">{r.progress_percent}%</span></div> },
         { key: "status", header: "Status", cell: (r) => <DocsStatusBadge status={r.status} />, hideBelow: "sm" },
         { key: "due", header: "Due", cell: (r) => (r.due_at ? formatDate(r.due_at) : "—"), hideBelow: "md" },
@@ -78,7 +85,7 @@ export default function ChecklistsPage() {
                             <SelectContent>{WikiChecklistRunStatusFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                         </Select>
                     </TableToolbar>
-                    <DataTable columns={runColumns} data={runs.data?.data} rowKey={(r) => r.id} loading={runs.isFetching} error={runs.error} onRetry={() => runs.refetch()} pagination={runs.data?.pagination} onPageChange={setPage} rowHref={(r) => `/docs/checklist-runs/${r.id}`} empty={{ icon: ListChecks, title: "No runs", description: "Start a checklist for a member from the checklist page." }} />
+                    <DataTable columns={runColumns} data={runs.data?.data} rowKey={(r) => r.id} loading={runs.isFetching} error={runs.error} onRetry={() => runs.refetch()} pagination={runs.data?.pagination} onPageChange={setPage} rowHref={(r) => `/docs/checklist-runs/${r.id}`} empty={{ icon: ListChecks, title: "No runs", description: "Start a checklist for a member, customer or project from the checklist page." }} />
                 </TabsContent>
             </Tabs>
             <NewChecklistDialog open={open} onOpenChange={setOpen} onCreated={(id) => navigate(`/docs/checklists/${id}`)} />

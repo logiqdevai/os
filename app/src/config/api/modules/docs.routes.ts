@@ -70,6 +70,12 @@ export const DocsApiRoutes = {
         response: (id: string, submissionId: string) => `/docs/forms/${id}/responses/${submissionId}`,
         summary: (id: string) => `/docs/forms/${id}/summary`,
     },
+    polls: {
+        list: "/docs/polls",
+        detail: (id: string) => `/docs/polls/${id}`,
+        vote: (id: string) => `/docs/polls/${id}/vote`,
+        action: (id: string, action: "close" | "reopen" | "archive" | "unarchive" | "export") => `/docs/polls/${id}/${action}`,
+    },
     publicForms: {
         detail: (id: string) => `/public/forms/${id}`,
         submit: (id: string) => `/public/forms/${id}/submissions`,
