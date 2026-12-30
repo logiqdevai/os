@@ -27,7 +27,7 @@ A feature is not finished until all of these exist in the same change:
 
 1. **Permission keys** added to `PERMISSION_CATALOG` for every action the feature introduces (use the `crud` helper, add extras such as `approve`, `assign`, `publish`). Mark `delete`, `export`, anything touching money, security, credentials or personal data as `is_sensitive`.
 2. **Role templates updated**: decide which of the 18 templates get each new key and add it to `ROLE_TEMPLATES`. Defaults: Owner and Admin get everything, managers get their module, Employee and Viewer get read only, Customer roles only get `portal.*` keys.
-3. **Seed re-run** (`npx prisma db seed`, idempotent) and the feature spec's "Permissions" section updated with the exact keys.
+3. **Seed re-run on staging** (`npx dotenv run -q -f .env.staging -- npx prisma db seed`, idempotent), then `INCR authz:v:<organizationId>` in the shared Redis so browsers pick up the new keys; the feature spec's "Permissions" section updated with the exact keys. See "Schema changes" in `AGENTS.md`.
 4. **API enforcement** on every endpoint, service method and background job (section 3).
 5. **UI enforcement** for every route, menu item, button and form field (section 4).
 6. **MCP tools, API keys and service accounts** work for every capability (section 5): a tool per agent-useful action, usable by an API key or service account holding the permission key.
@@ -91,7 +91,7 @@ Build every capability for every access channel at once (`docs/Product_Specifica
 ## 6. Quick checklist before finishing
 
 - [ ] Keys added to the catalog and flagged sensitive where needed
-- [ ] Role templates updated, seed re-run
+- [ ] Role templates updated, seed re-run on staging, authz cache bumped
 - [ ] Every endpoint has `@RequirePermission` and filters by organization and scope
 - [ ] Lists and single reads both respect scope
 - [ ] Field-level and customer-visibility rules applied

@@ -565,3 +565,7 @@ export const validateEnv = (config: Record<string, unknown>) => {
   return result.data;
 };
 ```
+
+## Schema changes
+
+Every change to `api/prisma/schema.prisma` ships with a new migration that is **applied to the staging database in the same task, without asking**. Run `migrate status`, then `migrate deploy` with `.env.staging`, plus `prisma db seed` and the authz cache bump when permissions or seeded data change. Then test the feature against staging. Full steps: "Schema changes" in `AGENTS.md`.

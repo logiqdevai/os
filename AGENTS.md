@@ -34,6 +34,18 @@ The in-app Guide (`/guide`, public) and the AI assistant answer from the Markdow
 
 For local API work, use `.env.staging` (`npm run start:staging` in `api/`), not `.env.local` — `.env.local` has empty/placeholder integration keys (e.g. `RESEND_API_KEY`), so flows like email sending fail locally with it. `.env.staging` has working keys.
 
+## Schema changes — always migrate staging, then test (`api/prisma/**`)
+
+When a feature changes `api/prisma/schema.prisma`, apply the change to the **staging database in the same task, without asking**, then test the feature against it. Never leave a schema change unapplied or untested. Run everything in `api/`:
+
+1. Add a new migration in `api/prisma/migrations/` (never edit one that has been applied). Run `npx prisma generate` and `node docs/scripts/sync-feature-schema-refs.mjs` (see above).
+2. Check what is pending: `npx dotenv run -q -f .env.staging -- npx prisma migrate status`. If it lists migrations that are not part of your change (another session's work in progress), stop and ask before deploying, because `migrate deploy` applies all of them.
+3. Apply: `npx dotenv run -q -f .env.staging -- npx prisma migrate deploy`.
+4. If the change touches the permission catalog, role templates or other seeded data (`api/prisma/seed/**`), run `npx dotenv run -q -f .env.staging -- npx prisma db seed` (idempotent). Then run `INCR authz:v:<organizationId>` for every organization in the shared Redis (`REDIS_URL` in `.env.staging`), or browsers keep the old permission sets for up to 5 minutes.
+5. Test the feature end to end against staging: a local API on `.env.staging` (`npm run start:staging`, or a build on a free port), the app pointed at it, and a click-through in the browser with a test account (see `PROGRESS.md`).
+
+Staging is also the database of the live site (os.logiqdev.com). Migrations still go to staging right away (development stage, see below). When a migration drops or renames something the deployed code still reads, say so in your reply, because the live site breaks until that code is pushed. Pushing still needs the user's go-ahead.
+
 ## Development stage — no real data, clean fixes only (all of `api/**`, `app/**`, `docs/**`)
 
 This project is in **development with no real data**. Every database (local, staging) holds only seed or test data and can be wiped at any time.
@@ -42,7 +54,7 @@ This project is in **development with no real data**. Every database (local, sta
 - Never keep legacy columns, compatibility shims, dual-write code, "deprecated" fields, backfill scripts or data-preserving migration steps just to protect existing rows. Delete the old thing.
 - Destructive migrations are fine. Do not add guards for existing data unless the user asks. Resetting the database and re-seeding is an acceptable way to apply a change.
 - Do not add feature flags, fallbacks or "temporary" code paths to avoid a schema change. Change the schema.
-- Still keep the schema, migrations, generated client, seed (`api/prisma/seed/**`) and feature specs consistent with each other in the same change.
+- Still keep the schema, migrations, generated client, seed (`api/prisma/seed/**`) and feature specs consistent with each other in the same change, and apply the migration to staging (see "Schema changes" above).
 - This stops applying once the user says the product has real customers or production data.
 
 ## UI mockups (`app/mockups/**`)
