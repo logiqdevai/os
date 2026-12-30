@@ -45,6 +45,19 @@ $ npm run start:dev
 $ npm run start:prod
 ```
 
+## API reference (OpenAPI)
+
+Outside production the API serves Swagger UI at `/api` and the OpenAPI document at `/api-json`. In production they're on only with `SWAGGER_ENABLED=true`. The same document is committed as `openapi.json`.
+
+```bash
+# regenerate everything after changing endpoints, DTOs or handler return types (type-checks the whole program: slow)
+$ npm run openapi:generate
+# steps: openapi:plugin (swagger plugin metadata) → openapi:responses (response schemas) → openapi:export (openapi.json)
+
+# fail on a missing summary/tag, a duplicate DTO schema name or a stale openapi.json
+$ npm run openapi:check
+```
+
 ## Test
 
 ```bash

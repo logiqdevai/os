@@ -30,6 +30,10 @@ After any change to `api/prisma/schema.prisma`, run `node docs/scripts/sync-feat
 
 The in-app Guide (`/guide`, public) and the AI assistant answer from the Markdown articles in `api/src/assets/help/<category>/<slug>.md` (format: `api/src/assets/help/_authoring.md`). When a change adds, renames or removes a screen, button, field, permission or MCP tool, update the matching articles in the same change. After changing app routes or nav, run `npm run help:app-map` in `api/`; always finish with `npm run help:check` (checks links, permission keys, MCP tool names and related slugs).
 
+## OpenAPI — every endpoint change (`api/src/**/*.controller.ts`, `*.dto.ts`)
+
+The REST API reference (`/api`, `/api-json`, and the committed `api/openapi.json`) is built by `api/src/openapi/openapi.ts` from decorators, the swagger plugin metadata (`src/openapi/plugin-metadata.ts`), response schemas derived from handler return types (`src/assets/openapi/responses.json`) and the Zod schemas of Zod pipes. Every handler needs `@ApiOperation({ summary })` and its controller `@ApiTags`. Two DTO classes with the same name need `@ApiSchema({ name: '<Module><Name>' })` on one of them. After adding or changing endpoints, DTOs or what a handler returns, run `npm run openapi:generate` in `api/` (slow: it type-checks the whole program) and commit the regenerated files. `npm run openapi:check` fails on a missing summary or tag, a duplicate schema name or a stale `openapi.json`.
+
 ## Local development
 
 For local API work, use `.env.staging` (`npm run start:staging` in `api/`), not `.env.local` — `.env.local` has empty/placeholder integration keys (e.g. `RESEND_API_KEY`), so flows like email sending fail locally with it. `.env.staging` has working keys.

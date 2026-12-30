@@ -29,6 +29,7 @@ export class ListsController {
         return this.lists.findAll(ctx, query);
     }
 
+    @ApiOperation({ summary: 'Get a recipient list' })
     @Get(':id')
     @RequirePermission('communications.recipient_lists.read')
     findOne(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
@@ -42,12 +43,14 @@ export class ListsController {
         return this.lists.members(ctx, id, query);
     }
 
+    @ApiOperation({ summary: 'Create a recipient list' })
     @Post()
     @RequirePermission('communications.recipient_lists.create')
     create(@CurrentOrg() ctx: OrgContext, @Body() dto: CreateRecipientListDto) {
         return this.lists.create(ctx, dto);
     }
 
+    @ApiOperation({ summary: 'Update a recipient list' })
     @Patch(':id')
     @RequirePermission('communications.recipient_lists.update')
     update(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateRecipientListDto) {
@@ -61,24 +64,28 @@ export class ListsController {
         return this.lists.addMembers(ctx, id, dto.members);
     }
 
+    @ApiOperation({ summary: 'Remove a member from a recipient list' })
     @Delete(':id/members/:memberId')
     @RequirePermission('communications.recipient_lists.update')
     removeMember(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('memberId', ParseUUIDPipe) memberId: string) {
         return this.lists.removeMember(ctx, id, memberId);
     }
 
+    @ApiOperation({ summary: 'Archive a recipient list' })
     @Post(':id/archive')
     @RequirePermission('communications.recipient_lists.archive')
     archive(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.lists.archive(ctx, id, true);
     }
 
+    @ApiOperation({ summary: 'Restore an archived recipient list' })
     @Post(':id/restore')
     @RequirePermission('communications.recipient_lists.archive')
     restore(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.lists.archive(ctx, id, false);
     }
 
+    @ApiOperation({ summary: 'Move a recipient list to the trash (not while a live campaign uses it)' })
     @Delete(':id')
     @RequirePermission('communications.recipient_lists.delete')
     remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
@@ -114,6 +121,7 @@ export class SegmentsController {
         return this.segments.preview(ctx, dto);
     }
 
+    @ApiOperation({ summary: 'Get a segment with the campaigns that use it' })
     @Get(':id')
     @RequirePermission('communications.segments.read')
     findOne(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
@@ -134,30 +142,35 @@ export class SegmentsController {
         return this.segments.refresh(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Create a segment' })
     @Post()
     @RequirePermission('communications.segments.create')
     create(@CurrentOrg() ctx: OrgContext, @Body() dto: CreateSegmentDto) {
         return this.segments.create(ctx, dto);
     }
 
+    @ApiOperation({ summary: 'Update a segment' })
     @Patch(':id')
     @RequirePermission('communications.segments.update')
     update(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateSegmentDto) {
         return this.segments.update(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Archive a segment' })
     @Post(':id/archive')
     @RequirePermission('communications.segments.archive')
     archive(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.segments.archive(ctx, id, true);
     }
 
+    @ApiOperation({ summary: 'Restore an archived segment' })
     @Post(':id/restore')
     @RequirePermission('communications.segments.archive')
     restore(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.segments.archive(ctx, id, false);
     }
 
+    @ApiOperation({ summary: 'Move a segment to the trash (not while a live campaign uses it)' })
     @Delete(':id')
     @RequirePermission('communications.segments.delete')
     remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {

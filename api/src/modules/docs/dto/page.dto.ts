@@ -1,4 +1,4 @@
-import { ApiProperty, OmitType, PartialType } from '@nestjs/swagger';
+import { ApiProperty, OmitType, PartialType, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsArray, IsBoolean, IsDateString, IsEnum, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { RecordEntityType, WikiPageType, WikiPermissionLevel, WikiPrincipalType, WikiVisibility } from 'generated/prisma';
@@ -181,6 +181,7 @@ export class SetPagePermissionsDto {
     grants: PageGrantDto[];
 }
 
+@ApiSchema({ name: 'DocsCreateCommentDto' })
 export class CreateCommentDto {
     @ApiProperty()
     @IsString()
@@ -206,6 +207,7 @@ export class CreateCommentDto {
     mentions?: string[];
 }
 
+@ApiSchema({ name: 'DocsUpdateCommentDto' })
 export class UpdateCommentDto {
     @ApiProperty()
     @IsString()
@@ -250,6 +252,7 @@ export class RequireAckDto {
     required_by?: string;
 }
 
+@ApiSchema({ name: 'DocsRestoreVersionDto' })
 export class RestoreVersionDto {
     @ApiProperty({ required: false })
     @IsOptional()

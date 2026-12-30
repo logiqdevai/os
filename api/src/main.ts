@@ -2,10 +2,11 @@ import { NestFactory } from '@nestjs/core';
 import helmet from 'helmet';
 import { ValidationPipe } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { SwaggerModule } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import { ExpressAdapter } from '@bull-board/express';
 import { AppModule } from './app.module';
+import { createOpenApiDocument } from './openapi/openapi';
 import { BULL_BOARD_ADAPTER } from './core/queues/queues.constants';
 import { BULL_BOARD_PATH } from './core/queues/bull-board.module';
 import { bullBoardAuthMiddleware } from './core/queues/bull-board.middleware';
@@ -106,16 +107,9 @@ async function bootstrap() {
     }),
   );
 
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('Logiqdev OS API')
-    .setDescription('REST API of Logiqdev OS. Authenticate with a user token or an API key (`lqk_…`). The MCP endpoint (`POST /mcp`) accepts only OAuth 2.1 access tokens (discovery at `/.well-known/oauth-protected-resource/mcp`). The organization comes from the credential (`X-Organization-Id` selects among a user\'s memberships).')
-    .setVersion('1.0')
-    .addBearerAuth()
-    .build();
-
   if (swaggerEnabled) {
-    const document = SwaggerModule.createDocument(app, swaggerConfig);
-    SwaggerModule.setup(SWAGGER_PATH, app, document);
+    // Built from decorators, plugin metadata, handler return types and Zod schemas (src/openapi/openapi.ts).
+    SwaggerModule.setup(SWAGGER_PATH, app, await createOpenApiDocument(app));
   }
 
   const appCors = {

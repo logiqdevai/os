@@ -31,6 +31,7 @@ export class PerformancePlansController {
         return this.plans.plans(ctx, query);
     }
 
+    @ApiOperation({ summary: 'Get an improvement plan' })
     @Get('improvement-plans/:id')
     @RequireAnyPermission(...READ)
     get(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: string) {
@@ -44,6 +45,7 @@ export class PerformancePlansController {
         return this.plans.createPlan(ctx, dto);
     }
 
+    @ApiOperation({ summary: 'Update an open improvement plan' })
     @Patch('improvement-plans/:id')
     @RequirePermission(P.perfManage)
     update(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: string, @Body() dto: UpdatePipDto) {
@@ -64,6 +66,7 @@ export class PerformancePlansController {
         return this.plans.closePlan(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Add an item to an open improvement plan' })
     @Post('improvement-plans/:id/items')
     @RequirePermission(P.perfManage)
     addItem(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: string, @Body() dto: PipItemDto) {
@@ -100,12 +103,14 @@ export class PerformancePlansController {
         return this.plans.submitRequest(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Decline a feedback request asked of me, with a reason' })
     @Post('feedback-requests/:id/decline')
     @RequireAnyPermission(...READ)
     decline(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: string, @Body() dto: DeclineFeedbackRequestDto) {
         return this.plans.declineRequest(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Cancel a pending feedback request' })
     @Post('feedback-requests/:id/cancel')
     @RequireAnyPermission(P.perfManage, P.perfReadOwn)
     cancel(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: string) {

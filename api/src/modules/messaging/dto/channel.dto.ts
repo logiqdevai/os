@@ -1,4 +1,4 @@
-import { ApiProperty, PartialType, PickType } from '@nestjs/swagger';
+import { ApiProperty, PartialType, PickType, ApiSchema } from '@nestjs/swagger';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
 import { z } from 'zod';
 
@@ -6,6 +6,7 @@ import { z } from 'zod';
 export const CREATABLE_CHANNEL_KINDS = ['PUBLIC', 'PRIVATE'] as const;
 export type CreatableChannelKind = (typeof CREATABLE_CHANNEL_KINDS)[number];
 
+@ApiSchema({ name: 'MessagingCreateChannelDto' })
 export class CreateChannelDto {
     @ApiProperty({ example: 'design-reviews', description: 'Channel name; the #slug is derived from it (lowercase, dashes).' })
     @IsString()
@@ -69,6 +70,7 @@ export class CreateChannelDto {
     share_history_with_new_members?: boolean;
 }
 
+@ApiSchema({ name: 'MessagingUpdateChannelDto' })
 export class UpdateChannelDto extends PartialType(PickType(CreateChannelDto, ['name', 'description', 'topic', 'purpose', 'auto_join'] as const)) { }
 
 export class AddChannelMembersDto {

@@ -1,4 +1,4 @@
-import { ApiProperty, PartialType } from '@nestjs/swagger';
+import { ApiProperty, PartialType, ApiSchema } from '@nestjs/swagger';
 import { IsBoolean, IsEnum, IsObject, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
 import { CommChannel, CommTemplateCategory, CommTemplateKind, CommTemplateStatus } from 'generated/prisma';
 import { z } from 'zod';
@@ -41,6 +41,7 @@ export class TemplateContentDto {
     change_note?: string;
 }
 
+@ApiSchema({ name: 'CommCreateTemplateDto' })
 export class CreateTemplateDto extends TemplateContentDto {
     @ApiProperty({ example: 'Monthly newsletter' })
     @IsString()
@@ -90,6 +91,7 @@ export class CreateTemplateDto extends TemplateContentDto {
     use_branded_layout?: boolean;
 }
 
+@ApiSchema({ name: 'CommUpdateTemplateDto' })
 export class UpdateTemplateDto extends PartialType(CreateTemplateDto) { }
 
 export class PreviewTemplateDto extends TemplateContentDto {

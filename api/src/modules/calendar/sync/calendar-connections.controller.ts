@@ -98,6 +98,7 @@ export class ComposioWebhooksController {
         private readonly composio: ComposioClient,
     ) { }
 
+    @ApiOperation({ summary: 'Receive Composio webhooks (public, signature verified)' })
     @Post()
     @Public()
     @HttpCode(200)

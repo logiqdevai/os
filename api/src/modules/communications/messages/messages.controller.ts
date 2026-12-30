@@ -57,12 +57,14 @@ export class MessagesController {
         return this.messages.cancel(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Archive a message' })
     @Post(':id/archive')
     @RequirePermission('communications.messages.archive')
     archive(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.messages.archive(ctx, id, true);
     }
 
+    @ApiOperation({ summary: 'Restore an archived message' })
     @Post(':id/restore')
     @RequirePermission('communications.messages.archive')
     restore(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {

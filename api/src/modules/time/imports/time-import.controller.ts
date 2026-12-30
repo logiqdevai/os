@@ -18,18 +18,21 @@ const KEY = 'time.imports.manage';
 export class TimeImportController {
     constructor(private readonly imports: TimeImportService) { }
 
+    @ApiOperation({ summary: 'List time import jobs' })
     @Get()
     @RequirePermission(KEY)
     list(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(BaseListQuerySchema)) query: BaseListQuery) {
         return this.imports.list(ctx, query);
     }
 
+    @ApiOperation({ summary: 'Target fields available for column mapping' })
     @Get('fields')
     @RequirePermission(KEY)
     fields() {
         return TIME_IMPORT_FIELDS;
     }
 
+    @ApiOperation({ summary: 'Get an import job with its columns and sample rows' })
     @Get(':id')
     @RequirePermission(KEY)
     findOne(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {

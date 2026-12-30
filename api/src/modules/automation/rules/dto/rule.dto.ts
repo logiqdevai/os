@@ -1,4 +1,4 @@
-import { ApiProperty, PartialType } from '@nestjs/swagger';
+import { ApiProperty, PartialType, ApiSchema } from '@nestjs/swagger';
 import { IsBoolean, IsEnum, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
 import { AutomationRuleScopeType, AutomationRuleStatus, AutomationRunMode, AutomationTriggerKind, ModuleKey, RecordEntityType } from 'generated/prisma';
 import { z } from 'zod';
@@ -230,6 +230,7 @@ export class ImportRuleDto {
     rule: Record<string, unknown>;
 }
 
+@ApiSchema({ name: 'AutomationCreateTemplateDto' })
 export class CreateTemplateDto {
     @ApiProperty() @IsUUID()
     from_rule_id: string;

@@ -1,4 +1,4 @@
-import { ApiProperty, PartialType } from '@nestjs/swagger';
+import { ApiProperty, PartialType, ApiSchema } from '@nestjs/swagger';
 import { IsArray, IsBoolean, IsEnum, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
 import { KnowledgeArticleStatus, KnowledgeVisibility } from 'generated/prisma';
 import { z } from 'zod';
@@ -145,6 +145,7 @@ export class UpdateArticleDto extends PartialType(CreateArticleDto) {
     change_note?: string;
 }
 
+@ApiSchema({ name: 'SupportRestoreVersionDto' })
 export class RestoreVersionDto {
     @ApiProperty()
     @IsInt()

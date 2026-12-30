@@ -1,4 +1,4 @@
-import { ApiProperty, PartialType } from '@nestjs/swagger';
+import { ApiProperty, PartialType, ApiSchema } from '@nestjs/swagger';
 import { IsArray, IsBoolean, IsEmail, IsEnum, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
 import { SupportAgentAvailability, SupportChannelType, SupportRoutingStrategy } from 'generated/prisma';
 
@@ -73,6 +73,7 @@ export class CreateInboxDto {
 
 export class UpdateInboxDto extends PartialType(CreateInboxDto) { }
 
+@ApiSchema({ name: 'SupportCreateChannelDto' })
 export class CreateChannelDto {
     @ApiProperty()
     @IsUUID()
@@ -127,6 +128,7 @@ export class CreateChannelDto {
     csat_enabled?: boolean;
 }
 
+@ApiSchema({ name: 'SupportUpdateChannelDto' })
 export class UpdateChannelDto extends PartialType(CreateChannelDto) { }
 
 export class UpdateAgentProfileDto {

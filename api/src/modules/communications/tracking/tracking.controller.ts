@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Headers, HttpCode, Logger, NotFoundException, Param, Post, Query, Req, Res, UnauthorizedException } from '@nestjs/common';
-import { ApiExcludeController } from '@nestjs/swagger';
+import { ApiExcludeController, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { CommBounceType, CommDeliveryEventType, CommProviderKind, IntegrationProvider } from 'generated/prisma';
 import { validateRequest } from 'twilio';
@@ -46,6 +46,7 @@ const TWILIO_EVENTS: Record<string, CommDeliveryEventType> = {
  * unsubscribe page (+ RFC 8058 one-click), and provider delivery webhooks resolved by the connection's webhook_token
  * and verified with the organization's own signing secret.
  */
+@ApiTags('Communications · Tracking')
 @ApiExcludeController()
 @Controller('communications')
 export class TrackingController {
@@ -59,6 +60,7 @@ export class TrackingController {
         private readonly topics: TopicsService,
     ) { }
 
+    @ApiOperation({ summary: 'Email open tracking pixel (public, returns a GIF)' })
     @Get('t/o/:messageId')
     async open(@Param('messageId') messageId: string, @Req() req: Request, @Res() res: Response) {
         if (/^[0-9a-f-]{36}$/i.test(messageId)) {
@@ -68,6 +70,7 @@ export class TrackingController {
         res.end(PIXEL);
     }
 
+    @ApiOperation({ summary: 'Tracked link redirect (public, records the click)' })
     @Get('t/c/:token')
     async click(@Param('token') token: string, @Query('m') messageId: string | undefined, @Req() req: Request, @Res() res: Response) {
         const link = await this.prisma.commTrackedLink.findUnique({ where: { token } });
@@ -94,6 +97,7 @@ export class TrackingController {
         return this.prisma.commMessage.findUnique({ where: { unsubscribe_token: token }, select: { id: true, to_address: true, channel: true, unsubscribed_at: true, organization: { select: { display_name: true } } } });
     }
 
+    @ApiOperation({ summary: 'Unsubscribe page (public, returns HTML)' })
     @Get('u/:token')
     async unsubscribePage(@Param('token') token: string, @Res() res: Response) {
         const target = await this.unsubscribeTarget(token);
@@ -109,6 +113,7 @@ export class TrackingController {
         res.type('html').send(page('Unsubscribe', `<h1>Unsubscribe from ${org}?</h1><p>${target.to_address.replace(/</g, '&lt;')} will stop receiving marketing messages. Service messages (invoices, contracts) still arrive.</p><form method="post"><button type="submit">Unsubscribe</button></form><p><a href="../p/${encodeURIComponent(token)}">Choose which emails you get instead</a></p>`));
     }
 
+    @ApiOperation({ summary: 'Unsubscribe the recipient, including one-click (public, returns HTML)' })
     @Post('u/:token')
     @HttpCode(200)
     async unsubscribe(@Param('token') token: string, @Res() res: Response) {
@@ -119,6 +124,7 @@ export class TrackingController {
     }
 
     /** Public preference center (11 "Customer Communication"): choose topics, or unsubscribe from everything. */
+    @ApiOperation({ summary: 'Email or SMS preference center page (public, returns HTML)' })
     @Get('p/:token')
     async preferencesPage(@Param('token') token: string, @Query('saved') saved: string | undefined, @Res() res: Response) {
         const view = await this.topics.preferenceCenter(token);
@@ -137,6 +143,7 @@ export class TrackingController {
 <div class="row">${topics ? '<button type="submit" name="action" value="save">Save preferences</button>' : ''}<button type="submit" name="action" value="unsubscribe_all">Unsubscribe from all</button></div></form>`));
     }
 
+    @ApiOperation({ summary: 'Save topic preferences or unsubscribe from all (public, redirects or returns JSON)' })
     @Post('p/:token')
     @HttpCode(200)
     async savePreferences(@Param('token') token: string, @Body() body: Record<string, unknown>, @Res() res: Response) {
@@ -163,6 +170,7 @@ export class TrackingController {
     }
 
     /** Resend delivery webhooks (svix-signed with the connection's webhook signing secret). */
+    @ApiOperation({ summary: 'Resend delivery webhook receiver (public, verified by signature)' })
     @Post('webhooks/resend/:token')
     @HttpCode(200)
     async resendWebhook(@Param('token') token: string, @Req() req: Request & { rawBody?: Buffer }, @Headers() headers: Record<string, string>, @Body() body: Record<string, unknown>) {
@@ -203,6 +211,7 @@ export class TrackingController {
     }
 
     /** Twilio status callbacks (X-Twilio-Signature validated with the connection's auth token). */
+    @ApiOperation({ summary: 'Twilio status callback receiver (public, verified by signature)' })
     @Post('webhooks/twilio/:token')
     @HttpCode(200)
     async twilioWebhook(@Param('token') token: string, @Headers('x-twilio-signature') signature: string | undefined, @Req() req: Request, @Body() body: Record<string, string>) {

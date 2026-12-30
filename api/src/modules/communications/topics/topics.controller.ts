@@ -45,30 +45,35 @@ export class TopicsController {
         return this.topics.setSubscriptions(ctx, contactId, dto);
     }
 
+    @ApiOperation({ summary: 'Get a topic' })
     @Get(':id')
     @RequirePermission('communications.consents.read')
     findOne(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.topics.findOne(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Update a topic' })
     @Patch(':id')
     @RequirePermission('communications.settings.manage')
     update(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZBody(UpdateTopicSchema)) dto: UpdateTopicInput) {
         return this.topics.update(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Archive a topic' })
     @Post(':id/archive')
     @RequirePermission('communications.settings.manage')
     archive(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.topics.archive(ctx, id, true);
     }
 
+    @ApiOperation({ summary: 'Restore an archived topic' })
     @Post(':id/restore')
     @RequirePermission('communications.settings.manage')
     restore(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.topics.archive(ctx, id, false);
     }
 
+    @ApiOperation({ summary: 'Delete a topic permanently (not while a live campaign uses it)' })
     @Delete(':id')
     @RequirePermission('communications.settings.manage')
     remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {

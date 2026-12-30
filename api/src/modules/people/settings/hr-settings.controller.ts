@@ -101,6 +101,7 @@ export class HrSettingsController {
         return this.settings.get(ctx);
     }
 
+    @ApiOperation({ summary: 'Update HR settings' })
     @Put()
     @RequirePermission(P.settings)
     update(@CurrentOrg() ctx: OrgContext, @Body() dto: UpdateHrSettingsDto) {

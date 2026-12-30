@@ -1,4 +1,4 @@
-import { ApiProperty, OmitType, PartialType } from '@nestjs/swagger';
+import { ApiProperty, OmitType, PartialType, ApiSchema } from '@nestjs/swagger';
 import { IsArray, IsBoolean, IsDateString, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, MaxLength, MinLength, ValidateIf } from 'class-validator';
 import { CycleStatus, DeploymentStatus, ReleaseStatus, TaskStatusCategory } from 'generated/prisma';
 
@@ -138,6 +138,7 @@ export class CreateCycleDto {
     ends_at: string;
 }
 
+@ApiSchema({ name: 'TaskUpdateCycleDto' })
 export class UpdateCycleDto extends PartialType(OmitType(CreateCycleDto, ['team_id', 'project_id'] as const)) {
     @ApiProperty({ enum: [CycleStatus.PLANNED, CycleStatus.ACTIVE, CycleStatus.CANCELLED], required: false })
     @IsOptional()

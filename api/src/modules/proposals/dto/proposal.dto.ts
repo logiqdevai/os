@@ -1,4 +1,4 @@
-import { ApiProperty, OmitType, PartialType } from '@nestjs/swagger';
+import { ApiProperty, OmitType, PartialType, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
     ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEmail, IsEnum, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested,
@@ -224,6 +224,7 @@ export class UpdateProposalDto extends PartialType(OmitType(CreateProposalDto, [
     link_access_mode?: ProposalLinkAccessMode;
 }
 
+@ApiSchema({ name: 'ProposalCreateVersionDto' })
 export class CreateVersionDto {
     @ApiProperty({ required: false, description: 'Copy this version (default: the current version). Used for "Restore".' })
     @IsOptional() @IsUUID()
@@ -260,6 +261,7 @@ export class SubmitForReviewDto {
     due_at?: string;
 }
 
+@ApiSchema({ name: 'ProposalApprovalDecisionDto' })
 export class ApprovalDecisionDto {
     @ApiProperty({ enum: [ProposalApprovalDecision.APPROVED, ProposalApprovalDecision.REJECTED, ProposalApprovalDecision.CHANGES_REQUESTED] })
     @IsIn([ProposalApprovalDecision.APPROVED, ProposalApprovalDecision.REJECTED, ProposalApprovalDecision.CHANGES_REQUESTED])

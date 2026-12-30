@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { ArrayMinSize, IsArray, IsBoolean, IsDateString, IsEnum, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { DocumentApprovalDecision, DocumentApprovalStatus } from 'generated/prisma';
 import { z } from 'zod';
@@ -43,6 +43,7 @@ export class CreateApprovalDto {
     message?: string;
 }
 
+@ApiSchema({ name: 'FileApprovalDecisionDto' })
 export class ApprovalDecisionDto {
     @ApiProperty({ enum: DocumentApprovalDecision })
     @IsEnum(DocumentApprovalDecision)

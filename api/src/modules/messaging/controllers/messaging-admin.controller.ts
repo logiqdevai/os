@@ -40,6 +40,7 @@ export class MessagingAdminController {
     }
 
     // --- moderation
+    @ApiOperation({ summary: 'List reported messages (open and under review by default; status, channel_id)' })
     @Get('reports')
     @RequirePermission('messaging.moderation.manage')
     reports(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(ReportQuerySchema)) q: ReportQuery) {
@@ -60,6 +61,7 @@ export class MessagingAdminController {
         return this.moderation.decide(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'List member mutes and bans (active only unless active=false)' })
     @Get('restrictions')
     @RequirePermission('messaging.moderation.manage')
     restrictions(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(Flag)) q: { active?: string }) {
@@ -73,6 +75,7 @@ export class MessagingAdminController {
         return this.moderation.restrict(ctx, dto);
     }
 
+    @ApiOperation({ summary: 'Lift a mute or ban' })
     @Post('restrictions/:id/lift')
     @RequirePermission('messaging.moderation.manage')
     lift(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
@@ -80,24 +83,28 @@ export class MessagingAdminController {
     }
 
     // --- retention, legal holds, exports
+    @ApiOperation({ summary: 'List retention policies' })
     @Get('retention-policies')
     @RequireAnyPermission('messaging.retention.manage', 'messaging.audit.read')
     policies(@CurrentOrg() ctx: OrgContext) {
         return this.governance.policies(ctx);
     }
 
+    @ApiOperation({ summary: 'Create a retention policy' })
     @Post('retention-policies')
     @RequirePermission('messaging.retention.manage')
     createPolicy(@CurrentOrg() ctx: OrgContext, @Body(ZBody(RetentionPolicySchema)) dto: RetentionPolicyInput) {
         return this.governance.createPolicy(ctx, dto);
     }
 
+    @ApiOperation({ summary: 'Update a retention policy' })
     @Put('retention-policies/:id')
     @RequirePermission('messaging.retention.manage')
     updatePolicy(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZBody(RetentionPolicySchema)) dto: RetentionPolicyInput) {
         return this.governance.updatePolicy(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Delete a retention policy' })
     @Delete('retention-policies/:id')
     @RequirePermission('messaging.retention.manage')
     deletePolicy(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
@@ -118,24 +125,28 @@ export class MessagingAdminController {
         return this.governance.runPolicy(ctx, id, false);
     }
 
+    @ApiOperation({ summary: 'List legal holds (include_released=true adds released ones)' })
     @Get('legal-holds')
     @RequireAnyPermission('messaging.retention.manage', 'messaging.audit.read')
     holds(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(Flag)) q: { include_released?: string }) {
         return this.governance.holds(ctx, q.include_released === 'true');
     }
 
+    @ApiOperation({ summary: 'Create a legal hold on channels or members' })
     @Post('legal-holds')
     @RequirePermission('messaging.retention.manage')
     createHold(@CurrentOrg() ctx: OrgContext, @Body(ZBody(LegalHoldSchema)) dto: LegalHoldInput) {
         return this.governance.createHold(ctx, dto);
     }
 
+    @ApiOperation({ summary: 'Release a legal hold' })
     @Post('legal-holds/:id/release')
     @RequirePermission('messaging.retention.manage')
     releaseHold(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.governance.releaseHold(ctx, id);
     }
 
+    @ApiOperation({ summary: 'List recent message exports' })
     @Get('exports')
     @RequirePermission('messaging.data.export')
     exports(@CurrentOrg() ctx: OrgContext) {
@@ -149,6 +160,7 @@ export class MessagingAdminController {
         return this.governance.requestExport(ctx, dto);
     }
 
+    @ApiOperation({ summary: 'Get a signed download URL of a completed export (audited)' })
     @Get('exports/:id/download')
     @RequirePermission('messaging.data.export')
     download(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
@@ -156,24 +168,28 @@ export class MessagingAdminController {
     }
 
     // --- guests
+    @ApiOperation({ summary: 'List external and guest channel members (expiring_days filter)' })
     @Get('guests')
     @RequirePermission('messaging.external_users.manage')
     guests(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(GuestQuerySchema)) q: GuestQuery) {
         return this.admin.guests(ctx, q);
     }
 
+    @ApiOperation({ summary: "Update a guest's access expiry or label" })
     @Patch('guests/:memberId')
     @RequirePermission('messaging.external_users.manage')
     updateGuest(@CurrentOrg() ctx: OrgContext, @Param('memberId', ParseUUIDPipe) id: string, @Body(ZBody(UpdateGuestSchema)) dto: UpdateGuestInput) {
         return this.admin.updateGuest(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Remove a guest from the channel' })
     @Delete('guests/:memberId')
     @RequirePermission('messaging.external_users.manage')
     removeGuest(@CurrentOrg() ctx: OrgContext, @Param('memberId', ParseUUIDPipe) id: string) {
         return this.admin.removeGuest(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Revoke a pending channel invitation' })
     @Post('invitations/:id/revoke')
     @RequirePermission('messaging.external_users.manage')
     revoke(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
@@ -181,12 +197,14 @@ export class MessagingAdminController {
     }
 
     // --- settings
+    @ApiOperation({ summary: 'Get messaging settings' })
     @Get('settings')
     @RequireAnyPermission('messaging.settings.manage', 'messaging.audit.read')
     settings(@CurrentOrg() ctx: OrgContext) {
         return this.admin.getSettings(ctx);
     }
 
+    @ApiOperation({ summary: 'Update messaging settings (encryption policy needs messaging.encryption.manage)' })
     @Patch('settings')
     @RequirePermission('messaging.settings.manage')
     updateSettings(@CurrentOrg() ctx: OrgContext, @Body(ZBody(MessagingSettingsSchema)) dto: MessagingSettingsInput) {
@@ -194,6 +212,7 @@ export class MessagingAdminController {
     }
 
     // --- integrations
+    @ApiOperation({ summary: 'List connected integrations' })
     @Get('integrations')
     @RequirePermission('messaging.integrations.manage')
     integrations(@CurrentOrg() ctx: OrgContext) {
@@ -207,24 +226,28 @@ export class MessagingAdminController {
         return this.admin.createIntegration(ctx, dto);
     }
 
+    @ApiOperation({ summary: 'Update an integration' })
     @Patch('integrations/:id')
     @RequirePermission('messaging.integrations.manage')
     updateIntegration(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZBody(UpdateIntegrationSchema)) dto: UpdateIntegrationInput) {
         return this.admin.updateIntegration(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Rotate the token and signing secret of an integration (returned once)' })
     @Post('integrations/:id/rotate-token')
     @RequirePermission('messaging.integrations.manage')
     rotate(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.admin.rotateToken(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Post a test message through an integration' })
     @Post('integrations/:id/test')
     @RequirePermission('messaging.integrations.manage')
     test(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.admin.testIntegration(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Disconnect an integration (revokes its token)' })
     @Delete('integrations/:id')
     @RequirePermission('messaging.integrations.manage')
     disconnect(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
@@ -238,6 +261,7 @@ export class MessagingAdminController {
 export class MessagingHooksController {
     constructor(private readonly admin: MessagingAdminService) { }
 
+    @ApiOperation({ summary: 'Inbound integration webhook that posts a message (public; the path token is the credential)' })
     @Post(':token')
     @Public()
     @HttpCode(200)

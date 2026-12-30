@@ -32,24 +32,28 @@ export class ApprovalPoliciesController {
         return this.policies.create(ctx, dto);
     }
 
+    @ApiOperation({ summary: 'Get an approval policy with the workflows that use it' })
     @Get(':id')
     @RequirePermission('automation.rules.read')
     findOne(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.policies.findOne(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Update an approval policy' })
     @Patch(':id')
     @RequirePermission('automation.approval_policies.manage')
     update(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(UpdateApprovalPolicySchema)) dto: UpdateApprovalPolicyInput) {
         return this.policies.update(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Archive an approval policy' })
     @Post(':id/archive')
     @RequirePermission('automation.approval_policies.manage')
     archive(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.policies.setArchived(ctx, id, true);
     }
 
+    @ApiOperation({ summary: 'Restore an archived approval policy' })
     @Post(':id/restore')
     @RequirePermission('automation.approval_policies.manage')
     restore(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {

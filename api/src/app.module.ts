@@ -2,9 +2,7 @@ import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { SmsModule } from './modules/internal/sms/sms.module';
 import { RedisModule } from './core/databases/redis/redis.module';
-import { RedisCacheModule } from './modules/internal/redis-cache/redis-cache.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { HealthModule } from './modules/health/health.module';
 import { ConfigModule } from './shared/config/env/env.module';
@@ -27,8 +25,6 @@ import { RealtimeModule } from './core/realtime/realtime.module';
     BullBoardModule,
     PlatformModule,
     RealtimeModule,
-    SmsModule,
-    RedisCacheModule,
     AuthModule,
     HealthModule,
     McpModule,

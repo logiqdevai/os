@@ -1,4 +1,4 @@
-import { ApiProperty, PartialType } from '@nestjs/swagger';
+import { ApiProperty, PartialType, ApiSchema } from '@nestjs/swagger';
 import { IsArray, IsBoolean, IsDateString, IsEnum, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min, MinLength } from 'class-validator';
 import {
     DeliverableApprovalMode,
@@ -405,6 +405,7 @@ export class UpdateDecisionDto extends PartialType(CreateDecisionDto) { }
 
 // --- Dependencies ------------------------------------------------------------------------------
 
+@ApiSchema({ name: 'ProjectCreateDependencyDto' })
 export class CreateDependencyDto {
     @ApiProperty({ enum: DependencyItemType })
     @IsEnum(DependencyItemType)
@@ -609,6 +610,7 @@ export class CreateChangeRequestDto {
 }
 export class UpdateChangeRequestDto extends PartialType(CreateChangeRequestDto) { }
 
+@ApiSchema({ name: 'ProjectDecideChangeRequestDto' })
 export class DecideChangeRequestDto {
     @ApiProperty({ enum: ['APPROVED', 'REJECTED'] })
     @IsIn([ProjectChangeRequestStatus.APPROVED, ProjectChangeRequestStatus.REJECTED])

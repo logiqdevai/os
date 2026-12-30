@@ -1,9 +1,10 @@
-import { ApiProperty, PartialType } from '@nestjs/swagger';
+import { ApiProperty, PartialType, ApiSchema } from '@nestjs/swagger';
 import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { WikiPageType, WikiTemplateCategory } from 'generated/prisma';
 import { z } from 'zod';
 import { BaseListQuerySchema, boolish } from '@/shared/utils/pagination/pagination.utils';
 
+@ApiSchema({ name: 'DocsCreateTemplateDto' })
 export class CreateTemplateDto {
     @ApiProperty({ example: 'Incident runbook' })
     @IsString()
@@ -57,6 +58,7 @@ export class CreateTemplateDto {
     default_review_interval_days?: number;
 }
 
+@ApiSchema({ name: 'DocsUpdateTemplateDto' })
 export class UpdateTemplateDto extends PartialType(CreateTemplateDto) { }
 
 export const TemplateQuerySchema = BaseListQuerySchema.extend({

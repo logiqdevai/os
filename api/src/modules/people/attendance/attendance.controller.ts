@@ -27,30 +27,35 @@ export class AttendanceController {
         return this.attendance.me(ctx);
     }
 
+    @ApiOperation({ summary: 'Clock in' })
     @Post('clock-in')
     @RequirePermission(P.attRecordOwn)
     clockIn(@CurrentOrg() ctx: OrgContext, @Body() dto: ClockInDto) {
         return this.attendance.clockIn(ctx, dto);
     }
 
+    @ApiOperation({ summary: 'Clock out (also ends an open break)' })
     @Post('clock-out')
     @RequirePermission(P.attRecordOwn)
     clockOut(@CurrentOrg() ctx: OrgContext, @Body() dto: ClockOutDto) {
         return this.attendance.clockOut(ctx, dto);
     }
 
+    @ApiOperation({ summary: 'Start a break' })
     @Post('break/start')
     @RequirePermission(P.attRecordOwn)
     startBreak(@CurrentOrg() ctx: OrgContext, @Body() dto: BreakDto) {
         return this.attendance.startBreak(ctx, dto);
     }
 
+    @ApiOperation({ summary: 'End the open break' })
     @Post('break/end')
     @RequirePermission(P.attRecordOwn)
     endBreak(@CurrentOrg() ctx: OrgContext) {
         return this.attendance.endBreak(ctx);
     }
 
+    @ApiOperation({ summary: 'Attendance records (from, to, default last 14 days; employee_id, team_id, status)' })
     @Get('records')
     @RequireAnyPermission(P.attReadOwn, P.attReadAll)
     records(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(AttendanceQuerySchema)) query: AttendanceQuery) {
@@ -71,18 +76,21 @@ export class AttendanceController {
         return this.attendance.addManual(ctx, dto);
     }
 
+    @ApiOperation({ summary: 'Edit an attendance record (reason recorded, audited)' })
     @Patch('records/:id')
     @RequirePermission(P.attManage)
     editRecord(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: string, @Body() dto: EditRecordDto) {
         return this.attendance.editRecord(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: "Edit a clock session's times and recalculate the day (audited)" })
     @Patch('sessions/:id')
     @RequirePermission(P.attManage)
     editSession(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: string, @Body() dto: EditSessionDto) {
         return this.attendance.editSession(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Approve the overtime of a day (not your own)' })
     @Post('records/:id/approve-overtime')
     @RequirePermission(P.attManage)
     approveOvertime(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: string) {

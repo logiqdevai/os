@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PartialType, ApiSchema } from '@nestjs/swagger';
 import { IsArray, IsBoolean, IsDateString, IsEnum, IsNumber, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength } from 'class-validator';
 import {
     PerformanceFeedbackKind, PerformanceFeedbackVisibility, PerformanceGoalKind, PerformanceGoalStatus, PerformanceReviewCycleStatus, PerformanceReviewStatus, PerformanceReviewType,
@@ -14,6 +14,7 @@ export class CycleDto {
     @ApiPropertyOptional() @IsOptional() @IsDateString() due_date?: string;
     @ApiPropertyOptional({ description: '{ criteria: [{ key, label }] , rating_scale_max }' }) @IsOptional() @IsObject() template?: Record<string, unknown>;
 }
+@ApiSchema({ name: 'PerformanceUpdateCycleDto' })
 export class UpdateCycleDto extends PartialType(CycleDto) {
     @ApiPropertyOptional({ enum: PerformanceReviewCycleStatus }) @IsOptional() @IsEnum(PerformanceReviewCycleStatus) status?: PerformanceReviewCycleStatus;
 }

@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
+import { z } from 'zod';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
@@ -11,7 +12,7 @@ import { MAX_UPLOAD_BYTES } from '@/modules/files/utils/file-policy.utils';
 import { TasksService } from '../services/tasks.service';
 import { TaskDetailsService } from '../services/task-details.service';
 import { TaskRecurrenceService } from '../services/task-recurrence.service';
-import type { TaskRecurrenceRuleInput } from '../utils/task-recurrence.utils';
+import { TaskRecurrenceRuleSchema, type TaskRecurrenceRuleInput } from '../utils/task-recurrence.utils';
 import {
     AssignTaskDto,
     BulkTaskDto,
@@ -138,6 +139,7 @@ export class TasksController {
     @Put(':id/recurrence')
     @RequirePermission('tasks.tasks.update')
     @ApiOperation({ summary: 'Set or replace the repeat rule (daily / weekly on days / monthly, every N, optional end). Also needs tasks.tasks.create' })
+    @ApiBody({ schema: z.toJSONSchema(TaskRecurrenceRuleSchema, { io: 'input', target: 'openapi-3.0' }) as Record<string, any> })
     setRecurrence(@CurrentOrg() ctx: OrgContext, @Param('id') id: string, @Body() body: TaskRecurrenceRuleInput) {
         return this.recurrence.set(ctx, id, body);
     }

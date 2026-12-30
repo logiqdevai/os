@@ -123,12 +123,14 @@ export class ProposalsController {
         return this.proposals.duplicate(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Archive a proposal' })
     @Post(':id/archive')
     @RequirePermission('proposals.proposals.archive')
     archive(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.proposals.archive(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Restore an archived proposal' })
     @Post(':id/restore')
     @RequirePermission('proposals.proposals.archive')
     restore(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
@@ -202,6 +204,7 @@ export class ProposalsController {
         return this.flow.submitForReview(ctx, id, versionId, dto);
     }
 
+    @ApiOperation({ summary: 'Get one approval step of a proposal' })
     @Get(':id/approvals/:approvalId')
     @RequirePermission('proposals.proposals.read')
     getApproval(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('approvalId', ParseUUIDPipe) approvalId: string) {
@@ -266,6 +269,7 @@ export class ProposalsController {
         return this.flow.createTaskFromComment(ctx, id, commentId, dto);
     }
 
+    @ApiOperation({ summary: 'Resolve or reopen a comment' })
     @Patch(':id/comments/:commentId')
     @RequirePermission('proposals.proposals.update')
     resolveComment(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('commentId', ParseUUIDPipe) commentId: string, @Body() dto: ResolveCommentDto) {

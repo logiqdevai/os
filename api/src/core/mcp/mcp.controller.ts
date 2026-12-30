@@ -37,6 +37,7 @@ export class McpController {
     }
 
     /** No server-initiated SSE stream and no sessions: GET / DELETE answer 405 as the streamable HTTP transport allows. */
+    @ApiOperation({ summary: 'Reject other methods on the MCP endpoint with 405 (public, no SSE stream or sessions)' })
     @All()
     @Public()
     @ApiExcludeEndpoint()

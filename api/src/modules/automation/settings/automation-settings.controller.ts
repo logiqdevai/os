@@ -35,6 +35,7 @@ export class AutomationSettingsController {
         return this.insights.overview(ctx);
     }
 
+    @ApiOperation({ summary: 'Run usage over the last N days (days, default 30)' })
     @Get('usage')
     @RequirePermission('automation.runs.read')
     usage(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(UsageQuerySchema)) query: z.infer<typeof UsageQuerySchema>) {

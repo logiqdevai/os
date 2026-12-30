@@ -63,6 +63,7 @@ export class MessagingWorkspaceController {
         return this.calls.list(ctx, q);
     }
 
+    @ApiOperation({ summary: 'Get a call' })
     @Get('calls/:id')
     @RequirePermission('messaging.channels.read')
     getCall(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
@@ -105,18 +106,21 @@ export class MessagingWorkspaceController {
         return this.media.leave(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Join a running call' })
     @Post('calls/:id/join')
     @RequirePermission('messaging.calls.start')
     join(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.calls.join(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Leave a call (it ends when the last participant leaves)' })
     @Post('calls/:id/leave')
     @RequirePermission('messaging.channels.read')
     leave(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.calls.leave(ctx, id);
     }
 
+    @ApiOperation({ summary: 'End a call for everyone (starter or channel admin)' })
     @Post('calls/:id/end')
     @RequirePermission('messaging.calls.start')
     end(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {

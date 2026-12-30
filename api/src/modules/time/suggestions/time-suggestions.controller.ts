@@ -47,6 +47,7 @@ export class TimeSuggestionsController {
         return this.suggestions.accept(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Dismiss a suggestion' })
     @Post(':id/dismiss')
     @RequirePermission('time.entries.create_own')
     dismiss(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {

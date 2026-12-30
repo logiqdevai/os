@@ -142,48 +142,56 @@ export class CampaignsController {
         return this.campaigns.schedule(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Unschedule a scheduled campaign' })
     @Post(':id/unschedule')
     @RequirePermission('communications.campaigns.send')
     unschedule(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.campaigns.unschedule(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Pause a sending campaign' })
     @Post(':id/pause')
     @RequirePermission('communications.campaigns.send')
     pause(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.campaigns.pause(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Resume a paused campaign (sending continues)' })
     @Post(':id/resume')
     @RequirePermission('communications.campaigns.send')
     resume(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.campaigns.resume(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Cancel a scheduled, sending or paused campaign (unsent messages are dropped)' })
     @Post(':id/cancel')
     @RequirePermission('communications.campaigns.send')
     cancel(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.campaigns.cancel(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Duplicate a campaign' })
     @Post(':id/duplicate')
     @RequirePermission('communications.campaigns.create')
     duplicate(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.campaigns.duplicate(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Archive a campaign (not while scheduled, sending or paused)' })
     @Post(':id/archive')
     @RequirePermission('communications.campaigns.archive')
     archive(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.campaigns.archive(ctx, id, true);
     }
 
+    @ApiOperation({ summary: 'Restore an archived campaign' })
     @Post(':id/restore')
     @RequirePermission('communications.campaigns.archive')
     restore(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.campaigns.archive(ctx, id, false);
     }
 
+    @ApiOperation({ summary: 'Move an unsent campaign to the trash' })
     @Delete(':id')
     @RequirePermission('communications.campaigns.delete')
     remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {

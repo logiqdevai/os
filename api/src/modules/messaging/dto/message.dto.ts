@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { MessageAttachmentKind, MessageVisibility, MessagingPresenceState, RecordEntityType } from 'generated/prisma';
@@ -63,6 +63,7 @@ export class RecordShareInputDto {
  * Message body is Markdown. Mentions use the token `@[Display name](<membership uuid>)`; `@channel`, `@here` and `@everyone`
  * notify every member of the channel (subject to MessagingSettings.broadcast_mention_policy).
  */
+@ApiSchema({ name: 'MessagingPostMessageDto' })
 export class PostMessageDto {
     @ApiProperty({ example: 'Hi @[Anna Meyer](2b1d…) — the new homepage is up for review.', description: 'May be empty when the message carries attachments.' })
     @IsString()

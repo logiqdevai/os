@@ -84,6 +84,7 @@ export class EmployeesController {
         return this.employees.updateOwn(ctx, dto);
     }
 
+    @ApiOperation({ summary: 'Cancel my pending profile change request' })
     @Post('me/change-requests/:id/cancel')
     @RequirePermission(P.profileOwn)
     cancelOwnChangeRequest(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id) {
@@ -104,12 +105,14 @@ export class EmployeesController {
         return this.employees.listChangeRequests(ctx, query);
     }
 
+    @ApiOperation({ summary: 'Approve a profile change request and apply it to the employee (not your own)' })
     @Post('change-requests/:id/approve')
     @RequirePermission(P.update)
     approveChange(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id, @Body() dto: DecideChangeRequestDto) {
         return this.employees.decideChangeRequest(ctx, id, true, dto);
     }
 
+    @ApiOperation({ summary: 'Reject a profile change request (not your own)' })
     @Post('change-requests/:id/reject')
     @RequirePermission(P.update)
     rejectChange(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id, @Body() dto: DecideChangeRequestDto) {
@@ -132,24 +135,28 @@ export class EmployeesController {
         return this.employees.create(ctx, dto);
     }
 
+    @ApiOperation({ summary: 'Update an employee record' })
     @Patch('employees/:id')
     @RequirePermission(P.update)
     update(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id, @Body() dto: UpdateEmployeeDto) {
         return this.employees.update(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Archive an employee' })
     @Post('employees/:id/archive')
     @RequirePermission(P.archive)
     archive(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id) {
         return this.employees.archive(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Restore an archived employee' })
     @Post('employees/:id/restore')
     @RequirePermission(P.archive)
     restore(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id) {
         return this.employees.restore(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Move an employee to the trash' })
     @Delete('employees/:id')
     @RequirePermission(P.delete)
     remove(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id) {
@@ -163,24 +170,28 @@ export class EmployeesController {
         return this.employees.changePosition(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Complete onboarding (status becomes active)' })
     @Post('employees/:id/onboarding/complete')
     @RequirePermission(P.update)
     completeOnboarding(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id) {
         return this.employees.completeOnboarding(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Start offboarding with a termination date (auto-starts the offboarding checklist)' })
     @Post('employees/:id/offboarding')
     @RequirePermission(P.offboard)
     startOffboarding(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id, @Body() dto: StartOffboardingDto) {
         return this.employees.startOffboarding(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Complete offboarding (terminates, ends position and compensation, cancels later leave)' })
     @Post('employees/:id/offboarding/complete')
     @RequirePermission(P.offboard)
     completeOffboarding(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id) {
         return this.employees.completeOffboarding(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Set availability status, optionally for a date range (own or scoped)' })
     @Post('employees/:id/availability')
     @RequireAnyPermission(P.availability, P.profileOwn)
     setAvailability(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id, @Body() dto: SetAvailabilityDto) {
@@ -189,36 +200,42 @@ export class EmployeesController {
 
     // ------------------------------------------------------------ sub-records
 
+    @ApiOperation({ summary: "List an employee's emergency contacts" })
     @Get('employees/:id/emergency-contacts')
     @RequireAnyPermission(P.personalRead, P.profileOwn)
     listContacts(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id) {
         return this.records.listContacts(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Add an emergency contact' })
     @Post('employees/:id/emergency-contacts')
     @RequireAnyPermission(P.personalManage, P.profileOwn)
     addContact(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id, @Body() dto: EmergencyContactDto) {
         return this.records.addContact(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Update an emergency contact' })
     @Patch('employees/:id/emergency-contacts/:contactId')
     @RequireAnyPermission(P.personalManage, P.profileOwn)
     updateContact(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id, @Param('contactId', uuid) contactId: Id, @Body() dto: UpdateEmergencyContactDto) {
         return this.records.updateContact(ctx, id, contactId, dto);
     }
 
+    @ApiOperation({ summary: 'Move an emergency contact to the trash' })
     @Delete('employees/:id/emergency-contacts/:contactId')
     @RequireAnyPermission(P.personalManage, P.profileOwn)
     removeContact(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id, @Param('contactId', uuid) contactId: Id) {
         return this.records.removeContact(ctx, id, contactId);
     }
 
+    @ApiOperation({ summary: 'Add or update a language of an employee' })
     @Post('employees/:id/languages')
     @RequireAnyPermission(P.update, P.profileOwn)
     addLanguage(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id, @Body() dto: LanguageDto) {
         return this.records.addLanguage(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: "Move an employee's language to the trash" })
     @Delete('employees/:id/languages/:languageId')
     @RequireAnyPermission(P.update, P.profileOwn)
     removeLanguage(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id, @Param('languageId', uuid) languageId: Id) {
@@ -232,78 +249,91 @@ export class EmployeesController {
         return this.records.listCompensation(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Add a compensation record (effective-dated, closes the previous one)' })
     @Post('employees/:id/compensation')
     @RequirePermission(P.compManage)
     addCompensation(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id, @Body() dto: CompensationDto) {
         return this.records.addCompensation(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'List equipment assigned to an employee' })
     @Get('employees/:id/equipment')
     @RequireAnyPermission(P.equipmentRead, P.directoryRead)
     listEquipment(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id) {
         return this.records.listEquipment(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Assign equipment to an employee' })
     @Post('employees/:id/equipment')
     @RequirePermission(P.equipmentManage)
     addEquipment(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id, @Body() dto: EquipmentDto) {
         return this.records.addEquipment(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Update or mark returned an assigned equipment item' })
     @Patch('employees/:id/equipment/:equipmentId')
     @RequirePermission(P.equipmentManage)
     updateEquipment(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id, @Param('equipmentId', uuid) equipmentId: Id, @Body() dto: UpdateEquipmentDto) {
         return this.records.updateEquipment(ctx, id, equipmentId, dto);
     }
 
+    @ApiOperation({ summary: "List an employee's HR documents (without read permission only your own visible, non-confidential ones)" })
     @Get('employees/:id/documents')
     @RequireAnyPermission(P.docsRead, P.directoryRead)
     listDocuments(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id) {
         return this.records.listDocuments(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Add or request an employee document' })
     @Post('employees/:id/documents')
     @RequirePermission(P.docsManage)
     addDocument(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id, @Body() dto: EmployeeDocumentDto) {
         return this.records.addDocument(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Update an employee document (including verification status)' })
     @Patch('employees/:id/documents/:documentId')
     @RequirePermission(P.docsManage)
     updateDocument(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id, @Param('documentId', uuid) documentId: Id, @Body() dto: UpdateEmployeeDocumentDto) {
         return this.records.updateDocument(ctx, id, documentId, dto);
     }
 
+    @ApiOperation({ summary: 'Move an employee document to the trash' })
     @Delete('employees/:id/documents/:documentId')
     @RequirePermission(P.docsManage)
     removeDocument(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id, @Param('documentId', uuid) documentId: Id) {
         return this.records.removeDocument(ctx, id, documentId);
     }
 
+    @ApiOperation({ summary: 'List HR notes of an employee (filtered by visibility)' })
     @Get('employees/:id/hr-notes')
     @RequireAnyPermission(P.notesRead, P.directoryRead)
     listNotes(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id) {
         return this.records.listNotes(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Add an HR note (may ask the employee to acknowledge it)' })
     @Post('employees/:id/hr-notes')
     @RequirePermission(P.notesManage)
     addNote(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id, @Body() dto: HrNoteDto) {
         return this.records.addNote(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Update an HR note (keeps edit history)' })
     @Patch('employees/:id/hr-notes/:noteId')
     @RequirePermission(P.notesManage)
     updateNote(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id, @Param('noteId', uuid) noteId: Id, @Body() dto: UpdateHrNoteDto) {
         return this.records.updateNote(ctx, id, noteId, dto);
     }
 
+    @ApiOperation({ summary: 'Move an HR note to the trash' })
     @Delete('employees/:id/hr-notes/:noteId')
     @RequirePermission(P.notesManage)
     removeNote(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id, @Param('noteId', uuid) noteId: Id) {
         return this.records.removeNote(ctx, id, noteId);
     }
 
+    @ApiOperation({ summary: "List an employee's work schedules, newest first" })
     @Get('employees/:id/work-schedules')
     @RequireAnyPermission(P.read, P.directoryRead)
     getSchedule(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: Id) {

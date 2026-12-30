@@ -50,6 +50,7 @@ export class EmployeeChecklistsController {
         return this.checklists.setItem(ctx, id, runId, itemId, true);
     }
 
+    @ApiOperation({ summary: 'Reopen a completed checklist item' })
     @Post('employees/:id/checklist-runs/:runId/items/:itemId/reopen')
     @RequireAnyPermission(P.read, P.directoryRead)
     reopen(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: string, @Param('runId', uuid) runId: string, @Param('itemId', uuid) itemId: string) {

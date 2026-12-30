@@ -1,4 +1,4 @@
-import { ApiProperty, PartialType } from '@nestjs/swagger';
+import { ApiProperty, PartialType, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEnum, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { ContractClauseStatus, ContractRenewalType, ContractTemplateStatus } from 'generated/prisma';
@@ -101,6 +101,7 @@ export class RuleStepDto {
     @ApiProperty({ description: '{ membership_id } or { team_id } (team lead)' }) @IsObject() approver: { membership_id?: string; team_id?: string };
 }
 
+@ApiSchema({ name: 'ContractCreateApprovalRuleDto' })
 export class CreateApprovalRuleDto {
     @ApiProperty() @IsString() @MinLength(1) @MaxLength(160) name: string;
     @ApiProperty({ type: [RuleConditionDto] }) @IsArray() @ValidateNested({ each: true }) @Type(() => RuleConditionDto) conditions: RuleConditionDto[];
@@ -108,6 +109,7 @@ export class CreateApprovalRuleDto {
     @ApiProperty({ required: false }) @IsOptional() @IsInt() priority?: number;
     @ApiProperty({ required: false }) @IsOptional() @IsBoolean() enabled?: boolean;
 }
+@ApiSchema({ name: 'ContractUpdateApprovalRuleDto' })
 export class UpdateApprovalRuleDto extends PartialType(CreateApprovalRuleDto) { }
 
 // --- Queries -------------------------------------------------------------------------------

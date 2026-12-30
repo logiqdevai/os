@@ -1,4 +1,4 @@
-import { ApiProperty, OmitType, PartialType } from '@nestjs/swagger';
+import { ApiProperty, OmitType, PartialType, ApiSchema } from '@nestjs/swagger';
 import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEnum, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { TaskCommentVisibility, TaskDependencyType, TaskPriority } from 'generated/prisma';
@@ -257,6 +257,7 @@ export class BulkTaskDto {
     label_ids?: string[];
 }
 
+@ApiSchema({ name: 'TaskCreateCommentDto' })
 export class CreateCommentDto {
     @ApiProperty()
     @IsString()
@@ -281,6 +282,7 @@ export class CreateCommentDto {
     mentions?: string[];
 }
 
+@ApiSchema({ name: 'TaskUpdateCommentDto' })
 export class UpdateCommentDto {
     @ApiProperty()
     @IsString()
@@ -316,6 +318,7 @@ export class UpdateChecklistItemDto {
     sort_order?: number;
 }
 
+@ApiSchema({ name: 'TaskCreateDependencyDto' })
 export class CreateDependencyDto {
     @ApiProperty({ description: 'Other task id' })
     @IsUUID()

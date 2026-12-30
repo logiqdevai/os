@@ -1,4 +1,4 @@
-import { ApiProperty, PartialType } from '@nestjs/swagger';
+import { ApiProperty, PartialType, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsEnum, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { ProposalSectionType } from 'generated/prisma';
@@ -95,6 +95,7 @@ export class ApprovalStepDto {
     approver_membership_id: string;
 }
 
+@ApiSchema({ name: 'ProposalCreateApprovalRuleDto' })
 export class CreateApprovalRuleDto {
     @ApiProperty({ example: 'Discount over 10%' })
     @IsString() @MinLength(1) @MaxLength(200)
@@ -117,6 +118,7 @@ export class CreateApprovalRuleDto {
     enabled?: boolean;
 }
 
+@ApiSchema({ name: 'ProposalUpdateApprovalRuleDto' })
 export class UpdateApprovalRuleDto extends PartialType(CreateApprovalRuleDto) { }
 
 export const APPROVAL_FIELDS = FIELDS;

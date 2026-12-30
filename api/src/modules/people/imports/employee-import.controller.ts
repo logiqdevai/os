@@ -32,18 +32,21 @@ const uuid = new ParseUUIDPipe();
 export class EmployeeImportController {
     constructor(private readonly imports: EmployeeImportService) { }
 
+    @ApiOperation({ summary: 'List employee import jobs, newest first' })
     @Get()
     @RequirePermission(P.import)
     list(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(BaseListQuerySchema)) query: BaseListQuery) {
         return this.imports.list(ctx, query);
     }
 
+    @ApiOperation({ summary: 'Employee fields that CSV columns can be mapped to' })
     @Get('fields')
     @RequirePermission(P.import)
     fields() {
         return this.imports.fields();
     }
 
+    @ApiOperation({ summary: 'Get an import job with its columns and sample rows' })
     @Get(':id')
     @RequirePermission(P.import)
     findOne(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: string) {

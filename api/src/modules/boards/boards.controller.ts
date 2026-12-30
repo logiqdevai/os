@@ -134,6 +134,7 @@ export class BoardsController {
         return this.boards.get(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Update board details, placement and settings (some settings are owner only)' })
     @Patch(':id')
     @RequirePermission(P.update)
     update(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(UpdateBoardSchema)) dto: UpdateBoardDto) {
@@ -147,6 +148,7 @@ export class BoardsController {
         return this.boards.trash(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Restore a board from the trash' })
     @Post(':id/restore')
     @RequirePermission(P.delete)
     restore(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
@@ -160,6 +162,7 @@ export class BoardsController {
         return this.boards.purge(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Duplicate a board' })
     @Post(':id/duplicate')
     @RequirePermission(P.create)
     duplicate(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(DuplicateBoardSchema)) dto: DuplicateBoardDto) {
@@ -173,18 +176,21 @@ export class BoardsController {
         return this.boards.transfer(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Set general access (restricted or organization-wide)' })
     @Put(':id/general-access')
     @RequirePermission(P.share)
     generalAccess(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(GeneralAccessSchema)) dto: GeneralAccessDto) {
         return this.boards.setGeneralAccess(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Add or remove a board from my favorites' })
     @Put(':id/favorite')
     @RequirePermission(P.read)
     favorite(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(FavoriteSchema)) dto: { favorite: boolean }) {
         return this.boards.setFavorite(ctx, id, dto.favorite);
     }
 
+    @ApiOperation({ summary: 'Board preview image (returns SVG)' })
     @Get(':id/preview.svg')
     @RequirePermission(P.read)
     @Header('Content-Type', 'image/svg+xml')
@@ -196,18 +202,21 @@ export class BoardsController {
 
     // --- Sharing ---------------------------------------------------------------------------------------------------
 
+    @ApiOperation({ summary: 'List the board owner, shares and general access' })
     @Get(':id/shares')
     @RequirePermission(P.read)
     listShares(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.shares.list(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Share the board with a member, team, branch, project or service account' })
     @Post(':id/shares')
     @RequirePermission(P.share)
     addShare(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(CreateShareSchema)) dto: CreateShareDto) {
         return this.shares.create(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: "Change a share's role or expiry" })
     @Patch(':id/shares/:shareId')
     @RequirePermission(P.share)
     updateShare(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('shareId', ParseUUIDPipe) shareId: string, @Body(v(UpdateShareSchema)) dto: UpdateShareDto) {
@@ -221,24 +230,28 @@ export class BoardsController {
         return this.shares.remove(ctx, id, shareId);
     }
 
+    @ApiOperation({ summary: 'Request access to a board' })
     @Post(':id/access-requests')
     @RequirePermission(P.read)
     requestAccess(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(CreateAccessRequestSchema)) dto: CreateAccessRequestDto) {
         return this.shares.request(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'List pending access requests (empty unless you can share)' })
     @Get(':id/access-requests')
     @RequirePermission(P.read)
     listRequests(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.shares.listRequests(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Approve an access request (optional role override)' })
     @Post(':id/access-requests/:requestId/approve')
     @RequirePermission(P.share)
     approve(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('requestId', ParseUUIDPipe) requestId: string, @Body(v(DecideAccessRequestSchema)) dto: { role?: 'EDITOR' | 'COMMENTER' | 'VIEWER' }) {
         return this.shares.decide(ctx, id, requestId, true, dto.role);
     }
 
+    @ApiOperation({ summary: 'Decline an access request' })
     @Post(':id/access-requests/:requestId/decline')
     @RequirePermission(P.share)
     decline(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('requestId', ParseUUIDPipe) requestId: string) {
@@ -261,12 +274,14 @@ export class BoardsController {
         return this.content.outline(ctx, id);
     }
 
+    @ApiOperation({ summary: 'List board pages' })
     @Get(':id/pages')
     @RequirePermission(P.read)
     pages(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.content.pages(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Add a page' })
     @Post(':id/pages')
     @RequirePermission(P.update)
     createPage(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(CreatePageSchema)) dto: { name: string }) {
@@ -280,6 +295,7 @@ export class BoardsController {
         return this.content.findNodes(ctx, id, q);
     }
 
+    @ApiOperation({ summary: 'Create a shape, text or sticky note' })
     @Post(':id/nodes')
     @RequirePermission(P.update)
     createNode(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(CreateNodeSchema)) dto: CreateNodeDto) {
@@ -293,12 +309,14 @@ export class BoardsController {
         return this.content.batch(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Update a node' })
     @Patch(':id/nodes/:nodeId')
     @RequirePermission(P.update)
     updateNode(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('nodeId') nodeId: string, @Body(v(UpdateNodeSchema)) dto: UpdateNodeDto) {
         return this.content.updateNode(ctx, id, nodeId, dto);
     }
 
+    @ApiOperation({ summary: 'Delete a node' })
     @Delete(':id/nodes/:nodeId')
     @RequirePermission(P.update)
     deleteNode(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('nodeId') nodeId: string) {
@@ -312,6 +330,7 @@ export class BoardsController {
         return this.content.stickiesBulk(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Connect two nodes' })
     @Post(':id/connectors')
     @RequirePermission(P.update)
     connector(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(ConnectorSchema)) dto: ConnectorDto) {
@@ -368,36 +387,42 @@ export class BoardsController {
 
     // --- Comments --------------------------------------------------------------------------------------------------
 
+    @ApiOperation({ summary: 'List comment threads (filter=open|resolved|mine|mentions, page)' })
     @Get(':id/comments')
     @RequirePermission(P.read)
     listComments(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Query(v(CommentQuerySchema)) q: CommentQuery) {
         return this.comments.list(ctx, id, q);
     }
 
+    @ApiOperation({ summary: 'Add a comment or reply to a thread' })
     @Post(':id/comments')
     @RequirePermission(P.comment)
     addComment(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(CreateCommentSchema)) dto: CreateCommentDto) {
         return this.comments.create(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Edit my comment' })
     @Patch(':id/comments/:commentId')
     @RequirePermission(P.comment)
     editComment(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('commentId', ParseUUIDPipe) commentId: string, @Body(v(UpdateCommentSchema)) dto: { body: string }) {
         return this.comments.update(ctx, id, commentId, dto.body);
     }
 
+    @ApiOperation({ summary: 'Delete a comment (author or board owner)' })
     @Delete(':id/comments/:commentId')
     @RequirePermission(P.comment)
     deleteComment(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('commentId', ParseUUIDPipe) commentId: string) {
         return this.comments.remove(ctx, id, commentId);
     }
 
+    @ApiOperation({ summary: 'Resolve or reopen a comment thread' })
     @Post(':id/comments/:commentId/resolve')
     @RequirePermission(P.comment)
     resolve(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('commentId', ParseUUIDPipe) commentId: string, @Body(v(ResolveCommentSchema)) dto: { resolved: boolean }) {
         return this.comments.resolve(ctx, id, commentId, dto.resolved);
     }
 
+    @ApiOperation({ summary: 'Toggle an emoji reaction on a comment' })
     @Post(':id/comments/:commentId/reactions')
     @RequirePermission(P.comment)
     react(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('commentId', ParseUUIDPipe) commentId: string, @Body(v(ReactionSchema)) dto: { emoji: string }) {
@@ -406,24 +431,28 @@ export class BoardsController {
 
     // --- Versions --------------------------------------------------------------------------------------------------
 
+    @ApiOperation({ summary: 'List board versions' })
     @Get(':id/versions')
     @RequirePermission(P.read)
     listVersions(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.versions.list(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Save a named version' })
     @Post(':id/versions')
     @RequirePermission(P.update)
     createVersion(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(CreateVersionSchema)) dto: CreateVersionDto) {
         return this.versions.create(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Preview a version (pages, outline and SVG)' })
     @Get(':id/versions/:versionId')
     @RequirePermission(P.read)
     previewVersion(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('versionId', ParseUUIDPipe) versionId: string, @Query(v(z.object({ page: z.string().max(64).optional() }))) q: { page?: string }) {
         return this.versions.preview(ctx, id, versionId, q.page);
     }
 
+    @ApiOperation({ summary: 'Restore a version (the current state is saved first)' })
     @Post(':id/versions/:versionId/restore')
     @RequirePermission(P.update)
     restoreVersion(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('versionId', ParseUUIDPipe) versionId: string) {
@@ -432,18 +461,21 @@ export class BoardsController {
 
     // --- Record links ----------------------------------------------------------------------------------------------
 
+    @ApiOperation({ summary: 'List records linked to the board' })
     @Get(':id/links')
     @RequirePermission(P.read)
     listLinks(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.links.list(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Link a record to the board' })
     @Post(':id/links')
     @RequirePermission(P.update)
     addLink(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(CreateLinkSchema)) dto: CreateLinkDto) {
         return this.links.create(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Remove a record link' })
     @Delete(':id/links/:linkId')
     @RequirePermission(P.update)
     removeLink(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('linkId', ParseUUIDPipe) linkId: string) {
@@ -485,24 +517,28 @@ export class BoardsController {
 export class BoardSpacesController {
     constructor(private readonly spaces: BoardSpacesService, private readonly settings: BoardSettingsService) { }
 
+    @ApiOperation({ summary: 'List board spaces (archived=true for archived ones)' })
     @Get()
     @RequirePermission(P.read)
     list(@CurrentOrg() ctx: OrgContext, @Query(v(z.object({ archived: z.enum(['true', 'false']).optional() }))) q: { archived?: string }) {
         return this.spaces.list(ctx, { archived: q.archived === 'true' });
     }
 
+    @ApiOperation({ summary: 'Create a board space' })
     @Post()
     @RequirePermission(P.spaces)
     create(@CurrentOrg() ctx: OrgContext, @Body(v(CreateSpaceSchema)) dto: CreateSpaceDto) {
         return this.spaces.create(ctx, dto);
     }
 
+    @ApiOperation({ summary: "Get the organization's Boards settings" })
     @Get('settings')
     @RequirePermission(P.read)
     getSettings(@CurrentOrg() ctx: OrgContext) {
         return this.settings.get(ctx);
     }
 
+    @ApiOperation({ summary: "Update the organization's Boards settings" })
     @Patch('settings')
     @RequirePermission(P.settings)
     updateSettings(@CurrentOrg() ctx: OrgContext, @Body(v(UpdateBoardSettingsSchema)) dto: UpdateBoardSettingsDto) {
@@ -516,42 +552,49 @@ export class BoardSpacesController {
         return this.spaces.folders(ctx, q.space_id);
     }
 
+    @ApiOperation({ summary: 'Create a folder in a space or among my personal folders' })
     @Post('folders')
     @RequirePermission(P.create)
     createFolder(@CurrentOrg() ctx: OrgContext, @Body(v(CreateFolderSchema)) dto: CreateFolderDto) {
         return this.spaces.createFolder(ctx, dto);
     }
 
+    @ApiOperation({ summary: 'Rename or move a folder' })
     @Patch('folders/:folderId')
     @RequirePermission(P.create)
     updateFolder(@CurrentOrg() ctx: OrgContext, @Param('folderId', ParseUUIDPipe) folderId: string, @Body(v(UpdateFolderSchema)) dto: UpdateFolderDto) {
         return this.spaces.updateFolder(ctx, folderId, dto);
     }
 
+    @ApiOperation({ summary: 'Move a folder to the trash (its boards and subfolders move up a level)' })
     @Delete('folders/:folderId')
     @RequirePermission(P.create)
     deleteFolder(@CurrentOrg() ctx: OrgContext, @Param('folderId', ParseUUIDPipe) folderId: string) {
         return this.spaces.deleteFolder(ctx, folderId);
     }
 
+    @ApiOperation({ summary: 'Get a space with its members and folders' })
     @Get(':id')
     @RequirePermission(P.read)
     get(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.spaces.get(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Update, archive or unarchive a space' })
     @Patch(':id')
     @RequirePermission(P.read)
     update(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(UpdateSpaceSchema)) dto: UpdateSpaceDto) {
         return this.spaces.update(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Add a space member or change their role' })
     @Post(':id/members')
     @RequirePermission(P.read)
     addMember(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(SpaceMemberSchema)) dto: SpaceMemberDto) {
         return this.spaces.addMember(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Remove a space member' })
     @Delete(':id/members/:memberId')
     @RequirePermission(P.read)
     removeMember(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('memberId', ParseUUIDPipe) memberId: string) {

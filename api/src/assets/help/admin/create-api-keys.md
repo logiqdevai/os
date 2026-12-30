@@ -2,7 +2,7 @@
 title: Create and manage API keys
 summary: Create a key for scripts and integrations that call the REST API, limit it with scopes and IP addresses, and rotate or revoke it.
 order: 96
-keywords: [api key, token, rest api, developer, integration key, zapier, script, rotate key, revoke key, bearer token]
+keywords: [api key, token, rest api, api reference, openapi, swagger, developer, integration key, zapier, script, rotate key, revoke key, bearer token]
 permissions: [organizations.api_keys.manage]
 mcp_tools: [organizations_api_keys_list, organizations_api_keys_revoke]
 related: [create-a-service-account, review-agent-and-api-activity, connect-claude-or-chatgpt]
@@ -29,6 +29,9 @@ You need permission to manage API keys. A key never has more access than its own
 In [API keys](/admin/api-keys), open the key's actions:
 - **Rotate** issues a new secret. The current one stops working immediately, so update every place that uses it.
 - **Revoke** stops the key for good. This cannot be undone.
+
+## Find the API reference
+The API reference lists every endpoint with its parameters, request body and response. The API server shows it at `/api`, and serves the same description as an OpenAPI file at `/api-json`, which you can import into Postman or a client generator. In production it is available only when your administrator has turned it on. In the reference, click **Authorize** and paste your key to try requests.
 
 ## Good to know
 - Every request made with a key appears in [Agent & API activity](/admin/api-activity).

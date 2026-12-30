@@ -23,6 +23,7 @@ export class TimeReportSchedulesController {
         return this.schedules.list(ctx);
     }
 
+    @ApiOperation({ summary: 'List the reports that can be scheduled' })
     @Get('report-schedules/reports')
     @RequirePermission('time.reports.read', 'time.entries.export')
     reports() {
@@ -36,12 +37,14 @@ export class TimeReportSchedulesController {
         return this.schedules.create(ctx, dto);
     }
 
+    @ApiOperation({ summary: 'Update a report schedule' })
     @Patch('report-schedules/:id')
     @RequirePermission('time.reports.read', 'time.entries.export')
     update(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(UpdateScheduleSchema)) dto: z.infer<typeof UpdateScheduleSchema>) {
         return this.schedules.update(ctx, id, dto as Partial<ScheduleInput>);
     }
 
+    @ApiOperation({ summary: 'Delete a report schedule' })
     @Delete('report-schedules/:id')
     @RequirePermission('time.reports.read', 'time.entries.export')
     remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {

@@ -1,8 +1,9 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { z } from 'zod';
 
+@ApiSchema({ name: 'ContractCreateVersionDto' })
 export class CreateVersionDto {
     @ApiProperty({ required: false, description: 'Copy from this version (defaults to the current version). Use an older version to restore it as a new draft.' })
     @IsOptional() @IsUUID() from_version_id?: string;
@@ -51,11 +52,13 @@ export class SubmitApprovalDto {
     @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(2000) comment?: string;
 }
 
+@ApiSchema({ name: 'ContractApprovalDecisionDto' })
 export class ApprovalDecisionDto {
     @ApiProperty({ enum: ['APPROVED', 'REJECTED'] }) @IsIn(['APPROVED', 'REJECTED']) decision: 'APPROVED' | 'REJECTED';
     @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(4000) comment?: string;
 }
 
+@ApiSchema({ name: 'ContractCreateCommentDto' })
 export class CreateCommentDto {
     @ApiProperty({ required: false, description: 'Defaults to the current version' }) @IsOptional() @IsUUID() version_id?: string;
     @ApiProperty({ required: false }) @IsOptional() @IsUUID() section_id?: string;

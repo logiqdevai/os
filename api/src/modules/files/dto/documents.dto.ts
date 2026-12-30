@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { IsArray, IsBoolean, IsEnum, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
 import { DocumentScope, DocumentStatus, RecordEntityType } from 'generated/prisma';
 import { z } from 'zod';
@@ -117,6 +117,7 @@ export class LegalHoldDto {
     reason: string;
 }
 
+@ApiSchema({ name: 'FileRestoreVersionDto' })
 export class RestoreVersionDto {
     @ApiProperty({ required: false })
     @IsOptional()

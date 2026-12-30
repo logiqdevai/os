@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType, PartialType, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
     IsArray, IsBoolean, IsDateString, IsEmail, IsEnum, IsInt, IsNumber, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested,
@@ -113,6 +113,7 @@ export class SetAvailabilityDto {
     @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(500) note?: string;
 }
 
+@ApiSchema({ name: 'EmployeeDecideChangeRequestDto' })
 export class DecideChangeRequestDto {
     @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(1000) decision_note?: string;
 }

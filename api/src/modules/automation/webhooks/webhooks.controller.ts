@@ -32,30 +32,35 @@ export class WebhooksController {
         return this.webhooks.createOutbound(ctx, dto);
     }
 
+    @ApiOperation({ summary: 'Get an outbound endpoint with 7-day delivery stats' })
     @Get('outbound/:id')
     @RequirePermission('automation.webhooks.read')
     getOutbound(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.webhooks.getOutbound(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Update an outbound endpoint' })
     @Patch('outbound/:id')
     @RequirePermission('automation.webhooks.manage')
     updateOutbound(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateOutboundWebhookDto) {
         return this.webhooks.updateOutbound(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Delete an outbound endpoint' })
     @Delete('outbound/:id')
     @RequirePermission('automation.webhooks.manage')
     removeOutbound(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.webhooks.removeOutbound(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Pause an outbound endpoint' })
     @Post('outbound/:id/pause')
     @RequirePermission('automation.webhooks.manage')
     pause(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.webhooks.setOutboundStatus(ctx, id, OutboundWebhookStatus.PAUSED);
     }
 
+    @ApiOperation({ summary: 'Resume an outbound endpoint (resets the failure counter)' })
     @Post('outbound/:id/resume')
     @RequirePermission('automation.webhooks.manage')
     resume(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
@@ -76,24 +81,28 @@ export class WebhooksController {
         return this.webhooks.sendTest(ctx, id);
     }
 
+    @ApiOperation({ summary: 'List webhook deliveries (endpoint, status, event filters)' })
     @Get('deliveries')
     @RequirePermission('automation.webhooks.read')
     deliveries(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(DeliveryQuerySchema)) query: DeliveryQuery) {
         return this.webhooks.listDeliveries(ctx, query);
     }
 
+    @ApiOperation({ summary: 'Get a delivery' })
     @Get('deliveries/:id')
     @RequirePermission('automation.webhooks.read')
     delivery(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.webhooks.getDelivery(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Retry an unsuccessful delivery now' })
     @Post('deliveries/:id/retry')
     @RequirePermission('automation.webhooks.manage')
     retryDelivery(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.webhooks.retryDelivery(ctx, id);
     }
 
+    @ApiOperation({ summary: 'List inbound endpoints' })
     @Get('inbound')
     @RequirePermission('automation.webhooks.read')
     listInbound(@CurrentOrg() ctx: OrgContext) {
@@ -107,24 +116,28 @@ export class WebhooksController {
         return this.webhooks.createInbound(ctx, dto);
     }
 
+    @ApiOperation({ summary: 'Get an inbound endpoint' })
     @Get('inbound/:id')
     @RequirePermission('automation.webhooks.read')
     getInbound(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.webhooks.getInbound(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Update an inbound endpoint (the slug cannot change)' })
     @Patch('inbound/:id')
     @RequirePermission('automation.webhooks.manage')
     updateInbound(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateInboundWebhookDto) {
         return this.webhooks.updateInbound(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'New inbound secret (returned once)' })
     @Post('inbound/:id/rotate-secret')
     @RequirePermission('automation.webhooks.manage')
     rotateInbound(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.webhooks.rotateInboundSecret(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Revoke an inbound endpoint' })
     @Post('inbound/:id/revoke')
     @RequirePermission('automation.webhooks.manage')
     revokeInbound(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {

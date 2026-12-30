@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { ArrayMaxSize, IsArray, IsDateString, IsEmail, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
 import { SupportCallDirection, SupportChannelType, SupportConversationStatus, SupportParticipantRole, TicketPriority } from 'generated/prisma';
 import { z } from 'zod';
@@ -146,6 +146,7 @@ export class LogCallConversationDto extends LogCallDto {
     priority?: TicketPriority;
 }
 
+@ApiSchema({ name: 'SupportPostMessageDto' })
 export class PostMessageDto {
     @ApiProperty({ enum: ['AGENT', 'INTERNAL_NOTE'], description: 'AGENT = public reply to the customer; INTERNAL_NOTE = private note (never shown to customers)' })
     @IsIn(['AGENT', 'INTERNAL_NOTE'])

@@ -50,12 +50,14 @@ export class CommThreadsController {
         return this.messages.replyInThread(ctx, await this.threads.findOne(ctx, id), dto);
     }
 
+    @ApiOperation({ summary: 'Archive a thread' })
     @Post(':id/archive')
     @RequirePermission('communications.messages.archive')
     archive(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.threads.archive(ctx, id, true);
     }
 
+    @ApiOperation({ summary: 'Restore an archived thread' })
     @Post(':id/restore')
     @RequirePermission('communications.messages.archive')
     restore(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {

@@ -27,30 +27,35 @@ export class FileTemplatesController {
         return this.templates.listFolderTemplates(ctx, query);
     }
 
+    @ApiOperation({ summary: 'Create a folder template' })
     @Post('folder-templates')
     @RequirePermission('documents.folders.manage')
     createFolderTemplate(@CurrentOrg() ctx: OrgContext, @Body(new ZodValidationPipe(CreateFolderTemplateSchema)) dto: CreateFolderTemplateInput) {
         return this.templates.createFolderTemplate(ctx, dto);
     }
 
+    @ApiOperation({ summary: 'Get a folder template' })
     @Get('folder-templates/:id')
     @RequirePermission('documents.documents.read')
     getFolderTemplate(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.templates.getFolderTemplate(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Update a folder template' })
     @Patch('folder-templates/:id')
     @RequirePermission('documents.folders.manage')
     updateFolderTemplate(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(UpdateFolderTemplateSchema)) dto: UpdateFolderTemplateInput) {
         return this.templates.updateFolderTemplate(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Archive a folder template' })
     @Post('folder-templates/:id/archive')
     @RequirePermission('documents.folders.manage')
     archiveFolderTemplate(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.templates.setFolderTemplateArchived(ctx, id, true);
     }
 
+    @ApiOperation({ summary: 'Restore an archived folder template' })
     @Post('folder-templates/:id/restore')
     @RequirePermission('documents.folders.manage')
     restoreFolderTemplate(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
@@ -85,18 +90,21 @@ export class FileTemplatesController {
         return this.templates.getDocumentTemplate(ctx, id);
     }
 
+    @ApiOperation({ summary: 'Update a document template' })
     @Patch('document-templates/:id')
     @RequirePermission('documents.templates.manage')
     updateDocumentTemplate(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(UpdateDocumentTemplateSchema)) dto: UpdateDocumentTemplateInput) {
         return this.templates.updateDocumentTemplate(ctx, id, dto);
     }
 
+    @ApiOperation({ summary: 'Archive a document template' })
     @Post('document-templates/:id/archive')
     @RequirePermission('documents.templates.manage')
     archiveDocumentTemplate(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.templates.setDocumentTemplateArchived(ctx, id, true);
     }
 
+    @ApiOperation({ summary: 'Restore an archived document template' })
     @Post('document-templates/:id/restore')
     @RequirePermission('documents.templates.manage')
     restoreDocumentTemplate(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
