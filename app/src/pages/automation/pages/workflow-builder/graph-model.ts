@@ -177,22 +177,47 @@ export function graphIssues(graph: WorkflowGraph, lib: BlockLibrary | undefined)
 
 /** Simple left-to-right layout (BFS depth = column) for graphs without positions. */
 export function autoLayout(graph: WorkflowGraph): WorkflowGraph {
-    const depth = new Map<string, number>([[TRIGGER_ID, 0]]);
-    const queue = [TRIGGER_ID];
+    const COL = 300;
+    const ROW = 130;
+    const ids = graph.nodes.map((n) => n.id);
+    const out = new Map<string, { target: string; rank: number }[]>(ids.map((id) => [id, []]));
+    const preds = new Map<string, string[]>(ids.map((id) => [id, []]));
+    graph.edges.forEach((e, i) => {
+        if (!out.has(e.source) || !preds.has(e.target)) return;
+        out.get(e.source)!.push({ target: e.target, rank: i });
+        preds.get(e.target)!.push(e.source);
+    });
+    // Longest-path layering (the graph is acyclic): a block sits one column right of its furthest parent.
+    const depth = new Map<string, number>();
+    const indeg = new Map(ids.map((id) => [id, preds.get(id)!.length]));
+    const queue = ids.filter((id) => indeg.get(id) === 0).sort((a, b) => (a === TRIGGER_ID ? -1 : b === TRIGGER_ID ? 1 : 0));
+    queue.forEach((id) => depth.set(id, 0));
     while (queue.length) {
         const id = queue.shift() as string;
-        for (const e of graph.edges.filter((x) => x.source === id)) {
-            if (!depth.has(e.target)) { depth.set(e.target, (depth.get(id) ?? 0) + 1); queue.push(e.target); }
+        for (const { target } of out.get(id)!) {
+            depth.set(target, Math.max(depth.get(target) ?? 0, (depth.get(id) ?? 0) + 1));
+            indeg.set(target, indeg.get(target)! - 1);
+            if (indeg.get(target) === 0) queue.push(target);
         }
     }
-    const rows = new Map<number, number>();
+    ids.forEach((id) => { if (!depth.has(id)) depth.set(id, 0); });
+    // Order each column by the average slot of the parents (and the port order of the connection), then centre it.
+    const layers: string[][] = [];
+    ids.forEach((id) => { (layers[depth.get(id)!] ??= []).push(id); });
+    const slot = new Map<string, number>();
+    layers.forEach((layer, d) => {
+        if (!layer) return;
+        const key = (id: string) => {
+            const ps = preds.get(id)!.filter((p) => slot.has(p));
+            if (!ps.length) return d === 0 && id === TRIGGER_ID ? -1e9 : 1e6 + ids.indexOf(id);
+            const rank = Math.min(...ps.map((p) => out.get(p)!.find((o) => o.target === id)?.rank ?? 0));
+            return ps.reduce((sum, p) => sum + slot.get(p)!, 0) / ps.length + rank / 1e4;
+        };
+        layer.sort((a, b) => key(a) - key(b));
+        layer.forEach((id, i) => slot.set(id, i - (layer.length - 1) / 2));
+    });
     return {
         ...graph,
-        nodes: graph.nodes.map((n) => {
-            const d = depth.get(n.id) ?? 0;
-            const r = rows.get(d) ?? 0;
-            rows.set(d, r + 1);
-            return { ...n, position: { x: d * 300, y: r * 150 } };
-        }),
+        nodes: graph.nodes.map((n) => ({ ...n, position: { x: depth.get(n.id)! * COL, y: Math.round(slot.get(n.id)! * ROW) } })),
     };
 }

@@ -20,7 +20,7 @@ A workflow says: when something happens, run these blocks. For example: "when a 
 3. The **Trigger** block is selected. In the right panel choose what starts the workflow. See [Choose a trigger and conditions](/guide/automation/choose-a-trigger-and-conditions).
 4. Add blocks from the library on the left:
    - **Blocks** has the built-in blocks: logic (If / Else, Switch, For each, Merge, Filter, Aggregate, Stop), flow control (Wait, Wait for event, Require approval, Run workflow), data (Set values), AI (AI step, AI agent), people (Create task and wait) and communication (Send notification, Send email or SMS, Post to channel, Call webhook), plus common app actions.
-   - **All app actions** lists every action of the app (the same actions as the MCP tools), grouped by module: create an invoice, update a deal, list tasks and so on.
+   - **All app actions** lists every action of the app (the same actions as the MCP tools): create an invoice, update a deal, list tasks and so on. They are grouped by module and record type; click a module to open it. Narrow the list with the search, the module filter, and **Read only**, **Changes data** or **I can use**.
    - Click a block to add it after the selected block (it is connected for you), or drag it onto the canvas.
 5. Connect blocks by dragging from an output port (the dot on the right of a block) to another block. Blocks with several outcomes have one port per outcome, for example **Yes** and **No** on If / Else.
 6. Select a block to fill in its inputs in the right panel. In text inputs, click the variable button to insert values from the trigger or from earlier blocks, like `{{event.payload.name}}` or `{{steps.find_tasks.output.data}}`. See [Use workflow blocks](/guide/automation/use-workflow-blocks).
@@ -28,7 +28,7 @@ A workflow says: when something happens, run these blocks. For example: "when a 
 8. Click **Create workflow**. It is saved as a draft, and from then on every change saves automatically.
 
 ## Good to know
-- To remove a block or a connection, select it and press **Delete**. **Tidy** lays the blocks out left to right.
+- To move a block, drag it; to remove a block or a connection, select it and press **Delete**. **Tidy** lays the blocks out in columns from left to right, with branches side by side, and fits them in view.
 - A block with a warning sign is missing a required input or needs a permission you don't have. Problems are listed at the top; the draft is not saved until they are fixed.
 - Blocks marked **destructive** (deletes, payments, sends to customers) only run if **Allow destructive and customer-facing blocks** is on, in both the workflow settings and [Automation settings](/automation/settings). You can also **Ask the owner to approve each destructive block**.
 - **One run at a time per record** makes runs for the same record wait for each other.

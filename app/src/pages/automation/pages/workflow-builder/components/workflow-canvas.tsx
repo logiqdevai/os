@@ -1,6 +1,6 @@
 import "@xyflow/react/dist/style.css";
 import "./workflow-canvas.css";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     Background, BackgroundVariant, Controls, MiniMap, ReactFlow, ReactFlowProvider, applyNodeChanges, useReactFlow, type Connection, type Edge, type EdgeChange, type NodeChange, type ReactFlowInstance,
 } from "@xyflow/react";
@@ -25,11 +25,13 @@ interface Props {
     status?: Map<string, { status: StepStatus; runs: number }>;
     firedEdges?: Set<string>;
     onInit?: (rf: ReactFlowInstance<BlockFlowNode>) => void;
+    /** Change it to refit the view (e.g. after "Tidy"). */
+    fitSignal?: number;
     className?: string;
 }
 
 /** The workflow graph on an xyflow canvas: nodes from the graph, edges labelled with their port. */
-function CanvasInner({ graph, library, triggerTitle, triggerSubtitle, editable, selectedId, onSelect, onChange, onDropBlock, problems, tested, status, firedEdges, onInit, className }: Props) {
+function CanvasInner({ graph, library, triggerTitle, triggerSubtitle, editable, selectedId, onSelect, onChange, onDropBlock, problems, tested, status, firedEdges, onInit, fitSignal, className }: Props) {
     const { screenToFlowPosition, fitView } = useReactFlow();
     // Keep new blocks in view: refit when a block is added.
     const count = useRef(graph.nodes.length);
@@ -37,9 +39,12 @@ function CanvasInner({ graph, library, triggerTitle, triggerSubtitle, editable, 
         if (graph.nodes.length > count.current) requestAnimationFrame(() => void fitView({ padding: 0.25, maxZoom: 1, duration: 200 }));
         count.current = graph.nodes.length;
     }, [graph.nodes.length, fitView]);
+    useEffect(() => {
+        if (fitSignal) requestAnimationFrame(() => void fitView({ padding: 0.25, maxZoom: 1, duration: 300 }));
+    }, [fitSignal, fitView]);
     const byId = useMemo(() => new Map(graph.nodes.map((n) => [n.id, n])), [graph.nodes]);
 
-    const nodes: BlockFlowNode[] = useMemo(
+    const derived: BlockFlowNode[] = useMemo(
         () =>
             graph.nodes.map((n) => {
                 const info = blockInfo(n.type, library);
@@ -68,6 +73,22 @@ function CanvasInner({ graph, library, triggerTitle, triggerSubtitle, editable, 
         [graph.nodes, library, selectedId, editable, triggerTitle, triggerSubtitle, problems, status, tested],
     );
 
+    // xyflow keeps per-node state (measured size, dragging) that the graph doesn't carry. Keep it in local state and
+    // merge the graph in, so nodes stay measured (unmeasured nodes are hidden) and a drag isn't reset mid-move.
+    const [nodes, setNodes] = useState<BlockFlowNode[]>(derived);
+    const nodesRef = useRef(nodes);
+    nodesRef.current = nodes;
+    useEffect(() => {
+        setNodes((prev) => {
+            const old = new Map(prev.map((n) => [n.id, n]));
+            return derived.map((n) => {
+                const p = old.get(n.id);
+                if (!p) return n;
+                return { ...n, measured: p.measured, width: p.width, height: p.height, dragging: p.dragging, position: p.dragging ? p.position : n.position };
+            });
+        });
+    }, [derived]);
+
     const edges: Edge[] = useMemo(
         () =>
             graph.edges.map((e) => {
@@ -91,19 +112,25 @@ function CanvasInner({ graph, library, triggerTitle, triggerSubtitle, editable, 
         (changes: NodeChange<BlockFlowNode>[]) => {
             const sel = changes.find((c) => c.type === "select" && c.selected);
             if (sel && sel.type === "select") onSelect?.(sel.id);
+            // Removals go through the graph; everything else (size, drag moves, selection) is applied locally.
+            const local = changes.filter((c) => c.type !== "remove" && (editable || c.type !== "position"));
+            const next = applyNodeChanges(local, nodesRef.current);
+            nodesRef.current = next;
+            setNodes(next);
             if (!editable || !onChange) return;
-            const relevant = changes.filter((c) => c.type === "position" || c.type === "remove");
-            if (!relevant.length) return;
-            const next = applyNodeChanges(relevant, nodes);
-            const removed = new Set(changes.filter((c) => c.type === "remove").map((c) => (c as { id: string }).id));
+            const removed = new Set(changes.filter((c) => c.type === "remove").map((c) => c.id));
             removed.delete(TRIGGER_ID);
+            // Commit positions once a drag ends (not on every mouse move).
+            const dropped = changes.some((c) => c.type === "position" && c.dragging === false);
+            if (!removed.size && !dropped) return;
+            const pos = new Map(next.map((n) => [n.id, n.position]));
             onChange({
-                nodes: graph.nodes.filter((n) => !removed.has(n.id)).map((n) => ({ ...n, position: next.find((x) => x.id === n.id)?.position ?? n.position })),
+                nodes: graph.nodes.filter((n) => !removed.has(n.id)).map((n) => ({ ...n, position: pos.get(n.id) ?? n.position })),
                 edges: graph.edges.filter((e) => !removed.has(e.source) && !removed.has(e.target)),
             });
             if (selectedId && removed.has(selectedId)) onSelect?.(null);
         },
-        [editable, onChange, onSelect, nodes, graph, selectedId],
+        [editable, onChange, onSelect, graph, selectedId],
     );
 
     const onEdgesChange = useCallback(

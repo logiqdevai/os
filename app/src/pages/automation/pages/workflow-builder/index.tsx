@@ -84,6 +84,7 @@ export default function WorkflowBuilderPage() {
     const [selected, setSelected] = useState<string | null>(TRIGGER_ID);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [libraryOpen, setLibraryOpen] = useState(false);
+    const [fitSignal, setFitSignal] = useState(0);
     const [tested, setTested] = useState<Map<string, "ok" | "error">>(new Map());
     usePageMetadata({ title: id ? `Edit ${rule.data?.name ?? "workflow"}` : "New workflow" });
 
@@ -256,7 +257,7 @@ export default function WorkflowBuilderPage() {
                 {id && <SaveStatus state={autosave} />}
                 <div className="ml-auto flex items-center gap-1.5">
                     <Button variant="outline" size="sm" className="lg:hidden" onClick={() => setLibraryOpen(true)}><PanelLeft /> Blocks</Button>
-                    <Button variant="ghost" size="sm" onClick={() => setGraph(autoLayout(graph))} title="Tidy up the layout"><LayoutGrid /> <span className="hidden sm:inline">Tidy</span></Button>
+                    <Button variant="ghost" size="sm" onClick={() => { setGraph(autoLayout(graph)); setFitSignal((n) => n + 1); }} title="Tidy up the layout"><LayoutGrid /> <span className="hidden sm:inline">Tidy</span></Button>
                     <Button variant="ghost" size="sm" onClick={() => setSettingsOpen(true)}><Settings2 /> <span className="hidden sm:inline">Settings</span></Button>
                     {id ? <Button size="sm" onClick={done}>Done</Button> : <Button size="sm" onClick={createWorkflow} loading={create.isPending}>Create workflow</Button>}
                 </div>
@@ -269,7 +270,7 @@ export default function WorkflowBuilderPage() {
             )}
             {isPublished && <div className="shrink-0 border-b border-border bg-info-soft px-4 py-1.5 text-xs text-info">This workflow is live. Changes are saved as a draft and only run after you publish them from the workflow page.</div>}
             <div className="flex min-h-0 flex-1">
-                <aside className="hidden w-64 shrink-0 border-r border-border bg-card lg:block">
+                <aside className="hidden w-64 shrink-0 border-r border-border bg-card lg:block xl:w-72">
                     <BlockLibraryPanel library={library.data} onAdd={(t) => addBlock(t)} />
                 </aside>
                 <div className="relative min-w-0 flex-1">
@@ -282,6 +283,7 @@ export default function WorkflowBuilderPage() {
                         selectedId={selected}
                         onSelect={setSelected}
                         onChange={setGraph}
+                        fitSignal={fitSignal}
                         onDropBlock={(type, pos) => addBlock(type, pos)}
                         problems={problems}
                         tested={tested}
@@ -293,7 +295,7 @@ export default function WorkflowBuilderPage() {
             </div>
             <SettingsSheet open={settingsOpen} onOpenChange={setSettingsOpen} draft={draft} set={set} />
             <Sheet open={libraryOpen} onOpenChange={setLibraryOpen}>
-                <SheetContent side="left" className="w-72 p-0">
+                <SheetContent side="left" className="w-80 p-0">
                     <SheetHeader className="sr-only"><SheetTitle>Blocks</SheetTitle></SheetHeader>
                     <BlockLibraryPanel library={library.data} onAdd={(t) => addBlock(t)} />
                 </SheetContent>
