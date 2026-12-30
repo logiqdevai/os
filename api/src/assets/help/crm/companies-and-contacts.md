@@ -35,5 +35,5 @@ Contacts are the people. A contact usually belongs to a company.
 - If the new record looks like an existing one, the app warns you. Click **Create anyway** to keep both, or [merge duplicates](/guide/crm/merge-crm-duplicates) later.
 - Archived companies and contacts are hidden from lists and pickers. Their deals and history stay.
 - Only companies without deals can be deleted.
-- Select several rows in a list to assign an owner, add or remove tags, change the lifecycle stage or archive them in bulk.
+- Select several rows in a list to change them in bulk. **Owner**, **Lifecycle** and (for companies) **Type** are drop-down menus that apply your choice right away. **Tags** lists every tag with a tick when all selected rows have it and a dash when some do: click a tag to add it to all of them, or click a ticked one to remove it. **Archive** asks you to confirm.
 - When a deal is won you can mark the company as a customer. Customer companies appear in the [client portal](/guide/client-portal/invite-a-client-to-the-portal).

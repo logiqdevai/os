@@ -17,7 +17,7 @@ Text messages (SMS) are sent through your organization's own Twilio account.
 1. Go to [Integrations](/admin/integrations), pick the **SMS** tab, and click **Connect** on **Twilio**.
 2. Enter a **Name**, the **Account SID** and the **Auth token**.
 3. Enter either a **Messaging service SID** or a **From number**, for example `+30…`.
-4. Turn on **Use as the default SMS connection** and click **Connect & verify**.
+4. Leave **Use as the default SMS connection** as it is (your first SMS connection always becomes the default; if you already have one, turn it on only to replace it) and click **Connect & verify**.
 5. Open the new connection and copy the **Webhook URL**. Paste it in the Twilio dashboard so delivery status comes back to Logiqdev OS.
 
 ## Good to know

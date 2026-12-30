@@ -139,7 +139,7 @@ export default function DealsPage() {
                             {list.data.summary.count} deals · total <Money value={list.data.summary.total_value} currency={pipeline?.currency} className="font-medium text-foreground" />
                         </div>
                     )}
-                    <BulkActionBar entity="CRM_DEAL" sel={sel} archived={filters.archived === "true"} />
+                    <BulkActionBar entity="CRM_DEAL" sel={sel} archived={filters.archived === "true"} rows={list.data?.data} />
                     <DataTable
                         columns={tableColumns}
                         data={list.data?.data}

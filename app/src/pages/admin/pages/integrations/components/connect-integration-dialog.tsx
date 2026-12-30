@@ -17,22 +17,27 @@ import { IntegrationConfigInput } from "../../../components/integration-config-i
 /**
  * Connect a provider with the organization's own credentials. Fields come from the provider registry
  * (api/src/shared/constants/integration-providers.ts). Secrets are write-only.
+ * Default switch: the first connection of a category always becomes its default (shown, locked on); when the category
+ * already has a default it starts off, so connecting a second provider never takes over silently. Hidden for providers
+ * that can never be the default (TypeSafe).
  */
-export function ConnectIntegrationDialog({ spec, onClose }: { spec: IntegrationProviderSpec | null; onClose: () => void }) {
+export function ConnectIntegrationDialog({ spec, defaults = [], onClose }: { spec: IntegrationProviderSpec | null; /** The organization's current default connections (one per category and mode). */ defaults?: { name: string; category: string; mode: IntegrationMode }[]; onClose: () => void }) {
     const navigate = useNavigate();
     const create = useCreateIntegration();
     const [name, setName] = useState("");
     const [mode, setMode] = useState<IntegrationMode>("LIVE");
     const [values, setValues] = useState<Record<string, string>>({});
-    const [makeDefault, setMakeDefault] = useState(true);
+    const [makeDefault, setMakeDefault] = useState(false);
 
     useEffect(() => {
         if (spec) {
-            setName(spec.label); setMode("LIVE"); setMakeDefault(true);
+            setName(spec.label); setMode("LIVE"); setMakeDefault(false);
             // Config fields with a default (e.g. OpenAI default model "gpt-5.4-mini") start prefilled.
             setValues(Object.fromEntries(spec.config.filter((f) => f.default_value).map((f) => [f.key, f.default_value as string])));
         }
     }, [spec]);
+    // Defaults are per category and mode: the switch follows the mode chosen above.
+    const currentDefault = spec ? defaults.find((d) => d.category === spec.category && d.mode === mode)?.name ?? null : null;
 
     const missing = useMemo(() => (spec ? [...spec.secrets, ...spec.config].filter((f) => f.required && !values[f.key]?.trim()).map((f) => f.label) : []), [spec, values]);
 
@@ -41,7 +46,7 @@ export function ConnectIntegrationDialog({ spec, onClose }: { spec: IntegrationP
         if (!spec || missing.length || name.trim().length < 2) return;
         const pick = (keys: string[]) => Object.fromEntries(keys.filter((k) => values[k]?.trim()).map((k) => [k, values[k].trim()]));
         create.mutate(
-            { provider: spec.provider, name: name.trim(), mode, secrets: pick(spec.secrets.map((f) => f.key)), config: pick(spec.config.map((f) => f.key)), make_default: makeDefault },
+            { provider: spec.provider, name: name.trim(), mode, secrets: pick(spec.secrets.map((f) => f.key)), config: pick(spec.config.map((f) => f.key)), make_default: spec.canBeDefault !== false && (!currentDefault || makeDefault) },
             {
                 // No toast: the integration page shows the status (and the verification error, if any).
                 onSuccess: (row) => {
@@ -96,10 +101,17 @@ export function ConnectIntegrationDialog({ spec, onClose }: { spec: IntegrationP
                             {spec.secrets.map((f) => field(f, true))}
                         </div>
                         {spec.config.length > 0 && <div className="space-y-3">{spec.config.map((f) => field(f, false))}</div>}
-                        <label className="flex items-center justify-between gap-3 text-[13px] text-foreground">
-                            Use as the default {getDropdownOptionLabel(IntegrationCategoryFormOptions, spec.category)} connection
-                            <Switch checked={makeDefault} onCheckedChange={setMakeDefault} aria-label="Make default" />
-                        </label>
+                        {spec.canBeDefault !== false && (
+                            <label className="flex items-center justify-between gap-3 text-[13px] text-foreground">
+                                <span>
+                                    Use as the default {getDropdownOptionLabel(IntegrationCategoryFormOptions, spec.category)} connection
+                                    <span className="block text-xs text-muted-foreground">
+                                        {currentDefault ? `Off: "${currentDefault}" stays the default.` : "It is your first one, so it becomes the default."}
+                                    </span>
+                                </span>
+                                <Switch checked={!currentDefault || makeDefault} disabled={!currentDefault} onCheckedChange={setMakeDefault} aria-label="Make default" />
+                            </label>
+                        )}
                         <DialogFooter>
                             <Button type="button" variant="ghost" onClick={onClose} disabled={create.isPending}>Cancel</Button>
                             <Button type="submit" loading={create.isPending} disabled={missing.length > 0 || name.trim().length < 2}>Connect & verify</Button>

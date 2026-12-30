@@ -182,17 +182,16 @@ export function CompanyFormDialog({ open, onOpenChange, company, defaultType = "
                             <FormField control={form.control} name="industry" render={({ field }) => (
                                 <FormItem><FormLabel>Industry</FormLabel><FormControl><IndustrySelect value={field.value} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>
                             )} />
+                            {/* Country and VAT number share a row of the form grid (each a full cell). */}
+                            <FormField control={form.control} name="country" render={({ field }) => (
+                                <FormItem><FormLabel>Country</FormLabel><FormControl><CountrySelect value={field.value} onChange={field.onChange} emptyLabel="Not set" /></FormControl><FormMessage /></FormItem>
+                            )} />
+                            <FormField control={form.control} name="vat_number" render={({ field }) => (
+                                <FormItem><FormLabel>VAT number</FormLabel><FormControl><Input placeholder="EL123456789" {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
                             <FormField control={form.control} name="company_size" render={({ field }) => (
                                 <FormItem><FormLabel>Company size</FormLabel><FormControl><Input placeholder="11-50" {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
-                            <div className="grid grid-cols-2 gap-4">
-                                <FormField control={form.control} name="country" render={({ field }) => (
-                                    <FormItem><FormLabel>Country</FormLabel><FormControl><CountrySelect value={field.value} onChange={field.onChange} emptyLabel="Not set" /></FormControl><FormMessage /></FormItem>
-                                )} />
-                                <FormField control={form.control} name="vat_number" render={({ field }) => (
-                                    <FormItem><FormLabel>VAT number</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                                )} />
-                            </div>
                             <FormField control={form.control} name="lead_source_id" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>Source</FormLabel>

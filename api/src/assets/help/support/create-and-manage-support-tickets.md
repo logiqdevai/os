@@ -39,7 +39,7 @@ Open a ticket from [Tickets](/support/tickets). On the right you can change **St
 - Use the **…** menu to **Merge…** a duplicate, **Archive** or **Delete** the ticket.
 
 ## Find tickets
-On [Tickets](/support/tickets), use the quick tabs **Open**, **Mine**, **Unassigned**, **SLA breached** and **Resolved**, or filter by **State**, **Assignee**, **Priority**, **SLA** and **Source**. You can search by reference, subject or customer.
+On [Tickets](/support/tickets), use the quick tabs **Open**, **Mine**, **Unassigned**, **SLA breached** and **Resolved**, or click **Filter** to narrow the list by **Inbox**, **State**, **Assignee**, **Priority**, **SLA** or **Source**. Applied filters show as chips under the search box: click **×** on a chip to remove it, or **Clear all**. You can search by reference, subject or customer. The **Inbox** filter appears when you have more than one inbox.
 
 ## Good to know
 - Archived tickets are hidden from lists, and their SLA timers stop.

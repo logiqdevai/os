@@ -97,7 +97,7 @@ export default function CompaniesPage() {
                     <SelectContent>{ArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
             </TableToolbar>
-            <BulkActionBar entity="CRM_COMPANY" sel={sel} archived={filters.archived === "true"} />
+            <BulkActionBar entity="CRM_COMPANY" sel={sel} archived={filters.archived === "true"} rows={companies.data?.data} />
             <DataTable
                 columns={tableColumns}
                 data={companies.data?.data}

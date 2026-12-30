@@ -17,7 +17,7 @@ import { verifyIntegration } from './integration-verifier';
 
 const MODULE = ModuleKey.ADMINISTRATION;
 /** Only AI connections that write text (and every non-AI provider) can be a category's default. */
-const canBeDefault = (provider: string) => provider !== 'TYPESAFE';
+const canBeDefault = (provider: string) => (INTEGRATION_PROVIDERS as Record<string, IntegrationProviderSpec | undefined>)[provider]?.canBeDefault !== false;
 
 /** Everything except the ciphertext. Secrets are write-only (01 §158). */
 const SAFE_SELECT = {

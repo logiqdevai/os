@@ -72,6 +72,8 @@ export interface IntegrationProviderSpec {
     /** Guardrails the organization may set (IntegrationConnection.usage_limits). Empty: the provider has none. */
     usageLimits: IntegrationUsageLimitSpec[];
     docsUrl?: string;
+    /** false: never the default connection of its category (TypeSafe only classifies, it writes no text). Default true. */
+    canBeDefault?: boolean;
 }
 
 const secret = (key: string, label: string, placeholder?: string, help?: string): IntegrationFieldSpec => ({ key, label, input: 'password', required: true, placeholder, help });
@@ -134,6 +136,7 @@ export const INTEGRATION_PROVIDERS: Record<IntegrationProvider, IntegrationProvi
     TYPESAFE: {
         provider: 'TYPESAFE',
         category: 'AI',
+        canBeDefault: false,
         label: 'TypeSafe',
         description: 'Jev, a cheap and fast classifier. Support uses it to spot messages that should become a ticket or a task. It writes no text: drafts still come from your OpenAI or Anthropic connection. Never the default AI.',
         secrets: [secret('api_key', 'API key', 'ts_…')],

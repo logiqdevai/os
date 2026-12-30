@@ -86,7 +86,7 @@ export default function ContactsPage() {
                     <SelectContent>{ArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
             </TableToolbar>
-            <BulkActionBar entity="CRM_CONTACT" sel={sel} archived={filters.archived === "true"} />
+            <BulkActionBar entity="CRM_CONTACT" sel={sel} archived={filters.archived === "true"} rows={contacts.data?.data} />
             <DataTable
                 columns={tableColumns}
                 data={contacts.data?.data}

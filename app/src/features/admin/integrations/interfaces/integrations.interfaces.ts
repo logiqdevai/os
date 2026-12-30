@@ -39,6 +39,8 @@ export interface IntegrationProviderSpec {
     /** Empty: the provider has no usage limits. */
     usageLimits: IntegrationUsageLimitSpec[];
     docsUrl?: string;
+    /** false: never the default of its category (TypeSafe). */
+    canBeDefault?: boolean;
 }
 
 export interface IntegrationConnection {

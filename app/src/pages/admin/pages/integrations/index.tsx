@@ -91,7 +91,7 @@ export default function IntegrationsPage() {
                     </div>
                 </Section>
             </div>
-            <ConnectIntegrationDialog spec={connecting} onClose={() => setConnecting(null)} />
+            <ConnectIntegrationDialog spec={connecting} defaults={rows.filter((r) => r.is_default).map((r) => ({ name: r.name, category: r.category, mode: r.mode }))} onClose={() => setConnecting(null)} />
         </Page>
     );
 }

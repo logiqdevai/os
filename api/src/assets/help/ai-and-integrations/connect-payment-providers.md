@@ -18,7 +18,7 @@ You need permission to manage integrations, and access to your Stripe or Viva Wa
 3. Paste the **Secret key** (`sk_test_…` or `sk_live_…`) and the **Webhook signing secret** (`whsec_…`).
 4. Paste the **Publishable key** (`pk_…`). It is not a secret; it is shown in the checkout.
 5. Optionally set a **Statement descriptor**.
-6. Turn on **Use as the default Payments connection** and click **Connect & verify**.
+6. Leave **Use as the default Payments connection** as it is (your first Payments connection always becomes the default; if you already have one, turn it on only to replace it) and click **Connect & verify**.
 7. Open the connection and copy the **Webhook URL** into your Stripe dashboard.
 
 ## Connect Viva Wallet
@@ -26,7 +26,7 @@ You need permission to manage integrations, and access to your Stripe or Viva Wa
 2. Enter a **Name** and pick the **Mode**.
 3. Enter the **Client ID**, **Client secret** and **API key**.
 4. Enter the **Merchant ID** and **Source code**.
-5. Turn on **Use as the default Payments connection** and click **Connect & verify**.
+5. Leave **Use as the default Payments connection** as it is (your first Payments connection always becomes the default; if you already have one, turn it on only to replace it) and click **Connect & verify**.
 6. Open the connection and copy the **Webhook URL** into your Viva Wallet account.
 
 ## Good to know

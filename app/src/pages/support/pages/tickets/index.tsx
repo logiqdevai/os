@@ -1,17 +1,15 @@
 import { Link } from "react-router-dom";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Ticket } from "lucide-react";
+import { CircleDot, Inbox as InboxIcon, Plus, Signal, Ticket, Timer, UserRound, Waypoints } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { MemberAvatar } from "@/components/ui/member-avatar";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ActiveFilters, FilterMenu, type FilterDef } from "@/components/ui/filter-menu";
 import { Can } from "@/components/access/can";
 import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
 import { formatRelative } from "@/lib/format";
-import { cn } from "@/lib/utils";
-import type { DropdownOption } from "@/lib/dropdown-option-label.utils";
 import {
     TicketAssigneeFilterOptions,
     TicketPriorityFilterOptions,
@@ -19,7 +17,7 @@ import {
     TicketSourceFilterOptions,
     TicketStateFilterOptions,
 } from "@/config/constants/dropdowns/support/support.options";
-import { useTicketCounts, useTickets } from "@/features/support/hooks/use-support";
+import { useInboxes, useTicketCounts, useTickets } from "@/features/support/hooks/use-support";
 import type { TicketCounts, TicketListItem } from "@/features/support/interfaces/support.interfaces";
 import { PriorityBadge, SlaChip, TicketStatusBadge } from "../../components/support-badges";
 import { SUPPORT_PATHS } from "../../support-paths";
@@ -32,23 +30,11 @@ const VIEWS: { id: string; label: string; filters: Record<string, string | null>
     { id: "resolved", label: "Resolved", filters: { state: "closed", assignee: null, sla: null }, count: "resolved" },
 ];
 
-function FilterSelect({ value, options, onChange, label, className }: { value: string; options: DropdownOption<string>[]; onChange: (v: string) => void; label: string; className?: string }) {
-    return (
-        <Select value={value} onValueChange={onChange}>
-            <SelectTrigger className={cn("h-8 w-full sm:w-40", className)} aria-label={label}>
-                <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-                {options.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}
-            </SelectContent>
-        </Select>
-    );
-}
-
 /**
  * Tickets — /support/tickets (mockup 13-support `tickets`).
  * @perm VIEW support.tickets.read (scope-limited) · create support.tickets.create
- * @api GET /support/tickets · GET /support/tickets/counts
+ * @api GET /support/tickets (state, assignee, priority, sla, source, inbox_id) · GET /support/tickets/counts · GET /support/inboxes
+ * Filters: the view tabs cover the common cases; everything else (inbox included) sits in one "Filter" menu, applied ones show as chips.
  */
 export default function TicketsPage() {
     const { params, setPage, search, setSearch, filters, setFilter, setFilters } = useListParams();
@@ -56,6 +42,8 @@ export default function TicketsPage() {
     const tickets = useTickets({ ...params, state: state === "everything" ? "all" : state });
     const counts = useTicketCounts();
     const canCreate = usePermission("support.tickets.create");
+    const canReadInboxes = usePermission("support.inboxes.read");
+    const inboxes = useInboxes(canReadInboxes);
     const activeView = VIEWS.find((v) => v.filters.state === state && (filters.assignee ?? null) === v.filters.assignee && (filters.sla ?? null) === v.filters.sla)?.id;
 
     const applyView = (id: string) => {
@@ -63,6 +51,20 @@ export default function TicketsPage() {
         if (!v) return;
         setFilters({ ...v.filters, state: v.filters.state === "open" ? null : v.filters.state });
     };
+
+    const filterDefs: FilterDef[] = [
+        ...(inboxes.data && inboxes.data.length > 1 ? [{ key: "inbox_id", label: "Inbox", icon: InboxIcon, options: [{ id: "all", label: "Any inbox" }, ...inboxes.data.map((i) => ({ id: i.id, label: i.name }))] }] : []),
+        { key: "state", label: "State", icon: CircleDot, options: TicketStateFilterOptions, empty: "open" },
+        { key: "assignee", label: "Assignee", icon: UserRound, options: TicketAssigneeFilterOptions },
+        { key: "priority", label: "Priority", icon: Signal, options: TicketPriorityFilterOptions },
+        { key: "sla", label: "SLA", icon: Timer, options: TicketSlaFilterOptions },
+        { key: "source", label: "Source", icon: Waypoints, options: TicketSourceFilterOptions },
+    ];
+    const changeFilter = (key: string, value: string) => setFilter(key, key === "state" && value === "open" ? null : value);
+    const clearFilters = () => setFilters(Object.fromEntries(filterDefs.map((f) => [f.key, null])));
+    // Chips skip what the selected tab already says (e.g. "Mine" = open + assigned to me).
+    const view = VIEWS.find((v) => v.id === activeView);
+    const chipDefs = view ? filterDefs.filter((f) => f.key !== "state" && !(view.filters[f.key] ?? null)) : filterDefs;
 
     const columns: DataTableColumn<TicketListItem>[] = [
         {
@@ -108,12 +110,9 @@ export default function TicketsPage() {
                 </TabsList></div>
             </Tabs>
             <TableToolbar search={search} onSearch={setSearch} placeholder="Search reference, subject, customer…">
-                <FilterSelect label="State" value={state} options={TicketStateFilterOptions} onChange={(v) => setFilter("state", v === "open" ? null : v)} />
-                <FilterSelect label="Assignee" value={filters.assignee ?? "all"} options={TicketAssigneeFilterOptions} onChange={(v) => setFilter("assignee", v)} />
-                <FilterSelect label="Priority" value={filters.priority ?? "all"} options={TicketPriorityFilterOptions} onChange={(v) => setFilter("priority", v)} />
-                <FilterSelect label="SLA" value={filters.sla ?? "all"} options={TicketSlaFilterOptions} onChange={(v) => setFilter("sla", v)} />
-                <FilterSelect label="Source" value={filters.source ?? "all"} options={TicketSourceFilterOptions} onChange={(v) => setFilter("source", v)} />
+                <FilterMenu filters={filterDefs} values={filters} onChange={changeFilter} onClear={clearFilters} />
             </TableToolbar>
+            <ActiveFilters filters={chipDefs} values={filters} onRemove={(key, empty) => changeFilter(key, empty)} onClear={clearFilters} />
             <DataTable
                 columns={columns}
                 data={tickets.data?.data}
@@ -126,7 +125,7 @@ export default function TicketsPage() {
                 rowHref={(t) => SUPPORT_PATHS.ticket(t.reference)}
                 empty={{
                     icon: Ticket,
-                    title: search ? "No tickets match these filters" : "No tickets here",
+                    title: search || chipDefs.some((f) => (filters[f.key] ?? f.empty ?? "all") !== (f.empty ?? "all")) ? "No tickets match these filters" : "No tickets here",
                     description: "Tickets are created from conversations, the client portal or manually.",
                     action: canCreate && !search ? <Button size="sm" asChild><Link to={SUPPORT_PATHS.newTicket}><Plus /> New ticket</Link></Button> : undefined,
                 }}

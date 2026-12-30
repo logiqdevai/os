@@ -26,14 +26,14 @@ You need permission to manage integrations.
 2. Go to [Integrations](/admin/integrations), pick the **Email** tab, and click **Connect** on **Resend**.
 3. Enter a **Name**, the **API key** and, optionally, the **Webhook signing secret** (`whsec_…`).
 4. Enter the **From address**, for example `Agency <hello@agency.com>`.
-5. Turn on **Use as the default Email connection** and click **Connect & verify**.
+5. Leave **Use as the default Email connection** as it is (your first Email connection always becomes the default; if you already have one, turn it on only to replace it) and click **Connect & verify**.
 6. Open the new connection and copy the **Webhook URL**. Paste it in the Resend dashboard so delivery events come back to Logiqdev OS.
 
 ## Connect SendGrid
 1. In SendGrid, create an API key (starts with `SG.`) with **Mail Send** access, and authenticate your domain under **Settings → Sender Authentication**.
 2. Go to [Integrations](/admin/integrations), pick the **Email** tab, and click **Connect** on **SendGrid**.
 3. Enter a **Name**, the **API key** and the **From address**, for example `Agency <hello@agency.com>`. It must be a verified sender or on the authenticated domain.
-4. Turn on **Use as the default Email connection** and click **Connect & verify**. Logiqdev OS checks that the key can send email.
+4. Leave **Use as the default Email connection** as it is (your first Email connection always becomes the default; if you already have one, turn it on only to replace it) and click **Connect & verify**. Logiqdev OS checks that the key can send email.
 
 To receive support email through SendGrid, see [Connect a support email address](/guide/support/connect-a-support-email-address).
 
@@ -42,7 +42,7 @@ To receive support email through SendGrid, see [Connect a support email address]
 2. Enter the **Host** (for example `smtp.example.com`), **Port** and **Security**: **STARTTLS** for port 587, **TLS** for port 465.
 3. Enter the **Username** and **Password**. For Google or Microsoft accounts, use an app password.
 4. Enter the **From address**.
-5. Turn on **Use as the default Email connection** and click **Connect & verify**. Logiqdev OS tries to log in to the server.
+5. Leave **Use as the default Email connection** as it is (your first Email connection always becomes the default; if you already have one, turn it on only to replace it) and click **Connect & verify**. Logiqdev OS tries to log in to the server.
 
 ## Good to know
 - If no email connection is active, emails are not sent. Notification emails show as skipped with **No provider connected** in the [Delivery log](/notifications/admin/log).

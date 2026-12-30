@@ -97,7 +97,7 @@ export default function LeadsPage() {
                     <SelectContent>{OwnerFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
             </TableToolbar>
-            <BulkActionBar entity="CRM_LEAD" sel={sel} archived={filters.archived === "true"} />
+            <BulkActionBar entity="CRM_LEAD" sel={sel} archived={filters.archived === "true"} rows={leads.data?.data} />
             <DataTable
                 columns={tableColumns}
                 data={leads.data?.data}
