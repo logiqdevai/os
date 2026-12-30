@@ -3,7 +3,6 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { SmsModule } from './modules/internal/sms/sms.module';
-import { AiModule } from './modules/internal/ai/ai.module';
 import { RedisModule } from './core/databases/redis/redis.module';
 import { RedisCacheModule } from './modules/internal/redis-cache/redis-cache.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -29,7 +28,6 @@ import { RealtimeModule } from './core/realtime/realtime.module';
     PlatformModule,
     RealtimeModule,
     SmsModule,
-    AiModule,
     RedisCacheModule,
     AuthModule,
     HealthModule,
