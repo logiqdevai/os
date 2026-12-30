@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AtSign, AudioLines, CalendarClock, LaptopMinimal, Lock, Megaphone, Mic, Plus, SendHorizontal, Smile, TextCursorInput, Timer, Video, X } from "lucide-react";
+import { AtSign, AudioLines, CalendarClock, LaptopMinimal, Lock, Megaphone, Mic, Plus, SendHorizontal, Smile, TextCursorInput, Timer, Video, Vote, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { EmojiPicker } from "@/components/ui/emoji-picker";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,8 @@ import type { Message, RecordShare, ShareableRecordType, UploadedAttachment } fr
 import { PendingRecordShares, ShareRecordDialog, type PendingRecord } from "./record-shares";
 import { useShareableTypes } from "./record-share-types";
 import { ShareMenu } from "./share-menu";
+import { PollDialog } from "@/pages/docs/components/poll-dialog";
+import type { WikiPoll } from "@/features/docs/interfaces/docs.interfaces";
 import { useUploadAttachment } from "@/features/messaging/hooks/use-messaging-admin";
 import { PendingAttachments, type PendingFile } from "./pending-attachments";
 import { useSessionData } from "@/features/session/hooks/use-session";
@@ -88,6 +90,8 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
     /** 12 §24 — Docs pages, checklists and forms to share with the message. */
     const [records, setRecords] = useState<PendingRecord[]>([]);
     const [shareType, setShareType] = useState<ShareableRecordType | null>(null);
+    /** 15 §5b — create a poll here; it is shared in this conversation as soon as it is created. */
+    const [pollOpen, setPollOpen] = useState(false);
     const uploading = files.some((f) => f.state === "uploading");
     const ready = files.filter((f): f is ReadyFile => f.state === "done" && !!f.uploaded);
 
@@ -109,6 +113,7 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
     const shareable = useShareableTypes();
     const canSchedule = can("messaging.messages.schedule");
     const canTimer = can("messaging.messages.self_destruct");
+    const canPoll = can("docs.polls.create") && can("docs.polls.read");
     const [expiry, setExpiry] = useState<ExpiryChoice | null>(null);
     const scheduled = useScheduledMessages(channelId, canSchedule && !threadRootId).data?.data ?? [];
 
@@ -382,6 +387,9 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
         deliver({ text, mentions, ready, records, expiry, scheduleAt }, () => { setText(restore.text); setMentions(restore.mentions); setFiles(restore.files); setRecords(restore.records); setExpiry(restore.expiry); });
     };
 
+    /** A poll created from the + menu goes out right away as its own message; the text being written stays in the box. */
+    const sharePoll = (p: WikiPoll) => deliver({ text: "", mentions: {}, ready: [], records: [{ entity_type: "WIKI_POLL", entity_id: p.id, title: p.question }], expiry: null });
+
     /**
      * Create snippet: shared now (here, or in another conversation the person is in) or added to the message being
      * written. A snippet is a text file attachment. Throws on failure so the dialog stays open.
@@ -507,6 +515,11 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
                                 <DropdownMenuItem className="gap-2.5 px-2.5 py-2" disabled={files.length >= 10} onSelect={() => fileRef.current?.click()}>
                                     <LaptopMinimal /> Upload from your computer <DropdownMenuShortcut>{MOD}O</DropdownMenuShortcut>
                                 </DropdownMenuItem>
+                                {canPoll && (
+                                    <DropdownMenuItem className="gap-2.5 px-2.5 py-2" onSelect={() => setPollOpen(true)}>
+                                        <Vote /> Poll
+                                    </DropdownMenuItem>
+                                )}
                                 {shareable.length > 0 && (
                                     <>
                                         <DropdownMenuSeparator />
@@ -616,6 +629,13 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
         </Popover>
         <SnippetDialog open={snippetOpen} onOpenChange={setSnippetOpen} channelId={channelId} onCreate={createSnippet} />
         <ShareRecordDialog open={!!shareType} onOpenChange={(o) => !o && setShareType(null)} initialType={shareType ?? "WIKI_PAGE"} selected={records} onPick={(r) => setRecords((prev) => (prev.length >= 10 ? prev : [...prev, r]))} />
+        <PollDialog
+            open={pollOpen}
+            onOpenChange={setPollOpen}
+            channelId={channelId}
+            note={encrypting ? "This conversation is end-to-end encrypted, but the poll is stored in Docs and is not." : undefined}
+            onSaved={sharePoll}
+        />
         <ClipRecorderDialog mode={clipMode} onClose={() => setClipMode(null)} onDone={(file, mode) => addFiles([file], mode === "audio" ? "VOICE_MESSAGE" : undefined)} />
         </>
     );

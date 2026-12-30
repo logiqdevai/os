@@ -3,6 +3,7 @@ import { Prisma, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { DocsAccessService } from '@/modules/docs/docs-access.service';
+import { DocsPollsService } from '@/modules/docs/services/polls.service';
 import { ProjectsService } from '@/modules/projects/services/projects.service';
 import { TasksService } from '@/modules/tasks/services/tasks.service';
 import { CrmCompaniesService } from '@/modules/crm/companies/companies.service';
@@ -25,6 +26,7 @@ export class MessageRecordSharesService {
     constructor(
         private readonly prisma: PrismaService,
         private readonly docsAccess: DocsAccessService,
+        private readonly polls: DocsPollsService,
         private readonly projects: ProjectsService,
         private readonly tasks: TasksService,
         private readonly companies: CrmCompaniesService,
@@ -47,6 +49,7 @@ export class MessageRecordSharesService {
         INVOICE: { permission: 'finance.invoices.read', read: (ctx, id) => this.invoices.findOne(ctx, id) },
         PROPOSAL: { permission: 'proposals.proposals.read', read: (ctx, id) => this.proposals.findOne(ctx, id) },
         CONTRACT: { permission: 'contracts.contracts.read', read: (ctx, id) => this.contracts.findOne(ctx, id) },
+        WIKI_POLL: { permission: 'docs.polls.read', read: (ctx, id) => this.polls.findOne(ctx, id) },
     };
 
     /** Dedupes, checks the types and that the sender can read each record. Returns the rows to create (in order). */

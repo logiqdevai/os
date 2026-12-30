@@ -13,6 +13,7 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { cn } from "@/lib/utils";
 import type { RecordShare, ShareableRecordType } from "@/features/messaging/interfaces/messaging.interfaces";
 import { DocIcon } from "@/pages/docs/components/doc-icons";
+import { PollById } from "@/pages/docs/components/poll-card";
 import { SHARE_TYPES, recordDetailsKey, useShareableTypes, type RecordSearchRow } from "./record-share-types";
 
 /** A record picked in the composer, with its title for the chip (the message itself stores only the reference). */
@@ -97,9 +98,26 @@ export function RecordShareCard({ share }: { share: RecordShare }) {
     );
 }
 
+/**
+ * A poll shared in a message (15 §5b): the full poll with voting and live results, right in the conversation.
+ * @perm docs.polls.read to see it, docs.polls.vote to vote (the card hides what the reader can't do)
+ * @api GET /docs/polls/:id · POST /docs/polls/:id/vote · realtime docs.poll_updated
+ */
+function SharedPollCard({ id }: { id: string }) {
+    return (
+        <div className="w-full max-w-md rounded-xl border bg-card px-4 py-3 text-card-foreground">
+            <PollById id={id} compact showLink />
+        </div>
+    );
+}
+
 export function MessageRecordShares({ shares, className }: { shares: RecordShare[]; className?: string }) {
     if (!shares.length) return null;
-    return <div className={cn("mt-1.5 flex flex-col gap-1.5", className)}>{shares.map((s) => <RecordShareCard key={`${s.entity_type}:${s.entity_id}`} share={s} />)}</div>;
+    return (
+        <div className={cn("mt-1.5 flex flex-col gap-1.5", className)}>
+            {shares.map((s) => (s.entity_type === "WIKI_POLL" ? <SharedPollCard key={`${s.entity_type}:${s.entity_id}`} id={s.entity_id} /> : <RecordShareCard key={`${s.entity_type}:${s.entity_id}`} share={s} />))}
+        </div>
+    );
 }
 
 /** Records picked in the composer, before sending. */

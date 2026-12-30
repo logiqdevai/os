@@ -907,6 +907,15 @@ Users should be able to share records directly inside conversations.
 * Support ticket
 * Employee
 * Document
+* Poll (Docs, 15 §5b)
+
+### Polls in conversations
+
+A shared poll (`WIKI_POLL`) is not shown as a link card: the message renders the whole poll with inline voting and live
+results (realtime `docs.poll_updated`, then a REST refetch with the reader's permissions). The composer's **+** menu has
+**Poll** (needs `docs.polls.create` and `docs.polls.read`): it creates the poll in Docs with `created_in_channel_id` and
+posts it at once as its own message with the poll as its only record share. In an end-to-end encrypted conversation the
+reference travels inside the ciphertext, but the poll itself is a Docs record and is not encrypted; the dialog says so.
 
 ### Shared record preview
 

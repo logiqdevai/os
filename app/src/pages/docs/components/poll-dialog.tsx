@@ -33,12 +33,14 @@ const errorMessage = (e: unknown) => {
  * @api POST /docs/polls · PATCH /docs/polls/:id
  * @ui after the first vote the choice mode and the anonymous setting are locked; options with votes can't be removed (API says so)
  */
-export function PollDialog({ open, onOpenChange, poll, channelId, onSaved }: {
+export function PollDialog({ open, onOpenChange, poll, channelId, note, onSaved }: {
     open: boolean;
     onOpenChange: (o: boolean) => void;
     /** Edit this poll; omit to create one. */
     poll?: WikiPoll;
     channelId?: string;
+    /** Extra line under the description (e.g. that the poll itself is not end-to-end encrypted). */
+    note?: string;
     onSaved?: (poll: WikiPoll) => void;
 }) {
     const create = useCreatePoll();
@@ -106,6 +108,7 @@ export function PollDialog({ open, onOpenChange, poll, channelId, onSaved }: {
                 <DialogHeader>
                     <DialogTitle>{poll ? "Edit poll" : "New poll"}</DialogTitle>
                     <DialogDescription>{channelId ? "The poll is shared in this conversation. People vote right in the chat." : "Ask one question with 2–20 options."}</DialogDescription>
+                    {note && <p className="text-xs text-warning">{note}</p>}
                 </DialogHeader>
                 <div className="space-y-4">
                     <div className="space-y-1.5">

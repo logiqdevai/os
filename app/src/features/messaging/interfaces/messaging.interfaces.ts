@@ -132,7 +132,7 @@ export interface ChannelFile extends MessageAttachment {
 
 /** 12 §24 — a business record shared in a message. Only the reference: readers load it with their own permissions. */
 /** 12 §24 — records that can be shared into a message as cards (matches the API's SHAREABLE_RECORD_TYPE_VALUES). */
-export const SHAREABLE_RECORD_TYPES = ["PROJECT", "TASK", "CRM_COMPANY", "CRM_CONTACT", "CRM_DEAL", "TICKET", "INVOICE", "PROPOSAL", "CONTRACT", "WIKI_PAGE", "WIKI_CHECKLIST", "CUSTOM_FORM"] as const;
+export const SHAREABLE_RECORD_TYPES = ["PROJECT", "TASK", "CRM_COMPANY", "CRM_CONTACT", "CRM_DEAL", "TICKET", "INVOICE", "PROPOSAL", "CONTRACT", "WIKI_PAGE", "WIKI_CHECKLIST", "CUSTOM_FORM", "WIKI_POLL"] as const;
 export type ShareableRecordType = (typeof SHAREABLE_RECORD_TYPES)[number];
 export interface RecordShare {
     entity_type: ShareableRecordType;

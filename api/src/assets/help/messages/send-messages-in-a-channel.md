@@ -2,7 +2,7 @@
 title: Send messages in a channel
 summary: Write messages, @mention people, add emoji, files, snippets, shared records (projects, tasks, CRM, tickets, invoices, docs and more) and audio or video clips, dictate, react, and edit or delete your messages.
 order: 30
-keywords: [send message, post, chat, mention, at mention, @channel, @here, emoji, reaction, attach file, upload, snippet, code snippet, edit snippet, share doc, share page, share checklist, share form, docs card, share record, share project, share task, share customer, share contact, share deal, share ticket, share invoice, share proposal, share contract, record card, audio clip, voice message, video clip, record, dictate, dictation, speech to text, edit message, delete message]
+keywords: [send message, post, chat, mention, at mention, @channel, @here, emoji, reaction, attach file, upload, snippet, code snippet, edit snippet, share doc, share page, share checklist, share form, share poll, poll, create poll, vote in chat, docs card, share record, share project, share task, share customer, share contact, share deal, share ticket, share invoice, share proposal, share contract, record card, audio clip, voice message, video clip, record, dictate, dictation, speech to text, edit message, delete message]
 permissions: [messaging.messages.read, messaging.messages.post, projects.projects.read, tasks.tasks.read, crm.companies.read, crm.contacts.read, crm.deals.read, support.tickets.read, finance.invoices.read, proposals.proposals.read, contracts.contracts.read, docs.pages.read, docs.forms.read]
 mcp_tools: [messaging_messages_post, messaging_messages_list, messaging_messages_edit, messaging_messages_react, messaging_messages_delete]
 related: [reply-in-a-thread, send-a-direct-message, find-mentions-saved-messages-and-search, schedule-forward-and-self-destructing-messages]
@@ -49,14 +49,14 @@ Encrypted conversations other than the one you are in are not offered, because t
 
 ## Share a record
 You can share records from across the workspace as cards: projects, tasks, customers, contacts, deals, tickets,
-invoices, proposals, contracts, Docs pages, checklists and forms.
+invoices, proposals, contracts, Docs pages, checklists, forms and polls.
 
 1. Click **+** and point to **Share a record**. The records are grouped by area:
    - **Work**: Project, Task
    - **CRM**: Customer, Contact, Deal
    - **Support**: Ticket
    - **Finance**: Invoice, Proposal, Contract
-   - **Docs**: Doc, Checklist, Form
+   - **Docs**: Doc, Checklist, Form, Poll
 2. Choose a type. Use the tabs to switch to another type of the same area (for example **Customers**, **Contacts** and
    **Deals**), and type to search. Only records you can open are listed.
 3. Click one to add it to the message. Add more the same way (up to 10), or remove one with the **×** on its chip.
@@ -67,6 +67,9 @@ status, task key and assignees, the customer and amount of a deal or invoice, or
 details load only when you point to the card, and after that the card shows the title too. Click the card, or **Open**
 in the popover, to go to the record. An open form also has a **Fill in** button in the popover.
 
+A shared poll shows as the full poll instead of a card: everyone votes right in the message and sees the results update
+live, as on the poll's own page.
+
 Everyone opens shared records with their own access. Someone who can't see the record gets a popover that says so,
 without its title. In end-to-end encrypted conversations the shared records are encrypted with the message. Forwarding a message
 forwards its shared records too.
@@ -74,7 +77,16 @@ forwards its shared records too.
 The menu only shows the types you can read. Each needs that area's read permission: projects (`projects.projects.read`),
 tasks (`tasks.tasks.read`), customers (`crm.companies.read`), contacts (`crm.contacts.read`), deals (`crm.deals.read`),
 tickets (`support.tickets.read`), invoices (`finance.invoices.read`), proposals (`proposals.proposals.read`), contracts
-(`contracts.contracts.read`), docs and checklists (`docs.pages.read`) and forms (`docs.forms.read`).
+(`contracts.contracts.read`), docs and checklists (`docs.pages.read`), forms (`docs.forms.read`) and polls (`docs.polls.read`).
+
+## Create a poll in the conversation
+1. Click **+** and choose **Poll**.
+2. Type the question, fill in the options and choose the settings (see [Create a poll and vote](/guide/docs/create-a-poll)).
+3. Click **Create and share**. The poll is posted as its own message right away, and anything you were writing stays in the box.
+
+People vote in the message. The poll is also listed in Docs → [Polls](/docs/polls), where you can close, edit or export it.
+In an end-to-end encrypted conversation the poll itself is stored in Docs and is not encrypted; the dialog says so.
+**Poll** needs `docs.polls.create` and `docs.polls.read`; voting needs `docs.polls.vote`.
 
 ## Record an audio or video clip
 1. Click the camera button to record a video clip, or the microphone button to record an audio clip. Your browser asks for access the first time.

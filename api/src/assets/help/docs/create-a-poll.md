@@ -2,10 +2,10 @@
 title: Create a poll and vote
 summary: Ask the team one quick question with 2 to 20 options, let people vote, and watch the results update live.
 order: 95
-keywords: [poll, polls, vote, voting, survey, quick question, choice, anonymous poll, results, decide]
+keywords: [poll, polls, vote, voting, survey, quick question, choice, anonymous poll, results, decide, poll in chat, share poll, message poll]
 permissions: [docs.polls.read, docs.polls.create, docs.polls.vote, docs.polls.update, docs.polls.delete, docs.polls.export]
 mcp_tools: [docs_polls_list, docs_polls_get, docs_polls_create, docs_polls_vote, docs_polls_close]
-related: [build-a-form, share-a-form-and-review-responses]
+related: [build-a-form, share-a-form-and-review-responses, send-messages-in-a-channel]
 ---
 
 A poll is one question with 2 to 20 options. People pick an option and the results update for everyone as votes come in.
@@ -28,6 +28,10 @@ Use a poll for quick decisions such as a meeting time, a lunch spot or a feature
    - **Show results**: **Always**, **After voting** or **When it closes**. You always see the results of your own poll.
    - **Closes at**: the poll stops taking votes at this time.
 5. Click **Create poll**. The poll opens.
+
+You can also create a poll from a conversation in Messages: click **+** in the composer, choose **Poll** and click **Create and share**.
+To share an existing poll, click **+**, point to **Share a record** and choose **Docs → Poll**. People vote right in the message.
+See [Send messages](/guide/messages/send-messages-in-a-channel).
 
 ## Vote
 - **Pick one** polls: click an option to vote. Click it again to take your vote back (if vote changes are allowed).

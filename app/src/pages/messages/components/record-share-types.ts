@@ -1,4 +1,4 @@
-import { Building2, ClipboardList, FileSignature, FileText, FolderKanban, Handshake, ListChecks, Receipt, ScrollText, SquareCheckBig, Ticket, UserRound, type LucideIcon } from "lucide-react";
+import { Building2, ClipboardList, FileSignature, FileText, FolderKanban, Handshake, ListChecks, Receipt, ScrollText, SquareCheckBig, Ticket, UserRound, Vote, type LucideIcon } from "lucide-react";
 import { usePermissions } from "@/hooks/use-permission";
 import { formatCount, formatDate, formatMoney, formatRelative, personName } from "@/lib/format";
 import type { ShareableRecordType } from "@/features/messaging/interfaces/messaging.interfaces";
@@ -14,6 +14,7 @@ import { getProposal, getProposals } from "@/features/proposals/services/proposa
 import { getContract, getContracts } from "@/features/contracts/services/contracts.services";
 import { contactName } from "@/features/crm/common/interfaces/crm-common.interfaces";
 import { checklistKindLabel } from "@/pages/docs/components/docs-ui";
+import { pollMeta } from "@/pages/docs/components/poll-card";
 import { SUPPORT_PATHS } from "@/pages/support/support-paths";
 import { CrmPaths } from "@/pages/crm/crm-paths";
 
@@ -170,6 +171,15 @@ export const SHARE_TYPES: Record<ShareableRecordType, ShareType> = {
             };
         },
         search: async (q) => (await docs.getForms(params(q))).data.map((f) => ({ id: f.id, title: f.name, subtitle: f.space?.name ?? undefined })),
+    },
+    /** Shown in the message as a live poll card with voting (see MessageRecordShares), not as a link card. */
+    WIKI_POLL: {
+        label: "Poll", plural: "Polls", group: "Docs", icon: Vote, permission: "docs.polls.read", href: (id) => `/docs/polls/${id}`,
+        details: async (id) => {
+            const p = await docs.getPoll(id);
+            return { title: p.question, badge: p.status === "OPEN" ? "Open" : "Closed", summary: p.description ?? undefined, fields: fields([["Options", formatCount(p.options.length, "option")], ["Voters", p.total_voters !== null ? formatCount(p.total_voters, "voter") : null]]) };
+        },
+        search: async (q) => (await docs.getPolls({ ...params(q), archived: false })).data.map((p) => ({ id: p.id, title: p.question, subtitle: clean([p.status === "OPEN" ? "Open" : "Closed", pollMeta(p)]).join(" · ") })),
     },
 };
 

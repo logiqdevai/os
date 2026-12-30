@@ -39,16 +39,15 @@ export class MessageAttachmentInputDto {
     kind?: MessageAttachmentKind;
 }
 
-/** 12 §24 — a business record shared into the message (today: Docs pages, checklists and forms). */
 /** 12 §24 — records that can be shared into a message as cards (the reader opens them with their own access). */
 export const SHAREABLE_RECORD_TYPE_VALUES = [
     RecordEntityType.PROJECT, RecordEntityType.TASK,
     RecordEntityType.CRM_COMPANY, RecordEntityType.CRM_CONTACT, RecordEntityType.CRM_DEAL,
     RecordEntityType.TICKET,
     RecordEntityType.INVOICE, RecordEntityType.PROPOSAL, RecordEntityType.CONTRACT,
-    RecordEntityType.WIKI_PAGE, RecordEntityType.WIKI_CHECKLIST, RecordEntityType.CUSTOM_FORM,
+    RecordEntityType.WIKI_PAGE, RecordEntityType.WIKI_CHECKLIST, RecordEntityType.CUSTOM_FORM, RecordEntityType.WIKI_POLL,
 ] as const;
-const SHAREABLE_HELP = 'PROJECT, TASK, CRM_COMPANY (customer), CRM_CONTACT, CRM_DEAL, TICKET, INVOICE, PROPOSAL, CONTRACT, WIKI_PAGE (Docs page), WIKI_CHECKLIST or CUSTOM_FORM';
+const SHAREABLE_HELP = 'PROJECT, TASK, CRM_COMPANY (customer), CRM_CONTACT, CRM_DEAL, TICKET, INVOICE, PROPOSAL, CONTRACT, WIKI_PAGE (Docs page), WIKI_CHECKLIST, CUSTOM_FORM or WIKI_POLL (Docs poll: readers vote on it in the message)';
 
 export class RecordShareInputDto {
     @ApiProperty({ enum: SHAREABLE_RECORD_TYPE_VALUES, description: SHAREABLE_HELP })
