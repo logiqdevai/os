@@ -109,8 +109,8 @@ export function ReviewsSection({ projectId, readOnly }: { projectId: string; rea
             <ConfirmationDialog
                 isOpen={!!deleting}
                 onClose={() => setDeleting(null)}
-                title={`Delete “${deleting?.title}”?`}
-                description="The review is removed. Tasks created from its actions are kept."
+                title={`Move “${deleting?.title}” to the trash?`}
+                description="You can restore it from the Projects trash until the trash period ends. Tasks created from its actions are kept."
                 confirmText="Delete review"
                 variant="destructive"
                 onConfirm={() => { if (deleting) remove.mutate({ id: projectId, path: `reviews/${deleting.id}`, removeId: deleting.id }); setDeleting(null); }}

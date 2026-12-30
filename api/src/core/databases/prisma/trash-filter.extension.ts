@@ -19,6 +19,16 @@ export const TRASH_FILTERED_MODELS = new Set<string>([
     'Ticket', 'KnowledgeArticle', 'SupportCannedResponse',
     'CalendarEvent',
     'AutomationRule',
+    // Content inside records
+    'CrmActivity', 'CrmNote',
+    'ContractObligation',
+    'ProjectMilestone', 'ProjectWorkstream', 'ProjectDeliverable', 'ProjectRisk', 'ProjectIssue', 'ProjectDecision',
+    'ProjectStatusUpdate', 'ProjectChangeRequest', 'ProjectGate', 'ProjectReview', 'ProjectChecklist', 'ProjectHandover',
+    'SupportIncident',
+    'CustomForm', 'WikiPoll',
+    'BoardFolder',
+    'EmployeeEmergencyContact', 'EmployeeLanguage', 'EmployeeDocument', 'EmployeeHrNote', 'PerformanceGoal', 'EmployeeCertification',
+    'LedgerBudget',
 ]);
 
 const TOP_LEVEL_READS = new Set(['findMany', 'findFirst', 'findFirstOrThrow', 'findUnique', 'findUniqueOrThrow', 'count', 'aggregate', 'groupBy']);

@@ -9,6 +9,7 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { BaseListQuerySchema, boolish, csv, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { slugify } from '@/modules/auth/services/organization-setup.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { PeopleAccessService } from '../common/people-access.service';
 import { P, dates, defined, personName, userSelect } from '../common/people.utils';
 import { profilePhotoUrl } from '@/shared/media/media-urls';
@@ -65,6 +66,7 @@ export class SkillsService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly access: PeopleAccessService,
+        private readonly trash: TrashService,
     ) { }
 
     async list(ctx: OrgContext, query: SkillQuery) {
@@ -201,13 +203,12 @@ export class SkillsService {
         return row;
     }
 
+    /** Moves the certification to the People trash (skills managers in scope, or the employee with profile.update_own). */
     async removeCertification(ctx: OrgContext, certificationId: string) {
         const c = await this.prisma.employeeCertification.findFirst({ where: { id: certificationId, employee: { organization_id: ctx.organization_id } } });
         if (!c) throw new NotFoundException({ message: 'Certification not found', code: 'certification_not_found' });
-        const e = await this.employee(ctx, c.employee_id, P.skillsManage, ctx.can(P.profileOwn));
-        await this.prisma.employeeCertification.delete({ where: { id: certificationId } });
-        await this.audit.record(ctx, 'employee_certification.removed', { resource_type: 'employee', resource_id: e.id, metadata: { certification_id: certificationId } });
-        return { success: true };
+        await this.employee(ctx, c.employee_id, P.skillsManage, ctx.can(P.profileOwn));
+        return this.trash.moveToTrash(ctx, 'employee_certification', certificationId);
     }
 
     // ------------------------------------------------------------ helpers

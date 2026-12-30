@@ -107,11 +107,11 @@ export const useUpdateDocument = () =>
 export const useAddHrNote = () => useMutate(service.addHrNote, "Could not add the note");
 /** Optimistic: the note disappears at once. */
 export const useRemoveHrNote = () =>
-    useOptimisticMutation({ roots: [PEOPLE_KEY], mutationFn: service.removeHrNote, meta: meta("Could not remove the note"), apply: (qc, v) => removeEntity(qc, PEOPLE_KEY, v.noteId) });
+    useOptimisticMutation({ roots: [PEOPLE_KEY], mutationFn: service.removeHrNote, meta: meta("Could not move the note to the trash"), apply: (qc, v) => removeEntity(qc, PEOPLE_KEY, v.noteId) });
 export const useAddEmergencyContact = () => useMutate(service.addEmergencyContact, "Could not add the contact");
 /** Optimistic: the contact disappears at once. */
 export const useRemoveEmergencyContact = () =>
-    useOptimisticMutation({ roots: [PEOPLE_KEY], mutationFn: service.removeEmergencyContact, meta: meta("Could not remove the contact"), apply: (qc, v) => removeEntity(qc, PEOPLE_KEY, v.contactId) });
+    useOptimisticMutation({ roots: [PEOPLE_KEY], mutationFn: service.removeEmergencyContact, meta: meta("Could not move the contact to the trash"), apply: (qc, v) => removeEntity(qc, PEOPLE_KEY, v.contactId) });
 export const useSetWorkSchedule = () => useMutate(service.setWorkSchedule, "Could not save the work schedule");
 /** Optimistic: the request shows Approved / Rejected at once. */
 export const useDecideChangeRequest = () =>

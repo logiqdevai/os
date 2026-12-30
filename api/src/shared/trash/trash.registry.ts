@@ -6,7 +6,7 @@ import { TRASH_APP_BY_MODULE } from './trash.constants';
 /** A Prisma client or interactive transaction. */
 export type TrashDb = Prisma.TransactionClient;
 
-/** A trashed row as the trash reads it: at least `id`, `organization_id`, `deleted_at` and the type's display columns. */
+/** A trashed row as the trash reads it: at least `id`, `deleted_at` and the type's display columns (`organization_id` unless the type sets `org_where`). */
 export type TrashRow = { id: string; deleted_at: Date | null; [key: string]: any };
 
 /**
@@ -31,6 +31,11 @@ export interface TrashableType {
     permissions: string[];
     /** The Prisma delegate of the model (`(db) => db.crmContact`). */
     delegate: (db: TrashDb) => any;
+    /**
+     * How a row belongs to an organization, for models without their own `organization_id` (a project's risks reach it
+     * through the project: `(org) => ({ project: { organization_id: org } })`). Default `{ organization_id }`.
+     */
+    org_where?: (organizationId: string) => Record<string, unknown>;
     /** Column that stores who trashed the record. Default `deleted_by_membership_id`. */
     deleted_by_field?: 'deleted_by_membership_id' | 'deleted_by_user_id';
     /** Columns the trash needs to show a row (id and deleted_at are added). */

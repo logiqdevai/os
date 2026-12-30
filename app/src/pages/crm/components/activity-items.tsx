@@ -90,9 +90,9 @@ export function useActivityDialogs() {
             <ConfirmationDialog
                 isOpen={!!deleting}
                 onClose={() => setDeleting(null)}
-                title="Delete this activity?"
-                description="It is removed from the record timeline. This cannot be undone."
-                confirmText="Delete"
+                title="Move this activity to the trash?"
+                description="It is removed from the record timeline. You can restore it from the CRM trash until the trash period ends."
+                confirmText="Move to trash"
                 variant="destructive"
                 onConfirm={() => { if (deleting) del.mutate(deleting.id); setDeleting(null); }}
             />

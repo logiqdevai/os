@@ -100,8 +100,8 @@ export function RaidTab({ projectId }: { projectId: string }) {
             <ConfirmationDialog
                 isOpen={!!deleting}
                 onClose={() => setDeleting(null)}
-                title="Delete this entry?"
-                description="It is removed from the RAID log. The audit trail keeps a record."
+                title="Move this entry to the trash?"
+                description="It is removed from the RAID log. You can restore it from the Projects trash until the trash period ends."
                 confirmText="Delete"
                 variant="destructive"
                 onConfirm={() => { if (deleting) remove.mutate({ id: projectId, kind, itemId: deleting.id }); setDeleting(null); }}

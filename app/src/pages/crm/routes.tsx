@@ -59,7 +59,7 @@ export default function CrmRoutes() {
             <Route path="duplicates" element={<RequirePermission anyOf={["crm.companies.read", "crm.contacts.read", "crm.leads.read"]}><DuplicatesPage /></RequirePermission>} />
             <Route path="merge" element={<RequirePermission anyOf={["crm.companies.merge", "crm.contacts.merge", "crm.leads.merge", "crm.deals.merge"]}><MergePage /></RequirePermission>} />
             <Route path="reports" element={<RequirePermission permission="crm.dashboards.read"><ReportsPage /></RequirePermission>} />
-            <Route path="trash" element={<RequirePermission anyOf={["crm.companies.delete", "crm.contacts.delete", "crm.leads.delete", "crm.deals.delete", "crm.trash.manage"]}><TrashPage module="CRM" appLabel="CRM" appPath="/crm" /></RequirePermission>} />
+            <Route path="trash" element={<RequirePermission anyOf={["crm.companies.delete", "crm.contacts.delete", "crm.leads.delete", "crm.deals.delete", "crm.activities.delete", "crm.companies.update", "crm.contacts.update", "crm.leads.update", "crm.deals.update", "crm.trash.manage"]}><TrashPage module="CRM" appLabel="CRM" appPath="/crm" /></RequirePermission>} />
             <Route path="*" element={<NotFound />} />
         </Routes>
     );

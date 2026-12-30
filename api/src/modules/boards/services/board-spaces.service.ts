@@ -1,8 +1,9 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { BoardPrincipalType, BoardRole, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { AuditService } from '@/shared/audit/audit.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { BOARD_PERMS, BoardsAccessService } from './boards-access.service';
 import { CreateFolderDto, CreateSpaceDto, SpaceMemberDto, UpdateFolderDto, UpdateSpaceDto } from '../dto/boards.dto';
 import { memberName, membersById } from '../utils/boards.utils';
@@ -14,6 +15,7 @@ export class BoardSpacesService {
         private readonly prisma: PrismaService,
         private readonly access: BoardsAccessService,
         private readonly audit: AuditService,
+        private readonly trash: TrashService,
     ) { }
 
     /** Spaces the caller is a member of (space managers see all). */
@@ -146,11 +148,28 @@ export class BoardSpacesService {
         return this.prisma.boardFolder.update({ where: { id }, data: dto });
     }
 
-    /** Boards in the folder move to its parent (or the root); sub-folders are removed with it. */
+    /**
+     * Moves the folder to the Boards trash. Its boards and sub-folders move up to its parent (or the root) first, so
+     * nothing inside disappears; a restore brings the folder back, empty, where it was.
+     */
     async deleteFolder(ctx: OrgContext, id: string) {
         const f = await this.folder(ctx, id);
-        await this.prisma.board.updateMany({ where: { folder_id: id }, data: { folder_id: f.parent_id } });
-        await this.prisma.boardFolder.delete({ where: { id } });
-        return { id, deleted: true };
+        await this.prisma.$transaction([
+            this.prisma.board.updateMany({ where: { folder_id: id }, data: { folder_id: f.parent_id } }),
+            this.prisma.boardFolder.updateMany({ where: { parent_id: id }, data: { parent_id: f.parent_id } }),
+        ]);
+        return this.trash.moveToTrash(ctx, 'board_folder', id);
+    }
+
+    /** Trash read filter, like `folder()`: space folders, and the caller's own personal folders. */
+    folderTrashScope(ctx: OrgContext): Prisma.BoardFolderWhereInput {
+        return { OR: [{ space_id: { not: null } }, { owner_membership_id: ctx.membership_id ?? '' }] };
+    }
+
+    /** A folder comes back only into a live parent folder. */
+    async assertFolderRestorable(parentId: string | null) {
+        if (!parentId) return;
+        const trashed = await this.prisma.boardFolder.count({ where: { id: parentId, deleted_at: { not: null } } });
+        if (trashed) throw new ConflictException({ message: 'Restore the parent folder first', code: 'parent_in_trash' });
     }
 }

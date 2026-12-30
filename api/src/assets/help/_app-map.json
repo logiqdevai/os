@@ -94,6 +94,14 @@
           "to": "/projects/trash",
           "permissions": [
             "projects.projects.delete",
+            "projects.projects.update",
+            "projects.milestones.manage",
+            "projects.workstreams.manage",
+            "projects.deliverables.manage",
+            "projects.risks.manage",
+            "projects.issues.manage",
+            "projects.status_updates.publish",
+            "projects.change_requests.manage",
             "projects.trash.manage"
           ]
         },
@@ -504,6 +512,11 @@
             "crm.contacts.delete",
             "crm.leads.delete",
             "crm.deals.delete",
+            "crm.activities.delete",
+            "crm.companies.update",
+            "crm.contacts.update",
+            "crm.leads.update",
+            "crm.deals.update",
             "crm.trash.manage"
           ]
         },
@@ -667,6 +680,7 @@
           "to": "/contracts/trash",
           "permissions": [
             "contracts.contracts.delete",
+            "contracts.obligations.manage",
             "contracts.trash.manage"
           ]
         },
@@ -1340,6 +1354,7 @@
           "permissions": [
             "finance.expenses.delete",
             "finance.income.delete",
+            "finance.budgets.manage",
             "finance.expenses_trash.manage"
           ]
         },
@@ -1464,6 +1479,14 @@
           "to": "/people/trash",
           "permissions": [
             "employees.employees.delete",
+            "employees.personal_data.manage",
+            "employees.profile.update_own",
+            "employees.employees.update",
+            "employees.documents.manage",
+            "employees.hr_notes.manage",
+            "employees.performance.manage",
+            "employees.performance.read_own",
+            "employees.skills.manage",
             "employees.trash.manage"
           ]
         },

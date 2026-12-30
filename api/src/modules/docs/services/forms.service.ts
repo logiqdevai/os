@@ -27,6 +27,8 @@ import {
 } from '../dto/form.dto';
 import { MEMBER_SELECT, publicContext } from '../utils/docs.utils';
 import { toCsv } from '@/shared/utils/csv/csv.utils';
+import { TrashService } from '@/shared/trash/trash.service';
+import { TrashDb } from '@/shared/trash/trash.registry';
 
 const MAX_ANSWERS_BYTES = 64 * 1024;
 
@@ -41,6 +43,7 @@ export class DocsFormsService {
         private readonly prisma: PrismaService,
         private readonly audit: AuditService,
         private readonly events: EventsService,
+        private readonly trash: TrashService,
     ) { }
 
     // --- Definitions ---------------------------------------------------------------------
@@ -148,15 +151,16 @@ export class DocsFormsService {
         return row;
     }
 
+    /** Moves the form to the Docs trash; its responses stay with it until the trash deletes it for good. */
     async remove(ctx: OrgContext, id: string) {
-        const form = await this.findOne(ctx, id);
-        await this.prisma.$transaction(async (tx) => {
-            await tx.formSubmission.deleteMany({ where: { form_id: id } });
-            await tx.customForm.delete({ where: { id } });
-            await this.audit.record(ctx, 'custom_form.deleted', { resource_type: 'custom_form', resource_id: id, metadata: { name: form.name, submissions: form._count.submissions } }, tx);
-        });
-        this.events.publish(ctx, { event_key: 'docs.form.deleted', module: ModuleKey.BUSINESS_DOCS, entity_kind: 'custom_form', entity_id: id, payload: { name: form.name } });
-        return { success: true };
+        await this.findOne(ctx, id);
+        return this.trash.moveToTrash(ctx, 'custom_form', id);
+    }
+
+    /** Permanent delete from the trash: the responses, then the form (versions and assignments cascade). */
+    async purgeTrashed(db: TrashDb, id: string) {
+        await db.formSubmission.deleteMany({ where: { form_id: id } });
+        await db.customForm.delete({ where: { id } });
     }
 
     // --- Assignments ---------------------------------------------------------------------
@@ -212,7 +216,7 @@ export class DocsFormsService {
     async myAssignments(ctx: OrgContext) {
         if (!ctx.membership_id) return [];
         return this.prisma.formAssignmentRecipient.findMany({
-            where: { membership_id: ctx.membership_id, status: { in: [FormAssignmentRecipientStatus.PENDING, FormAssignmentRecipientStatus.IN_PROGRESS, FormAssignmentRecipientStatus.OVERDUE] }, assignment: { organization_id: ctx.organization_id, cancelled_at: null, form: { status: CustomFormStatus.PUBLISHED } } },
+            where: { membership_id: ctx.membership_id, status: { in: [FormAssignmentRecipientStatus.PENDING, FormAssignmentRecipientStatus.IN_PROGRESS, FormAssignmentRecipientStatus.OVERDUE] }, assignment: { organization_id: ctx.organization_id, cancelled_at: null, form: { status: CustomFormStatus.PUBLISHED, deleted_at: null } } },
             include: { assignment: { select: { id: true, due_at: true, message: true, form: { select: { id: true, name: true, description: true, kind: true } } } } },
             orderBy: { created_at: 'desc' },
         });
@@ -526,7 +530,8 @@ export class DocsFormsService {
     private async uniqueSlug(ctx: OrgContext, name: string) {
         const base = slugify(name) || 'form';
         let slug = base;
-        for (let i = 2; await this.prisma.customForm.findFirst({ where: { organization_id: ctx.organization_id, slug }, select: { id: true } }); i++) slug = `${base}-${i}`;
+        // Trashed forms keep their slug (unique per organization), so they count too.
+        for (let i = 2; await this.prisma.customForm.findFirst({ where: { organization_id: ctx.organization_id, slug, deleted_at: undefined }, select: { id: true } }); i++) slug = `${base}-${i}`;
         return slug;
     }
 }

@@ -49,7 +49,7 @@ export default function ExpensesRoutes() {
             <Route path="profitability" element={<RequirePermission permission="finance.profitability.read"><Profitability /></RequirePermission>} />
             <Route path="categories" element={<RequirePermission anyOf={[...READ, "finance.categories.manage"]}><Categories /></RequirePermission>} />
             <Route path="approvals" element={<RequirePermission anyOf={["finance.expenses.approve", "finance.expense_claims.approve"]}><Approvals /></RequirePermission>} />
-            <Route path="trash" element={<RequirePermission anyOf={["finance.expenses.delete", "finance.income.delete", "finance.expenses_trash.manage"]}><TrashPage module="INCOME_EXPENSE" appLabel="Income & expenses" appPath="/expenses" /></RequirePermission>} />
+            <Route path="trash" element={<RequirePermission anyOf={["finance.expenses.delete", "finance.income.delete", "finance.budgets.manage", "finance.expenses_trash.manage"]}><TrashPage module="INCOME_EXPENSE" appLabel="Income & expenses" appPath="/expenses" /></RequirePermission>} />
             <Route path="*" element={<Page><EmptyState card title="Page not found" description="This page does not exist in Income & expenses." /></Page>} />
         </Routes>
     );

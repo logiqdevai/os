@@ -14,7 +14,7 @@ related: [add-an-employee, find-people-and-the-org-chart]
 3. Add a **Note to HR** if needed and click **Save**.
 
 Some changes may need HR approval. You then see "Sent to HR for approval", and the change applies once HR approves it.
-Add emergency contacts from the **Overview** tab.
+Add emergency contacts from the **Overview** tab. The bin button next to a contact moves it to the People trash.
 
 ## Edit someone else's profile (HR)
 1. Go to [Employees](/people) and open the person.
@@ -33,3 +33,8 @@ Whether self-service edits need approval is set in [Settings](/people/settings) 
 ## The profile tabs
 **Overview**, **Job**, **Leave**, **Attendance**, **Skills**, **Performance**, **Compensation**, **Documents**,
 **Equipment**, **HR notes** and **Onboarding**. Tabs you are not allowed to open are hidden.
+
+## Deleted items go to the trash
+Emergency contacts, languages, HR documents, HR notes, goals and certifications you delete move to the
+[People trash](/people/trash). Whoever could delete an item can restore it there until the trash period ends. An item
+cannot come back while its employee is in the trash: restore the employee first. [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).

@@ -138,8 +138,8 @@ export function DeliverablesTab({ projectId }: { projectId: string }) {
             <ConfirmationDialog
                 isOpen={!!deleting}
                 onClose={() => setDeleting(null)}
-                title={`Delete "${deleting?.name}"?`}
-                description="Its review history is deleted too."
+                title={`Move "${deleting?.name}" to the trash?`}
+                description="You can restore it from the Projects trash until the trash period ends. After that it is deleted permanently with its review history."
                 confirmText="Delete"
                 variant="destructive"
                 onConfirm={() => { if (deleting) remove.mutate({ id: projectId, kind: "deliverables", itemId: deleting.id }); setDeleting(null); }}

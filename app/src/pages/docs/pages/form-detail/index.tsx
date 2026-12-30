@@ -211,7 +211,7 @@ export default function FormDetailPage() {
                     </TabsContent>
                 )}
             </Tabs>
-            <ConfirmationDialog isOpen={deleting} onClose={() => setDeleting(false)} title="Delete this form?" description="The form, its versions and all responses are deleted permanently." confirmText="Delete" variant="destructive" onConfirm={() => { if (id) remove.mutate(id); navigate("/docs/forms"); }} />
+            <ConfirmationDialog isOpen={deleting} onClose={() => setDeleting(false)} title="Move this form to the trash?" description="The form stops accepting responses and moves to the Docs trash with its versions and responses. You can restore it from the Docs trash until the trash period ends." confirmText="Delete" variant="destructive" onConfirm={() => { if (id) remove.mutate(id); navigate("/docs/forms"); }} />
         </Page>
     );
 }

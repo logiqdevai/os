@@ -3756,40 +3756,42 @@ model CrmDealStageHistory {
 /// 02 §12–15 — unified CRM activity. Tasks are NOT activities: they live in 06 and link back to CRM
 /// records from Task Management. MEETING rows reference a Calendar event (19).
 model CrmActivity {
-  id                    String                @id @default(uuid())
-  organization_id       String
-  type                  CrmActivityType
-  status                CrmActivityStatus     @default(PLANNED)
-  priority              CrmPriority           @default(NORMAL)
+  id                       String                @id @default(uuid())
+  organization_id          String
+  type                     CrmActivityType
+  status                   CrmActivityStatus     @default(PLANNED)
+  priority                 CrmPriority           @default(NORMAL)
   /// 02 §13 — CALL / EMAIL: inbound or outbound.
-  direction             CrmActivityDirection?
-  title                 String
-  description           String?
-  company_id            String?
-  contact_id            String?
-  lead_id               String?
-  deal_id               String?
+  direction                CrmActivityDirection?
+  title                    String
+  description              String?
+  company_id               String?
+  contact_id               String?
+  lead_id                  String?
+  deal_id                  String?
   /// Project reference (05); id only.
-  project_id            String?
-  owner_membership_id   String?
-  starts_at             DateTime?
-  ends_at               DateTime?
-  duration_minutes      Int?
-  location              String?
-  meeting_url           String?
+  project_id               String?
+  owner_membership_id      String?
+  starts_at                DateTime?
+  ends_at                  DateTime?
+  duration_minutes         Int?
+  location                 String?
+  meeting_url              String?
   /// Calendar event id (19); id only.
-  calendar_event_id     String?
-  outcome               String?
+  calendar_event_id        String?
+  outcome                  String?
   /// 02 §13 — logged EMAIL: the real message in Communication Center (11); id only.
-  comm_message_id       String?
+  comm_message_id          String?
   /// 02 §13 — CALL: recording stored in Documents (17), sensitive; id only.
-  recording_document_id String?
+  recording_document_id    String?
   /// Automation rule id (20) when created by a rule.
-  automation_rule_id    String?
-  completed_at          DateTime?
-  created_by_user_id    String?
-  created_at            DateTime              @default(now())
-  updated_at            DateTime              @updatedAt
+  automation_rule_id       String?
+  completed_at             DateTime?
+  created_by_user_id       String?
+  created_at               DateTime              @default(now())
+  updated_at               DateTime              @updatedAt
+  deleted_at               DateTime?
+  deleted_by_membership_id String?
 
   organization       Organization             @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   company            CrmCompany?              @relation(fields: [company_id], references: [id], onDelete: Cascade)
@@ -3809,6 +3811,7 @@ model CrmActivity {
   @@index([lead_id])
   @@index([owner_membership_id, status])
   @@index([comm_message_id])
+  @@index([organization_id, deleted_at])
   @@map("crm_activities")
 }
 
@@ -3830,28 +3833,31 @@ model CrmActivityParticipant {
 
 /// 02 §16 — notes attachable to companies, contacts, leads, deals and other modules' records.
 model CrmNote {
-  id                   String           @id @default(uuid())
-  organization_id      String
-  entity_type          RecordEntityType
-  entity_id            String
-  author_membership_id String?
+  id                       String           @id @default(uuid())
+  organization_id          String
+  entity_type              RecordEntityType
+  entity_id                String
+  author_membership_id     String?
   /// Markdown / rich text body.
-  body                 String
-  is_private           Boolean          @default(false)
+  body                     String
+  is_private               Boolean          @default(false)
   /// Mentioned membership ids.
-  mentions             String[]         @default([])
-  pinned               Boolean          @default(false)
-  edited_at            DateTime?
+  mentions                 String[]         @default([])
+  pinned                   Boolean          @default(false)
+  edited_at                DateTime?
   /// Previous bodies for edit history (02 §16).
-  edit_history         Json?
-  created_at           DateTime         @default(now())
-  updated_at           DateTime         @updatedAt
+  edit_history             Json?
+  created_at               DateTime         @default(now())
+  updated_at               DateTime         @updatedAt
+  deleted_at               DateTime?
+  deleted_by_membership_id String?
 
   organization Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   author       Membership?  @relation("CrmNoteAuthor", fields: [author_membership_id], references: [id], onDelete: SetNull)
 
   @@index([entity_type, entity_id, created_at])
   @@index([organization_id])
+  @@index([organization_id, deleted_at])
   @@map("crm_notes")
 }
 
@@ -5897,6 +5903,8 @@ model ContractObligation {
   fulfilled_at              DateTime?
   created_at                DateTime                 @default(now())
   updated_at                DateTime                 @updatedAt
+  deleted_at                DateTime?
+  deleted_by_membership_id  String?
 
   contract Contract         @relation(fields: [contract_id], references: [id], onDelete: Cascade)
   section  ContractSection? @relation(fields: [section_id], references: [id], onDelete: SetNull)
@@ -5904,6 +5912,7 @@ model ContractObligation {
 
   @@index([contract_id, status])
   @@index([due_date])
+  @@index([contract_id, deleted_at])
   @@map("contract_obligations")
 }
 
@@ -6511,22 +6520,24 @@ model ProjectObjective {
 
 /// 05 §19
 model ProjectWorkstream {
-  id                  String            @id @default(uuid())
-  project_id          String
-  name                String
-  description         String?
-  owner_membership_id String?
-  status              ProjectItemStatus @default(PLANNED)
-  progress_percent    Int               @default(0)
-  planned_start       DateTime?         @db.Date
-  planned_end         DateTime?         @db.Date
-  actual_start        DateTime?         @db.Date
-  actual_end          DateTime?         @db.Date
-  color               String?
-  sort_order          Int               @default(0)
-  archived_at         DateTime?
-  created_at          DateTime          @default(now())
-  updated_at          DateTime          @updatedAt
+  id                       String            @id @default(uuid())
+  project_id               String
+  name                     String
+  description              String?
+  owner_membership_id      String?
+  status                   ProjectItemStatus @default(PLANNED)
+  progress_percent         Int               @default(0)
+  planned_start            DateTime?         @db.Date
+  planned_end              DateTime?         @db.Date
+  actual_start             DateTime?         @db.Date
+  actual_end               DateTime?         @db.Date
+  color                    String?
+  sort_order               Int               @default(0)
+  archived_at              DateTime?
+  created_at               DateTime          @default(now())
+  updated_at               DateTime          @updatedAt
+  deleted_at               DateTime?
+  deleted_by_membership_id String?
 
   project      Project              @relation(fields: [project_id], references: [id], onDelete: Cascade)
   milestones   ProjectMilestone[]
@@ -6537,33 +6548,36 @@ model ProjectWorkstream {
   timers       Timer[]
 
   @@index([project_id])
+  @@index([project_id, deleted_at])
   @@map("project_workstreams")
 }
 
 /// 05 §20 — major checkpoints. Task links come from Task Management (06).
 model ProjectMilestone {
-  id                     String            @id @default(uuid())
-  project_id             String
-  workstream_id          String?
-  objective_id           String?
-  name                   String
-  description            String?
-  owner_membership_id    String?
-  status                 ProjectItemStatus @default(PLANNED)
-  planned_date           DateTime?         @db.Date
-  actual_date            DateTime?         @db.Date
-  progress_percent       Int               @default(0)
+  id                       String            @id @default(uuid())
+  project_id               String
+  workstream_id            String?
+  objective_id             String?
+  name                     String
+  description              String?
+  owner_membership_id      String?
+  status                   ProjectItemStatus @default(PLANNED)
+  planned_date             DateTime?         @db.Date
+  actual_date              DateTime?         @db.Date
+  progress_percent         Int               @default(0)
   /// Shown in the Customer Portal (05 §60) and projected onto the Calendar (19).
-  customer_visible       Boolean           @default(false)
+  customer_visible         Boolean           @default(false)
   /// Triggers milestone billing in 08 when completed.
-  is_billing_milestone   Boolean           @default(false)
+  is_billing_milestone     Boolean           @default(false)
   /// Proposal milestone this was created from (03), stored as the proposal's milestone key.
-  proposal_milestone_key String?
-  notes                  String?
-  sort_order             Int               @default(0)
-  completed_at           DateTime?
-  created_at             DateTime          @default(now())
-  updated_at             DateTime          @updatedAt
+  proposal_milestone_key   String?
+  notes                    String?
+  sort_order               Int               @default(0)
+  completed_at             DateTime?
+  created_at               DateTime          @default(now())
+  updated_at               DateTime          @updatedAt
+  deleted_at               DateTime?
+  deleted_by_membership_id String?
 
   project             Project                      @relation(fields: [project_id], references: [id], onDelete: Cascade)
   workstream          ProjectWorkstream?           @relation(fields: [workstream_id], references: [id], onDelete: SetNull)
@@ -6580,6 +6594,7 @@ model ProjectMilestone {
 
   @@index([project_id, planned_date])
   @@index([workstream_id])
+  @@index([project_id, deleted_at])
   @@map("project_milestones")
 }
 
@@ -6591,27 +6606,29 @@ enum DeliverableApprovalMode {
 
 /// 05 §18 — tangible outputs. Files are Documents (17); commercial scope stays in 03/04.
 model ProjectDeliverable {
-  id                  String            @id @default(uuid())
-  project_id          String
-  milestone_id        String?
-  workstream_id       String?
-  name                String
-  description         String?
-  owner_membership_id String?
-  status              DeliverableStatus @default(PLANNED)
-  due_date            DateTime?         @db.Date
-  customer_visible    Boolean           @default(false)
+  id                       String            @id @default(uuid())
+  project_id               String
+  milestone_id             String?
+  workstream_id            String?
+  name                     String
+  description              String?
+  owner_membership_id      String?
+  status                   DeliverableStatus @default(PLANNED)
+  due_date                 DateTime?         @db.Date
+  customer_visible         Boolean           @default(false)
   /// Document ids (17) delivered.
-  document_ids        String[]          @default([])
+  document_ids             String[]          @default([])
   /// Proposal line item / section reference (03) for commercial scope traceability.
-  proposal_reference  String?
-  submitted_at        DateTime?
-  accepted_at         DateTime?
+  proposal_reference       String?
+  submitted_at             DateTime?
+  accepted_at              DateTime?
   /// Customer acceptance evidence: portal user id, contact id, comment (07 §7).
-  acceptance_record   Json?
-  sort_order          Int               @default(0)
-  created_at          DateTime          @default(now())
-  updated_at          DateTime          @updatedAt
+  acceptance_record        Json?
+  sort_order               Int               @default(0)
+  created_at               DateTime          @default(now())
+  updated_at               DateTime          @updatedAt
+  deleted_at               DateTime?
+  deleted_by_membership_id String?
 
   project             Project                      @relation(fields: [project_id], references: [id], onDelete: Cascade)
   milestone           ProjectMilestone?            @relation(fields: [milestone_id], references: [id], onDelete: SetNull)
@@ -6624,6 +6641,7 @@ model ProjectDeliverable {
 
   @@index([project_id, status])
   @@index([milestone_id])
+  @@index([project_id, deleted_at])
   @@map("project_deliverables")
 }
 
@@ -6678,76 +6696,82 @@ model ProjectDependency {
 
 /// 05 §29
 model ProjectRisk {
-  id                  String     @id @default(uuid())
-  project_id          String
-  title               String
-  description         String?
-  category            String?
+  id                       String     @id @default(uuid())
+  project_id               String
+  title                    String
+  description              String?
+  category                 String?
   /// 1–5 scales; severity derived or set.
-  probability         Int?
-  impact              Int?
-  severity            Severity   @default(MEDIUM)
-  status              RiskStatus @default(OPEN)
-  owner_membership_id String?
-  mitigation          String?
-  contingency         String?
-  due_date            DateTime?  @db.Date
-  milestone_id        String?
-  task_id             String?
-  resolved_at         DateTime?
-  created_at          DateTime   @default(now())
-  updated_at          DateTime   @updatedAt
+  probability              Int?
+  impact                   Int?
+  severity                 Severity   @default(MEDIUM)
+  status                   RiskStatus @default(OPEN)
+  owner_membership_id      String?
+  mitigation               String?
+  contingency              String?
+  due_date                 DateTime?  @db.Date
+  milestone_id             String?
+  task_id                  String?
+  resolved_at              DateTime?
+  created_at               DateTime   @default(now())
+  updated_at               DateTime   @updatedAt
+  deleted_at               DateTime?
+  deleted_by_membership_id String?
 
   project Project @relation(fields: [project_id], references: [id], onDelete: Cascade)
 
   @@index([project_id, status])
+  @@index([project_id, deleted_at])
   @@map("project_risks")
 }
 
 /// 05 §30–31 — Project Issues and Blockers (kind). Distinct from Support tickets (13) and Tasks (06).
 model ProjectIssue {
-  id                  String              @id @default(uuid())
-  project_id          String
-  kind                ProjectIssueKind    @default(ISSUE)
-  title               String
-  description         String?
-  severity            Severity            @default(MEDIUM)
-  priority            ProjectPriority     @default(MEDIUM)
-  status              ProjectIssueStatus  @default(OPEN)
-  owner_membership_id String?
+  id                       String              @id @default(uuid())
+  project_id               String
+  kind                     ProjectIssueKind    @default(ISSUE)
+  title                    String
+  description              String?
+  severity                 Severity            @default(MEDIUM)
+  priority                 ProjectPriority     @default(MEDIUM)
+  status                   ProjectIssueStatus  @default(OPEN)
+  owner_membership_id      String?
   /// For blockers: what is blocked (typed id).
-  blocked_item_type   DependencyItemType?
-  blocked_item_id     String?
-  milestone_id        String?
-  task_id             String?
-  dependency_id       String?
+  blocked_item_type        DependencyItemType?
+  blocked_item_id          String?
+  milestone_id             String?
+  task_id                  String?
+  dependency_id            String?
   /// Linked support ticket (13) when the issue originated from support; id only.
-  ticket_id           String?
-  identified_at       DateTime            @default(now())
-  target_resolution   DateTime?           @db.Date
-  resolution          String?
-  resolved_at         DateTime?
-  created_at          DateTime            @default(now())
-  updated_at          DateTime            @updatedAt
+  ticket_id                String?
+  identified_at            DateTime            @default(now())
+  target_resolution        DateTime?           @db.Date
+  resolution               String?
+  resolved_at              DateTime?
+  created_at               DateTime            @default(now())
+  updated_at               DateTime            @updatedAt
+  deleted_at               DateTime?
+  deleted_by_membership_id String?
 
   project Project @relation(fields: [project_id], references: [id], onDelete: Cascade)
   task    Task?   @relation(fields: [task_id], references: [id], onDelete: SetNull)
   ticket  Ticket? @relation(fields: [ticket_id], references: [id], onDelete: SetNull)
 
   @@index([project_id, kind, status])
+  @@index([project_id, deleted_at])
   @@map("project_issues")
 }
 
 /// 05 §32 — decision records.
 model ProjectDecision {
-  id                           String   @id @default(uuid())
+  id                           String    @id @default(uuid())
   project_id                   String
   title                        String
   description                  String?
-  decided_at                   DateTime @default(now())
+  decided_at                   DateTime  @default(now())
   decision_maker_membership_id String?
   /// Membership ids.
-  participants                 String[] @default([])
+  participants                 String[]  @default([])
   alternatives_considered      String?
   selected_option              String?
   reason                       String?
@@ -6757,43 +6781,49 @@ model ProjectDecision {
   document_id                  String?
   /// Source message permalink (12 §63) when converted from a conversation.
   source_message_id            String?
-  created_at                   DateTime @default(now())
+  created_at                   DateTime  @default(now())
+  deleted_at                   DateTime?
+  deleted_by_membership_id     String?
 
   project        Project   @relation(fields: [project_id], references: [id], onDelete: Cascade)
   source_message Message?  @relation("ProjectDecisionSourceMessage", fields: [source_message_id], references: [id], onDelete: SetNull)
   document       Document? @relation(fields: [document_id], references: [id], onDelete: SetNull)
 
   @@index([project_id, decided_at])
+  @@index([project_id, deleted_at])
   @@map("project_decisions")
 }
 
 /// 05 §39 — structured status updates; customer-visible ones appear in the portal (07 §4).
 model ProjectStatusUpdate {
-  id                   String         @id @default(uuid())
-  project_id           String
-  period_start         DateTime?      @db.Date
-  period_end           DateTime?      @db.Date
-  summary              String
-  completed_work       String?
-  current_work         String?
-  upcoming_work        String?
-  progress_percent     Int?
-  health               ProjectHealth?
-  risks_summary        String?
-  blockers_summary     String?
-  decisions_summary    String?
-  required_actions     String?
-  author_membership_id String?
-  customer_visible     Boolean        @default(false)
-  published_at         DateTime?
-  is_ai_generated      Boolean        @default(false)
-  created_at           DateTime       @default(now())
-  updated_at           DateTime       @updatedAt
+  id                       String         @id @default(uuid())
+  project_id               String
+  period_start             DateTime?      @db.Date
+  period_end               DateTime?      @db.Date
+  summary                  String
+  completed_work           String?
+  current_work             String?
+  upcoming_work            String?
+  progress_percent         Int?
+  health                   ProjectHealth?
+  risks_summary            String?
+  blockers_summary         String?
+  decisions_summary        String?
+  required_actions         String?
+  author_membership_id     String?
+  customer_visible         Boolean        @default(false)
+  published_at             DateTime?
+  is_ai_generated          Boolean        @default(false)
+  created_at               DateTime       @default(now())
+  updated_at               DateTime       @updatedAt
+  deleted_at               DateTime?
+  deleted_by_membership_id String?
 
   project  Project                      @relation(fields: [project_id], references: [id], onDelete: Cascade)
   comments ProjectStatusUpdateComment[]
 
   @@index([project_id, published_at])
+  @@index([project_id, deleted_at])
   @@map("project_status_updates")
 }
 
@@ -6829,6 +6859,8 @@ model ProjectChangeRequest {
   implemented_at               DateTime?
   created_at                   DateTime                   @default(now())
   updated_at                   DateTime                   @updatedAt
+  deleted_at                   DateTime?
+  deleted_by_membership_id     String?
 
   project         Project  @relation(fields: [project_id], references: [id], onDelete: Cascade)
   task            Task?    @relation(fields: [task_id], references: [id], onDelete: SetNull)
@@ -6836,6 +6868,7 @@ model ProjectChangeRequest {
 
   @@unique([project_id, number])
   @@index([project_id, status])
+  @@index([project_id, deleted_at])
   @@map("project_change_requests")
 }
 
@@ -6858,12 +6891,15 @@ model ProjectGate {
   sort_order                Int               @default(0)
   created_at                DateTime          @default(now())
   updated_at                DateTime          @updatedAt
+  deleted_at                DateTime?
+  deleted_by_membership_id  String?
 
   project   Project           @relation(fields: [project_id], references: [id], onDelete: Cascade)
   milestone ProjectMilestone? @relation(fields: [milestone_id], references: [id], onDelete: SetNull)
   approver  Membership?       @relation("ProjectGateApprover", fields: [approver_membership_id], references: [id], onDelete: SetNull)
 
   @@index([project_id, status])
+  @@index([project_id, deleted_at])
   @@map("project_gates")
 }
 
@@ -6889,10 +6925,13 @@ model ProjectReview {
   milestone_id              String?
   created_at                DateTime          @default(now())
   updated_at                DateTime          @updatedAt
+  deleted_at                DateTime?
+  deleted_by_membership_id  String?
 
   project Project @relation(fields: [project_id], references: [id], onDelete: Cascade)
 
   @@index([project_id, type])
+  @@index([project_id, deleted_at])
   @@map("project_reviews")
 }
 
@@ -6930,18 +6969,21 @@ model ProjectAllocation {
 
 /// 05 §92 — reusable checklists (kickoff, discovery, development, QA, launch, handover, closeout).
 model ProjectChecklist {
-  id         String   @id @default(uuid())
-  project_id String
-  name       String
+  id                       String    @id @default(uuid())
+  project_id               String
+  name                     String
   /// kickoff | discovery | development | qa | launch | handover | closeout | custom
-  phase      String?
-  sort_order Int      @default(0)
-  created_at DateTime @default(now())
+  phase                    String?
+  sort_order               Int       @default(0)
+  created_at               DateTime  @default(now())
+  deleted_at               DateTime?
+  deleted_by_membership_id String?
 
   project Project                @relation(fields: [project_id], references: [id], onDelete: Cascade)
   items   ProjectChecklistItem[]
 
   @@index([project_id])
+  @@index([project_id, deleted_at])
   @@map("project_checklists")
 }
 
@@ -7008,10 +7050,13 @@ model ProjectHandover {
   accepted_at               DateTime?
   created_at                DateTime       @default(now())
   updated_at                DateTime       @updatedAt
+  deleted_at                DateTime?
+  deleted_by_membership_id  String?
 
   project Project @relation(fields: [project_id], references: [id], onDelete: Cascade)
 
   @@index([project_id, status])
+  @@index([project_id, deleted_at])
   @@map("project_handovers")
 }
 
@@ -10015,26 +10060,29 @@ model LedgerBalanceSnapshot {
 /// computed from LedgerRecord on the chosen basis; crossing warn_percent raises a LedgerInsight (BUDGET_ALERT) and a
 /// notification (14).
 model LedgerBudget {
-  id                  String             @id @default(uuid())
-  organization_id     String
-  name                String
-  fiscal_year         Int
-  scope               LedgerBudgetScope  @default(CATEGORY)
-  basis               LedgerReportBasis  @default(ACCRUAL)
-  currency            String
-  owner_membership_id String?
-  status              LedgerBudgetStatus @default(DRAFT)
+  id                       String             @id @default(uuid())
+  organization_id          String
+  name                     String
+  fiscal_year              Int
+  scope                    LedgerBudgetScope  @default(CATEGORY)
+  basis                    LedgerReportBasis  @default(ACCRUAL)
+  currency                 String
+  owner_membership_id      String?
+  status                   LedgerBudgetStatus @default(DRAFT)
   /// Percent of the planned amount at which the warning starts (default 80).
-  warn_percent        Int                @default(80)
-  notes               String?
-  created_at          DateTime           @default(now())
-  updated_at          DateTime           @updatedAt
+  warn_percent             Int                @default(80)
+  notes                    String?
+  created_at               DateTime           @default(now())
+  updated_at               DateTime           @updatedAt
+  deleted_at               DateTime?
+  deleted_by_membership_id String?
 
   organization Organization       @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   lines        LedgerBudgetLine[]
 
   @@unique([organization_id, name, fiscal_year])
   @@index([organization_id, fiscal_year, status])
+  @@index([organization_id, deleted_at])
   @@map("ledger_budgets")
 }
 
@@ -10751,21 +10799,24 @@ model Employee {
 
 /// 10 "Employee Profiles" — emergency contacts.
 model EmployeeEmergencyContact {
-  id           String   @id @default(uuid())
-  employee_id  String
-  name         String
-  relationship String?
-  phone        String
-  email        String?
-  address      Json?
-  is_primary   Boolean  @default(false)
-  sort_order   Int      @default(0)
-  created_at   DateTime @default(now())
-  updated_at   DateTime @updatedAt
+  id                       String    @id @default(uuid())
+  employee_id              String
+  name                     String
+  relationship             String?
+  phone                    String
+  email                    String?
+  address                  Json?
+  is_primary               Boolean   @default(false)
+  sort_order               Int       @default(0)
+  created_at               DateTime  @default(now())
+  updated_at               DateTime  @updatedAt
+  deleted_at               DateTime?
+  deleted_by_membership_id String?
 
   employee Employee @relation(fields: [employee_id], references: [id], onDelete: Cascade)
 
   @@index([employee_id])
+  @@index([employee_id, deleted_at])
   @@map("employee_emergency_contacts")
 }
 
@@ -10927,26 +10978,29 @@ model EmployeeSkill {
 
 /// 10 "Skills Management", "Employee Profiles" — certifications; the certificate file is a 17 Document.
 model EmployeeCertification {
-  id             String    @id @default(uuid())
-  employee_id    String
-  skill_id       String?
-  name           String
-  issuer         String?
-  credential_id  String?
-  credential_url String?
-  issued_on      DateTime? @db.Date
-  expires_on     DateTime? @db.Date
+  id                       String    @id @default(uuid())
+  employee_id              String
+  skill_id                 String?
+  name                     String
+  issuer                   String?
+  credential_id            String?
+  credential_url           String?
+  issued_on                DateTime? @db.Date
+  expires_on               DateTime? @db.Date
   /// 17 Document — certificate file.
-  document_id    String?
-  notes          String?
-  created_at     DateTime  @default(now())
-  updated_at     DateTime  @updatedAt
+  document_id              String?
+  notes                    String?
+  created_at               DateTime  @default(now())
+  updated_at               DateTime  @updatedAt
+  deleted_at               DateTime?
+  deleted_by_membership_id String?
 
   employee Employee @relation(fields: [employee_id], references: [id], onDelete: Cascade)
   skill    Skill?   @relation(fields: [skill_id], references: [id], onDelete: SetNull)
 
   @@index([employee_id])
   @@index([expires_on])
+  @@index([employee_id, deleted_at])
   @@map("employee_certifications")
 }
 
@@ -10981,17 +11035,20 @@ model EmployeeTraining {
 
 /// 10 "Employee Profiles" — spoken languages.
 model EmployeeLanguage {
-  id          String              @id @default(uuid())
-  employee_id String
+  id                       String              @id @default(uuid())
+  employee_id              String
   /// ISO 639-1 code.
-  language    String
-  proficiency LanguageProficiency @default(PROFESSIONAL)
-  is_primary  Boolean             @default(false)
-  created_at  DateTime            @default(now())
+  language                 String
+  proficiency              LanguageProficiency @default(PROFESSIONAL)
+  is_primary               Boolean             @default(false)
+  created_at               DateTime            @default(now())
+  deleted_at               DateTime?
+  deleted_by_membership_id String?
 
   employee Employee @relation(fields: [employee_id], references: [id], onDelete: Cascade)
 
   @@unique([employee_id, language])
+  @@index([employee_id, deleted_at])
   @@map("employee_languages")
 }
 
@@ -11594,6 +11651,8 @@ model PerformanceGoal {
   created_by_membership_id String?
   created_at               DateTime              @default(now())
   updated_at               DateTime              @updatedAt
+  deleted_at               DateTime?
+  deleted_by_membership_id String?
 
   organization Organization            @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   employee     Employee                @relation(fields: [employee_id], references: [id], onDelete: Cascade)
@@ -11609,6 +11668,7 @@ model PerformanceGoal {
   @@index([review_id])
   @@index([parent_goal_id])
   @@index([project_id])
+  @@index([organization_id, deleted_at])
   @@map("performance_goals")
 }
 
@@ -11757,6 +11817,8 @@ model EmployeeDocument {
   note                       String?
   created_at                 DateTime                 @default(now())
   updated_at                 DateTime                 @updatedAt
+  deleted_at                 DateTime?
+  deleted_by_membership_id   String?
 
   organization      Organization      @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   employee          Employee          @relation(fields: [employee_id], references: [id], onDelete: Cascade)
@@ -11767,6 +11829,7 @@ model EmployeeDocument {
   @@index([organization_id, status])
   @@index([document_id])
   @@index([expires_on])
+  @@index([organization_id, deleted_at])
   @@map("employee_documents")
 }
 
@@ -11801,6 +11864,7 @@ model EmployeeHrNote {
   /// Previous bodies for edit history.
   edit_history                 Json?
   deleted_at                   DateTime?
+  deleted_by_membership_id     String?
   created_at                   DateTime          @default(now())
   updated_at                   DateTime          @updatedAt
 
@@ -11811,6 +11875,7 @@ model EmployeeHrNote {
   @@index([employee_id, created_at])
   @@index([organization_id, category])
   @@index([related_entity_type, related_entity_id])
+  @@index([organization_id, deleted_at])
   @@map("employee_hr_notes")
 }
 
@@ -16148,27 +16213,29 @@ model TicketAttachment {
 /// 13 §3, §9 — a grouped incident / recurring problem spanning several tickets (detected by AI or
 /// declared by an agent). Tickets point at it via Ticket.incident_id.
 model SupportIncident {
-  id                   String                  @id @default(uuid())
-  organization_id      String
-  title                String
-  description          String?
-  status               SupportIncidentStatus   @default(DETECTED)
+  id                       String                  @id @default(uuid())
+  organization_id          String
+  title                    String
+  description              String?
+  status                   SupportIncidentStatus   @default(DETECTED)
   /// 13 §5 — customer impact shown on the incident, its status updates and the portal announcement.
-  severity             SupportIncidentSeverity @default(MINOR)
+  severity                 SupportIncidentSeverity @default(MINOR)
   /// 13 §5 — affected services / product areas (free labels shown on the status page).
-  affected_services    String[]                @default([])
-  detected_by_ai       Boolean                 @default(false)
+  affected_services        String[]                @default([])
+  detected_by_ai           Boolean                 @default(false)
   /// 05 Project / 06 Task the incident is tracked in; ids only.
-  project_id           String?
-  task_id              String?
+  project_id               String?
+  task_id                  String?
   /// 13 §6 — knowledge article published for the incident (workaround / status).
-  knowledge_article_id String?
-  owner_membership_id  String?
-  ticket_count         Int                     @default(0)
-  first_reported_at    DateTime?
-  resolved_at          DateTime?
-  created_at           DateTime                @default(now())
-  updated_at           DateTime                @updatedAt
+  knowledge_article_id     String?
+  owner_membership_id      String?
+  ticket_count             Int                     @default(0)
+  first_reported_at        DateTime?
+  resolved_at              DateTime?
+  created_at               DateTime                @default(now())
+  updated_at               DateTime                @updatedAt
+  deleted_at               DateTime?
+  deleted_by_membership_id String?
 
   organization  Organization            @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   tickets       Ticket[]
@@ -16176,6 +16243,7 @@ model SupportIncident {
   announcements Announcement[]
 
   @@index([organization_id, status])
+  @@index([organization_id, deleted_at])
   @@map("support_incidents")
 }
 
@@ -18253,29 +18321,31 @@ model WikiChecklistRunItem {
 /// into messages, where members vote inline. Readers need docs.polls.read, voters docs.polls.vote.
 /// Closed when `closed_at` is set or `closes_at` has passed.
 model WikiPoll {
-  id                    String                    @id @default(uuid())
-  organization_id       String
+  id                       String                    @id @default(uuid())
+  organization_id          String
   /// Optional home space (15 §2), like forms.
-  space_id              String?
-  question              String
-  description           String?
+  space_id                 String?
+  question                 String
+  description              String?
   /// Voters may pick more than one option (up to max_choices when set).
-  allow_multiple        Boolean                   @default(false)
-  max_choices           Int?
+  allow_multiple           Boolean                   @default(false)
+  max_choices              Int?
   /// Voter names are never shown or exported. Votes still store the member, only to keep one vote per member and
   /// let them change it; locked after the first vote.
-  is_anonymous          Boolean                   @default(false)
-  results_visibility    WikiPollResultsVisibility @default(ALWAYS)
-  allow_vote_change     Boolean                   @default(true)
-  closes_at             DateTime?
-  closed_at             DateTime?
+  is_anonymous             Boolean                   @default(false)
+  results_visibility       WikiPollResultsVisibility @default(ALWAYS)
+  allow_vote_change        Boolean                   @default(true)
+  closes_at                DateTime?
+  closed_at                DateTime?
   /// Messaging channel (12) the poll was created from in the composer; id only.
-  created_in_channel_id String?
-  owner_membership_id   String?
-  archived_at           DateTime?
-  created_by_user_id    String?
-  created_at            DateTime                  @default(now())
-  updated_at            DateTime                  @updatedAt
+  created_in_channel_id    String?
+  owner_membership_id      String?
+  archived_at              DateTime?
+  created_by_user_id       String?
+  created_at               DateTime                  @default(now())
+  updated_at               DateTime                  @updatedAt
+  deleted_at               DateTime?
+  deleted_by_membership_id String?
 
   organization Organization     @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   space        WikiSpace?       @relation(fields: [space_id], references: [id], onDelete: SetNull)
@@ -18284,6 +18354,7 @@ model WikiPoll {
 
   @@index([organization_id, archived_at, created_at])
   @@index([space_id])
+  @@index([organization_id, deleted_at])
   @@map("wiki_polls")
 }
 
@@ -18354,6 +18425,8 @@ model CustomForm {
   created_by_user_id         String?
   created_at                 DateTime         @default(now())
   updated_at                 DateTime         @updatedAt
+  deleted_at                 DateTime?
+  deleted_by_membership_id   String?
 
   organization Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   space        WikiSpace?   @relation(fields: [space_id], references: [id], onDelete: SetNull)
@@ -18368,6 +18441,7 @@ model CustomForm {
   @@unique([organization_id, slug])
   @@index([organization_id, status])
   @@index([space_id])
+  @@index([organization_id, deleted_at])
   @@map("custom_forms")
 }
 
@@ -23179,15 +23253,17 @@ model BoardSpaceMember {
 
 /// 21 §4 — nested folder in a space, or in a member's personal area (space_id null, owner_membership_id set).
 model BoardFolder {
-  id                  String   @id @default(uuid())
-  organization_id     String
-  space_id            String?
-  owner_membership_id String?
-  parent_id           String?
-  name                String
-  sort_order          Int      @default(0)
-  created_at          DateTime @default(now())
-  updated_at          DateTime @updatedAt
+  id                       String    @id @default(uuid())
+  organization_id          String
+  space_id                 String?
+  owner_membership_id      String?
+  parent_id                String?
+  name                     String
+  sort_order               Int       @default(0)
+  created_at               DateTime  @default(now())
+  updated_at               DateTime  @updatedAt
+  deleted_at               DateTime?
+  deleted_by_membership_id String?
 
   organization Organization  @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   space        BoardSpace?   @relation(fields: [space_id], references: [id], onDelete: Cascade)
@@ -23198,6 +23274,7 @@ model BoardFolder {
   @@index([organization_id, space_id])
   @@index([organization_id, owner_membership_id])
   @@index([parent_id])
+  @@index([organization_id, deleted_at])
   @@map("board_folders")
 }
 

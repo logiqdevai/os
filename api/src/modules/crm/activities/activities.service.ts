@@ -4,6 +4,7 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { TrashService } from '@/shared/trash/trash.service';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { COMPANY_REF_SELECT, MEMBER_SELECT } from '../common/crm.constants';
 import { activityScopeWhere, ownerFilter, pick } from '../common/crm-scope.utils';
@@ -28,6 +29,7 @@ export class CrmActivitiesService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly refs: CrmRefsService,
+        private readonly trash: TrashService,
     ) { }
 
     private where(ctx: OrgContext, query: ActivityQuery): Prisma.CrmActivityWhereInput {
@@ -195,14 +197,10 @@ export class CrmActivitiesService {
         return this.update(ctx, id, { status: 'COMPLETED', ...(outcome !== undefined && { outcome }) });
     }
 
+    /** Moves the activity to the CRM trash (shared/trash); the purge deletes it for good. */
     async remove(ctx: OrgContext, id: string) {
-        const before = await this.getForWrite(ctx, id, 'crm.activities.delete');
-        await this.prisma.$transaction(async (tx) => {
-            await tx.crmActivity.delete({ where: { id } });
-            await this.audit.record(ctx, 'crm.activity.deleted', { resource_type: 'crm_activity', resource_id: id, metadata: { before: { type: before.type, title: before.title } } }, tx);
-        });
-        this.events.publish(ctx, { event_key: 'crm.activity.deleted', module: ModuleKey.CRM, entity_type: RecordEntityType.CRM_ACTIVITY, entity_id: id, payload: { title: before.title } });
-        return { success: true };
+        await this.getForWrite(ctx, id, 'crm.activities.delete');
+        return this.trash.moveToTrash(ctx, 'crm_activity', id);
     }
 
     /** Keep last/next activity timestamps on the linked records current (lists sort by them). */

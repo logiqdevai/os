@@ -13,7 +13,7 @@ export async function refreshIncidentTicketCount(db: TrashDb, incidentId: string
 }
 
 /**
- * Support records in the Support trash (shared/trash): tickets, help-center articles and saved replies. Deleting one
+ * Support records in the Support trash (shared/trash): tickets, help-center articles, saved replies and incidents. Deleting one
  * moves it to the trash (hidden everywhere, also from the public help center and the portal); the daily clean-up or
  * "Delete forever" removes it with its children (history, SLA timers, versions, feedback cascade).
  */
@@ -81,6 +81,18 @@ export class SupportTrash implements OnModuleInit, OnModuleDestroy {
                 },
                 route: () => '/support/macros',
                 purge: async (_ctx, row, db) => { await db.supportCannedResponse.delete({ where: { id: row.id } }); },
+            },
+            {
+                // Its tickets keep their link while it is in the trash (a restore brings the grouping back); the purge
+                // deletes the timeline (cascade) and unlinks the tickets (SetNull).
+                type: 'support_incident', module: M, event_prefix: 'support.incident', label: 'Incident', plural: 'Incidents',
+                permissions: [SUPPORT_PERMS.ticketsDelete],
+                delegate: (db) => db.supportIncident,
+                select: { title: true, status: true, severity: true },
+                display: (r) => ({ title: r.title, subtitle: [String(r.severity).toLowerCase(), String(r.status).toLowerCase()].join(' · ') }),
+                search: ['title', 'description'],
+                route: (id) => `/support/incidents/${id}`,
+                purge: async (_ctx, row, db) => { await db.supportIncident.delete({ where: { id: row.id } }); },
             },
         ]);
     }

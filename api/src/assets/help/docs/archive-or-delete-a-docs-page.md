@@ -28,7 +28,8 @@ Docs trash period (30 days unless your organization changed it), then it is dele
 
 ## Restore or delete forever
 1. Go to [Trash](/docs/trash). The text under the title says how long deleted pages stay.
-2. Open the **Deleted** tab for trashed pages, **Archived** for archived ones, or **Spaces** for trashed spaces.
+2. Open the **Deleted** tab for trashed pages, **Archived** for archived ones, **Spaces** for trashed spaces, or
+   **Forms** and **Polls** for deleted forms (with their responses) and polls (with their votes).
 3. Click **Restore** to bring a page (with the sub-pages trashed together with it) or a space (with its pages) back.
 4. Click **Delete forever** and confirm to remove the page with its sub-pages, versions and comments. This cannot be undone.
 
@@ -37,7 +38,7 @@ Docs trash period (30 days unless your organization changed it), then it is dele
 2. Pick a period under **Keep trashed items for**, or **Organization default**. It is saved at once.
 
 ## Good to know
-- The daily clean-up deletes trashed pages and spaces permanently once the trash period ends. The **Deleted forever** column shows the date.
+- The daily clean-up deletes trashed pages, spaces, forms and polls permanently once the trash period ends. The **Deleted forever** column shows the date.
 - If the parent page is still in the trash, a restored page comes back at the top level of its space. Pages of a trashed space come back when you restore the space.
 - While a legal hold is on (Admin → Data retention), nothing is deleted permanently; items can still be restored.
 - To archive a whole space, use **Archive space** in the space's **⋯** menu. To bring it back, pick **Archived** in the filter on [Spaces](/docs/spaces), open the space and choose **Unarchive space** in its **⋯** menu.

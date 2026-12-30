@@ -5,7 +5,7 @@ order: 90
 keywords: [finish project, close project, closeout, project done, handover, lessons learned, reopen]
 permissions: [projects.projects.complete, projects.projects.update, projects.projects.reopen, projects.deliverables.accept_on_behalf]
 mcp_tools: [projects_closeout_read, projects_closeout_close, projects_projects_complete, projects_handovers_create]
-related: [set-up-gates-checklists-and-reviews, track-project-deliverables, archive-or-delete-a-project]
+related: [set-up-gates-checklists-and-reviews, track-project-deliverables, archive-or-delete-a-project, restore-from-the-trash]
 ---
 
 When the work is delivered, close the project so it moves to **Completed**. The **Closeout** tab collects everything you
@@ -37,3 +37,5 @@ Open the **…** menu in the project header and choose **Reopen**. This needs pe
 ## Good to know
 - Recording customer acceptance needs permission to accept deliverables on the customer's behalf.
 - A completed project stays in your lists. To hide it, [archive it](/guide/projects/archive-or-delete-a-project).
+- Deleting a handover moves it to the [Projects trash](/projects/trash), where you can restore it until the trash period
+  ends. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).

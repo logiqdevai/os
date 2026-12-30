@@ -3,6 +3,7 @@ import { DeliverableStatus, ModuleKey, Prisma, ProjectChangeRequestStatus, Proje
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { ProjectsService } from './projects.service';
 import { compact, MEMBER_SELECT, riskSeverity, startOfDay, withDates } from '../utils/projects.utils';
@@ -24,6 +25,9 @@ export const PROJECT_CHILDREN = {
 
 export type ProjectChildKind = keyof typeof PROJECT_CHILDREN;
 
+/** Links between records, deleted for good; every other kind goes to the Projects trash under its `resource` type id. */
+const HARD_DELETED_CHILDREN: ProjectChildKind[] = ['dependencies', 'allocations'];
+
 interface Delegate {
     findMany(args: unknown): Promise<Record<string, any>[]>;
     findFirst(args: unknown): Promise<Record<string, any> | null>;
@@ -44,6 +48,7 @@ export class ProjectItemsService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly projects: ProjectsService,
+        private readonly trash: TrashService,
     ) { }
 
     private delegate(kind: ProjectChildKind): Delegate {
@@ -148,13 +153,17 @@ export class ProjectItemsService {
         return row;
     }
 
+    /**
+     * Content (milestones, workstreams, deliverables, RAID items, status updates, change requests) moves to the Projects
+     * trash (ProjectsTrash); dependencies and allocations are links and are deleted for good.
+     */
     async remove(ctx: OrgContext, projectId: string, kind: ProjectChildKind, id: string) {
         const cfg = PROJECT_CHILDREN[kind];
         const project = await this.projects.assertAccess(ctx, projectId, cfg.permission);
         const before = await this.delegate(kind).findFirst({ where: { id, project_id: projectId } });
         if (!before) throw new NotFoundException({ message: `${cfg.label} not found`, code: `${cfg.resource}_not_found` });
-        if (kind === 'workstreams') await this.delegate(kind).update({ where: { id }, data: { archived_at: new Date() } });
-        else await this.delegate(kind).delete({ where: { id } });
+        if (!HARD_DELETED_CHILDREN.includes(kind)) return this.trash.moveToTrash(ctx, cfg.resource, id);
+        await this.delegate(kind).delete({ where: { id } });
         await this.audit.record(ctx, `${cfg.resource}.deleted`, { resource_type: cfg.resource, resource_id: id, branch_id: project.branch_id, metadata: { project_id: projectId, before: { name: before.name ?? before.title ?? null } } });
         this.events.publish(ctx, { event_key: `projects.${cfg.resource.replace('project_', '')}.deleted`, module: ModuleKey.PROJECTS, entity_type: RecordEntityType.PROJECT, entity_id: projectId, payload: { project_id: projectId, id } });
         return { success: true };
@@ -328,7 +337,8 @@ export class ProjectItemsService {
         for (let attempt = 0; attempt < 3; attempt++) {
             try {
                 return await this.prisma.$transaction(async (tx) => {
-                    const last = await tx.projectChangeRequest.aggregate({ where: { project_id: projectId }, _max: { number: true } });
+                    // Trashed change requests keep their number (deleted_at: undefined reads them too).
+                    const last = await tx.projectChangeRequest.aggregate({ where: { project_id: projectId, deleted_at: undefined }, _max: { number: true } });
                     return tx.projectChangeRequest.create({ data: { ...(data as Prisma.ProjectChangeRequestUncheckedCreateInput), number: (last._max.number ?? 0) + 1 } });
                 });
             } catch (error) {

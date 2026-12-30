@@ -3,6 +3,7 @@ import { HandoverStatus, ModuleKey, Prisma, ProjectGateStatus, RecordEntityType,
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
+import { TrashService } from '@/shared/trash/trash.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { TasksService } from '@/modules/tasks/services/tasks.service';
 import { taskIdentifier } from '@/modules/tasks/utils/task-number.utils';
@@ -49,6 +50,7 @@ export class ProjectGovernanceService {
         private readonly events: EventsService,
         private readonly projects: ProjectsService,
         private readonly tasks: TasksService,
+        private readonly trash: TrashService,
     ) { }
 
     private async project(ctx: OrgContext, projectId: string, key?: string): Promise<Project> {
@@ -110,13 +112,11 @@ export class ProjectGovernanceService {
         return gate;
     }
 
+    /** Moves the gate to the Projects trash (ProjectsTrash); a trashed gate no longer blocks completion. */
     async removeGate(ctx: OrgContext, projectId: string, id: string) {
-        const project = await this.project(ctx, projectId, UPDATE);
-        const gate = await this.findGate(projectId, id);
-        await this.prisma.projectGate.delete({ where: { id } });
-        await this.audit.record(ctx, 'project_gate.deleted', { resource_type: 'project_gate', resource_id: id, branch_id: project.branch_id, metadata: { project_id: projectId, before: { name: gate.name, status: gate.status } } });
-        this.events.publish(ctx, { event_key: 'projects.gate.deleted', module: ModuleKey.PROJECTS, entity_type: RecordEntityType.PROJECT, entity_id: projectId, payload: { project_id: projectId, gate_id: id, name: gate.name } });
-        return { success: true };
+        await this.project(ctx, projectId, UPDATE);
+        await this.findGate(projectId, id);
+        return this.trash.moveToTrash(ctx, 'project_gate', id);
     }
 
     /** Pass, fail or waive a gate. Failing and waiving need a reason. Sensitive: audited with the decision comment. */
@@ -223,12 +223,11 @@ export class ProjectGovernanceService {
         return review;
     }
 
+    /** Moves the review to the Projects trash (ProjectsTrash). Tasks created from its actions stay. */
     async removeReview(ctx: OrgContext, projectId: string, id: string) {
-        const project = await this.project(ctx, projectId, UPDATE);
-        const review = await this.findReview(projectId, id);
-        await this.prisma.projectReview.delete({ where: { id } });
-        await this.audit.record(ctx, 'project_review.deleted', { resource_type: 'project_review', resource_id: id, branch_id: project.branch_id, metadata: { project_id: projectId, before: { title: review.title, type: review.type } } });
-        return { success: true };
+        await this.project(ctx, projectId, UPDATE);
+        await this.findReview(projectId, id);
+        return this.trash.moveToTrash(ctx, 'project_review', id);
     }
 
     /** Turn a review action into a Task (06) in this project; the action keeps the task id. */
@@ -296,12 +295,11 @@ export class ProjectGovernanceService {
         return checklist;
     }
 
+    /** Moves the checklist and its items to the Projects trash (ProjectsTrash); its required items stop blocking completion. */
     async removeChecklist(ctx: OrgContext, projectId: string, id: string) {
-        const project = await this.project(ctx, projectId, UPDATE);
-        const before = await this.findChecklist(projectId, id);
-        await this.prisma.projectChecklist.delete({ where: { id } });
-        await this.audit.record(ctx, 'project_checklist.deleted', { resource_type: 'project_checklist', resource_id: id, branch_id: project.branch_id, metadata: { project_id: projectId, before: { name: before.name } } });
-        return { success: true };
+        await this.project(ctx, projectId, UPDATE);
+        await this.findChecklist(projectId, id);
+        return this.trash.moveToTrash(ctx, 'project_checklist', id);
     }
 
     async addItem(ctx: OrgContext, projectId: string, checklistId: string, dto: ChecklistItemInput) {
@@ -361,7 +359,7 @@ export class ProjectGovernanceService {
     }
 
     private async findItem(projectId: string, checklistId: string, id: string) {
-        const item = await this.prisma.projectChecklistItem.findFirst({ where: { id, checklist_id: checklistId, checklist: { project_id: projectId } } });
+        const item = await this.prisma.projectChecklistItem.findFirst({ where: { id, checklist_id: checklistId, checklist: { project_id: projectId, deleted_at: null } } });
         if (!item) throw new NotFoundException({ message: 'Checklist item not found', code: 'project_checklist_item_not_found' });
         return item;
     }
@@ -430,12 +428,11 @@ export class ProjectGovernanceService {
         return handover;
     }
 
+    /** Moves the handover to the Projects trash (ProjectsTrash). */
     async removeHandover(ctx: OrgContext, projectId: string, id: string) {
-        const project = await this.project(ctx, projectId, UPDATE);
-        const before = await this.findHandover(projectId, id);
-        await this.prisma.projectHandover.delete({ where: { id } });
-        await this.audit.record(ctx, 'project_handover.deleted', { resource_type: 'project_handover', resource_id: id, branch_id: project.branch_id, metadata: { project_id: projectId, before: { type: before.type, status: before.status } } });
-        return { success: true };
+        await this.project(ctx, projectId, UPDATE);
+        await this.findHandover(projectId, id);
+        return this.trash.moveToTrash(ctx, 'project_handover', id);
     }
 
     /**

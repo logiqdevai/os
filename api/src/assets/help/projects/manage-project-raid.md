@@ -5,7 +5,7 @@ order: 60
 keywords: [RAID, risk register, issue log, blocker, decision log, mitigation]
 permissions: [projects.risks.manage, projects.issues.manage]
 mcp_tools: [projects_raid_list, projects_risks_create, projects_issues_create]
-related: [post-a-project-status-update, set-up-gates-checklists-and-reviews]
+related: [post-a-project-status-update, set-up-gates-checklists-and-reviews, restore-from-the-trash]
 ---
 
 The RAID log tracks what might go wrong (risks), what is going wrong (issues and blockers) and what was decided
@@ -35,4 +35,5 @@ To change an entry, open it from the row's **…** menu. Edits save automaticall
 
 ## Good to know
 - Open blockers make the project's overview card turn red and are counted in the portfolio.
-- Deleted entries leave the log, but the audit trail keeps a record.
+- Deleted risks, issues and decisions go to the [Projects trash](/projects/trash). You can restore them until the trash
+  period ends. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).

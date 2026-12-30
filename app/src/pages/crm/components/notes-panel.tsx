@@ -101,9 +101,9 @@ export function NotesPanel({ entityType, entityId }: { entityType: NoteEntityTyp
             <ConfirmationDialog
                 isOpen={!!deleting}
                 onClose={() => setDeleting(null)}
-                title="Delete this note?"
-                description="This cannot be undone."
-                confirmText="Delete"
+                title="Move this note to the trash?"
+                description="You can restore it from the CRM trash until the trash period ends."
+                confirmText="Move to trash"
                 variant="destructive"
                 onConfirm={() => { if (deleting) del.mutate(deleting.id); setDeleting(null); }}
             />

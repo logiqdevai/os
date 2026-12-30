@@ -89,9 +89,9 @@ export function ObligationsTable({ data, loading, error, onRetry, pagination, on
             <ConfirmationDialog
                 isOpen={!!deleting}
                 onClose={() => setDeleting(null)}
-                title={`Delete “${deleting?.title}”?`}
-                description="Use Waive to keep the record but stop tracking it."
-                confirmText="Delete"
+                title={`Move “${deleting?.title}” to the trash?`}
+                description="You can restore it from the Contracts trash until the trash period ends. Use Waive to keep the record but stop tracking it."
+                confirmText="Move to trash"
                 variant="destructive"
                 onConfirm={() => { if (deleting) remove.mutate(deleting.id); setDeleting(null); }}
             />

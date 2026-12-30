@@ -178,7 +178,7 @@ export class TicketsService {
                 task_links: { include: { task: { select: { id: true, number: true, title: true, priority: true, customer_visible: true, team: { select: { task_key: true } }, status: { select: { name: true, category: true, color: true } }, assignees: { select: { membership: { select: MEMBER_SELECT } } } } } } },
                 relations_from: { include: { target: { select: { id: true, reference: true, subject: true, status: { select: STATUS_SELECT } } } } },
                 relations_to: { include: { source: { select: { id: true, reference: true, subject: true, status: { select: STATUS_SELECT } } } } },
-                incident: { select: { id: true, title: true, status: true, severity: true } },
+                incident: { select: { id: true, title: true, status: true, severity: true, deleted_at: true } },
                 merged_into: { select: { id: true, reference: true, subject: true } },
                 conversation: { select: { id: true, channel_type: true, status: true, customer_name: true, customer_email: true } },
                 conversations: { include: { conversation: { select: { id: true, subject: true, channel_type: true, status: true, last_message_at: true } } } },
@@ -190,8 +190,11 @@ export class TicketsService {
         if (!ticket) throw new NotFoundException({ message: 'Ticket not found', code: 'ticket_not_found' });
         // 18 §8 — time spent on the ticket by everyone (totals only; the entries stay behind 18's own permissions).
         const time = await this.prisma.timeEntry.aggregate({ where: { ticket_id: ticket.id, organization_id: ctx.organization_id, deleted_at: null }, _sum: { duration_minutes: true, billable_minutes: true }, _count: true });
+        // An incident in the trash keeps the link (a restore brings it back) but is hidden from the ticket.
+        const { deleted_at: incidentTrashedAt, ...incident } = ticket.incident ?? { deleted_at: null };
         return {
             ...ticket,
+            incident: ticket.incident && !incidentTrashedAt ? (incident as Omit<NonNullable<typeof ticket.incident>, 'deleted_at'>) : null,
             time_spent: { total_minutes: time._sum.duration_minutes ?? 0, billable_minutes: time._sum.billable_minutes ?? 0, entries: time._count },
             task_links: ticket.task_links.map((l) => ({ ...l, task: { ...l.task, identifier: taskIdentifier(l.task) } })),
             following: !!ctx.membership_id && ticket.followers.some((f) => f.membership_id === ctx.membership_id),

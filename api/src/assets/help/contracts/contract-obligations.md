@@ -5,7 +5,7 @@ order: 80
 keywords: [obligation, deliverable, sla, deadline, commitment, reminder, contract tasks]
 permissions: [contracts.obligations.manage, contracts.contracts.read]
 mcp_tools: [contracts_obligations_create, contracts_obligations_list, contracts_ai_extract_obligations]
-related: [contract-renewals, create-a-contract]
+related: [contract-renewals, create-a-contract, restore-from-the-trash]
 ---
 
 Obligations are the things a party must do under a contract: a deliverable, payment, report, SLA or notice.
@@ -23,3 +23,4 @@ Obligations are the things a party must do under a contract: a deliverable, paym
 ## Good to know
 - [Obligations](/contracts/obligations) lists the obligations of all contracts. Filter by type and status.
 - On a contract's **AI review** tab, **Extract obligations** suggests obligations from the contract text. Confirmed ones appear on the **Obligations** tab.
+- Deleting an obligation moves it to the [Contracts trash](/contracts/trash), where you can restore it until the trash period ends. To keep the record but stop tracking it, use **Waive** instead. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).

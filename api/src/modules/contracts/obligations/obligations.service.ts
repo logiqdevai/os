@@ -4,6 +4,7 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { TrashService } from '@/shared/trash/trash.service';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { ContractsService } from '../contracts/contracts.service';
 import { MEMBER_SELECT, addDays, today } from '../shared/contracts.utils';
@@ -19,6 +20,7 @@ export class ContractObligationsService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly contracts: ContractsService,
+        private readonly trash: TrashService,
     ) { }
 
     private decorate<T extends { status: ContractObligationStatus; due_date: Date | null }>(o: T) {
@@ -28,7 +30,7 @@ export class ContractObligationsService {
     async findAll(ctx: OrgContext, query: ObligationQuery) {
         const now = today();
         const where: Prisma.ContractObligationWhereInput = {
-            contract: { organization_id: ctx.organization_id, ...this.contracts.scopeWhere(ctx) },
+            contract: { organization_id: ctx.organization_id, deleted_at: null, ...this.contracts.scopeWhere(ctx) },
             ...(query.contract_id && { contract_id: query.contract_id }),
             ...(query.status?.length && { status: { in: query.status } }),
             ...(query.type && { type: query.type }),
@@ -53,7 +55,7 @@ export class ContractObligationsService {
 
     async findOne(ctx: OrgContext, id: string) {
         const o = await this.prisma.contractObligation.findFirst({
-            where: { id, contract: { organization_id: ctx.organization_id, ...this.contracts.scopeWhere(ctx) } },
+            where: { id, contract: { organization_id: ctx.organization_id, deleted_at: null, ...this.contracts.scopeWhere(ctx) } },
             include: { contract: { select: { id: true, number: true, title: true, status: true, owner_membership_id: true } }, section: { select: { id: true, key: true, title: true } } },
         });
         if (!o) throw new NotFoundException({ message: 'Obligation not found', code: 'obligation_not_found' });
@@ -97,11 +99,10 @@ export class ContractObligationsService {
         return this.update(ctx, id, { status });
     }
 
+    /** Moves the obligation to the Contracts trash (shared/trash); the purge deletes it for good. */
     async remove(ctx: OrgContext, id: string) {
-        const o = await this.findOne(ctx, id);
-        await this.prisma.contractObligation.delete({ where: { id } });
-        await this.audit.record(ctx, 'contract.obligation_deleted', { resource_type: 'contract', resource_id: o.contract_id, metadata: { obligation_id: id, title: o.title } });
-        return { success: true };
+        await this.findOne(ctx, id);
+        return this.trash.moveToTrash(ctx, 'contract_obligation', id);
     }
 
     private async members(ids: (string | null)[]) {

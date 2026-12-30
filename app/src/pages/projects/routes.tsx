@@ -25,7 +25,7 @@ export default function ProjectsRoutes() {
             <Route path="raid" element={<RequirePermission permission="projects.projects.read"><RaidPage /></RequirePermission>} />
             <Route path="workload" element={<RequirePermission anyOf={["projects.portfolio.read", "projects.members.manage"]}><WorkloadPage /></RequirePermission>} />
             <Route path="settings" element={<RequirePermission permission="projects.settings.manage"><SettingsPage /></RequirePermission>} />
-            <Route path="trash" element={<RequirePermission anyOf={["projects.projects.delete", "projects.trash.manage"]}><TrashPage module="PROJECTS" appLabel="Projects" appPath="/projects" /></RequirePermission>} />
+            <Route path="trash" element={<RequirePermission anyOf={["projects.projects.delete", "projects.projects.update", "projects.milestones.manage", "projects.workstreams.manage", "projects.deliverables.manage", "projects.risks.manage", "projects.issues.manage", "projects.status_updates.publish", "projects.change_requests.manage", "projects.trash.manage"]}><TrashPage module="PROJECTS" appLabel="Projects" appPath="/projects" /></RequirePermission>} />
             <Route path=":projectId" element={<RequirePermission permission="projects.projects.read"><DetailPage /></RequirePermission>} />
         </Routes>
     );

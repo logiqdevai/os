@@ -4,7 +4,7 @@ summary: Record a change to scope, timeline or cost, and approve or reject it.
 order: 75
 keywords: [change request, CR, scope change, scope creep, variation, extra work]
 permissions: [projects.change_requests.manage, projects.change_requests.approve]
-related: [track-project-deliverables, post-a-project-status-update]
+related: [track-project-deliverables, post-a-project-status-update, restore-from-the-trash]
 ---
 
 A change request records a change to what the project delivers, when, or at what cost. Each request gets a number per
@@ -24,3 +24,6 @@ project (CR-1, CR-2 …) so everyone can refer to it.
 ## Good to know
 - The **Impact** column shows the extra days, for example "+5 days".
 - Approving a change request here doesn't change the price. Commercial approval stays with proposals and contracts.
+- A deleted change request goes to the [Projects trash](/projects/trash) and keeps its number, so CR numbers are never
+  reused. Approved, scheduled and implemented requests are part of the project record and can't be deleted; cancel them
+  instead. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).

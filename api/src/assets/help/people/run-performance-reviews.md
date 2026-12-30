@@ -29,7 +29,8 @@ On **Calibration**, HR can click **Calibrate** to set a **Calibrated rating** wi
 
 ## Goals
 On **Goals**, click **New goal**, pick the employee, enter the **Goal** and **Due date** and click **Create**. Click **Check in** to record
-**Progress (%)** and a **Note**.
+**Progress (%)** and a **Note**. A deleted goal moves to the [People trash](/people/trash) with its check-ins, and its
+parent objective's progress is recalculated without it (and again when you restore it): [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
 
 ## Feedback
 - On **Feedback**, click **Give feedback** to recognize a colleague or share peer feedback.

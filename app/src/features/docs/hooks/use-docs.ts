@@ -232,7 +232,7 @@ export const useFormAction = () =>
         mutationFn: service.formAction,
         apply: (qc, v) => { if (v.action in FORM_STATUS) patchEntity(qc, KEY, v.id, { status: FORM_STATUS[v.action as keyof typeof FORM_STATUS] }); },
     });
-export const useDeleteForm = () => useEntityRemove({ root: KEY, mutationFn: service.deleteForm, meta: { errorTitle: "Could not delete the form" } });
+export const useDeleteForm = () => useEntityRemove({ root: KEY, mutationFn: service.deleteForm, meta: { errorTitle: "Could not move the form to the trash" } });
 export const useFormAssignments = (id: string | undefined) => useQuery({ queryKey: [...KEY, "form", id, "assignments"], queryFn: () => service.getFormAssignments(id as string), enabled: !!id });
 export const useCreateFormAssignment = mutation(service.createFormAssignment, "Could not assign the form");
 export const useFillableForm = (id: string | undefined) => useQuery({ queryKey: [...KEY, "form", id, "fill"], queryFn: () => service.getFillableForm(id as string), enabled: !!id });
@@ -305,7 +305,7 @@ export const usePollAction = () => {
 };
 export const useDeletePoll = () => {
     const qc = useQueryClient();
-    return useMutation({ mutationFn: service.deletePoll, meta: { errorTitle: "Could not delete the poll" }, onSuccess: (_r, id) => { qc.removeQueries({ queryKey: pollKey(id) }); qc.invalidateQueries({ queryKey: [...KEY, "polls"] }); } });
+    return useMutation({ mutationFn: service.deletePoll, meta: { errorTitle: "Could not move the poll to the trash" }, onSuccess: (_r, id) => { qc.removeQueries({ queryKey: pollKey(id) }); qc.invalidateQueries({ queryKey: [...KEY, "polls"] }); } });
 };
 /** The browser download is the feedback. */
 export const useExportPoll = () => useMutation({ mutationFn: service.exportPoll, meta: { errorTitle: "Export failed" } });

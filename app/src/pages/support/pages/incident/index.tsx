@@ -168,9 +168,9 @@ export default function IncidentPage() {
             <ConfirmationDialog
                 isOpen={deleting}
                 onClose={() => setDeleting(false)}
-                title={`Delete “${inc.title}”?`}
-                description="The incident and its timeline are removed for good, including updates shown to customers. Its tickets stay and are only unlinked. This cannot be undone."
-                confirmText="Delete"
+                title={`Move “${inc.title}” to the trash?`}
+                description="The incident and its timeline are hidden, including updates shown to customers. Its tickets stay linked, so a restore brings everything back. You can restore it from the Support trash until the trash period ends."
+                confirmText="Move to trash"
                 variant="destructive"
                 onConfirm={() => { remove.mutate(inc.id); setDeleting(false); navigate(SUPPORT_PATHS.incidents); }}
             />

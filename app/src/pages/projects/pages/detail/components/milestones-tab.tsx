@@ -92,8 +92,8 @@ export function MilestonesTab({ projectId }: { projectId: string }) {
             <ConfirmationDialog
                 isOpen={!!deleting}
                 onClose={() => setDeleting(null)}
-                title={`Delete "${deleting?.name}"?`}
-                description="Tasks and deliverables linked to it are kept without a milestone."
+                title={`Move "${deleting?.name}" to the trash?`}
+                description="You can restore it from the Projects trash until the trash period ends. Linked tasks and deliverables keep it until it is deleted permanently, then they stay without a milestone."
                 confirmText="Delete"
                 variant="destructive"
                 onConfirm={() => { if (deleting) remove.mutate({ id: projectId, kind: "milestones", itemId: deleting.id }); setDeleting(null); }}

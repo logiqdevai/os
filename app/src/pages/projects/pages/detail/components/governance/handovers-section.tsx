@@ -99,8 +99,8 @@ export function HandoversSection({ projectId, readOnly }: { projectId: string; r
             <ConfirmationDialog
                 isOpen={!!deleting}
                 onClose={() => setDeleting(null)}
-                title="Delete this handover?"
-                description="The handover and its checklist are removed. The deletion is audited."
+                title="Move this handover to the trash?"
+                description="You can restore it from the Projects trash until the trash period ends. After that it is deleted permanently with its checklist."
                 confirmText="Delete"
                 variant="destructive"
                 onConfirm={() => { if (deleting) remove.mutate({ id: projectId, path: `handovers/${deleting.id}`, removeId: deleting.id }); setDeleting(null); }}

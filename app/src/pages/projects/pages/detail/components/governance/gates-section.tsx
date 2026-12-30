@@ -94,8 +94,8 @@ export function GatesSection({ projectId, readOnly }: { projectId: string; readO
             <ConfirmationDialog
                 isOpen={!!deleting}
                 onClose={() => setDeleting(null)}
-                title={`Delete gate “${deleting?.name}”?`}
-                description="The gate and its decision are removed. The deletion is recorded in the audit log."
+                title={`Move gate “${deleting?.name}” to the trash?`}
+                description="It stops blocking completion. You can restore it from the Projects trash until the trash period ends; after that it is deleted permanently with its decision."
                 confirmText="Delete gate"
                 variant="destructive"
                 onConfirm={() => { if (deleting) remove.mutate({ id: projectId, path: `gates/${deleting.id}`, removeId: deleting.id }); setDeleting(null); }}

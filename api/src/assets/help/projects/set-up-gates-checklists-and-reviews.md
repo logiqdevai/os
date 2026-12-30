@@ -5,7 +5,7 @@ order: 80
 keywords: [gate, quality gate, approval gate, sign-off, checklist, retrospective, kickoff, review, governance]
 permissions: [projects.projects.update, projects.gates.decide]
 mcp_tools: [projects_gates_list, projects_gates_create, projects_gates_decide, projects_checklists_list, projects_checklist_items_update, projects_reviews_list, projects_reviews_create]
-related: [complete-and-close-a-project, manage-project-raid]
+related: [complete-and-close-a-project, manage-project-raid, restore-from-the-trash]
 ---
 
 The **Gates & reviews** tab of a project holds three things: gates that must be passed, checklists for each phase, and a
@@ -42,3 +42,5 @@ record of reviews and retrospectives.
 - Templates can include checklists, so every new project starts with them. See
   [Create a project template](/guide/projects/create-a-project-template).
 - Open blocking gates and required items are listed on the **Closeout** tab under **Completion requirements**.
+- Deleting a gate, checklist or review moves it to the [Projects trash](/projects/trash). A gate or checklist in the
+  trash no longer blocks completion. You can restore it until the trash period ends. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).

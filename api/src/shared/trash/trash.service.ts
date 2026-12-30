@@ -61,7 +61,7 @@ export class TrashService {
      */
     async moveToTrash(ctx: OrgContext, typeKey: string, id: string) {
         const type = this.type(typeKey);
-        const row = await type.delegate(this.prisma).findFirst({ where: { id, organization_id: ctx.organization_id, deleted_at: null }, select: this.select(type) });
+        const row = await type.delegate(this.prisma).findFirst({ where: { id, ...this.orgWhere(type, ctx.organization_id), deleted_at: null }, select: this.select(type) });
         if (!row) throw new NotFoundException({ message: `${type.label} not found`, code: 'not_found' });
         await type.assertTrashable?.(ctx, row);
         const now = new Date();
@@ -155,7 +155,7 @@ export class TrashService {
         let purged = 0;
         const failed: { type: string; id: string; reason: string }[] = [];
         for (const type of types) {
-            const rows: TrashRow[] = await type.delegate(this.prisma).findMany({ where: { organization_id: ctx.organization_id, deleted_at: { not: null } }, select: this.select(type), orderBy: { deleted_at: 'asc' } });
+            const rows: TrashRow[] = await type.delegate(this.prisma).findMany({ where: { ...this.orgWhere(type, ctx.organization_id), deleted_at: { not: null } }, select: this.select(type), orderBy: { deleted_at: 'asc' } });
             for (const row of rows) {
                 try {
                     await this.purgeRow(ctx, type, row, false);
@@ -252,7 +252,7 @@ export class TrashService {
             if (days === null) continue;
             const cutoff = new Date(Date.now() - days * DAY);
             for (const type of this.registry.forModule(app.module)) {
-                const rows: TrashRow[] = await type.delegate(this.prisma).findMany({ where: { organization_id: organizationId, deleted_at: { lt: cutoff } }, select: this.select(type), orderBy: { deleted_at: 'asc' }, take: PURGE_BATCH });
+                const rows: TrashRow[] = await type.delegate(this.prisma).findMany({ where: { ...this.orgWhere(type, organizationId), deleted_at: { lt: cutoff } }, select: this.select(type), orderBy: { deleted_at: 'asc' }, take: PURGE_BATCH });
                 let purged = 0;
                 let failed = 0;
                 for (const row of rows) {
@@ -330,7 +330,7 @@ export class TrashService {
             if (!manage && !type.permissions.some((k) => ctx.can(k))) continue;
             const scope = manage || !type.scope ? {} : await type.scope(ctx);
             if (scope === null) continue;
-            out.push({ type, where: { organization_id: ctx.organization_id, deleted_at: { not: null }, AND: [scope] } });
+            out.push({ type, where: { ...this.orgWhere(type, ctx.organization_id), deleted_at: { not: null }, AND: [scope] } });
         }
         return out;
     }
@@ -351,7 +351,12 @@ export class TrashService {
     }
 
     private select(type: TrashableType) {
-        return { ...type.select, id: true, organization_id: true, deleted_at: true, [this.byField(type)]: true };
+        return { ...type.select, id: true, ...(type.org_where ? {} : { organization_id: true }), deleted_at: true, [this.byField(type)]: true };
+    }
+
+    /** Rows of this type that belong to the organization. */
+    orgWhere(type: TrashableType, organizationId: string): Record<string, unknown> {
+        return type.org_where ? type.org_where(organizationId) : { organization_id: organizationId };
     }
 
     private byField(type: TrashableType) {

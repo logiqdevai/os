@@ -9,6 +9,7 @@ import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/paginatio
 import { toCsv } from '@/shared/utils/csv/csv.utils';
 import { CreatePollDto, PollOptionInputDto, PollQuery, UpdatePollDto } from '../dto/poll.dto';
 import { MEMBER_SELECT } from '../utils/docs.utils';
+import { TrashService } from '@/shared/trash/trash.service';
 
 const P = {
     read: 'docs.polls.read',
@@ -42,6 +43,7 @@ export class DocsPollsService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly realtime: RealtimeService,
+        private readonly trash: TrashService,
     ) { }
 
     async findAll(ctx: OrgContext, query: PollQuery) {
@@ -194,17 +196,19 @@ export class DocsPollsService {
         return this.findOne(ctx, id);
     }
 
+    /** Moves the poll to the Docs trash (its owner or docs.polls.delete); votes stay with it until it is deleted for good. */
     async remove(ctx: OrgContext, id: string) {
         const poll = await this.load(ctx, id);
         if (!this.canDelete(ctx, poll)) throw new ForbiddenException({ message: 'Only the poll’s owner or someone with docs.polls.delete can delete it', code: 'permission_denied', permissions: [P.delete] });
-        const votes = await this.prisma.wikiPollVote.count({ where: { poll_id: id } });
-        await this.prisma.$transaction(async (tx) => {
-            await tx.wikiPoll.delete({ where: { id } });
-            await this.audit.record(ctx, 'wiki_poll.deleted', { resource_type: 'wiki_poll', resource_id: id, metadata: { question: poll.question, votes } }, tx);
-        });
-        this.events.publish(ctx, { event_key: 'docs.poll.deleted', module: ModuleKey.BUSINESS_DOCS, entity_type: RecordEntityType.WIKI_POLL, entity_id: id, payload: { question: poll.question } });
+        const result = await this.trash.moveToTrash(ctx, 'wiki_poll', id);
         this.signal(ctx, id);
-        return { success: true };
+        return result;
+    }
+
+    /** Trash read filter: everyone's polls with docs.polls.delete, otherwise the caller's own (they need docs.polls.create). */
+    trashScope(ctx: OrgContext): Prisma.WikiPollWhereInput | null {
+        if (ctx.can(P.delete)) return {};
+        return ctx.membership_id && ctx.can(P.create) ? { owner_membership_id: ctx.membership_id } : null;
     }
 
     /** CSV of the results (sensitive, audited). Named polls add one row per voter and option; anonymous polls only counts. */

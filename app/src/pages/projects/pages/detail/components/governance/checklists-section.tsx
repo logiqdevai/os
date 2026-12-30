@@ -165,8 +165,8 @@ export function ChecklistsSection({ projectId, readOnly }: { projectId: string; 
             <ConfirmationDialog
                 isOpen={!!deleting}
                 onClose={() => setDeleting(null)}
-                title={`Delete “${deleting?.name}”?`}
-                description="The checklist and its items are removed. Linked tasks are kept."
+                title={`Move “${deleting?.name}” to the trash?`}
+                description="The checklist and its items go to the Projects trash and stop blocking completion. You can restore them until the trash period ends. Linked tasks are kept."
                 confirmText="Delete checklist"
                 variant="destructive"
                 onConfirm={() => { if (deleting) removeList.mutate({ id: projectId, path: `checklists/${deleting.id}`, removeId: deleting.id }); setDeleting(null); }}

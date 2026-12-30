@@ -365,7 +365,7 @@ export class BoardsMcp implements OnModuleInit {
                 handler: (ctx, { folder_id, ...dto }) => this.spaces.updateFolder(ctx, folder_id, dto),
             },
             {
-                name: 'boards_folders_delete', description: 'Delete a board folder; its boards move to the parent folder (or the space root).',
+                name: 'boards_folders_delete', description: 'Move a board folder to the Boards trash; its boards and sub-folders move up to the parent folder (or the space root) first. Restore it with boards_trash_restore (it comes back empty).',
                 permission: P.create, module: M, resource_type: 'board_folder', read_only: false, input: z.object({ folder_id: uuid }),
                 handler: (ctx, { folder_id }) => this.spaces.deleteFolder(ctx, folder_id),
             },

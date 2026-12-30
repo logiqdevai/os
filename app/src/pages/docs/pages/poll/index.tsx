@@ -75,8 +75,8 @@ export default function PollPage() {
             <ConfirmationDialog
                 isOpen={deleting}
                 onClose={() => setDeleting(false)}
-                title="Delete this poll?"
-                description="The poll and all votes are deleted. Messages that shared it will show it as unavailable."
+                title="Move this poll to the trash?"
+                description="The poll and its votes move to the Docs trash; messages that shared it show it as unavailable. You can restore it from the Docs trash until the trash period ends."
                 confirmText="Delete poll"
                 variant="destructive"
                 onConfirm={() => { setDeleting(false); remove.mutate(id, { onSuccess: () => navigate("/docs/polls") }); }}

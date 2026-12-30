@@ -5,7 +5,7 @@ order: 100
 keywords: [incident, outage, status page, many tickets, same problem, status update, downtime]
 permissions: [support.tickets.read, support.tickets.update, support.incidents.publish]
 mcp_tools: [support_incidents_list, support_incidents_get, support_incidents_delete]
-related: [create-and-manage-support-tickets, reply-to-support-conversations]
+related: [create-and-manage-support-tickets, reply-to-support-conversations, restore-from-the-trash]
 ---
 
 An incident groups the tickets about one problem, such as an outage, and keeps a timeline of updates. Updates marked for customers also appear in the client portal.
@@ -37,4 +37,4 @@ The **Timeline** shows every update, marked **Shown to customers** or **Internal
 ## Good to know
 - Use **Change status** to move the incident between **Detected**, **Confirmed**, **Resolved** and **Dismissed**.
 - Some incidents are flagged **Detected by AI** when the assistant spots many similar tickets.
-- **Delete incident** removes the incident and its timeline for good, including updates customers saw. The tickets stay and are only unlinked.
+- **Delete incident** moves the incident to the [Support trash](/support/trash). It and its timeline are hidden, including updates customers saw, but its tickets stay linked, so restoring it brings everything back. When it is deleted for good, the tickets stay and are only unlinked. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).

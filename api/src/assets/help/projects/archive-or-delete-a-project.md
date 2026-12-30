@@ -44,5 +44,8 @@ After the trash period (30 days unless your organization changed it), the projec
 - Archiving needs permission to archive projects. Deleting and restoring needs permission to delete projects.
 - **Move its tasks to the trash too** also needs permission to delete tasks. Without it, only **Keep tasks** is available.
 - A task that went to the trash with its project can't be restored on its own while the project is in the trash. Restore the project instead.
+- Milestones, workstreams, deliverables, RAID items, status updates, change requests, gates, checklists, reviews and
+  handovers deleted inside a project also go to the Projects trash, each on its own tab. Restoring one needs the same
+  permission as deleting it, and works only while its project is not in the trash.
 - **Delete forever**, **Empty trash** and the Projects trash period (**Trash** tab in [Project setup](/projects/settings)) need permission to manage the Projects trash.
 - See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash) for how the trash works in every app.

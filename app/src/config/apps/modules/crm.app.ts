@@ -22,7 +22,7 @@ export const crmApp: AppDefinition = {
             { label: "Targets", to: "/crm/targets", icon: Target, permissions: ["crm.targets.read"] },
             { label: "Reports", to: "/crm/reports", icon: BarChart3, permissions: ["crm.dashboards.read"] },
             { label: "Duplicates", to: "/crm/duplicates", icon: CopyCheck, permissions: ["crm.companies.merge", "crm.contacts.merge", "crm.leads.merge"] },
-            { label: "Trash", to: "/crm/trash", icon: Trash2, permissions: ["crm.companies.delete", "crm.contacts.delete", "crm.leads.delete", "crm.deals.delete", "crm.trash.manage"] },
+            { label: "Trash", to: "/crm/trash", icon: Trash2, permissions: ["crm.companies.delete", "crm.contacts.delete", "crm.leads.delete", "crm.deals.delete", "crm.activities.delete", "crm.companies.update", "crm.contacts.update", "crm.leads.update", "crm.deals.update", "crm.trash.manage"] },
         ] },
         { label: "Setup", items: [
             { label: "Pipelines & stages", to: "/crm/pipelines", icon: Layers, permissions: ["crm.pipelines.manage"] },

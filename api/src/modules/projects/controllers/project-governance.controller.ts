@@ -60,7 +60,7 @@ export class ProjectGovernanceController {
     @Patch('gates/:id') @RequirePermission('projects.projects.update') @ApiOperation({ summary: 'Edit a gate (not its decision)' })
     updateGate(@CurrentOrg() ctx: OrgContext, @Uuid('projectId') pid: string, @Uuid('id') id: string, @Body(new ZodValidationPipe(UpdateGateSchema)) dto: UpdateGateInput) { return this.gov.updateGate(ctx, pid, id, dto); }
 
-    @Delete('gates/:id') @RequirePermission('projects.projects.update') @ApiOperation({ summary: 'Delete a gate' })
+    @Delete('gates/:id') @RequirePermission('projects.projects.update') @ApiOperation({ summary: 'Move a gate to the Projects trash' })
     removeGate(@CurrentOrg() ctx: OrgContext, @Uuid('projectId') pid: string, @Uuid('id') id: string) { return this.gov.removeGate(ctx, pid, id); }
 
     @Post('gates/:id/decide') @RequirePermission('projects.gates.decide') @ApiOperation({ summary: 'Pass, fail or waive a gate (fail / waive need a comment)' })
@@ -80,7 +80,7 @@ export class ProjectGovernanceController {
     @Patch('reviews/:id') @RequirePermission('projects.projects.update') @ApiOperation({ summary: 'Edit a review' })
     updateReview(@CurrentOrg() ctx: OrgContext, @Uuid('projectId') pid: string, @Uuid('id') id: string, @Body(new ZodValidationPipe(UpdateReviewSchema)) dto: UpdateReviewInput) { return this.gov.updateReview(ctx, pid, id, dto); }
 
-    @Delete('reviews/:id') @RequirePermission('projects.projects.update') @ApiOperation({ summary: 'Delete a review' })
+    @Delete('reviews/:id') @RequirePermission('projects.projects.update') @ApiOperation({ summary: 'Move a review to the Projects trash' })
     removeReview(@CurrentOrg() ctx: OrgContext, @Uuid('projectId') pid: string, @Uuid('id') id: string) { return this.gov.removeReview(ctx, pid, id); }
 
     @Post('reviews/:id/actions/:index/task') @RequirePermission('tasks.tasks.create') @ApiOperation({ summary: 'Create a task from a review action' })
@@ -97,7 +97,7 @@ export class ProjectGovernanceController {
     @Patch('checklists/:id') @RequirePermission('projects.projects.update') @ApiOperation({ summary: 'Rename a checklist or change its phase' })
     updateChecklist(@CurrentOrg() ctx: OrgContext, @Uuid('projectId') pid: string, @Uuid('id') id: string, @Body(new ZodValidationPipe(UpdateChecklistSchema)) dto: UpdateChecklistInput) { return this.gov.updateChecklist(ctx, pid, id, dto); }
 
-    @Delete('checklists/:id') @RequirePermission('projects.projects.update') @ApiOperation({ summary: 'Delete a checklist' })
+    @Delete('checklists/:id') @RequirePermission('projects.projects.update') @ApiOperation({ summary: 'Move a checklist to the Projects trash' })
     removeChecklist(@CurrentOrg() ctx: OrgContext, @Uuid('projectId') pid: string, @Uuid('id') id: string) { return this.gov.removeChecklist(ctx, pid, id); }
 
     @Post('checklists/:id/items') @RequirePermission('projects.projects.update') @ApiOperation({ summary: 'Add a checklist item' })
@@ -125,7 +125,7 @@ export class ProjectGovernanceController {
     @Patch('handovers/:id') @RequirePermission('projects.projects.update') @ApiOperation({ summary: 'Edit, start or cancel a handover' })
     updateHandover(@CurrentOrg() ctx: OrgContext, @Uuid('projectId') pid: string, @Uuid('id') id: string, @Body(new ZodValidationPipe(UpdateHandoverSchema)) dto: UpdateHandoverInput) { return this.gov.updateHandover(ctx, pid, id, dto); }
 
-    @Delete('handovers/:id') @RequirePermission('projects.projects.update') @ApiOperation({ summary: 'Delete a handover' })
+    @Delete('handovers/:id') @RequirePermission('projects.projects.update') @ApiOperation({ summary: 'Move a handover to the Projects trash' })
     removeHandover(@CurrentOrg() ctx: OrgContext, @Uuid('projectId') pid: string, @Uuid('id') id: string) { return this.gov.removeHandover(ctx, pid, id); }
 
     @Post('handovers/:id/accept') @RequirePermission('projects.projects.read') @ApiOperation({ summary: 'Accept a handover (receiving owner, receiving team member, or project editor)' })

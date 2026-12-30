@@ -45,7 +45,7 @@ export class IncidentsController {
 
     @Delete(':id')
     @RequirePermission('support.tickets.delete')
-    @ApiOperation({ summary: 'Permanently delete an incident and its timeline (tickets are unlinked, not deleted)' })
+    @ApiOperation({ summary: 'Move an incident to the Support trash (its tickets stay linked until it is deleted for good)' })
     remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.incidents.remove(ctx, id);
     }

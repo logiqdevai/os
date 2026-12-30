@@ -800,7 +800,7 @@ export class PortalCustomerService {
             show('documents', 'portal.documents.read') ? this.documents(p, { page: 1, limit: 5, order_direction: 'desc' }) : null,
             show('conversations', 'portal.conversations.participate') ? this.conversationsList(p, { page: 1, limit: 5, order_direction: 'desc' }) : null,
             this.prisma.supportIncidentUpdate.findMany({
-                where: { organization_id: p.organization_id, customer_visible: true, created_at: { gte: new Date(Date.now() - 14 * 86400_000) }, incident: { status: { not: 'DISMISSED' } } },
+                where: { organization_id: p.organization_id, customer_visible: true, created_at: { gte: new Date(Date.now() - 14 * 86400_000) }, incident: { status: { not: 'DISMISSED' }, deleted_at: null } },
                 orderBy: { created_at: 'desc' },
                 take: 3,
                 select: { id: true, status: true, body: true, created_at: true, incident: { select: { title: true, severity: true, status: true } } },

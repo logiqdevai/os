@@ -10,6 +10,7 @@ import { EmptyState, ErrorState, ListSkeleton, PageSkeleton } from "@/components
 import { Progress } from "@/components/ui/progress";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { usePermissions } from "@/hooks/use-permission";
+import { toast } from "@/hooks/use-toast";
 import {
     useArchiveEmployee, useDeleteEmployee, useCompensation, useCompleteOffboarding, useCompleteOnboarding, useEmployee, useMyEmployee, useRemoveEmergencyContact, useRemoveHrNote, useRestoreEmployee, useUpdateEquipment,
 } from "@/features/people/employees/hooks/use-employees";
@@ -168,6 +169,9 @@ function Profile({ employee: e }: { employee: EmployeeDetail }) {
     );
 }
 
+/** Feedback after a section item moves to the People trash (the row already left the list optimistically). */
+const trashedToast = (what: string) => () => toast({ title: `${what} moved to the trash`, description: "You can restore it from the People trash until the trash period ends." });
+
 function Grid({ children }: { children: ReactNode }) {
     return <div className="grid gap-4 lg:grid-cols-2">{children}</div>;
 }
@@ -212,7 +216,7 @@ function OverviewTab({ e, onAddContact }: { e: EmployeeDetail; onAddContact: () 
                                         <div className="truncate text-xs text-muted-foreground">{[c.relationship, c.phone].filter(Boolean).join(" · ")}</div>
                                     </div>
                                     {(e.is_me ? p.can("employees.profile.update_own") : p.can("employees.personal_data.manage")) && (
-                                        <Button size="icon-sm" variant="ghost" aria-label={`Remove ${c.name}`} onClick={() => remove.mutate({ id: e.id, contactId: c.id })}><Trash2 /></Button>
+                                        <Button size="icon-sm" variant="ghost" aria-label={`Move ${c.name} to the trash`} title="Move to trash" onClick={() => remove.mutate({ id: e.id, contactId: c.id }, { onSuccess: trashedToast("Contact") })}><Trash2 /></Button>
                                     )}
                                 </li>
                             ))}
@@ -505,7 +509,7 @@ function NotesTab({ e, onAdd }: { e: EmployeeDetail; onAdd: () => void }) {
                                     <Badge variant="secondary">{getDropdownOptionLabel(HrNoteVisibilityFormOptions, n.visibility)}</Badge>
                                     {n.title && <span className="text-[13px] font-medium text-foreground">{n.title}</span>}
                                 </div>
-                                {p.can("employees.hr_notes.manage") && <Button size="icon-sm" variant="ghost" aria-label="Delete note" onClick={() => remove.mutate({ id: e.id, noteId: n.id })}><Trash2 /></Button>}
+                                {p.can("employees.hr_notes.manage") && <Button size="icon-sm" variant="ghost" aria-label="Move note to the trash" title="Move to trash" onClick={() => remove.mutate({ id: e.id, noteId: n.id }, { onSuccess: trashedToast("Note") })}><Trash2 /></Button>}
                             </div>
                             <p className="mt-2 whitespace-pre-line text-[13px] text-foreground">{n.body}</p>
                             <div className="mt-2 text-xs text-muted-foreground">{n.author ? personName(n.author.user) : "Unknown"} · {formatDateTime(n.created_at)}</div>

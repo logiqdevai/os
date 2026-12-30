@@ -43,7 +43,7 @@ export default function PeopleRoutes() {
             <Route path="skills" element={<RequirePermission anyOf={["employees.skills.read", "employees.profile.update_own"]}><SkillsPage /></RequirePermission>} />
             <Route path="performance" element={<RequirePermission anyOf={["employees.performance.read_own", "employees.performance.read_all", "employees.performance.manage"]}><PerformancePage /></RequirePermission>} />
             <Route path="performance/reviews/:reviewId" element={<RequirePermission anyOf={["employees.performance.read_own", "employees.performance.read_all", "employees.performance.manage"]}><ReviewDetailPage /></RequirePermission>} />
-            <Route path="trash" element={<RequirePermission anyOf={["employees.employees.delete", "employees.trash.manage"]}><TrashPage module="EMPLOYEES" appLabel="People" appPath="/people" /></RequirePermission>} />
+            <Route path="trash" element={<RequirePermission anyOf={["employees.employees.delete", "employees.personal_data.manage", "employees.profile.update_own", "employees.employees.update", "employees.documents.manage", "employees.hr_notes.manage", "employees.performance.manage", "employees.performance.read_own", "employees.skills.manage", "employees.trash.manage"]}><TrashPage module="EMPLOYEES" appLabel="People" appPath="/people" /></RequirePermission>} />
             <Route path="*" element={<RequirePermission anyOf={["employees.employees.read", "employees.directory.read"]}><EmployeesPage /></RequirePermission>} />
         </Routes>
     );

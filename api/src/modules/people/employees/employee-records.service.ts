@@ -4,6 +4,7 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { TrashService } from '@/shared/trash/trash.service';
 import { PeopleAccessService } from '../common/people-access.service';
 import { P, addDays, dates, defined, num, round2, toDay, today, userSelect } from '../common/people.utils';
 import {
@@ -22,6 +23,7 @@ export class EmployeeRecordsService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly access: PeopleAccessService,
+        private readonly trash: TrashService,
     ) { }
 
     private log(ctx: OrgContext, type: string, employeeId: string, metadata?: Record<string, unknown>) {
@@ -71,9 +73,7 @@ export class EmployeeRecordsService {
     async removeContact(ctx: OrgContext, employeeId: string, contactId: string) {
         const e = await this.target(ctx, employeeId, P.personalManage, ctx.can(P.profileOwn));
         await this.own(this.prisma.employeeEmergencyContact.findFirst({ where: { id: contactId, employee_id: e.id } }), 'Contact');
-        await this.prisma.employeeEmergencyContact.delete({ where: { id: contactId } });
-        await this.log(ctx, 'employee.emergency_contact_removed', e.id, { contact_id: contactId });
-        return { success: true };
+        return this.trash.moveToTrash(ctx, 'employee_emergency_contact', contactId);
     }
 
     // ------------------------------------------------------------ languages (profile)
@@ -82,7 +82,8 @@ export class EmployeeRecordsService {
         const e = await this.target(ctx, employeeId, P.update, ctx.can(P.profileOwn));
         const row = await this.prisma.employeeLanguage.upsert({
             where: { employee_id_language: { employee_id: e.id, language: dto.language } },
-            update: { proficiency: dto.proficiency, is_primary: dto.is_primary },
+            // Adding a language that is in the trash brings that row back (one row per language).
+            update: { proficiency: dto.proficiency, is_primary: dto.is_primary, deleted_at: null, deleted_by_membership_id: null },
             create: { employee_id: e.id, language: dto.language, proficiency: dto.proficiency, is_primary: dto.is_primary ?? false },
         });
         await this.log(ctx, 'employee.language_set', e.id, { language: dto.language });
@@ -92,9 +93,7 @@ export class EmployeeRecordsService {
     async removeLanguage(ctx: OrgContext, employeeId: string, languageId: string) {
         const e = await this.target(ctx, employeeId, P.update, ctx.can(P.profileOwn));
         await this.own(this.prisma.employeeLanguage.findFirst({ where: { id: languageId, employee_id: e.id } }), 'Language');
-        await this.prisma.employeeLanguage.delete({ where: { id: languageId } });
-        await this.log(ctx, 'employee.language_removed', e.id, { language_id: languageId });
-        return { success: true };
+        return this.trash.moveToTrash(ctx, 'employee_language', languageId);
     }
 
     // ------------------------------------------------------------ compensation (field-level, sensitive)
@@ -209,9 +208,7 @@ export class EmployeeRecordsService {
     async removeDocument(ctx: OrgContext, employeeId: string, documentId: string) {
         const e = await this.target(ctx, employeeId, P.docsManage);
         await this.own(this.prisma.employeeDocument.findFirst({ where: { id: documentId, employee_id: e.id } }), 'Document');
-        await this.prisma.employeeDocument.update({ where: { id: documentId }, data: { status: 'ARCHIVED' } });
-        await this.log(ctx, 'employee.document_archived', e.id, { document_id: documentId });
-        return { success: true };
+        return this.trash.moveToTrash(ctx, 'employee_document', documentId);
     }
 
     // ------------------------------------------------------------ HR notes (sensitive)
@@ -267,9 +264,7 @@ export class EmployeeRecordsService {
     async removeNote(ctx: OrgContext, employeeId: string, noteId: string) {
         const e = await this.target(ctx, employeeId, P.notesManage);
         await this.own(this.prisma.employeeHrNote.findFirst({ where: { id: noteId, employee_id: e.id, deleted_at: null } }), 'Note');
-        await this.prisma.employeeHrNote.update({ where: { id: noteId }, data: { deleted_at: new Date() } });
-        await this.log(ctx, 'employee.hr_note_deleted', e.id, { note_id: noteId });
-        return { success: true };
+        return this.trash.moveToTrash(ctx, 'employee_hr_note', noteId);
     }
 
     /** The employee acknowledges an EMPLOYEE_VISIBLE note (e.g. a warning). */

@@ -50,5 +50,7 @@ Open the poll from [Polls](/docs/polls):
   but options that have votes cannot be removed.
 - Anonymous polls never show or export voter names. The export only has the counts per option.
 - Archiving a poll also closes it and hides it from the list. To find it again, pick **Archived** in the filter on
-  [Polls](/docs/polls), open it and choose **Unarchive** in the **⋯** menu. Deleting removes the poll and every vote.
+  [Polls](/docs/polls), open it and choose **Unarchive** in the **⋯** menu.
+- **Delete** moves the poll and its votes to the Docs trash. Restore it from the **Polls** tab of [Trash](/docs/trash)
+  (your own polls, or every poll with `docs.polls.delete`) until the trash period ends: [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
 - AI assistants can list polls, read results, create polls, vote and close polls with the MCP tools above, using the same permissions.

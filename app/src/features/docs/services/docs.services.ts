@@ -153,7 +153,7 @@ export const createPoll = (dto: PollInput) => post<WikiPoll>(R().polls.list, dto
 export const updatePoll = ({ id, ...dto }: Partial<PollInput> & { id: string }) => patch<WikiPoll>(R().polls.detail(id), dto);
 export const votePoll = ({ id, option_ids }: { id: string; option_ids: string[] }) => put<WikiPoll>(R().polls.vote(id), { option_ids });
 export const pollAction = ({ id, action }: { id: string; action: "close" | "reopen" | "archive" | "unarchive" }) => post<WikiPoll>(R().polls.action(id, action));
-export const deletePoll = (id: string) => del<{ success: true }>(R().polls.detail(id));
+export const deletePoll = (id: string) => del<{ id: string; trashed: true; purge_at: string | null }>(R().polls.detail(id));
 /** Downloads the results CSV (the API returns { filename, content }). */
 export const exportPoll = async (id: string) => {
     const { filename, content } = await post<{ filename: string; content: string }>(R().polls.action(id, "export"));

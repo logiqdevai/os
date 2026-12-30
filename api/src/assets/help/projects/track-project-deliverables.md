@@ -4,7 +4,7 @@ summary: List what the customer receives, submit each deliverable for review and
 order: 70
 keywords: [deliverable, sign-off, acceptance, approval, customer approval, handover item]
 permissions: [projects.deliverables.manage, projects.deliverables.accept_on_behalf]
-related: [plan-project-milestones, handle-project-change-requests, complete-and-close-a-project]
+related: [plan-project-milestones, handle-project-change-requests, complete-and-close-a-project, restore-from-the-trash]
 ---
 
 Deliverables are the things the customer receives, such as designs, builds or documents. Each one moves through review
@@ -32,4 +32,5 @@ until the customer accepts it, either in the client portal or recorded by your t
 - Files are attached in [Files](/files); the deliverable tracks status and approval only.
 - The team can set **Planned**, **In progress**, **Ready for review** or **Cancelled** directly. **Accepted**,
   **Changes requested** and **Rejected** come only from a review decision.
-- Deleting a deliverable deletes its review history too.
+- Deleting a deliverable moves it to the [Projects trash](/projects/trash) with its review history. You can restore it
+  until the trash period ends; after that both are deleted permanently. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).

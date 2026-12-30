@@ -5,6 +5,7 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { BaseListQuery, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
+import { TrashService } from '@/shared/trash/trash.service';
 import { PeopleAccessService } from '../common/people-access.service';
 import { P, dates, defined, num, personName, round2, toDay, userSelect } from '../common/people.utils';
 import {
@@ -27,6 +28,7 @@ export class PerformanceService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly access: PeopleAccessService,
+        private readonly trash: TrashService,
     ) { }
 
     // ================================================================ cycles
@@ -265,12 +267,38 @@ export class PerformanceService {
         return row;
     }
 
+    /** Moves the goal to the People trash; its parent objective rolls up without it. Check-ins and feedback stay with it. */
     async removeGoal(ctx: OrgContext, id: string) {
         const g = await this.goalRow(ctx, id, true);
-        await this.prisma.performanceGoal.delete({ where: { id } });
+        const result = await this.trash.moveToTrash(ctx, 'performance_goal', id);
         if (g.parent_goal_id) await this.rollUp(g.parent_goal_id);
-        await this.audit.record(ctx, 'performance_goal.deleted', { resource_type: 'performance_goal', resource_id: id, metadata: { title: g.title } });
-        return { success: true };
+        return result;
+    }
+
+    /**
+     * Trash read filter, like `goalRow(forWrite)`: goals the caller can see that are their own, in their
+     * employees.performance.manage scope, or of a report (direct, or up to three levels down).
+     */
+    goalTrashScope(ctx: OrgContext): Prisma.PerformanceGoalWhereInput {
+        const me = ctx.membership_id ?? '__none__';
+        const manage = this.access.scopeWhere(ctx, P.perfManage);
+        const write: Prisma.EmployeeWhereInput[] = [
+            { membership_id: me },
+            ...(manage ? [manage] : []),
+            { manager: { membership_id: me } },
+            { manager: { manager: { membership_id: me } } },
+            { manager: { manager: { manager: { membership_id: me } } } },
+        ];
+        return { AND: [this.ownedVisibility(ctx), { employee: { OR: write } }] };
+    }
+
+    /** Restore from the trash (custom so the parent objective rolls up again with the goal back in). */
+    async restoreGoalFromTrash(ctx: OrgContext, id: string) {
+        const g = await this.prisma.performanceGoal.update({ where: { id }, data: { deleted_at: null, deleted_by_membership_id: null }, select: { title: true, parent_goal_id: true, employee_id: true } });
+        if (g.parent_goal_id) await this.rollUp(g.parent_goal_id);
+        await this.audit.record(ctx, 'performance_goal.restored_from_trash', { resource_type: 'performance_goal', resource_id: id, metadata: { title: g.title } });
+        this.events.publish(ctx, { event_key: 'employees.goal.restored_from_trash', module: ModuleKey.EMPLOYEES, entity_kind: 'performance_goal', entity_id: id, payload: { title: g.title, employee_id: g.employee_id } });
+        return { id, restored: true };
     }
 
     /** Check-in: progress / value / status with a note; parent objectives roll up by weight. */

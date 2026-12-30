@@ -3286,7 +3286,9 @@ Even if John is no longer an active Member.
 > **Schema:** no dedicated tables — this section is behaviour, UI or policy over the tables listed under "Data model (Prisma)" above.
 <!-- schema-section:end -->
 
-Every app's main records use one lifecycle: **Active → Archived → Trash → Purged**.
+Every app's main records use one lifecycle: **Active → Archived → Trash → Purged**. Anything that can be archived can be restored from the archive, under the archive permission.
+
+**Content inside records** goes to the same app trash: project milestones, workstreams, deliverables, RAID items (risks, issues, decisions), status updates, change requests (not once decided), gates, reviews, checklists and handovers; CRM activities and notes; contract obligations; support incidents; expense budgets; Docs forms and polls; board folders; employee emergency contacts, languages, documents, HR notes, goals and certifications. Such an item cannot be restored while its parent record is in the trash (409 `parent_in_trash`). Links and assignments (dependencies, allocations, watchers, members, tags), comments, reactions and settings are deleted at once. Child models without `organization_id` reach their organization through `TrashableType.org_where`.
 
 - **Archive** (`archived_at`) hides a record but keeps it valid and forever. It is never purged automatically.
 - **Delete** moves the record to its app's **Trash** (`deleted_at`, `deleted_by_membership_id`). Trashed rows are hidden from every read by a Prisma client extension (`api/src/core/databases/prisma/trash-filter.extension.ts`). They stay restorable for the app's trash period, and then the daily job (04:30) deletes them permanently. A permanent delete also removes tags, custom field values, CRM notes, record links and document attachments that point at the record.

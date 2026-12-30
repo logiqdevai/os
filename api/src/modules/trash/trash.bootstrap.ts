@@ -85,7 +85,7 @@ export class TrashBootstrap implements OnApplicationBootstrap {
             superseded_by: [`${prefix}.trashed`, `${prefix}.restored_from_trash`, `${prefix}.deleted`],
             applicable: async (ctx, events) => {
                 const ids = [...new Set(events.map((e) => e.entity_id).filter(Boolean) as string[])];
-                const rows: { id: string }[] = await type.delegate(this.prisma).findMany({ where: { id: { in: ids }, organization_id: ctx.organization_id, deleted_at: { not: null } }, select: { id: true } });
+                const rows: { id: string }[] = await type.delegate(this.prisma).findMany({ where: { id: { in: ids }, ...this.trash.orgWhere(type, ctx.organization_id), deleted_at: { not: null } }, select: { id: true } });
                 const live = new Set(rows.map((r) => r.id));
                 return new Set(events.filter((e) => e.entity_id && live.has(e.entity_id)).map((e) => e.id));
             },

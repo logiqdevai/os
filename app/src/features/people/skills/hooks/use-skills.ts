@@ -27,4 +27,4 @@ export const useVerifyEmployeeSkill = () =>
     useOptimisticMutation({ roots: [KEY], alsoInvalidate: [PEOPLE_KEY], mutationFn: service.verifyEmployeeSkill, meta: meta("Could not verify the skill"), apply: (qc, id) => patchEntity(qc, KEY, id, { verified_at: new Date().toISOString() }) });
 export const useAddCertification = () => useMutate(service.addCertification, "Could not add the certification");
 /** Optimistic: the certification disappears at once. */
-export const useRemoveCertification = () => useEntityRemove({ root: KEY, mutationFn: service.removeCertification, alsoInvalidate: [PEOPLE_KEY], meta: meta("Could not remove the certification") });
+export const useRemoveCertification = () => useEntityRemove({ root: KEY, mutationFn: service.removeCertification, alsoInvalidate: [PEOPLE_KEY], meta: meta("Could not move the certification to the trash") });

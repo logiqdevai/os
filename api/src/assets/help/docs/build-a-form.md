@@ -42,5 +42,6 @@ incident reports, exit interviews and more. You build the form, publish it, then
 - In a form with steps, respondents see **Step 2 of 3** and a progress bar. **Next** checks the current step's required
   questions before moving on. **Submit** is on the last step. The public link works the same way.
 - Steps, sections and separators are layout only: they hold no answers and don't appear in responses, the summary or the export.
-- The bin button deletes the form with all its versions and responses permanently (`docs.forms.delete`).
+- The bin button moves the form, with its versions and responses, to the Docs trash (`docs.forms.delete`). It stops accepting
+  responses at once. Restore it from the **Forms** tab of [Trash](/docs/trash) until the trash period ends: [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
 - Next: [Share a form and review responses](/guide/docs/share-a-form-and-review-responses).

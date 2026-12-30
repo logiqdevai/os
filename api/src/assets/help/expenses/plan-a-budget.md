@@ -5,7 +5,7 @@ order: 100
 keywords: [budget, plan spending, budget vs actual, forecast costs, yearly budget]
 permissions: [finance.budgets.manage, finance.budgets.read]
 mcp_tools: [finance_budgets_read]
-related: [view-profit-and-loss, manage-categories-and-payment-methods]
+related: [view-profit-and-loss, manage-categories-and-payment-methods, restore-from-the-trash]
 ---
 
 ## Before you start
@@ -21,4 +21,4 @@ Yearly amounts are spread evenly over the 12 fiscal months, and the budget shows
 
 ## Good to know
 - Pick another budget in **Budget** to compare. A budget that is not active shows **Activate**.
-- **Delete** removes the planned amounts only. Ledger records are not affected.
+- **Delete** moves the budget and its planned amounts to the [Expenses trash](/expenses/trash), where you can restore it until the trash period ends. Ledger records are not affected. A budget in the trash keeps its name for that year: restore it, or delete it from the trash, before creating another budget with the same name. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).

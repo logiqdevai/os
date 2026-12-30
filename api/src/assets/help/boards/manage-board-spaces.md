@@ -22,3 +22,5 @@ You need permission to manage spaces to create one. The person who created a spa
 ## Good to know
 - Removing someone from a space removes the access the space gave them; boards shared with them by name stay shared.
 - Admins set organization-wide defaults in [Boards settings](/boards/settings).
+- AI assistants can organize boards in folders with the MCP tools above. Deleting a folder moves it to the Boards trash;
+  its boards and sub-folders move up one level first, so nothing inside disappears. A restored folder comes back empty: [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).

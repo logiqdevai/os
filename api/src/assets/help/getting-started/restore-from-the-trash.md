@@ -8,7 +8,7 @@ mcp_tools: [crm_trash_list, crm_trash_restore, crm_trash_purge, crm_trash_empty,
 related: [set-data-retention, companies-and-contacts]
 ---
 
-When you delete something (a contact, deal, project, task, invoice draft, ticket and so on), it is not gone yet. It moves to the **Trash** of its app, and you can bring it back until the trash period ends. By default that is **30 days**. After that, a daily clean-up deletes it permanently.
+When you delete something (a contact, deal, project, task, invoice draft, ticket and so on), it is not gone yet. The same goes for things inside a record, such as a project's milestones and RAID items, CRM activities and notes, contract obligations, budgets, forms, polls, and an employee's documents, goals and certifications. It moves to the **Trash** of its app, and you can bring it back until the trash period ends. By default that is **30 days**. After that, a daily clean-up deletes it permanently.
 
 Archiving is different: archived items stay forever and are never cleaned up. You find them with the **Archived** filter in each list.
 
@@ -37,5 +37,7 @@ This cannot be undone. Notes, tags, custom field values and links to the item ar
 - Each item shows when it will be deleted for good, under **Deleted forever**.
 - While a legal hold is on (see [Set data retention and legal hold](/guide/admin/set-data-retention)), nothing is deleted permanently. You can still restore items.
 - An item that another record still needs (for example a company that invoices point to) is skipped by the clean-up and stays in the trash.
+- An item that belongs to another record (for example a project's risk) can only be restored after that record is back from the trash.
+- Links such as task dependencies, watchers, tags and members, comments and settings are removed at once and do not go to the trash.
 - Files have their own trash in the Files app. Deleting a file permanently by hand needs a second person to approve it.
 - Every move to the trash, restore and permanent delete is recorded in the [Audit log](/admin/audit).

@@ -501,7 +501,7 @@ export class ProjectsService {
                 select: { id: true, name: true, status: true },
             }),
             this.prisma.projectChecklistItem.findMany({
-                where: { checklist: { project_id: id }, is_required: true, is_completed: false },
+                where: { checklist: { project_id: id, deleted_at: null }, is_required: true, is_completed: false },
                 select: { id: true, title: true, checklist: { select: { id: true, name: true } } },
             }),
         ]);

@@ -4,6 +4,7 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { TrashService } from '@/shared/trash/trash.service';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { MEMBER_SELECT, SUPPORT_PERMS } from '../common/support.constants';
 import { ticketScopeWhere } from '../common/support-scope.utils';
@@ -16,6 +17,7 @@ export class IncidentsService {
         private readonly prisma: PrismaService,
         private readonly audit: AuditService,
         private readonly events: EventsService,
+        private readonly trash: TrashService,
     ) { }
 
     async findAll(ctx: OrgContext, q: IncidentQuery) {
@@ -104,13 +106,10 @@ export class IncidentsService {
         return this.update(ctx, id, { ticket_ids: ticketIds });
     }
 
-    /** Hard delete (support.tickets.delete): the timeline cascades, tickets keep existing with incident_id cleared (SetNull). */
+    /** Moves the incident to the Support trash (support.tickets.delete); its tickets keep the link until the purge. */
     async remove(ctx: OrgContext, id: string) {
-        const inc = await this.findOne(ctx, id);
-        await this.prisma.supportIncident.delete({ where: { id } });
-        await this.audit.record(ctx, 'support_incident.deleted', { resource_type: 'support_incident', resource_id: id, metadata: { title: inc.title, status: inc.status, ticket_count: inc.tickets.length } });
-        this.events.publish(ctx, { event_key: 'support.incident.deleted', module: ModuleKey.SUPPORT, entity_kind: 'support_incident', entity_id: id, payload: { title: inc.title } });
-        return { success: true };
+        await this.findOne(ctx, id);
+        return this.trash.moveToTrash(ctx, 'support_incident', id);
     }
 
     async detachTicket(ctx: OrgContext, id: string, ticketId: string) {

@@ -7,6 +7,7 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { TrashService } from '@/shared/trash/trash.service';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { dec, todayUtc, toDateOnly } from '@/modules/finance-shared/money.utils';
 import { systemContext } from '@/modules/finance-shared/system-context.utils';
@@ -35,6 +36,7 @@ export class LedgerPlanningService {
         private readonly config: LedgerConfigService,
         private readonly reports: LedgerReportsService,
         private readonly records: LedgerRecordsService,
+        private readonly trash: TrashService,
     ) { }
 
     // =============================================================================================
@@ -118,7 +120,7 @@ export class LedgerPlanningService {
             this.events.publish(ctx, { event_key: 'finance.budget.created', module: ModuleKey.INCOME_EXPENSE, entity_kind: 'ledger_budget', entity_id: b.id, payload: { name: b.name } });
             return this.getBudget(ctx, b.id);
         } catch (e) {
-            if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictException({ message: 'A budget with this name already exists for the year', code: 'budget_conflict' });
+            if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw await this.budgetConflict(ctx, dto.name, dto.fiscal_year);
             throw e;
         }
     }
@@ -126,25 +128,36 @@ export class LedgerPlanningService {
     async updateBudget(ctx: OrgContext, id: string, dto: UpdateBudgetDto) {
         const before = await this.getBudget(ctx, id);
         const lines = dto.lines ? await this.budgetLines(ctx, dto.scope ?? before.scope, dto.lines) : null;
-        await this.prisma.$transaction(async (tx) => {
-            if (lines) {
-                await tx.ledgerBudgetLine.deleteMany({ where: { budget_id: id } });
-                await tx.ledgerBudgetLine.createMany({ data: lines.map((l) => ({ ...l, budget_id: id })) });
-            }
-            const { lines: _l, ...rest } = dto;
-            await tx.ledgerBudget.update({ where: { id }, data: rest });
-        });
+        try {
+            await this.prisma.$transaction(async (tx) => {
+                if (lines) {
+                    await tx.ledgerBudgetLine.deleteMany({ where: { budget_id: id } });
+                    await tx.ledgerBudgetLine.createMany({ data: lines.map((l) => ({ ...l, budget_id: id })) });
+                }
+                const { lines: _l, ...rest } = dto;
+                await tx.ledgerBudget.update({ where: { id }, data: rest });
+            });
+        } catch (e) {
+            if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw await this.budgetConflict(ctx, dto.name ?? before.name, dto.fiscal_year ?? before.fiscal_year);
+            throw e;
+        }
         await this.audit.record(ctx, 'ledger.budget.updated', { resource_type: 'ledger_budget', resource_id: id, metadata: { before: { name: before.name, status: before.status, lines: before.lines.length }, after: { ...dto, lines: lines?.length } } });
         this.events.publish(ctx, { event_key: 'finance.budget.updated', module: ModuleKey.INCOME_EXPENSE, entity_kind: 'ledger_budget', entity_id: id });
         return this.getBudget(ctx, id);
     }
 
+    /** Moves the budget to the Expenses trash (shared/trash); the purge deletes it with its lines. */
     async deleteBudget(ctx: OrgContext, id: string) {
-        const b = await this.getBudget(ctx, id);
-        await this.prisma.ledgerBudget.delete({ where: { id } });
-        await this.audit.record(ctx, 'ledger.budget.deleted', { resource_type: 'ledger_budget', resource_id: id, metadata: { name: b.name, fiscal_year: b.fiscal_year } });
-        this.events.publish(ctx, { event_key: 'finance.budget.deleted', module: ModuleKey.INCOME_EXPENSE, entity_kind: 'ledger_budget', entity_id: id });
-        return { success: true };
+        await this.getBudget(ctx, id);
+        return this.trash.moveToTrash(ctx, 'ledger_budget', id);
+    }
+
+    /** 409 for a duplicate name in a year; a trashed budget still holds its name until it is restored or deleted for good. */
+    private async budgetConflict(ctx: OrgContext, name: string, fiscalYear: number) {
+        const trashed = await this.prisma.ledgerBudget.findFirst({ where: { organization_id: ctx.organization_id, name, fiscal_year: fiscalYear, deleted_at: { not: null } }, select: { id: true } });
+        return trashed
+            ? new ConflictException({ message: 'A budget with this name for this year is in the trash. Restore it, or delete it from the trash first.', code: 'budget_in_trash' })
+            : new ConflictException({ message: 'A budget with this name already exists for the year', code: 'budget_conflict' });
     }
 
     private async budgetLines(ctx: OrgContext, scope: LedgerBudgetScope, lines: NonNullable<CreateBudgetDto['lines']>) {

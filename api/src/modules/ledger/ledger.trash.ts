@@ -7,7 +7,7 @@ import { LedgerRecordsService } from './services/ledger-records.service';
  * Draft income and expense records in the Expenses trash (shared/trash). Only drafts can be deleted; posted records are
  * voided instead. LedgerRecord is not in the automatic trash filter: every ledger read keeps its explicit
  * `deleted_at: null`. The daily clean-up (or "Delete forever") removes the record with its attachments and settlements
- * (FK cascade); the files themselves stay in Files.
+ * (FK cascade); the files themselves stay in Files. Deleted budgets go to the same trash (their monthly lines cascade on purge).
  */
 @Injectable()
 export class LedgerTrash implements OnModuleInit {
@@ -39,6 +39,17 @@ export class LedgerTrash implements OnModuleInit {
             purge: async (_ctx, row, db) => {
                 await db.ledgerRecord.delete({ where: { id: row.id } });
             },
+        });
+        // A trashed budget keeps its name for its year (unique): creating another one with it asks to restore or delete it first.
+        this.registry.register({
+            type: 'ledger_budget', module: ModuleKey.INCOME_EXPENSE, event_prefix: 'finance.budget', label: 'Budget', plural: 'Budgets',
+            permissions: ['finance.budgets.manage'],
+            delegate: (db) => db.ledgerBudget,
+            select: { name: true, fiscal_year: true, status: true },
+            display: (r) => ({ title: r.name, subtitle: [r.fiscal_year, String(r.status).toLowerCase()].join(' · ') }),
+            search: ['name', 'notes'],
+            route: () => '/expenses/budgets',
+            purge: async (_ctx, row, db) => { await db.ledgerBudget.delete({ where: { id: row.id } }); },
         });
     }
 }

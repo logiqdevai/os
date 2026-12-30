@@ -4,6 +4,7 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { TrashService } from '@/shared/trash/trash.service';
 import { CRM_PRIVATE_NOTES, MEMBER_SELECT } from '../common/crm.constants';
 import { companyScopeWhere, contactScopeWhere, dealScopeWhere, leadScopeWhere } from '../common/crm-scope.utils';
 import { CrmRefsService } from '../common/crm-refs.service';
@@ -22,6 +23,7 @@ export class CrmNotesService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly refs: CrmRefsService,
+        private readonly trash: TrashService,
     ) { }
 
     /** Checks the caller may `action` the parent record and returns a short label for events. */
@@ -103,6 +105,7 @@ export class CrmNotesService {
         return { ...rest, edit_count: Array.isArray(edit_history) ? edit_history.length : 0, can_edit: true };
     }
 
+    /** Moves the note to the CRM trash (shared/trash); the purge deletes it for good. */
     async remove(ctx: OrgContext, id: string) {
         const note = await this.prisma.crmNote.findFirst({ where: { id, organization_id: ctx.organization_id, ...this.visibility(ctx) } });
         if (!note) throw new NotFoundException({ message: 'Note not found', code: 'note_not_found' });
@@ -110,9 +113,7 @@ export class CrmNotesService {
         if (note.author_membership_id !== ctx.membership_id && !ctx.can(`crm.${RESOURCE[note.entity_type as NoteEntityType]}.delete`)) {
             throw new ForbiddenException({ message: 'Only the author can delete this note', code: 'note_not_author' });
         }
-        await this.prisma.crmNote.delete({ where: { id } });
-        await this.audit.record(ctx, 'crm.note.deleted', { resource_type: 'crm_note', resource_id: id, metadata: { entity_type: note.entity_type, entity_id: note.entity_id } });
-        return { success: true };
+        return this.trash.moveToTrash(ctx, 'crm_note', id);
     }
 
     private async getOwn(ctx: OrgContext, id: string) {

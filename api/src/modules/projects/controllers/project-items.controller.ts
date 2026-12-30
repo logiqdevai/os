@@ -73,7 +73,7 @@ export class ProjectItemsController {
 
     @Delete('milestones/:id')
     @RequirePermission('projects.milestones.manage')
-    @ApiOperation({ summary: 'Delete milestone' })
+    @ApiOperation({ summary: 'Move milestone to the Projects trash' })
     removeMilestone(@CurrentOrg() ctx: OrgContext, @Param('projectId', ParseUUIDPipe) projectId: string, @Param('id', ParseUUIDPipe) id: string) {
         return this.items.remove(ctx, projectId, 'milestones', id);
     }
@@ -110,7 +110,7 @@ export class ProjectItemsController {
 
     @Delete('workstreams/:id')
     @RequirePermission('projects.workstreams.manage')
-    @ApiOperation({ summary: 'Delete workstream' })
+    @ApiOperation({ summary: 'Move workstream to the Projects trash' })
     removeWorkstream(@CurrentOrg() ctx: OrgContext, @Param('projectId', ParseUUIDPipe) projectId: string, @Param('id', ParseUUIDPipe) id: string) {
         return this.items.remove(ctx, projectId, 'workstreams', id);
     }
@@ -147,7 +147,7 @@ export class ProjectItemsController {
 
     @Delete('deliverables/:id')
     @RequirePermission('projects.deliverables.manage')
-    @ApiOperation({ summary: 'Delete deliverable' })
+    @ApiOperation({ summary: 'Move deliverable to the Projects trash' })
     removeDeliverable(@CurrentOrg() ctx: OrgContext, @Param('projectId', ParseUUIDPipe) projectId: string, @Param('id', ParseUUIDPipe) id: string) {
         return this.items.remove(ctx, projectId, 'deliverables', id);
     }
@@ -184,7 +184,7 @@ export class ProjectItemsController {
 
     @Delete('risks/:id')
     @RequirePermission('projects.risks.manage')
-    @ApiOperation({ summary: 'Delete risk' })
+    @ApiOperation({ summary: 'Move risk to the Projects trash' })
     removeRisk(@CurrentOrg() ctx: OrgContext, @Param('projectId', ParseUUIDPipe) projectId: string, @Param('id', ParseUUIDPipe) id: string) {
         return this.items.remove(ctx, projectId, 'risks', id);
     }
@@ -221,7 +221,7 @@ export class ProjectItemsController {
 
     @Delete('issues/:id')
     @RequirePermission('projects.issues.manage')
-    @ApiOperation({ summary: 'Delete issue' })
+    @ApiOperation({ summary: 'Move issue to the Projects trash' })
     removeIssue(@CurrentOrg() ctx: OrgContext, @Param('projectId', ParseUUIDPipe) projectId: string, @Param('id', ParseUUIDPipe) id: string) {
         return this.items.remove(ctx, projectId, 'issues', id);
     }
@@ -258,7 +258,7 @@ export class ProjectItemsController {
 
     @Delete('decisions/:id')
     @RequirePermission('projects.issues.manage')
-    @ApiOperation({ summary: 'Delete decision' })
+    @ApiOperation({ summary: 'Move decision to the Projects trash' })
     removeDecision(@CurrentOrg() ctx: OrgContext, @Param('projectId', ParseUUIDPipe) projectId: string, @Param('id', ParseUUIDPipe) id: string) {
         return this.items.remove(ctx, projectId, 'decisions', id);
     }
@@ -332,7 +332,7 @@ export class ProjectItemsController {
 
     @Delete('status-updates/:id')
     @RequirePermission('projects.status_updates.publish')
-    @ApiOperation({ summary: 'Delete status update' })
+    @ApiOperation({ summary: 'Move status update to the Projects trash' })
     removeStatusUpdate(@CurrentOrg() ctx: OrgContext, @Param('projectId', ParseUUIDPipe) projectId: string, @Param('id', ParseUUIDPipe) id: string) {
         return this.items.remove(ctx, projectId, 'status-updates', id);
     }
@@ -369,7 +369,7 @@ export class ProjectItemsController {
 
     @Delete('change-requests/:id')
     @RequirePermission('projects.change_requests.manage')
-    @ApiOperation({ summary: 'Delete change request' })
+    @ApiOperation({ summary: 'Move change request to the Projects trash' })
     removeChangeRequest(@CurrentOrg() ctx: OrgContext, @Param('projectId', ParseUUIDPipe) projectId: string, @Param('id', ParseUUIDPipe) id: string) {
         return this.items.remove(ctx, projectId, 'change-requests', id);
     }
