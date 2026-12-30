@@ -12,7 +12,7 @@ import type { PollInput, WikiPoll, WikiPollResultsVisibility } from "@/features/
 import { WikiPollResultsVisibilityOptions } from "@/config/constants/dropdowns/docs/docs.options";
 
 const MAX_OPTIONS = 20;
-type DraftOption = { key: string; id?: string; label: string };
+type DraftOption = { key: string; id?: string; label: string; votes?: number };
 let seq = 0;
 const blank = (): DraftOption => ({ key: `o${++seq}`, label: "" });
 /** `yyyy-MM-ddTHH:mm` in local time for <input type="datetime-local">. */
@@ -54,15 +54,19 @@ export function PollDialog({ open, onOpenChange, poll, channelId, onSaved }: {
     const [changeable, setChangeable] = useState(true);
     const [closesAt, setClosesAt] = useState("");
     const [error, setError] = useState<string | null>(null);
+    // The option added last (Enter or "Add option") gets the cursor.
+    const [focusKey, setFocusKey] = useState<string | null>(null);
+    const addOption = () => { const o = blank(); setOptions((l) => [...l, o]); setFocusKey(o.key); };
     // Editors always see the counts (owner / docs.polls.update), so total_voters is set here.
     const hasVotes = !!poll && (poll.total_voters ?? 0) > 0;
 
     useEffect(() => {
         if (!open) return;
         setError(null);
+        setFocusKey(null);
         setQuestion(poll?.question ?? "");
         setDescription(poll?.description ?? "");
-        setOptions(poll ? poll.options.map((o) => ({ key: o.id, id: o.id, label: o.label })) : [blank(), blank()]);
+        setOptions(poll ? poll.options.map((o) => ({ key: o.id, id: o.id, label: o.label, votes: o.vote_count ?? 0 })) : [blank(), blank()]);
         setMultiple(poll?.allow_multiple ?? false);
         setMaxChoices(poll?.max_choices ? String(poll.max_choices) : "");
         setAnonymous(poll?.is_anonymous ?? false);
@@ -117,19 +121,22 @@ export function PollDialog({ open, onOpenChange, poll, channelId, onSaved }: {
                         <ol className="space-y-1.5">
                             {options.map((o, i) => (
                                 <li key={o.key} className="flex items-center gap-2">
-                                    <Input
-                                        value={o.label}
-                                        maxLength={200}
-                                        aria-label={`Option ${i + 1}`}
-                                        placeholder={`Option ${i + 1}`}
-                                        onChange={(e) => setOptions((l) => l.map((x) => (x.key === o.key ? { ...x, label: e.target.value } : x)))}
-                                        onKeyDown={(e) => { if (e.key === "Enter" && i === options.length - 1 && options.length < MAX_OPTIONS) { e.preventDefault(); setOptions((l) => [...l, blank()]); } }}
-                                    />
-                                    <Button size="icon" variant="ghost" aria-label={`Remove option ${i + 1}`} disabled={options.length <= 2} onClick={() => setOptions((l) => l.filter((x) => x.key !== o.key))}><X /></Button>
+                                    <div className="min-w-0 flex-1">
+                                        <Input
+                                            autoFocus={o.key === focusKey}
+                                            value={o.label}
+                                            maxLength={200}
+                                            aria-label={`Option ${i + 1}`}
+                                            placeholder={`Option ${i + 1}`}
+                                            onChange={(e) => setOptions((l) => l.map((x) => (x.key === o.key ? { ...x, label: e.target.value } : x)))}
+                                            onKeyDown={(e) => { if (e.key === "Enter" && i === options.length - 1 && options.length < MAX_OPTIONS) { e.preventDefault(); addOption(); } }}
+                                        />
+                                    </div>
+                                    <Button size="icon" variant="ghost" aria-label={`Remove option ${i + 1}`} title={o.votes ? "This option has votes. Rename it instead." : undefined} disabled={options.length <= 2 || !!o.votes} onClick={() => setOptions((l) => l.filter((x) => x.key !== o.key))}><X /></Button>
                                 </li>
                             ))}
                         </ol>
-                        {options.length < MAX_OPTIONS && <Button size="sm" variant="outline" onClick={() => setOptions((l) => [...l, blank()])}><Plus /> Add option</Button>}
+                        {options.length < MAX_OPTIONS && <Button size="sm" variant="outline" onClick={addOption}><Plus /> Add option</Button>}
                         {duplicate && <p role="alert" className="text-xs text-destructive">Two options have the same label.</p>}
                     </div>
                     <div className="space-y-3 rounded-lg border border-border p-3">

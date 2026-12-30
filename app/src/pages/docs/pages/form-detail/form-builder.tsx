@@ -195,10 +195,12 @@ export function FormBuilder({ fields, setFields, canEdit, name, setName, descrip
     const addSection = () => {
         const n = fields.filter((f) => f.type === "SECTION").length + 1;
         setFields((l) => [...l, { key: nextKey("section"), type: "SECTION", label: `Section ${n}`, required: false }]);
+        setSelected(null); // fields added next go into the new section (the last group)
     };
     /** A step break: everything after it is shown on a new step, with Back / Next for respondents. */
     const addStep = () => {
         setFields((l) => [...l, { key: nextKey("step"), type: "PAGE_BREAK", label: `Step ${steps + 1}`, required: false }]);
+        setSelected(null); // fields added next go into the new step (the last group)
     };
     const duplicate = (i: number) => {
         const key = nextKey(fields[i].type === "DIVIDER" ? "separator" : "question");

@@ -111,14 +111,16 @@ export default function FormDetailPage() {
     const removeQuestion = (i: number) => { setFields((l) => l.filter((_, idx) => idx !== i)); setRemoveIdx(null); };
 
     const questionCount = fields.filter((x) => !LAYOUT.includes(x.type)).length;
+    /** The blocking problem is shown in the builder: open it so the person sees why nothing happened. */
+    const showBuilderProblem = () => { setShowProblem(true); if (problem && tab !== "build") setSp(() => new URLSearchParams({ tab: "build" }), { replace: true }); };
     const createForm = () => {
-        setShowProblem(true);
+        showBuilderProblem();
         if (problem) return;
         create.mutate(dto, { onSuccess: (c) => navigate(`/docs/forms/${c.id}`) });
     };
     /** Publish is explicit (outward): save any unsaved change first, then publish it as a new version. */
     const publish = async () => {
-        setShowProblem(true);
+        showBuilderProblem();
         if (problem || !id) return;
         try {
             if (changed) await update.mutateAsync({ id, ...dto });

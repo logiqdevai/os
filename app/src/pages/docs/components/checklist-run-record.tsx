@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
+import { IndustryOptions } from "@/config/constants/dropdowns/shared/industry.options";
 import { Link } from "react-router-dom";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { EntityPicker } from "@/components/ui/entity-picker";
@@ -30,7 +32,7 @@ const clean = (xs: (string | null | undefined | false)[]) => xs.filter(Boolean) 
 const RECORD_TYPES: Record<ChecklistRunRecordType, { label: string; plural: string; icon: LucideIcon; permission: string; href: (id: string) => string; search: (q: string) => Promise<RecordSearchRow[]> }> = {
     CRM_COMPANY: {
         label: "Customer", plural: "Customers", icon: Building2, permission: "crm.companies.read", href: CrmPaths.company,
-        search: async (q) => (await getCompanies(params(q))).data.map((c) => ({ id: c.id, title: c.name, subtitle: c.industry ?? undefined })),
+        search: async (q) => (await getCompanies(params(q))).data.map((c) => ({ id: c.id, title: c.name, subtitle: c.industry ? getDropdownOptionLabel(IndustryOptions, c.industry) : undefined })),
     },
     CRM_CONTACT: {
         label: "Contact", plural: "Contacts", icon: UserRound, permission: "crm.contacts.read", href: CrmPaths.contact,
@@ -92,9 +94,9 @@ export function ChecklistRunRecordPicker({ value, onChange, types }: { value: Ru
     });
     const items = (results.data ?? []).map((r) => ({ id: r.id, label: r.title, hint: r.subtitle }));
     return (
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="flex flex-col gap-2">
             <Select value={type ?? "none"} onValueChange={(v) => { setSearch(""); onChange(v === "none" ? null : { entity_type: v as ChecklistRunRecordType, entity_id: undefined }); }}>
-                <SelectTrigger className="sm:w-36" aria-label="Record type"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Record type"><SelectValue /></SelectTrigger>
                 <SelectContent>
                     <SelectItem value="none">No record</SelectItem>
                     {types.map((t) => <SelectItem key={t} value={t}>{runRecordTypeLabel(t)}</SelectItem>)}
@@ -102,7 +104,6 @@ export function ChecklistRunRecordPicker({ value, onChange, types }: { value: Ru
             </Select>
             {type && (
                 <EntityPicker
-                    className="min-w-0 flex-1"
                     items={items}
                     value={value?.entity_id}
                     onChange={(id) => onChange({ entity_type: type, entity_id: id ?? undefined })}

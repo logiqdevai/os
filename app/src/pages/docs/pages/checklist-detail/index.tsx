@@ -109,9 +109,9 @@ export default function ChecklistDetailPage() {
                     <Switch checked={c.is_active} onCheckedChange={(v) => update.mutate({ id, is_active: v })} aria-label="Active" />
                 </div>
             )}
-            <Section title="Items" description="Each run copies these items; due dates count from the run start. Changes save automatically." actions={canManage && <><SaveStatus state={autosave} /><Button size="sm" variant="outline" onClick={() => { setItems((l) => [...l, { _key: newKey(), title: "", assignee_kind: "SUBJECT", is_required: true }]); setDirty(true); }}><Plus /> Add item</Button></>}>
+            <Section title="Items" description="Each run copies these items; due dates count from the run start. Changes save automatically." actions={canManage && <><SaveStatus state={autosave} /><Button size="sm" variant="outline" onClick={() => { setItems((l) => [...l, { _key: newKey(), title: "", assignee_kind: memberKind ? "SUBJECT" : "CHECKLIST_OWNER", is_required: true }]); setDirty(true); }}><Plus /> Add item</Button></>}>
                 {!items.length ? (
-                    <div className="rounded-lg border border-border bg-card"><EmptyState compact title="No items yet" description="Add the steps a new member (or their manager) completes." /></div>
+                    <div className="rounded-lg border border-border bg-card"><EmptyState compact title="No items yet" description={memberKind ? "Add the steps a new member (or their manager) completes." : "Add the steps of the process. Each run copies them."} /></div>
                 ) : (
                     <ol className="space-y-2">
                         {items.map((it, i) => (
