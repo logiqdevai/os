@@ -23,19 +23,20 @@ A policy is a reusable group of approvers.
 5. Turn on **Skip approvers on leave** and choose whether the **Workflow owner may approve**.
 6. Click **Create policy**.
 
-## Add an approval step
+## Add an approval block
 1. Open the workflow and click **Edit**.
-2. Click **Add step** and choose **Require approval**.
+2. In the block library, click **Require approval** (under **Flow control**).
 3. Pick an approval policy, or **No policy — one approver** and choose the approver.
-4. Publish the workflow.
+4. Connect the **Approved** port to what should happen next, and optionally the **Rejected** port to what should happen on a rejection (for example a notification to the requester).
+5. Publish the workflow.
 
 ## Approve or reject
 1. Go to [Approvals](/automation/approvals). Requests waiting for you are listed there.
 2. Click **Approve** or **Reject**, add an optional **Comment** and confirm.
 
-Approving continues the run with the step. Rejecting stops the run there.
+Approving continues the run on the **Approved** path. Rejecting continues on the **Rejected** path; when nothing is connected there, the run ends.
 
 ## Good to know
-- Expired requests follow the step's **If this step fails** setting.
+- Expired requests follow the block's **If this block fails** setting.
 - Archiving a policy makes workflows that use it fail their approval step until you choose another policy or restore it. To restore one, pick **Archived** in the filter on the approval policies page and choose **Restore** in its row actions.
-- Destructive steps can also require the owner's approval. See [Configure automation settings](/guide/automation/configure-automation-settings).
+- Destructive blocks can also require the owner's approval. See [Configure automation settings](/guide/automation/configure-automation-settings).

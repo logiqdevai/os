@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Param, ParseIntPipe, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { ModuleKey } from 'generated/prisma';
+import { ModuleKey, RecordEntityType } from 'generated/prisma';
 import { z } from 'zod';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
@@ -8,8 +8,9 @@ import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
 import { RulesService } from './rules.service';
-import { CreateRuleDto, CreateTemplateDto, DatePreviewDto, ImportRuleDto, PublishRuleDto, RuleQuery, RuleQuerySchema, RunRuleDto, TestRuleDto, UpdateRuleDto } from './dto/rule.dto';
+import { CreateRuleDto, CreateTemplateDto, DatePreviewDto, ImportRuleDto, PublishRuleDto, RuleQuery, RuleQuerySchema, RunForRecordDto, RunRuleDto, TestNodeDto, TestRuleDto, UpdateRuleDto } from './dto/rule.dto';
 
+const ForRecordQuerySchema = z.object({ entity_type: z.nativeEnum(RecordEntityType) });
 const TemplateQuerySchema = z.object({ module: z.nativeEnum(ModuleKey).optional(), category: z.string().optional(), search: z.string().optional() });
 
 @ApiTags('Automation · Workflows')
@@ -31,6 +32,13 @@ export class RulesController {
     @ApiOperation({ summary: 'Create a workflow (DRAFT, disabled). Pass template_id to start from a template.' })
     create(@CurrentOrg() ctx: OrgContext, @Body() dto: CreateRuleDto) {
         return this.rules.create(ctx, dto as unknown as Record<string, unknown>);
+    }
+
+    @Get('rules/for-record')
+    @RequirePermission('automation.rules.run')
+    @ApiOperation({ summary: 'Published, enabled manual workflows offered as "Run workflow" on records of a type (CRM_DEAL, CRM_COMPANY, TICKET …)' })
+    forRecord(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(ForRecordQuerySchema)) query: z.infer<typeof ForRecordQuerySchema>) {
+        return this.rules.forRecord(ctx, query.entity_type);
     }
 
     @Post('rules/date-preview')
@@ -143,6 +151,20 @@ export class RulesController {
     @ApiOperation({ summary: 'Run a published workflow now (LIVE)' })
     run(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: RunRuleDto) {
         return this.rules.runNow(ctx, id, dto);
+    }
+
+    @Post('rules/:id/run-for-record')
+    @RequirePermission('automation.rules.run')
+    @ApiOperation({ summary: 'Run a manual workflow for one record ("Run workflow" button on a record page)' })
+    runForRecord(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: RunForRecordDto) {
+        return this.rules.runForRecord(ctx, id, dto.entity_type, dto.entity_id);
+    }
+
+    @Post('rules/:id/nodes/:nodeId/test')
+    @RequirePermission('automation.rules.read')
+    @ApiOperation({ summary: 'Test one block with sample data as the caller. Reads always run; writes only with execute (needs automation.rules.update)' })
+    testNode(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('nodeId') nodeId: string, @Body() dto: TestNodeDto) {
+        return this.rules.testNode(ctx, id, nodeId, dto);
     }
 
     @Post('rules/:id/test')

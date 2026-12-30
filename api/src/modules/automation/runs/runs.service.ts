@@ -69,8 +69,9 @@ export class RunsService {
         const run = await this.prisma.automationRun.findFirst({
             where: { id, ...this.runWhere(ctx) },
             include: {
-                rule: { select: { id: true, name: true, trigger_kind: true, owner_membership_id: true } },
-                steps: { orderBy: { step_index: 'asc' }, include: { approval: { include: { requested_from_member: PERSON, approver: PERSON } }, webhook_deliveries: { select: { id: true, status: true, response_status_code: true, duration_ms: true, created_at: true } } } },
+                rule: { select: { id: true, name: true, trigger_kind: true, owner_membership_id: true, graph: true } },
+                rule_version_ref: { select: { version: true, graph: true } },
+                steps: { orderBy: { step_index: 'asc' }, include: { waiter: { select: { event_keys: true, entity_id: true, expires_at: true, resolution: true, resolved_at: true } }, approval: { include: { requested_from_member: PERSON, approver: PERSON } }, webhook_deliveries: { select: { id: true, status: true, response_status_code: true, duration_ms: true, created_at: true } } } },
                 actor_membership: PERSON,
                 run_as: { select: { id: true, name: true } },
                 parent_run: { select: { id: true, rule: { select: { name: true } } } },
@@ -78,20 +79,24 @@ export class RunsService {
             },
         });
         if (!run) throw new NotFoundException({ message: 'Run not found', code: 'run_not_found' });
-        return { ...run, input: mask(run.input), output: mask(run.output), steps: run.steps.map((s) => ({ ...s, input: mask(s.input), output: mask(s.output) })) };
+        // The graph the run executed (its version, or the live / test definition), for the path view.
+        const testGraph = (run.input as { definition?: { graph?: unknown } } | null)?.definition?.graph ?? null;
+        const graph = testGraph ?? run.rule_version_ref?.graph ?? run.rule.graph;
+        return { ...run, graph, input: mask(run.input), output: mask(run.output), steps: run.steps.map((s) => ({ ...s, input: mask(s.input), output: mask(s.output) })) };
     }
 
     async retry(ctx: OrgContext, id: string, fromStep?: number) {
         const run = await this.findOne(ctx, id);
         const retryable: AutomationRunStatus[] = [AutomationRunStatus.FAILED, AutomationRunStatus.DEAD_LETTERED, AutomationRunStatus.CANCELLED, AutomationRunStatus.RETRY_SCHEDULED];
         if (!retryable.includes(run.status)) throw new ConflictException({ message: `A ${run.status.toLowerCase()} run cannot be retried`, code: 'run_not_retryable' });
-        const failedIndex = run.steps.find((s) => s.status === AutomationStepStatus.FAILED || s.status === AutomationStepStatus.CANCELLED)?.step_index;
-        const start = fromStep ?? failedIndex ?? run.current_step_index ?? null;
+        // Replay: steps that did not succeed (and, with fromStep, every step from there on) are deleted with their
+        // approvals and waiters; the run walks the graph again and reuses the outputs of the steps that remain.
+        const start = fromStep ?? null;
         await this.prisma.$transaction([
-            this.prisma.automationRunStep.updateMany({ where: { run_id: id, ...(start !== null ? { step_index: { gte: start } } : {}), status: { not: AutomationStepStatus.SUCCEEDED } }, data: { status: AutomationStepStatus.PENDING, error_code: null, error_message: null } }),
+            this.prisma.automationRunStep.deleteMany({ where: { run_id: id, OR: [{ status: { not: AutomationStepStatus.SUCCEEDED } }, ...(start !== null ? [{ step_index: { gte: start } }] : [])] } }),
             this.prisma.automationRun.update({
                 where: { id },
-                data: { status: AutomationRunStatus.PENDING, current_step_index: start, attempt: 1, max_attempts: Math.max(run.max_attempts, 1), finished_at: null, error_code: null, error_message: null, error: Prisma.DbNull, dead_lettered_at: null, dead_letter_reason: null, cancelled_at: null },
+                data: { status: AutomationRunStatus.PENDING, attempt: 1, max_attempts: Math.max(run.max_attempts, 1), finished_at: null, error_code: null, error_message: null, error: Prisma.DbNull, dead_lettered_at: null, dead_letter_reason: null, cancelled_at: null },
             }),
         ]);
         await this.audit.record(ctx, 'automation.run.retried', { resource_type: 'automation_run', resource_id: id, metadata: { from_step: start } });
@@ -108,6 +113,7 @@ export class RunsService {
             this.prisma.automationRun.update({ where: { id }, data: { status: AutomationRunStatus.CANCELLED, cancelled_at: now, cancelled_by_membership_id: ctx.membership_id, finished_at: now } }),
             this.prisma.automationRunStep.updateMany({ where: { run_id: id, status: { in: [AutomationStepStatus.PENDING, AutomationStepStatus.WAITING, AutomationStepStatus.AWAITING_APPROVAL, AutomationStepStatus.RUNNING] } }, data: { status: AutomationStepStatus.CANCELLED } }),
             this.prisma.automationApproval.updateMany({ where: { run_id: id, decision: AutomationApprovalDecision.PENDING }, data: { decision: AutomationApprovalDecision.CANCELLED, decided_at: now } }),
+            this.prisma.automationRunWaiter.updateMany({ where: { run_id: id, resolved_at: null }, data: { resolved_at: now, resolution: 'CANCELLED' } }),
         ]);
         await this.audit.record(ctx, 'automation.run.cancelled', { resource_type: 'automation_run', resource_id: id });
         return { id, status: AutomationRunStatus.CANCELLED };

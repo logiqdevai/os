@@ -1,7 +1,7 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
 import type {
-    ActionEntry, AgentsOverview, ApprovalPolicy, ApprovalPolicyDto, ApprovalRow, DateTriggerPreview, ScopeOptions, UpdateInboundWebhookDto, AutomationOverview, AutomationSettings, AutomationUsage, CreateInboundWebhookDto, CreateJobDto, CreateOutboundWebhookDto,
+    AgentsOverview, BlockLibrary, LookupOption, NodeTestResult, RecordWorkflow, ToolBlockDetail, ApprovalPolicy, ApprovalPolicyDto, ApprovalRow, DateTriggerPreview, ScopeOptions, UpdateInboundWebhookDto, AutomationOverview, AutomationSettings, AutomationUsage, CreateInboundWebhookDto, CreateJobDto, CreateOutboundWebhookDto,
     InboundWebhook, JobHandler, JobRun, OutboundWebhook, Paginated, PlatformEventDetail, PlatformEventRow, Rule, RuleDefinitionFields, RuleListItem,
     RuleTemplate, RuleVersion, RunDetail, RunListItem, RunMode, ScheduledJob, TriggerEntry, UpdateAutomationSettingsDto, WebhookDelivery, WebhookDeliveryDetail,
 } from "../interfaces/automation.interfaces";
@@ -17,7 +17,9 @@ const del = async <T,>(url: string): Promise<T> => (await axiosInstance.delete(u
 export const getOverview = () => get<AutomationOverview>(R().overview);
 export const getUsage = (days: number) => get<AutomationUsage>(R().usage, { days });
 export const getTriggers = () => get<TriggerEntry[]>(R().triggers);
-export const getActions = () => get<ActionEntry[]>(R().actions);
+export const getBlocks = () => get<BlockLibrary>(R().blocks);
+export const getToolBlock = (name: string) => get<ToolBlockDetail>(R().toolBlock(name));
+export const lookupRecords = (kind: string, search?: string) => get<{ data: LookupOption[] }>(R().lookup, { kind, search: search || undefined });
 export const getTemplates = (params: Params = {}) => get<RuleTemplate[]>(R().templates, params);
 export const getSettings = () => get<AutomationSettings>(R().settings);
 export const updateSettings = (dto: UpdateAutomationSettingsDto) => patch<AutomationSettings>(R().settings, dto);
@@ -40,6 +42,9 @@ export const exportRule = (id: string) => get<Record<string, unknown>>(R().rules
 export const importRule = (rule: Record<string, unknown>) => post<Rule>(R().rules.import, { rule });
 export const runRule = ({ id, payload }: { id: string; payload?: Record<string, unknown> }) => post<RunListItem>(R().rules.run(id), { payload });
 export const previewDateTrigger = (dto: { trigger_key: string; trigger_config?: Record<string, unknown> | null }) => post<DateTriggerPreview>(R().rules.datePreview, dto);
+export const testNode = ({ id, nodeId, ...body }: { id: string; nodeId: string; payload?: Record<string, unknown>; item?: unknown; execute?: boolean }) => post<NodeTestResult>(R().rules.testNode(id, nodeId), body);
+export const getRecordWorkflows = (entity_type: string) => get<RecordWorkflow[]>(R().rules.forRecord, { entity_type });
+export const runForRecord = ({ id, entity_type, entity_id }: { id: string; entity_type: string; entity_id: string }) => post<RunListItem>(R().rules.runForRecord(id), { entity_type, entity_id });
 export const testRule = ({ id, mode, payload }: { id: string; mode: RunMode; payload?: Record<string, unknown> }) => post<RunListItem>(R().rules.test(id), { mode, payload });
 
 // Runs, approvals, events

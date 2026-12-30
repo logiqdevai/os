@@ -1,0 +1,45 @@
+/* React Flow themed with the app tokens (light and dark follow the root tokens automatically). */
+.workflow-canvas .react-flow {
+  --xy-background-color: var(--background);
+  --xy-background-pattern-color: var(--border);
+  --xy-edge-stroke: var(--border-strong);
+  --xy-edge-stroke-selected: var(--primary);
+  --xy-edge-stroke-width: 1.5;
+  --xy-connectionline-stroke: var(--primary);
+  --xy-attribution-background-color: transparent;
+  --xy-minimap-background-color: var(--card);
+  --xy-minimap-mask-background-color: color-mix(in oklab, var(--background) 70%, transparent);
+  --xy-minimap-node-background-color: var(--border);
+  --xy-controls-button-background-color: var(--card);
+  --xy-controls-button-background-color-hover: var(--secondary);
+  --xy-controls-button-color: var(--foreground);
+  --xy-controls-button-color-hover: var(--foreground);
+  --xy-controls-button-border-color: var(--border);
+  --xy-controls-box-shadow: none;
+  --xy-node-boxshadow-selected: none;
+  --xy-selection-background-color: color-mix(in oklab, var(--primary) 10%, transparent);
+  --xy-selection-border: 1px dashed var(--primary);
+  --xy-edge-label-background-color: var(--card);
+  --xy-edge-label-color: var(--muted-foreground);
+}
+.workflow-canvas .react-flow__controls {
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+.workflow-canvas .react-flow__node-block {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.workflow-canvas .react-flow__edge.run-path path {
+  stroke: var(--success);
+  stroke-width: 2.5;
+}
+.workflow-canvas .react-flow__edge-textbg {
+  fill: var(--card);
+}
+.workflow-canvas .react-flow__edge-text {
+  fill: var(--muted-foreground);
+  font-size: 11px;
+}

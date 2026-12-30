@@ -1,5 +1,5 @@
 import { ApiProperty, PartialType } from '@nestjs/swagger';
-import { IsArray, IsBoolean, IsEnum, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
+import { IsBoolean, IsEnum, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
 import { AutomationRuleScopeType, AutomationRuleStatus, AutomationRunMode, AutomationTriggerKind, ModuleKey, RecordEntityType } from 'generated/prisma';
 import { z } from 'zod';
 import { BaseListQuerySchema, boolish } from '@/shared/utils/pagination/pagination.utils';
@@ -25,12 +25,28 @@ export const ConditionGroupSchema: z.ZodType<{ all?: ConditionNodeInput[]; any?:
     }),
 );
 
-export const RuleStepSchema = z.object({
-    key: z.string().regex(/^[a-z0-9_]{1,40}$/, 'step key: lowercase letters, digits and _'),
-    action_key: z.string().min(1).max(100),
-    inputs: z.record(z.string(), z.unknown()).default({}),
-    on_error: z.enum(['stop', 'continue']).optional().default('stop'),
+export const GraphNodeSchema = z.object({
+    id: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, 'block id: start with a letter, then lowercase letters, digits and _'),
+    type: z.string().min(1).max(160),
     name: z.string().max(120).optional(),
+    inputs: z.record(z.string(), z.unknown()).default({}),
+    position: z.object({ x: z.number(), y: z.number() }).optional(),
+    on_error: z.enum(['stop', 'continue', 'route']).optional(),
+    disabled: z.boolean().optional(),
+    sample: z.unknown().optional(),
+});
+
+export const GraphEdgeSchema = z.object({
+    id: z.string().min(1).max(120),
+    source: z.string().min(1).max(40),
+    source_port: z.string().max(80).optional(),
+    target: z.string().min(1).max(40),
+});
+
+/** 20 §2, §4 — the workflow graph: blocks (nodes) and connections (edges). Node `trigger` is the start. */
+export const GraphSchema = z.object({
+    nodes: z.array(GraphNodeSchema).min(1).max(200),
+    edges: z.array(GraphEdgeSchema).max(400),
 });
 
 export const TriggerConfigSchema = z.object({
@@ -38,6 +54,7 @@ export const TriggerConfigSchema = z.object({
     timezone: z.string().max(60).optional(),
     interval_seconds: z.number().int().min(60).max(31 * 86400).optional(),
     slug: z.string().max(80).optional(),
+    entity_type: z.nativeEnum(RecordEntityType).optional(),
 }).passthrough();
 
 const ruleFields = {
@@ -49,7 +66,7 @@ const ruleFields = {
     trigger_config: TriggerConfigSchema.nullish(),
     entity_type: z.nativeEnum(RecordEntityType).nullish(),
     conditions: ConditionGroupSchema.nullish(),
-    actions: z.array(RuleStepSchema).max(25),
+    graph: GraphSchema,
     scope_type: z.nativeEnum(AutomationRuleScopeType).optional(),
     branch_id: z.string().uuid().nullish(),
     team_id: z.string().uuid().nullish(),
@@ -100,8 +117,8 @@ export class CreateRuleDto {
     @ApiProperty({ required: false, nullable: true, description: '{ all: [{ path, operator, value }], any: [...], not: [...] }' }) @IsOptional() @IsObject()
     conditions?: Record<string, unknown> | null;
 
-    @ApiProperty({ type: 'array', description: '[{ key, action_key, inputs, on_error }]' }) @IsArray()
-    actions: Record<string, unknown>[];
+    @ApiProperty({ description: '{ nodes: [{ id, type, name?, inputs, position?, on_error? }], edges: [{ id, source, source_port?, target }] }; node "trigger" is the start' }) @IsObject()
+    graph: Record<string, unknown>;
 
     @ApiProperty({ enum: AutomationRuleScopeType, required: false }) @IsOptional() @IsEnum(AutomationRuleScopeType)
     scope_type?: AutomationRuleScopeType;
@@ -173,6 +190,31 @@ export class TestRuleDto extends RunRuleDto {
 
     @ApiProperty({ required: false, default: true, description: 'Test the unpublished draft when there is one' }) @IsOptional() @IsBoolean()
     use_draft?: boolean;
+}
+
+export class TestNodeDto {
+    @ApiProperty({ required: false, description: 'Sample trigger payload ({{event.payload.*}}); defaults to the trigger sample' }) @IsOptional() @IsObject()
+    payload?: Record<string, unknown>;
+
+    @ApiProperty({ required: false, description: 'Sample {{item}} for a block inside a For each loop' }) @IsOptional()
+    item?: unknown;
+
+    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(100)
+    entity_id?: string;
+
+    @ApiProperty({ required: false, default: false, description: 'Really run blocks that write (create, update, send). Reads always run.' }) @IsOptional() @IsBoolean()
+    execute?: boolean;
+
+    @ApiProperty({ required: false, default: true }) @IsOptional() @IsBoolean()
+    use_draft?: boolean;
+}
+
+export class RunForRecordDto {
+    @ApiProperty({ example: 'DEAL' }) @IsEnum(RecordEntityType)
+    entity_type: RecordEntityType;
+
+    @ApiProperty() @IsString() @MaxLength(100)
+    entity_id: string;
 }
 
 export class DatePreviewDto {

@@ -4,7 +4,6 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
 import { McpToolPermissionsService } from '@/core/mcp/mcp-tool-permissions.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ACTION_CATALOG } from '../catalog/action-catalog';
 import { TRIGGER_CATALOG } from '../catalog/trigger-catalog';
 import { RulesService } from '../rules/rules.service';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
@@ -55,28 +54,6 @@ export class AutomationInsightsService {
             }));
         const q = query.search?.toLowerCase();
         return [...catalog, ...discovered].filter((t) => (!query.module || t.module === query.module) && (!q || `${t.key} ${t.name}`.toLowerCase().includes(q)));
-    }
-
-    actions(ctx: OrgContext) {
-        return ACTION_CATALOG.map(({ executor, ...a }) => {
-            const tool = executor.type === 'mcp' ? this.mcp.get(executor.tool) : undefined;
-            const required = [a.required_permission, tool?.permission].filter(Boolean) as string[];
-            return {
-                ...a,
-                executor: executor.type,
-                tool: executor.type === 'mcp' ? executor.tool : null,
-                available: executor.type === 'builtin' || !!tool,
-                is_destructive: !!a.is_destructive || !!tool?.sensitive,
-                required_permissions: [...new Set(required)],
-                can_use: required.every((p) => ctx.can(p)),
-                module_enabled: ctx.effective.modules.includes(a.module),
-            };
-        });
-    }
-
-    /** MCP tools the "Run any tool" action can call (only those the caller holds; tools the organization set to Never are left out). */
-    async tools(ctx: OrgContext) {
-        return (await this.toolPermissions.visibleTools(ctx)).map(({ tool: t }) => ({ name: t.name, description: t.description, permission: t.permission, module: t.module, sensitive: !!t.sensitive, input_schema: this.mcp.jsonSchema(t) }));
     }
 
     /**

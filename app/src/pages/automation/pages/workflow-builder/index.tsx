@@ -1,46 +1,29 @@
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { useEffect, useMemo, useState } from "react";
-import { TimezoneSelect } from "@/components/ui/timezone-select";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Check, ChevronsUpDown, Plus } from "lucide-react";
-import { z } from "zod";
-import { Page, PageHeader, Section } from "@/components/ui/page";
+import { ArrowLeft, LayoutGrid, PanelLeft, Settings2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { EntityPicker } from "@/components/ui/entity-picker";
 import { ErrorState, NoAccessState, PageSkeleton } from "@/components/ui/states";
 import { SaveStatus } from "@/components/ui/save-status";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { usePermissions } from "@/hooks/use-permission";
 import { useAutosave } from "@/hooks/use-autosave";
-import { formatDateTime } from "@/lib/format";
+import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { cn } from "@/lib/utils";
-import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { useSessionData } from "@/features/session/hooks/use-session";
-import { useServiceAccounts } from "@/features/admin/service-accounts/hooks/use-service-accounts";
 import {
-    useActionCatalog, useCreateRule, useInboundWebhooks, useOutboundWebhooks, usePreviewSchedule, useRule, useRuleTemplates, useScopeOptions, useTriggerCatalog, useUpdateRule,
+    useBlockLibrary, useCreateRule, useInboundWebhooks, useOutboundWebhooks, useRule, useRuleTemplates, useTriggerCatalog, useUpdateRule,
 } from "@/features/automation/hooks/use-automation";
-import type { ActionEntry, ConditionGroup, RuleDefinitionFields, RuleScopeType, RuleStep, TriggerKind } from "@/features/automation/interfaces/automation.interfaces";
-import { ModuleKeyOptions, RuleScopeFormOptions, SchedulePresetOptions, TriggerKindFormOptions } from "@/config/constants/dropdowns/automation/automation.options";
-import { ConditionsEditor } from "./components/conditions-editor";
-import { StepCard } from "./components/step-card";
-import { DateTriggerEditor } from "./components/date-trigger-editor";
-import { MemberPicker } from "../../components/automation-ui";
-import { browserTimezoneOrUtc } from "@/lib/timezone";
-
-const NONE = "__none";
-const builderSchema = z.object({
-    name: z.string().trim().min(1, "Give the workflow a name").max(160),
-    trigger_key: z.string().min(1, "Choose a trigger"),
-    actions: z.array(z.object({ key: z.string().regex(/^[a-z0-9_]{1,40}$/, "Step keys use lowercase letters, digits and _") })).min(1, "Add at least one step"),
-});
+import type { GraphNode, RuleDefinitionFields, WorkflowGraph } from "@/features/automation/interfaces/automation.interfaces";
+import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
+import { TriggerKindFormOptions } from "@/config/constants/dropdowns/automation/automation.options";
+import { BlockLibraryPanel } from "./components/block-library";
+import { NodePanel } from "./components/node-panel";
+import { SettingsSheet } from "./components/settings-sheet";
+import { TriggerPanel, RecordButtonOptions } from "./components/trigger-panel";
+import { WorkflowCanvas } from "./components/workflow-canvas";
+import type { FieldContext } from "./components/block-fields";
+import { autoLayout, defaultInputs, emptyGraph, graphIssues, newEdgeId, newNodeId, portsOf, TRIGGER_ID, variablesFor } from "./graph-model";
 
 const emptyDraft = (): RuleDefinitionFields => ({
     name: "",
@@ -50,7 +33,7 @@ const emptyDraft = (): RuleDefinitionFields => ({
     trigger_key: "",
     trigger_config: null,
     conditions: { all: [] },
-    actions: [],
+    graph: emptyGraph(),
     scope_type: "ORGANIZATION",
     branch_id: null,
     team_id: null,
@@ -64,50 +47,60 @@ const emptyDraft = (): RuleDefinitionFields => ({
     require_approval_for_destructive: true,
 });
 
+const DEFINITION_KEYS: (keyof RuleDefinitionFields)[] = ["name", "description", "module", "trigger_kind", "trigger_key", "trigger_config", "conditions", "graph", "scope_type", "branch_id", "team_id", "project_id", "owner_membership_id", "run_as_service_account_id", "serialize_per_record", "max_retries", "retry_backoff_seconds", "rate_limit_per_hour", "max_trigger_depth", "allow_destructive_actions", "require_approval_for_destructive"];
+const pick = (r: RuleDefinitionFields): Partial<RuleDefinitionFields> => Object.fromEntries(DEFINITION_KEYS.map((k) => [k, r[k]])) as Partial<RuleDefinitionFields>;
+const withPositions = (g: WorkflowGraph | undefined): WorkflowGraph => {
+    const graph = g?.nodes?.length ? g : emptyGraph();
+    return graph.nodes.some((n) => !n.position) ? autoLayout(graph) : graph;
+};
+
 /**
- * /automation/workflows/new · /automation/workflows/:id/edit — form-based builder: trigger → conditions → ordered steps → settings.
- * @perm create automation.rules.create · edit automation.rules.update · run-as service account automation.service_accounts.manage · destructive automation.actions.destructive.enable
- * @api POST /automation/rules · PATCH /automation/rules/:id (published workflows save a draft) · GET /automation/triggers · GET /automation/actions
- * Editing autosaves the DRAFT definition (<SaveStatus /> in the header) whenever it is valid — it never publishes; publishing
- * stays an explicit button on the workflow page. A new workflow is created with "Create workflow".
+ * /automation/workflows/new · /automation/workflows/:id/edit — visual workflow builder (canvas).
+ * Left: block library (built-in blocks + every MCP tool of the app). Middle: graph canvas (drag, connect ports). Right: settings
+ * of the selected block (or the trigger), with "Test step". Header: name, autosave status, settings sheet.
+ * @perm create automation.rules.create · edit automation.rules.update · test a block automation.rules.read (writes: automation.rules.update)
+ *       run-as service account automation.service_accounts.manage · destructive automation.actions.destructive.enable
+ * @api POST /automation/rules · PATCH /automation/rules/:id (published workflows save a draft) · GET /automation/blocks · GET /automation/blocks/tools/:name
+ *      GET /automation/lookup · POST /automation/rules/:id/nodes/:nodeId/test · GET /automation/triggers
+ * Editing autosaves the DRAFT definition whenever it is valid — it never publishes; publishing stays on the workflow page.
  */
 export default function WorkflowBuilderPage() {
     const { id } = useParams<{ id: string }>();
     const [sp] = useSearchParams();
     const navigate = useNavigate();
     const p = usePermissions();
-    const session = useSessionData();
     const rule = useRule(id);
     const triggers = useTriggerCatalog();
-    const actions = useActionCatalog();
+    const library = useBlockLibrary();
     const templates = useRuleTemplates();
     const webhooks = useOutboundWebhooks({ limit: 200 }, p.can("automation.webhooks.read"));
     const inbound = useInboundWebhooks(p.can("automation.webhooks.read"));
-    const serviceAccounts = useServiceAccounts({ limit: 200 }, p.can("automation.service_accounts.manage"));
     const create = useCreateRule();
     const update = useUpdateRule();
-    const preview = usePreviewSchedule();
-    const [draft, setDraft] = useState<RuleDefinitionFields>(emptyDraft);
+    const [draft, setDraftState] = useState<RuleDefinitionFields>(emptyDraft);
     const [loaded, setLoaded] = useState(false);
     const [errors, setErrors] = useState<string[]>([]);
     const [templateRef, setTemplateRef] = useState<string | null>(null);
-    const [projectSearch, setProjectSearch] = useState("");
-    const scopeOptions = useScopeOptions(useDebouncedValue(projectSearch), draft.scope_type === "TEAM" || draft.scope_type === "PROJECT");
-    const [knownProject, setKnownProject] = useState<{ id: string; label: string } | null>(null);
+    const [selected, setSelected] = useState<string | null>(TRIGGER_ID);
+    const [settingsOpen, setSettingsOpen] = useState(false);
+    const [libraryOpen, setLibraryOpen] = useState(false);
+    const [tested, setTested] = useState<Map<string, "ok" | "error">>(new Map());
+    usePageMetadata({ title: id ? `Edit ${rule.data?.name ?? "workflow"}` : "New workflow" });
 
     // Load the rule (its unpublished draft wins) or a template.
     useEffect(() => {
         if (loaded) return;
         if (id && rule.data) {
             const r = rule.data;
-            setDraft({ ...emptyDraft(), ...pick(r), ...((r.draft_definition as Partial<RuleDefinitionFields>) ?? {}) });
+            const d = { ...emptyDraft(), ...pick(r), ...((r.draft_definition as Partial<RuleDefinitionFields>) ?? {}) };
+            setDraftState({ ...d, graph: withPositions(d.graph) });
             setLoaded(true);
         } else if (!id) {
             const tpl = sp.get("template");
             if (tpl && templates.data) {
                 const t = templates.data.find((x) => x.id === tpl || x.key === tpl);
                 if (t) {
-                    setDraft({ ...emptyDraft(), name: t.name, description: t.description ?? "", module: t.module, ...t.definition, conditions: t.definition.conditions ?? { all: [] } });
+                    setDraftState({ ...emptyDraft(), name: t.name, description: t.description ?? "", module: t.module, ...t.definition, conditions: t.definition.conditions ?? { all: [] }, graph: withPositions(t.definition.graph) });
                     setTemplateRef(t.id ?? t.key);
                 }
                 setLoaded(true);
@@ -115,446 +108,197 @@ export default function WorkflowBuilderPage() {
         }
     }, [id, rule.data, templates.data, sp, loaded]);
 
-    // Keep the chosen project's label while the search narrows the list.
-    const projectItems = useMemo(() => {
-        const items = (scopeOptions.data?.projects ?? []).map((p) => ({ id: p.id, label: p.code ? `${p.code} · ${p.name}` : p.name }));
-        return knownProject && !items.some((i) => i.id === knownProject.id) ? [knownProject, ...items] : items;
-    }, [scopeOptions.data, knownProject]);
-    useEffect(() => {
-        const hit = projectItems.find((i) => i.id === draft.project_id);
-        if (hit && hit.id !== knownProject?.id) setKnownProject(hit);
-    }, [projectItems, draft.project_id, knownProject]);
-
-    const set = <K extends keyof RuleDefinitionFields>(key: K, value: RuleDefinitionFields[K]) => setDraft((d) => ({ ...d, [key]: value }));
-    const actionMap = useMemo(() => new Map((actions.data ?? []).map((a) => [a.key, a])), [actions.data]);
+    const setDraft = useCallback((fn: (d: RuleDefinitionFields) => RuleDefinitionFields) => setDraftState(fn), []);
+    const set = useCallback(<K extends keyof RuleDefinitionFields>(key: K, value: RuleDefinitionFields[K]) => setDraftState((d) => ({ ...d, [key]: value })), []);
+    const setGraph = useCallback((graph: WorkflowGraph) => setDraftState((d) => ({ ...d, graph })), []);
+    const graph = draft.graph;
     const trigger = triggers.data?.find((t) => t.key === draft.trigger_key);
     const isPublished = rule.data?.status === "PUBLISHED";
     const canSave = id ? p.can("automation.rules.update") : p.can("automation.rules.create");
-    const pending = create.isPending;
 
-    /** Problems that keep the draft from being saved (shown live while editing, on "Create" for a new workflow). */
     const issues = useMemo(() => {
-        const parsed = builderSchema.safeParse(draft);
-        const list = parsed.success ? [] : parsed.error.issues.map((i) => i.message);
-        const keys = draft.actions.map((s) => s.key);
-        if (new Set(keys).size !== keys.length) list.push("Each step needs a unique key");
-        draft.actions.forEach((s, i) => {
-            const a = actionMap.get(s.action_key);
-            a?.fields.filter((f) => f.required && f.type !== "conditions").forEach((f) => {
-                const v = s.inputs[f.key];
-                if (v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length)) list.push(`Step ${i + 1} (${a.name}): ${f.label} is required`);
-            });
-            if (s.action_key === "engine.approval" && !s.inputs.policy_id && !s.inputs.approver_membership_id) list.push(`Step ${i + 1} (${a?.name ?? "Approval"}): choose an approval policy or an approver`);
+        const list: string[] = [];
+        if (!draft.name.trim()) list.push("Give the workflow a name");
+        if (!draft.trigger_key) list.push("Choose a trigger");
+        return [...list, ...graphIssues(graph, library.data)];
+    }, [draft.name, draft.trigger_key, graph, library.data]);
+    const problems = useMemo(() => {
+        const m = new Map<string, string>();
+        if (!draft.trigger_key) m.set(TRIGGER_ID, "Choose a trigger");
+        const lib = library.data;
+        graph.nodes.forEach((n) => {
+            const own = graphIssues({ nodes: [n], edges: [] }, lib).filter((x) => !x.startsWith("The workflow needs"));
+            if (own.length) m.set(n.id, own[0]);
         });
-        return list;
-    }, [draft, actionMap]);
+        return m;
+    }, [graph, library.data, draft.trigger_key]);
+
     const body = useMemo(() => {
-        const b: Partial<RuleDefinitionFields> = {
-            ...draft,
-            description: draft.description || null,
-            module: draft.module || null,
-            conditions: draft.conditions ?? { all: [] },
-            ...(templateRef && !id ? { template_id: templateRef } : {}),
-        };
+        const b: Partial<RuleDefinitionFields> = { ...draft, description: draft.description || null, module: draft.module || null, conditions: draft.conditions ?? { all: [] }, ...(templateRef && !id ? { template_id: templateRef } : {}) };
         if (!p.can("automation.service_accounts.manage")) delete b.run_as_service_account_id;
         return b;
     }, [draft, templateRef, id, p]);
-    // One render after loading passes with autosave off, so the loaded definition is the baseline (never re-saved as is).
     const [ready, setReady] = useState(false);
     useEffect(() => { if (loaded) setReady(true); }, [loaded]);
     const autosave = useAutosave({ value: body, enabled: !!id && ready && issues.length === 0, save: (b) => update.mutateAsync({ id: id as string, ...b }) });
 
-    if (!canSave) return <Page><NoAccessState /></Page>;
-    if ((id && rule.isPending) || triggers.isPending || actions.isPending) return <PageSkeleton />;
-    if (rule.error) return <Page><ErrorState error={rule.error} onRetry={() => rule.refetch()} /></Page>;
-    if (triggers.error || actions.error) return <Page><ErrorState error={triggers.error ?? actions.error} /></Page>;
+    // Add a block: next to the selected block (connected from its first free port), or at a dropped position.
+    const addBlock = useCallback((type: string, at?: { x: number; y: number }) => {
+        setDraftState((d) => {
+            const g = d.graph;
+            const nodeId = newNodeId(g, type);
+            const block = library.data?.blocks.find((b) => b.key === type);
+            const from = !at ? g.nodes.find((n) => n.id === selected) ?? g.nodes.find((n) => n.id === TRIGGER_ID) : undefined;
+            const fromBlock = from ? library.data?.blocks.find((b) => b.key === from.type) : undefined;
+            const ports = from ? portsOf(from, fromBlock) : [];
+            const freePort = ports.find((pt) => !g.edges.some((e) => e.source === from?.id && (e.source_port ?? "out") === pt)) ?? ports[0];
+            const siblings = from ? g.edges.filter((e) => e.source === from.id).length : 0;
+            const position = at ?? (from?.position ? { x: from.position.x + 300, y: from.position.y + siblings * 150 } : { x: 300, y: 0 });
+            const node: GraphNode = { id: nodeId, type, inputs: defaultInputs(block), position };
+            const edges = from && freePort ? [...g.edges, { id: newEdgeId(g), source: from.id, ...(freePort !== "out" ? { source_port: freePort } : {}), target: nodeId }] : g.edges;
+            setSelected(nodeId);
+            return { ...d, graph: { nodes: [...g.nodes, node], edges } };
+        });
+        setLibraryOpen(false);
+    }, [library.data, selected]);
 
-    const setTriggerKind = (kind: TriggerKind) => {
-        const key = kind === "MANUAL" ? "manual" : kind === "SCHEDULE" ? "schedule.cron" : "";
-        const config = kind === "SCHEDULE" ? { cron: "0 9 * * 1-5", timezone: browserTimezoneOrUtc() } : kind === "DATE_RELATIVE" ? { offset_days: 3, direction: "before" as const } : null;
-        setDraft((d) => ({ ...d, trigger_kind: kind, trigger_key: key, trigger_config: config }));
-    };
+    const updateNode = useCallback((node: GraphNode) => setDraftState((d) => ({ ...d, graph: { ...d.graph, nodes: d.graph.nodes.map((n) => (n.id === node.id ? node : n)) } })), []);
+    const removeNode = useCallback((nodeId: string) => {
+        if (nodeId === TRIGGER_ID) return;
+        setDraftState((d) => ({ ...d, graph: { nodes: d.graph.nodes.filter((n) => n.id !== nodeId), edges: d.graph.edges.filter((e) => e.source !== nodeId && e.target !== nodeId) } }));
+        setSelected(null);
+    }, []);
+    /** Rename a block id: edges and every `steps.<id>.` reference in other blocks follow. */
+    const renameNode = useCallback((oldId: string, newId: string): string | null => {
+        if (!/^[a-z][a-z0-9_]{0,39}$/.test(newId) || newId === TRIGGER_ID) return "Ids start with a letter and use lowercase letters, digits and _";
+        if (graph.nodes.some((n) => n.id === newId)) return "Another block already uses this id";
+        const re = new RegExp(`steps\\.${oldId}\\b`, "g");
+        setDraftState((d) => ({
+            ...d,
+            graph: {
+                nodes: d.graph.nodes.map((n) => ({ ...(JSON.parse(JSON.stringify(n).replace(re, `steps.${newId}`)) as GraphNode), id: n.id === oldId ? newId : n.id })),
+                edges: d.graph.edges.map((e) => ({ ...e, source: e.source === oldId ? newId : e.source, target: e.target === oldId ? newId : e.target })),
+            },
+        }));
+        setSelected(newId);
+        return null;
+    }, [graph.nodes]);
 
-    const addStep = (a: ActionEntry) => {
-        const base = a.key.split(".").pop()?.replace(/[^a-z0-9_]/g, "_") ?? "step";
-        let key = base;
-        for (let i = 2; draft.actions.some((s) => s.key === key); i++) key = `${base}_${i}`;
-        const inputs: Record<string, unknown> = {};
-        a.fields.forEach((f) => { if (f.default !== undefined) inputs[f.key] = f.default; });
-        set("actions", [...draft.actions, { key, action_key: a.key, inputs, on_error: "stop" }]);
-    };
-    const moveStep = (i: number, dir: -1 | 1) => {
-        const next = [...draft.actions];
-        [next[i], next[i + dir]] = [next[i + dir], next[i]];
-        set("actions", next);
-    };
+    if (!canSave) return <div className="p-6"><NoAccessState /></div>;
+    if ((id && rule.isPending) || triggers.isPending || library.isPending) return <PageSkeleton />;
+    if (rule.error) return <div className="p-6"><ErrorState error={rule.error} onRetry={() => rule.refetch()} /></div>;
+    if (triggers.error || library.error) return <div className="p-6"><ErrorState error={triggers.error ?? library.error} /></div>;
 
-    /** New workflow: explicit create (it starts as a draft). */
     const createWorkflow = () => {
         setErrors(issues);
         if (issues.length) return;
-        create.mutate(body, { onSuccess: (r) => navigate(`/automation/workflows/${r.id}`) });
+        create.mutate(body, { onSuccess: (r) => navigate(`/automation/workflows/${r.id}/edit`, { replace: true }) });
     };
     const done = () => { autosave.flush(); navigate(`/automation/workflows/${id}`); };
     const shownErrors = id ? issues : errors;
 
-    const eventTriggers = (triggers.data ?? []).filter((t) => t.kind === "EVENT");
-    const dateTriggers = (triggers.data ?? []).filter((t) => t.kind === "DATE_RELATIVE");
-    const cron = draft.trigger_config?.cron ?? "";
-    const preset = SchedulePresetOptions.some((o) => o.id === cron) ? cron : "custom";
+    const selectedNode = selected ? graph.nodes.find((n) => n.id === selected) : undefined;
+    const ctx: FieldContext = {
+        variables: selectedNode ? variablesFor(graph, selectedNode.id, library.data, trigger) : [],
+        filters: library.data?.filters ?? [],
+        library: library.data,
+        webhooks: webhooks.data?.data ?? [],
+        triggers: triggers.data ?? [],
+        triggerFields: trigger?.fields ?? [],
+        currentRuleId: id,
+    };
+    const kindLabel = getDropdownOptionLabel(TriggerKindFormOptions, draft.trigger_kind);
+    const triggerTitle = draft.trigger_kind === "EVENT" ? trigger?.name ?? "Choose an event" : draft.trigger_kind === "MANUAL" && draft.trigger_config?.entity_type ? `Button on ${RecordButtonOptions.find((o) => o.id === draft.trigger_config?.entity_type)?.label.toLowerCase() ?? "records"}` : kindLabel;
+    const triggerSubtitle = draft.trigger_kind === "EVENT" ? draft.trigger_key || "Trigger" : draft.trigger_kind === "SCHEDULE" ? draft.trigger_config?.cron ?? "" : "Trigger";
 
-    return (
-        <Page width="narrow">
-            <PageHeader
-                title={id ? `Edit ${rule.data?.name ?? "workflow"}` : "New workflow"}
-                back={{ to: id ? `/automation/workflows/${id}` : "/automation/workflows", label: id ? "Workflow" : "Workflows" }}
-                description={isPublished ? "This workflow is live. Your changes are saved as a draft and only run after you publish them." : "Workflows start as drafts. Publish and enable them to run."}
-                meta={rule.data && <><Badge variant={isPublished ? "success" : "warning"}>{isPublished ? `Live v${rule.data.current_version}` : "Draft"}</Badge><SaveStatus state={autosave} /></>}
-            />
-
-            <div className="space-y-8">
-                <Section title="1. Name">
-                    <div className="grid gap-4 rounded-lg border border-border bg-card p-4">
-                        <div className="space-y-1.5">
-                            <Label htmlFor="wf-name">Name</Label>
-                            <Input id="wf-name" value={draft.name} onChange={(e) => set("name", e.target.value)} placeholder="Deal won → kick-off task" maxLength={160} />
-                        </div>
-                        <div className="space-y-1.5">
-                            <Label htmlFor="wf-desc">Description</Label>
-                            <Textarea id="wf-desc" rows={2} value={draft.description ?? ""} onChange={(e) => set("description", e.target.value)} />
-                        </div>
-                        <div className="space-y-1.5">
-                            <Label>Module</Label>
-                            <Select value={draft.module ?? NONE} onValueChange={(v) => set("module", v === NONE ? null : v)}>
-                                <SelectTrigger aria-label="Module"><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value={NONE}>Not set</SelectItem>
-                                    {ModuleKeyOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    </div>
-                </Section>
-
-                <Section title="2. Trigger" description="What starts the workflow.">
-                    <div className="space-y-4 rounded-lg border border-border bg-card p-4">
-                        <Select value={draft.trigger_kind} onValueChange={(v) => setTriggerKind(v as TriggerKind)}>
-                            <SelectTrigger aria-label="Trigger type"><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                                {TriggerKindFormOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-
-                        {draft.trigger_kind === "EVENT" && (
-                            <EventPicker value={draft.trigger_key} onChange={(key) => set("trigger_key", key)} options={eventTriggers} />
-                        )}
-                        {trigger && draft.trigger_kind === "EVENT" && (
-                            <p className="text-xs text-muted-foreground">
-                                {trigger.description}
-                                {trigger.required_permission && !trigger.can_use && <span className="text-warning"> Needs {trigger.required_permission} (or a service account you manage).</span>}
-                            </p>
-                        )}
-
-                        {draft.trigger_kind === "SCHEDULE" && (
-                            <div className="grid gap-3 sm:grid-cols-2">
-                                <div className="space-y-1.5 sm:col-span-2">
-                                    <Label>Repeat</Label>
-                                    <Select value={preset} onValueChange={(v) => set("trigger_config", { ...draft.trigger_config, cron: v === "custom" ? cron : v })}>
-                                        <SelectTrigger aria-label="Repeat"><SelectValue /></SelectTrigger>
-                                        <SelectContent>{SchedulePresetOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
-                                    </Select>
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label htmlFor="wf-cron">Cron expression</Label>
-                                    <Input id="wf-cron" className="font-mono" value={cron} onChange={(e) => set("trigger_config", { ...draft.trigger_config, cron: e.target.value })} placeholder="0 9 * * 1-5" />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label htmlFor="wf-tz">Timezone</Label>
-                                    <TimezoneSelect id="wf-tz" value={draft.trigger_config?.timezone ?? "UTC"} onChange={(tz) => set("trigger_config", { ...draft.trigger_config, timezone: tz })} />
-                                </div>
-                                <div className="sm:col-span-2">
-                                    <Button type="button" variant="outline" size="sm" loading={preview.isPending} onClick={() => preview.mutate({ kind: "CRON", cron_expression: cron, timezone: draft.trigger_config?.timezone ?? "UTC" })}>
-                                        Preview next runs
-                                    </Button>
-                                    {preview.data && <ul className="mt-2 space-y-0.5 text-xs text-muted-foreground">{preview.data.next_runs.map((d) => <li key={d}>{formatDateTime(d)}</li>)}</ul>}
-                                </div>
-                            </div>
-                        )}
-
-                        {draft.trigger_kind === "DATE_RELATIVE" && (
-                            <DateTriggerEditor
-                                triggerKey={draft.trigger_key}
-                                config={draft.trigger_config}
-                                options={dateTriggers}
-                                onChange={(key, config) => setDraft((d) => ({ ...d, trigger_key: key, trigger_config: config }))}
-                            />
-                        )}
-
-                        {draft.trigger_kind === "MANUAL" && <p className="text-[13px] text-muted-foreground">Runs when someone with automation.rules.run presses “Run now”, or through the API / MCP.</p>}
-
-                        {draft.trigger_kind === "INBOUND_WEBHOOK" && (
-                            <div className="space-y-1.5">
-                                <Label>Inbound endpoint</Label>
-                                <Select value={draft.trigger_key || NONE} onValueChange={(v) => set("trigger_key", v === NONE ? "" : v)}>
-                                    <SelectTrigger aria-label="Inbound endpoint"><SelectValue /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value={NONE}>Choose an endpoint</SelectItem>
-                                        {(inbound.data ?? []).filter((h) => h.status !== "REVOKED").map((h) => <SelectItem key={h.id} value={h.event_key}>{h.name}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
-                                {!inbound.data?.length && <p className="text-xs text-muted-foreground">Create an inbound endpoint under Webhooks first.</p>}
-                            </div>
-                        )}
-                    </div>
-                </Section>
-
-                <Section title="3. Conditions" description="Optional. The workflow only continues when these match the event.">
-                    <div className="rounded-lg border border-border bg-card p-4">
-                        <ConditionsEditor value={draft.conditions as ConditionGroup} onChange={(c) => set("conditions", c)} fields={trigger?.fields} />
-                    </div>
-                </Section>
-
-                <Section title="4. Steps" description="Run in order. Use {{event.payload.field}} or {{steps.<key>.output.id}} in text inputs.">
-                    <div className="space-y-3">
-                        {draft.actions.map((s, i) => (
-                            <StepCard
-                                key={i}
-                                index={i}
-                                total={draft.actions.length}
-                                step={s}
-                                action={actionMap.get(s.action_key)}
-                                webhooks={webhooks.data?.data ?? []}
-                                triggerFields={trigger?.fields ?? []}
-                                onChange={(next: RuleStep) => set("actions", draft.actions.map((x, idx) => (idx === i ? next : x)))}
-                                onMove={(dir) => moveStep(i, dir)}
-                                onRemove={() => set("actions", draft.actions.filter((_, idx) => idx !== i))}
-                            />
-                        ))}
-                        <ActionPicker actions={actions.data ?? []} onPick={addStep} />
-                    </div>
-                </Section>
-
-                <Section title="5. Settings">
-                    <div className="grid gap-4 rounded-lg border border-border bg-card p-4">
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <div className="space-y-1.5">
-                                <Label>Scope</Label>
-                                <Select value={draft.scope_type ?? "ORGANIZATION"} onValueChange={(v) => set("scope_type", v as RuleScopeType)}>
-                                    <SelectTrigger aria-label="Scope"><SelectValue /></SelectTrigger>
-                                    <SelectContent>{RuleScopeFormOptions.filter((o) => o.id !== "PROJECT_TYPE").map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
-                                </Select>
-                            </div>
-                            {draft.scope_type === "BRANCH" && (
-                                <div className="space-y-1.5">
-                                    <Label>Branch</Label>
-                                    <Select value={draft.branch_id ?? NONE} onValueChange={(v) => set("branch_id", v === NONE ? null : v)}>
-                                        <SelectTrigger aria-label="Branch"><SelectValue /></SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value={NONE}>Choose a branch</SelectItem>
-                                            {session?.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            )}
-                            {draft.scope_type === "TEAM" && (
-                                <div className="space-y-1.5">
-                                    <Label>Team</Label>
-                                    <EntityPicker
-                                        items={(scopeOptions.data?.teams ?? []).map((t) => ({ id: t.id, label: t.name }))}
-                                        value={draft.team_id}
-                                        onChange={(v) => set("team_id", v)}
-                                        placeholder="Choose a team"
-                                        searchPlaceholder="Search teams…"
-                                        loading={scopeOptions.isPending}
-                                        ariaLabel="Team"
-                                        className="h-9"
-                                    />
-                                </div>
-                            )}
-                            {draft.scope_type === "PROJECT" && (
-                                <div className="space-y-1.5">
-                                    <Label>Project</Label>
-                                    <EntityPicker
-                                        items={projectItems}
-                                        value={draft.project_id}
-                                        onChange={(v) => set("project_id", v)}
-                                        onSearch={setProjectSearch}
-                                        placeholder="Choose a project"
-                                        searchPlaceholder="Search projects…"
-                                        emptyText="No project found (needs projects.projects.read)"
-                                        loading={scopeOptions.isFetching}
-                                        ariaLabel="Project"
-                                        className="h-9"
-                                    />
-                                </div>
-                            )}
-                        </div>
-                        {draft.scope_type && draft.scope_type !== "ORGANIZATION" && (
-                            <p className="-mt-2 text-xs text-muted-foreground">
-                                The workflow only runs for events that carry the matching {draft.scope_type === "BRANCH" ? "branch" : draft.scope_type === "TEAM" ? "team" : "project"} id (for example tasks of that {draft.scope_type === "PROJECT" ? "project" : "team"}). Members scoped to it can see and edit the workflow.
-                            </p>
-                        )}
-                        <div className="space-y-1.5">
-                            <Label>Owner</Label>
-                            <MemberPicker value={draft.owner_membership_id ? [draft.owner_membership_id] : []} onChange={(ids) => set("owner_membership_id", ids[0] ?? null)} placeholder="You (default)" />
-                            <p className="text-xs text-muted-foreground">Steps run with the owner's permissions unless a service account is set.</p>
-                        </div>
-                        {p.can("automation.service_accounts.manage") && (
-                            <div className="space-y-1.5">
-                                <Label>Run as service account</Label>
-                                <Select value={draft.run_as_service_account_id ?? NONE} onValueChange={(v) => set("run_as_service_account_id", v === NONE ? null : v)}>
-                                    <SelectTrigger aria-label="Run as service account"><SelectValue /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value={NONE}>No — run as the owner</SelectItem>
-                                        {(serviceAccounts.data?.data ?? []).map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        )}
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <div className="space-y-1.5">
-                                <Label htmlFor="wf-retries">Retries on failure</Label>
-                                <Input id="wf-retries" type="number" min={0} max={20} placeholder="Organization default" value={draft.max_retries ?? ""} onChange={(e) => set("max_retries", e.target.value === "" ? null : Number(e.target.value))} />
-                            </div>
-                            <div className="space-y-1.5">
-                                <Label htmlFor="wf-rate">Max runs per hour</Label>
-                                <Input id="wf-rate" type="number" min={1} placeholder="Organization default" value={draft.rate_limit_per_hour ?? ""} onChange={(e) => set("rate_limit_per_hour", e.target.value === "" ? null : Number(e.target.value))} />
-                            </div>
-                        </div>
-                        <ToggleRow label="One run at a time per record" hint="Runs for the same record wait for each other." checked={!!draft.serialize_per_record} onChange={(v) => set("serialize_per_record", v)} />
-                        <ToggleRow
-                            label="Allow destructive and customer-facing steps"
-                            hint={p.can("automation.actions.destructive.enable") ? "Also needs destructive actions enabled in Automation settings." : "Needs automation.actions.destructive.enable."}
-                            checked={!!draft.allow_destructive_actions}
-                            disabled={!p.can("automation.actions.destructive.enable") && !draft.allow_destructive_actions}
-                            onChange={(v) => set("allow_destructive_actions", v)}
-                        />
-                        {draft.allow_destructive_actions && (
-                            <ToggleRow label="Ask the owner to approve each destructive step" checked={draft.require_approval_for_destructive !== false} onChange={(v) => set("require_approval_for_destructive", v)} />
-                        )}
-                    </div>
-                </Section>
-
-                {shownErrors.length > 0 && (
-                    <div role="alert" className="rounded-lg border border-danger/40 bg-danger-soft p-3 text-[13px] text-danger">
-                        {id && <p className="mb-1 font-medium">Not saved until this is fixed:</p>}
-                        <ul className="list-inside list-disc space-y-0.5">{shownErrors.map((e) => <li key={e}>{e}</li>)}</ul>
-                    </div>
-                )}
-
-                <div className="sticky bottom-0 -mx-4 flex flex-col-reverse gap-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-end md:-mx-6 md:px-6">
-                    {id ? (
-                        <>
-                            <span className="text-xs text-muted-foreground sm:mr-auto">{isPublished ? "Changes are saved as a draft. Publish them from the workflow page." : "Changes are saved automatically. Publish from the workflow page."}</span>
-                            <Button onClick={done}>Done</Button>
-                        </>
-                    ) : (
-                        <>
-                            <Button variant="ghost" onClick={() => navigate("/automation/workflows")} disabled={pending}>Cancel</Button>
-                            <Button onClick={createWorkflow} loading={pending}>Create workflow</Button>
-                        </>
-                    )}
+    const panel = selectedNode ? (
+        selectedNode.id === TRIGGER_ID ? (
+            <div className="flex h-full min-h-0 flex-col">
+                <div className="border-b border-border p-3">
+                    <div className="text-[13px] font-medium text-foreground">Trigger</div>
+                    <p className="text-xs text-muted-foreground">What starts the workflow. Its data is <code>{"{{event.payload.…}}"}</code>.</p>
+                </div>
+                <div className="min-h-0 flex-1 overflow-y-auto p-3">
+                    <TriggerPanel draft={draft} setDraft={setDraft} triggers={triggers.data ?? []} inbound={inbound.data ?? []} />
                 </div>
             </div>
-        </Page>
+        ) : (
+            <NodePanel
+                key={selectedNode.id}
+                node={selectedNode}
+                block={library.data?.blocks.find((b) => b.key === selectedNode.type)}
+                ctx={ctx}
+                ruleId={id}
+                canExecute={p.can("automation.rules.update")}
+                samplePayload={trigger?.sample_payload}
+                flush={() => autosave.flushNow()}
+                onChange={updateNode}
+                onRename={renameNode}
+                onRemove={() => removeNode(selectedNode.id)}
+                onClose={() => setSelected(null)}
+                onTested={(ok) => setTested((m) => new Map(m).set(selectedNode.id, ok ? "ok" : "error"))}
+            />
+        )
+    ) : (
+        <div className="space-y-2 p-4 text-[13px] text-muted-foreground">
+            <p className="font-medium text-foreground">Build the flow</p>
+            <p>Select a block to set it up. Add blocks from the library (click adds after the selected block, or drag onto the canvas), then drag from a port to connect.</p>
+            <p>Delete a block or connection with <kbd className="rounded border border-border px-1">Delete</kbd>.</p>
+        </div>
     );
-}
 
-function pick(r: RuleDefinitionFields): Partial<RuleDefinitionFields> {
-    const keys: (keyof RuleDefinitionFields)[] = ["name", "description", "module", "trigger_kind", "trigger_key", "trigger_config", "conditions", "actions", "scope_type", "branch_id", "team_id", "project_id", "owner_membership_id", "run_as_service_account_id", "serialize_per_record", "max_retries", "retry_backoff_seconds", "rate_limit_per_hour", "max_trigger_depth", "allow_destructive_actions", "require_approval_for_destructive"];
-    return Object.fromEntries(keys.map((k) => [k, r[k]])) as Partial<RuleDefinitionFields>;
-}
-
-function ToggleRow({ label, hint, checked, onChange, disabled }: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
     return (
-        <div className="flex items-start justify-between gap-4">
-            <div>
-                <div className="text-[13px] text-foreground">{label}</div>
-                {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
+        <div className="flex h-full min-h-0 flex-col">
+            <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-background px-3 py-2">
+                <Button variant="ghost" size="icon-sm" aria-label="Back" onClick={() => (id ? done() : navigate("/automation/workflows"))}><ArrowLeft /></Button>
+                <Input value={draft.name} onChange={(e) => set("name", e.target.value)} placeholder="Name this workflow" aria-label="Workflow name" maxLength={160} className="h-8 w-full max-w-xs border-transparent bg-transparent text-[15px] font-medium shadow-none hover:border-border focus-visible:border-border" />
+                {rule.data && <Badge variant={isPublished ? "success" : "warning"}>{isPublished ? `Live v${rule.data.current_version}` : "Draft"}</Badge>}
+                {id && <SaveStatus state={autosave} />}
+                <div className="ml-auto flex items-center gap-1.5">
+                    <Button variant="outline" size="sm" className="lg:hidden" onClick={() => setLibraryOpen(true)}><PanelLeft /> Blocks</Button>
+                    <Button variant="ghost" size="sm" onClick={() => setGraph(autoLayout(graph))} title="Tidy up the layout"><LayoutGrid /> <span className="hidden sm:inline">Tidy</span></Button>
+                    <Button variant="ghost" size="sm" onClick={() => setSettingsOpen(true)}><Settings2 /> <span className="hidden sm:inline">Settings</span></Button>
+                    {id ? <Button size="sm" onClick={done}>Done</Button> : <Button size="sm" onClick={createWorkflow} loading={create.isPending}>Create workflow</Button>}
+                </div>
+            </header>
+            {shownErrors.length > 0 && (
+                <div role="alert" className="shrink-0 border-b border-danger/30 bg-danger-soft px-4 py-2 text-xs text-danger">
+                    <span className="font-medium">{id ? "Not saved until fixed: " : "Fix first: "}</span>
+                    {shownErrors.slice(0, 4).join(" · ")}{shownErrors.length > 4 ? ` · +${shownErrors.length - 4} more` : ""}
+                </div>
+            )}
+            {isPublished && <div className="shrink-0 border-b border-border bg-info-soft px-4 py-1.5 text-xs text-info">This workflow is live. Changes are saved as a draft and only run after you publish them from the workflow page.</div>}
+            <div className="flex min-h-0 flex-1">
+                <aside className="hidden w-64 shrink-0 border-r border-border bg-card lg:block">
+                    <BlockLibraryPanel library={library.data} onAdd={(t) => addBlock(t)} />
+                </aside>
+                <div className="relative min-w-0 flex-1">
+                    <WorkflowCanvas
+                        graph={graph}
+                        library={library.data}
+                        triggerTitle={triggerTitle}
+                        triggerSubtitle={triggerSubtitle}
+                        editable
+                        selectedId={selected}
+                        onSelect={setSelected}
+                        onChange={setGraph}
+                        onDropBlock={(type, pos) => addBlock(type, pos)}
+                        problems={problems}
+                        tested={tested}
+                    />
+                </div>
+                <aside className={cn("w-80 shrink-0 border-l border-border bg-card xl:w-96", selectedNode ? "block" : "hidden md:block")}>
+                    {panel}
+                </aside>
             </div>
-            <Switch checked={checked} onCheckedChange={onChange} disabled={disabled} aria-label={label} />
+            <SettingsSheet open={settingsOpen} onOpenChange={setSettingsOpen} draft={draft} set={set} />
+            <Sheet open={libraryOpen} onOpenChange={setLibraryOpen}>
+                <SheetContent side="left" className="w-72 p-0">
+                    <SheetHeader className="sr-only"><SheetTitle>Blocks</SheetTitle></SheetHeader>
+                    <BlockLibraryPanel library={library.data} onAdd={(t) => addBlock(t)} />
+                </SheetContent>
+            </Sheet>
         </div>
     );
 }
 
-function EventPicker({ value, onChange, options }: { value: string; onChange: (key: string) => void; options: { key: string; name: string; module: string; can_use: boolean; source: string }[] }) {
-    const [open, setOpen] = useState(false);
-    const selected = options.find((o) => o.key === value);
-    const groups = useMemo(() => {
-        const map = new Map<string, typeof options>();
-        options.forEach((o) => map.set(o.module, [...(map.get(o.module) ?? []), o]));
-        return [...map.entries()];
-    }, [options]);
-    return (
-        <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger asChild>
-                <Button type="button" variant="outline" role="combobox" aria-expanded={open} aria-label="Event" className="w-full justify-between font-normal">
-                    <span className={cn("truncate", !value && "text-muted-foreground")}>{selected ? selected.name : value || "Choose an event"}</span>
-                    <ChevronsUpDown className="opacity-50" />
-                </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-[var(--radix-popover-trigger-width)] min-w-72 p-0" align="start">
-                <Command>
-                    <CommandInput placeholder="Search events…" />
-                    <CommandList>
-                        <CommandEmpty>No event found</CommandEmpty>
-                        {groups.map(([module, items]) => (
-                            <CommandGroup key={module} heading={getDropdownOptionLabel(ModuleKeyOptions, module)}>
-                                {items.map((o) => (
-                                    <CommandItem key={o.key} value={`${o.name} ${o.key}`} onSelect={() => { onChange(o.key); setOpen(false); }}>
-                                        <Check className={cn("size-4", value === o.key ? "opacity-100" : "opacity-0")} />
-                                        <div className="min-w-0 flex-1">
-                                            <div className="truncate text-[13px]">{o.name}</div>
-                                            <div className="truncate font-mono text-xs text-muted-foreground">{o.key}</div>
-                                        </div>
-                                        {o.source === "discovered" && <Badge variant="info">seen</Badge>}
-                                        {!o.can_use && <Badge variant="neutral">no access</Badge>}
-                                    </CommandItem>
-                                ))}
-                            </CommandGroup>
-                        ))}
-                    </CommandList>
-                </Command>
-            </PopoverContent>
-        </Popover>
-    );
-}
-
-function ActionPicker({ actions, onPick }: { actions: ActionEntry[]; onPick: (a: ActionEntry) => void }) {
-    const [open, setOpen] = useState(false);
-    const groups = useMemo(() => {
-        const map = new Map<string, ActionEntry[]>();
-        actions.forEach((a) => map.set(a.module, [...(map.get(a.module) ?? []), a]));
-        return [...map.entries()];
-    }, [actions]);
-    return (
-        <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger asChild>
-                <Button type="button" variant="outline" className="w-full border-dashed"><Plus /> Add step</Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-[var(--radix-popover-trigger-width)] min-w-72 p-0" align="start">
-                <Command>
-                    <CommandInput placeholder="Search actions…" />
-                    <CommandList>
-                        <CommandEmpty>No action found</CommandEmpty>
-                        {groups.map(([module, items]) => (
-                            <CommandGroup key={module} heading={getDropdownOptionLabel(ModuleKeyOptions, module)}>
-                                {items.map((a) => (
-                                    <CommandItem key={a.key} value={`${a.name} ${a.key}`} disabled={!a.available} onSelect={() => { onPick(a); setOpen(false); }}>
-                                        <div className="min-w-0 flex-1">
-                                            <div className="truncate text-[13px]">{a.name}</div>
-                                            <div className="truncate text-xs text-muted-foreground">{a.description}</div>
-                                        </div>
-                                        {!a.available && <Badge variant="neutral">soon</Badge>}
-                                        {a.available && !a.can_use && <Badge variant="neutral">no access</Badge>}
-                                        {a.is_destructive && <Badge variant="danger">destructive</Badge>}
-                                    </CommandItem>
-                                ))}
-                            </CommandGroup>
-                        ))}
-                    </CommandList>
-                </Command>
-            </PopoverContent>
-        </Popover>
-    );
-}

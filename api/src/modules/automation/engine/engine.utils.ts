@@ -29,19 +29,72 @@ export function getPath(source: unknown, path: string): unknown {
     return cur;
 }
 
-const WHOLE = /^\{\{\s*([\w.]+)\s*\}\}$/;
-const ANY = /\{\{\s*([\w.]+)\s*\}\}/g;
+/** `{{ path | filter | filter:arg }}` — the path may be `now`; filters transform the value (see TEMPLATE_FILTERS). */
+const EXPR = String.raw`\{\{\s*([\w.]+)((?:\s*\|\s*\w+(?::(?:"[^"]*"|'[^']*'|[^|}]*))?)*)\s*\}\}`;
+const WHOLE = new RegExp(`^${EXPR}$`);
+const ANY = new RegExp(EXPR, 'g');
+
+const toNum = (v: unknown) => (typeof v === 'number' ? v : Number(String(v ?? '').trim()));
+const toDate = (v: unknown) => (v instanceof Date ? v : new Date(String(v ?? '')));
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]);
+const unquote = (a: string) => a.trim().replace(/^["'](.*)["']$/, '$1');
 
 /**
- * Resolve `{{event.payload.name}}` style templates in strings, arrays and objects. A string that is exactly one
- * placeholder keeps the value's type (number, object, array); embedded placeholders are stringified.
+ * 20 §4 — template filters of the Set / Transform block and every input. Unknown filters leave the value unchanged.
+ * Examples: `{{event.payload.name | upper}}`, `{{steps.list.output.data | pluck:id | join:", "}}`, `{{now | add_days:3 | date}}`.
+ */
+export const TEMPLATE_FILTERS: Record<string, { help: string; fn: (v: unknown, arg?: string) => unknown }> = {
+    upper: { help: 'UPPER CASE', fn: (v) => String(v ?? '').toUpperCase() },
+    lower: { help: 'lower case', fn: (v) => String(v ?? '').toLowerCase() },
+    trim: { help: 'remove surrounding spaces', fn: (v) => String(v ?? '').trim() },
+    default: { help: 'value when empty, e.g. default:"n/a"', fn: (v, a) => (v === undefined || v === null || v === '' ? unquote(a ?? '') : v) },
+    json: { help: 'JSON text', fn: (v) => JSON.stringify(v ?? null) },
+    number: { help: 'convert to a number', fn: (v) => toNum(v) },
+    round: { help: 'round, e.g. round:2', fn: (v, a) => { const d = Number(a ?? 0) || 0; return Math.round(toNum(v) * 10 ** d) / 10 ** d; } },
+    add: { help: 'add a number, e.g. add:10', fn: (v, a) => toNum(v) + toNum(a) },
+    multiply: { help: 'multiply, e.g. multiply:1.24', fn: (v, a) => toNum(v) * toNum(a) },
+    length: { help: 'number of items or characters', fn: (v) => (Array.isArray(v) ? v.length : typeof v === 'string' ? v.length : v && typeof v === 'object' ? Object.keys(v).length : 0) },
+    first: { help: 'first item', fn: (v) => list(v)[0] },
+    last: { help: 'last item', fn: (v) => { const l = list(v); return l[l.length - 1]; } },
+    pluck: { help: 'field of every item, e.g. pluck:id', fn: (v, a) => list(v).map((x) => getPath(x, unquote(a ?? ''))) },
+    join: { help: 'join items, e.g. join:", "', fn: (v, a) => list(v).map((x) => (typeof x === 'object' ? JSON.stringify(x) : String(x ?? ''))).join(a === undefined ? ', ' : unquote(a)) },
+    sum: { help: 'sum of numbers', fn: (v) => list(v).reduce<number>((s, x) => s + (toNum(x) || 0), 0) },
+    split: { help: 'split text, e.g. split:","', fn: (v, a) => String(v ?? '').split(a === undefined ? ',' : unquote(a)).map((x) => x.trim()).filter(Boolean) },
+    slice: { help: 'first N items or characters, e.g. slice:5', fn: (v, a) => (Array.isArray(v) ? v.slice(0, Number(a) || 0) : String(v ?? '').slice(0, Number(a) || 0)) },
+    date: { help: 'YYYY-MM-DD', fn: (v) => { const d = toDate(v); return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10); } },
+    datetime: { help: 'ISO date and time', fn: (v) => { const d = toDate(v); return Number.isNaN(d.getTime()) ? '' : d.toISOString(); } },
+    add_days: { help: 'shift a date, e.g. add_days:-3', fn: (v, a) => { const d = toDate(v); return Number.isNaN(d.getTime()) ? '' : new Date(d.getTime() + toNum(a) * 86_400_000).toISOString(); } },
+    add_hours: { help: 'shift a date, e.g. add_hours:2', fn: (v, a) => { const d = toDate(v); return Number.isNaN(d.getTime()) ? '' : new Date(d.getTime() + toNum(a) * 3_600_000).toISOString(); } },
+    days_until: { help: 'whole days from now until the date', fn: (v) => { const d = toDate(v); return Number.isNaN(d.getTime()) ? null : Math.ceil((d.getTime() - Date.now()) / 86_400_000); } },
+    replace: { help: 'replace text, e.g. replace:"a"="b"', fn: (v, a) => { const [from, to] = (a ?? '').split('=').map(unquote); return from ? String(v ?? '').split(from).join(to ?? '') : v; } },
+    truncate: { help: 'shorten text, e.g. truncate:100', fn: (v, a) => { const s = String(v ?? ''); const n = Number(a) || 100; return s.length > n ? `${s.slice(0, n)}…` : s; } },
+};
+
+function applyFilters(value: unknown, filters: string) {
+    if (!filters.trim()) return value;
+    let v = value;
+    for (const raw of filters.split(/\|(?=(?:[^"']|"[^"]*"|'[^']*')*$)/).map((f) => f.trim()).filter(Boolean)) {
+        const idx = raw.indexOf(':');
+        const name = idx === -1 ? raw : raw.slice(0, idx);
+        const arg = idx === -1 ? undefined : raw.slice(idx + 1);
+        const f = TEMPLATE_FILTERS[name.trim()];
+        if (f) v = f.fn(v, arg);
+    }
+    return v;
+}
+
+const lookup = (scope: unknown, path: string) => (path === 'now' ? new Date().toISOString() : getPath(scope, path));
+
+/**
+ * Resolve `{{event.payload.name}}` style templates (with `| filters`) in strings, arrays and objects. A string that is
+ * exactly one placeholder keeps the value's type (number, object, array); embedded placeholders are stringified.
  */
 export function resolveTemplates<T>(value: T, scope: unknown): T {
     if (typeof value === 'string') {
         const whole = value.match(WHOLE);
-        if (whole) return getPath(scope, whole[1]) as T;
-        return value.replace(ANY, (_, p: string) => {
-            const v = getPath(scope, p);
+        if (whole) return applyFilters(lookup(scope, whole[1]), whole[2] ?? '') as T;
+        return value.replace(ANY, (_, p: string, filters: string) => {
+            const v = applyFilters(lookup(scope, p), filters ?? '');
             if (v === undefined || v === null) return '';
             return typeof v === 'object' ? JSON.stringify(v) : String(v);
         }) as T;
@@ -196,4 +249,18 @@ export const backoffSeconds = (base: number, attempt: number) => Math.min(base *
 /** Event key subscription match: exact, `*`, or prefix wildcard `crm.*`. */
 export function matchesEventKey(patterns: string[], key: string) {
     return patterns.some((p) => p === '*' || p === key || (p.endsWith('.*') && key.startsWith(p.slice(0, -1))));
+}
+
+/** Resolve `{{…}}` templates in the values of a condition tree (paths stay paths). */
+export function resolveConditionValues(group: ConditionGroup | null | undefined, scope: unknown): ConditionGroup | null {
+    if (!group) return null;
+    const walk = (node: ConditionNode): ConditionNode => {
+        if (node && typeof node === 'object' && ('all' in node || 'any' in node || 'not' in node) && !('operator' in node)) {
+            const g = node as ConditionGroup;
+            return { ...(g.all ? { all: g.all.map(walk) } : {}), ...(g.any ? { any: g.any.map(walk) } : {}), ...(g.not ? { not: g.not.map(walk) } : {}) };
+        }
+        const p = node as ConditionPredicate;
+        return { ...p, path: resolveTemplates(p.path, scope) as string, value: resolveTemplates(p.value, scope) };
+    };
+    return walk(group) as ConditionGroup;
 }

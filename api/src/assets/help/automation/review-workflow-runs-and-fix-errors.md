@@ -23,16 +23,17 @@ Every time a workflow starts, a run is recorded with its trigger, steps, result 
 ## Read a run
 The run page shows:
 - **Conditions** — whether they matched. If not, the run was skipped, and each condition shows the actual value.
-- **Steps** — each step with its **Input**, **Output** and error.
+- **Path** — the workflow on a canvas: connections that fired are green, each block is outlined with its result, and **×n** shows how often a block ran inside a loop.
+- **Steps** — each block that ran with its **Input**, **Output** and error. Blocks inside a loop show the item number, and blocks that branched show the path they took. A block waiting for an event shows what it waits for and until when.
 - **Trigger event** — the event that started the run.
 - **Details** — trigger, version, record, start and finish times, attempt, who started it and who it **Ran as**. **Open in event log** jumps to the event.
 
 ## Fix and retry
 1. Read the error on the failed step. Common causes are a missing permission for the owner or service account, or an empty value in a step input.
 2. Fix the workflow and publish it, or fix the data the step needs.
-3. On the run, click **Retry**. The run continues from the failed step; steps that already succeeded are not repeated.
+3. On the run, click **Retry**. The run replays the workflow: blocks that already succeeded reuse their output and are not repeated.
 
-To stop a run that is waiting or awaiting approval, click **Cancel**. Waiting steps and pending approvals are cancelled.
+To stop a run that is waiting or awaiting approval, click **Cancel**. Waiting blocks and pending approvals are cancelled.
 
 ## Good to know
 - [Event log](/automation/events) lists every event the modules publish, and which workflows and webhooks it reached. Filter by **No workflow matched** to find out why a workflow didn't start.

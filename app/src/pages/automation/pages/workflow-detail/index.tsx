@@ -22,12 +22,14 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ConditionOperatorOptions, RunModeFormOptions, TriggerKindFormOptions, ModuleKeyOptions, DateDirectionFormOptions } from "@/config/constants/dropdowns/automation/automation.options";
 import * as service from "@/features/automation/services/automation.services";
 import {
-    useActionCatalog, useArchiveRule, useDeleteRule, useDiscardDraft, useDuplicateRule, usePublishRule, useRestoreRule, useRestoreRuleVersion, useRule, useRuleVersions,
+    useBlockLibrary, useArchiveRule, useDeleteRule, useDiscardDraft, useDuplicateRule, usePublishRule, useRestoreRule, useRestoreRuleVersion, useRule, useRuleVersions,
     useRunRule, useRuns, useSetRuleEnabled, useTestRule,
 } from "@/features/automation/hooks/use-automation";
-import type { ConditionGroup, ConditionPredicate, RunListItem, RunMode, RuleStep } from "@/features/automation/interfaces/automation.interfaces";
+import type { ConditionGroup, ConditionPredicate, RunListItem, RunMode, WorkflowGraph } from "@/features/automation/interfaces/automation.interfaces";
 import { StatusBadge, formatDuration } from "../../components/automation-ui";
 import { MemberAvatar } from "@/components/ui/member-avatar";
+import { WorkflowCanvas } from "../workflow-builder/components/workflow-canvas";
+import { autoLayout } from "../workflow-builder/graph-model";
 
 /**
  * /automation/workflows/:id?tab=overview|versions|runs
@@ -41,7 +43,7 @@ export default function WorkflowDetailPage() {
     const tab = sp.get("tab") ?? "overview";
     const p = usePermissions();
     const rule = useRule(id);
-    const actions = useActionCatalog();
+    const library = useBlockLibrary();
     const versions = useRuleVersions(id, tab === "versions");
     const [runsPage, setRunsPage] = useState(1);
     const runs = useRuns({ rule_id: id, page: runsPage, limit: 20 }, { enabled: tab === "runs" && p.can("automation.runs.read") });
@@ -63,8 +65,9 @@ export default function WorkflowDetailPage() {
     if (rule.isPending) return <PageSkeleton />;
     if (rule.error) return <Page><ErrorState error={rule.error} onRetry={() => rule.refetch()} /></Page>;
     const r = rule.data;
-    const actionName = (key: string) => actions.data?.find((a) => a.key === key)?.name ?? key;
-    const steps = (r.actions ?? []) as RuleStep[];
+    const graph = ((r.draft_definition?.graph as WorkflowGraph | undefined) ?? r.graph) as WorkflowGraph;
+    const shownGraph = graph?.nodes?.some((n) => !n.position) ? autoLayout(graph) : graph;
+    const blockCount = (graph?.nodes ?? []).filter((n) => n.type !== "trigger").length;
     const conditions = flatten(r.conditions);
 
     const doExport = async () => {
@@ -185,18 +188,12 @@ export default function WorkflowDetailPage() {
                                     ) : <span className="text-muted-foreground">Always (no conditions)</span>}
                                 </div>
                             </Section>
-                            <Section title="Then">
-                                <ol className="space-y-2">
-                                    {steps.length ? steps.map((s, i) => (
-                                        <li key={s.key} className="flex items-start gap-3 rounded-lg border border-border bg-card p-3">
-                                            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-secondary text-xs tabular">{i + 1}</span>
-                                            <div className="min-w-0">
-                                                <div className="text-[13px] font-medium text-foreground">{actionName(s.action_key)}</div>
-                                                <div className="truncate font-mono text-xs text-muted-foreground">{s.key} · {s.on_error === "continue" ? "continue on error" : "stop on error"}</div>
-                                            </div>
-                                        </li>
-                                    )) : <EmptyState compact title="No steps yet" description="Edit the workflow to add steps." />}
-                                </ol>
+                            <Section title="Then" description={r.draft_definition?.graph ? "Showing the unpublished draft." : undefined}>
+                                {blockCount ? (
+                                    <div className="h-80 overflow-hidden rounded-lg border border-border">
+                                        <WorkflowCanvas graph={shownGraph} library={library.data} triggerTitle={getDropdownOptionLabel(TriggerKindFormOptions, r.trigger_kind)} triggerSubtitle={r.trigger_key} className="h-full w-full" />
+                                    </div>
+                                ) : <EmptyState compact title="No blocks yet" description="Edit the workflow to add blocks." />}
                             </Section>
                         </div>
                         <Section title="Details">

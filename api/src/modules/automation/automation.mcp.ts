@@ -1,5 +1,5 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import { AutomationRunMode, ModuleKey, OutboundWebhookStatus } from 'generated/prisma';
+import { AutomationRunMode, ModuleKey, OutboundWebhookStatus, RecordEntityType } from 'generated/prisma';
 import { z } from 'zod';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
 import { RulesService } from './rules/rules.service';
@@ -12,6 +12,7 @@ import { EventQuerySchema, PublishEventSchema, RunQuerySchema } from './runs/dto
 import { JobQuerySchema } from './jobs/dto/job.dto';
 import { CreateOutboundWebhookSchema, DeliveryQuerySchema, OutboundQuerySchema, UpdateInboundWebhookSchema, UpdateOutboundWebhookSchema } from './webhooks/dto/webhook.dto';
 import { ApprovalPoliciesService } from './approval-policies/approval-policies.service';
+import { BlockRegistryService } from './catalog/block-registry.service';
 import { ApprovalPolicyQuerySchema, CreateApprovalPolicySchema, UpdateApprovalPolicySchema } from './approval-policies/dto/approval-policy.dto';
 
 const id = z.object({ id: z.string().uuid() });
@@ -28,21 +29,32 @@ export class AutomationMcp implements OnModuleInit {
         private readonly webhooks: WebhooksService,
         private readonly insights: AutomationInsightsService,
         private readonly policies: ApprovalPoliciesService,
+        private readonly blocks: BlockRegistryService,
     ) { }
 
     onModuleInit() {
         this.registry.registerMany([
             { name: 'automation_rules_list', description: 'List workflows (automation rules) with status, trigger and run counts.', permission: 'automation.rules.read', module: M, resource_type: 'automation_rule', input: RuleQuerySchema, handler: (ctx, a) => this.rules.findAll(ctx, a) },
             { name: 'automation_rules_get', description: 'Get one workflow with trigger, conditions, steps and unpublished draft.', permission: 'automation.rules.read', module: M, resource_type: 'automation_rule', input: id, handler: (ctx, a) => this.rules.findOne(ctx, a.id) },
-            { name: 'automation_catalog_read', description: 'Trigger and action catalogs: which events can start a workflow and which steps it can run.', permission: 'automation.rules.read', module: M, input: z.object({}), handler: async (ctx) => ({ triggers: await this.insights.triggers(ctx, {}), actions: this.insights.actions(ctx) }) },
+            { name: 'automation_catalog_read', description: 'Trigger catalog and block library: which events can start a workflow, the built-in blocks (logic.if, logic.switch, logic.loop, logic.merge, logic.filter, logic.aggregate, data.set, logic.stop, flow.wait, flow.wait_event, flow.approval, flow.run_workflow, human.task, ai.step, ai.agent, comm.send …) with their fields and output ports, and every MCP tool as a block (tool.<name>).', permission: 'automation.rules.read', module: M, input: z.object({}), handler: async (ctx) => ({ triggers: await this.insights.triggers(ctx, {}), ...(await this.blocks.library(ctx)) }) },
+            { name: 'automation_blocks_tool_get', description: 'Input JSON schema of one MCP tool used as a workflow block (node type tool.<name>).', permission: 'automation.rules.read', module: M, input: z.object({ name: z.string().min(1).max(120) }), handler: async (ctx, a) => this.blocks.toolDetail(ctx, a.name) },
             {
                 name: 'automation_rules_create',
-                description: 'Create a DRAFT workflow: trigger (kind + key), optional conditions { all: [{ path, operator, value }] } and ordered steps [{ key, action_key, inputs }]. Inputs may use {{event.payload.x}} templates.',
+                description: 'Create a DRAFT workflow: trigger (kind + key), optional trigger filter conditions { all: [{ path, operator, value }] } and a graph { nodes: [{ id, type, inputs, name? , on_error? }], edges: [{ id, source, source_port?, target }] }. Node "trigger" (type "trigger") is the start; node types are block keys from automation_catalog_read. Ports: logic.if true/false, logic.switch case:<key>/default, logic.loop each/done, flow.approval approved/rejected, flow.wait_event and human.task out/timeout, ai.step out/low_confidence, others out. Inputs may use {{event.payload.x}}, {{steps.<node id>.output.x}}, {{item}} inside loops, and filters like {{x | upper}}.',
                 permission: 'automation.rules.create', module: M, resource_type: 'automation_rule', input: CreateRuleSchema,
                 handler: (ctx, a) => this.rules.create(ctx, a as unknown as Record<string, unknown>),
             },
             { name: 'automation_rules_update', description: 'Edit a workflow (published workflows get an unpublished draft).', permission: 'automation.rules.update', module: M, resource_type: 'automation_rule', input: UpdateRuleSchema.extend({ id: z.string().uuid() }), handler: (ctx, { id: ruleId, ...rest }) => this.rules.update(ctx, ruleId, rest as Record<string, unknown>) },
             { name: 'automation_rules_test', description: 'Dry run a workflow with a sample payload (nothing executes) and return the run id.', permission: 'automation.rules.read', module: M, resource_type: 'automation_rule', input: z.object({ id: z.string().uuid(), payload: z.record(z.string(), z.unknown()).optional() }), handler: (ctx, a) => this.rules.test(ctx, a.id, { mode: AutomationRunMode.DRY_RUN, payload: a.payload }) },
+            {
+                name: 'automation_rules_test_node',
+                description: 'Test one block of a workflow with sample data, as you. Reads always run; blocks that write only run with execute: true. Returns the output port and output.',
+                permission: 'automation.rules.read', module: M, resource_type: 'automation_rule',
+                input: z.object({ id: z.string().uuid(), node_id: z.string().min(1).max(40), payload: z.record(z.string(), z.unknown()).optional(), item: z.unknown().optional(), execute: z.boolean().optional() }),
+                handler: (ctx, { id: ruleId, node_id, ...rest }) => this.rules.testNode(ctx, ruleId, node_id, rest),
+            },
+            { name: 'automation_rules_for_record', description: 'Manual workflows offered as "Run workflow" on records of a type (CRM_DEAL, CRM_COMPANY, CRM_CONTACT, TICKET, PROJECT, TASK …).', permission: 'automation.rules.run', module: M, resource_type: 'automation_rule', input: z.object({ entity_type: z.nativeEnum(RecordEntityType) }), handler: (ctx, a) => this.rules.forRecord(ctx, a.entity_type) },
+            { name: 'automation_rules_run_for_record', description: 'Run a manual workflow for one record.', permission: 'automation.rules.run', module: M, resource_type: 'automation_rule', sensitive: true, input: z.object({ id: z.string().uuid(), entity_type: z.nativeEnum(RecordEntityType), entity_id: z.string().min(1).max(100) }), handler: (ctx, a) => this.rules.runForRecord(ctx, a.id, a.entity_type, a.entity_id) },
             { name: 'automation_rules_publish', description: 'Publish the workflow draft as a new version.', permission: 'automation.rules.enable', module: M, resource_type: 'automation_rule', sensitive: true, input: z.object({ id: z.string().uuid(), change_summary: z.string().max(500).optional() }), handler: (ctx, a) => this.rules.publish(ctx, a.id, a.change_summary) },
             { name: 'automation_rules_enable', description: 'Enable or disable a published workflow.', permission: 'automation.rules.enable', module: M, resource_type: 'automation_rule', sensitive: true, input: z.object({ id: z.string().uuid(), enabled: z.boolean() }), handler: (ctx, a) => this.rules.setEnabled(ctx, a.id, a.enabled) },
             { name: 'automation_rules_run', description: 'Run a published workflow now with an optional payload.', permission: 'automation.rules.run', module: M, resource_type: 'automation_rule', sensitive: true, input: z.object({ id: z.string().uuid(), payload: z.record(z.string(), z.unknown()).optional(), entity_id: z.string().optional() }), handler: (ctx, a) => this.rules.runNow(ctx, a.id, a) },

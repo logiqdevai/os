@@ -21,20 +21,21 @@ import { TrashService } from '@/shared/trash/trash.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { ACTION_BY_KEY } from '../catalog/action-catalog';
+import { BlockRegistryService } from '../catalog/block-registry.service';
 import { SYSTEM_TEMPLATES } from '../catalog/template-catalog';
 import { TRIGGER_BY_KEY } from '../catalog/trigger-catalog';
 import { AutomationEngineService } from '../engine/automation-engine.service';
 import { DateTriggerService } from '../engine/date-trigger.service';
 import { DATE_SOURCE_BY_TRIGGER_KEY } from '../catalog/date-trigger-catalog';
-import { RuleDefinition, RuleStep } from '../engine/rule-definition.types';
+import { GraphNode, RuleDefinition, TRIGGER_NODE_ID, WorkflowGraph } from '../engine/rule-definition.types';
+import { reachableFromTrigger, validateGraphStructure } from '../engine/graph.utils';
 import { SchedulerService } from '../jobs/scheduler.service';
-import { CreateRuleSchema, CreateTemplateDto, RuleInput, RuleQuery, TestRuleDto, UpdateRuleSchema } from './dto/rule.dto';
+import { CreateRuleSchema, CreateTemplateDto, RuleInput, RuleQuery, TestNodeDto, TestRuleDto, UpdateRuleSchema } from './dto/rule.dto';
 
 const READ = 'automation.rules.read';
 const EVENT_KEY = /^[a-z0-9_]+(\.[a-z0-9_-]+)+$/;
 /** Columns that make up the "definition" of a rule: edits to a live rule go to `draft_definition` (20 §5). */
-const DRAFTABLE = ['name', 'description', 'module', 'trigger_kind', 'trigger_key', 'trigger_config', 'entity_type', 'conditions', 'actions', 'scope_type', 'branch_id', 'team_id', 'project_type_id', 'project_id', 'serialize_per_record', 'max_retries', 'retry_backoff_seconds', 'rate_limit_per_hour', 'max_trigger_depth', 'allow_destructive_actions', 'require_approval_for_destructive', 'timeout_seconds'] as const;
+const DRAFTABLE = ['name', 'description', 'module', 'trigger_kind', 'trigger_key', 'trigger_config', 'entity_type', 'conditions', 'graph', 'scope_type', 'branch_id', 'team_id', 'project_type_id', 'project_id', 'serialize_per_record', 'max_retries', 'retry_backoff_seconds', 'rate_limit_per_hour', 'max_trigger_depth', 'allow_destructive_actions', 'require_approval_for_destructive', 'timeout_seconds'] as const;
 
 const PERSON = { select: { id: true, user: { select: { id: true, display_name: true, first_name: true, last_name: true, email: true, profile_photo_key: true } } } } as const;
 
@@ -50,6 +51,7 @@ export class RulesService {
         private readonly mcp: McpRegistry,
         private readonly dateTriggers: DateTriggerService,
         private readonly trash: TrashService,
+        private readonly blocks: BlockRegistryService,
     ) { }
 
     /** Organization-wide readers see every rule; scoped readers see organization rules plus those in their branches / teams / projects. */
@@ -108,8 +110,9 @@ export class RulesService {
     }
 
     private withoutHeavy<T extends AutomationRule>(rule: T) {
-        const { conditions: _c, actions, draft_definition, ...rest } = rule;
-        return { ...rest, step_count: Array.isArray(actions) ? actions.length : 0, has_draft: !!draft_definition };
+        const { conditions: _c, graph, draft_definition, ...rest } = rule;
+        const nodes = (graph as unknown as WorkflowGraph | null)?.nodes ?? [];
+        return { ...rest, step_count: nodes.filter((n) => n.id !== TRIGGER_NODE_ID).length, has_draft: !!draft_definition };
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -119,10 +122,10 @@ export class RulesService {
     async create(ctx: OrgContext, raw: Record<string, unknown>) {
         let input = raw;
         let templateRef: { id: string | null; key: string | null } | null = null;
-        if (raw.template_id && (!raw.actions || !(raw.actions as unknown[]).length)) {
+        if (raw.template_id && !raw.graph) {
             const tpl = await this.resolveTemplate(ctx, String(raw.template_id));
             templateRef = { id: tpl.id, key: tpl.key };
-            input = { module: tpl.module, ...tpl.definition, ...raw, actions: tpl.definition.actions, trigger_kind: tpl.definition.trigger_kind, trigger_key: tpl.definition.trigger_key, trigger_config: tpl.definition.trigger_config ?? null, conditions: tpl.definition.conditions ?? null };
+            input = { module: tpl.module, ...tpl.definition, ...raw, graph: tpl.definition.graph, trigger_kind: tpl.definition.trigger_kind, trigger_key: tpl.definition.trigger_key, trigger_config: tpl.definition.trigger_config ?? null, conditions: tpl.definition.conditions ?? null };
         } else if (raw.template_id) {
             const tpl = await this.resolveTemplate(ctx, String(raw.template_id));
             templateRef = { id: tpl.id, key: tpl.key };
@@ -138,7 +141,7 @@ export class RulesService {
                 name: dto.name,
                 trigger_kind: dto.trigger_kind,
                 trigger_key: dto.trigger_key,
-                actions: dto.actions as unknown as Prisma.InputJsonValue,
+                graph: dto.graph as unknown as Prisma.InputJsonValue,
                 owner_membership_id: dto.owner_membership_id ?? ctx.membership_id,
                 status: AutomationRuleStatus.DRAFT,
                 enabled: false,
@@ -203,7 +206,7 @@ export class RulesService {
         if (rule.status === AutomationRuleStatus.ARCHIVED) throw new ConflictException({ message: 'Restore the workflow before publishing it', code: 'rule_archived' });
         const def = { ...this.definitionOf(rule), ...((rule.draft_definition as Record<string, unknown>) ?? {}), ...(override ?? {}) } as RuleInput;
         const full = this.parse(CreateRuleSchema, def);
-        if (!full.actions.length) throw new BadRequestException({ message: 'Add at least one step before publishing', code: 'rule_no_steps' });
+        if (reachableFromTrigger(full.graph as WorkflowGraph).size < 2) throw new BadRequestException({ message: 'Connect at least one block to the trigger before publishing', code: 'rule_no_steps' });
         await this.validate(ctx, full, rule);
 
         const version = rule.current_version + 1;
@@ -219,7 +222,7 @@ export class RulesService {
                     trigger_key: full.trigger_key,
                     trigger_config: (full.trigger_config ?? undefined) as Prisma.InputJsonValue | undefined,
                     conditions: (full.conditions ?? undefined) as Prisma.InputJsonValue | undefined,
-                    actions: full.actions as unknown as Prisma.InputJsonValue,
+                    graph: full.graph as unknown as Prisma.InputJsonValue,
                     scope_type: full.scope_type ?? AutomationRuleScopeType.ORGANIZATION,
                     scope: { branch_id: full.branch_id ?? null, team_id: full.team_id ?? null, project_type_id: full.project_type_id ?? null, project_id: full.project_id ?? null },
                     settings: {
@@ -240,7 +243,7 @@ export class RulesService {
                 where: { id },
                 data: {
                     ...this.columns(full),
-                    actions: full.actions as unknown as Prisma.InputJsonValue,
+                    graph: full.graph as unknown as Prisma.InputJsonValue,
                     status: AutomationRuleStatus.PUBLISHED,
                     current_version: version,
                     published_at: new Date(),
@@ -282,7 +285,7 @@ export class RulesService {
                 name,
                 trigger_kind: dto.trigger_kind,
                 trigger_key: dto.trigger_key,
-                actions: dto.actions as unknown as Prisma.InputJsonValue,
+                graph: dto.graph as unknown as Prisma.InputJsonValue,
                 owner_membership_id: ctx.membership_id,
                 run_as_service_account_id: rule.run_as_service_account_id,
                 status: AutomationRuleStatus.DRAFT,
@@ -339,6 +342,7 @@ export class RulesService {
                 this.prisma.automationRun.updateMany({ where: { id: { in: runIds } }, data: { status: AutomationRunStatus.CANCELLED, cancelled_at: now, cancelled_by_membership_id: ctx.membership_id, finished_at: now, error_code: 'rule_trashed', error_message: 'The workflow was moved to the trash' } }),
                 this.prisma.automationRunStep.updateMany({ where: { run_id: { in: runIds }, status: { in: [AutomationStepStatus.PENDING, AutomationStepStatus.WAITING, AutomationStepStatus.AWAITING_APPROVAL, AutomationStepStatus.RUNNING] } }, data: { status: AutomationStepStatus.CANCELLED } }),
                 this.prisma.automationApproval.updateMany({ where: { run_id: { in: runIds }, decision: AutomationApprovalDecision.PENDING }, data: { decision: AutomationApprovalDecision.CANCELLED, decided_at: now } }),
+                this.prisma.automationRunWaiter.updateMany({ where: { run_id: { in: runIds }, resolved_at: null }, data: { resolved_at: now, resolution: 'CANCELLED' } }),
             ]);
         }
         return result;
@@ -386,7 +390,7 @@ export class RulesService {
         const scope = (v.scope as Record<string, string | null>) ?? {};
         const settings = (v.settings as Record<string, unknown>) ?? {};
         return this.publish(ctx, id, `Restored version ${version}`, {
-            name: v.name, description: v.description, trigger_kind: v.trigger_kind, trigger_key: v.trigger_key, trigger_config: v.trigger_config, conditions: v.conditions, actions: v.actions,
+            name: v.name, description: v.description, trigger_kind: v.trigger_kind, trigger_key: v.trigger_key, trigger_config: v.trigger_config, conditions: v.conditions, graph: v.graph,
             scope_type: v.scope_type, ...scope, ...settings,
         });
     }
@@ -394,7 +398,8 @@ export class RulesService {
     async export(ctx: OrgContext, id: string) {
         const rule = await this.findOne(ctx, id);
         await this.audit.record(ctx, 'automation.rule.exported', { resource_type: 'automation_rule', resource_id: id });
-        return { format: 'logiqdev.automation.rule', version: 1, exported_at: new Date().toISOString(), rule: { ...this.definitionOf(rule), owner_membership_id: undefined } };
+        const def = this.definitionOf(rule);
+        return { format: 'logiqdev.automation.rule', version: 2, exported_at: new Date().toISOString(), rule: { ...def, graph: stripSamples(def.graph as WorkflowGraph), owner_membership_id: undefined } };
     }
 
     async import(ctx: OrgContext, body: Record<string, unknown>) {
@@ -410,7 +415,7 @@ export class RulesService {
                 name,
                 trigger_kind: dto.trigger_kind,
                 trigger_key: dto.trigger_key,
-                actions: dto.actions as unknown as Prisma.InputJsonValue,
+                graph: dto.graph as unknown as Prisma.InputJsonValue,
                 owner_membership_id: ctx.membership_id,
                 status: AutomationRuleStatus.DRAFT,
                 current_version: 0,
@@ -448,7 +453,7 @@ export class RulesService {
                 name: dto.name,
                 description: dto.description ?? null,
                 category: dto.category ?? null,
-                definition: { trigger_kind: def.trigger_kind, trigger_key: def.trigger_key, trigger_config: def.trigger_config, conditions: def.conditions, actions: def.actions } as Prisma.InputJsonValue,
+                definition: { trigger_kind: def.trigger_kind, trigger_key: def.trigger_key, trigger_config: def.trigger_config, conditions: def.conditions, graph: stripSamples(def.graph as WorkflowGraph) } as unknown as Prisma.InputJsonValue,
                 created_by_membership_id: ctx.membership_id,
             },
         });
@@ -502,7 +507,7 @@ export class RulesService {
             mode,
             event: this.syntheticEvent(rule, input, definition.trigger_key),
             actor_membership_id: ctx.membership_id,
-            definition: { trigger_kind: definition.trigger_kind, trigger_key: definition.trigger_key, trigger_config: definition.trigger_config ?? null, conditions: definition.conditions ?? null, actions: definition.actions as RuleStep[] },
+            definition: { trigger_kind: definition.trigger_kind, trigger_key: definition.trigger_key, trigger_config: definition.trigger_config ?? null, conditions: definition.conditions ?? null, graph: definition.graph as WorkflowGraph },
         });
         await this.audit.record(ctx, 'automation.rule.tested', { resource_type: 'automation_rule', resource_id: id, metadata: { mode, run_id: run?.id } });
         return run;
@@ -520,6 +525,48 @@ export class RulesService {
             actor_membership_id: null,
             occurred_at: new Date().toISOString(),
         };
+    }
+
+    /** Builder: run one block with sample data (outputs of other blocks come from their pinned samples). */
+    async testNode(ctx: OrgContext, id: string, nodeId: string, input: TestNodeDto) {
+        const rule = await this.findOne(ctx, id);
+        if (input.execute && !ctx.can('automation.rules.update')) throw new ForbiddenException({ message: 'Running a block that writes needs automation.rules.update', code: 'permission_denied' });
+        const def = { ...this.definitionOf(rule), ...(input.use_draft !== false ? ((rule.draft_definition as Record<string, unknown>) ?? {}) : {}) };
+        const graph = def.graph as WorkflowGraph;
+        const event = this.syntheticEvent(rule, input, String(def.trigger_key ?? rule.trigger_key));
+        try {
+            const result = await this.engine.testNode(ctx, rule, graph, nodeId, { event, item: input.item, execute: !!input.execute });
+            await this.audit.record(ctx, 'automation.rule.node_tested', { resource_type: 'automation_rule', resource_id: id, metadata: { node_id: nodeId, execute: !!input.execute } });
+            return { ok: true, ...result };
+        } catch (e) {
+            const err = e as { code?: string; message?: string };
+            return { ok: false, port: null, output: null, error: { code: err.code ?? 'action_error', message: err.message ?? 'The block failed' } };
+        }
+    }
+
+    /** 20 §12 — published, enabled MANUAL workflows offered as "Run workflow" on records of this type. */
+    async forRecord(ctx: OrgContext, entityType: RecordEntityType) {
+        const rules = await this.prisma.automationRule.findMany({
+            where: { organization_id: ctx.organization_id, AND: [this.scopeWhere(ctx)], status: AutomationRuleStatus.PUBLISHED, enabled: true, trigger_kind: AutomationTriggerKind.MANUAL, trigger_config: { path: ['entity_type'], equals: entityType } },
+            select: { id: true, name: true, description: true },
+            orderBy: { name: 'asc' },
+        });
+        return rules;
+    }
+
+    async runForRecord(ctx: OrgContext, id: string, entityType: RecordEntityType, entityId: string) {
+        const rule = await this.findOne(ctx, id);
+        const config = (rule.trigger_config as Record<string, unknown>) ?? {};
+        if (rule.trigger_kind !== AutomationTriggerKind.MANUAL || config.entity_type !== entityType) throw new BadRequestException({ message: 'This workflow is not offered on this kind of record', code: 'rule_not_for_record' });
+        if (!rule.enabled) throw new ConflictException({ message: 'The workflow is turned off', code: 'rule_disabled' });
+        const run = await this.engine.startRun(rule, {
+            mode: AutomationRunMode.LIVE,
+            event: { id: null, event_key: 'manual', entity_type: entityType, entity_id: entityId, payload: { record_id: entityId, entity_type: entityType }, changes: null, actor_membership_id: ctx.membership_id, occurred_at: new Date().toISOString() },
+            actor_membership_id: ctx.membership_id,
+        });
+        if (!run) throw new ConflictException({ message: 'The run was not started (out of scope or rate limited)', code: 'run_not_started' });
+        await this.audit.record(ctx, 'automation.rule.run_manually', { resource_type: 'automation_rule', resource_id: id, metadata: { run_id: run.id, entity_type: entityType, entity_id: entityId } });
+        return run;
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -544,7 +591,7 @@ export class RulesService {
         const json = (v: unknown) => (v === null ? Prisma.DbNull : (v as Prisma.InputJsonValue));
         for (const [k, v] of Object.entries(dto)) {
             if (v === undefined || k === 'template_id') continue;
-            if (k === 'trigger_config' || k === 'conditions' || k === 'actions') (out as Record<string, unknown>)[k] = json(v);
+            if (k === 'trigger_config' || k === 'conditions' || k === 'graph') (out as Record<string, unknown>)[k] = json(v);
             else (out as Record<string, unknown>)[k] = v;
         }
         if (dto.scope_type) {
@@ -650,41 +697,65 @@ export class RulesService {
             throw new ForbiddenException({ message: `Building on "${trigger.name}" needs ${trigger.required_permission}`, code: 'permission_denied' });
         }
 
-        // Steps.
-        const steps = (dto.actions ?? (existing?.actions as unknown as RuleStep[]) ?? []) as RuleStep[];
-        const keys = new Set<string>();
+        // Graph.
+        const graph = (dto.graph ?? (existing?.graph as unknown as WorkflowGraph) ?? { nodes: [], edges: [] }) as WorkflowGraph;
         const allowDestructive = dto.allow_destructive_actions ?? existing?.allow_destructive_actions ?? false;
         if (dto.allow_destructive_actions && !existing?.allow_destructive_actions && !ctx.can('automation.actions.destructive.enable')) {
             throw new ForbiddenException({ message: 'Allowing destructive actions needs automation.actions.destructive.enable', code: 'permission_denied' });
         }
-        for (const step of steps) {
-            if (keys.has(step.key)) throw bad(`Duplicate step key "${step.key}"`);
-            keys.add(step.key);
-            const def = ACTION_BY_KEY.get(step.action_key);
-            if (!def) throw bad(`Unknown action "${step.action_key}"`);
-            const toolName = def.executor.type === 'mcp' ? def.executor.tool : step.action_key === 'mcp.tool' ? String(step.inputs?.tool ?? '') : null;
-            const tool = toolName ? this.mcp.get(toolName) : undefined;
-            if (step.action_key === 'mcp.tool' && !tool) throw bad(`Unknown tool "${toolName}"`);
-            const perms = [def.required_permission, tool?.permission].filter(Boolean) as string[];
+        const structure = validateGraphStructure(graph, (n) => (this.blocks.resolve(n.type) ? this.blocks.portsOf(n.type, n.inputs ?? {}) : null));
+        if (structure.length) throw bad(structure.slice(0, 5).join('; '));
+        for (const node of graph.nodes) {
+            if (node.type === 'trigger') continue;
+            const label = node.name || node.id;
+            const block = this.blocks.resolve(node.type);
+            if (!block) throw bad(`Block "${label}": unknown block type "${node.type}"`);
+            const perms = [block.def.required_permission, block.tool?.permission].filter(Boolean) as string[];
             for (const p of perms) {
-                if (!delegated && !ctx.can(p)) throw new ForbiddenException({ message: `Step "${step.name ?? def.name}" needs ${p}, which you do not hold. Run the workflow as a service account you manage instead.`, code: 'permission_denied' });
+                if (!delegated && !ctx.can(p)) throw new ForbiddenException({ message: `Block "${label}" needs ${p}, which you do not hold. Run the workflow as a service account you manage instead.`, code: 'permission_denied' });
             }
-            if ((def.is_destructive || def.is_customer_facing || tool?.sensitive) && !allowDestructive) {
-                throw bad(`Step "${step.name ?? def.name}" is destructive or customer-facing: allow destructive actions on the workflow first`, 'destructive_not_allowed');
+            if (block.destructive && !allowDestructive) {
+                throw bad(`Block "${label}" is destructive or customer-facing: allow destructive actions on the workflow first`, 'destructive_not_allowed');
             }
-            if (def.key === 'engine.approval' && !step.inputs?.policy_id && !step.inputs?.approver_membership_id) {
-                throw bad(`Step "${step.name ?? def.name}": choose an approval policy or an approver`);
+            if (node.disabled) continue;
+            this.validateNodeInputs(node, block.def.key, block.def.fields, label);
+            if (node.type === 'flow.approval' && typeof node.inputs?.policy_id === 'string' && node.inputs.policy_id && !node.inputs.policy_id.includes('{{')) {
+                const policy = await this.prisma.automationApprovalPolicy.findFirst({ where: { id: node.inputs.policy_id, organization_id: ctx.organization_id, archived_at: null }, select: { id: true } });
+                if (!policy) throw bad(`Block "${label}": the approval policy was not found or is archived`);
             }
-            if (def.key === 'engine.approval' && step.inputs?.policy_id && typeof step.inputs.policy_id === 'string' && !step.inputs.policy_id.includes('{{')) {
-                const policy = await this.prisma.automationApprovalPolicy.findFirst({ where: { id: step.inputs.policy_id, organization_id: ctx.organization_id, archived_at: null }, select: { id: true } });
-                if (!policy) throw bad(`Step "${step.name ?? def.name}": the approval policy was not found or is archived`);
+            if (node.type === 'flow.run_workflow' && node.inputs?.rule_id) {
+                if (existing && node.inputs.rule_id === existing.id) throw bad(`Block "${label}": a workflow cannot run itself`);
+                const target = await this.prisma.automationRule.findFirst({ where: { id: String(node.inputs.rule_id), organization_id: ctx.organization_id }, select: { id: true } });
+                if (!target) throw bad(`Block "${label}": the workflow to run was not found`);
             }
-            for (const field of def.fields) {
-                if (!field.required) continue;
-                const v = step.inputs?.[field.key];
-                const empty = v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
-                if (empty && field.type !== 'conditions') throw bad(`Step "${step.name ?? def.name}": ${field.label} is required`);
+            if (node.type === 'ai.agent') {
+                const names = Array.isArray(node.inputs?.tools) ? (node.inputs.tools as string[]) : [];
+                for (const name of names) {
+                    const tool = this.mcp.get(name);
+                    if (!tool) throw bad(`Block "${label}": unknown tool "${name}"`);
+                    if (!delegated && !ctx.can(tool.permission)) throw new ForbiddenException({ message: `Block "${label}" lets the agent use ${name}, which needs ${tool.permission}`, code: 'permission_denied' });
+                    if (tool.sensitive && !allowDestructive) throw bad(`Block "${label}": ${name} is sensitive; allow destructive actions on the workflow first`, 'destructive_not_allowed');
+                }
             }
+        }
+    }
+
+    /** Required inputs of built-in and curated blocks (tool blocks are validated by the tool's own schema at run time). */
+    private validateNodeInputs(node: GraphNode, key: string, fields: { key: string; label: string; required?: boolean; type: string; show_when?: { key: string; values: unknown[] } }[], label: string) {
+        const bad = (message: string) => new BadRequestException({ message, code: 'rule_invalid' });
+        for (const field of fields) {
+            if (!field.required) continue;
+            if (field.show_when && !field.show_when.values.includes(node.inputs?.[field.show_when.key])) continue;
+            const v = node.inputs?.[field.key];
+            const empty = v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
+            if (empty && field.type !== 'conditions') throw bad(`Block "${label}": ${field.label} is required`);
+        }
+        if (key === 'flow.approval' && !node.inputs?.policy_id && !node.inputs?.approver_membership_id) throw bad(`Block "${label}": choose an approval policy or an approver`);
+        if (key === 'logic.switch') {
+            const cases = Array.isArray(node.inputs?.cases) ? (node.inputs.cases as { key?: string }[]) : [];
+            const keys = cases.map((c) => c?.key);
+            if (keys.some((k) => !k || !/^[a-z0-9_-]{1,40}$/i.test(String(k)))) throw bad(`Block "${label}": every case needs a key (letters, digits, _ or -)`);
+            if (new Set(keys).size !== keys.length) throw bad(`Block "${label}": case keys must be unique`);
         }
     }
 
@@ -744,4 +815,9 @@ export class RulesService {
             payload: { name: rule.name, trigger_key: rule.trigger_key, status: rule.status, enabled: rule.enabled, ...extra },
         });
     }
+}
+
+/** Pinned test samples are builder data: templates and exports leave them out. */
+function stripSamples(graph: WorkflowGraph | null | undefined): WorkflowGraph {
+    return { nodes: (graph?.nodes ?? []).map(({ sample: _s, ...n }) => n), edges: graph?.edges ?? [] };
 }

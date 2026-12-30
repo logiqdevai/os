@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Check, ChevronDown, CircleSlash, RotateCcw, X } from "lucide-react";
 import { Page, PageHeader, KeyValueList, Section } from "@/components/ui/page";
@@ -13,10 +13,36 @@ import { useSessionData } from "@/features/session/hooks/use-session";
 import { formatDateTime, personName } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ConditionOperatorOptions, RunModeFormOptions } from "@/config/constants/dropdowns/automation/automation.options";
-import { useActionCatalog, useCancelRun, useDecideApproval, useRetryRun, useRun } from "@/features/automation/hooks/use-automation";
-import type { RunStep } from "@/features/automation/interfaces/automation.interfaces";
+import { useBlockLibrary, useCancelRun, useDecideApproval, useRetryRun, useRun } from "@/features/automation/hooks/use-automation";
+import type { RunDetail, RunStep, StepStatus, WorkflowGraph } from "@/features/automation/interfaces/automation.interfaces";
 import { JsonBlock, StatusBadge, formatDuration } from "../../components/automation-ui";
 import { MemberAvatar } from "@/components/ui/member-avatar";
+import { WorkflowCanvas } from "../workflow-builder/components/workflow-canvas";
+import { autoLayout, blockInfo, LOOP_TYPE, portLabel } from "../workflow-builder/graph-model";
+
+/** Path view: last status per node, how often it ran, and the edges that fired. */
+function runPath(r: RunDetail | undefined) {
+    const status = new Map<string, { status: StepStatus; runs: number }>();
+    const fired = new Set<string>();
+    const graph = r?.graph;
+    if (!r || !graph?.nodes?.length) return { status, fired, graph: null as WorkflowGraph | null };
+    if (r.conditions_passed !== false) status.set("trigger", { status: "SUCCEEDED", runs: 1 });
+    else status.set("trigger", { status: "SKIPPED", runs: 1 });
+    const ports = new Map<string, Set<string>>([["trigger", new Set(r.conditions_passed !== false ? ["out"] : [])]]);
+    for (const s of r.steps) {
+        const prev = status.get(s.step_key);
+        status.set(s.step_key, { status: s.status, runs: (prev?.runs ?? 0) + 1 });
+        if (s.branch_taken) {
+            const set = ports.get(s.step_key) ?? new Set<string>();
+            set.add(s.branch_taken);
+            const node = graph.nodes.find((n) => n.id === s.step_key);
+            if (node?.type === LOOP_TYPE && ((s.output as { count?: number } | null)?.count ?? 0) > 0) set.add("each");
+            ports.set(s.step_key, set);
+        }
+    }
+    graph.edges.forEach((e) => { if (ports.get(e.source)?.has(e.source_port ?? "out")) fired.add(e.id); });
+    return { status, fired, graph: graph.nodes.some((n) => !n.position) ? autoLayout(graph) : graph };
+}
 
 /**
  * /automation/runs/:id — one run with its steps (20 §8). Polls while the run is in progress.
@@ -26,11 +52,13 @@ import { MemberAvatar } from "@/components/ui/member-avatar";
 export default function RunDetailPage() {
     const { id = "" } = useParams<{ id: string }>();
     const run = useRun(id);
-    const actions = useActionCatalog();
+    const library = useBlockLibrary();
     const p = usePermissions();
     const retry = useRetryRun();
     const cancel = useCancelRun();
     const [confirm, setConfirm] = useState<null | "retry" | "cancel">(null);
+
+    const path = useMemo(() => runPath(run.data), [run.data]);
 
     if (run.isPending) return <PageSkeleton />;
     if (run.error) return <Page><ErrorState error={run.error} onRetry={() => run.refetch()} /></Page>;
@@ -38,7 +66,10 @@ export default function RunDetailPage() {
     const canManage = p.can("automation.runs.manage");
     const retryable = ["FAILED", "DEAD_LETTERED", "CANCELLED", "RETRY_SCHEDULED"].includes(r.status);
     const cancellable = ["PENDING", "WAITING", "AWAITING_APPROVAL", "RETRY_SCHEDULED"].includes(r.status);
-    const actionName = (key: string) => actions.data?.find((a) => a.key === key)?.name ?? key;
+    const nodeName = (key: string, type: string) => {
+        const n = path.graph?.nodes.find((x) => x.id === key);
+        return n?.name || blockInfo(n?.type ?? type, library.data).name;
+    };
 
     return (
         <Page width="wide">
@@ -88,10 +119,17 @@ export default function RunDetailPage() {
                             </ul>
                         </Section>
                     )}
+                    {path.graph && (
+                        <Section title="Path" description="Green connections fired. ×n is how often a block ran (loops).">
+                            <div className="h-80 overflow-hidden rounded-lg border border-border">
+                                <WorkflowCanvas graph={path.graph} library={library.data} triggerTitle="Trigger" triggerSubtitle={r.input?.event?.event_key ?? ""} status={path.status} firedEdges={path.fired} className="h-full w-full" />
+                            </div>
+                        </Section>
+                    )}
                     <Section title="Steps">
                         {r.steps.length ? (
                             <ol className="space-y-2">
-                                {r.steps.map((s) => <StepRow key={s.id} step={s} name={actionName(s.action_key)} />)}
+                                {r.steps.map((s) => <StepRow key={s.id} step={s} name={nodeName(s.step_key, s.action_key)} />)}
                             </ol>
                         ) : (
                             <EmptyState compact title="No steps executed" description={r.status === "SKIPPED" ? "The run was skipped before any step." : "Steps appear as the run progresses."} />
@@ -129,7 +167,7 @@ export default function RunDetailPage() {
                 isOpen={!!confirm}
                 onClose={() => setConfirm(null)}
                 title={confirm === "retry" ? "Retry this run?" : "Cancel this run?"}
-                description={confirm === "retry" ? "The run continues from the failed step. Succeeded steps are not repeated." : "Waiting steps and pending approvals are cancelled. Nothing else runs."}
+                description={confirm === "retry" ? "The run replays the workflow. Blocks that already succeeded reuse their output and are not repeated." : "Waiting steps and pending approvals are cancelled. Nothing else runs."}
                 confirmText={confirm === "retry" ? "Retry" : "Cancel run"}
                 variant={confirm === "cancel" ? "destructive" : "default"}
                 isLoading={retry.isPending || cancel.isPending}
@@ -153,7 +191,12 @@ function StepRow({ step, name }: { step: RunStep; name: string }) {
                     <span className="grid size-6 shrink-0 place-items-center rounded-full bg-secondary text-xs tabular">{step.step_index + 1}</span>
                     <div className="min-w-0 flex-1">
                         <div className="truncate text-[13px] font-medium text-foreground">{name}</div>
-                        <div className="truncate font-mono text-xs text-muted-foreground">{step.step_key}{step.attempt > 1 ? ` · attempt ${step.attempt}` : ""}</div>
+                        <div className="truncate font-mono text-xs text-muted-foreground">
+                            {step.step_key}
+                            {step.iteration ? ` · item ${step.iteration.split("/").map((x) => Number(x.split(":").pop()) + 1).join(" › ")}` : ""}
+                            {step.branch_taken && step.branch_taken !== "out" ? ` → ${portLabel(step.branch_taken) || step.branch_taken}` : ""}
+                            {step.attempt > 1 ? ` · attempt ${step.attempt}` : ""}
+                        </div>
                     </div>
                     <span className="hidden text-xs text-muted-foreground sm:inline">{formatDuration(step.duration_ms)}</span>
                     <StatusBadge status={step.status} />
@@ -163,6 +206,11 @@ function StepRow({ step, name }: { step: RunStep; name: string }) {
                     {step.error_message && <p className="text-[13px] text-danger"><span className="font-mono text-xs">{step.error_code}</span> · {step.error_message}</p>}
                     {step.skipped_reason && <p className="text-[13px] text-muted-foreground">{step.skipped_reason}</p>}
                     {step.approval && <ApprovalBox approval={step.approval} />}
+                    {step.waiter && !step.waiter.resolved_at && (
+                        <p className="text-[13px] text-muted-foreground">
+                            Waiting for <code className="font-mono text-xs">{step.waiter.event_keys.join(", ")}</code>{step.waiter.entity_id ? ` on ${step.waiter.entity_id}` : ""}{step.waiter.expires_at ? ` until ${formatDateTime(step.waiter.expires_at)}` : ""}.
+                        </p>
+                    )}
                     <div className="grid gap-3 md:grid-cols-2">
                         <div className="min-w-0 space-y-1"><div className="text-xs text-muted-foreground">Input</div><JsonBlock value={step.input} maxHeight="max-h-60" /></div>
                         <div className="min-w-0 space-y-1"><div className="text-xs text-muted-foreground">Output</div><JsonBlock value={step.output} maxHeight="max-h-60" /></div>

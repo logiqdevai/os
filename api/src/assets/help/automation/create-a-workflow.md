@@ -1,35 +1,35 @@
 ---
 title: Create a workflow
-summary: Build an automation rule: pick a trigger, add optional conditions, add steps that run in order, and choose who the workflow runs as.
+summary: Build a workflow on the canvas: pick a trigger, add blocks from the library, connect them, and choose who the workflow runs as.
 order: 10
-keywords: [workflow, automation rule, automate, trigger, if this then that, when then, rule builder, zapier]
+keywords: [workflow, automation rule, automate, trigger, if this then that, when then, rule builder, zapier, n8n, make, canvas, flow builder, blocks]
 permissions: [automation.rules.read, automation.rules.create, automation.rules.update]
-mcp_tools: [automation_rules_create, automation_rules_update, automation_catalog_read, automation_rules_list]
-related: [choose-a-trigger-and-conditions, test-a-workflow, publish-and-turn-on-a-workflow, start-from-a-workflow-template]
+mcp_tools: [automation_rules_create, automation_rules_update, automation_catalog_read, automation_blocks_tool_get, automation_rules_list]
+related: [use-workflow-blocks, choose-a-trigger-and-conditions, test-a-workflow, publish-and-turn-on-a-workflow, start-from-a-workflow-template, run-a-workflow-from-a-record]
 ---
 
-A workflow says: when something happens, if conditions match, run these steps. For example: "when a deal is won, create a kick-off task". Workflows start as drafts and only run after you publish and turn them on.
+A workflow says: when something happens, run these blocks. For example: "when a ticket arrives, let the AI classify it, then route billing tickets to finance and bugs to a task". You build it on a canvas: blocks are connected from their output ports, so a flow can branch, loop over lists, wait and join again. Workflows start as drafts and only run after you publish and turn them on.
 
 ## Before you start
 - You need permission to create workflows.
-- Steps run with the permissions of the workflow owner (or a service account), so the owner needs permission for whatever the steps do.
+- Blocks run with the permissions of the workflow owner (or a service account), so the owner needs permission for whatever the blocks do.
 
 ## Steps
 1. Go to [Workflows](/automation/workflows) and click **New workflow**, or open [New workflow](/automation/workflows/new).
-2. **1. Name** — enter a **Name** (for example "Deal won → kick-off task"), an optional **Description** and the **Module** it belongs to.
-3. **2. Trigger** — choose what starts the workflow. See [Choose a trigger and conditions](/guide/automation/choose-a-trigger-and-conditions).
-4. **3. Conditions** — optional. Add conditions so the workflow only continues when they match the event.
-5. **4. Steps** — click **Add step**, search for an action and pick it. Fill in its inputs. Steps run in order.
-   - In text inputs you can use values from the event, like `{{event.payload.field}}`, or from an earlier step, like `{{steps.<key>.output.id}}`.
-   - Each step has a **Step key** that later steps use to refer to it.
-   - Set **If this step fails** to **Stop the run (retry, then dead-letter)** or **Continue with the next step**.
-   - Use the arrows to reorder steps.
-6. **5. Settings** — set the **Scope** (whole organization, one branch, team, project or project type), the **Owner**, **Run as service account**, **Retries on failure**, **Max runs per hour**, and the safety switches.
-7. Click **Create workflow**. It is saved as a draft.
+2. Type a name at the top (for example "Deal won → kick-off task").
+3. The **Trigger** block is selected. In the right panel choose what starts the workflow. See [Choose a trigger and conditions](/guide/automation/choose-a-trigger-and-conditions).
+4. Add blocks from the library on the left:
+   - **Blocks** has the built-in blocks: logic (If / Else, Switch, For each, Merge, Filter, Aggregate, Stop), flow control (Wait, Wait for event, Require approval, Run workflow), data (Set values), AI (AI step, AI agent), people (Create task and wait) and communication (Send notification, Send email or SMS, Post to channel, Call webhook), plus common app actions.
+   - **All app actions** lists every action of the app (the same actions as the MCP tools), grouped by module: create an invoice, update a deal, list tasks and so on.
+   - Click a block to add it after the selected block (it is connected for you), or drag it onto the canvas.
+5. Connect blocks by dragging from an output port (the dot on the right of a block) to another block. Blocks with several outcomes have one port per outcome, for example **Yes** and **No** on If / Else.
+6. Select a block to fill in its inputs in the right panel. In text inputs, click the variable button to insert values from the trigger or from earlier blocks, like `{{event.payload.name}}` or `{{steps.find_tasks.output.data}}`. See [Use workflow blocks](/guide/automation/use-workflow-blocks).
+7. Click **Settings** for the description, module, scope, owner, run-as service account, retries, rate limit and the safety switches.
+8. Click **Create workflow**. It is saved as a draft, and from then on every change saves automatically.
 
 ## Good to know
-- Actions marked **destructive** (deletes, payments, sends to customers) only run if **Allow destructive and customer-facing steps** is on, in both the workflow and [Automation settings](/automation/settings). You can also **Ask the owner to approve each destructive step**.
-- Actions marked **no access** need a permission the owner doesn't have. Actions marked **soon** are not available yet.
+- To remove a block or a connection, select it and press **Delete**. **Tidy** lays the blocks out left to right.
+- A block with a warning sign is missing a required input or needs a permission you don't have. Problems are listed at the top; the draft is not saved until they are fixed.
+- Blocks marked **destructive** (deletes, payments, sends to customers) only run if **Allow destructive and customer-facing blocks** is on, in both the workflow settings and [Automation settings](/automation/settings). You can also **Ask the owner to approve each destructive block**.
 - **One run at a time per record** makes runs for the same record wait for each other.
-- After creating, edit the workflow any time with **Edit**. Changes save automatically.
 - Next: [Test a workflow](/guide/automation/test-a-workflow), then [Publish and turn on a workflow](/guide/automation/publish-and-turn-on-a-workflow).

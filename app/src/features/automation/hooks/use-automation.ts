@@ -30,7 +30,15 @@ const RULES_KEY = [...KEY, "rules"] as const;
 export const useAutomationOverview = () => useQuery({ queryKey: [...KEY, "overview"], queryFn: service.getOverview });
 export const useAutomationUsage = (days: number, enabled = true) => useQuery({ queryKey: [...KEY, "usage", days], queryFn: () => service.getUsage(days), enabled });
 export const useTriggerCatalog = () => useQuery({ queryKey: [...CONFIG, "triggers"], queryFn: service.getTriggers, staleTime: STALE.config });
-export const useActionCatalog = () => useQuery({ queryKey: [...CONFIG, "actions"], queryFn: service.getActions, staleTime: STALE.config });
+export const useBlockLibrary = () => useQuery({ queryKey: [...CONFIG, "blocks"], queryFn: service.getBlocks, staleTime: STALE.config });
+export const useToolBlock = (name: string | null) => useQuery({ queryKey: [...CONFIG, "tool-block", name], queryFn: () => service.getToolBlock(name as string), enabled: !!name, staleTime: STALE.config });
+export const useLookup = (kind: string | undefined, search: string, enabled = true) =>
+    useQuery({ queryKey: [...KEY, "lookup", kind, search], queryFn: () => service.lookupRecords(kind as string, search), enabled: !!kind && enabled, staleTime: 30_000 });
+/** "Test step" in the builder: failures are shown on the block, not toasted. */
+export const useTestNode = () => useMutation({ mutationFn: service.testNode, meta: { errorToast: false } });
+export const useRecordWorkflows = (entityType: string, enabled = true) =>
+    useQuery({ queryKey: [...KEY, "for-record", entityType], queryFn: () => service.getRecordWorkflows(entityType), enabled, staleTime: 60_000 });
+export const useRunForRecord = () => useMutation({ mutationFn: service.runForRecord, meta: { errorTitle: "Could not start the workflow" } });
 export const useRuleTemplates = (params: Params = {}) => useQuery({ queryKey: [...CONFIG, "templates", params], queryFn: () => service.getTemplates(params), staleTime: STALE.config });
 export const useAutomationSettings = () => useQuery({ queryKey: [...CONFIG, "settings"], queryFn: service.getSettings, staleTime: STALE.config });
 /** Autosaved settings form (failures inline): the response is the new settings; usage / overview refresh. */

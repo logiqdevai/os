@@ -17,7 +17,9 @@ Templates are recipes you can adapt in the builder, so you don't start from an e
 1. Go to [Overview](/automation).
 2. In **Start from a template**, find a recipe. Each card shows what it does and its trigger.
 3. Click **Use**. The builder opens with the template filled in.
-4. Adjust the name, trigger, conditions and steps, then click **Create workflow**.
+4. Adjust the name, trigger and blocks (for example pick the people to notify), then click **Create workflow**.
+
+Recipes include: deal won → kick-off task, urgent ticket alert, AI ticket triage with a Switch, proposal follow-up when it is not accepted within 3 days, one task per overdue invoice with a For each loop, a deal hand-over button with an approval, and more.
 
 ## Import and export
 - To copy a workflow to another organization, open it, choose **Export JSON** in **More actions**, and save the file.

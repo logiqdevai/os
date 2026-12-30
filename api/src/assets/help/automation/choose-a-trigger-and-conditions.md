@@ -5,16 +5,16 @@ order: 20
 keywords: [trigger, event trigger, schedule, cron, recurring, date trigger, before due date, webhook trigger, manual run, conditions, filter]
 permissions: [automation.rules.create, automation.rules.update]
 mcp_tools: [automation_catalog_read, automation_rules_update]
-related: [create-a-workflow, send-and-receive-webhooks, test-a-workflow]
+related: [create-a-workflow, send-and-receive-webhooks, test-a-workflow, run-a-workflow-from-a-record, use-workflow-blocks]
 ---
 
-The trigger decides when a workflow starts. Conditions decide whether it continues.
+The trigger decides when a workflow starts. Its conditions decide whether it continues. For branches later in the flow, use an **If / Else** or **Switch** block (see [Use workflow blocks](/guide/automation/use-workflow-blocks)).
 
 ## Before you start
 - You need permission to create or update workflows.
 
 ## Pick a trigger
-In the workflow builder, under **2. Trigger**, choose one:
+In the workflow builder, select the **Trigger** block (the first block on the canvas). Under **Starts when**, choose one:
 
 | Trigger | When it runs |
 | -- | -- |
@@ -22,10 +22,10 @@ In the workflow builder, under **2. Trigger**, choose one:
 | **On a schedule** | On a **Repeat** schedule such as **Every hour**, **Every day at 09:00**, **Weekdays at 09:00**, **Every Monday at 09:00**, **First day of the month at 09:00**, or a **Custom cron expression**. Set the **Timezone**. |
 | **Days before or after a date** | A number of days before or after a date on a record, for example 7 days before a contract ends. Pick the **Date to watch**, the **Days** and **When**. |
 | **Inbound webhook** | When another system calls one of your inbound endpoints. Pick it under **Inbound endpoint**. See [Send and receive webhooks](/guide/automation/send-and-receive-webhooks). |
-| **Run manually** | Only when someone with permission clicks **Run now**, or through the API or MCP. |
+| **Run manually** | When someone with permission clicks **Run now**, or through the API or MCP. Set **Run workflow button on** to a record type (deals, companies, contacts, leads, support tickets, projects, tasks) to also show a **Run workflow** button on those records. See [Run a workflow from a record](/guide/automation/run-a-workflow-from-a-record). |
 
 ## Add conditions
-1. Under **3. Conditions**, add a condition.
+1. On the **Trigger** block, under **Only continue when**, click **Add condition**.
 2. Enter or pick a **Field**, for example `event.payload.amount`.
 3. Pick an operator, such as **equals**, **is greater than**, **contains**, **is one of (comma separated)**, **is set** or **changed**.
 4. Enter the **Value**.

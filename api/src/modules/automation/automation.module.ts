@@ -21,11 +21,13 @@ import { AutomationSettingsService } from './settings/automation-settings.servic
 import { WebhookDeliveryService } from './webhooks/webhook-delivery.service';
 import { InboundReceiverController, WebhooksController } from './webhooks/webhooks.controller';
 import { WebhooksService } from './webhooks/webhooks.service';
+import { BlockRegistryService } from './catalog/block-registry.service';
+import { BlockExecutorService } from './engine/block-executor.service';
 
 /**
  * 20 Automation Engine. Other modules:
  *  - publish events with `EventsService.publish` (the engine consumes the bus) and add their keys to `catalog/trigger-catalog.ts`;
- *  - expose actions as MCP tools and list them in `catalog/action-catalog.ts`;
+ *  - expose actions as MCP tools: every tool is a workflow block (`tool.<name>`); friendlier curated blocks live in `catalog/block-catalog.ts`;
  *  - host recurring work with `JobHandlerRegistry.register(...)` + `SchedulerService.ensureJob(...)` (both exported).
  */
 @Module({
@@ -37,6 +39,8 @@ import { WebhooksService } from './webhooks/webhooks.service';
         SchedulerService,
         AutomationSettingsService,
         WebhookDeliveryService,
+        BlockRegistryService,
+        BlockExecutorService,
         AutomationEngineService,
         AutomationWorkerService,
         DateTriggerService,

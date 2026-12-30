@@ -12,7 +12,7 @@ export type RunMode = "LIVE" | "TEST" | "DRY_RUN";
 export type RunStatus = "PENDING" | "RUNNING" | "WAITING" | "AWAITING_APPROVAL" | "RETRY_SCHEDULED" | "SUCCEEDED" | "FAILED" | "DEAD_LETTERED" | "SKIPPED" | "CANCELLED";
 export type StepStatus = "PENDING" | "RUNNING" | "WAITING" | "AWAITING_APPROVAL" | "SUCCEEDED" | "FAILED" | "SKIPPED" | "CANCELLED";
 export type ApprovalDecision = "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED" | "CANCELLED";
-export type ActionKind = "UPDATE_FIELD" | "ADD_TAG" | "SET_CUSTOM_FIELD" | "CHANGE_STATUS" | "ASSIGN" | "CREATE_RECORD" | "NOTIFY" | "SEND_COMMUNICATION" | "POST_MESSAGE" | "MANAGE_CHANNEL" | "CALL_WEBHOOK" | "AI_STEP" | "WAIT" | "APPROVAL" | "BRANCH" | "CUSTOM";
+export type ActionKind = "UPDATE_FIELD" | "ADD_TAG" | "SET_CUSTOM_FIELD" | "CHANGE_STATUS" | "ASSIGN" | "CREATE_RECORD" | "NOTIFY" | "SEND_COMMUNICATION" | "POST_MESSAGE" | "MANAGE_CHANNEL" | "CALL_WEBHOOK" | "AI_STEP" | "WAIT" | "WAIT_FOR_EVENT" | "APPROVAL" | "BRANCH" | "LOOP" | "MERGE" | "TRANSFORM" | "SUB_WORKFLOW" | "STOP" | "CUSTOM";
 export type OutboundWebhookStatus = "ACTIVE" | "PAUSED" | "DISABLED";
 export type DeliveryStatus = "PENDING" | "RETRY_SCHEDULED" | "SUCCEEDED" | "FAILED" | "DEAD_LETTERED";
 export type InboundWebhookStatus = "ACTIVE" | "PAUSED" | "REVOKED";
@@ -39,12 +39,29 @@ export interface ConditionGroup {
     not?: (ConditionPredicate | ConditionGroup)[];
 }
 
-export interface RuleStep {
-    key: string;
-    action_key: string;
-    inputs: Record<string, unknown>;
-    on_error?: "stop" | "continue";
+/** One block on the canvas. Node "trigger" (type "trigger") is the start. */
+export interface GraphNode {
+    id: string;
+    type: string;
     name?: string;
+    inputs: Record<string, unknown>;
+    position?: { x: number; y: number };
+    on_error?: "stop" | "continue" | "route";
+    disabled?: boolean;
+    /** Pinned output from "Test step" (variable picker only). */
+    sample?: unknown;
+}
+
+export interface GraphEdge {
+    id: string;
+    source: string;
+    source_port?: string;
+    target: string;
+}
+
+export interface WorkflowGraph {
+    nodes: GraphNode[];
+    edges: GraphEdge[];
 }
 
 export type DateDirection = "before" | "after" | "on";
@@ -53,6 +70,8 @@ export interface TriggerConfig {
     cron?: string;
     timezone?: string;
     interval_seconds?: number;
+    /** MANUAL: show a "Run workflow" button on records of this type. */
+    entity_type?: string;
     /** DATE_RELATIVE */
     offset_days?: number;
     direction?: DateDirection;
@@ -67,7 +86,7 @@ export interface RuleDefinitionFields {
     trigger_key: string;
     trigger_config?: TriggerConfig | null;
     conditions?: ConditionGroup | null;
-    actions: RuleStep[];
+    graph: WorkflowGraph;
     scope_type?: RuleScopeType;
     branch_id?: string | null;
     team_id?: string | null;
@@ -111,7 +130,7 @@ export interface RuleListItem {
 export interface Rule extends Omit<RuleListItem, "step_count" | "has_draft"> {
     trigger_config: TriggerConfig | null;
     conditions: ConditionGroup | null;
-    actions: RuleStep[];
+    graph: WorkflowGraph;
     branch_id: string | null;
     team_id: string | null;
     project_id: string | null;
@@ -144,7 +163,7 @@ export interface RuleVersion {
     trigger_kind: TriggerKind;
     trigger_key: string;
     conditions: ConditionGroup | null;
-    actions: RuleStep[];
+    graph: WorkflowGraph;
     change_summary: string | null;
     published_at: string;
     superseded_at: string | null;
@@ -177,32 +196,104 @@ export interface TriggerEntry {
     last_seen_at: string | null;
 }
 
-export interface ActionField {
+export type BlockFieldType =
+    | "text" | "textarea" | "number" | "boolean" | "json" | "select" | "member" | "members" | "webhook" | "conditions" | "approval_policy"
+    | "record" | "event" | "workflow" | "tools" | "cases" | "fields_map" | "extract_fields";
+
+export interface BlockField {
     key: string;
     label: string;
-    type: "text" | "textarea" | "number" | "boolean" | "json" | "select" | "member" | "members" | "webhook" | "conditions" | "approval_policy";
+    type: BlockFieldType;
     required?: boolean;
     placeholder?: string;
     help?: string;
     options?: { id: string; label: string }[];
     default?: unknown;
+    record?: string;
+    show_when?: { key: string; values: unknown[] };
 }
 
-export interface ActionEntry {
+export type BlockCategory = "logic" | "flow" | "data" | "ai" | "people" | "communication" | "module";
+
+/** Built-in or curated block (GET /automation/blocks). */
+export interface BlockEntry {
     key: string;
     module: string;
+    category: BlockCategory;
     name: string;
     description: string;
     kind: ActionKind;
     executor: "builtin" | "mcp";
     tool: string | null;
+    /** Static ports; null when they depend on the inputs (Switch). */
+    ports: string[] | null;
+    dynamic_ports: boolean;
     available: boolean;
     is_destructive: boolean;
     is_customer_facing?: boolean;
     required_permissions: string[];
     can_use: boolean;
     module_enabled: boolean;
-    fields: ActionField[];
+    fields: BlockField[];
+    output_example?: Record<string, unknown>;
+}
+
+/** One MCP tool usable as a block (`tool.<name>`). */
+export interface ToolBlockEntry {
+    key: string;
+    tool: string;
+    name: string;
+    description: string;
+    module: string;
+    permission: string;
+    read_only: boolean;
+    is_destructive: boolean;
+    can_use: boolean;
+}
+
+export interface BlockLibrary {
+    blocks: BlockEntry[];
+    tools: ToolBlockEntry[];
+    filters: { name: string; help: string }[];
+    lookups: string[];
+}
+
+export interface JsonSchema {
+    type?: string | string[];
+    properties?: Record<string, JsonSchema>;
+    required?: string[];
+    enum?: unknown[];
+    items?: JsonSchema;
+    description?: string;
+    anyOf?: JsonSchema[];
+    default?: unknown;
+    format?: string;
+    maxLength?: number;
+}
+
+export interface ToolBlockDetail extends ToolBlockEntry {
+    input_schema: JsonSchema;
+    hints: Record<string, { record?: string; member?: boolean; members?: boolean }>;
+}
+
+export interface LookupOption {
+    id: string;
+    label: string;
+    hint: string | null;
+}
+
+export interface NodeTestResult {
+    ok: boolean;
+    port: string | null;
+    output: unknown;
+    inputs?: Record<string, unknown>;
+    error?: { code: string; message: string };
+}
+
+export interface RecordWorkflow {
+    id: string;
+    name: string;
+    description: string | null;
 }
 
 export interface RuleTemplate {
@@ -212,7 +303,7 @@ export interface RuleTemplate {
     name: string;
     description: string | null;
     category: string | null;
-    definition: { trigger_kind: TriggerKind; trigger_key: string; trigger_config?: TriggerConfig | null; conditions?: ConditionGroup | null; actions: RuleStep[] };
+    definition: { trigger_kind: TriggerKind; trigger_key: string; trigger_config?: TriggerConfig | null; conditions?: ConditionGroup | null; graph: WorkflowGraph };
     is_system: boolean;
     usage_count: number;
 }
@@ -266,6 +357,8 @@ export interface RunStep {
     id: string;
     step_index: number;
     step_key: string;
+    /** Loop iteration path ("" outside loops). */
+    iteration: string;
     action_key: string;
     kind: ActionKind;
     status: StepStatus;
@@ -283,6 +376,7 @@ export interface RunStep {
     error_code: string | null;
     error_message: string | null;
     approval: RunApproval | null;
+    waiter: { event_keys: string[]; entity_id: string | null; expires_at: string | null; resolution: string | null; resolved_at: string | null } | null;
     webhook_deliveries: { id: string; status: DeliveryStatus; response_status_code: number | null; duration_ms: number | null; created_at: string }[];
 }
 
@@ -292,11 +386,12 @@ export interface RunDetail extends RunListItem {
     output: Record<string, unknown> | null;
     conditions_result: { path: string; operator: string; expected: unknown; actual: unknown; passed: boolean }[] | null;
     conditions_passed: boolean | null;
-    current_step_index: number | null;
     event_id: string | null;
     parent_run_id: string | null;
     dead_letter_reason: string | null;
     rule: { id: string; name: string; trigger_kind: TriggerKind; owner_membership_id: string | null };
+    /** Graph the run executed (for the path view). */
+    graph: WorkflowGraph | null;
     steps: RunStep[];
     actor_membership: PersonRef | null;
     run_as: { id: string; name: string } | null;

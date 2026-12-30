@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Patch, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ModuleKey } from 'generated/prisma';
 import { z } from 'zod';
@@ -9,9 +9,11 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
 import { AutomationInsightsService } from './automation-insights.service';
 import { AutomationSettingsService } from './automation-settings.service';
+import { BlockRegistryService } from '../catalog/block-registry.service';
 import { UpdateAutomationSettingsDto } from './dto/update-automation-settings.dto';
 
 const CatalogQuerySchema = z.object({ module: z.nativeEnum(ModuleKey).optional(), search: z.string().optional() });
+const LookupQuerySchema = z.object({ kind: z.string().max(40), search: z.string().max(100).optional(), id: z.string().max(100).optional() });
 const ScopeQuerySchema = z.object({ search: z.string().max(100).optional() });
 const UsageQuerySchema = z.object({ days: z.coerce.number().int().min(1).max(90).optional().default(30) });
 
@@ -23,6 +25,7 @@ export class AutomationSettingsController {
     constructor(
         private readonly settings: AutomationSettingsService,
         private readonly insights: AutomationInsightsService,
+        private readonly blocks: BlockRegistryService,
     ) { }
 
     @Get('overview')
@@ -52,18 +55,25 @@ export class AutomationSettingsController {
         return this.insights.triggers(ctx, query);
     }
 
-    @Get('actions')
+    @Get('blocks')
     @RequirePermission('automation.rules.read')
-    @ApiOperation({ summary: 'Action catalog with availability and the permissions each action needs' })
-    actions(@CurrentOrg() ctx: OrgContext) {
-        return this.insights.actions(ctx);
+    @ApiOperation({ summary: 'Block library of the builder: built-in and curated blocks (fields, ports, permissions) and one block per MCP tool' })
+    blocksLibrary(@CurrentOrg() ctx: OrgContext) {
+        return this.blocks.library(ctx);
     }
 
-    @Get('tools')
+    @Get('blocks/tools/:name')
     @RequirePermission('automation.rules.read')
-    @ApiOperation({ summary: 'MCP tools the "Run any tool" step can call (only tools the caller holds)' })
-    tools(@CurrentOrg() ctx: OrgContext) {
-        return this.insights.tools(ctx);
+    @ApiOperation({ summary: 'One MCP tool block: input JSON schema and picker hints' })
+    toolBlock(@CurrentOrg() ctx: OrgContext, @Param('name') name: string) {
+        return this.blocks.toolDetail(ctx, name);
+    }
+
+    @Get('lookup')
+    @RequirePermission('automation.rules.read')
+    @ApiOperation({ summary: 'Record picker of the builder (company, contact, deal, project, task, ticket, channel, space …), run with the caller\'s permissions' })
+    lookup(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(LookupQuerySchema)) query: z.infer<typeof LookupQuerySchema>) {
+        return this.blocks.lookup(ctx, query.kind, query.search, query.id);
     }
 
     @Get('scope-options')

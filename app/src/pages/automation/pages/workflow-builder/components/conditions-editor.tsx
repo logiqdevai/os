@@ -13,14 +13,16 @@ interface Props {
     onChange: (next: ConditionGroup) => void;
     fields?: CatalogField[];
     disabled?: boolean;
+    /** Extra path suggestions (outputs of earlier blocks, {{item}} in loops). */
+    paths?: string[];
 }
 
 /** Flat condition list (all / any). Nested groups from imports are kept untouched. */
-export function ConditionsEditor({ value, onChange, fields = [], disabled }: Props) {
+export function ConditionsEditor({ value, onChange, fields = [], disabled, paths = [] }: Props) {
     const mode: "all" | "any" = value?.any?.length && !value?.all?.length ? "any" : "all";
     const list = ((mode === "any" ? value?.any : value?.all) ?? []).filter((n): n is ConditionPredicate => "operator" in n);
     const nested = ((mode === "any" ? value?.any : value?.all) ?? []).filter((n) => !("operator" in n));
-    const suggestions = ["event.entity_id", "event.actor_membership_id", ...fields.map((f) => `event.payload.${f.path}`)];
+    const suggestions = [...new Set([...paths, "event.entity_id", "event.actor_membership_id", ...fields.map((f) => `event.payload.${f.path}`)])];
 
     const emit = (items: ConditionPredicate[], m = mode) => onChange({ ...(value?.not ? { not: value.not } : {}), [m]: [...items, ...nested] });
     const update = (i: number, patch: Partial<ConditionPredicate>) => emit(list.map((c, idx) => (idx === i ? { ...c, ...patch } : c)));
