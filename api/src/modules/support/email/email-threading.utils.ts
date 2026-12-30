@@ -2,10 +2,11 @@ import { createHash, createHmac, timingSafeEqual } from 'crypto';
 
 /**
  * Email threading helpers for 13 Support EMAIL channels.
- * Outbound replies carry three independent thread markers so inbound replies find their conversation:
+ * Outbound replies carry two independent thread markers so inbound replies find their conversation:
  * 1. our own `Message-ID` (stored in SupportMessage.external_message_id) → matched against In-Reply-To / References,
- * 2. a plus-addressed Reply-To (`support+r<token>@domain`),
- * 3. a `[#<token>]` tag in the subject.
+ * 2. a `[#<token>]` tag in the subject.
+ * Reply-To stays the plain channel address (forwarding aliases reject `support+tag@`); a `+r<token>` recipient is still
+ * recognised on inbound mail, for mail servers that deliver plus-addresses.
  * The reply token = conversation id (hex, no dashes) + 10 hex chars of an HMAC, so it cannot be guessed or forged.
  */
 function key(secret: string) {
@@ -33,13 +34,6 @@ export function tokenCandidates(addresses: string[], subject: string | null | un
     for (const a of addresses) for (const m of a.matchAll(/\+r([0-9a-f]{42})@/gi)) out.push(m[1]);
     for (const m of (subject ?? '').matchAll(/\[#([0-9a-f]{42})\]/gi)) out.push(m[1]);
     return out;
-}
-
-/** `support@agency.com` → `support+r<token>@agency.com`. */
-export function plusAddress(address: string, token: string) {
-    const [local, domain] = address.split('@');
-    if (!local || !domain) return address;
-    return `${local.split('+')[0]}+r${token}@${domain}`;
 }
 
 /** Same mailbox, ignoring case, display names and a `+tag` (so `support+r123@x.com` matches `support@x.com`). */

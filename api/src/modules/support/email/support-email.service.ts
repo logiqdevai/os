@@ -13,7 +13,7 @@ import { CommProviderService } from '@/modules/communications/delivery/comm-prov
 import { externalContext, RateLimiter } from '@/modules/proposals/utils/system-context.utils';
 import { ConversationsService } from '../conversations/conversations.service';
 import {
-    domainOf, htmlToPlain, messageIds, parseAddress, parseHeaderBlock, parseReplyToken, plusAddress, replyToken, recipientHeaders, sameMailbox, sameToken, stripQuotedReply, tokenCandidates, verifyGenericSignature, verifySvixSignature, withSignature,
+    domainOf, htmlToPlain, messageIds, parseAddress, parseHeaderBlock, parseReplyToken, replyToken, recipientHeaders, sameMailbox, sameToken, stripQuotedReply, tokenCandidates, verifyGenericSignature, verifySvixSignature, withSignature,
 } from './email-threading.utils';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
@@ -202,7 +202,8 @@ export class SupportEmailService implements OnModuleInit, OnModuleDestroy {
                 sender_identity_id: channel.sender_identity_id,
                 from_address: channel.email_address,
                 from_name: fromName,
-                reply_to_address: plusAddress(channel.email_address, token),
+                // The plain channel address: forwarding aliases (e.g. Hostinger, Google Workspace groups) reject `support+tag@`; In-Reply-To and the subject tag thread the reply.
+                reply_to_address: channel.email_address,
                 sent_by_membership_id: msg.author_membership_id,
                 recipient_kind: conv.contact_id ? 'CRM_CONTACT' : 'EXTERNAL',
                 to_address: conv.customer_email,
