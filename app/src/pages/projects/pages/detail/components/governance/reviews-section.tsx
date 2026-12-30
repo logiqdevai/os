@@ -45,6 +45,7 @@ export function ReviewsSection({ projectId, readOnly }: { projectId: string; rea
 
     return (
         <Section
+            id="project-reviews"
             title="Reviews & retrospectives"
             description="Kickoff, milestone, quality and customer reviews; retrospectives with lessons learned."
             actions={canEdit && <Button size="sm" variant="outline" onClick={() => setEditing("new")}><Plus /> Record review</Button>}

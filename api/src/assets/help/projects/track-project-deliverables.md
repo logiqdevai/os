@@ -17,7 +17,8 @@ until the customer accepts it, either in the client portal or recorded by your t
 ## Add a deliverable
 1. Go to [All projects](/projects), open the project and open the **Deliverables** tab.
 2. Click **Add deliverable**.
-3. Enter the **Name**, and optionally a **Milestone**, **Due** date, **Status**, **Owner** and **Description**.
+3. Enter the **Name**, and optionally a **Milestone**, **Due** date, **Status**, **Owner** and **Description**. Picking a
+   milestone fills in its owner as the deliverable's owner; you can change it.
 4. Turn on **Customer reviews and approves this in the portal** if the customer should approve it themselves.
 5. Click **Add deliverable**.
 

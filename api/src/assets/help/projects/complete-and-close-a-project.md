@@ -18,7 +18,9 @@ need: what still blocks completion, a final summary and lessons learned, and han
 ## Close out a project
 1. Go to [All projects](/projects), open the project and open the **Closeout** tab.
 2. Check **Completion requirements**. Required items that are still open block completion; the others are recommended.
-   If something blocks, a "Cannot complete yet" notice lists the gates and checklist items.
+   If something blocks, a "Cannot complete yet" notice lists the gates and checklist items. Click a gate, a checklist
+   item or a count to jump to it on the **Gates & reviews** tab, and use **Open …** next to any open requirement to go
+   where it is fixed (deliverables, tasks, RAID, reviews or handovers).
 3. Fill in the **Closeout record**: **Final status summary**, **Customer outcome**, **Outstanding items** and
    **Lessons learned**. It saves as you type.
 4. Turn on **Customer acceptance recorded** if the customer accepted the delivery.

@@ -66,9 +66,9 @@ export function PageHeader({ title, description, actions, back, meta, documentTi
 }
 
 /** Titled section inside a page. */
-export function Section({ title, description, actions, children, className }: { title?: ReactNode; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
+export function Section({ id, title, description, actions, children, className }: { id?: string; title?: ReactNode; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
     return (
-        <section className={cn("space-y-3", className)}>
+        <section id={id} className={cn("scroll-mt-4 space-y-3", className)}>
             {(title || actions) && (
                 <div className="flex flex-wrap items-end justify-between gap-2">
                     <div>

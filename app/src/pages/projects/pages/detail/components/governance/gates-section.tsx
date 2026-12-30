@@ -44,6 +44,7 @@ export function GatesSection({ projectId, readOnly }: { projectId: string; readO
 
     return (
         <Section
+            id="project-gates"
             title="Gates"
             description="Approval and quality checkpoints. Blocking gates must be passed or waived before completion."
             actions={canEdit && <Button size="sm" variant="outline" onClick={() => setEditing("new")}><Plus /> Add gate</Button>}
@@ -53,7 +54,7 @@ export function GatesSection({ projectId, readOnly }: { projectId: string; readO
             ) : (
                 <ul className="divide-y divide-border-soft rounded-lg border border-border bg-card">
                     {gates.data.map((g) => (
-                        <li key={g.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center">
+                        <li key={g.id} id={`project-gate-${g.id}`} className="flex scroll-mt-4 flex-col gap-2 rounded-lg p-3 sm:flex-row sm:items-center">
                             <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-2">
                                     <span className="font-medium text-foreground">{g.name}</span>
@@ -129,6 +130,15 @@ function GateDialog({ projectId, gate, onClose }: { projectId: string; gate: Pro
         setDirty(false);
     }, [gate, existing]);
     const pending = create.isPending;
+    const milestoneList = milestones.data ?? [];
+    // Choosing a milestone prefills the approver with the milestone's owner, unless someone else was already picked
+    // (an approver that came from the previously chosen milestone is replaced).
+    const prefillApprover = (nextId: string) => {
+        const prevOwner = milestoneList.find((m) => m.id === milestoneId)?.owner_membership_id ?? null;
+        const next = milestoneList.find((m) => m.id === nextId);
+        if (next?.owner_membership_id && (!approver || approver === prevOwner)) touch(setApprover)(next.owner_membership_id);
+    };
+    const approverRef = (approver && existing?.approver?.id !== approver ? milestoneList.find((m) => m.owner_membership_id === approver)?.owner : null) ?? existing?.approver;
     const dto = { name: name.trim(), kind, description: description.trim() || undefined, milestone_id: milestoneId === "none" ? null : milestoneId, approver_membership_id: approver, blocks_completion: blocks };
     const autosave = useAutosave({
         value: dto,
@@ -163,7 +173,7 @@ function GateDialog({ projectId, gate, onClose }: { projectId: string; gate: Pro
                         </div>
                         <div className="space-y-1.5">
                             <Label>Milestone</Label>
-                            <Select value={milestoneId} onValueChange={touch(setMilestoneId)}>
+                            <Select value={milestoneId} onValueChange={(v) => { prefillApprover(v); touch(setMilestoneId)(v); }}>
                                 <SelectTrigger aria-label="Milestone"><SelectValue /></SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="none">No milestone</SelectItem>
@@ -174,7 +184,7 @@ function GateDialog({ projectId, gate, onClose }: { projectId: string; gate: Pro
                     </div>
                     <div className="space-y-1.5">
                         <Label>Approver</Label>
-                        <PersonPicker value={approver} onChange={touch(setApprover)} placeholder="Choose an approver" noneLabel="No approver" selected={existing?.approver} />
+                        <PersonPicker value={approver} onChange={touch(setApprover)} placeholder="Choose an approver" noneLabel="No approver" selected={approverRef} />
                     </div>
                     <div className="space-y-1.5">
                         <Label htmlFor="gate-desc">What must be true</Label>

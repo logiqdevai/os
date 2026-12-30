@@ -38,6 +38,7 @@ import { SettingsTab } from "./components/settings-tab";
 import { TimelineTab } from "./components/timeline-tab";
 import { GovernanceTab } from "./components/governance-tab";
 import { CloseoutTab } from "./components/closeout-tab";
+import { useSectionFocus } from "./use-section-focus";
 import { RunWorkflowButton } from "@/features/automation/components/run-workflow-button";
 
 type Confirm = "complete" | "archive" | "delete" | "template" | null;
@@ -54,6 +55,7 @@ export default function ProjectDetailPage() {
     const navigate = useNavigate();
     const [sp, setSp] = useSearchParams();
     const tab = sp.get("tab") ?? "overview";
+    useSectionFocus(tab);
     const project = useProject(projectId);
     const p = usePermissions();
     const update = useUpdateProject();

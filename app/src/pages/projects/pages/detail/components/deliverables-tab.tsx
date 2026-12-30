@@ -160,6 +160,16 @@ function DeliverableDialog({ open, onOpenChange, projectId, item, milestones }: 
         });
     }, [open, item, form]);
     const pending = create.isPending;
+    // Choosing a milestone prefills the owner with the milestone's owner, unless someone else was already picked
+    // (an owner that came from the previously chosen milestone is replaced).
+    const prefillOwner = (prevId: string | undefined, nextId: string) => {
+        const owner = form.getValues("owner_membership_id");
+        const prevOwner = milestones.find((m) => m.id === prevId)?.owner_membership_id ?? null;
+        const next = milestones.find((m) => m.id === nextId);
+        if (next?.owner_membership_id && (!owner || owner === prevOwner)) form.setValue("owner_membership_id", next.owner_membership_id, { shouldDirty: true });
+    };
+    const ownerId = form.watch("owner_membership_id");
+    const ownerRef = (ownerId && item?.owner?.id !== ownerId ? milestones.find((m) => m.owner_membership_id === ownerId)?.owner : null) ?? item?.owner;
     const toDto = (v: DeliverableFormValues) => {
         const keepStatus = item && !["PLANNED", "IN_PROGRESS", "READY_FOR_REVIEW", "CANCELLED"].includes(item.status);
         return {
@@ -193,7 +203,7 @@ function DeliverableDialog({ open, onOpenChange, projectId, item, milestones }: 
                         <div className="grid gap-4 sm:grid-cols-2">
                             <FormField control={form.control} name="milestone_id" render={({ field }) => (
                                 <FormItem><FormLabel>Milestone</FormLabel>
-                                    <Select value={field.value} onValueChange={field.onChange}>
+                                    <Select value={field.value} onValueChange={(v) => { prefillOwner(field.value, v); field.onChange(v); }}>
                                         <FormControl><SelectTrigger aria-label="Milestone"><SelectValue /></SelectTrigger></FormControl>
                                         <SelectContent>
                                             <SelectItem value={NONE}>No milestone</SelectItem>
@@ -214,7 +224,7 @@ function DeliverableDialog({ open, onOpenChange, projectId, item, milestones }: 
                                 </FormItem>
                             )} />
                             <FormField control={form.control} name="owner_membership_id" render={({ field }) => (
-                                <FormItem><FormLabel>Owner</FormLabel><PersonPicker value={field.value || null} onChange={(v) => field.onChange(v ?? "")} noneLabel="No owner" selected={item?.owner} /></FormItem>
+                                <FormItem><FormLabel>Owner</FormLabel><PersonPicker value={field.value || null} onChange={(v) => field.onChange(v ?? "")} noneLabel="No owner" selected={ownerRef} /></FormItem>
                             )} />
                         </div>
                         <FormField control={form.control} name="description" render={({ field }) => (

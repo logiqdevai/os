@@ -20,7 +20,8 @@ record of reviews and retrospectives.
 1. Go to [All projects](/projects), open the project and open the **Gates & reviews** tab.
 2. Under **Gates**, click **Add gate**.
 3. Enter the **Name**, choose the **Kind** (**Approval gate** or **Quality gate**), an optional **Milestone** and the
-   **Approver**, and describe **What must be true**.
+   **Approver**, and describe **What must be true**. Picking a milestone fills in its owner as the approver; you can
+   change it.
 4. Turn on **Blocks project completion** if the project can't be completed until this gate is passed or waived.
 5. Click **Add gate**.
 6. When it's time, the approver clicks **Decide**, chooses **Pass**, **Fail** or **Waive**, adds a comment and confirms.
@@ -28,9 +29,12 @@ record of reviews and retrospectives.
 
 ## Add a checklist
 1. Under **Checklists**, click **New checklist**.
-2. Enter the **Name**, choose the **Phase** (for example **Kickoff**, **QA** or **Launch**) and type the **Items**, one per line.
-3. Turn on **Every item is required for completion** if the project can't be completed until all items are done.
-4. Click **Create checklist**. Tick items off as they are done.
+2. Enter the **Name** and choose the **Phase** (for example **Kickoff**, **QA** or **Launch**).
+3. Under **Items**, type an item, turn on **Required** if the project can't be completed until it is done, and click
+   **Add** (or press **Enter**). Repeat for each item.
+4. To change an item, click its pencil, edit the text and press **Enter**. Switch **Required** on or off per item, or
+   click the bin to remove it.
+5. Click **Create checklist**. Tick items off as they are done.
 
 ## Record a review
 1. Under **Reviews & retrospectives**, click **Record review**.

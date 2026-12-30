@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { CheckCircle2, Circle, CircleAlert, Flag } from "lucide-react";
+import { Fragment, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight, CheckCircle2, Circle, CircleAlert, Flag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Section } from "@/components/ui/page";
@@ -16,6 +17,27 @@ import type { ProjectCloseoutData, ProjectDetail } from "@/features/projects/int
 import { formatDate, personName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { HandoversSection } from "./governance/handovers-section";
+import { projectFocusSearch } from "../use-section-focus";
+
+/** Where each completion requirement is resolved (tab and section of this project). */
+const REQUIREMENT_LINKS: Record<string, { search: string; label: string }> = {
+    gates: { search: projectFocusSearch("governance", "project-gates"), label: "Open gates" },
+    required_checklist: { search: projectFocusSearch("governance", "project-checklists"), label: "Open checklists" },
+    deliverables: { search: projectFocusSearch("deliverables"), label: "Open deliverables" },
+    customer_acceptance: { search: projectFocusSearch("closeout", "co-accept-row"), label: "Record acceptance" },
+    open_tasks: { search: projectFocusSearch("tasks"), label: "Open tasks" },
+    open_issues: { search: projectFocusSearch("raid"), label: "Open RAID" },
+    retrospective: { search: projectFocusSearch("governance", "project-reviews"), label: "Open reviews" },
+    handover: { search: projectFocusSearch("closeout", "project-handovers"), label: "Open handovers" },
+};
+
+const linkClass = "font-medium underline underline-offset-2 hover:no-underline";
+
+/** All open required items in one checklist → link to that checklist; otherwise to the checklists section. */
+const checklistTarget = (items: { checklist: { id: string } }[]) => {
+    const ids = new Set(items.map((i) => i.checklist.id));
+    return ids.size === 1 ? `project-checklist-${[...ids][0]}` : "project-checklists";
+};
 
 type Fields = { final_status_summary: string; outstanding_items: string; lessons_learned: string; customer_outcome: string };
 
@@ -87,8 +109,32 @@ export function CloseoutTab({ project }: { project: ProjectDetail }) {
                     <CircleAlert className="mt-0.5 size-4 flex-none" />
                     <span>
                         <b>Cannot complete yet.</b>{" "}
-                        {d.blockers.gates.length > 0 && `${d.blockers.gates.length} blocking gate${d.blockers.gates.length === 1 ? " is" : "s are"} not passed (${d.blockers.gates.map((g) => g.name).join(", ")}). `}
-                        {d.blockers.checklist_items.length > 0 && `${d.blockers.checklist_items.length} required checklist item${d.blockers.checklist_items.length === 1 ? " is" : "s are"} open.`}
+                        {d.blockers.gates.length > 0 && (
+                            <>
+                                <Link to={projectFocusSearch("governance", "project-gates")} className={linkClass}>{d.blockers.gates.length} blocking gate{d.blockers.gates.length === 1 ? " is" : "s are"} not passed</Link>{" ("}
+                                {d.blockers.gates.map((g, i) => (
+                                    <Fragment key={g.id}>
+                                        {i > 0 && ", "}
+                                        <Link to={projectFocusSearch("governance", `project-gate-${g.id}`)} className={linkClass}>{g.name}</Link>
+                                    </Fragment>
+                                ))}
+                                {"). "}
+                            </>
+                        )}
+                        {d.blockers.checklist_items.length > 0 && (
+                            <>
+                                <Link to={projectFocusSearch("governance", checklistTarget(d.blockers.checklist_items))} className={linkClass}>{d.blockers.checklist_items.length} required checklist item{d.blockers.checklist_items.length === 1 ? " is" : "s are"} open</Link>
+                                {" ("}
+                                {d.blockers.checklist_items.slice(0, 5).map((it, i) => (
+                                    <Fragment key={it.id}>
+                                        {i > 0 && ", "}
+                                        <Link to={projectFocusSearch("governance", `project-checklist-${it.checklist.id}`)} className={linkClass} title={`${it.checklist.name}: ${it.title}`}>{it.title}</Link>
+                                    </Fragment>
+                                ))}
+                                {d.blockers.checklist_items.length > 5 && `, +${d.blockers.checklist_items.length - 5} more`}
+                                {")."}
+                            </>
+                        )}
                     </span>
                 </div>
             ) : null}
@@ -101,6 +147,13 @@ export function CloseoutTab({ project }: { project: ProjectDetail }) {
                             <span className="min-w-0 flex-1 text-[13px] text-foreground">{r.label}</span>
                             {r.detail && <span className="text-xs text-muted-foreground">{r.detail}</span>}
                             {r.required && <Badge variant={r.satisfied ? "neutral" : "warning"}>Required</Badge>}
+                            {!r.satisfied && REQUIREMENT_LINKS[r.key] && (
+                                <Button asChild variant="ghost" size="sm" className="h-7 px-2 text-xs">
+                                    <Link to={REQUIREMENT_LINKS[r.key].search} aria-label={`${REQUIREMENT_LINKS[r.key].label}: ${r.label}`}>
+                                        {REQUIREMENT_LINKS[r.key].label} <ArrowRight />
+                                    </Link>
+                                </Button>
+                            )}
                         </li>
                     ))}
                 </ul>
@@ -123,7 +176,7 @@ export function CloseoutTab({ project }: { project: ProjectDetail }) {
                         {textarea("outstanding_items", "Outstanding items", "Anything left for support or a follow-up project")}
                         {textarea("lessons_learned", "Lessons learned", "Keep, stop, start")}
                     </div>
-                    <div className="flex items-center justify-between gap-3 rounded-md border border-border p-3">
+                    <div id="co-accept-row" className="flex scroll-mt-4 items-center justify-between gap-3 rounded-md border border-border p-3">
                         <div>
                             <Label htmlFor="co-accept" className="font-normal">Customer acceptance recorded</Label>
                             <p className="text-xs text-muted-foreground">

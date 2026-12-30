@@ -42,6 +42,7 @@ export function HandoversSection({ projectId, readOnly }: { projectId: string; r
 
     return (
         <Section
+            id="project-handovers"
             title="Handovers"
             description="Hand the project to support, maintenance or the customer with a checklist and notes."
             actions={canEdit && <Button size="sm" variant="outline" onClick={() => setPlanning(true)}><Plus /> Plan handover</Button>}

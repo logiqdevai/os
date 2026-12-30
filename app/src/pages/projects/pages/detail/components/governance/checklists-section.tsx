@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ListChecks, ListPlus, MoreHorizontal, Plus, SquarePlus, Trash2 } from "lucide-react";
+import { ListChecks, ListPlus, MoreHorizontal, Pencil, Plus, SquarePlus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -12,7 +12,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { usePermissions } from "@/hooks/use-permission";
@@ -74,6 +73,7 @@ export function ChecklistsSection({ projectId, readOnly }: { projectId: string; 
 
     return (
         <Section
+            id="project-checklists"
             title="Checklists"
             description="Kickoff, QA, launch, handover and closeout checks. Required items block completion."
             actions={canEdit && <Button size="sm" variant="outline" onClick={() => setCreating(true)}><Plus /> New checklist</Button>}
@@ -86,7 +86,7 @@ export function ChecklistsSection({ projectId, readOnly }: { projectId: string; 
                         const pct = c.progress.total ? Math.round((c.progress.done / c.progress.total) * 100) : 0;
                         const draft = drafts[c.id] ?? { title: "", required: false };
                         return (
-                            <div key={c.id} className="rounded-lg border border-border bg-card">
+                            <div key={c.id} id={`project-checklist-${c.id}`} className="scroll-mt-4 rounded-lg border border-border bg-card">
                                 <div className="flex items-start gap-2 border-b border-border-soft p-3">
                                     <div className="min-w-0 flex-1">
                                         <div className="flex flex-wrap items-center gap-2">
@@ -110,7 +110,7 @@ export function ChecklistsSection({ projectId, readOnly }: { projectId: string; 
                                 </div>
                                 <ul className="divide-y divide-border-soft">
                                     {c.items.map((i) => (
-                                        <li key={i.id} className="flex items-center gap-2.5 px-3 py-2">
+                                        <li key={i.id} id={`project-checklist-item-${i.id}`} className="flex items-center gap-2.5 px-3 py-2">
                                             <Checkbox
                                                 id={`ci-${i.id}`}
                                                 checked={i.is_completed}
@@ -175,31 +175,53 @@ export function ChecklistsSection({ projectId, readOnly }: { projectId: string; 
     );
 }
 
+type DraftItem = { key: string; title: string; is_required: boolean };
+
+/** New checklist: name, phase and items added one by one (each editable, removable and required or optional). */
 function NewChecklistDialog({ projectId, open, onOpenChange }: { projectId: string; open: boolean; onOpenChange: (o: boolean) => void }) {
     const create = useGovernancePost("Could not add the checklist");
     const [name, setName] = useState("");
     const [phase, setPhase] = useState<ChecklistPhase>("launch");
-    const [items, setItems] = useState("");
-    const [allRequired, setAllRequired] = useState(false);
+    const [items, setItems] = useState<DraftItem[]>([]);
+    const [draft, setDraft] = useState<{ title: string; is_required: boolean }>({ title: "", is_required: false });
+    const [editing, setEditing] = useState<{ key: string; title: string } | null>(null);
     useEffect(() => {
         if (open) {
             setName("");
             setPhase("launch");
-            setItems("");
-            setAllRequired(false);
+            setItems([]);
+            setDraft({ title: "", is_required: false });
+            setEditing(null);
         }
     }, [open]);
-    const lines = items.split("\n").map((l) => l.trim()).filter(Boolean);
+    const addDraft = () => {
+        const title = draft.title.trim();
+        if (!title) return;
+        setItems((x) => [...x, { key: `${Date.now()}-${x.length}`, title, is_required: draft.is_required }]);
+        // Keeps the Required choice for the next item, so a run of required items is quick to add.
+        setDraft((d) => ({ ...d, title: "" }));
+    };
+    const update = (key: string, patch: Partial<DraftItem>) => setItems((x) => x.map((i) => (i.key === key ? { ...i, ...patch } : i)));
+    const saveEdit = () => {
+        if (!editing) return;
+        const title = editing.title.trim();
+        if (title) update(editing.key, { title });
+        setEditing(null);
+    };
+    const submit = () => {
+        if (!name.trim()) return;
+        // An item typed but not yet added is kept too.
+        const pending = draft.title.trim() ? [...items, { key: "pending", title: draft.title.trim(), is_required: draft.is_required }] : items;
+        create.mutate({ id: projectId, path: "checklists", dto: { name: name.trim(), phase, items: pending.map(({ title, is_required }) => ({ title, is_required })) } }, { onSuccess: () => onOpenChange(false) });
+    };
+    const count = items.length + (draft.title.trim() ? 1 : 0);
     return (
         <Dialog open={open} onOpenChange={(o) => !create.isPending && onOpenChange(o)}>
             <DialogContent className="sm:max-w-lg">
-                <form className="space-y-4" onSubmit={(e) => {
-                    e.preventDefault();
-                    if (name.trim()) create.mutate({ id: projectId, path: "checklists", dto: { name: name.trim(), phase, items: lines.map((title) => ({ title, is_required: allRequired })) } }, { onSuccess: () => onOpenChange(false) });
-                }}>
+                <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); submit(); }}>
                     <DialogHeader>
                         <DialogTitle>New checklist</DialogTitle>
-                        <DialogDescription>One item per line. You can mark single items required later.</DialogDescription>
+                        <DialogDescription>Add the items one by one. Required items must be ticked before the project can complete.</DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
                         <div className="space-y-1.5">
@@ -215,16 +237,63 @@ function NewChecklistDialog({ projectId, open, onOpenChange }: { projectId: stri
                         </div>
                     </div>
                     <div className="space-y-1.5">
-                        <Label htmlFor="cl-items">Items</Label>
-                        <Textarea id="cl-items" rows={6} value={items} onChange={(e) => setItems(e.target.value)} placeholder={"DNS switched\nAnalytics verified\nBackups configured"} />
-                    </div>
-                    <div className="flex items-center justify-between gap-3 rounded-md border border-border p-3">
-                        <Label htmlFor="cl-req" className="font-normal">Every item is required for completion</Label>
-                        <Switch id="cl-req" checked={allRequired} onCheckedChange={setAllRequired} />
+                        <Label htmlFor="cl-new-item">Items</Label>
+                        <div className="rounded-md border border-border">
+                            {items.length > 0 && (
+                                <ul className="max-h-64 divide-y divide-border-soft overflow-y-auto">
+                                    {items.map((i) => (
+                                        <li key={i.key} className="flex items-center gap-2 px-2.5 py-1.5">
+                                            {editing?.key === i.key ? (
+                                                <Input
+                                                    className="h-8 flex-1"
+                                                    autoFocus
+                                                    value={editing.title}
+                                                    maxLength={300}
+                                                    aria-label="Item title"
+                                                    onChange={(e) => setEditing({ key: i.key, title: e.target.value })}
+                                                    onBlur={saveEdit}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === "Enter") { e.preventDefault(); saveEdit(); }
+                                                        if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setEditing(null); }
+                                                    }}
+                                                />
+                                            ) : (
+                                                <span className="min-w-0 flex-1 truncate text-[13px] text-foreground" title={i.title}>{i.title}</span>
+                                            )}
+                                            <div className="flex items-center gap-1.5">
+                                                <Switch id={`cl-req-${i.key}`} checked={i.is_required} onCheckedChange={(v) => update(i.key, { is_required: v })} aria-label={`${i.title} is required`} />
+                                                <Label htmlFor={`cl-req-${i.key}`} className="text-xs font-normal text-muted-foreground">Required</Label>
+                                            </div>
+                                            {editing?.key !== i.key && (
+                                                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Edit ${i.title}`} onClick={() => setEditing({ key: i.key, title: i.title })}><Pencil /></Button>
+                                            )}
+                                            <Button type="button" variant="ghost" size="icon-sm" className="text-danger hover:text-danger" aria-label={`Remove ${i.title}`} onClick={() => { setItems((x) => x.filter((y) => y.key !== i.key)); if (editing?.key === i.key) setEditing(null); }}><Trash2 /></Button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                            <div className={cn("flex flex-col gap-2 p-2.5 sm:flex-row sm:items-center", items.length > 0 && "border-t border-border-soft")}>
+                                <Input
+                                    id="cl-new-item"
+                                    className="h-8 flex-1"
+                                    placeholder={items.length ? "Add another item…" : "DNS switched"}
+                                    value={draft.title}
+                                    maxLength={300}
+                                    onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))}
+                                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addDraft(); } }}
+                                />
+                                <div className="flex items-center gap-2">
+                                    <Switch id="cl-new-req" checked={draft.is_required} onCheckedChange={(v) => setDraft((d) => ({ ...d, is_required: v }))} />
+                                    <Label htmlFor="cl-new-req" className="text-xs font-normal">Required</Label>
+                                    <Button type="button" size="sm" variant="outline" onClick={addDraft} disabled={!draft.title.trim()}><ListPlus /> Add</Button>
+                                </div>
+                            </div>
+                        </div>
+                        {!items.length && <p className="text-xs text-muted-foreground">Press Enter to add an item. You can also add items after creating the checklist.</p>}
                     </div>
                     <DialogFooter>
                         <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={create.isPending}>Cancel</Button>
-                        <Button type="submit" loading={create.isPending} disabled={!name.trim()}>Create checklist{lines.length ? ` (${lines.length})` : ""}</Button>
+                        <Button type="submit" loading={create.isPending} disabled={!name.trim()}>Create checklist{count ? ` (${count})` : ""}</Button>
                     </DialogFooter>
                 </form>
             </DialogContent>
