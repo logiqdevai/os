@@ -21897,8 +21897,14 @@ enum AutomationActionKind {
   CALL_WEBHOOK
   AI_STEP
   WAIT
+  WAIT_FOR_EVENT
   APPROVAL
   BRANCH
+  LOOP
+  MERGE
+  TRANSFORM
+  SUB_WORKFLOW
+  STOP
   CUSTOM
 }
 
@@ -21971,15 +21977,10 @@ enum AutomationApprovalDecision {
 /// 20 §4, §9 — AI step operation through the shared AI layer.
 enum AutomationAiStepKind {
   CLASSIFY
-  WAIT_FOR_EVENT
   SUMMARIZE
   EXTRACT
-  LOOP
-  MERGE
-  TRANSFORM
-  SUB_WORKFLOW
-  STOP
   DRAFT
+  AGENT
 }
 
 /// 20 §2 — who published an event to the bus.
@@ -22054,7 +22055,6 @@ enum InboundWebhookAuthScheme {
 
 /// 20 §6, §8, §10 — per-organization engine guardrails: rate limits, loop depth, retention,
 /// destructive-action enablement and the default service account rules may run under.
-  AGENT
 model AutomationSettings {
   organization_id                              String    @id
   /// 20 §6 — rate limit per organization (runs started per hour).
@@ -22573,6 +22573,8 @@ model AutomationRunStep {
   step_index           Int
   /// Graph node id (referenced by later nodes as {{steps.<id>.output}}).
   step_key             String
+  /// Loop iteration path ("" outside loops, "loop_1:3" or "loop_1:3/loop_2:0" inside); one row per node and iteration.
+  iteration            String               @default("")
   action_key           String
   action_definition_id String?
   kind                 AutomationActionKind
@@ -22605,9 +22607,11 @@ model AutomationRunStep {
   action_definition  AutomationActionDefinition? @relation(fields: [action_definition_id], references: [id], onDelete: SetNull)
   approval           AutomationApproval?
   ai_step            AutomationAiStep?
+  waiter             AutomationRunWaiter?
   webhook_deliveries WebhookDelivery[]
 
   @@unique([run_id, step_index])
+  @@unique([run_id, step_key, iteration])
   @@index([action_definition_id])
   @@index([status, next_retry_at])
   @@index([status, wait_until])
@@ -22647,8 +22651,6 @@ model AutomationApproval {
   approver              Membership?               @relation("AutomationApprovalApprover", fields: [approver_membership_id], references: [id], onDelete: SetNull)
   policy                AutomationApprovalPolicy? @relation(fields: [policy_id], references: [id], onDelete: SetNull)
 
-  /// Loop iteration path ("" outside loops, "loop_1:3" or "loop_1:3/loop_2:0" inside); one row per node and iteration.
-  iteration            String               @default("")
   @@index([organization_id, decision])
   @@index([run_id])
   @@index([requested_from_membership_id, decision])
@@ -22681,11 +22683,9 @@ model AutomationApprovalPolicy {
   delegate_when_out_of_office Boolean   @default(true)
   created_by_membership_id    String?
   archived_at                 DateTime?
-  waiter             AutomationRunWaiter?
   created_at                  DateTime  @default(now())
   updated_at                  DateTime  @updatedAt
 
-  @@unique([run_id, step_key, iteration])
   organization Organization         @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   approvals    AutomationApproval[]
 
@@ -22734,6 +22734,39 @@ model AutomationAiStep {
   @@index([organization_id, kind, created_at])
   @@index([run_id])
   @@map("automation_ai_steps")
+}
+
+/// 20 §4 — a run paused on a "Wait for event" step (also "Wait for task", "Run workflow"): resumes when a matching event is
+/// published on the bus (event key in event_keys, entity_id when set, conditions on the event) or fails / takes the timeout
+/// port at expires_at.
+model AutomationRunWaiter {
+  id               String    @id @default(uuid())
+  organization_id  String
+  run_id           String
+  step_id          String    @unique
+  /// Event keys that resume the run (e.g. ["tasks.task.completed"]).
+  event_keys       String[]
+  /// Only events about this record resume it; null = any record.
+  entity_id        String?
+  /// Condition tree evaluated against { event } (same shape as rule conditions).
+  conditions       Json?
+  expires_at       DateTime?
+  matched_event_id String?
+  /// Snapshot of the matching event, exposed as the step output.
+  matched_event    Json?
+  resolved_at      DateTime?
+  /// MATCHED | TIMED_OUT | CANCELLED once resolved.
+  resolution       String?
+  created_at       DateTime  @default(now())
+
+  organization Organization      @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  run          AutomationRun     @relation(fields: [run_id], references: [id], onDelete: Cascade)
+  step         AutomationRunStep @relation(fields: [step_id], references: [id], onDelete: Cascade)
+
+  @@index([organization_id, resolved_at])
+  @@index([run_id])
+  @@index([resolved_at, expires_at])
+  @@map("automation_run_waiters")
 }
 
 /// 20 §6 — serialization lock: runs for the same record are executed one at a time when the
@@ -22810,39 +22843,6 @@ model ScheduledJob {
   catch_up_missed       Boolean                @default(false)
   /// Worker lease for exactly-one-runner scheduling.
   locked_by             String?
-/// 20 §4 — a run paused on a "Wait for event" step (also "Wait for task", "Run workflow"): resumes when a matching event is
-/// published on the bus (event key in event_keys, entity_id when set, conditions on the event) or fails / takes the timeout
-/// port at expires_at.
-model AutomationRunWaiter {
-  id               String    @id @default(uuid())
-  organization_id  String
-  run_id           String
-  step_id          String    @unique
-  /// Event keys that resume the run (e.g. ["tasks.task.completed"]).
-  event_keys       String[]
-  /// Only events about this record resume it; null = any record.
-  entity_id        String?
-  /// Condition tree evaluated against { event } (same shape as rule conditions).
-  conditions       Json?
-  expires_at       DateTime?
-  matched_event_id String?
-  /// Snapshot of the matching event, exposed as the step output.
-  matched_event    Json?
-  resolved_at      DateTime?
-  /// MATCHED | TIMED_OUT | CANCELLED once resolved.
-  resolution       String?
-  created_at       DateTime  @default(now())
-
-  organization Organization      @relation(fields: [organization_id], references: [id], onDelete: Cascade)
-  run          AutomationRun     @relation(fields: [run_id], references: [id], onDelete: Cascade)
-  step         AutomationRunStep @relation(fields: [step_id], references: [id], onDelete: Cascade)
-
-  @@index([organization_id, resolved_at])
-  @@index([run_id])
-  @@index([resolved_at, expires_at])
-  @@map("automation_run_waiters")
-}
-
   locked_at             DateTime?
   lock_expires_at       DateTime?
   paused_at             DateTime?
