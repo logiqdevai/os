@@ -28,7 +28,7 @@ export class ProposalsMcp implements OnModuleInit {
             {
                 ...base,
                 name: 'proposals_proposals_list',
-                description: 'List proposals. Filter by status (comma separated ProposalStatus), owner=me, company_id, deal_id, expiring_within_days, search.',
+                description: 'List proposals. Filter by status (comma separated ProposalStatus), owner=me, company_id, contact_id, deal_id, expiring_within_days, search.',
                 permission: 'proposals.proposals.read',
                 input: ProposalQuerySchema,
                 handler: (ctx, args) => this.proposals.findAll(ctx, args),

@@ -39,7 +39,7 @@ export class ProposalsController {
 
     @Get()
     @RequirePermission('proposals.proposals.read')
-    @ApiOperation({ summary: 'List proposals (scoped). Filters: status (csv), owner=me, company_id, deal_id, project_id, expiring_within_days, archived, search' })
+    @ApiOperation({ summary: 'List proposals (scoped). Filters: status (csv), owner=me, company_id, contact_id, deal_id, project_id, expiring_within_days, archived, search' })
     findAll(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(ProposalQuerySchema)) query: ProposalQuery) {
         return this.proposals.findAll(ctx, query);
     }

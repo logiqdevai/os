@@ -3,6 +3,18 @@ import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEnum, IsIn, IsInt, Is
 import { Type } from 'class-transformer';
 import { TaskCommentVisibility, TaskDependencyType, TaskPriority } from 'generated/prisma';
 import { z } from 'zod';
+import { CRM_TASK_LINK_TYPES, type CrmTaskLinkType } from '../utils/task-crm-links.utils';
+
+/** A CRM record the task serves (TaskLink, relation `related`). */
+export class TaskRecordLinkDto {
+    @ApiProperty({ enum: CRM_TASK_LINK_TYPES })
+    @IsIn(CRM_TASK_LINK_TYPES)
+    entity_type: CrmTaskLinkType;
+
+    @ApiProperty()
+    @IsUUID()
+    entity_id: string;
+}
 
 export class CreateTaskDto {
     @ApiProperty({ example: 'Build the pricing page' })
@@ -144,9 +156,17 @@ export class CreateTaskDto {
     @IsArray()
     @IsUUID('all', { each: true })
     mentioned_membership_ids?: string[];
+
+    @ApiProperty({ required: false, type: [TaskRecordLinkDto], description: 'CRM records the task serves (company, contact, deal, lead). Needs the read permission of each record.' })
+    @IsOptional()
+    @IsArray()
+    @ArrayMaxSize(10)
+    @ValidateNested({ each: true })
+    @Type(() => TaskRecordLinkDto)
+    links?: TaskRecordLinkDto[];
 }
 
-export class UpdateTaskDto extends PartialType(OmitType(CreateTaskDto, ['checklist'] as const)) { }
+export class UpdateTaskDto extends PartialType(OmitType(CreateTaskDto, ['checklist', 'links'] as const)) { }
 
 export class MoveTaskDto {
     @ApiProperty({ required: false, description: 'Target status (column)' })
@@ -335,9 +355,11 @@ export const CreateTaskSchema = z.object({
     due_date: date.nullable().optional(),
     customer_visible: z.boolean().optional(),
     checklist: z.array(z.string().max(500)).max(50).optional(),
+    links: z.array(z.object({ entity_type: z.enum(CRM_TASK_LINK_TYPES), entity_id: z.string().uuid() })).max(10).optional()
+        .describe('CRM records the task serves: CRM_COMPANY, CRM_CONTACT, CRM_DEAL or CRM_LEAD ids. Needs the read permission of each record.'),
 });
 
-export const UpdateTaskSchema = CreateTaskSchema.omit({ checklist: true }).partial().extend({
+export const UpdateTaskSchema = CreateTaskSchema.omit({ checklist: true, links: true }).partial().extend({
     id: z.string().min(1).describe('Task id or identifier such as WEB-142'),
     project_id: z.string().uuid().nullable().optional(),
     cycle_id: z.string().uuid().nullable().optional(),

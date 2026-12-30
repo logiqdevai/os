@@ -32,8 +32,8 @@ function useWrite<TData, TVars>(mutationFn: (v: TVars) => Promise<TData>, meta: 
 
 // --- Queries -----------------------------------------------------------------------------------
 
-export const useProposals = (params: Record<string, unknown>) =>
-    useQuery({ queryKey: [...KEY, "list", params], queryFn: () => service.getProposals(params), placeholderData: keepPreviousData });
+export const useProposals = (params: Record<string, unknown>, enabled = true) =>
+    useQuery({ queryKey: [...KEY, "list", params], queryFn: () => service.getProposals(params), placeholderData: keepPreviousData, enabled });
 export const useProposalSummary = () => useQuery({ queryKey: [...KEY, "summary"], queryFn: service.getProposalSummary });
 export const useProposal = (id: string | undefined, versionId?: string) =>
     useQuery({ queryKey: [...KEY, "detail", id, versionId ?? "current"], queryFn: () => service.getProposal(id as string, versionId), enabled: !!id, placeholderData: keepPreviousData });

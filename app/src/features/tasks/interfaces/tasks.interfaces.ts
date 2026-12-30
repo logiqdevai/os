@@ -124,7 +124,8 @@ export interface TaskDetail extends Task {
     workflow_statuses: TaskStatus[];
     is_watching: boolean;
     /** Records the task came from or serves (TaskLink): proposal, proposal comment, ticket, deal… */
-    links: { id: string; entity_type: string; entity_id: string; relation: string }[];
+    /** Records the task serves; `label` is set for CRM records the caller can read. */
+    links: { id: string; entity_type: string; entity_id: string; relation: string; label: string | null }[];
 }
 
 /** Repeat rule (06 §3 recurring tasks); the schedule is a 20 Automation Engine scheduled job. */
@@ -273,9 +274,14 @@ export interface CreateTaskDto {
     due_date?: string | null;
     customer_visible?: boolean;
     checklist?: string[];
+    /** CRM records the task serves (needs the record's read permission). */
+    links?: TaskRecordLink[];
 }
 
-export interface UpdateTaskDto extends Partial<Omit<CreateTaskDto, "checklist" | "project_id" | "cycle_id" | "milestone_id" | "parent_task_id">> {
+export type TaskRecordLinkType = "CRM_COMPANY" | "CRM_CONTACT" | "CRM_DEAL" | "CRM_LEAD";
+export interface TaskRecordLink { entity_type: TaskRecordLinkType; entity_id: string }
+
+export interface UpdateTaskDto extends Partial<Omit<CreateTaskDto, "checklist" | "links" | "project_id" | "cycle_id" | "milestone_id" | "parent_task_id">> {
     project_id?: string | null;
     cycle_id?: string | null;
     milestone_id?: string | null;

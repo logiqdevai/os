@@ -51,7 +51,7 @@ function useRecordUpdate<TBody extends object, TData>(mutationFn: (v: TBody & { 
 const now = () => new Date().toISOString();
 
 // Queries
-export const useContracts = (params: Record<string, unknown>) => useQuery({ queryKey: [...KEY, "list", params], queryFn: () => s.getContracts(params), placeholderData: keepPreviousData });
+export const useContracts = (params: Record<string, unknown>, enabled = true) => useQuery({ queryKey: [...KEY, "list", params], queryFn: () => s.getContracts(params), placeholderData: keepPreviousData, enabled });
 export const useContract = (id: string | undefined) => useQuery({ queryKey: [...KEY, "detail", id], queryFn: () => s.getContract(id as string), enabled: !!id });
 export const useContractDashboard = () => useQuery({ queryKey: [...KEY, "dashboard"], queryFn: s.getContractDashboard });
 export const useContractAnalytics = (params: Record<string, unknown>) => useQuery({ queryKey: [...KEY, "analytics", params], queryFn: () => s.getContractAnalytics(params), placeholderData: keepPreviousData });

@@ -18,6 +18,8 @@ export const TicketQuerySchema = BaseListQuerySchema.extend({
     team_id: z.string().uuid().optional(),
     category_id: z.string().uuid().optional(),
     company_id: z.string().uuid().optional(),
+    /** Tickets raised by this CRM contact (requester). */
+    requester_contact_id: z.string().uuid().optional(),
     project_id: z.string().uuid().optional(),
     incident_id: z.string().uuid().optional(),
     sla: z.enum(['breached', 'at_risk', 'ok']).optional(),

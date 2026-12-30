@@ -46,7 +46,7 @@ export default function NewProposalPage() {
         defaultValues: {
             title: "",
             company_id: sp.get("company"),
-            contact_id: null,
+            contact_id: sp.get("contact"),
             deal_id: dealId,
             project_id: sp.get("project"),
             owner_membership_id: session?.active_organization?.membership_id ?? null,

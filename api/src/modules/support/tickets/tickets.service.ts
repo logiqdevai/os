@@ -116,6 +116,7 @@ export class TicketsService {
                 q.team_id ? { team_id: q.team_id } : {},
                 q.category_id ? { category_id: q.category_id } : {},
                 q.company_id ? { company_id: q.company_id } : {},
+                q.requester_contact_id ? { requester_contact_id: q.requester_contact_id } : {},
                 q.project_id ? { project_id: q.project_id } : {},
                 q.incident_id ? { incident_id: q.incident_id } : {},
                 search

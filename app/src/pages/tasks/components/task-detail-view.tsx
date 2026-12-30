@@ -213,7 +213,7 @@ function TaskDetailBody({ task: t, compact, onDeleted }: { task: TaskDetail; com
                     {(t.links ?? []).filter((l) => entityLink(l.entity_type, l.entity_id)).map((l) => (
                         <div key={l.id} className="flex justify-between gap-2">
                             <span>{l.relation === "created_from" ? "Created from" : "Linked to"}</span>
-                            <Link to={entityLink(l.entity_type, l.entity_id)!} className="truncate text-foreground hover:underline">{getDropdownOptionLabel(TaskLinkEntityOptions, l.entity_type)}</Link>
+                            <Link to={entityLink(l.entity_type, l.entity_id)!} className="truncate text-foreground hover:underline">{getDropdownOptionLabel(TaskLinkEntityOptions, l.entity_type)}{l.label ? `: ${l.label}` : ""}</Link>
                         </div>
                     ))}
                     <div className="flex items-center gap-2 pt-2">

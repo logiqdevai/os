@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { CycleStatus, ReleaseStatus, TaskPriority, TaskStatusCategory } from 'generated/prisma';
 import { BaseListQuerySchema, boolish, csv } from '@/shared/utils/pagination/pagination.utils';
+import { CRM_TASK_LINK_TYPES } from '../utils/task-crm-links.utils';
 
 /** `uuid`, `me` (the caller) or `none` (unset). */
 const ref = z.union([z.string().uuid(), z.literal('me'), z.literal('none')]);
@@ -29,6 +30,9 @@ export const TaskQuerySchema = BaseListQuerySchema.extend({
     /** Hide DONE / CANCELLED. */
     open: boolish,
     archived: boolish,
+    /** Tasks linked (TaskLink) to this CRM record; both fields go together. */
+    linked_entity_type: z.enum(CRM_TASK_LINK_TYPES).optional(),
+    linked_entity_id: z.string().uuid().optional(),
 });
 export type TaskQuery = z.infer<typeof TaskQuerySchema>;
 

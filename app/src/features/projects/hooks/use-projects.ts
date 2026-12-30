@@ -25,8 +25,8 @@ const linked = (): QueryKey[] => [...RECORDS, TIME_KEY, [...BILLING_KEY, "projec
 const ALL: QueryKey[] = [PROJECTS_KEY, ...taskKeys.records];
 type Params = Record<string, unknown>;
 
-export const useProjects = (params: Params) =>
-    useQuery({ queryKey: [...PROJECTS_KEY, "list", params], queryFn: () => service.getProjects(params), placeholderData: keepPreviousData });
+export const useProjects = (params: Params, enabled = true) =>
+    useQuery({ queryKey: [...PROJECTS_KEY, "list", params], queryFn: () => service.getProjects(params), placeholderData: keepPreviousData, enabled });
 export const useProject = (id: string | undefined) => useQuery({ queryKey: [...PROJECTS_KEY, "detail", id], queryFn: () => service.getProject(id as string), enabled: !!id });
 export const useProjectLookup = (params: Params, enabled = true) =>
     useQuery({ queryKey: [...PROJECTS_KEY, "lookup", params], queryFn: () => service.lookupProjects(params), enabled, staleTime: STALE.options });

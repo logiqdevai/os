@@ -14,7 +14,7 @@ import { usePermission } from "@/hooks/use-permission";
 import { useSessionData } from "@/features/session/hooks/use-session";
 import { useCreateTask, useTaskLabels, useTaskTypes, useWorkflows } from "@/features/tasks/hooks/use-tasks";
 import { taskFormSchema, type TaskFormValues } from "@/features/tasks/validation-schemas/tasks.schema";
-import type { TaskDetail } from "@/features/tasks/interfaces/tasks.interfaces";
+import type { TaskDetail, TaskRecordLink } from "@/features/tasks/interfaces/tasks.interfaces";
 import { AssigneesPicker, LabelsPicker, PriorityPicker, ProjectPicker, StatusPicker, TypePicker } from "./task-pickers";
 import { LabelChip } from "./task-badges";
 
@@ -28,6 +28,8 @@ export interface TaskCreateDefaults {
     status_id?: string | null;
     cycle_id?: string | null;
     milestone_id?: string | null;
+    /** CRM records the new task serves (e.g. a follow-up created from a contact page). */
+    links?: TaskRecordLink[];
 }
 
 interface TaskCreateFormProps {
@@ -97,6 +99,7 @@ export function TaskCreateForm({ defaults, onCreated, onCancel, allowCreateMore,
                 due_date: v.due_date || undefined,
                 estimate_points: v.estimate_points ? Number(v.estimate_points) : undefined,
                 label_ids: v.label_ids.length ? v.label_ids : undefined,
+                links: defaults?.links?.length ? defaults.links : undefined,
             },
             {
                 onSuccess: (task) => {

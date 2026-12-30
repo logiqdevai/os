@@ -28,12 +28,17 @@ import { RecordActivities } from "../../components/activity-items";
 import { NotesPanel } from "../../components/notes-panel";
 import { TagEditor } from "../../components/tag-editor";
 import { CustomFieldsPanel } from "../../components/custom-fields";
+import { CustomerBillingTab, CustomerContractsTab, CustomerProjectsTab, CustomerProposalsTab, CustomerTasksTab, CustomerTicketsTab } from "../../components/customer-records";
 
 /**
- * Contact page (mockup `contact`).
- * @route /crm/contacts/:contactId?tab=activity|deals|notes
- * @perm VIEW crm.contacts.read · edit crm.contacts.update · archive crm.contacts.archive · delete crm.contacts.delete · deals tab crm.deals.read
- * @api GET /crm/contacts/:id · GET /crm/deals?contact_id= · GET /crm/activities?contact_id=
+ * Contact page (mockup `contact`) — the whole customer view of one person.
+ * @route /crm/contacts/:contactId?tab=activity|deals|tasks|projects|proposals|contracts|billing|tickets|notes
+ * @perm VIEW crm.contacts.read · edit crm.contacts.update · archive crm.contacts.archive · delete crm.contacts.delete
+ *       tabs: deals crm.deals.read · tasks tasks.tasks.read · projects projects.projects.read · proposals proposals.proposals.read
+ *       · contracts contracts.contracts.read · billing finance.invoices.read · tickets support.tickets.read
+ * @api GET /crm/contacts/:id · GET /crm/deals?contact_id= · GET /crm/activities?contact_id= · GET /tasks?linked_entity_type=CRM_CONTACT&linked_entity_id=
+ *      · GET /projects|/contracts|/billing/invoices?company_id= (the contact's company) · GET /proposals?company_id=|contact_id= · GET /support/tickets?requester_contact_id=
+ * Projects, proposals, contracts and billing belong to the customer company, so they are listed for the contact's company.
  */
 export default function ContactDetailPage() {
     const { contactId } = useParams();
@@ -54,6 +59,7 @@ export default function ContactDetailPage() {
     if (contact.error) return <Page><ErrorState error={contact.error} onRetry={() => contact.refetch()} /></Page>;
     const c = contact.data;
     const name = contactName(c);
+    const company = c.company ? { id: c.company.id, name: c.company.name } : null;
     const canEdit = p.can("crm.contacts.update");
 
     const dealCols: DataTableColumn<Deal>[] = [
@@ -90,15 +96,27 @@ export default function ContactDetailPage() {
             />
             <div className="grid gap-5 lg:grid-cols-[1fr_20rem]">
                 <Tabs value={tab} onValueChange={(t) => setSp((prev) => { const n = new URLSearchParams(prev); n.set("tab", t); return n; }, { replace: true })} className="min-w-0">
-                    <TabsList>
+                    <TabsList className="scrollbar-none w-full justify-start overflow-x-auto">
                         <TabsTrigger value="activity">Activity</TabsTrigger>
                         {p.can("crm.deals.read") && <TabsTrigger value="deals">Deals ({c.summary.deals})</TabsTrigger>}
+                        {p.can("tasks.tasks.read") && <TabsTrigger value="tasks">Tasks</TabsTrigger>}
+                        {p.can("projects.projects.read") && <TabsTrigger value="projects">Projects</TabsTrigger>}
+                        {p.can("proposals.proposals.read") && <TabsTrigger value="proposals">Proposals</TabsTrigger>}
+                        {p.can("contracts.contracts.read") && <TabsTrigger value="contracts">Contracts</TabsTrigger>}
+                        {p.can("finance.invoices.read") && <TabsTrigger value="billing">Billing</TabsTrigger>}
+                        {p.can("support.tickets.read") && <TabsTrigger value="tickets">Tickets</TabsTrigger>}
                         <TabsTrigger value="notes">Notes</TabsTrigger>
                     </TabsList>
                     <TabsContent value="activity" className="mt-4"><RecordActivities link={{ contact_id: c.id, ...(c.company_id && { company_id: c.company_id }) }} /></TabsContent>
                     <TabsContent value="deals" className="mt-4">
                         <DataTable columns={dealCols} data={deals.data?.data} rowKey={(x) => x.id} loading={deals.isFetching} error={deals.error} onRetry={() => deals.refetch()} rowHref={(x) => CrmPaths.deal(x.id)} empty={{ icon: Handshake, title: "No deals with this contact" }} />
                     </TabsContent>
+                    <TabsContent value="tasks" className="mt-4"><CustomerTasksTab link={{ entity_type: "CRM_CONTACT", entity_id: c.id }} recordName={name} /></TabsContent>
+                    <TabsContent value="projects" className="mt-4"><CustomerProjectsTab company={company} viaCompany /></TabsContent>
+                    <TabsContent value="proposals" className="mt-4"><CustomerProposalsTab company={company} contactId={c.id} viaCompany /></TabsContent>
+                    <TabsContent value="contracts" className="mt-4"><CustomerContractsTab company={company} viaCompany /></TabsContent>
+                    <TabsContent value="billing" className="mt-4"><CustomerBillingTab company={company} viaCompany /></TabsContent>
+                    <TabsContent value="tickets" className="mt-4"><CustomerTicketsTab contactId={c.id} /></TabsContent>
                     <TabsContent value="notes" className="mt-4"><NotesPanel entityType="CRM_CONTACT" entityId={c.id} /></TabsContent>
                 </Tabs>
                 <div className="space-y-4">

@@ -35,13 +35,16 @@ import { NotesPanel } from "../../components/notes-panel";
 import { CompanyBillingPanel } from "../../components/company-billing-panel";
 import { TagEditor } from "../../components/tag-editor";
 import { CustomFieldsPanel } from "../../components/custom-fields";
+import { CustomerBillingTab, CustomerContractsTab, CustomerProjectsTab, CustomerProposalsTab, CustomerTasksTab, CustomerTicketsTab } from "../../components/customer-records";
 import { IndustryOptions } from "@/config/constants/dropdowns/shared/industry.options";
 
 /**
  * Company page — Customer 360 (mockup `company`).
- * @route /crm/companies/:companyId?tab=overview|contacts|deals|activity|notes
- * @perm VIEW crm.companies.read · tabs need their own read key (crm.contacts.read, crm.deals.read, crm.activities.read) · money crm.financials.read
- * @api GET /crm/companies/:id · GET /crm/contacts?company_id= · GET /crm/deals?company_id=
+ * @route /crm/companies/:companyId?tab=overview|contacts|deals|tasks|projects|proposals|contracts|billing|tickets|activity|notes
+ * @perm VIEW crm.companies.read · tabs need their own read key (crm.contacts.read, crm.deals.read, crm.activities.read, tasks.tasks.read,
+ *       projects.projects.read, proposals.proposals.read, contracts.contracts.read, finance.invoices.read, support.tickets.read) · money crm.financials.read
+ * @api GET /crm/companies/:id · GET /crm/contacts?company_id= · GET /crm/deals?company_id= · GET /tasks?linked_entity_type=CRM_COMPANY&linked_entity_id=
+ *      · GET /projects|/proposals|/contracts|/billing/invoices|/support/tickets?company_id=
  */
 export default function CompanyDetailPage() {
     const { companyId } = useParams();
@@ -116,10 +119,16 @@ export default function CompanyDetailPage() {
 
             <div className="grid gap-5 lg:grid-cols-[1fr_20rem]">
                 <Tabs value={tab} onValueChange={setTab} className="min-w-0">
-                    <TabsList className="w-full justify-start overflow-x-auto sm:w-auto">
+                    <TabsList className="scrollbar-none w-full justify-start overflow-x-auto">
                         <TabsTrigger value="overview">Overview</TabsTrigger>
                         {p.can("crm.contacts.read") && <TabsTrigger value="contacts">Contacts</TabsTrigger>}
                         {p.can("crm.deals.read") && <TabsTrigger value="deals">Deals</TabsTrigger>}
+                        {p.can("tasks.tasks.read") && <TabsTrigger value="tasks">Tasks</TabsTrigger>}
+                        {p.can("projects.projects.read") && <TabsTrigger value="projects">Projects</TabsTrigger>}
+                        {p.can("proposals.proposals.read") && <TabsTrigger value="proposals">Proposals</TabsTrigger>}
+                        {p.can("contracts.contracts.read") && <TabsTrigger value="contracts">Contracts</TabsTrigger>}
+                        {p.can("finance.invoices.read") && <TabsTrigger value="billing">Billing</TabsTrigger>}
+                        {p.can("support.tickets.read") && <TabsTrigger value="tickets">Tickets</TabsTrigger>}
                         <TabsTrigger value="activity">Activity</TabsTrigger>
                         <TabsTrigger value="notes">Notes</TabsTrigger>
                     </TabsList>
@@ -150,6 +159,12 @@ export default function CompanyDetailPage() {
                     <TabsContent value="deals" className="mt-4">
                         <DataTable columns={dealCols} data={deals.data?.data} rowKey={(x) => x.id} loading={deals.isFetching} error={deals.error} onRetry={() => deals.refetch()} rowHref={(x) => CrmPaths.deal(x.id)} empty={{ icon: Handshake, title: "No deals yet" }} />
                     </TabsContent>
+                    <TabsContent value="tasks" className="mt-4"><CustomerTasksTab link={{ entity_type: "CRM_COMPANY", entity_id: c.id }} recordName={c.name} /></TabsContent>
+                    <TabsContent value="projects" className="mt-4"><CustomerProjectsTab company={{ id: c.id, name: c.name }} /></TabsContent>
+                    <TabsContent value="proposals" className="mt-4"><CustomerProposalsTab company={{ id: c.id, name: c.name }} /></TabsContent>
+                    <TabsContent value="contracts" className="mt-4"><CustomerContractsTab company={{ id: c.id, name: c.name }} /></TabsContent>
+                    <TabsContent value="billing" className="mt-4"><CustomerBillingTab company={{ id: c.id, name: c.name }} /></TabsContent>
+                    <TabsContent value="tickets" className="mt-4"><CustomerTicketsTab companyId={c.id} /></TabsContent>
                     <TabsContent value="activity" className="mt-4"><RecordActivities link={{ company_id: c.id }} /></TabsContent>
                     <TabsContent value="notes" className="mt-4"><NotesPanel entityType="CRM_COMPANY" entityId={c.id} /></TabsContent>
                 </Tabs>

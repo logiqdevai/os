@@ -5,7 +5,7 @@ order: 10
 keywords: [new task, add task, to-do, todo, issue, ticket, quick create, shortcut, task type, bug, feature]
 permissions: [tasks.tasks.create, tasks.tasks.assign]
 mcp_tools: [tasks_tasks_create, tasks_workflows_read, tasks_types_list]
-related: [update-and-assign-a-task, subtasks-checklists-and-linked-tasks, task-list-and-board-views, repeat-a-task]
+related: [companies-and-contacts, update-and-assign-a-task, subtasks-checklists-and-linked-tasks, task-list-and-board-views, repeat-a-task]
 ---
 
 A task is one piece of work with a status, an owner and an optional due date. Every task gets a short ID from its team (for example `WEB-142`) that you can search for and share.
@@ -33,6 +33,13 @@ The dialog stays open with your properties kept, so you can type the next task r
 ## Create a task inside a project
 1. Go to [Projects](/projects) and open the project.
 2. Open the **Tasks** tab and click **New task**. The project is filled in for you.
+
+## Create a follow-up for a customer
+1. Open a company or contact in CRM and go to the **Tasks** tab.
+2. Click **Task**, fill in the task and save.
+3. The task is linked to that company or contact. It shows in their **Tasks** tab, and the task page shows **Linked to** with the customer's name.
+
+You need permission to see that company or contact to link a task to it.
 
 ## Good to know
 - On a board you can also click the **+** at the top of a status column to create a task straight into that status.

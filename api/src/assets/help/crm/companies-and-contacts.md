@@ -1,10 +1,10 @@
 ---
 title: Add companies and contacts
-summary: Keep the organizations you work with and the people at them, and see their deals, activity and billing in one place.
+summary: Keep the organizations you work with and the people at them, and see their deals, tasks, projects, proposals, contracts, invoices and tickets in one place.
 order: 30
-keywords: [account, customer, client, organization, person, people, contact person, company record]
-permissions: [crm.companies.create, crm.companies.read, crm.contacts.create, crm.contacts.read]
-mcp_tools: [crm_companies_create, crm_companies_list, crm_contacts_create, crm_contacts_list]
+keywords: [account, customer, client, organization, person, people, contact person, company record, customer 360, customer view]
+permissions: [crm.companies.create, crm.companies.read, crm.contacts.create, crm.contacts.read, tasks.tasks.read, projects.projects.read, proposals.proposals.read, contracts.contracts.read, finance.invoices.read, support.tickets.read]
+mcp_tools: [crm_companies_create, crm_companies_list, crm_contacts_create, crm_contacts_list, tasks_tasks_list, tasks_tasks_create]
 related: [convert-a-lead, manage-deals, crm-custom-fields, merge-crm-duplicates]
 ---
 
@@ -26,10 +26,24 @@ Contacts are the people. A contact usually belongs to a company.
 3. Or open a company, go to its **Contacts** tab and click **Contact** to add a person to that company.
 
 ## What the company page shows
+The company page is the full customer view.
 - **Overview**: recent deals, the **About** text, **Details** and **Tags**.
 - **Contacts**, **Deals**, **Activity** and **Notes** tabs.
-- A **Billing** panel when you can see invoices: the billing profile and outstanding balance, or **Create billing profile**.
+- **Tasks**: tasks linked to the company. Click **Task** to add a follow-up that is linked to it.
+- **Projects**, **Proposals** and **Contracts**: the company's records, each with a button to start a new one for this customer.
+- **Billing**: the outstanding balance, payment terms and invoices. Click **Invoice** to bill the company, or **Create billing profile** if it has none yet.
+- **Tickets**: the company's support tickets. Switch between **Open** and **All**.
+- A **Billing** panel on the side with the billing profile and outstanding balance.
 - Use **Deal** in the header to start a deal for the company.
+
+You only see a tab if you can see that kind of record. For example, **Billing** needs permission to see invoices.
+
+## What the contact page shows
+- **Activity**, **Deals** and **Notes** for the person.
+- **Tasks**: tasks linked to the contact. Click **Task** to add a follow-up for them.
+- **Tickets**: support tickets this person raised.
+- **Projects**, **Proposals**, **Contracts** and **Billing**: these belong to the customer company, so the tabs show the records of the contact's company. A line at the top names the company. Proposals also show who each one is addressed to.
+- If the contact has no company, these tabs say so. Edit the contact and pick a company to see them. Proposals addressed to the contact still appear.
 
 ## Good to know
 - If the new record looks like an existing one, the app warns you. Click **Create anyway** to keep both, or [merge duplicates](/guide/crm/merge-crm-duplicates) later.

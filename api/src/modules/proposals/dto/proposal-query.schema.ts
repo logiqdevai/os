@@ -8,6 +8,8 @@ export const ProposalQuerySchema = BaseListQuerySchema.extend({
     /** `me` = proposals owned by the caller. */
     owner: z.enum(['me']).optional(),
     company_id: z.string().uuid().optional(),
+    /** Proposals addressed to this CRM contact. */
+    contact_id: z.string().uuid().optional(),
     deal_id: z.string().uuid().optional(),
     project_id: z.string().uuid().optional(),
     /** Sent / viewed proposals whose valid_until falls within N days. */

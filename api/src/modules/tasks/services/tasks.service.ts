@@ -15,6 +15,7 @@ import { serializeRef, serializeTask, TASK_LIST_INCLUDE, TASK_READ, TASK_REF_SEL
 import { withServiceAccountNames } from '@/shared/audit/audit-actors.util';
 import { SchedulerService } from '@/modules/automation/jobs/scheduler.service';
 import { recurrenceJobKey } from '../utils/task-recurrence.utils';
+import { assertCrmLinksReadable, crmLinkLabels } from '../utils/task-crm-links.utils';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CLOSED: TaskStatusCategory[] = [TaskStatusCategory.DONE, TaskStatusCategory.CANCELLED];
@@ -136,6 +137,8 @@ export class TasksService {
         if (q.parent_task_id) and.push({ parent_task_id: idOrNull(q.parent_task_id) });
         if (q.blocked !== undefined) and.push({ blocked: q.blocked });
         if (q.customer_visible !== undefined) and.push({ customer_visible: q.customer_visible });
+        if (!!q.linked_entity_type !== !!q.linked_entity_id) throw new BadRequestException({ message: 'linked_entity_type and linked_entity_id go together', code: 'task_link_filter_incomplete' });
+        if (q.linked_entity_type && q.linked_entity_id) and.push({ links: { some: { entity_type: q.linked_entity_type, entity_id: q.linked_entity_id } } });
         if (q.due === 'overdue') and.push({ due_date: { lt: today }, OR: [{ status_id: null }, { status: { category: { notIn: CLOSED } } }] });
         if (q.due === 'today') and.push({ due_date: today });
         if (q.due === 'week') and.push({ due_date: { gte: today, lte: addDays(today, 7) } });
@@ -228,8 +231,11 @@ export class TasksService {
         const allowed = task.status?.slug && (await this.prisma.taskStatus.findUnique({ where: { id: task.status_id }, select: { allowed_transitions: true } }))?.allowed_transitions;
         const me = ctx.membership_id;
         const [base] = await this.withRecurrence(ctx.organization_id, [serializeTask(task)]);
+        // Names of linked CRM records the caller can read (null = another module's record, or out of scope).
+        const linkLabels = await crmLinkLabels(this.prisma, ctx, task.links);
         return {
             ...base,
+            links: task.links.map((l) => ({ ...l, label: linkLabels.get(l.entity_id) ?? null })),
             parent: serializeRef(task.parent),
             recurring_template: serializeRef(task.recurring_template),
             subtasks: task.subtasks.map(serializeRef),
@@ -303,6 +309,10 @@ export class TasksService {
         const refs = await this.resolveRefs(ctx, dto);
         const teamId = dto.team_id ?? refs.parent?.team_id ?? refs.project?.team_id ?? null;
         this.assertWriteScope(ctx, 'tasks.tasks.create', { team_id: teamId, project: refs.project });
+        // CRM records named in the request (02 §14 sales follow-ups); links from other modules come in `options.links`.
+        const requestLinks = dto.links ?? [];
+        if (requestLinks.length) await assertCrmLinksReadable(this.prisma, ctx, requestLinks);
+        const links = [...(options.links ?? []), ...requestLinks.map((l) => ({ entity_type: l.entity_type as RecordEntityType, entity_id: l.entity_id, relation: 'related' }))];
 
         const statuses = await ensureTaskStatuses(this.prisma, ctx.organization_id, teamId);
         await ensureTaskTypes(this.prisma, ctx.organization_id);
@@ -361,9 +371,9 @@ export class TasksService {
             if (assignees.length) await tx.taskAssignee.createMany({ data: assignees.map((membership_id) => ({ task_id: created.id, membership_id })), skipDuplicates: true });
             if (watchers.length) await tx.taskWatcher.createMany({ data: watchers.map((membership_id) => ({ task_id: created.id, membership_id })), skipDuplicates: true });
             if (checklist.length) await tx.taskChecklistItem.createMany({ data: checklist.map((title, i) => ({ task_id: created.id, title, sort_order: i })) });
-            if (options.links?.length) {
+            if (links.length) {
                 await tx.taskLink.createMany({
-                    data: options.links.map((l) => ({ task_id: created.id, entity_type: l.entity_type, entity_id: l.entity_id, relation: l.relation ?? 'created_from', created_by_user_id: ctx.user_id })),
+                    data: links.map((l) => ({ task_id: created.id, entity_type: l.entity_type, entity_id: l.entity_id, relation: l.relation ?? 'created_from', created_by_user_id: ctx.user_id })),
                     skipDuplicates: true,
                 });
             }

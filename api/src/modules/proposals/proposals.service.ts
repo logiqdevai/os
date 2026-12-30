@@ -103,6 +103,7 @@ export class ProposalsService {
             ...(query.owner === 'me' && { owner_membership_id: ctx.membership_id ?? '—' }),
             ...(query.owner_membership_id && { owner_membership_id: query.owner_membership_id }),
             ...(query.company_id && { company_id: query.company_id }),
+            ...(query.contact_id && { contact_id: query.contact_id }),
             ...(query.deal_id && { deal_id: query.deal_id }),
             ...(query.project_id && { project_id: query.project_id }),
             ...(query.expiring_within_days && {
