@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { isSameDay, isToday, isYesterday, parseISO } from "date-fns";
 import { Loader2 } from "lucide-react";
 import { formatDate } from "@/lib/format";
@@ -24,6 +24,17 @@ interface MessageListProps {
     onLoadMore?: () => void;
     header?: ReactNode;
     empty?: ReactNode;
+}
+
+/** Messages split into calendar days (oldest first), each with its index in the full list. */
+function days<T extends { created_at: string }>(messages: T[]) {
+    const out: { key: string; items: { m: T; i: number }[] }[] = [];
+    messages.forEach((m, i) => {
+        const last = out[out.length - 1];
+        if (last && isSameDay(parseISO(last.items[0].m.created_at), parseISO(m.created_at))) last.items.push({ m, i });
+        else out.push({ key: parseISO(m.created_at).toDateString(), items: [{ m, i }] });
+    });
+    return out;
 }
 
 /** Scrollable message list: day separators, author grouping, sticks to the bottom for new messages, loads older on scroll-up. */
@@ -72,26 +83,27 @@ export function MessageList({ messages, canPost, onOpenThread, inThread, hasMore
             )}
             {!hasMore && header}
             {messages.length === 0 && empty}
-            {messages.map((m, i) => {
-                const prev = messages[i - 1];
-                const newDay = !prev || !isSameDay(parseISO(prev.created_at), parseISO(m.created_at));
-                const compact =
-                    !newDay && !!prev && prev.kind !== "SYSTEM" && m.kind !== "SYSTEM" && !prev.deleted_at &&
-                    prev.author?.membership_id === m.author?.membership_id && prev.author?.user_id === m.author?.user_id &&
-                    parseISO(m.created_at).getTime() - parseISO(prev.created_at).getTime() < GROUP_MS && (inThread || prev.reply_count === 0);
-                return (
-                    <Fragment key={m.client_message_id ?? m.id}>
-                        {newDay && !inThread && (
-                            <div className="sticky top-0 z-10 flex items-center gap-3 px-4 py-2" role="separator">
-                                <span className="h-px flex-1 bg-border" />
-                                <span className="rounded-full border border-border bg-background px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">{dayLabel(m.created_at)}</span>
-                                <span className="h-px flex-1 bg-border" />
-                            </div>
-                        )}
-                        <MessageItem message={m} compact={compact} onOpenThread={onOpenThread} inThread={inThread} canPost={canPost} />
-                    </Fragment>
-                );
-            })}
+            {/* One section per day: the sticky day label stays inside its own day, so the next day pushes it away instead of piling up. */}
+            {days(messages).map((day) => (
+                <section key={day.key} aria-label={inThread ? undefined : dayLabel(day.items[0].m.created_at)}>
+                    {!inThread && (
+                        <div className="pointer-events-none sticky top-0 z-10 flex items-center gap-3 px-4 py-2" role="separator">
+                            <span className="h-px flex-1 bg-border" />
+                            <span className="pointer-events-auto rounded-full border border-border bg-background px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground shadow-xs">{dayLabel(day.items[0].m.created_at)}</span>
+                            <span className="h-px flex-1 bg-border" />
+                        </div>
+                    )}
+                    {day.items.map(({ m, i }) => {
+                        const prev = messages[i - 1];
+                        const newDay = !prev || !isSameDay(parseISO(prev.created_at), parseISO(m.created_at));
+                        const compact =
+                            !newDay && !!prev && prev.kind !== "SYSTEM" && m.kind !== "SYSTEM" && !prev.deleted_at &&
+                            prev.author?.membership_id === m.author?.membership_id && prev.author?.user_id === m.author?.user_id &&
+                            parseISO(m.created_at).getTime() - parseISO(prev.created_at).getTime() < GROUP_MS && (inThread || prev.reply_count === 0);
+                        return <MessageItem key={m.client_message_id ?? m.id} message={m} compact={compact} onOpenThread={onOpenThread} inThread={inThread} canPost={canPost} />;
+                    })}
+                </section>
+            ))}
         </div>
     );
 }
