@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Archive, BookOpen, FileStack, GitBranch, MoreHorizontal, Pencil, Plus, ShieldCheck, Tags, Trash2, Upload } from "lucide-react";
+import { Archive, ArchiveRestore, BookOpen, FileStack, GitBranch, MoreHorizontal, Pencil, Plus, ShieldCheck, Tags, Trash2, Upload } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
@@ -21,7 +21,7 @@ import {
 } from "@/config/constants/dropdowns/contracts/contract-library.options";
 import { ContractRenewalTypeFormOptions } from "@/config/constants/dropdowns/contracts/contract-terms.options";
 import {
-    useApprovalRules, useArchiveContractType, useContractClauses, useContractTemplate, useContractTemplates, useContractTypes, useDeleteApprovalRule, useDeprecateTemplate, usePublishTemplateVersion, useUpdateApprovalRule,
+    useApprovalRules, useArchiveContractType, useRestoreContractType, useContractClauses, useContractTemplate, useContractTemplates, useContractTypes, useDeleteApprovalRule, useDeprecateTemplate, usePublishTemplateVersion, useUpdateApprovalRule,
 } from "@/features/contracts/hooks/use-contracts";
 import type { ApprovalRule, ContractClause, ContractTemplate, ContractType } from "@/features/contracts/interfaces/contracts.interfaces";
 import { ContractTemplateDialog } from "./components/template-dialog";
@@ -154,26 +154,36 @@ function ClausesTab() {
 }
 
 function TypesTab() {
-    const list = useContractTypes({ limit: 100 });
+    const [showArchived, setShowArchived] = useState(false);
+    const list = useContractTypes({ limit: 100, ...(showArchived ? { archived: true } : {}) });
     const archive = useArchiveContractType();
+    const restore = useRestoreContractType();
     const [editing, setEditing] = useState<ContractType | null>(null);
     const [open, setOpen] = useState(false);
     const [archiving, setArchiving] = useState<ContractType | null>(null);
     const columns: DataTableColumn<ContractType>[] = [
-        { key: "name", header: "Type", cell: (t) => <div className="min-w-0"><div className="truncate font-medium text-foreground">{t.name}</div>{t.description && <div className="truncate text-xs text-muted-foreground">{t.description}</div>}</div> },
+        { key: "name", header: "Type", cell: (t) => <div className="min-w-0"><div className="flex items-center gap-2"><span className="truncate font-medium text-foreground">{t.name}</span>{t.archived_at && <Badge variant="warning">Archived</Badge>}</div>{t.description && <div className="truncate text-xs text-muted-foreground">{t.description}</div>}</div> },
         { key: "renewal", header: "Renewal", hideBelow: "sm", cell: (t) => getDropdownOptionLabel(ContractRenewalTypeFormOptions, t.default_renewal_type) },
         { key: "notice", header: "Notice", hideBelow: "md", cell: (t) => (t.default_notice_days != null ? `${t.default_notice_days} days` : "—") },
         { key: "template", header: "Default template", hideBelow: "lg", cell: (t) => t.default_template?.name ?? <span className="text-muted-foreground">—</span> },
         { key: "contracts", header: "Contracts", hideBelow: "lg", cell: (t) => <span className="tabular">{t._count?.contracts ?? 0}</span> },
-        { key: "actions", header: <span className="sr-only">Actions</span>, className: "w-10", cell: (t) => <Button variant="ghost" size="icon-sm" aria-label={`Archive ${t.name}`} onClick={() => setArchiving(t)}><Archive /></Button> },
+        { key: "actions", header: <span className="sr-only">Actions</span>, className: "w-10", cell: (t) => t.archived_at
+            ? <Button variant="ghost" size="icon-sm" aria-label={`Restore ${t.name}`} title="Restore" onClick={(e) => { e.stopPropagation(); restore.mutate(t.id); }}><ArchiveRestore /></Button>
+            : <Button variant="ghost" size="icon-sm" aria-label={`Archive ${t.name}`} title="Archive" onClick={(e) => { e.stopPropagation(); setArchiving(t); }}><Archive /></Button> },
     ];
     return (
         <>
-            <div className="mb-3 flex justify-end"><Button size="sm" onClick={() => { setEditing(null); setOpen(true); }}><Plus /> New type</Button></div>
+            <div className="mb-3 flex justify-end gap-2">
+                <Select value={showArchived ? "archived" : "active"} onValueChange={(v) => setShowArchived(v === "archived")}>
+                    <SelectTrigger className="h-8 w-32" aria-label="Archived"><SelectValue /></SelectTrigger>
+                    <SelectContent><SelectItem value="active">Active</SelectItem><SelectItem value="archived">Archived</SelectItem></SelectContent>
+                </Select>
+                <Button size="sm" onClick={() => { setEditing(null); setOpen(true); }}><Plus /> New type</Button>
+            </div>
             <DataTable columns={columns} data={list.data?.data} rowKey={(t) => t.id} loading={list.isFetching} error={list.error} onRetry={() => list.refetch()} onRowClick={(t) => { setEditing(t); setOpen(true); }}
                 empty={{ icon: Tags, title: "No contract types", description: "Types (MSA, SOW, retainer, NDA…) carry default templates, renewal and notice settings." }} />
             <TypeDialog open={open} onOpenChange={setOpen} type={editing} />
-            <ConfirmationDialog isOpen={!!archiving} onClose={() => setArchiving(null)} title={`Archive ${archiving?.name}?`} description="It is hidden from pickers; existing contracts keep it." confirmText="Archive" variant="destructive" 
+            <ConfirmationDialog isOpen={!!archiving} onClose={() => setArchiving(null)} title={`Archive ${archiving?.name}?`} description="It is hidden from pickers; existing contracts keep it. You can restore it from the Archived view." confirmText="Archive" variant="destructive" 
                 onConfirm={() => { if (archiving) archive.mutate(archiving.id); setArchiving(null); }} />
         </>
     );

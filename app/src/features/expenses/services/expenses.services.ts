@@ -57,9 +57,11 @@ export const getCategories = (params?: Params) => get<LedgerCategory[]>(R.catego
 export const createCategory = (dto: Body) => post<LedgerCategory>(R.categories.list, dto);
 export const updateCategory = ({ id, ...dto }: Body & { id: string }) => patch<LedgerCategory>(R.categories.detail(id), dto);
 export const categoryAction = ({ id, action }: { id: string; action: "archive" | "restore" }) => post<LedgerCategory>(R.categories.action(id, action));
-export const getPaymentMethods = () => get<LedgerPaymentMethod[]>(R.payment_methods.list);
+/** `includeArchived`: archived methods too (setup page, to restore them). */
+export const getPaymentMethods = (includeArchived = false) => get<LedgerPaymentMethod[]>(R.payment_methods.list, includeArchived ? { archived: true } : undefined);
 export const createPaymentMethod = (dto: Body) => post<LedgerPaymentMethod>(R.payment_methods.list, dto);
 export const archivePaymentMethod = (id: string) => post<LedgerPaymentMethod>(R.payment_methods.archive(id));
+export const restorePaymentMethod = (id: string) => post<LedgerPaymentMethod>(R.payment_methods.restore(id));
 
 export const getSuppliers = (params: Params) => get<Paginated<Supplier>>(R.suppliers.list, params);
 export const getSupplier = (id: string) => get<SupplierDetail>(R.suppliers.detail(id));

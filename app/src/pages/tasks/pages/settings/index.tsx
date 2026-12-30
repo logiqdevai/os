@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ColorPicker } from "@/components/ui/color-picker";
 import { useSearchParams } from "react-router-dom";
-import { Archive, ArrowDown, ArrowUp, Pencil, Plus, RotateCcw } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Pencil, Plus } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,8 @@ import {
     useCreateTaskStatus,
     useCreateTaskType,
     useReorderTaskStatuses,
+    useRestoreTaskLabel,
+    useRestoreTaskStatus,
     useTaskLabels,
     useTaskStatuses,
     useTaskTypes,
@@ -39,7 +41,8 @@ import { TrashRetentionCard } from "@/pages/trash/components/trash-retention-car
 /**
  * /tasks/settings?tab=statuses|types|labels|trash — workflows per team, task types, labels and the trash period.
  * @perm tasks.workflows.manage · trash period tasks.trash.manage (read-only otherwise) · @api /task-statuses · /task-types · /task-labels · PUT /trash/settings/TASKS
- * @audit workflow changed · type or label created, archived
+ * "Show archived" on each tab lists archived statuses, types or labels with Restore (same permission as Archive).
+ * @audit workflow changed · type or label created, archived, restored
  */
 export default function TaskSettingsPage() {
     const [sp, setSp] = useSearchParams();
@@ -63,19 +66,28 @@ export default function TaskSettingsPage() {
     );
 }
 
+/** "Show archived" toggle used by every setup list. */
+function ShowArchivedSwitch({ checked, onCheckedChange }: { checked: boolean; onCheckedChange: (v: boolean) => void }) {
+    return <label className="flex items-center gap-2 text-[13px] text-muted-foreground"><Switch checked={checked} onCheckedChange={onCheckedChange} /> Show archived</label>;
+}
+
 function WorkflowSection() {
     const workflows = useWorkflows();
     const teams = (workflows.data ?? []).filter((w) => w.team).map((w) => w.team!);
     const [team, setTeam] = useState<string>("");
     const teamId = team || teams[0]?.id || "none";
-    const statuses = useTaskStatuses(teamId === "none" ? null : teamId, !workflows.isPending);
+    const [showArchived, setShowArchived] = useState(false);
+    const statuses = useTaskStatuses(teamId === "none" ? null : teamId, !workflows.isPending, showArchived);
     const reorder = useReorderTaskStatuses();
     const archive = useArchiveTaskStatus();
+    const restore = useRestoreTaskStatus();
     const [editing, setEditing] = useState<TaskStatus | null>(null);
     const [open, setOpen] = useState(false);
     const [archiving, setArchiving] = useState<TaskStatus | null>(null);
     const [replacement, setReplacement] = useState("");
-    const list = statuses.data ?? [];
+    const all = statuses.data ?? [];
+    const list = all.filter((s) => !s.archived_at);
+    const shown = showArchived ? all.filter((s) => !!s.archived_at) : list;
 
     const move = (i: number, dir: -1 | 1) => {
         const ids = list.map((s) => s.id);
@@ -93,24 +105,29 @@ function WorkflowSection() {
                         <SelectItem value="none">Organization (no team)</SelectItem>
                     </SelectContent>
                 </Select>
-                <Button size="sm" onClick={() => { setEditing(null); setOpen(true); }}><Plus /> Add status</Button>
+                <div className="flex flex-wrap items-center gap-3">
+                    <ShowArchivedSwitch checked={showArchived} onCheckedChange={setShowArchived} />
+                    <Button size="sm" onClick={() => { setEditing(null); setOpen(true); }}><Plus /> Add status</Button>
+                </div>
             </div>
             <div className="rounded-lg border border-border bg-card">
-                {statuses.isPending ? <ListSkeleton /> : statuses.error ? <ErrorState error={statuses.error} onRetry={() => statuses.refetch()} /> : !list.length ? <EmptyState compact title="No statuses" /> : (
+                {statuses.isPending ? <ListSkeleton /> : statuses.error ? <ErrorState error={statuses.error} onRetry={() => statuses.refetch()} /> : !shown.length ? <EmptyState compact title={showArchived ? "No archived statuses" : "No statuses"} /> : (
                     <ul className="divide-y divide-border-soft">
-                        {list.map((s, i) => (
+                        {shown.map((s, i) => (
                             <li key={s.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
                                 <StatusIcon category={s.category} color={s.color} />
                                 <span className="text-[13px] font-medium text-foreground">{s.name}</span>
                                 {s.is_default && <span className="text-xs text-muted-foreground">Default</span>}
                                 <span className="text-xs text-muted-foreground">· {getDropdownOptionLabel(TaskStatusCategoryFormOptions, s.category)}</span>
                                 <span className="ml-auto text-xs text-muted-foreground tabular">{s._count?.tasks ?? 0} tasks</span>
-                                <div className="flex gap-0.5">
+                                {s.archived_at ? (
+                                    <Button variant="ghost" size="icon-sm" aria-label={`Restore ${s.name}`} onClick={() => restore.mutate(s.id)}><ArchiveRestore /></Button>
+                                ) : <div className="flex gap-0.5">
                                     <Button variant="ghost" size="icon-sm" aria-label={`Move ${s.name} up`} disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp /></Button>
                                     <Button variant="ghost" size="icon-sm" aria-label={`Move ${s.name} down`} disabled={i === list.length - 1} onClick={() => move(i, 1)}><ArrowDown /></Button>
                                     <Button variant="ghost" size="icon-sm" aria-label={`Edit ${s.name}`} onClick={() => { setEditing(s); setOpen(true); }}><Pencil /></Button>
                                     <Button variant="ghost" size="icon-sm" aria-label={`Archive ${s.name}`} disabled={list.length <= 1} onClick={() => { setReplacement(list.find((x) => x.id !== s.id && x.category === s.category)?.id ?? list.find((x) => x.id !== s.id)?.id ?? ""); setArchiving(s); }}><Archive /></Button>
-                                </div>
+                                </div>}
                             </li>
                         ))}
                     </ul>
@@ -121,7 +138,7 @@ function WorkflowSection() {
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle>Archive "{archiving?.name}"?</DialogTitle>
-                        <DialogDescription>{archiving?._count?.tasks ? `${archiving._count.tasks} tasks use it. They move to the status you choose.` : "No tasks use this status."}</DialogDescription>
+                        <DialogDescription>{archiving?._count?.tasks ? `${archiving._count.tasks} tasks use it. They move to the status you choose.` : "No tasks use this status."} You can restore it from “Show archived”.</DialogDescription>
                     </DialogHeader>
                     {!!archiving?._count?.tasks && (
                         <Select value={replacement} onValueChange={setReplacement}>
@@ -229,31 +246,39 @@ function StatusDialog({ open, onOpenChange, status, teamId, all }: { open: boole
 }
 
 function TypesSection() {
-    const types = useTaskTypes();
+    const [showArchived, setShowArchived] = useState(false);
+    const types = useTaskTypes(showArchived);
+    const rows = types.data?.filter((t) => (showArchived ? !!t.archived_at : !t.archived_at));
     const create = useCreateTaskType();
     const archive = useArchiveTaskType();
     const [name, setName] = useState("");
     const columns: DataTableColumn<TaskType>[] = [
         { key: "name", header: "Type", cell: (t) => <span className="font-medium text-foreground">{t.name} {t.is_default && <span className="text-xs font-normal text-muted-foreground">· Default</span>}</span> },
         { key: "count", header: "Tasks", className: "tabular text-right", headerClassName: "text-right", cell: (t) => t._count?.tasks ?? 0 },
-        { key: "a", header: <span className="sr-only">Actions</span>, className: "w-10", cell: (t) => <Button variant="ghost" size="icon-sm" aria-label={`Archive ${t.name}`} onClick={() => archive.mutate(t.id)}>{t.archived_at ? <RotateCcw /> : <Archive />}</Button> },
+        { key: "a", header: <span className="sr-only">Actions</span>, className: "w-10", cell: (t) => <Button variant="ghost" size="icon-sm" aria-label={`${t.archived_at ? "Restore" : "Archive"} ${t.name}`} onClick={() => archive.mutate(t.id)}>{t.archived_at ? <ArchiveRestore /> : <Archive />}</Button> },
     ];
     return (
         <div className="space-y-3">
-            <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (name.trim()) create.mutate({ name: name.trim() }, { onSuccess: () => setName("") }); }}>
-                <Input className="h-8 sm:max-w-xs" placeholder="New type, e.g. Spike" value={name} onChange={(e) => setName(e.target.value)} aria-label="New type name" />
-                <Button type="submit" size="sm" disabled={!name.trim()} loading={create.isPending}><Plus /> Add</Button>
-            </form>
-            <DataTable columns={columns} data={types.data} rowKey={(t) => t.id} loading={types.isFetching} error={types.error} onRetry={() => types.refetch()} empty={{ title: "No types" }} />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (name.trim()) create.mutate({ name: name.trim() }, { onSuccess: () => setName("") }); }}>
+                    <Input className="h-8 sm:max-w-xs" placeholder="New type, e.g. Spike" value={name} onChange={(e) => setName(e.target.value)} aria-label="New type name" />
+                    <Button type="submit" size="sm" disabled={!name.trim()} loading={create.isPending}><Plus /> Add</Button>
+                </form>
+                <ShowArchivedSwitch checked={showArchived} onCheckedChange={setShowArchived} />
+            </div>
+            <DataTable columns={columns} data={rows} rowKey={(t) => t.id} loading={types.isFetching} error={types.error} onRetry={() => types.refetch()} empty={{ title: showArchived ? "No archived types" : "No types" }} />
         </div>
     );
 }
 
 function LabelsSection() {
-    const labels = useTaskLabels();
+    const [showArchived, setShowArchived] = useState(false);
+    const labels = useTaskLabels(showArchived);
+    const rows = labels.data?.filter((l) => (showArchived ? !!l.archived_at : !l.archived_at));
     const create = useCreateTaskLabel();
     const update = useUpdateTaskLabel();
     const archive = useArchiveTaskLabel();
+    const restore = useRestoreTaskLabel();
     const [name, setName] = useState("");
     const [color, setColor] = useState("info");
     const columns: DataTableColumn<TaskLabel>[] = [
@@ -269,16 +294,21 @@ function LabelsSection() {
             ),
         },
         { key: "count", header: "Tasks", className: "tabular text-right", headerClassName: "text-right", cell: (l) => l._count?.assignments ?? 0 },
-        { key: "a", header: <span className="sr-only">Actions</span>, className: "w-10", cell: (l) => <Button variant="ghost" size="icon-sm" aria-label={`Archive ${l.name}`} onClick={() => archive.mutate(l.id)}><Archive /></Button> },
+        { key: "a", header: <span className="sr-only">Actions</span>, className: "w-10", cell: (l) => (l.archived_at
+            ? <Button variant="ghost" size="icon-sm" aria-label={`Restore ${l.name}`} onClick={() => restore.mutate(l.id)}><ArchiveRestore /></Button>
+            : <Button variant="ghost" size="icon-sm" aria-label={`Archive ${l.name}`} onClick={() => archive.mutate(l.id)}><Archive /></Button>) },
     ];
     return (
         <div className="space-y-3">
-            <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (name.trim()) create.mutate({ name: name.trim(), color }, { onSuccess: () => setName("") }); }}>
-                <Input className="h-8 sm:max-w-xs" placeholder="New label, e.g. frontend" value={name} onChange={(e) => setName(e.target.value)} aria-label="New label name" />
-                <ColorPicker label="Label color" value={color} onChange={setColor} className="w-44" />
-                <Button type="submit" size="sm" disabled={!name.trim()} loading={create.isPending}><Plus /> Add</Button>
-            </form>
-            <DataTable columns={columns} data={labels.data} rowKey={(l) => l.id} loading={labels.isFetching} error={labels.error} onRetry={() => labels.refetch()} empty={{ title: "No labels yet" }} />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (name.trim()) create.mutate({ name: name.trim(), color }, { onSuccess: () => setName("") }); }}>
+                    <Input className="h-8 sm:max-w-xs" placeholder="New label, e.g. frontend" value={name} onChange={(e) => setName(e.target.value)} aria-label="New label name" />
+                    <ColorPicker label="Label color" value={color} onChange={setColor} className="w-44" />
+                    <Button type="submit" size="sm" disabled={!name.trim()} loading={create.isPending}><Plus /> Add</Button>
+                </form>
+                <ShowArchivedSwitch checked={showArchived} onCheckedChange={setShowArchived} />
+            </div>
+            <DataTable columns={columns} data={rows} rowKey={(l) => l.id} loading={labels.isFetching} error={labels.error} onRetry={() => labels.refetch()} empty={{ title: showArchived ? "No archived labels" : "No labels yet" }} />
         </div>
     );
 }

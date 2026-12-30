@@ -1,17 +1,18 @@
 import { useEffect, useState } from "react";
 import { ColorBadge } from "@/components/ui/color-picker";
-import { Archive, FileStack, MoreHorizontal, Pencil, Plus, UserPlus } from "lucide-react";
+import { Archive, ArchiveRestore, FileStack, MoreHorizontal, Pencil, Plus, UserPlus } from "lucide-react";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { usePermissions } from "@/hooks/use-permission";
 import {
-    useArchiveLeavePolicy, useAssignLeavePolicy, useCreateLeavePolicy, useLeavePolicies, useLeaveTypes, usePolicyAssignments, useUpdateLeavePolicy,
+    useArchiveLeavePolicy, useAssignLeavePolicy, useCreateLeavePolicy, useLeavePolicies, useLeaveTypes, usePolicyAssignments, useRestoreLeavePolicy, useUpdateLeavePolicy,
 } from "@/features/people/leave/hooks/use-leave";
 import { useEmployees } from "@/features/people/employees/hooks/use-employees";
 import type { LeaveAccrualMethod, LeavePolicy, LeavePolicyDto } from "@/features/people/leave/interfaces/leave.interfaces";
@@ -22,10 +23,13 @@ import { Field, Toggle } from "./general-tab";
 
 const NONE = "__none__";
 
-/** LeavePolicy list, editor and explicit assignment (EmployeeLeavePolicy). @perm employees.leave.manage_policies */
+/** LeavePolicy list, editor and explicit assignment (EmployeeLeavePolicy); "Show archived" lists archived ones with Restore. @perm employees.leave.manage_policies */
 export function LeavePoliciesTab({ branches }: { branches: { id: string; name: string }[] }) {
-    const q = useLeavePolicies();
+    const [archived, setArchived] = useState(false);
+    const q = useLeavePolicies(true, archived);
+    const rows = (q.data ?? []).filter((p) => (archived ? !!p.archived_at : !p.archived_at));
     const archive = useArchiveLeavePolicy();
+    const restorePolicy = useRestoreLeavePolicy();
     const [editing, setEditing] = useState<LeavePolicy | "new" | null>(null);
     const [assigning, setAssigning] = useState<LeavePolicy | null>(null);
     const [archiving, setArchiving] = useState<LeavePolicy | null>(null);
@@ -42,9 +46,15 @@ export function LeavePoliciesTab({ branches }: { branches: { id: string; name: s
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild><Button size="icon" variant="ghost" aria-label={`Actions for ${p.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                        <DropdownMenuItem onSelect={() => setEditing(p)}><Pencil /> Edit</DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => setAssigning(p)}><UserPlus /> Assign to employee</DropdownMenuItem>
-                        <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setArchiving(p)}><Archive /> Archive</DropdownMenuItem>
+                        {p.archived_at ? (
+                            <DropdownMenuItem onSelect={() => restorePolicy.mutate(p.id)}><ArchiveRestore /> Restore</DropdownMenuItem>
+                        ) : (
+                            <>
+                                <DropdownMenuItem onSelect={() => setEditing(p)}><Pencil /> Edit</DropdownMenuItem>
+                                <DropdownMenuItem onSelect={() => setAssigning(p)}><UserPlus /> Assign to employee</DropdownMenuItem>
+                                <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setArchiving(p)}><Archive /> Archive</DropdownMenuItem>
+                            </>
+                        )}
                     </DropdownMenuContent>
                 </DropdownMenu>
             ),
@@ -54,10 +64,13 @@ export function LeavePoliciesTab({ branches }: { branches: { id: string; name: s
         <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs text-muted-foreground">A default policy applies to everyone in its branch; others apply by explicit assignment.</p>
-                <Button onClick={() => setEditing("new")}><Plus /> New policy</Button>
+                <div className="flex items-center gap-3">
+                    <label className="flex items-center gap-2 text-[13px] text-muted-foreground"><Switch checked={archived} onCheckedChange={setArchived} /> Show archived</label>
+                    <Button onClick={() => setEditing("new")}><Plus /> New policy</Button>
+                </div>
             </div>
-            <DataTable columns={columns} data={q.data} rowKey={(p) => p.id} loading={q.isFetching} error={q.error} onRetry={() => q.refetch()} onRowClick={setEditing}
-                empty={{ icon: FileStack, title: "No leave policies", description: "Policies set the yearly entitlement, accrual and carry-over per leave type." }} />
+            <DataTable columns={columns} data={q.data ? rows : undefined} rowKey={(p) => p.id} loading={q.isFetching} error={q.error} onRetry={() => q.refetch()} onRowClick={(p) => !p.archived_at && setEditing(p)}
+                empty={{ icon: FileStack, title: archived ? "No archived leave policies" : "No leave policies", description: "Policies set the yearly entitlement, accrual and carry-over per leave type." }} />
             <PolicyDialog value={editing} branches={branches} onClose={() => setEditing(null)} />
             <AssignDialog policy={assigning} onClose={() => setAssigning(null)} />
             <ConfirmationDialog isOpen={!!archiving} onClose={() => setArchiving(null)} title={`Archive ${archiving?.name ?? "policy"}?`} description="Existing balances keep their history; the policy no longer applies to new periods."

@@ -57,4 +57,11 @@ export class BillingRatesController {
     archive(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.rates.archive(ctx, id);
     }
+
+    @Post(':id/restore')
+    @RequirePermission('time.rates.manage')
+    @ApiOperation({ summary: 'Restore an archived rate (refused if it overlaps a live rate for the same target)' })
+    restore(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.rates.restore(ctx, id);
+    }
 }

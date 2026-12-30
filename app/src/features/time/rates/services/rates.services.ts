@@ -9,3 +9,4 @@ export const getRates = async (params: Record<string, unknown>): Promise<Paginat
 export const createRate = async (dto: BillingRateDto): Promise<BillingRate> => (await axiosInstance.post(R.list, dto)).data;
 export const updateRate = async ({ id, ...dto }: UpdateBillingRateDto & { id: string }): Promise<BillingRate> => (await axiosInstance.patch(R.detail(id), dto)).data;
 export const archiveRate = async (id: string): Promise<BillingRate> => (await axiosInstance.post(R.archive(id))).data;
+export const restoreRate = async (id: string): Promise<BillingRate> => (await axiosInstance.post(R.restore(id))).data;

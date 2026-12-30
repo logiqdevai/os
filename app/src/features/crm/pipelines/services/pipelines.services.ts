@@ -9,3 +9,4 @@ export const createPipeline = async (dto: CreatePipelineDto): Promise<Pipeline> 
 export const updatePipeline = async ({ id, ...dto }: UpdatePipelineDto & { id: string }): Promise<Pipeline> => (await axiosInstance.patch(R().detail(id), dto)).data;
 export const replaceStages = async ({ id, stages }: { id: string; stages: StageInput[] }): Promise<Pipeline> => (await axiosInstance.put(R().stages(id), { stages })).data;
 export const archivePipeline = async (id: string): Promise<Pipeline> => (await axiosInstance.post(R().archive(id))).data;
+export const restorePipeline = async (id: string): Promise<Pipeline> => (await axiosInstance.post(R().restore(id))).data;

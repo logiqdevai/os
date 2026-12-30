@@ -89,23 +89,28 @@ export const followTicket = async (id: string) => (await axiosInstance.post(R().
 export const unfollowTicket = async ({ id, membership_id }: { id: string; membership_id: string }) => (await axiosInstance.delete(R().tickets.follower(id, membership_id))).data;
 export const convertTicketToTask = async ({ id, ...dto }: { id: string; title?: string; project_id?: string; team_id?: string; assignee_membership_id?: string; customer_visible?: boolean }): Promise<{ id: string; identifier: string }> => (await axiosInstance.post(R().tickets.convert(id), dto)).data;
 export const archiveTicket = async (id: string) => (await axiosInstance.post(R().tickets.archive(id))).data;
+export const restoreTicket = async (id: string): Promise<TicketDetail> => (await axiosInstance.post(R().tickets.restore(id))).data;
 export const deleteTicket = async (id: string) => (await axiosInstance.delete(R().tickets.detail(id))).data;
 
 // Configuration
 export const getSupportSettings = async (): Promise<SupportSettings> => (await axiosInstance.get(R().settings)).data;
 export const updateSupportSettings = async (dto: Partial<SupportSettings>): Promise<SupportSettings> => (await axiosInstance.patch(R().settings, dto)).data;
-export const getTicketStatuses = async (): Promise<TicketStatusRow[]> => (await axiosInstance.get(R().statuses.list)).data;
+/** `archived`: the archived rows too (settings lists them greyed out with Restore). */
+export const getTicketStatuses = async (archived = false): Promise<TicketStatusRow[]> => (await axiosInstance.get(R().statuses.list, { params: archived ? { archived: true } : undefined })).data;
 export const createTicketStatus = async (dto: Params) => (await axiosInstance.post(R().statuses.list, dto)).data;
 export const updateTicketStatus = async ({ id, ...dto }: Params & { id: string }) => (await axiosInstance.patch(R().statuses.detail(id), dto)).data;
 export const archiveTicketStatus = async ({ id, replacement_status_id }: { id: string; replacement_status_id?: string }) => (await axiosInstance.post(R().statuses.archive(id), { replacement_status_id })).data;
-export const getTicketCategories = async (): Promise<TicketCategoryRow[]> => (await axiosInstance.get(R().categories.list)).data;
+export const restoreTicketStatus = async (id: string): Promise<TicketStatusRow> => (await axiosInstance.post(R().statuses.restore(id))).data;
+export const getTicketCategories = async (archived = false): Promise<TicketCategoryRow[]> => (await axiosInstance.get(R().categories.list, { params: archived ? { archived: true } : undefined })).data;
 export const createTicketCategory = async (dto: Params) => (await axiosInstance.post(R().categories.list, dto)).data;
 export const updateTicketCategory = async ({ id, ...dto }: Params & { id: string }) => (await axiosInstance.patch(R().categories.detail(id), dto)).data;
 export const archiveTicketCategory = async (id: string) => (await axiosInstance.post(R().categories.archive(id))).data;
-export const getInboxes = async (): Promise<Inbox[]> => (await axiosInstance.get(R().inboxes.list)).data;
+export const restoreTicketCategory = async (id: string): Promise<TicketCategoryRow> => (await axiosInstance.post(R().categories.restore(id))).data;
+export const getInboxes = async (archived = false): Promise<Inbox[]> => (await axiosInstance.get(R().inboxes.list, { params: archived ? { archived: true } : undefined })).data;
 export const createInbox = async (dto: Params): Promise<Inbox> => (await axiosInstance.post(R().inboxes.list, dto)).data;
 export const updateInbox = async ({ id, ...dto }: Params & { id: string }): Promise<Inbox> => (await axiosInstance.patch(R().inboxes.detail(id), dto)).data;
 export const archiveInbox = async (id: string) => (await axiosInstance.post(R().inboxes.archive(id))).data;
+export const restoreInbox = async (id: string): Promise<Inbox> => (await axiosInstance.post(R().inboxes.restore(id))).data;
 export const getChannels = async (): Promise<SupportChannel[]> => (await axiosInstance.get(R().channels.list)).data;
 export const createChannel = async (dto: Params): Promise<SupportChannel> => (await axiosInstance.post(R().channels.list, dto)).data;
 export const updateChannel = async ({ id, ...dto }: Params & { id: string }): Promise<SupportChannel> => (await axiosInstance.patch(R().channels.detail(id), dto)).data;
@@ -130,10 +135,11 @@ export const getAiSessions = async (conversationId: string): Promise<SupportAiSe
 export const takeOverFromAi = async (conversationId: string): Promise<{ success: boolean; ended: boolean }> => (await axiosInstance.post(R().ai.takeOver(conversationId))).data;
 export const getAgents = async (search?: string): Promise<Agent[]> => (await axiosInstance.get(R().agents.list, { params: { search: search || undefined } })).data;
 export const updateAgentProfile = async ({ membership_id, ...dto }: Params & { membership_id: string }) => (await axiosInstance.patch(R().agents.detail(membership_id), dto)).data;
-export const getSlaPolicies = async (): Promise<SlaPolicy[]> => (await axiosInstance.get(R().sla.list)).data;
+export const getSlaPolicies = async (archived = false): Promise<SlaPolicy[]> => (await axiosInstance.get(R().sla.list, { params: archived ? { archived: true } : undefined })).data;
 export const createSlaPolicy = async (dto: SlaPolicyDto): Promise<SlaPolicy> => (await axiosInstance.post(R().sla.list, dto)).data;
 export const updateSlaPolicy = async ({ id, ...dto }: Partial<SlaPolicyDto> & { id: string }): Promise<SlaPolicy> => (await axiosInstance.patch(R().sla.detail(id), dto)).data;
 export const archiveSlaPolicy = async (id: string) => (await axiosInstance.post(R().sla.archive(id))).data;
+export const restoreSlaPolicy = async (id: string): Promise<SlaPolicy> => (await axiosInstance.post(R().sla.restore(id))).data;
 
 // Canned responses
 export const getCannedResponses = async (params: Params): Promise<Paginated<CannedResponse> & { categories: string[] }> => (await axiosInstance.get(R().canned.list, { params })).data;
@@ -143,10 +149,11 @@ export const deleteCannedResponse = async (id: string) => (await axiosInstance.d
 export const renderCannedResponse = async ({ id, ...dto }: { id: string; conversation_id?: string; ticket_id?: string }): Promise<{ id: string; body: string }> => (await axiosInstance.post(R().canned.render(id), dto)).data;
 
 // Knowledge base
-export const getKnowledgeCategories = async (): Promise<KnowledgeCategory[]> => (await axiosInstance.get(R().knowledge.categories)).data;
+export const getKnowledgeCategories = async (archived = false): Promise<KnowledgeCategory[]> => (await axiosInstance.get(R().knowledge.categories, { params: archived ? { archived: true } : undefined })).data;
 export const createKnowledgeCategory = async (dto: Params) => (await axiosInstance.post(R().knowledge.categories, dto)).data;
 export const updateKnowledgeCategory = async ({ id, ...dto }: Params & { id: string }) => (await axiosInstance.patch(R().knowledge.category(id), dto)).data;
 export const archiveKnowledgeCategory = async (id: string) => (await axiosInstance.post(R().knowledge.categoryArchive(id))).data;
+export const unarchiveKnowledgeCategory = async (id: string): Promise<KnowledgeCategory> => (await axiosInstance.post(R().knowledge.categoryUnarchive(id))).data;
 export const getArticles = async (params: Params): Promise<Paginated<ArticleListItem> & { status_counts: Record<string, number> }> => (await axiosInstance.get(R().knowledge.articles, { params })).data;
 export const getArticle = async (id: string): Promise<ArticleDetail> => (await axiosInstance.get(R().knowledge.article(id))).data;
 export const createArticle = async (dto: ArticleDto): Promise<ArticleDetail> => (await axiosInstance.post(R().knowledge.articles, dto)).data;
@@ -155,6 +162,7 @@ export const publishArticle = async (id: string): Promise<ArticleDetail> => (awa
 export const unpublishArticle = async (id: string): Promise<ArticleDetail> => (await axiosInstance.post(R().knowledge.unpublish(id))).data;
 export const submitArticleReview = async (id: string): Promise<ArticleDetail> => (await axiosInstance.post(R().knowledge.review(id))).data;
 export const archiveArticle = async (id: string) => (await axiosInstance.post(R().knowledge.archive(id))).data;
+export const unarchiveArticle = async (id: string): Promise<ArticleDetail> => (await axiosInstance.post(R().knowledge.unarchive(id))).data;
 export const deleteArticle = async (id: string) => (await axiosInstance.delete(R().knowledge.article(id))).data;
 
 // Analytics, CSAT, AI

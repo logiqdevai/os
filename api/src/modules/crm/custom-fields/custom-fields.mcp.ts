@@ -37,6 +37,12 @@ export class CrmCustomFieldsMcp implements OnModuleInit {
                 input: z.object({ id: z.string().uuid() }),
                 handler: (ctx, args) => this.fields.archive(ctx, args.id, true),
             },
+            {
+                ...base, name: 'platform_custom_fields_restore', permission: 'platform.custom_fields.manage', sensitive: true,
+                description: 'Restore an archived custom field (back on forms, filters and exports with its kept values).',
+                input: z.object({ id: z.string().uuid() }),
+                handler: (ctx, args) => this.fields.archive(ctx, args.id, false),
+            },
         ]);
     }
 }

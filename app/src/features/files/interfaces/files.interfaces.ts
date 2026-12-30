@@ -59,6 +59,7 @@ export interface DocumentRow {
     is_sensitive: boolean;
     customer_visible: boolean;
     deleted_at: string | null;
+    archived_at: string | null;
     updated_at: string;
     created_at: string;
     type_group: DocumentTypeGroup;
@@ -282,6 +283,7 @@ export interface RetentionPolicy {
     action: RetentionAction;
     enforced_by_module: string | null;
     is_active: boolean;
+    archived_at: string | null;
     is_default: boolean;
     created_at: string;
     _count: { documents: number; default_for_categories: number };

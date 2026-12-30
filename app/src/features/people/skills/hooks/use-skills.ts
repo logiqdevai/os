@@ -17,6 +17,8 @@ const meta = (errorTitle: string) => ({ errorTitle });
 export const useCreateSkill = () => useMutate(service.createSkill, "Could not create the skill");
 /** Optimistic: the skill disappears from the catalog at once. */
 export const useArchiveSkill = () => useEntityRemove({ root: KEY, mutationFn: service.archiveSkill, alsoInvalidate: [PEOPLE_KEY], meta: meta("Could not archive the skill") });
+/** Optimistic: the skill leaves the archived list at once. */
+export const useRestoreSkill = () => useEntityRemove({ root: KEY, mutationFn: service.restoreSkill, alsoInvalidate: [PEOPLE_KEY], meta: meta("Could not restore the skill") });
 export const useAssignSkill = () => useMutate(service.assignSkill, "Could not add the skill");
 /** Optimistic: the skill disappears from the profile at once. */
 export const useRemoveEmployeeSkill = () => useEntityRemove({ root: KEY, mutationFn: service.removeEmployeeSkill, alsoInvalidate: [PEOPLE_KEY], meta: meta("Could not remove the skill") });

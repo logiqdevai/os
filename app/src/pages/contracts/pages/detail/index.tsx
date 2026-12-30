@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Archive, FilePlus2, GitBranch, MoreHorizontal, Pencil, Plus, RefreshCw, Send, Trash2, XOctagon } from "lucide-react";
+import { Archive, ArchiveRestore, FilePlus2, GitBranch, MoreHorizontal, Pencil, Plus, RefreshCw, Send, Trash2, XOctagon } from "lucide-react";
 import { Page } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -80,6 +80,7 @@ export default function ContractDetailPage() {
                                 <InlineText value={c.title} aria-label="Contract title" fit className="mx-0" disabled={terminal || !p.can("contracts.contracts.update")} onSave={(title) => update.mutate({ id: c.id, title })} />
                             </h1>
                             <ContractStatusBadge status={c.status} />
+                            {c.archived_at && <Badge variant="warning">Archived</Badge>}
                             {c.relation_kind !== "STANDALONE" && <Badge variant="outline">{getDropdownOptionLabel(ContractRelationKindOptions, c.relation_kind)}</Badge>}
                         </div>
                         <p className="text-[13px] text-muted-foreground">
@@ -102,7 +103,7 @@ export default function ContractDetailPage() {
                                 <DropdownMenuSeparator />
                                 {live && p.can("contracts.contracts.terminate") && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDialog("terminate")}><XOctagon /> Terminate</DropdownMenuItem>}
                                 {p.can("contracts.contracts.archive") && (c.archived_at
-                                    ? <DropdownMenuItem onSelect={() => restore.mutate(c.id)}><Archive /> Restore</DropdownMenuItem>
+                                    ? <DropdownMenuItem onSelect={() => restore.mutate(c.id)}><ArchiveRestore /> Restore</DropdownMenuItem>
                                     : <DropdownMenuItem onSelect={() => setDialog("archive")}><Archive /> Archive</DropdownMenuItem>)}
                                 {p.can("contracts.contracts.delete") && c.status === "DRAFT" && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDialog("delete")}><Trash2 /> Move to trash</DropdownMenuItem>}
                             </DropdownMenuContent>
@@ -170,7 +171,7 @@ export default function ContractDetailPage() {
                 isOpen={dialog === "delete" || dialog === "archive"}
                 onClose={() => setDialog(null)}
                 title={dialog === "delete" ? `Move ${c.number} to the trash?` : `Archive ${c.number}?`}
-                description={dialog === "delete" ? "You can restore the draft from the Contracts trash. After the trash period it is deleted permanently. Contracts sent for signature cannot be deleted." : "Archived contracts are hidden from lists."}
+                description={dialog === "delete" ? "You can restore the draft from the Contracts trash. After the trash period it is deleted permanently. Contracts sent for signature cannot be deleted." : "Archived contracts are hidden from lists. You can restore them later."}
                 confirmText={dialog === "delete" ? "Move to trash" : "Archive"}
                 variant="destructive"
                 onConfirm={() => {

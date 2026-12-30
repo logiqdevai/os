@@ -1,8 +1,9 @@
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Archive, FilePlus2, FileText, MoreHorizontal, Plus, Wand2 } from "lucide-react";
-import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { Archive, ArchiveRestore, FilePlus2, FileText, MoreHorizontal, Plus, Wand2 } from "lucide-react";
+import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,24 +16,28 @@ import { ErrorState, ListSkeleton } from "@/components/ui/states";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { usePermission } from "@/hooks/use-permission";
 import { formatRelative } from "@/lib/format";
+import { FilesArchivedFilterOptions } from "@/config/constants/dropdowns/files/files.options";
 import {
-    useArchiveDocumentTemplate, useCreateDocumentTemplate, useDocuments, useDocumentTemplate, useDocumentTemplates, useFolderTree, useGenerateFromTemplate,
+    useArchiveDocumentTemplate, useCreateDocumentTemplate, useDocuments, useDocumentTemplate, useDocumentTemplates, useFolderTree, useGenerateFromTemplate, useRestoreDocumentTemplate,
 } from "@/features/files/hooks/use-files";
 import type { DocumentTemplate } from "@/features/files/interfaces/files.interfaces";
 
 /**
  * Document templates (17 §4): a text document (Markdown, plain text, HTML, CSV) with {{placeholders}} that generates
- * new documents. Generated files are normal documents (source GENERATED) with versions, sharing and retention.
+ * new documents. Generated files are normal documents (source GENERATED) with versions, sharing and retention. Managers
+ * switch to "Archived" to restore an archived template.
  * @perm VIEW documents.templates.read · ACTION documents.templates.manage · generate + documents.documents.create
- * @api GET/POST /files/document-templates · GET /:id · POST /:id/archive · POST /:id/generate @mcp documents_templates_list|get|generate
- * @audit document_template.created|archived|generated
+ * @api GET/POST /files/document-templates · GET /:id · POST /:id/archive|restore · POST /:id/generate @mcp documents_templates_list|get|generate
+ * @audit document_template.created|archived|restored|generated
  */
 export function DocumentTemplatesTab() {
     const navigate = useNavigate();
     const canManage = usePermission("documents.templates.manage");
     const canGenerate = usePermission("documents.documents.create");
-    const templates = useDocumentTemplates({ limit: 100 });
+    const [archived, setArchived] = useState(false);
+    const templates = useDocumentTemplates({ limit: 100, ...(archived && { archived: true }) });
     const archive = useArchiveDocumentTemplate();
+    const restore = useRestoreDocumentTemplate();
     const [createOpen, setCreateOpen] = useState(false);
     const [generating, setGenerating] = useState<DocumentTemplate | null>(null);
     const [archiving, setArchiving] = useState<DocumentTemplate | null>(null);
@@ -45,7 +50,7 @@ export function DocumentTemplatesTab() {
                 <div className="flex min-w-0 items-center gap-2">
                     <FileText className="size-4 shrink-0 text-muted-foreground" />
                     <div className="min-w-0">
-                        <div className="truncate font-medium text-foreground">{t.name}</div>
+                        <div className="flex items-center gap-1.5"><span className="truncate font-medium text-foreground">{t.name}</span>{t.archived_at && <Badge variant="warning">Archived</Badge>}</div>
                         <div className="truncate text-xs text-muted-foreground">{t.description ?? t.source_version.filename}</div>
                     </div>
                 </div>
@@ -60,8 +65,9 @@ export function DocumentTemplatesTab() {
             className: "w-36",
             cell: (t) => (
                 <div className="flex justify-end gap-1">
-                    {canGenerate && <Button size="sm" variant="outline" onClick={() => setGenerating(t)}><Wand2 /> Generate</Button>}
-                    {canManage && (
+                    {canGenerate && !t.archived_at && <Button size="sm" variant="outline" onClick={() => setGenerating(t)}><Wand2 /> Generate</Button>}
+                    {canManage && t.archived_at && <Button size="sm" variant="outline" onClick={() => restore.mutate(t.id)}><ArchiveRestore /> Restore</Button>}
+                    {canManage && !t.archived_at && (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${t.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
@@ -77,7 +83,15 @@ export function DocumentTemplatesTab() {
 
     return (
         <>
-            {canManage && <div className="mb-3 flex justify-end"><Button size="sm" onClick={() => setCreateOpen(true)}><Plus /> New document template</Button></div>}
+            {canManage && (
+                <TableToolbar className="justify-between">
+                    <Select value={archived ? "archived" : "active"} onValueChange={(v) => setArchived(v === "archived")}>
+                        <SelectTrigger className="h-8 w-full sm:w-28" aria-label="Archived"><SelectValue /></SelectTrigger>
+                        <SelectContent>{FilesArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                    </Select>
+                    {!archived && <Button size="sm" onClick={() => setCreateOpen(true)}><Plus /> New document template</Button>}
+                </TableToolbar>
+            )}
             <DataTable
                 columns={columns}
                 data={templates.data?.data}
@@ -86,7 +100,7 @@ export function DocumentTemplatesTab() {
                 error={templates.error}
                 onRetry={() => templates.refetch()}
                 pagination={templates.data?.pagination}
-                empty={{ icon: FileText, title: "No document templates", description: "Upload a Markdown or text file with {{client_name}}-style placeholders, then turn it into a template." }}
+                empty={archived ? { icon: Archive, title: "No archived document templates" } : { icon: FileText, title: "No document templates", description: "Upload a Markdown or text file with {{client_name}}-style placeholders, then turn it into a template." }}
             />
             <CreateTemplateDialog open={createOpen} onOpenChange={setCreateOpen} />
             <GenerateDialog template={generating} onClose={() => setGenerating(null)} />

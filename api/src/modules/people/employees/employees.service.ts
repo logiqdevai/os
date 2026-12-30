@@ -332,9 +332,10 @@ export class EmployeesService {
     }
 
     async restore(ctx: OrgContext, id: string) {
-        await this.access.employeeOrThrow(ctx, id, P.archive);
+        const e = await this.access.employeeOrThrow(ctx, id, P.archive);
         const updated = await this.prisma.employee.update({ where: { id }, data: { archived_at: null } });
-        await this.audit.record(ctx, 'employee.restored', { resource_type: 'employee', resource_id: id });
+        await this.audit.record(ctx, 'employee.restored', { resource_type: 'employee', resource_id: id, branch_id: e.primary_branch_id });
+        this.events.publish(ctx, { event_key: 'employees.employee.restored', module: ModuleKey.EMPLOYEES, entity_type: RecordEntityType.EMPLOYEE, entity_id: id, payload: { owner_membership_id: e.membership_id } });
         return updated;
     }
 

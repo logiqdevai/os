@@ -231,6 +231,14 @@ export class CalendarsService {
         return row;
     }
 
+    async restoreEventType(ctx: OrgContext, id: string) {
+        const before = await this.prisma.calendarEventType.findFirst({ where: { id, organization_id: ctx.organization_id } });
+        if (!before) throw new NotFoundException({ message: 'Event type not found', code: 'event_type_not_found' });
+        const row = await this.prisma.calendarEventType.update({ where: { id }, data: { archived_at: null } });
+        await this.audit.record(ctx, 'calendar_event_type.restored', { resource_type: 'calendar_event_type', resource_id: id });
+        return row;
+    }
+
     // ------------------------------------------------------------------ preferences
 
     async getPreferences(ctx: OrgContext) {

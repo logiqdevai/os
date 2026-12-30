@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Archive, Eye, Send, Trash2, Undo2 } from "lucide-react";
+import { Archive, ArchiveRestore, Eye, Send, Trash2, Undo2 } from "lucide-react";
 import { Page, PageHeader, Section } from "@/components/ui/page";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -30,6 +30,7 @@ import {
     useKnowledgeCategories,
     usePublishArticle,
     useSubmitArticleReview,
+    useUnarchiveArticle,
     useUnpublishArticle,
     useUpdateArticle,
 } from "@/features/support/hooks/use-support";
@@ -53,7 +54,8 @@ const toArticleDto = (v: ArticleFormValues) => ({
 
 /**
  * Article editor — /support/knowledge/new and /support/knowledge/:articleId (mockup 13-support `article`).
- * @perm create support.knowledge.create · edit .update · publish .publish* · archive .archive · delete .delete*
+ * @perm create support.knowledge.create · edit .update · publish .publish* · archive / restore .archive · delete .delete*
+ * Archived articles show Restore (back as a draft; POST /support/knowledge/articles/:id/unarchive).
  */
 export default function ArticleEditorPage() {
     const { articleId } = useParams();
@@ -73,6 +75,7 @@ function Editor({ article }: { article: ArticleDetail | null }) {
     const unpublish = useUnpublishArticle();
     const review = useSubmitArticleReview();
     const archive = useArchiveArticle();
+    const unarchive = useUnarchiveArticle();
     const remove = useDeleteArticle();
     const canEdit = usePermission(article ? "support.knowledge.update" : "support.knowledge.create");
     const [preview, setPreview] = useState(false);
@@ -142,7 +145,9 @@ function Editor({ article }: { article: ArticleDetail | null }) {
                                 )}
                             </Can>
                             <Can permission="support.knowledge.archive">
-                                {article.status !== "ARCHIVED" && <Button variant="ghost" size="icon-sm" aria-label="Archive" onClick={() => { autosave.flush(); archive.mutate(article.id); navigate(SUPPORT_PATHS.knowledge); }}><Archive /></Button>}
+                                {article.status === "ARCHIVED"
+                                    ? <Button variant="outline" size="sm" onClick={() => unarchive.mutate(article.id)}><ArchiveRestore /> Restore</Button>
+                                    : <Button variant="ghost" size="icon-sm" aria-label="Archive" onClick={() => { autosave.flush(); archive.mutate(article.id); navigate(SUPPORT_PATHS.knowledge); }}><Archive /></Button>}
                             </Can>
                             <Can permission="support.knowledge.delete">
                                 <Button variant="ghost" size="icon-sm" aria-label="Move to trash" onClick={() => setDeleting(true)}><Trash2 /></Button>

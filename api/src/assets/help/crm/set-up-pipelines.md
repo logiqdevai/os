@@ -28,5 +28,6 @@ stage and one is the lost stage.
 
 ## Good to know
 - Use **Edit details…** to change the name, currency or description, and **Make default** to change the default pipeline.
-- Pipelines with open deals cannot be archived. Closed deals keep their history.
+- **Archive** (in the pipeline's actions menu) hides a pipeline from deal forms and boards. Pipelines with open deals, and the default pipeline, cannot be archived. Closed deals keep their history.
+- Archived pipelines are listed under **Archived** at the bottom of [Pipelines & stages](/crm/pipelines). Click the restore icon next to one to bring it back.
 - Probabilities drive the weighted values in [Forecast](/crm/forecast).

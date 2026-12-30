@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Archive, Copy, MoreHorizontal, Pencil, Play, Plus, Trash2, Upload, Zap } from "lucide-react";
+import { Archive, ArchiveRestore, Copy, MoreHorizontal, Pencil, Play, Plus, Trash2, Upload, Zap } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
@@ -17,14 +17,14 @@ import { toast } from "@/hooks/use-toast";
 import { formatRelative, personName } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ModuleKeyFilterOptions, RuleStatusFilterOptions, TriggerKindFilterOptions, TriggerKindShortOptions } from "@/config/constants/dropdowns/automation/automation.options";
-import { useArchiveRule, useDeleteRule, useDuplicateRule, useImportRule, useRules, useRunRule, useSetRuleEnabled } from "@/features/automation/hooks/use-automation";
+import { useArchiveRule, useDeleteRule, useDuplicateRule, useImportRule, useRestoreRule, useRules, useRunRule, useSetRuleEnabled } from "@/features/automation/hooks/use-automation";
 import type { RuleListItem } from "@/features/automation/interfaces/automation.interfaces";
 import { StatusBadge } from "../../components/automation-ui";
 
 /**
  * /automation/workflows — list (20 §5)
- * @perm VIEW automation.rules.read · enable automation.rules.enable · create/duplicate/import automation.rules.create · run automation.rules.run · archive/delete automation.rules.delete
- * @api GET /automation/rules · POST …/enable|disable|duplicate|archive|run · DELETE /automation/rules/:id · POST /automation/rules/import
+ * @perm VIEW automation.rules.read · enable automation.rules.enable · create/duplicate/import automation.rules.create · run automation.rules.run · archive/restore/delete automation.rules.delete
+ * @api GET /automation/rules?status=ARCHIVED · POST …/enable|disable|duplicate|archive|restore|run · DELETE /automation/rules/:id · POST /automation/rules/import
  */
 export default function WorkflowsPage() {
     const navigate = useNavigate();
@@ -34,6 +34,7 @@ export default function WorkflowsPage() {
     const setEnabled = useSetRuleEnabled();
     const duplicate = useDuplicateRule();
     const archive = useArchiveRule();
+    const restore = useRestoreRule();
     const remove = useDeleteRule();
     const run = useRunRule();
     const importRule = useImportRule();
@@ -115,7 +116,9 @@ export default function WorkflowsPage() {
                         {p.can("automation.rules.delete") && (
                             <>
                                 <DropdownMenuSeparator />
-                                {r.status !== "ARCHIVED" && <DropdownMenuItem onSelect={() => setArchiving(r)}><Archive /> Archive</DropdownMenuItem>}
+                                {r.status === "ARCHIVED"
+                                    ? <DropdownMenuItem onSelect={() => restore.mutate(r.id)}><ArchiveRestore /> Restore</DropdownMenuItem>
+                                    : <DropdownMenuItem onSelect={() => setArchiving(r)}><Archive /> Archive</DropdownMenuItem>}
                                 <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDeleting(r)}><Trash2 /> Delete</DropdownMenuItem>
                             </>
                         )}
@@ -182,7 +185,7 @@ export default function WorkflowsPage() {
                 isOpen={!!archiving}
                 onClose={() => setArchiving(null)}
                 title={`Archive ${archiving?.name}?`}
-                description="The workflow is disabled and hidden from the list. Its history is kept."
+                description="The workflow is disabled and hidden from the list. Its history is kept; find it with the Archived status filter to restore it."
                 confirmText="Archive"
                 variant="destructive"
                 onConfirm={() => {

@@ -3,7 +3,7 @@ import { useFormAutosave } from "@/hooks/use-autosave";
 import { SaveStatus } from "@/components/ui/save-status";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Archive, Building2, Check, MoreHorizontal, Pencil, Plus, X } from "lucide-react";
+import { Archive, ArchiveRestore, Building2, Check, MoreHorizontal, Pencil, Plus, X } from "lucide-react";
 import { Page, PageHeader, Section } from "@/components/ui/page";
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
@@ -19,10 +19,10 @@ import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { Can } from "@/components/access/can";
 import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
-import { useArchiveResource, useCreateResource, useDecideResourceRequest, useResourceRequests, useResources, useUpdateResource } from "@/features/calendar/hooks/use-calendar";
+import { useArchiveResource, useCreateResource, useDecideResourceRequest, useResourceRequests, useResources, useRestoreResource, useUpdateResource } from "@/features/calendar/hooks/use-calendar";
 import type { Resource } from "@/features/calendar/interfaces/calendar.interfaces";
 import { resourceFormSchema, type ResourceFormValues } from "@/features/calendar/validation-schemas/calendar.schema";
-import { ResourceKindFilterOptions, ResourceKindFormOptions } from "@/config/constants/dropdowns/calendar/calendar.options";
+import { CalendarArchivedFilterOptions, ResourceKindFilterOptions, ResourceKindFormOptions } from "@/config/constants/dropdowns/calendar/calendar.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDateTime } from "@/lib/format";
 
@@ -98,12 +98,14 @@ function ResourceFormDialog({ open, onOpenChange, resource }: { open: boolean; o
 /**
  * /calendar/resources — rooms and equipment (19 §6).
  * @perm view calendar.events.read(_own) · manage + approve calendar.resources.manage
- * @api GET/POST/PATCH /calendar/resources · POST /:id/archive · GET /calendar/resources/requests · POST /:id/requests/:eventId/approve|decline
+ * @api GET/POST/PATCH /calendar/resources (?archived=true) · POST /:id/archive · POST /:id/restore · GET /calendar/resources/requests · POST /:id/requests/:eventId/approve|decline
  */
 export default function ResourcesPage() {
     const { search, setSearch, filters, setFilter } = useListParams();
     const canManage = usePermission("calendar.resources.manage");
-    const resources = useResources({ ...(filters.kind ? { kind: filters.kind } : {}), ...(search ? { search } : {}) });
+    const archived = filters.archived === "true";
+    const resources = useResources({ ...(filters.kind ? { kind: filters.kind } : {}), ...(search ? { search } : {}), ...(archived ? { archived: true } : {}) });
+    const restoreResource = useRestoreResource();
     const requests = useResourceRequests(canManage);
     const decide = useDecideResourceRequest();
     const archive = useArchiveResource();
@@ -112,7 +114,7 @@ export default function ResourcesPage() {
     const [archiving, setArchiving] = useState<Resource | null>(null);
 
     const columns: DataTableColumn<Resource>[] = [
-        { key: "name", header: "Resource", cell: (r) => <div className="min-w-0"><div className="truncate font-medium text-foreground">{r.name}</div>{r.location && <div className="truncate text-xs text-muted-foreground">{r.location}</div>}</div> },
+        { key: "name", header: "Resource", cell: (r) => <div className="min-w-0"><div className="flex min-w-0 items-center gap-2"><span className="truncate font-medium text-foreground">{r.name}</span>{r.archived_at && <Badge variant="warning">Archived</Badge>}</div>{r.location && <div className="truncate text-xs text-muted-foreground">{r.location}</div>}</div> },
         { key: "kind", header: "Kind", cell: (r) => <Badge>{getDropdownOptionLabel(ResourceKindFormOptions, r.kind)}</Badge>, hideBelow: "sm" },
         { key: "capacity", header: "Capacity", cell: (r) => (r.capacity ? <span className="tabular">{r.capacity}</span> : "—"), hideBelow: "md" },
         { key: "approval", header: "Approval", cell: (r) => (r.requires_approval ? "Required" : "Automatic"), hideBelow: "lg" },
@@ -124,8 +126,14 @@ export default function ResourcesPage() {
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${r.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                        <DropdownMenuItem onSelect={() => { setEditing(r); setFormOpen(true); }}><Pencil /> Edit</DropdownMenuItem>
-                        <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setArchiving(r)}><Archive /> Archive</DropdownMenuItem>
+                        {r.archived_at ? (
+                            <DropdownMenuItem onSelect={() => restoreResource.mutate(r.id)}><ArchiveRestore /> Restore</DropdownMenuItem>
+                        ) : (
+                            <>
+                                <DropdownMenuItem onSelect={() => { setEditing(r); setFormOpen(true); }}><Pencil /> Edit</DropdownMenuItem>
+                                <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setArchiving(r)}><Archive /> Archive</DropdownMenuItem>
+                            </>
+                        )}
                     </DropdownMenuContent>
                 </DropdownMenu>
             ),
@@ -162,6 +170,10 @@ export default function ResourcesPage() {
                     <SelectTrigger className="h-8 w-full sm:w-40" aria-label="Filter by kind"><SelectValue /></SelectTrigger>
                     <SelectContent>{ResourceKindFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
+                <Select value={filters.archived ?? "all"} onValueChange={(v) => setFilter("archived", v)}>
+                    <SelectTrigger className="h-8 w-full sm:w-28" aria-label="Archived"><SelectValue /></SelectTrigger>
+                    <SelectContent>{CalendarArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                </Select>
             </TableToolbar>
             <DataTable
                 columns={columns}
@@ -170,7 +182,7 @@ export default function ResourcesPage() {
                 loading={resources.isFetching}
                 error={resources.error}
                 onRetry={() => resources.refetch()}
-                empty={{ icon: Building2, title: search ? "No resources match" : "No rooms yet", description: canManage ? "Create the first room or piece of equipment." : "Ask an administrator to add rooms.", action: canManage && !search ? <Button size="sm" onClick={() => { setEditing(null); setFormOpen(true); }}><Plus /> New resource</Button> : undefined }}
+                empty={archived ? { icon: Archive, title: "No archived resources" } : { icon: Building2, title: search ? "No resources match" : "No rooms yet", description: canManage ? "Create the first room or piece of equipment." : "Ask an administrator to add rooms.", action: canManage && !search ? <Button size="sm" onClick={() => { setEditing(null); setFormOpen(true); }}><Plus /> New resource</Button> : undefined }}
             />
             <ResourceFormDialog open={formOpen} onOpenChange={setFormOpen} resource={editing} />
             <ConfirmationDialog

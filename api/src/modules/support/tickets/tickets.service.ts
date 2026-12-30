@@ -666,7 +666,8 @@ export class TicketsService {
         const t = await this.prisma.ticket.findFirst({ where: { AND: [{ id, organization_id: ctx.organization_id }, ticketScopeWhere(ctx, READ)] } });
         if (!t) throw new NotFoundException({ message: 'Ticket not found', code: 'ticket_not_found' });
         await this.prisma.ticket.update({ where: { id }, data: { archived_at: null } });
-        await this.audit.record(ctx, 'ticket.restored', { resource_type: 'ticket', resource_id: id });
+        await this.audit.record(ctx, 'ticket.restored', { resource_type: 'ticket', resource_id: id, branch_id: t.branch_id });
+        this.events.publish(ctx, { event_key: 'support.ticket.restored', module: ModuleKey.SUPPORT, entity_type: 'TICKET', entity_id: id, payload: { reference: t.reference } });
         return this.findOne(ctx, id);
     }
 

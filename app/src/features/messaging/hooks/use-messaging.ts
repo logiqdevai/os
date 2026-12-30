@@ -30,6 +30,14 @@ export const messagingKeys = {
 // ------------------------------------------------------------------------------------------------
 
 export const useMyChannels = () => useQuery({ queryKey: messagingKeys.mine, queryFn: service.getMyChannels, staleTime: 30_000 });
+/** Archived channels I am a member of (private ones are not in the browser), for the Archived view of the channel browser. */
+export const useMyArchivedChannels = (enabled: boolean) =>
+    useQuery({
+        queryKey: [...MESSAGING_KEY, "channels", "mine-archived"],
+        queryFn: service.getMyChannelsWithArchived,
+        select: (d) => d.data.filter((c) => c.status === "ARCHIVED" && c.kind !== "DIRECT" && c.kind !== "GROUP_DIRECT"),
+        enabled,
+    });
 export const useBrowseChannels = (params: Record<string, unknown>) =>
     useQuery({ queryKey: messagingKeys.browse(params), queryFn: () => service.browseChannels(params), placeholderData: keepPreviousData });
 /** Teams and projects a new channel can be created for (with their members). */

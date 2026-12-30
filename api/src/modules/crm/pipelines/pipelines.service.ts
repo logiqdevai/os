@@ -112,6 +112,16 @@ export class CrmPipelinesService {
         return updated;
     }
 
+    /** Bring an archived pipeline back into lists and pickers. Idempotent. */
+    async restore(ctx: OrgContext, id: string) {
+        const p = await this.findOne(ctx, id);
+        if (!p.archived_at) return p;
+        await this.prisma.crmPipeline.update({ where: { id }, data: { archived_at: null } });
+        await this.audit.record(ctx, 'crm.pipeline.restored', { resource_type: 'crm_pipeline', resource_id: id });
+        this.events.publish(ctx, { event_key: 'crm.pipeline.restored', module: ModuleKey.CRM, entity_kind: 'crm_pipeline', entity_id: id, payload: { name: p.name } });
+        return this.findOne(ctx, id);
+    }
+
     /** Replace the ordered stage list. Stages that still hold deals cannot be removed. */
     async replaceStages(ctx: OrgContext, id: string, stages: PipelineStageInputDto[]) {
         const pipeline = await this.findOne(ctx, id);

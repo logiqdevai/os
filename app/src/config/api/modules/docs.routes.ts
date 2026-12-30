@@ -49,6 +49,7 @@ export const DocsApiRoutes = {
         detail: (id: string) => `/docs/checklists/${id}`,
         items: (id: string) => `/docs/checklists/${id}/items`,
         archive: (id: string) => `/docs/checklists/${id}/archive`,
+        unarchive: (id: string) => `/docs/checklists/${id}/unarchive`,
         runs: (id: string) => `/docs/checklists/${id}/runs`,
     },
     runs: {

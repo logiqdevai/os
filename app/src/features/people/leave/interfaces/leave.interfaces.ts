@@ -159,6 +159,7 @@ export interface LeavePolicy {
     period_start_day: number;
     applies_to_types: string[];
     is_default: boolean;
+    archived_at: string | null;
     leave_type: { id: string; name: string; code: string; color: string | null };
     branch: Ref | null;
     _count: { assignments: number };

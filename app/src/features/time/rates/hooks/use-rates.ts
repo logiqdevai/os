@@ -24,3 +24,6 @@ export const useUpdateRate = ({ inline = false }: { inline?: boolean } = {}) =>
 /** Archived rates leave the (active) list at once. */
 export const useArchiveRate = () =>
     useOptimisticMutation({ roots: [KEY], meta: { errorTitle: "Could not archive the rate" }, mutationFn: service.archiveRate, apply: (qc, id) => removeEntity(qc, KEY, id) });
+/** Restore: the row drops its Archived state at once (refused by the server if it overlaps a live rate). */
+export const useRestoreRate = () =>
+    useOptimisticMutation({ roots: [KEY], meta: { errorTitle: "Could not restore the rate" }, mutationFn: service.restoreRate, apply: (qc, id: string) => patchEntity(qc, KEY, id, { archived_at: null }) });

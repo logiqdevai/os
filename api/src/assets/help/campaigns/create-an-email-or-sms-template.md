@@ -31,4 +31,4 @@ The **Versions** section lists every version, marked **Published**, **Draft** or
 
 ## Good to know
 - From the list you can **Duplicate**, **Archive**, **Restore** or **Delete** a template. **Delete** moves it to the [Campaigns trash](/campaigns/trash), where it can be restored until the trash period ends (30 days by default); then it is deleted permanently with all its versions. Messages already sent keep their content. A template used by a scheduled or sending campaign can't be deleted. Deleting for good needs permission to manage the Campaigns trash. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
-- Filter the list by channel, category or archived state.
+- Filter the list by channel, category or archived state. An archived template opens read-only; click **Restore** on its page (or in its row actions under **Archived**) to edit and use it again.

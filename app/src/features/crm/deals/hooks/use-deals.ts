@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, type QueryClient } from "@tanstack/react-query";
-import { CRM_RECORD_KEYS, crmKeys, crmScopeKeys, useCrmArchive, useCrmMutation, useCrmRemove, useCrmUpdate, type CrmMutationMeta } from "../../common/hooks/use-crm-invalidate";
+import { CRM_RECORD_KEYS, crmKeys, crmScopeKeys, useCrmArchive, useCrmMutation, useCrmPatchById, useCrmRemove, useCrmUpdate, type CrmMutationMeta } from "../../common/hooks/use-crm-invalidate";
 import { patchEntity, useOptimisticMutation } from "@/lib/query/optimistic";
 import * as service from "../services/deals.services";
 import type { ChangeStageDto, DealBoard, DealStageRef } from "../interfaces/deals.interfaces";
@@ -31,6 +31,7 @@ export const useRemoveDealContact = () =>
             patchEntity<{ id: string; contacts?: { contact_id: string }[] }>(qc, KEY, id, (d) => (d.contacts ? { ...d, contacts: d.contacts.filter((c) => c.contact_id !== contact_id) } : d)),
     });
 export const useArchiveDeal = () => useCrmArchive(KEY, service.archiveDeal, { errorTitle: "Could not archive deal" });
+export const useRestoreDeal = () => useCrmPatchById(KEY, service.restoreDeal, () => ({ archived_at: null }), { errorTitle: "Could not restore deal" });
 export const useDeleteDeal = () => useCrmRemove(KEY, service.deleteDeal, { errorTitle: "Could not delete deal" });
 export const useExportDeals = () => useMutation({ mutationFn: service.exportDeals, meta: { errorTitle: "Could not export" } });
 

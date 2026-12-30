@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { CurrencySelect } from "@/components/ui/currency-select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Archive, Plus } from "lucide-react";
+import { Archive, ArchiveRestore, Plus } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +17,7 @@ import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
 import { usePermissions } from "@/hooks/use-permission";
 import { useTaxRates } from "@/features/billing/hooks/use-billing";
 import {
-    useArchivePaymentMethod, useCategories, useCategoryAction, useCreateCategory, useCreatePaymentMethod, useLedgerSettings, usePaymentMethods, useUpdateCategory, useUpdateLedgerSettings,
+    useArchivePaymentMethod, useCategories, useCategoryAction, useCreateCategory, useCreatePaymentMethod, useLedgerSettings, usePaymentMethods, useRestorePaymentMethod, useUpdateCategory, useUpdateLedgerSettings,
 } from "@/features/expenses/hooks/use-expenses";
 import type { LedgerCategory } from "@/features/expenses/interfaces/expenses.interfaces";
 import { categoryFormSchema, paymentMethodFormSchema, type CategoryFormValues, type PaymentMethodFormValues } from "@/features/expenses/validation-schemas/expenses.schema";
@@ -31,15 +31,24 @@ const NONE = "__none";
 /**
  * /expenses/categories — categories & subcategories, payment methods (bank accounts, cash), ledger settings, trash period.
  * @perm finance.categories.manage (edit categories and methods) · finance.ledger_settings.manage (settings) · finance.expenses_trash.manage (trash period; read-only otherwise) · read with finance.*.read
- * @api /ledger/categories · /ledger/payment-methods · /ledger/settings · GET /trash/settings · PUT /trash/settings/INCOME_EXPENSE
+ * "Show archived" lists archived categories and payment methods with Restore (finance.categories.manage, same as Archive).
+ * @api /ledger/categories (archived=true) · POST /ledger/categories/:id/archive|restore · /ledger/payment-methods (archived=true) · POST /ledger/payment-methods/:id/archive|restore · /ledger/settings · GET /trash/settings · PUT /trash/settings/INCOME_EXPENSE
  */
 export default function CategoriesPage() {
     const p = usePermissions();
     const canManage = p.can("finance.categories.manage");
-    const cats = useCategories();
-    const methods = usePaymentMethods();
+    const [showArchived, setShowArchived] = useState(false);
+    const cats = useCategories(showArchived ? { archived: true } : undefined);
+    const methods = usePaymentMethods(true, showArchived);
     const archive = useCategoryAction();
     const archiveMethod = useArchivePaymentMethod();
+    const restoreMethod = useRestorePaymentMethod();
+    const archivedSwitch = <label className="flex items-center gap-2 text-[13px] text-muted-foreground"><Switch checked={showArchived} onCheckedChange={setShowArchived} /> Show archived</label>;
+    const rowProps = (c: LedgerCategory, kind: "INCOME" | "EXPENSE") => ({
+        c, canManage,
+        onEdit: () => { setEditing(c); setCatOpen(kind); },
+        onArchiveToggle: () => archive.mutate({ id: c.id, action: c.archived_at ? "restore" : "archive" }),
+    });
     const [editing, setEditing] = useState<LedgerCategory | null>(null);
     const [catOpen, setCatOpen] = useState<null | "INCOME" | "EXPENSE">(null);
     const [methodOpen, setMethodOpen] = useState(false);
@@ -51,9 +60,9 @@ export default function CategoriesPage() {
             <div className="divide-y divide-border-soft rounded-lg border border-border bg-card">
                 {parents.map((c) => (
                     <div key={c.id} className="px-4 py-2.5">
-                        <CategoryRow c={c} canManage={canManage} onEdit={() => { setEditing(c); setCatOpen(kind); }} onArchive={() => archive.mutate({ id: c.id, action: "archive" })} />
+                        <CategoryRow {...rowProps(c, kind)} />
                         {rows.filter((s) => s.parent_category_id === c.id).map((s) => (
-                            <div key={s.id} className="ml-5 border-l border-border pl-3"><CategoryRow c={s} canManage={canManage} onEdit={() => { setEditing(s); setCatOpen(kind); }} onArchive={() => archive.mutate({ id: s.id, action: "archive" })} /></div>
+                            <div key={s.id} className="ml-5 border-l border-border pl-3"><CategoryRow {...rowProps(s, kind)} /></div>
                         ))}
                     </div>
                 ))}
@@ -75,18 +84,26 @@ export default function CategoriesPage() {
                 </TabsList>
                 {(["expense", "income"] as const).map((k) => (
                     <TabsContent key={k} value={k} className="space-y-3">
-                        {canManage && <div className="flex justify-end"><Button onClick={() => { setEditing(null); setCatOpen(k === "income" ? "INCOME" : "EXPENSE"); }}><Plus /> New category</Button></div>}
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            {archivedSwitch}
+                            {canManage && <Button onClick={() => { setEditing(null); setCatOpen(k === "income" ? "INCOME" : "EXPENSE"); }}><Plus /> New category</Button>}
+                        </div>
                         {cats.isPending ? <ListSkeleton /> : cats.error ? <ErrorState error={cats.error} onRetry={() => cats.refetch()} /> : tree(k === "income" ? "INCOME" : "EXPENSE")}
                     </TabsContent>
                 ))}
                 <TabsContent value="methods" className="space-y-3">
-                    {canManage && <div className="flex justify-end"><Button onClick={() => setMethodOpen(true)}><Plus /> New payment method</Button></div>}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        {archivedSwitch}
+                        {canManage && <Button onClick={() => setMethodOpen(true)}><Plus /> New payment method</Button>}
+                    </div>
                     {methods.isPending ? <ListSkeleton /> : methods.error ? <ErrorState error={methods.error} /> : (
                         <div className="divide-y divide-border-soft rounded-lg border border-border bg-card">
                             {methods.data?.map((m) => (
                                 <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[13px]">
-                                    <div><div className="flex items-center gap-2 font-medium text-foreground">{m.name}{m.is_default && <Badge variant="info">Default</Badge>}</div><div className="text-xs text-muted-foreground">{getDropdownOptionLabel(LedgerPaymentMethodTypeOptions, m.type)}{m.iban_last4 ? ` · •••• ${m.iban_last4}` : ""}{m.track_balance ? ` · tracks balance from ${formatMoney(m.opening_balance ?? 0, m.currency ?? "EUR")}` : ""}</div></div>
-                                    {canManage && <Button size="sm" variant="ghost" onClick={() => archiveMethod.mutate(m.id)}><Archive /> Archive</Button>}
+                                    <div><div className="flex items-center gap-2 font-medium text-foreground"><span className={m.archived_at ? "text-muted-foreground" : undefined}>{m.name}</span>{m.is_default && <Badge variant="info">Default</Badge>}{m.archived_at && <Badge variant="warning">Archived</Badge>}</div><div className="text-xs text-muted-foreground">{getDropdownOptionLabel(LedgerPaymentMethodTypeOptions, m.type)}{m.iban_last4 ? ` · •••• ${m.iban_last4}` : ""}{m.track_balance ? ` · tracks balance from ${formatMoney(m.opening_balance ?? 0, m.currency ?? "EUR")}` : ""}</div></div>
+                                    {canManage && (m.archived_at
+                                        ? <Button size="sm" variant="ghost" onClick={() => restoreMethod.mutate(m.id)}><ArchiveRestore /> Restore</Button>
+                                        : <Button size="sm" variant="ghost" onClick={() => archiveMethod.mutate(m.id)}><Archive /> Archive</Button>)}
                                 </div>
                             ))}
                         </div>
@@ -95,22 +112,25 @@ export default function CategoriesPage() {
                 <TabsContent value="settings"><SettingsPanel /></TabsContent>
                 <TabsContent value="trash" className="max-w-2xl"><TrashRetentionCard module="INCOME_EXPENSE" /></TabsContent>
             </Tabs>
-            <CategoryDialog kind={catOpen} onClose={() => setCatOpen(null)} category={editing} parents={(cats.data ?? []).filter((c) => !c.parent_category_id && c.kind === catOpen)} />
+            <CategoryDialog kind={catOpen} onClose={() => setCatOpen(null)} category={editing} parents={(cats.data ?? []).filter((c) => !c.parent_category_id && !c.archived_at && c.kind === catOpen)} />
             <PaymentMethodDialog open={methodOpen} onOpenChange={setMethodOpen} />
         </Page>
     );
 }
 
-function CategoryRow({ c, canManage, onEdit, onArchive }: { c: LedgerCategory; canManage: boolean; onEdit: () => void; onArchive: () => void }) {
+function CategoryRow({ c, canManage, onEdit, onArchiveToggle }: { c: LedgerCategory; canManage: boolean; onEdit: () => void; onArchiveToggle: () => void }) {
     return (
         <div className="flex flex-wrap items-center justify-between gap-2 py-1 text-[13px]">
             <div className="flex min-w-0 items-center gap-2">
-                <span className="truncate text-foreground">{c.name}</span>
+                <span className={c.archived_at ? "truncate text-muted-foreground" : "truncate text-foreground"}>{c.name}</span>
+                {c.archived_at && <Badge variant="warning">Archived</Badge>}
                 {c.pl_line && <Badge>{getDropdownOptionLabel(PlLineOptions, c.pl_line)}</Badge>}
                 {c.default_tax_rate && <Badge variant="neutral">{c.default_tax_rate.name}</Badge>}
                 <span className="text-xs text-muted-foreground">{c._count?.records ?? 0} records</span>
             </div>
-            {canManage && <div className="flex gap-1"><Button size="sm" variant="ghost" onClick={onEdit}>Edit</Button><Button size="sm" variant="ghost" onClick={onArchive}>Archive</Button></div>}
+            {canManage && (c.archived_at
+                ? <Button size="sm" variant="ghost" onClick={onArchiveToggle}><ArchiveRestore /> Restore</Button>
+                : <div className="flex gap-1"><Button size="sm" variant="ghost" onClick={onEdit}>Edit</Button><Button size="sm" variant="ghost" onClick={onArchiveToggle}>Archive</Button></div>)}
         </div>
     );
 }

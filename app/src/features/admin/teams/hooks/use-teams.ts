@@ -36,6 +36,9 @@ export const useUpdateTeam = (errorToast = true) =>
 /** Optimistic: the team shows Archived at once. */
 export const useArchiveTeam = () =>
     useOptimisticMutation({ roots: [KEY], alsoInvalidate: [MEMBERS], mutationFn: service.archiveTeam, meta: { errorTitle: "Could not archive the team" }, apply: (qc, id) => patchEntity(qc, KEY, id, { archived_at: new Date().toISOString() }) });
+/** Optimistic: the team shows as active at once. */
+export const useRestoreTeam = () =>
+    useOptimisticMutation({ roots: [KEY], alsoInvalidate: [MEMBERS], mutationFn: service.restoreTeam, meta: { errorTitle: "Could not restore the team" }, apply: (qc, id: string) => patchEntity(qc, KEY, id, { archived_at: null }) });
 export const useAddTeamMember = () => {
     const invalidate = useInvalidate();
     return useMutation({ mutationFn: service.addTeamMember, meta: { errorTitle: "Could not add the member to the team" }, onSettled: invalidate });

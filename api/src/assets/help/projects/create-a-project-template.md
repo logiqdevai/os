@@ -33,5 +33,6 @@ The milestones, checklists, deliverables and workstreams are copied. The origina
 
 ## Good to know
 - Editing a template (pencil icon, then **Save**) creates a new version. Projects created earlier keep the version they started from.
-- To retire a template, click its archive icon and choose **Deactivate**. Existing projects are not changed.
+- To retire a template, click its archive icon and choose **Deactivate**. Existing projects are not changed. To bring it
+  back, turn on **Show deactivated** and click its restore icon.
 - Pick the template under **Start from** when you [create a project](/guide/projects/create-a-project).

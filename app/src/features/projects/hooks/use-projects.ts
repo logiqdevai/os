@@ -47,9 +47,13 @@ export const useGovernance = <T,>(id: string | undefined, path: "gates" | "revie
     useQuery({ queryKey: [...PROJECTS_KEY, "governance", id, path], queryFn: () => service.getGovernance<T>(id as string, path), enabled: !!id });
 export const useProjectChildren = <T,>(id: string | undefined, kind: ProjectChildKind) =>
     useQuery({ queryKey: [...PROJECTS_KEY, "children", id, kind], queryFn: () => service.getProjectChildren<T>(id as string, kind), enabled: !!id });
-export const useProjectTypes = () => useQuery({ queryKey: [...PROJECTS_KEY, "types"], queryFn: () => service.getProjectTypes(), staleTime: STALE.config });
-export const useProjectStatuses = () => useQuery({ queryKey: [...PROJECTS_KEY, "statuses"], queryFn: () => service.getProjectStatuses(), staleTime: STALE.config });
-export const useProjectTemplates = () => useQuery({ queryKey: [...PROJECTS_KEY, "templates"], queryFn: () => service.getProjectTemplates(), staleTime: STALE.config });
+/** `includeArchived` (setup pages): archived rows too, so they can be restored. */
+export const useProjectTypes = (includeArchived = false) =>
+    useQuery({ queryKey: [...PROJECTS_KEY, "types", { includeArchived }], queryFn: () => service.getProjectTypes(includeArchived ? { include_archived: true } : {}), staleTime: STALE.config });
+export const useProjectStatuses = (includeArchived = false) =>
+    useQuery({ queryKey: [...PROJECTS_KEY, "statuses", { includeArchived }], queryFn: () => service.getProjectStatuses(includeArchived ? { include_archived: true } : {}), staleTime: STALE.config });
+export const useProjectTemplates = (includeInactive = false) =>
+    useQuery({ queryKey: [...PROJECTS_KEY, "templates", { includeInactive }], queryFn: () => service.getProjectTemplates(includeInactive ? { include_archived: true } : {}), staleTime: STALE.config });
 
 /**
  * Non-optimistic project mutation (creations, server-computed transitions): refreshes `keys` (project + task records by
@@ -146,18 +150,19 @@ export const useArchiveProjectType = () =>
 export const useCreateProjectStatus = () => useProjectMutation(service.createProjectStatus, "Could not create status", true, ALL);
 export const useUpdateProjectStatus = ({ inline = false }: { inline?: boolean } = {}) =>
     useProjectOptimistic(service.updateProjectStatus, "Could not update status", (qc, { id, ...dto }) => patchEntity(qc, PROJECTS_KEY, id, dto), !inline, ALL);
+/** Archive / restore toggle: the row flips at once (setup lists filter by `archived_at`). */
 export const useArchiveProjectStatus = () =>
-    useProjectOptimistic(service.archiveProjectStatus, "Could not archive status", (qc, id) => removeEntity(qc, PROJECTS_KEY, id), true, ALL);
+    useProjectOptimistic(service.archiveProjectStatus, "Could not archive status", (qc, id) =>
+        patchEntity<{ archived_at: string | null }>(qc, PROJECTS_KEY, id, (e) => ({ ...e, archived_at: e.archived_at ? null : new Date().toISOString() })), true, ALL,
+    );
 export const useCreateProjectTemplate = () => useProjectMutation(service.createProjectTemplate, "Could not create template", true, ALL);
 /** Editing a template's content publishes a new immutable version (existing projects keep theirs). */
 export const usePublishProjectTemplateVersion = () => useProjectMutation(service.publishProjectTemplateVersion, "Could not save template", true, ALL);
 /** "Make this a template" from a project: the new template is returned so the page can link to it. */
 export const useSaveProjectAsTemplate = () => useProjectMutation(service.saveProjectAsTemplate, "Could not create template", true, ALL);
-/** Deactivating (`is_active: false`) removes the template from the list at once. */
+/** Deactivating / reactivating (`is_active`) flips the row at once (setup lists filter by `is_active`). */
 export const useUpdateProjectTemplate = () =>
-    useProjectOptimistic(service.updateProjectTemplate, "Could not update template", (qc, { id, ...dto }) =>
-        dto.is_active === false ? removeEntity(qc, PROJECTS_KEY, id) : patchEntity(qc, PROJECTS_KEY, id, dto), true, ALL,
-    );
+    useProjectOptimistic(service.updateProjectTemplate, "Could not update template", (qc, { id, ...dto }) => patchEntity(qc, PROJECTS_KEY, id, dto), true, ALL);
 
 /**
  * Governance & closeout writes. Optional optimistic hints on the variables (never sent):

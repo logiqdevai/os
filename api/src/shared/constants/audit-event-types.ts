@@ -104,10 +104,12 @@ export const AUDIT_EVENT_TYPES = {
     'branch.created': t('branch', 'Branch created'),
     'branch.updated': t('branch', 'Branch settings changed'),
     'branch.archived': t('branch', 'Branch archived', { sensitive: true }),
+    'branch.restored': t('branch', 'Archived branch restored', { sensitive: true }),
     'branch.manager_changed': t('branch_manager', 'Branch manager added or removed', { sensitive: true, notifyAdmins: true }),
     'team.created': t('team', 'Team created'),
     'team.updated': t('team', 'Team changed'),
     'team.archived': t('team', 'Team archived'),
+    'team.restored': t('team', 'Archived team restored'),
 
     // --- Invitations (01 §65-§67) ---
     'invitation.sent': t('invitation', 'Invitation sent'),

@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Archive, List, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, List, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { Can } from "@/components/access/can";
@@ -13,17 +14,19 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { useDeleteList, useListAction, useLists } from "@/features/communications/hooks/use-communications";
 import type { RecipientList } from "@/features/communications/interfaces/communications.interfaces";
 import { CommChannelFormOptions } from "@/config/constants/dropdowns/communications/comm-channel-form.options";
+import { CommArchivedFilterOptions } from "@/config/constants/dropdowns/communications/comm-archived-filter.options";
 import { ListFormDialog } from "../../components/list-form-dialog";
 import { CampaignPaths } from "../../campaign-paths";
 
 /**
  * /campaigns/lists
- * @perm VIEW communications.recipient_lists.read · create · archive · delete
- * @api GET /communications/lists · POST /lists · POST /lists/:id/archive · DELETE /lists/:id
+ * @perm VIEW communications.recipient_lists.read · create · archive/restore · delete
+ * @api GET /communications/lists?archived= · POST /lists · POST /lists/:id/archive|restore · DELETE /lists/:id
  */
 export default function ListsPage() {
-    const { params, setPage, search, setSearch } = useListParams();
+    const { params, setPage, search, setSearch, filters, setFilter } = useListParams();
     const lists = useLists(params);
+    const archived = filters.archived === "true";
     const { can } = usePermissions();
     const action = useListAction();
     const del = useDeleteList();
@@ -54,7 +57,9 @@ export default function ListsPage() {
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${l.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                            {can("communications.recipient_lists.archive") && <DropdownMenuItem onSelect={() => setArchiving(l)}><Archive /> Archive</DropdownMenuItem>}
+                            {can("communications.recipient_lists.archive") && (l.archived_at
+                                ? <DropdownMenuItem onSelect={() => action.mutate({ id: l.id, action: "restore" })}><ArchiveRestore /> Restore</DropdownMenuItem>
+                                : <DropdownMenuItem onSelect={() => setArchiving(l)}><Archive /> Archive</DropdownMenuItem>)}
                             {can("communications.recipient_lists.delete") && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDeleting(l)}><Trash2 /> Delete</DropdownMenuItem>}
                         </DropdownMenuContent>
                     </DropdownMenu>
@@ -69,7 +74,12 @@ export default function ListsPage() {
                 description="Static lists of CRM contacts, team members or imported addresses."
                 actions={<Can permission="communications.recipient_lists.create"><Button onClick={() => setFormOpen(true)}><Plus /> New list</Button></Can>}
             />
-            <TableToolbar search={search} onSearch={setSearch} placeholder="Search lists…" />
+            <TableToolbar search={search} onSearch={setSearch} placeholder="Search lists…">
+                <Select value={archived ? "true" : "all"} onValueChange={(v) => setFilter("archived", v)}>
+                    <SelectTrigger className="h-8 w-full sm:w-32" aria-label="Active or archived"><SelectValue /></SelectTrigger>
+                    <SelectContent>{CommArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                </Select>
+            </TableToolbar>
             <DataTable
                 columns={columns}
                 data={lists.data?.data}
@@ -82,9 +92,9 @@ export default function ListsPage() {
                 rowHref={(l) => CampaignPaths.list(l.id)}
                 empty={{
                     icon: List,
-                    title: search ? "No lists match your search" : "No recipient lists yet",
+                    title: search ? "No lists match your search" : archived ? "No archived lists" : "No recipient lists yet",
                     description: "Create a list and add contacts or paste addresses from a spreadsheet.",
-                    action: can("communications.recipient_lists.create") && !search ? <Button size="sm" onClick={() => setFormOpen(true)}><Plus /> New list</Button> : undefined,
+                    action: can("communications.recipient_lists.create") && !search && !archived ? <Button size="sm" onClick={() => setFormOpen(true)}><Plus /> New list</Button> : undefined,
                 }}
             />
             <ListFormDialog open={formOpen} onOpenChange={setFormOpen} />
@@ -92,7 +102,7 @@ export default function ListsPage() {
                 isOpen={!!archiving}
                 onClose={() => setArchiving(null)}
                 title={`Archive ${archiving?.name}?`}
-                description="Archived lists can't be picked for new campaigns."
+                description="Archived lists can't be picked for new campaigns. Restore them from the Archived filter."
                 confirmText="Archive"
                 onConfirm={() => { if (!archiving) return; action.mutate({ id: archiving.id, action: "archive" }); setArchiving(null); }}
             />

@@ -173,6 +173,8 @@ export interface TicketListItem {
     requester_name: string | null;
     requester_email: string | null;
     project: { id: string; name: string; code: string | null } | null;
+    /** Set when archived (hidden from the default lists; Restore brings it back). */
+    archived_at?: string | null;
     _count?: { task_links: number; followers: number };
 }
 
@@ -256,6 +258,7 @@ export interface TicketStatusRow extends StatusRef {
     sort_order: number;
     is_default: boolean;
     allowed_transitions: string[];
+    archived_at?: string | null;
     _count?: { tickets: number };
 }
 
@@ -269,6 +272,7 @@ export interface TicketCategoryRow {
     default_inbox_id: string | null;
     default_team_id: string | null;
     default_sla_policy_id: string | null;
+    archived_at?: string | null;
     _count?: { tickets: number };
 }
 
@@ -283,6 +287,7 @@ export interface SupportProjectRef {
 export interface Inbox {
     id: string;
     name: string;
+    archived_at?: string | null;
     slug: string;
     description: string | null;
     color: string | null;
@@ -436,6 +441,7 @@ export interface KnowledgeCategory {
     description: string | null;
     visibility: KnowledgeVisibility;
     sort_order: number;
+    archived_at?: string | null;
     _count?: { articles: number };
 }
 
@@ -464,6 +470,7 @@ export interface ArticleDetail extends ArticleListItem {
     body: string;
     keywords: string[];
     category_id: string | null;
+    archived_at?: string | null;
     help_center_path: string | null;
     versions: { id: string; version: number; title: string; change_note: string | null; created_at: string }[];
     feedback: { id: string; is_helpful: boolean; comment: string | null; created_at: string }[];

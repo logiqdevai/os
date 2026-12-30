@@ -39,7 +39,7 @@ export function FileIcon({ type, className }: { type: DocumentTypeGroup | string
     return <Icon className={cn("size-4 shrink-0", ICON_TONE[t] ?? "text-muted-foreground", className)} aria-hidden />;
 }
 
-const TONE: Record<string, BadgeVariant> = { DRAFT: "warning", ACTIVE: "neutral", APPROVED: "success", ARCHIVED: "neutral", DELETED: "danger", PENDING: "warning", REJECTED: "danger", CHANGES_REQUESTED: "violet", CANCELLED: "neutral", EXPIRED: "neutral", REVOKED: "danger" };
+const TONE: Record<string, BadgeVariant> = { DRAFT: "warning", ACTIVE: "neutral", APPROVED: "success", ARCHIVED: "warning", DELETED: "danger", PENDING: "warning", REJECTED: "danger", CHANGES_REQUESTED: "violet", CANCELLED: "neutral", EXPIRED: "neutral", REVOKED: "danger" };
 const LABELS = [...DocumentStatusOptions, ...FileApprovalStatusOptions, ...ShareStatusOptions];
 export function FilesStatusBadge({ status }: { status: string | null | undefined }) {
     if (!status) return null;

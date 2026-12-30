@@ -123,6 +123,8 @@ export const useSubscriptionAction = () => useBillingMutation(s.subscriptionActi
 export const useCreateProduct = () => useBillingMutation(s.createProduct, "Could not create the product", true, ALL);
 export const useUpdateProduct = () => useEntityUpdate({ root: KEY, mutationFn: s.updateProduct, alsoInvalidate: [LEDGER], meta: { errorTitle: "Could not save the product" } });
 export const useArchiveProduct = () => useOptimisticMutation({ roots: [[...KEY, "products"]], alsoInvalidate: ALL, meta: { errorTitle: "Could not archive" }, mutationFn: s.archiveProduct, apply: (qc, id: string) => removeEntity(qc, [...KEY, "products"], id) });
+/** Restore: the product leaves the archived list at once and is back in pickers once the lists refresh. */
+export const useRestoreProduct = () => useOptimisticMutation({ roots: [[...KEY, "products"]], alsoInvalidate: ALL, meta: { errorTitle: "Could not restore" }, mutationFn: s.restoreProduct, apply: (qc, id: string) => removeEntity(qc, [...KEY, "products"], id) });
 export const useAddPrice = () => useBillingMutation(s.addPrice, "Could not add the price", true, ALL);
 export const useCreateTaxRate = () => useBillingMutation(s.createTaxRate, "Could not create the tax rate", true, ALL);
 /** Optimistic: the rate row (and the active switch) change at once. */

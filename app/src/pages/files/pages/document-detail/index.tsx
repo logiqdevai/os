@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { CheckCheck, ChevronRight, Download, ExternalLink, FolderInput, Link2, Lock, RotateCcw, Share2, Star, Trash2, Unlock, Upload } from "lucide-react";
+import { Archive, ArchiveRestore, CheckCheck, ChevronRight, Download, ExternalLink, FolderInput, Link2, Lock, RotateCcw, Share2, Star, Trash2, Unlock, Upload } from "lucide-react";
 import { Page, PageHeader, KeyValueList, Section } from "@/components/ui/page";
 import { Markdown } from "@/components/ui/markdown";
 import { InlineText } from "@/components/ui/inline-edit";
@@ -21,7 +21,7 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { SharePermissionOptions, ShareSubjectTypeOptions } from "@/config/constants/dropdowns/files/files.options";
 import * as service from "@/features/files/services/files.services";
 import {
-    useCreateShare, useDeleteDocument, useDocument, useUpdateDocument, useDocumentVersions, useFileApprovals, useRequestApproval, useRestoreDocumentVersion, useRevokeShare, useSetDocumentFavorite, useSetLegalHold, useShares,
+    useArchiveDocument, useCreateShare, useDeleteDocument, useDocument, useUnarchiveDocument, useUpdateDocument, useDocumentVersions, useFileApprovals, useRequestApproval, useRestoreDocumentVersion, useRevokeShare, useSetDocumentFavorite, useSetLegalHold, useShares,
 } from "@/features/files/hooks/use-files";
 import type { DocumentDetail, ShareSubjectType } from "@/features/files/interfaces/files.interfaces";
 import { CopyButton, FileIcon, FilesMemberPicker, FilesStatusBadge, UploadDialog, apiUrl, formatBytes, openDocument } from "../../components/files-ui";
@@ -30,8 +30,8 @@ import { MoveDocumentDialog } from "../../components/folder-dialogs";
 
 /**
  * /files/documents/:id?tab=versions|shares|approvals — preview, metadata, versions, shares, approvals, legal hold (17 §4–10)
- * @perm VIEW documents.documents.read · new version / move documents.documents.update · share documents.documents.share · approval documents.documents.approve · hold documents.legal_hold.manage
- * @api GET /files/documents/:id · /versions · GET /files/documents/:id/download-url · GET/POST /files/shares · POST /files/approvals
+ * @perm VIEW documents.documents.read · new version / move documents.documents.update · share documents.documents.share · approval documents.documents.approve · hold documents.legal_hold.manage · archive / unarchive documents.documents.archive
+ * @api GET /files/documents/:id · /versions · POST /files/documents/:id/archive|unarchive · GET /files/documents/:id/download-url · GET/POST /files/shares · POST /files/approvals
  */
 export default function DocumentDetailPage() {
     const { id = "" } = useParams<{ id: string }>();
@@ -41,6 +41,8 @@ export default function DocumentDetailPage() {
     const favorite = useSetDocumentFavorite();
     const hold = useSetLegalHold();
     const trash = useDeleteDocument();
+    const archive = useArchiveDocument();
+    const unarchive = useUnarchiveDocument();
     const update = useUpdateDocument();
     const [tab, setTab] = useState("versions");
     const [uploadOpen, setUploadOpen] = useState(false);
@@ -108,6 +110,9 @@ export default function DocumentDetailPage() {
                             {p.can("documents.legal_hold.manage") && (d.legal_hold
                                 ? <Button size="sm" variant="outline" onClick={() => hold.mutate({ id, on: false })}><Unlock /> Release hold</Button>
                                 : <Button size="sm" variant="outline" onClick={() => { setHoldReason(""); setHoldOpen(true); }}><Lock /> Legal hold</Button>)}
+                            {p.can("documents.documents.archive") && !d.deleted_at && (d.status === "ARCHIVED"
+                                ? <Button size="sm" variant="outline" onClick={() => unarchive.mutate(id)}><ArchiveRestore /> Unarchive</Button>
+                                : <Button size="sm" variant="outline" onClick={() => archive.mutate(id)}><Archive /> Archive</Button>)}
                             {p.can("documents.documents.delete") && !d.deleted_at && <Button size="sm" variant="outline" className="text-danger" disabled={d.effective_legal_hold} onClick={() => setTrashing(true)}><Trash2 /> Move to trash</Button>}
                         </div>
                     </div>

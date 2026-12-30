@@ -115,8 +115,12 @@ export const useArchiveCalendar = () =>
         removeEntity(qc, CALENDAR_KEY, id);
         patchEntity(qc, CALENDAR_KEY, id, { archived_at: now() });
     });
+/** Restore: the calendar leaves the archived list at once (its detail cache shows it active). */
 export const useRestoreCalendar = () =>
-    useCalendarOptimistic(service.restoreCalendar, "Could not restore calendar", (qc, id) => patchEntity(qc, CALENDAR_KEY, id, { archived_at: null }));
+    useCalendarOptimistic(service.restoreCalendar, "Could not restore calendar", (qc, id) => {
+        removeEntity(qc, CALENDAR_KEY, id);
+        patchEntity(qc, CALENDAR_KEY, id, { archived_at: null });
+    });
 export const useShareCalendar = () => useCalendarMutation(service.shareCalendar, "Could not share calendar");
 export const useUnshareCalendar = () =>
     useCalendarOptimistic(service.unshareCalendar, "Could not remove share", (qc, { shareId }) => removeEntity(qc, CALENDAR_KEY, shareId));
@@ -141,6 +145,8 @@ export const useCreateResource = () => useCalendarMutation(service.createResourc
 export const useUpdateResource = ({ inline = false }: { inline?: boolean } = {}) =>
     useCalendarOptimistic(service.updateResource, "Could not save resource", (qc, { id, ...dto }) => patchEntity(qc, CALENDAR_KEY, id, dto), !inline);
 export const useArchiveResource = () => useCalendarOptimistic(service.archiveResource, "Could not archive resource", (qc, id) => removeEntity(qc, CALENDAR_KEY, id));
+/** Restore: the resource leaves the archived list at once and can be booked again. */
+export const useRestoreResource = () => useCalendarOptimistic(service.restoreResource, "Could not restore resource", (qc, id) => removeEntity(qc, CALENDAR_KEY, id));
 /** Approve / decline a room request: it leaves the queue at once. Pass `requestId` (never sent). */
 export const useDecideResourceRequest = () =>
     useCalendarOptimistic(

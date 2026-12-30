@@ -2,7 +2,7 @@ import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, IsUUID, MaxLength, Min, MinLength } from 'class-validator';
 import { DocumentDeletionStatus, DocumentRetentionAction, DocumentRetentionAnchor, DocumentScope } from 'generated/prisma';
 import { z } from 'zod';
-import { BaseListQuerySchema } from '@/shared/utils/pagination/pagination.utils';
+import { BaseListQuerySchema, boolish } from '@/shared/utils/pagination/pagination.utils';
 
 export class CreateRetentionPolicyDto {
     @ApiProperty({ example: 'Invoices — 7 years' })
@@ -70,6 +70,10 @@ export class RejectDeletionDto {
     @MaxLength(1000)
     reason?: string;
 }
+
+/** `archived=true` lists the archived policies instead of the live ones. */
+export const RetentionPolicyQuerySchema = z.object({ archived: boolish });
+export type RetentionPolicyQuery = z.infer<typeof RetentionPolicyQuerySchema>;
 
 export const DeletionQuerySchema = BaseListQuerySchema.extend({
     status: z.nativeEnum(DocumentDeletionStatus).optional(),

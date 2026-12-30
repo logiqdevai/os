@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Archive, Bell, BellOff, ChevronsUp, GitMerge, ListTodo, MoreHorizontal, Trash2, TriangleAlert } from "lucide-react";
+import { Archive, ArchiveRestore, Bell, BellOff, ChevronsUp, GitMerge, ListTodo, MoreHorizontal, Trash2, TriangleAlert } from "lucide-react";
 import { Page, PageHeader, Section } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -27,6 +27,7 @@ import {
     useFollowTicket,
     useOutbox,
     useReplyToTicket,
+    useRestoreTicket,
     useTicket,
     useTicketCategories,
     useTicketMessages,
@@ -45,6 +46,7 @@ import { MergeTicketDialog } from "./components/merge-ticket-dialog";
 import { TicketTimeSection } from "./components/ticket-time-section";
 import { TicketCustomerPicker, TicketProjectPicker } from "../../components/support-pickers";
 import { SUPPORT_PATHS } from "../../support-paths";
+import { RunWorkflowButton } from "@/features/automation/components/run-workflow-button";
 
 const NONE = "__none";
 
@@ -73,6 +75,7 @@ function TicketView({ t }: { t: TicketDetail }) {
     const follow = useFollowTicket();
     const unfollow = useUnfollowTicket();
     const archive = useArchiveTicket();
+    const restoreTicket = useRestoreTicket();
     const canUpdate = usePermission("support.tickets.update");
     const canAssign = usePermission("support.tickets.assign");
     const [convertOpen, setConvertOpen] = useState(false);
@@ -106,6 +109,7 @@ function TicketView({ t }: { t: TicketDetail }) {
                         <Badge variant="outline" className="tabular">{t.reference}</Badge>
                         <TicketStatusBadge status={t.status} />
                         <PriorityBadge priority={t.priority} />
+                        {t.archived_at && <Badge variant="warning">Archived</Badge>}
                         {t.escalation_level > 0 && <Badge variant="danger"><ChevronsUp className="size-3" /> Escalated · L{t.escalation_level}</Badge>}
                         {(t.sla_breached || t.sla_at_risk) && <SlaChip breached={t.sla_breached} atRisk={t.sla_at_risk} due={t.first_response_due_at ?? t.next_response_due_at ?? t.resolution_due_at} />}
                     </>
@@ -113,6 +117,7 @@ function TicketView({ t }: { t: TicketDetail }) {
                 description={`${getDropdownOptionLabel(TicketSourceOptions, t.source)} · opened ${formatRelative(t.created_at)}${t.company ? ` · ${t.company.name}` : ""}`}
                 actions={
                     <>
+                        <RunWorkflowButton entityType="TICKET" entityId={t.id} size="sm" />
                         <Button variant="outline" size="sm" aria-pressed={t.following} onClick={() => (t.following && session?.active_organization ? unfollow.mutate({ id: t.id, membership_id: session.active_organization.membership_id }) : follow.mutate(t.id))}>
                             {t.following ? <BellOff /> : <Bell />} {t.following ? "Unfollow" : "Follow"}
                         </Button>
@@ -142,7 +147,9 @@ function TicketView({ t }: { t: TicketDetail }) {
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
                                     {canMerge && !t.merged_into && <DropdownMenuItem onSelect={() => setMerging(true)}><GitMerge /> Merge…</DropdownMenuItem>}
-                                    {canArchive && <DropdownMenuItem onSelect={() => setArchiving(true)}><Archive /> Archive</DropdownMenuItem>}
+                                    {canArchive && (t.archived_at
+                                        ? <DropdownMenuItem onSelect={() => restoreTicket.mutate(t.id)}><ArchiveRestore /> Restore</DropdownMenuItem>
+                                        : <DropdownMenuItem onSelect={() => setArchiving(true)}><Archive /> Archive</DropdownMenuItem>)}
                                     {canDelete && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDeleting(true)}><Trash2 /> Move to trash</DropdownMenuItem>}
                                 </DropdownMenuContent>
                             </DropdownMenu>

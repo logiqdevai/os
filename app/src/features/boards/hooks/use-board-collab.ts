@@ -47,6 +47,14 @@ export const useBoardPublishable = (id: string, enabled = true) => useQuery({ qu
 export const useBoardLibraryUpdates = (id: string, enabled = true) => useQuery({ queryKey: collabKey(id, "updates"), queryFn: () => service.getLibraryUpdates(id), enabled });
 export const usePublishLibrary = collabMutation(service.publishLibrary, ["libraries"], "Could not publish the library");
 export const useSetLibraryUse = collabMutation(service.setLibraryUse, ["libraries"], "Could not change the board's libraries");
+/** Archive / restore the board's own library; the publish dialog and the library lists refresh. */
+export const useSetLibraryArchived = () => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: service.setLibraryArchived, meta: { errorTitle: "Could not change the library" },
+        onSettled: () => qc.invalidateQueries({ queryKey: [...BOARDS_KEY, "board"], predicate: (q) => q.queryKey.includes("collab") }),
+    });
+};
 export const useInsertFromLibrary = collabMutation(service.insertFromLibrary, [], "Could not insert from the library");
 export const useAcceptLibraryUpdate = collabMutation(service.acceptLibraryUpdate, ["libraries"], "Could not accept the update");
 

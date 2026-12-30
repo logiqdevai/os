@@ -46,5 +46,6 @@ Readers can answer **Was this article helpful?**. The **Feedback** section of th
 
 ## Good to know
 - The **Versions** section keeps every published version of the article.
-- Archive an article to hide it and keep its history. The bin button moves it to the trash: it leaves the help center, the portal and the AI assistant at once. You can restore it from [Support trash](/support/trash) until the trash period ends; then it is deleted permanently with all its versions. Deleting from the trash right away needs permission to manage the Support trash. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
-- Filter the list by **Status**, **Visibility** and **Category**, or search it.
+- Archive an article to hide it and keep its history. To bring it back, set the list filter to **Archived**, open the article and click **Restore**: it comes back as a draft, so publish it again to show it in the help center. The bin button moves it to the trash: it leaves the help center, the portal and the AI assistant at once. You can restore it from [Support trash](/support/trash) until the trash period ends; then it is deleted permanently with all its versions. Deleting from the trash right away needs permission to manage the Support trash. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
+- Filter the list by **Status**, **Visibility**, **Category** and **Active** / **Archived**, or search it.
+- In **Categories**, the archive button archives an empty category. Archived categories are listed under **Archived** with **Restore**.

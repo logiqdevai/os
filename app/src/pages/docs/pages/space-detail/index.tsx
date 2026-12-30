@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Archive, Download, FileUp, Lock, MoreHorizontal, Pencil, Plus, Users } from "lucide-react";
+import { Archive, ArchiveRestore, Download, FileUp, Lock, MoreHorizontal, Pencil, Plus, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -11,7 +11,7 @@ import { usePermissions } from "@/hooks/use-permission";
 import { formatRelative } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { WikiSpaceKindFormOptions } from "@/config/constants/dropdowns/docs/docs.options";
-import { useArchiveSpace, useCreateUntitledPage, usePages, useSpace } from "@/features/docs/hooks/use-docs";
+import { useArchiveSpace, useCreateUntitledPage, usePages, useSpace, useUnarchiveSpace } from "@/features/docs/hooks/use-docs";
 import { DocIcon, SpaceFormDialog } from "../../components/docs-ui";
 import { SpaceMembersSheet } from "../../components/space-members-sheet";
 import { ExportDocsDialog, ImportDocsDialog } from "../../components/transfer-dialogs";
@@ -19,9 +19,9 @@ import { MemberAvatar } from "@/components/ui/member-avatar";
 
 /**
  * /docs/spaces/:id — a space as a Notion top-level page: icon, name, description, then its pages as page rows and
- * "+ New page" (creates "Untitled" and opens it). Settings, access, import / export and archive sit in the ⋯ menu.
+ * "+ New page" (creates "Untitled" and opens it). Settings, access, import / export and archive / unarchive sit in the ⋯ menu.
  * @perm VIEW docs.pages.read (+ space membership for private spaces) · edit/archive docs.spaces.manage · new page docs.pages.create
- * @api GET /docs/spaces/:id · GET /docs/pages?space_id=&parent_page_id=root · POST /docs/pages
+ * @api GET /docs/spaces/:id · GET /docs/pages?space_id=&parent_page_id=root · POST /docs/pages · POST /docs/spaces/:id/archive|unarchive
  */
 export default function SpaceDetailPage() {
     const { id = "" } = useParams<{ id: string }>();
@@ -30,6 +30,7 @@ export default function SpaceDetailPage() {
     const space = useSpace(id);
     const pages = usePages({ space_id: id, parent_page_id: "root", limit: 200, order_by: "sort_order", order_direction: "asc" }, !!space.data);
     const archive = useArchiveSpace();
+    const unarchive = useUnarchiveSpace();
     const newPage = useCreateUntitledPage();
     const [editOpen, setEditOpen] = useState(false);
     const [membersOpen, setMembersOpen] = useState(false);
@@ -60,10 +61,12 @@ export default function SpaceDetailPage() {
                             <DropdownMenuItem onSelect={() => setMembersOpen(true)}><Users /> {canManage || s.my_level === "MANAGE" ? "Manage access" : "Members"}</DropdownMenuItem>
                             {canWrite && p.can("docs.pages.import") && <DropdownMenuItem onSelect={() => setTransfer("import")}><FileUp /> Import Markdown or Notion</DropdownMenuItem>}
                             {p.can("docs.pages.export") && <DropdownMenuItem onSelect={() => setTransfer("export")}><Download /> Export as Markdown</DropdownMenuItem>}
-                            {canManage && !s.archived_at && (
+                            {canManage && (
                                 <>
                                     <DropdownMenuSeparator />
-                                    <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setArchiving(true)}><Archive /> Archive space</DropdownMenuItem>
+                                    {s.archived_at
+                                        ? <DropdownMenuItem onSelect={() => unarchive.mutate(s.id)}><ArchiveRestore /> Unarchive space</DropdownMenuItem>
+                                        : <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setArchiving(true)}><Archive /> Archive space</DropdownMenuItem>}
                                 </>
                             )}
                         </DropdownMenuContent>

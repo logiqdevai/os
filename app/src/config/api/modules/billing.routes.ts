@@ -19,7 +19,7 @@ export const BillingApiRoutes = {
     },
     refunds: { list: "/finance/refunds", action: (id: string, action: string) => `/finance/refunds/${id}/${action}` },
     subscriptions: { list: "/finance/subscriptions", detail: (id: string) => `/finance/subscriptions/${id}`, action: (id: string, action: string) => `/finance/subscriptions/${id}/${action}` },
-    products: { list: "/finance/products", detail: (id: string) => `/finance/products/${id}`, archive: (id: string) => `/finance/products/${id}/archive`, prices: (id: string) => `/finance/products/${id}/prices` },
+    products: { list: "/finance/products", detail: (id: string) => `/finance/products/${id}`, archive: (id: string) => `/finance/products/${id}/archive`, restore: (id: string) => `/finance/products/${id}/restore`, prices: (id: string) => `/finance/products/${id}/prices` },
     prices: { detail: (id: string) => `/finance/prices/${id}` },
     tax_rates: { list: "/finance/tax-rates", detail: (id: string) => `/finance/tax-rates/${id}` },
     coupons: { list: "/finance/coupons", action: (id: string, action: string) => `/finance/coupons/${id}/${action}` },

@@ -86,10 +86,11 @@ export class LeaveConfigService {
 
     // ------------------------------------------------------------ policies
 
-    async listPolicies(ctx: OrgContext) {
+    /** `includeArchived`: the archived policies too (settings list them greyed out with Restore). */
+    async listPolicies(ctx: OrgContext, includeArchived = false) {
         await this.ensureDefaults(ctx.organization_id);
         return this.prisma.leavePolicy.findMany({
-            where: { organization_id: ctx.organization_id, archived_at: null },
+            where: { organization_id: ctx.organization_id, ...(!includeArchived && { archived_at: null }) },
             orderBy: [{ leave_type: { sort_order: 'asc' } }, { name: 'asc' }],
             include: { leave_type: { select: { id: true, name: true, code: true, color: true } }, branch: { select: { id: true, name: true } }, _count: { select: { assignments: true } } },
         });
@@ -121,6 +122,14 @@ export class LeaveConfigService {
         await this.policy(ctx, id);
         const row = await this.prisma.leavePolicy.update({ where: { id }, data: { archived_at: new Date(), is_default: false } });
         await this.audit.record(ctx, 'leave_policy.archived', { resource_type: 'leave_policy', resource_id: id });
+        return row;
+    }
+
+    /** Back from archive. It stays non-default (archiving cleared that); make it the default again by editing it. */
+    async restorePolicy(ctx: OrgContext, id: string) {
+        await this.policy(ctx, id);
+        const row = await this.prisma.leavePolicy.update({ where: { id }, data: { archived_at: null } });
+        await this.audit.record(ctx, 'leave_policy.restored', { resource_type: 'leave_policy', resource_id: id });
         return row;
     }
 

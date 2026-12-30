@@ -53,6 +53,16 @@ export class TeamsMcp implements OnModuleInit {
                 input: z.object({ id: z.string().uuid() }),
                 handler: (ctx, args) => this.teams.archive(ctx, args.id),
             },
+            {
+                name: 'organizations_teams_restore',
+                description: 'Restore an archived team.',
+                permission: 'organizations.teams.manage',
+                module: ModuleKey.ADMINISTRATION,
+                resource_type: 'team',
+                sensitive: true,
+                input: z.object({ id: z.string().uuid() }),
+                handler: (ctx, args) => this.teams.restore(ctx, args.id),
+            },
         ]);
     }
 }

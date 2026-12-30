@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Archive, Copy, Layers, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Copy, Layers, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import { useCampaignAction, useCampaigns, useDeleteCampaign } from "@/features/c
 import type { Campaign } from "@/features/communications/interfaces/communications.interfaces";
 import { CampaignStatusFilterOptions } from "@/config/constants/dropdowns/communications/campaign-status-filter.options";
 import { CommChannelFilterOptions } from "@/config/constants/dropdowns/communications/comm-channel-form.options";
+import { CommArchivedFilterOptions } from "@/config/constants/dropdowns/communications/comm-archived-filter.options";
 import { CampaignStatusBadge, ChannelBadge, pct } from "../../components/comm-badges";
 import { CampaignPaths } from "../../campaign-paths";
 
@@ -22,13 +23,14 @@ const EDITABLE = ["DRAFT", "PENDING_APPROVAL", "APPROVED"];
 
 /**
  * /campaigns — all campaigns.
- * @perm VIEW communications.campaigns.read · create · update · archive · delete
- * @api GET /communications/campaigns · POST /:id/duplicate · POST /:id/archive · DELETE /:id
+ * @perm VIEW communications.campaigns.read · create · update · archive/restore · delete
+ * @api GET /communications/campaigns?archived= · POST /:id/duplicate · POST /:id/archive|restore · DELETE /:id
  */
 export default function CampaignsListPage() {
     const navigate = useNavigate();
     const { params, setPage, search, setSearch, filters, setFilter } = useListParams();
     const campaigns = useCampaigns(params);
+    const archived = filters.archived === "true";
     const { can } = usePermissions();
     const action = useCampaignAction();
     const del = useDeleteCampaign();
@@ -76,9 +78,9 @@ export default function CampaignsListPage() {
                             <DropdownMenuItem onSelect={() => navigate(CampaignPaths.edit(c.id))}><Pencil /> Edit</DropdownMenuItem>
                         )}
                         {can("communications.campaigns.create") && <DropdownMenuItem onSelect={() => duplicate(c)}><Copy /> Duplicate</DropdownMenuItem>}
-                        {can("communications.campaigns.archive") && !["SCHEDULED", "SENDING", "PAUSED"].includes(c.status) && (
-                            <DropdownMenuItem onSelect={() => setArchiving(c)}><Archive /> Archive</DropdownMenuItem>
-                        )}
+                        {can("communications.campaigns.archive") && (c.archived_at
+                            ? <DropdownMenuItem onSelect={() => action.mutate({ id: c.id, action: "restore" })}><ArchiveRestore /> Restore</DropdownMenuItem>
+                            : !["SCHEDULED", "SENDING", "PAUSED"].includes(c.status) && <DropdownMenuItem onSelect={() => setArchiving(c)}><Archive /> Archive</DropdownMenuItem>)}
                         {can("communications.campaigns.delete") && c.sent_count === 0 && !["SCHEDULED", "SENDING", "PAUSED"].includes(c.status) && (
                             <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDeleting(c)}><Trash2 /> Delete</DropdownMenuItem>
                         )}
@@ -108,6 +110,10 @@ export default function CampaignsListPage() {
                     <SelectTrigger className="h-8 w-full sm:w-36" aria-label="Filter by channel"><SelectValue /></SelectTrigger>
                     <SelectContent>{CommChannelFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
+                <Select value={archived ? "true" : "all"} onValueChange={(v) => setFilter("archived", v)}>
+                    <SelectTrigger className="h-8 w-full sm:w-32" aria-label="Active or archived"><SelectValue /></SelectTrigger>
+                    <SelectContent>{CommArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                </Select>
             </TableToolbar>
             <DataTable
                 columns={columns}
@@ -121,16 +127,16 @@ export default function CampaignsListPage() {
                 rowHref={(c) => CampaignPaths.detail(c.id)}
                 empty={{
                     icon: Layers,
-                    title: search || filters.status || filters.channel ? "No campaigns match your filters" : "No campaigns yet",
+                    title: search || filters.status || filters.channel ? "No campaigns match your filters" : archived ? "No archived campaigns" : "No campaigns yet",
                     description: "Create a campaign, pick a list or segment, write the message and send or schedule it.",
-                    action: can("communications.campaigns.create") && !search ? <Button size="sm" onClick={() => navigate(CampaignPaths.new)}><Plus /> New campaign</Button> : undefined,
+                    action: can("communications.campaigns.create") && !search && !archived ? <Button size="sm" onClick={() => navigate(CampaignPaths.new)}><Plus /> New campaign</Button> : undefined,
                 }}
             />
             <ConfirmationDialog
                 isOpen={!!archiving}
                 onClose={() => setArchiving(null)}
                 title={`Archive ${archiving?.name}?`}
-                description="Archived campaigns are hidden from the list. Their history and statistics are kept."
+                description="Archived campaigns are hidden from the list. Their history and statistics are kept; restore them from the Archived filter."
                 confirmText="Archive"
                 onConfirm={() => { if (!archiving) return; action.mutate({ id: archiving.id, action: "archive" }); setArchiving(null); }}
             />

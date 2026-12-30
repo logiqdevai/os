@@ -245,6 +245,12 @@ export class LedgerSetupController {
         return this.config.updatePaymentMethod(ctx, id, {}, true);
     }
 
+    @Post('payment-methods/:id/restore')
+    @RequirePermission('finance.categories.manage')
+    restorePaymentMethod(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.config.updatePaymentMethod(ctx, id, {}, false);
+    }
+
     @Get('suppliers')
     @RequirePermission('finance.expenses.read')
     @ApiOperation({ summary: 'Suppliers (CRM vendors) with ledger defaults and spend' })

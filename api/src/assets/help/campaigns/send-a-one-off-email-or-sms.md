@@ -3,7 +3,7 @@ title: Send a one-off email or SMS
 summary: Send a single email or SMS to one person from the Message log, with or without a template, and see its delivery status.
 order: 10
 keywords: [send email, send sms, text message, one-off message, single email, compose, message log, delivery status]
-permissions: [communications.messages.send, communications.messages.read]
+permissions: [communications.messages.send, communications.messages.read, communications.messages.archive]
 mcp_tools: [communications_messages_send, communications_messages_read, communications_messages_get]
 related: [create-an-email-or-sms-template, reply-to-customer-email-threads, set-up-email-and-sms-senders]
 ---
@@ -25,7 +25,7 @@ Use a one-off message when you want to email or text one person, not a whole aud
 
 ## Follow up
 - The message appears in [Message log](/campaigns/messages) with its status. Filter by channel, kind and status, or search by recipient or subject.
-- Open a message to see its delivery details.
+- Open a message to see its delivery details. Click **Archive** on the message page to hide it from the log; pick **Archived** in the log's filter to find it again and click **Restore** to bring it back.
 - Replies and follow-ups with the same contact are grouped on [Threads](/campaigns/threads).
 
 ## Good to know

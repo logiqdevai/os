@@ -230,6 +230,13 @@ export class CalendarsController {
         return this.calendars.archiveEventType(ctx, id);
     }
 
+    @Post('event-types/:id/restore')
+    @RequirePermission('calendar.event_types.manage')
+    @ApiOperation({ summary: 'Restore an archived event type' })
+    restoreEventType(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.calendars.restoreEventType(ctx, id);
+    }
+
     @Get('preferences/me')
     @RequireAnyPermission(...READ)
     @ApiOperation({ summary: 'My calendar preferences (effective values)' })

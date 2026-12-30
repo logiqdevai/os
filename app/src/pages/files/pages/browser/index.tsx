@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ChevronRight, Download, Eye, Folder, FolderInput, FolderPlus, FolderTree as FolderTreeIcon, LayoutGrid, List, MoreHorizontal, Pencil, Star, Trash2, Upload } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronRight, Download, Eye, Folder, FolderInput, FolderPlus, FolderTree as FolderTreeIcon, LayoutGrid, List, MoreHorizontal, Pencil, Star, Trash2, Upload } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
@@ -18,8 +18,8 @@ import { Can } from "@/components/access/can";
 import { useListParams } from "@/hooks/use-list-params";
 import { usePermissions } from "@/hooks/use-permission";
 import { formatRelative } from "@/lib/format";
-import { DocumentTypeFilterOptions } from "@/config/constants/dropdowns/files/files.options";
-import { useCreateFolder, useDeleteDocument, useDeleteFolder, useDocuments, useFolder, useSetDocumentFavorite } from "@/features/files/hooks/use-files";
+import { FilesArchivedFilterOptions, DocumentTypeFilterOptions } from "@/config/constants/dropdowns/files/files.options";
+import { useArchiveDocument, useCreateFolder, useDeleteDocument, useDeleteFolder, useDocuments, useFolder, useSetDocumentFavorite, useUnarchiveDocument } from "@/features/files/hooks/use-files";
 import type { DocumentRow } from "@/features/files/interfaces/files.interfaces";
 import { FileIcon, FolderTree, UploadDialog, formatBytes, openDocument, DocumentThumbnail } from "../../components/files-ui";
 import { MoveDocumentDialog, MoveFolderDialog, RenameFolderDialog, type FolderRef } from "../../components/folder-dialogs";
@@ -27,16 +27,17 @@ import { MoveDocumentDialog, MoveFolderDialog, RenameFolderDialog, type FolderRe
 const VIEW_KEY = "files.view";
 
 /**
- * /files?folder=<id>&q=&type= — file browser: folder tree, breadcrumbs, grid/list, upload (drag & drop + progress), new folder (17 §2–6)
- * @perm VIEW documents.documents.read · upload documents.documents.create · folders (new / rename / move / delete) documents.folders.manage · move file documents.documents.update · trash documents.documents.delete
- * @api GET /files/folders/tree · GET /files/folders/:id · GET /files/documents?folder_id= · POST /files/upload · POST /files/folders · PATCH /files/folders/:id · POST /files/folders/:id/move · POST /files/documents/:id/move
+ * /files?folder=<id>&q=&type=&status=ARCHIVED — file browser ("Archived" lists archived files, all folders unless one is open): folder tree, breadcrumbs, grid/list, upload (drag & drop + progress), new folder (17 §2–6)
+ * @perm VIEW documents.documents.read · upload documents.documents.create · folders (new / rename / move / delete) documents.folders.manage · move file documents.documents.update · archive / unarchive documents.documents.archive · trash documents.documents.delete
+ * @api GET /files/folders/tree · GET /files/folders/:id · GET /files/documents?folder_id= · POST /files/upload · POST /files/folders · PATCH /files/folders/:id · POST /files/folders/:id/move · POST /files/documents/:id/move · POST /files/documents/:id/archive|unarchive
  */
 export default function FileBrowserPage() {
     const navigate = useNavigate();
     const [sp, setSp] = useSearchParams();
     const folderId = sp.get("folder");
     const { params, setPage, search, setSearch, filters, setFilter } = useListParams({ limit: 48 });
-    const listParams: Record<string, unknown> = { ...params, folder_id: folderId ?? (params.search || params.type ? undefined : "root") };
+    const archived = filters.status === "ARCHIVED";
+    const listParams: Record<string, unknown> = { ...params, folder_id: folderId ?? (params.search || params.type || archived ? undefined : "root") };
     delete listParams.folder;
     delete listParams.upload;
     const docs = useDocuments(listParams);
@@ -44,6 +45,8 @@ export default function FileBrowserPage() {
     const p = usePermissions();
     const favorite = useSetDocumentFavorite();
     const trash = useDeleteDocument();
+    const archive = useArchiveDocument();
+    const unarchive = useUnarchiveDocument();
     const createFolder = useCreateFolder();
     const deleteFolder = useDeleteFolder();
     const [view, setView] = useState<"grid" | "list">(() => { try { return (localStorage.getItem(VIEW_KEY) as "grid" | "list") || "list"; } catch { return "list"; } });
@@ -71,6 +74,9 @@ export default function FileBrowserPage() {
                 <DropdownMenuItem onSelect={() => openDocument(d.id, "attachment")}><Download /> Download</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => favorite.mutate({ id: d.id, on: !d.is_favorite })}><Star /> {d.is_favorite ? "Remove from favorites" : "Add to favorites"}</DropdownMenuItem>
                 {p.can("documents.documents.update") && <DropdownMenuItem onSelect={() => setMovingDoc(d)}><FolderInput /> Move to folder…</DropdownMenuItem>}
+                {p.can("documents.documents.archive") && (d.status === "ARCHIVED"
+                    ? <DropdownMenuItem onSelect={() => unarchive.mutate(d.id)}><ArchiveRestore /> Unarchive</DropdownMenuItem>
+                    : <DropdownMenuItem onSelect={() => archive.mutate(d.id)}><Archive /> Archive</DropdownMenuItem>)}
                 {p.can("documents.documents.delete") && <><DropdownMenuSeparator /><DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setTrashing(d)}><Trash2 /> Move to trash</DropdownMenuItem></>}
             </DropdownMenuContent>
         </DropdownMenu>
@@ -84,7 +90,7 @@ export default function FileBrowserPage() {
                 <div className="flex min-w-0 items-center gap-2">
                     <FileIcon type={d.type_group} />
                     <div className="min-w-0">
-                        <div className="flex items-center gap-1.5"><span className="truncate font-medium text-foreground">{d.title}</span>{d.is_favorite && <Star className="size-3 shrink-0 fill-warning text-warning" />}{d.legal_hold && <Badge variant="danger">Hold</Badge>}</div>
+                        <div className="flex items-center gap-1.5"><span className="truncate font-medium text-foreground">{d.title}</span>{d.is_favorite && <Star className="size-3 shrink-0 fill-warning text-warning" />}{d.legal_hold && <Badge variant="danger">Hold</Badge>}{d.status === "ARCHIVED" && <Badge variant="warning">Archived</Badge>}</div>
                         {d.title !== d.filename && <div className="truncate text-xs text-muted-foreground">{d.filename}</div>}
                     </div>
                 </div>
@@ -97,7 +103,7 @@ export default function FileBrowserPage() {
         { key: "actions", header: <span className="sr-only">Actions</span>, className: "w-10", cell: rowMenu },
     ];
 
-    const title = folderId ? folder.data?.name ?? "Folder" : search ? "Search" : "All files";
+    const title = folderId ? folder.data?.name ?? "Folder" : search ? "Search" : archived ? "Archived files" : "All files";
 
     return (
         <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
@@ -137,6 +143,10 @@ export default function FileBrowserPage() {
                     <Select value={filters.type ?? "all"} onValueChange={(v) => setFilter("type", v)}>
                         <SelectTrigger className="h-8 w-full sm:w-36" aria-label="Filter by type"><SelectValue /></SelectTrigger>
                         <SelectContent>{DocumentTypeFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                    </Select>
+                    <Select value={archived ? "archived" : "active"} onValueChange={(v) => setFilter("status", v === "archived" ? "ARCHIVED" : null)}>
+                        <SelectTrigger className="h-8 w-full sm:w-28" aria-label="Archived"><SelectValue /></SelectTrigger>
+                        <SelectContent>{FilesArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                     </Select>
                     <div className="flex rounded-md border border-border">
                         <Button variant={view === "list" ? "secondary" : "ghost"} size="icon-sm" aria-label="List view" aria-pressed={view === "list"} onClick={() => setView("list")}><List /></Button>
@@ -178,10 +188,10 @@ export default function FileBrowserPage() {
                         pagination={docs.data?.pagination}
                         onPageChange={setPage}
                         rowHref={(d) => `/files/documents/${d.id}`}
-                        empty={{ icon: Upload, title: search ? "No files match" : "No files here", description: search ? "Try another search." : "Upload files or drop them in the upload dialog.", action: !search && p.can("documents.documents.create") ? <Button size="sm" onClick={() => setUploadOpen(true)}><Upload /> Upload</Button> : undefined }}
+                        empty={archived ? { icon: Archive, title: "No archived files", description: "Archived files are kept and never deleted automatically." } : { icon: Upload, title: search ? "No files match" : "No files here", description: search ? "Try another search." : "Upload files or drop them in the upload dialog.", action: !search && p.can("documents.documents.create") ? <Button size="sm" onClick={() => setUploadOpen(true)}><Upload /> Upload</Button> : undefined }}
                     />
                 ) : docs.isPending ? <ListSkeleton /> : docs.error ? <ErrorState error={docs.error} onRetry={() => docs.refetch()} /> : !docs.data.data.length ? (
-                    <div className="rounded-lg border border-border bg-card"><EmptyState icon={Upload} title={search ? "No files match" : "No files here"} /></div>
+                    <div className="rounded-lg border border-border bg-card"><EmptyState icon={archived ? Archive : Upload} title={archived ? "No archived files" : search ? "No files match" : "No files here"} /></div>
                 ) : (
                     <>
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">

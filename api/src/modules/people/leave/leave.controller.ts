@@ -136,8 +136,8 @@ export class LeaveController {
 
     @Get('leave-policies')
     @RequireAnyPermission(P.leavePolicies, P.leaveBalances, P.leaveReadAll)
-    policies(@CurrentOrg() ctx: OrgContext) {
-        return this.config.listPolicies(ctx);
+    policies(@CurrentOrg() ctx: OrgContext, @Query('archived') archived?: string) {
+        return this.config.listPolicies(ctx, archived === 'true');
     }
 
     @Post('leave-policies')
@@ -156,6 +156,12 @@ export class LeaveController {
     @RequirePermission(P.leavePolicies)
     archivePolicy(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: string) {
         return this.config.archivePolicy(ctx, id);
+    }
+
+    @Post('leave-policies/:id/restore')
+    @RequirePermission(P.leavePolicies)
+    restorePolicy(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: string) {
+        return this.config.restorePolicy(ctx, id);
     }
 
     @Post('leave-policies/:id/assign')

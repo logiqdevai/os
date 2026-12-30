@@ -2,8 +2,8 @@
 title: Build and publish a form
 summary: Create a survey, check-in, request or incident report form with the form builder, then publish it.
 order: 80
-keywords: [form, survey, questionnaire, feedback form, check-in, incident report, form builder, questions, multi-step form, steps, wizard, page break, separator, divider]
-permissions: [docs.forms.create, docs.forms.update, docs.forms.delete]
+keywords: [form, survey, archive form, unarchive form, questionnaire, feedback form, check-in, incident report, form builder, questions, multi-step form, steps, wizard, page break, separator, divider]
+permissions: [docs.forms.create, docs.forms.update, docs.forms.archive, docs.forms.delete]
 mcp_tools: [docs_forms_list]
 related: [share-a-form-and-review-responses, run-an-onboarding-checklist]
 ---
@@ -35,6 +35,9 @@ incident reports, exit interviews and more. You build the form, publish it, then
 ## Good to know
 - Each publish creates a new version of the form (shown as v1, v2 …).
 - **Close** stops new responses; **Reopen** accepts them again.
+- **Archive** (needs `docs.forms.archive`) stops responses, makes the form read-only and hides it from the list. To bring it
+  back, pick **Archived** in the status filter on [Forms](/docs/forms), open the form and click **Unarchive**. It comes back
+  closed (or as a draft if it was never published); click **Reopen** to accept responses again.
 - Removing a question from a form with responses keeps the old answers in the saved responses.
 - In a form with steps, respondents see **Step 2 of 3** and a progress bar. **Next** checks the current step's required
   questions before moving on. **Submit** is on the last step. The public link works the same way.

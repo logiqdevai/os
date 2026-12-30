@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Archive, Filter, MoreHorizontal, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Filter, MoreHorizontal, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { Can } from "@/components/access/can";
@@ -16,17 +17,19 @@ import { useDeleteSegment, useSegmentAction, useSegments } from "@/features/comm
 import type { Segment } from "@/features/communications/interfaces/communications.interfaces";
 import { SegmentEntityTypeFormOptions } from "@/config/constants/dropdowns/communications/comm-compliance.options";
 import { CommChannelFormOptions } from "@/config/constants/dropdowns/communications/comm-channel-form.options";
+import { CommArchivedFilterOptions } from "@/config/constants/dropdowns/communications/comm-archived-filter.options";
 import { CampaignPaths } from "../../campaign-paths";
 
 /**
  * /campaigns/segments
- * @perm VIEW communications.segments.read · create · archive · delete
- * @api GET /communications/segments · POST /:id/refresh · POST /:id/archive · DELETE /:id
+ * @perm VIEW communications.segments.read · create · archive/restore · delete
+ * @api GET /communications/segments?archived= · POST /:id/refresh · POST /:id/archive|restore · DELETE /:id
  */
 export default function SegmentsPage() {
     const navigate = useNavigate();
-    const { params, setPage, search, setSearch } = useListParams();
+    const { params, setPage, search, setSearch, filters, setFilter } = useListParams();
     const segments = useSegments(params);
+    const archived = filters.archived === "true";
     const { can } = usePermissions();
     const action = useSegmentAction();
     const del = useDeleteSegment();
@@ -59,7 +62,9 @@ export default function SegmentsPage() {
                         <DropdownMenuItem onSelect={() => action.mutate({ id: s.id, action: "refresh" })}>
                             <RefreshCw /> Recount
                         </DropdownMenuItem>
-                        {can("communications.segments.archive") && <DropdownMenuItem onSelect={() => setArchiving(s)}><Archive /> Archive</DropdownMenuItem>}
+                        {can("communications.segments.archive") && (s.archived_at
+                            ? <DropdownMenuItem onSelect={() => action.mutate({ id: s.id, action: "restore" })}><ArchiveRestore /> Restore</DropdownMenuItem>
+                            : <DropdownMenuItem onSelect={() => setArchiving(s)}><Archive /> Archive</DropdownMenuItem>)}
                         {can("communications.segments.delete") && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDeleting(s)}><Trash2 /> Delete</DropdownMenuItem>}
                     </DropdownMenuContent>
                 </DropdownMenu>
@@ -74,7 +79,12 @@ export default function SegmentsPage() {
                 description="Saved filters over your CRM contacts. Evaluated again every time a campaign sends."
                 actions={<Can permission="communications.segments.create"><Button onClick={() => navigate(CampaignPaths.segment_new)}><Plus /> New segment</Button></Can>}
             />
-            <TableToolbar search={search} onSearch={setSearch} placeholder="Search segments…" />
+            <TableToolbar search={search} onSearch={setSearch} placeholder="Search segments…">
+                <Select value={archived ? "true" : "all"} onValueChange={(v) => setFilter("archived", v)}>
+                    <SelectTrigger className="h-8 w-full sm:w-32" aria-label="Active or archived"><SelectValue /></SelectTrigger>
+                    <SelectContent>{CommArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                </Select>
+            </TableToolbar>
             <DataTable
                 columns={columns}
                 data={segments.data?.data}
@@ -87,16 +97,16 @@ export default function SegmentsPage() {
                 rowHref={(s) => CampaignPaths.segment(s.id)}
                 empty={{
                     icon: Filter,
-                    title: search ? "No segments match your search" : "No segments yet",
+                    title: search ? "No segments match your search" : archived ? "No archived segments" : "No segments yet",
                     description: "Example: customers in Greece who opted in to email and were active in the last 90 days.",
-                    action: can("communications.segments.create") && !search ? <Button size="sm" onClick={() => navigate(CampaignPaths.segment_new)}><Plus /> New segment</Button> : undefined,
+                    action: can("communications.segments.create") && !search && !archived ? <Button size="sm" onClick={() => navigate(CampaignPaths.segment_new)}><Plus /> New segment</Button> : undefined,
                 }}
             />
             <ConfirmationDialog
                 isOpen={!!archiving}
                 onClose={() => setArchiving(null)}
                 title={`Archive ${archiving?.name}?`}
-                description="Archived segments can't be picked for new campaigns."
+                description="Archived segments can't be picked for new campaigns. Restore them from the Archived filter."
                 confirmText="Archive"
                 onConfirm={() => { if (!archiving) return; action.mutate({ id: archiving.id, action: "archive" }); setArchiving(null); }}
             />

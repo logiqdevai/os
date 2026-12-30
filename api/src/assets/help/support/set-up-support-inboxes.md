@@ -2,7 +2,7 @@
 title: Set up support inboxes
 summary: Create a shared inbox for each team that answers customers, and choose how new conversations are assigned.
 order: 10
-keywords: [inbox, shared inbox, routing, round robin, auto reply, signature, support team, queue]
+keywords: [inbox, shared inbox, routing, round robin, auto reply, signature, support team, queue, archive inbox, restore inbox]
 permissions: [support.inboxes.read, support.inboxes.manage]
 related: [connect-a-support-email-address, add-a-chat-widget-to-your-website, connect-form-api-and-phone-channels, reply-to-support-conversations]
 ---
@@ -30,4 +30,5 @@ To change an inbox later, open it from the list. Changes are saved as you type; 
 - Replies are sent from the address of the inbox’s email channel, through your organization’s email provider connection. See [Connect a support email address](/guide/support/connect-a-support-email-address).
 - For one inbox per client project, give each project its own inbox and website widget channel. The inbox list shows each inbox's project and client.
 - Archiving an inbox stops its channels from receiving new conversations. Existing conversations stay where they are.
+- To bring an archived inbox back, switch the inbox list from **Active** to **Archived** and click **Restore**. Its channels stay off until you switch them on again on the **Channels** tab.
 - Next, connect the channels customers use to reach this inbox: [Connect a support email address](/guide/support/connect-a-support-email-address), [Add a chat widget to your website](/guide/support/add-a-chat-widget-to-your-website) or [Connect a form, API or phone channel](/guide/support/connect-form-api-and-phone-channels).

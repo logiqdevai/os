@@ -37,5 +37,5 @@ Approving continues the run with the step. Rejecting stops the run there.
 
 ## Good to know
 - Expired requests follow the step's **If this step fails** setting.
-- Archiving a policy makes workflows that use it fail their approval step until you choose another policy.
+- Archiving a policy makes workflows that use it fail their approval step until you choose another policy or restore it. To restore one, pick **Archived** in the filter on the approval policies page and choose **Restore** in its row actions.
 - Destructive steps can also require the owner's approval. See [Configure automation settings](/guide/automation/configure-automation-settings).

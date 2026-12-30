@@ -13,7 +13,7 @@ import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
 import { formatRelative } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { KnowledgeStatusFilterOptions, KnowledgeStatusOptions, KnowledgeStatusTone, KnowledgeVisibilityFilterOptions, KnowledgeVisibilityOptions } from "@/config/constants/dropdowns/support/support.options";
+import { KnowledgeStatusFilterOptions, SupportArchivedFilterOptions, KnowledgeStatusOptions, KnowledgeStatusTone, KnowledgeVisibilityFilterOptions, KnowledgeVisibilityOptions } from "@/config/constants/dropdowns/support/support.options";
 import { useArticles, useCreateKnowledgeCategory, useKnowledgeCategories } from "@/features/support/hooks/use-support";
 import type { ArticleListItem } from "@/features/support/interfaces/support.interfaces";
 import { SUPPORT_PATHS } from "../../support-paths";
@@ -21,7 +21,8 @@ import { CategoriesSheet } from "./components/categories-sheet";
 
 /**
  * Help center articles — /support/knowledge (mockup 13-support `knowledge`).
- * @perm VIEW support.knowledge.read · create .create · categories + order .update
+ * @route /support/knowledge?status=&visibility=&category_id=&archived=&q=
+ * @perm VIEW support.knowledge.read · create .create · categories + order .update · archive / restore (categories sheet, article page) .archive
  */
 export default function KnowledgePage() {
     const { params, setPage, search, setSearch, filters, setFilter } = useListParams();
@@ -82,6 +83,10 @@ export default function KnowledgePage() {
                         <SelectItem value="all">All categories</SelectItem>
                         {categories.data?.map((c) => <SelectItem key={c.id} value={c.id}>{c.name} ({c._count?.articles ?? 0})</SelectItem>)}
                     </SelectContent>
+                </Select>
+                <Select value={filters.archived ?? "all"} onValueChange={(v) => setFilter("archived", v)}>
+                    <SelectTrigger className="h-8 w-full sm:w-28" aria-label="Archived"><SelectValue /></SelectTrigger>
+                    <SelectContent>{SupportArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
             </TableToolbar>
             <DataTable

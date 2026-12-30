@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Archive, Check, Copy, Download, Eye, FileSignature, GitBranch, Link2, Lock, MoreHorizontal, Pencil, RotateCw, Send, Sparkles, ThumbsDown, Users, XCircle } from "lucide-react";
+import { Archive, ArchiveRestore, Check, Copy, Download, Eye, FileSignature, GitBranch, Link2, Lock, MoreHorizontal, Pencil, RotateCw, Send, Sparkles, ThumbsDown, Users, XCircle } from "lucide-react";
 import { Page } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -131,6 +131,7 @@ export default function ProposalDetailPage() {
                                 <InlineText value={proposal.title} aria-label="Proposal title" fit className="mx-0" disabled={closed || !p.can("proposals.proposals.update")} onSave={(title) => update.mutate({ id: proposal.id, title })} />
                             </h1>
                             <ProposalStatusBadge status={proposal.status} />
+                            {proposal.archived_at && <Badge variant="warning">Archived</Badge>}
                         </div>
                         <p className="text-[13px] text-muted-foreground">
                             {[proposal.company?.name ?? "No customer", proposal.contact ? `${proposal.contact.first_name} ${proposal.contact.last_name ?? ""}`.trim() : null, proposal.deal ? `deal “${proposal.deal.name}”` : null, proposal.owner ? `owner ${personName(proposal.owner.user)}` : null, proposal.valid_until ? `valid until ${formatDate(proposal.valid_until)}` : null]
@@ -174,7 +175,9 @@ export default function ProposalDetailPage() {
                                 {p.can("proposals.proposals.update") && !["ACCEPTED", "CANCELLED", "REJECTED"].includes(proposal.status) && <DropdownMenuItem onSelect={() => setDialog("lost")}><ThumbsDown /> Mark lost</DropdownMenuItem>}
                                 <DropdownMenuSeparator />
                                 {p.can("proposals.proposals.cancel") && !closed && <DropdownMenuItem onSelect={() => setDialog("cancel")}><XCircle /> Cancel proposal</DropdownMenuItem>}
-                                {p.can("proposals.proposals.archive") && !proposal.archived_at && <DropdownMenuItem onSelect={() => setDialog("archive")}><Archive /> Archive</DropdownMenuItem>}
+                                {p.can("proposals.proposals.archive") && (proposal.archived_at
+                                    ? <DropdownMenuItem onSelect={() => archive.mutate({ id: proposal.id, restore: true })}><ArchiveRestore /> Restore</DropdownMenuItem>
+                                    : <DropdownMenuItem onSelect={() => setDialog("archive")}><Archive /> Archive</DropdownMenuItem>)}
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </div>
@@ -231,7 +234,7 @@ export default function ProposalDetailPage() {
                 isOpen={dialog === "cancel" || dialog === "archive"}
                 onClose={() => setDialog(null)}
                 title={dialog === "cancel" ? `Cancel ${proposal.number}?` : `Archive ${proposal.number}?`}
-                description={dialog === "cancel" ? "The customer link stops working and the proposal can no longer be accepted." : "Archived proposals are hidden from the list."}
+                description={dialog === "cancel" ? "The customer link stops working and the proposal can no longer be accepted." : "Archived proposals are hidden from the list. You can restore them later."}
                 confirmText={dialog === "cancel" ? "Cancel proposal" : "Archive"}
                 variant="destructive"
                 onConfirm={() => {

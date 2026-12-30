@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Archive, Layers, Link2, MoreHorizontal, Pencil, Plus, Share2 } from "lucide-react";
+import { Archive, ArchiveRestore, Layers, Link2, MoreHorizontal, Pencil, Plus, Share2 } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
@@ -10,9 +10,9 @@ import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { Can } from "@/components/access/can";
 import { useListParams } from "@/hooks/use-list-params";
 import { cn } from "@/lib/utils";
-import { useArchiveCalendar, useCalendars } from "@/features/calendar/hooks/use-calendar";
+import { useArchiveCalendar, useCalendars, useRestoreCalendar } from "@/features/calendar/hooks/use-calendar";
 import type { CalendarRow } from "@/features/calendar/interfaces/calendar.interfaces";
-import { CalendarKindFilterOptions, CalendarKindFormOptions, CalendarRoleOptions } from "@/config/constants/dropdowns/calendar/calendar.options";
+import { CalendarArchivedFilterOptions, CalendarKindFilterOptions, CalendarKindFormOptions, CalendarRoleOptions } from "@/config/constants/dropdowns/calendar/calendar.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { dotClass, dotStyle } from "../../utils/calendar.utils";
 import { CalendarFormDialog } from "./components/calendar-form-dialog";
@@ -22,12 +22,15 @@ import { FeedDialog } from "./components/feed-dialog";
 /**
  * /calendar/calendars — calendars I can reach (19 §2, §10).
  * @perm view calendar.events.read(_own) · create PERSONAL calendar.events.create, others calendar.calendars.manage · share/edit: owner or MANAGE
- * @api GET/POST/PATCH /calendar/calendars · POST /:id/archive · POST/DELETE /:id/shares · POST/DELETE /:id/feed (iCal link)
+ * @api GET/POST/PATCH /calendar/calendars (?archived=true) · POST /:id/archive · POST /:id/restore · POST/DELETE /:id/shares · POST/DELETE /:id/feed (iCal link)
+ * Archived view: archived calendars with Restore (same rights as Archive).
  */
 export default function CalendarsPage() {
     const { search, setSearch, filters, setFilter } = useListParams();
-    const list = useCalendars({ ...(filters.kind ? { kind: filters.kind } : {}), ...(search ? { search } : {}) });
+    const archived = filters.archived === "true";
+    const list = useCalendars({ ...(filters.kind ? { kind: filters.kind } : {}), ...(search ? { search } : {}), ...(archived ? { archived: true } : {}) });
     const archive = useArchiveCalendar();
+    const restoreCalendar = useRestoreCalendar();
     const [formOpen, setFormOpen] = useState(false);
     const [editing, setEditing] = useState<CalendarRow | null>(null);
     const [sharing, setSharing] = useState<string | null>(null);
@@ -42,7 +45,7 @@ export default function CalendarsPage() {
                 <div className="flex min-w-0 items-center gap-2">
                     <span className={cn("size-2.5 shrink-0 rounded-full", dotClass(c.color))} style={dotStyle(c.color)} />
                     <div className="min-w-0">
-                        <div className="truncate font-medium text-foreground">{c.name}{c.is_default ? " · default" : ""}</div>
+                        <div className="flex min-w-0 items-center gap-2"><span className="truncate font-medium text-foreground">{c.name}{c.is_default ? " · default" : ""}</span>{c.archived_at && <Badge variant="warning">Archived</Badge>}</div>
                         {(c.owner || c.scope) && <div className="truncate text-xs text-muted-foreground">{c.owner?.name ?? c.scope?.name}</div>}
                     </div>
                 </div>
@@ -62,10 +65,16 @@ export default function CalendarsPage() {
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${c.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                            <DropdownMenuItem onSelect={() => { setEditing(c); setFormOpen(true); }}><Pencil /> Edit</DropdownMenuItem>
-                            <DropdownMenuItem onSelect={() => setSharing(c.id)}><Share2 /> Share</DropdownMenuItem>
-                            <DropdownMenuItem onSelect={() => setFeed(c)}><Link2 /> Subscription link (iCal)</DropdownMenuItem>
-                            {!c.is_default && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setArchiving(c)}><Archive /> Archive</DropdownMenuItem>}
+                            {c.archived_at ? (
+                                <DropdownMenuItem onSelect={() => restoreCalendar.mutate(c.id)}><ArchiveRestore /> Restore</DropdownMenuItem>
+                            ) : (
+                                <>
+                                    <DropdownMenuItem onSelect={() => { setEditing(c); setFormOpen(true); }}><Pencil /> Edit</DropdownMenuItem>
+                                    <DropdownMenuItem onSelect={() => setSharing(c.id)}><Share2 /> Share</DropdownMenuItem>
+                                    <DropdownMenuItem onSelect={() => setFeed(c)}><Link2 /> Subscription link (iCal)</DropdownMenuItem>
+                                    {!c.is_default && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setArchiving(c)}><Archive /> Archive</DropdownMenuItem>}
+                                </>
+                            )}
                         </DropdownMenuContent>
                     </DropdownMenu>
                 ) : null;
@@ -85,6 +94,10 @@ export default function CalendarsPage() {
                     <SelectTrigger className="h-8 w-full sm:w-40" aria-label="Filter by kind"><SelectValue /></SelectTrigger>
                     <SelectContent>{CalendarKindFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
+                <Select value={filters.archived ?? "all"} onValueChange={(v) => setFilter("archived", v)}>
+                    <SelectTrigger className="h-8 w-full sm:w-28" aria-label="Archived"><SelectValue /></SelectTrigger>
+                    <SelectContent>{CalendarArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                </Select>
             </TableToolbar>
             <DataTable
                 columns={columns}
@@ -94,7 +107,7 @@ export default function CalendarsPage() {
                 error={list.error}
                 onRetry={() => list.refetch()}
                 rowHref={(c) => `/calendar?view=week&calendars=${c.id}`}
-                empty={{ icon: Layers, title: "No calendars match" }}
+                empty={{ icon: Layers, title: archived ? "No archived calendars" : "No calendars match" }}
             />
             <CalendarFormDialog open={formOpen} onOpenChange={setFormOpen} calendar={editing} />
             <ShareSheet calendarId={sharing} onClose={() => setSharing(null)} />

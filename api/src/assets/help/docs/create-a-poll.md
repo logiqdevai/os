@@ -49,5 +49,6 @@ Open the poll from [Polls](/docs/polls):
 - After the first vote, **Allow more than one choice** and **Anonymous** can no longer change. You can still rename options and add new ones,
   but options that have votes cannot be removed.
 - Anonymous polls never show or export voter names. The export only has the counts per option.
-- Archiving a poll also closes it and hides it from the list. Deleting removes the poll and every vote.
+- Archiving a poll also closes it and hides it from the list. To find it again, pick **Archived** in the filter on
+  [Polls](/docs/polls), open it and choose **Unarchive** in the **⋯** menu. Deleting removes the poll and every vote.
 - AI assistants can list polls, read results, create polls, vote and close polls with the MCP tools above, using the same permissions.

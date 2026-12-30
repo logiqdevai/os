@@ -29,5 +29,6 @@ To change a template later, choose **Edit** in its **…** menu. Changes save au
 4. Click **Create folders**. Files opens the new folders.
 
 ## Good to know
-- **Archive** removes a template from use. Folders already created from it stay as they are.
+- **Archive** removes a template from use. Folders already created from it stay as they are. To use it again, pick
+  **Archived** in the filter above the folder templates and click **Restore** on the template.
 - The card shows how many folders the template has and how many times it was used.

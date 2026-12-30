@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Archive, Plus } from "lucide-react";
+import { Archive, ArchiveRestore, Plus } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +21,8 @@ import {
     useCreateTicketCategory,
     useCreateTicketStatus,
     useInboxes,
+    useRestoreTicketCategory,
+    useRestoreTicketStatus,
     useSlaPolicies,
     useSupportSettings,
     useTicketCategories,
@@ -38,6 +40,7 @@ const NONE = "__none";
 /**
  * Support settings — /support/settings?tab=general|csat|statuses|categories|trash (mockup 13-support `settings`, `setup`).
  * @perm support.settings.manage · trash period support.trash.manage (read-only otherwise)
+ * Statuses / Categories list their archived rows greyed out under "Archived" with Restore (GET …?archived=true · POST …/:id/restore).
  */
 export default function SupportSettingsPage() {
     const [sp, setSp] = useSearchParams();
@@ -61,6 +64,24 @@ export default function SupportSettingsPage() {
                 <TabsContent value="trash" className="mt-4"><TrashRetentionCard module="SUPPORT" /></TabsContent>
             </Tabs>
         </Page>
+    );
+}
+
+/** Archived configuration rows (greyed out) with Restore; nothing when there are none. */
+function ArchivedRows({ rows, onRestore }: { rows: { id: string; name: string }[]; onRestore: (id: string) => void }) {
+    if (!rows.length) return null;
+    return (
+        <div className="border-t border-border-soft pt-3">
+            <div className="mb-1 text-xs font-medium text-muted-foreground">Archived</div>
+            <ul className="divide-y divide-border-soft">
+                {rows.map((r) => (
+                    <li key={r.id} className="flex items-center gap-2 py-2 text-[13px]">
+                        <span className="text-muted-foreground">{r.name}</span>
+                        <Button className="ml-auto" variant="ghost" size="sm" onClick={() => onRestore(r.id)}><ArchiveRestore /> Restore</Button>
+                    </li>
+                ))}
+            </ul>
+        </div>
     );
 }
 
@@ -143,6 +164,8 @@ function StatusesTab() {
     const create = useCreateTicketStatus();
     const update = useUpdateTicketStatus();
     const archive = useArchiveTicketStatus();
+    const archived = useTicketStatuses(true, true);
+    const restoreStatus = useRestoreTicketStatus();
     const [name, setName] = useState("");
     const [category, setCategory] = useState<TicketStatusCategory>("OPEN");
     const [archiving, setArchiving] = useState<TicketStatusRow | null>(null);
@@ -161,6 +184,7 @@ function StatusesTab() {
                     </li>
                 ))}
             </ul>
+            <ArchivedRows rows={archived.data?.filter((x) => x.archived_at) ?? []} onRestore={(id) => restoreStatus.mutate(id)} />
             <div className="flex flex-col gap-2 border-t border-border-soft pt-4 sm:flex-row">
                 <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="New status name" aria-label="New status name" />
                 <Select value={category} onValueChange={(v) => setCategory(v as TicketStatusCategory)}><SelectTrigger className="sm:w-52" aria-label="Category"><SelectValue /></SelectTrigger><SelectContent>{TicketStatusCategoryOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent></Select>
@@ -189,6 +213,8 @@ function CategoriesTab() {
     const categories = useTicketCategories();
     const create = useCreateTicketCategory();
     const archive = useArchiveTicketCategory();
+    const archived = useTicketCategories(true, true);
+    const restoreCategory = useRestoreTicketCategory();
     const [name, setName] = useState("");
     const [priority, setPriority] = useState<string>(NONE);
     if (categories.isLoading) return <ListSkeleton />;
@@ -209,6 +235,7 @@ function CategoriesTab() {
             ) : (
                 <EmptyState compact title="No categories yet" description="Categories route tickets and power reports." />
             )}
+            <ArchivedRows rows={archived.data?.filter((x) => x.archived_at) ?? []} onRestore={(id) => restoreCategory.mutate(id)} />
             <div className="flex flex-col gap-2 border-t border-border-soft pt-4 sm:flex-row">
                 <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="New category name" aria-label="New category name" />
                 <Select value={priority} onValueChange={setPriority}><SelectTrigger className="sm:w-44" aria-label="Default priority"><SelectValue /></SelectTrigger><SelectContent><SelectItem value={NONE}>No default priority</SelectItem>{TicketPriorityFormOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent></Select>

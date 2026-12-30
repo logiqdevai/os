@@ -104,7 +104,7 @@ export class RulesController {
     }
 
     @Post('rules/:id/restore')
-    @RequirePermission('automation.rules.update')
+    @RequirePermission('automation.rules.delete')
     @ApiOperation({ summary: 'Restore an archived workflow (stays disabled)' })
     restore(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.rules.restore(ctx, id);

@@ -80,6 +80,15 @@ export class InboxesService {
         return row;
     }
 
+    /** Back from archive. Its channels stay off (archiving switched them off); the admin switches them on again. */
+    async restore(ctx: OrgContext, id: string) {
+        await this.findOne(ctx, id);
+        const row = await this.prisma.supportInbox.update({ where: { id }, data: { archived_at: null } });
+        await this.audit.record(ctx, 'support_inbox.restored', { resource_type: 'support_inbox', resource_id: id });
+        this.events.publish(ctx, { event_key: 'support.inbox.restored', module: ModuleKey.SUPPORT, entity_kind: 'support_inbox', entity_id: id });
+        return row;
+    }
+
     // --- Channels --------------------------------------------------------------------------------
 
     async channels(ctx: OrgContext) {

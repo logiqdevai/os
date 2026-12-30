@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Archive, Handshake, Mail, MoreHorizontal, Pencil, Phone, Plus, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Handshake, Mail, MoreHorizontal, Pencil, Phone, Plus, Trash2 } from "lucide-react";
 import { Page, PageHeader, KeyValueList } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +15,7 @@ import { MarkdownField } from "@/components/ui/markdown-field";
 import { formatDateTime } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ContactRoleFormOptions } from "@/config/constants/dropdowns/crm/contact-role-form.options";
-import { useArchiveContact, useContact, useDeleteContact, useUpdateContact } from "@/features/crm/contacts/hooks/use-contacts";
+import { useArchiveContact, useContact, useDeleteContact, useRestoreContact, useUpdateContact } from "@/features/crm/contacts/hooks/use-contacts";
 import { useDeals } from "@/features/crm/deals/hooks/use-deals";
 import type { Deal } from "@/features/crm/deals/interfaces/deals.interfaces";
 import { contactName } from "@/features/crm/common/interfaces/crm-common.interfaces";
@@ -29,6 +29,7 @@ import { NotesPanel } from "../../components/notes-panel";
 import { TagEditor } from "../../components/tag-editor";
 import { CustomFieldsPanel } from "../../components/custom-fields";
 import { CustomerBillingTab, CustomerContractsTab, CustomerProjectsTab, CustomerProposalsTab, CustomerTasksTab, CustomerTicketsTab } from "../../components/customer-records";
+import { RunWorkflowButton } from "@/features/automation/components/run-workflow-button";
 
 /**
  * Contact page (mockup `contact`) — the whole customer view of one person.
@@ -49,6 +50,7 @@ export default function ContactDetailPage() {
     const p = usePermissions();
     const deals = useDeals({ contact_id: contactId, limit: 100 }, !!contactId && p.can("crm.deals.read"));
     const archive = useArchiveContact();
+    const restore = useRestoreContact();
     const del = useDeleteContact();
     const update = useUpdateContact();
     const [editing, setEditing] = useState(false);
@@ -78,6 +80,7 @@ export default function ContactDetailPage() {
                 description={<>{c.job_title}{c.job_title && c.company && " at "}{c.company && <RecordLink to={CrmPaths.company(c.company.id)} className="text-muted-foreground">{c.company.name}</RecordLink>}</>}
                 actions={
                     <>
+                        <RunWorkflowButton entityType="CRM_CONTACT" entityId={c.id} size="sm" />
                         {c.email && <Button variant="outline" asChild><a href={`mailto:${c.email}`}><Mail /> <span className="hidden sm:inline">Email</span></a></Button>}
                         {(c.phone || c.mobile) && <Button variant="outline" asChild><a href={`tel:${c.phone ?? c.mobile}`}><Phone /> <span className="hidden sm:inline">Call</span></a></Button>}
                         <Can permission="crm.contacts.update"><Button variant="outline" onClick={() => setEditing(true)}><Pencil /> Edit</Button></Can>
@@ -86,7 +89,9 @@ export default function ContactDetailPage() {
                                 <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="More actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
                                     {p.can("crm.deals.create") && <DropdownMenuItem onSelect={() => setNewDeal(true)}><Plus /> New deal</DropdownMenuItem>}
-                                    {p.can("crm.contacts.archive") && !c.archived_at && <DropdownMenuItem onSelect={() => setConfirm("archive")}><Archive /> Archive</DropdownMenuItem>}
+                                    {p.can("crm.contacts.archive") && (c.archived_at
+                                        ? <DropdownMenuItem onSelect={() => restore.mutate(c.id)}><ArchiveRestore /> Restore</DropdownMenuItem>
+                                        : <DropdownMenuItem onSelect={() => setConfirm("archive")}><Archive /> Archive</DropdownMenuItem>)}
                                     {p.can("crm.contacts.delete") && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setConfirm("delete")}><Trash2 /> Delete</DropdownMenuItem>}
                                 </DropdownMenuContent>
                             </DropdownMenu>

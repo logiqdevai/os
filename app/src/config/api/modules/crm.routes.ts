@@ -34,6 +34,7 @@ export const CrmApiRoutes = {
         detail: (id: string) => `/crm/pipelines/${id}`,
         stages: (id: string) => `/crm/pipelines/${id}/stages`,
         archive: (id: string) => `/crm/pipelines/${id}/archive`,
+        restore: (id: string) => `/crm/pipelines/${id}/restore`,
     },
     activities: {
         list: "/crm/activities",

@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Archive, ArrowRightCircle, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowRightCircle, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { Page, PageHeader, KeyValueList } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -18,7 +19,7 @@ import { usePermissions } from "@/hooks/use-permission";
 import { InlineText } from "@/components/ui/inline-edit";
 import { MarkdownField } from "@/components/ui/markdown-field";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { useArchiveLead, useDeleteLead, useLead, useSetLeadStatus, useUpdateLead } from "@/features/crm/leads/hooks/use-leads";
+import { useArchiveLead, useDeleteLead, useLead, useRestoreLead, useSetLeadStatus, useUpdateLead } from "@/features/crm/leads/hooks/use-leads";
 import { leadLostSchema, type LeadLostValues } from "@/features/crm/leads/validation-schemas/leads.schema";
 import { useCrmSettings } from "@/features/crm/settings/hooks/use-crm-settings";
 import { contactName } from "@/features/crm/common/interfaces/crm-common.interfaces";
@@ -33,6 +34,7 @@ import { LeadConvertDialog } from "./components/lead-convert-dialog";
 import { CustomFieldsPanel } from "../../components/custom-fields";
 import { IndustryOptions } from "@/config/constants/dropdowns/shared/industry.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
+import { RunWorkflowButton } from "@/features/automation/components/run-workflow-button";
 
 /**
  * Lead page (mockup `lead`).
@@ -50,6 +52,7 @@ export default function LeadDetailPage() {
     const p = usePermissions();
     const setStatus = useSetLeadStatus();
     const archive = useArchiveLead();
+    const restore = useRestoreLead();
     const update = useUpdateLead();
     const del = useDeleteLead();
     const [editing, setEditing] = useState(false);
@@ -84,10 +87,11 @@ export default function LeadDetailPage() {
                 back={{ to: CrmPaths.leads, label: "Leads" }}
                 title={<InlineText value={l.name} aria-label="Lead name" fit disabled={!canEdit} onSave={(name) => update.mutate({ id: l.id, name })} />}
                 documentTitle={l.name}
-                meta={l.status && <ToneBadge tone={l.status.color}>{l.status.name}</ToneBadge>}
+                meta={<>{l.status && <ToneBadge tone={l.status.color}>{l.status.name}</ToneBadge>}{l.archived_at && <Badge variant="warning">Archived</Badge>}</>}
                 description={[l.company?.name ?? l.company_name, l.contact?.first_name ? contactName(l.contact) : l.contact_name].filter(Boolean).join(" · ") || undefined}
                 actions={
                     <>
+                        <RunWorkflowButton entityType="CRM_LEAD" entityId={l.id} size="sm" />
                         {!converted && p.can("crm.leads.update") && (
                             <Select value={l.status_id ?? undefined} onValueChange={pickStatus}>
                                 <SelectTrigger className="h-8 w-40" aria-label="Lead status"><SelectValue placeholder="Set status" /></SelectTrigger>
@@ -100,7 +104,9 @@ export default function LeadDetailPage() {
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="More actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
-                                    {p.can("crm.leads.archive") && <DropdownMenuItem onSelect={() => setConfirm("archive")}><Archive /> Archive</DropdownMenuItem>}
+                                    {p.can("crm.leads.archive") && (l.archived_at
+                                        ? <DropdownMenuItem onSelect={() => restore.mutate(l.id)}><ArchiveRestore /> Restore</DropdownMenuItem>
+                                        : <DropdownMenuItem onSelect={() => setConfirm("archive")}><Archive /> Archive</DropdownMenuItem>)}
                                     {p.can("crm.leads.delete") && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setConfirm("delete")}><Trash2 /> Delete</DropdownMenuItem>}
                                 </DropdownMenuContent>
                             </DropdownMenu>

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ArrowUpCircle, BookOpen, Component, Diamond, LayoutGrid, Library, Loader2, Palette, Plus, Search, Upload } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowUpCircle, BookOpen, Component, Diamond, LayoutGrid, Library, Loader2, Palette, Plus, Search, Upload } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { usePermission } from "@/hooks/use-permission";
 import { useToast } from "@/hooks/use-toast";
 import {
-    useAcceptLibraryUpdate, useBoardLibraries, useBoardLibraryUpdates, useBoardPublishable, useInsertFromLibrary, usePublishLibrary, useSetLibraryUse,
+    useAcceptLibraryUpdate, useBoardLibraries, useBoardLibraryUpdates, useBoardPublishable, useInsertFromLibrary, usePublishLibrary, useSetLibraryArchived, useSetLibraryUse,
 } from "@/features/boards/hooks/use-board-collab";
 import type { BoardLibrary, BoardLibraryAssetType } from "@/features/boards/interfaces/board-collab.interfaces";
 import type { BoardLive } from "../../engine/board-live";
@@ -22,7 +23,7 @@ const ASSET_ICON: Record<BoardLibraryAssetType, typeof Component> = { COMPONENT:
  * Assets (21 §7): this board's components (click or drag-free insert as an instance at the view's center), and the
  * organization's published libraries: use a library on this board, insert its components, styles and variables, review
  * "Updates available" per asset before accepting, and publish this board as a library.
- * @perm insert: EDITOR · use / accept: EDITOR · publish: boards.libraries.manage + EDITOR
+ * @perm insert: EDITOR · use / accept: EDITOR · publish / archive / restore library: boards.libraries.manage + EDITOR
  * @api GET /boards/:id/libraries · PUT|DELETE /boards/:id/libraries/:libraryId · POST …/insert · GET /boards/:id/library-updates · POST …/accept-update · POST /boards/:id/libraries/publish
  * @mcp boards_libraries_list · boards_library_use · boards_library_insert · boards_library_updates · boards_library_accept_update · boards_library_publish
  */
@@ -192,7 +193,9 @@ function UpdatesBox({ boardId, canEdit, updates }: { boardId: string; canEdit: b
 function PublishDialog({ boardId, onClose }: { boardId: string; onClose: () => void }) {
     const pub = useBoardPublishable(boardId);
     const publish = usePublishLibrary();
+    const setArchived = useSetLibraryArchived();
     const { toast } = useToast();
+    const library = pub.data?.library;
     const [name, setName] = useState("");
     const [notes, setNotes] = useState("");
     const total = (pub.data?.components.length ?? 0) + (pub.data?.styles.length ?? 0) + (pub.data?.collections.length ?? 0);
@@ -213,6 +216,16 @@ function PublishDialog({ boardId, onClose }: { boardId: string; onClose: () => v
                             <div>{pub.data?.components.length ?? 0} components · {pub.data?.styles.length ?? 0} styles · {pub.data?.collections.length ?? 0} variable collections</div>
                             {pub.data?.library && <div className="mt-1 text-muted-foreground">Currently version {pub.data.library.latest_version}; this publishes version {pub.data.library.latest_version + 1}.</div>}
                         </div>
+                        {library && (
+                            <div className="flex items-center justify-between gap-2 rounded-md border border-border p-2 text-xs">
+                                {library.archived
+                                    ? <span className="flex items-center gap-2"><Badge variant="warning">Archived</Badge><span className="text-muted-foreground">Not offered to other boards.</span></span>
+                                    : <span className="text-muted-foreground">Other boards can use this library.</span>}
+                                <Button variant="ghost" size="sm" className="h-7" disabled={setArchived.isPending} onClick={() => setArchived.mutate({ id: boardId, libraryId: library.id, archived: !library.archived })}>
+                                    {library.archived ? <><ArchiveRestore /> Restore library</> : <><Archive /> Archive library</>}
+                                </Button>
+                            </div>
+                        )}
                         <div className="space-y-1">
                             <Label htmlFor="lib-notes">What changed</Label>
                             <Textarea id="lib-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} maxLength={2000} placeholder="New button variants, darker primary…" />

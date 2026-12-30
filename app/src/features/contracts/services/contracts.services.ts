@@ -84,6 +84,7 @@ export const getContractTypes = (params: Record<string, unknown>) => get<Paginat
 export const createContractType = (dto: { name: string; description?: string; default_renewal_type?: string; default_notice_days?: number; default_template_id?: string }) => post<ContractType>(R.types.list, dto);
 export const updateContractType = ({ id, ...dto }: { id: string; name?: string; description?: string; default_renewal_type?: string; default_notice_days?: number; default_template_id?: string }) => patch<ContractType>(R.types.detail(id), dto);
 export const archiveContractType = (id: string) => post(R.types.archive(id));
+export const restoreContractType = (id: string) => post(R.types.restore(id));
 export const getContractTemplates = (params: Record<string, unknown>) => get<Paginated<ContractTemplate>>(R.templates.list, params);
 export const getContractTemplate = (id: string) => get<ContractTemplate>(R.templates.detail(id));
 export const createContractTemplate = (dto: { name: string; description?: string; type_id?: string; sections: TemplateSectionDef[]; publish?: boolean }) => post<ContractTemplate>(R.templates.list, dto);

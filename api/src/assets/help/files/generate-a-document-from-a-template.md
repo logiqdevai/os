@@ -37,4 +37,5 @@ Document templates save you from copying and editing the same file again and aga
 - The new document keeps the template's file type and works like any other file: versions, sharing, approvals and retention.
 - The list shows how many fields each template has and how often it was used.
 - To change a template, open its source with **Open source document** in the **…** menu and upload a new version.
-- **Archive** stops a template from generating new documents. Documents already generated are kept.
+- **Archive** stops a template from generating new documents. Documents already generated are kept. To use it again,
+  pick **Archived** in the filter above the document templates and click **Restore** on its row.

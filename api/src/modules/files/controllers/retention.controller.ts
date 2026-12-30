@@ -7,7 +7,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
 import { RetentionService } from '../services/retention.service';
 import { FoldersService } from '../services/folders.service';
-import { CreateRetentionPolicyDto, DeletionQuery, DeletionQuerySchema, RejectDeletionDto, RequestDeletionDto, UpdateRetentionPolicyDto } from '../dto/retention.dto';
+import { CreateRetentionPolicyDto, DeletionQuery, DeletionQuerySchema, RejectDeletionDto, RequestDeletionDto, RetentionPolicyQuery, RetentionPolicyQuerySchema, UpdateRetentionPolicyDto } from '../dto/retention.dto';
 import { BigIntInterceptor } from '../utils/serialize.utils';
 
 /** Retention policies, legal holds overview and permanent deletion requests (17 §13). */
@@ -24,9 +24,9 @@ export class RetentionController {
 
     @Get('policies')
     @RequirePermission('documents.retention.manage')
-    @ApiOperation({ summary: 'Retention policies' })
-    policies(@CurrentOrg() ctx: OrgContext) {
-        return this.retention.listPolicies(ctx);
+    @ApiOperation({ summary: 'Retention policies (archived ones with archived=true)' })
+    policies(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(RetentionPolicyQuerySchema)) query: RetentionPolicyQuery) {
+        return this.retention.listPolicies(ctx, query.archived);
     }
 
     @Post('policies')
@@ -48,6 +48,13 @@ export class RetentionController {
     @ApiOperation({ summary: 'Archive a retention policy' })
     archivePolicy(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.retention.archivePolicy(ctx, id);
+    }
+
+    @Post('policies/:id/restore')
+    @RequirePermission('documents.retention.manage')
+    @ApiOperation({ summary: 'Restore an archived retention policy (it comes back inactive)' })
+    restorePolicy(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.retention.restorePolicy(ctx, id);
     }
 
     @Get('holds')

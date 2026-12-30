@@ -99,9 +99,10 @@ export class SlaPoliciesService {
     }
 
     async restore(ctx: OrgContext, id: string) {
-        await this.findOne(ctx, id);
+        const p = await this.findOne(ctx, id);
         const row = await this.prisma.slaPolicy.update({ where: { id }, data: { archived_at: null } });
-        await this.audit.record(ctx, 'sla_policy.updated', { resource_type: 'sla_policy', resource_id: id, metadata: { after: { archived_at: null } } });
+        await this.audit.record(ctx, 'sla_policy.restored', { resource_type: 'sla_policy', resource_id: id });
+        this.events.publish(ctx, { event_key: 'support.sla_policy.restored', module: ModuleKey.SUPPORT, entity_kind: 'sla_policy', entity_id: id, payload: { name: p.name } });
         return row;
     }
 

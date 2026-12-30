@@ -49,6 +49,12 @@ export class CrmCompaniesMcp implements OnModuleInit {
                 input: z.object({ id: z.string().uuid() }),
                 handler: (ctx, args) => this.companies.archive(ctx, args.id),
             },
+            {
+                ...base, name: 'crm_companies_restore', permission: 'crm.companies.archive', sensitive: true,
+                description: 'Restore an archived company (back in lists and pickers).',
+                input: z.object({ id: z.string().uuid() }),
+                handler: (ctx, args) => this.companies.restore(ctx, args.id),
+            },
         ]);
     }
 }

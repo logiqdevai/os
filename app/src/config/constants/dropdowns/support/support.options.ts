@@ -69,6 +69,12 @@ export const TicketStateFilterOptions: DropdownOption<"open" | "closed" | "every
     { id: "everything", label: "All tickets" },
 ];
 
+/** Archived toggle on support lists (`archived` query param; "all" = not filtered = active rows only). */
+export const SupportArchivedFilterOptions: DropdownOption<"all" | "true">[] = [
+    { id: "all", label: "Active" },
+    { id: "true", label: "Archived" },
+];
+
 export const TicketSlaFilterOptions: DropdownOption<"breached" | "at_risk" | "ok" | "all">[] = [
     { id: "all", label: "Any SLA" },
     { id: "breached", label: "Breached" },
@@ -177,7 +183,7 @@ export const AnalyticsRangeOptions: DropdownOption<string>[] = [
 export const PriorityTone: Record<TicketPriority, BadgeVariant> = { URGENT: "danger", HIGH: "warning", NORMAL: "info", LOW: "neutral" };
 export const StatusCategoryTone: Record<TicketStatusCategory, BadgeVariant> = { NEW: "info", OPEN: "info", PENDING_CUSTOMER: "warning", ON_HOLD: "neutral", RESOLVED: "success", CLOSED: "neutral" };
 export const ConversationStatusTone: Record<ConversationStatus, BadgeVariant> = { OPEN: "info", PENDING: "warning", SNOOZED: "violet", RESOLVED: "success" };
-export const KnowledgeStatusTone: Record<KnowledgeArticleStatus, BadgeVariant> = { DRAFT: "neutral", IN_REVIEW: "warning", PUBLISHED: "success", ARCHIVED: "neutral" };
+export const KnowledgeStatusTone: Record<KnowledgeArticleStatus, BadgeVariant> = { DRAFT: "neutral", IN_REVIEW: "warning", PUBLISHED: "success", ARCHIVED: "warning" };
 
 export const WidgetPositionOptions: DropdownOption<"right" | "left">[] = [
     { id: "right", label: "Bottom right" },

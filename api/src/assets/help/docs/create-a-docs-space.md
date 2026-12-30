@@ -37,4 +37,5 @@ The person who created the organization manages it. Rename or archive it like an
 - In a private space, only the people and groups listed (and Docs managers) can open it.
 - Adding a team gives access to everyone in it, including people who join the team later.
 - To change the name, kind or privacy later, open the **⋯** menu and choose **Space settings**. Changes save automatically.
-- **Archive space** in the **⋯** menu makes the space and its pages read-only and hides them from Docs home.
+- **Archive space** in the **⋯** menu makes the space and its pages read-only and hides them from Docs home. To undo, pick
+  **Archived** in the filter on [Spaces](/docs/spaces), open the space and choose **Unarchive space** in its **⋯** menu.

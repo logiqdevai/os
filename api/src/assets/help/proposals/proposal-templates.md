@@ -31,6 +31,6 @@ before it is sent.
 
 ## Good to know
 - Saving changed template content creates a new template version. Existing proposals never change.
-- Use **Duplicate** to start a new template from an existing one, and **Archive** to stop offering it.
+- Use **Duplicate** to start a new template from an existing one, and **Archive** to stop offering it. To bring an archived template back, switch the list filter from **Active** to **Archived** and click **Restore** in its row menu.
 - **Move to trash** deletes a template. It stays in the [Proposals trash](/proposals/trash) for the trash period (30 days by default) and can be restored from there by anyone who manages templates; then it is deleted permanently. A trashed template is no longer the default. Proposals made from it keep their content. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
 - Without approval rules, proposals can be sent without approval.

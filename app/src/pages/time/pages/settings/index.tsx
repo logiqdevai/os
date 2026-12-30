@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Archive, Plus, RotateCcw } from "lucide-react";
+import { Archive, ArchiveRestore, Plus } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -116,7 +116,7 @@ function ActivityTypesPanel() {
                     {q.data?.map((t) => (
                         <li key={t.id} className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
                             <span className="flex min-w-0 items-center gap-2 text-[13px]"><span className={t.archived_at ? "text-muted-foreground line-through" : "text-foreground"}>{t.name}</span>{t.default_billable === false && <Badge variant="secondary">Non-billable</Badge>}{t.is_default && <Badge variant="info">Default</Badge>}</span>
-                            <Button size="icon-sm" variant="ghost" aria-label={t.archived_at ? `Restore ${t.name}` : `Archive ${t.name}`} onClick={() => archive.mutate({ id: t.id, restore: !!t.archived_at })}>{t.archived_at ? <RotateCcw /> : <Archive />}</Button>
+                            <Button size="icon-sm" variant="ghost" aria-label={t.archived_at ? `Restore ${t.name}` : `Archive ${t.name}`} onClick={() => archive.mutate({ id: t.id, restore: !!t.archived_at })}>{t.archived_at ? <ArchiveRestore /> : <Archive />}</Button>
                         </li>
                     ))}
                 </ul>

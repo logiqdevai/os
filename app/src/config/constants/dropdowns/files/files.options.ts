@@ -10,6 +10,12 @@ export const DocumentStatusOptions: DropdownOption<DocumentStatus>[] = [
     { id: "DELETED", label: "In trash" },
 ];
 
+/** Active / Archived toggle on Files lists (browser, retention policies, folder and document templates). */
+export const FilesArchivedFilterOptions: DropdownOption<"active" | "archived">[] = [
+    { id: "active", label: "Active" },
+    { id: "archived", label: "Archived" },
+];
+
 export const DocumentTypeFilterOptions: DropdownOption<DocumentTypeGroup | "all">[] = [
     { id: "all", label: "All types" },
     { id: "pdf", label: "PDF" },

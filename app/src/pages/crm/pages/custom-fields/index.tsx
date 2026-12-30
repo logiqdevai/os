@@ -36,7 +36,7 @@ const NUMERIC_TYPES: CustomFieldType[] = ["NUMBER", "DECIMAL", "CURRENCY", "PERC
  * @route /crm/custom-fields?entity=CRM_COMPANY|CRM_CONTACT|CRM_LEAD|CRM_DEAL
  * @perm platform.custom_fields.manage (route gate; sensitive)
  * @api GET/POST/PATCH/DELETE /custom-fields · POST /custom-fields/:id/archive|restore · PUT /custom-fields/order · /custom-field-groups
- * @mcp platform_custom_fields_list|create|update|archive
+ * @mcp platform_custom_fields_list|create|update|archive|restore
  * @states loading · empty per entity · error · validation (key unique, snake_case, immutable)
  */
 export default function CustomFieldsPage() {

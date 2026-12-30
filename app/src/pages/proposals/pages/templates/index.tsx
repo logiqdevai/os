@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Archive, Copy, LayoutTemplate, MoreHorizontal, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Copy, LayoutTemplate, MoreHorizontal, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { Page, PageHeader, Section } from "@/components/ui/page";
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
@@ -71,7 +71,7 @@ export default function ProposalTemplatesPage() {
                             <DropdownMenuItem onSelect={() => { setEditing(t); setFormOpen(true); }}><Pencil /> Edit</DropdownMenuItem>
                             <DropdownMenuItem onSelect={() => duplicate.mutate(t.id)}><Copy /> Duplicate</DropdownMenuItem>
                             {t.archived_at ? (
-                                <DropdownMenuItem onSelect={() => archive.mutate({ id: t.id, restore: true })}><Archive /> Restore</DropdownMenuItem>
+                                <DropdownMenuItem onSelect={() => archive.mutate({ id: t.id, restore: true })}><ArchiveRestore /> Restore</DropdownMenuItem>
                             ) : (
                                 <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setArchiving(t)}><Archive /> Archive</DropdownMenuItem>
                             )}

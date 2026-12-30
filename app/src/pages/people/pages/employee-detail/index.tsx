@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Archive, BadgeCheck, CalendarPlus, CheckCircle2, LogOut, MoreHorizontal, Pencil, Plus, Trash2, UserCheck } from "lucide-react";
+import { Archive, ArchiveRestore, BadgeCheck, CalendarPlus, CheckCircle2, LogOut, MoreHorizontal, Pencil, Plus, Trash2, UserCheck } from "lucide-react";
 import { Page, PageHeader, KeyValueList } from "@/components/ui/page";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { usePermissions } from "@/hooks/use-permission";
 import {
-    useArchiveEmployee, useDeleteEmployee, useCompensation, useCompleteOffboarding, useCompleteOnboarding, useEmployee, useMyEmployee, useRemoveEmergencyContact, useRemoveHrNote, useUpdateEquipment,
+    useArchiveEmployee, useDeleteEmployee, useCompensation, useCompleteOffboarding, useCompleteOnboarding, useEmployee, useMyEmployee, useRemoveEmergencyContact, useRemoveHrNote, useRestoreEmployee, useUpdateEquipment,
 } from "@/features/people/employees/hooks/use-employees";
 import { useLeaveBalances, useLeaveRequests } from "@/features/people/leave/hooks/use-leave";
 import { useAttendanceRecords } from "@/features/people/attendance/hooks/use-attendance";
@@ -63,6 +63,7 @@ function Profile({ employee: e }: { employee: EmployeeDetail }) {
     const [dialog, setDialog] = useState<DialogKey>(null);
     const [confirm, setConfirm] = useState<"archive" | "trash" | "onboarded" | "offboarded" | null>(null);
     const archive = useArchiveEmployee();
+    const restoreEmployee = useRestoreEmployee();
     const trash = useDeleteEmployee();
     const onboard = useCompleteOnboarding();
     const offboard = useCompleteOffboarding();
@@ -94,7 +95,7 @@ function Profile({ employee: e }: { employee: EmployeeDetail }) {
                 back={{ to: PeoplePaths.root, label: "Employees" }}
                 title={<PersonCell name={e.name} photoUrl={e.photo_url} subtitle={[e.job_title, e.employee_number].filter(Boolean).join(" · ")} size="lg" />}
                 documentTitle={e.name}
-                meta={<span className="flex flex-wrap gap-1.5"><EmploymentStatusBadge status={e.employment_status} /><AvailabilityBadge status={e.availability_status} /></span>}
+                meta={<span className="flex flex-wrap gap-1.5"><EmploymentStatusBadge status={e.employment_status} /><AvailabilityBadge status={e.availability_status} />{e.archived_at && <Badge variant="warning">Archived</Badge>}</span>}
                 actions={
                     <>
                         {canAvailability && <Button variant="outline" onClick={() => setDialog("availability")}>Set availability</Button>}
@@ -107,7 +108,9 @@ function Profile({ employee: e }: { employee: EmployeeDetail }) {
                                     {e.employment_status === "ONBOARDING" && p.can("employees.employees.update") && <DropdownMenuItem onSelect={() => setConfirm("onboarded")}><UserCheck /> Complete onboarding</DropdownMenuItem>}
                                     {p.can("employees.employees.offboard") && !["OFFBOARDING", "TERMINATED"].includes(e.employment_status) && <DropdownMenuItem onSelect={() => setDialog("offboarding")}><LogOut /> Start offboarding</DropdownMenuItem>}
                                     {p.can("employees.employees.offboard") && e.employment_status === "OFFBOARDING" && <DropdownMenuItem onSelect={() => setConfirm("offboarded")}><CheckCircle2 /> Complete offboarding</DropdownMenuItem>}
-                                    {p.can("employees.employees.archive") && !e.archived_at && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setConfirm("archive")}><Archive /> Archive</DropdownMenuItem>}
+                                    {p.can("employees.employees.archive") && (e.archived_at
+                                        ? <DropdownMenuItem onSelect={() => restoreEmployee.mutate(e.id)}><ArchiveRestore /> Restore</DropdownMenuItem>
+                                        : <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setConfirm("archive")}><Archive /> Archive</DropdownMenuItem>)}
                                     {p.can("employees.employees.delete") && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setConfirm("trash")}><Trash2 /> Move to trash</DropdownMenuItem>}
                                 </DropdownMenuContent>
                             </DropdownMenu>

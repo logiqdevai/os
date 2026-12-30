@@ -1,7 +1,8 @@
 import { useParams } from "react-router-dom";
-import { Ban, Circle, RotateCcw, TriangleAlert } from "lucide-react";
+import { Archive, ArchiveRestore, Ban, Circle, RotateCcw, TriangleAlert } from "lucide-react";
 import { Page, PageHeader, KeyValueList, Section } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/ui/states";
 import { Can } from "@/components/access/can";
 import { formatDateTime, personName } from "@/lib/format";
@@ -15,8 +16,8 @@ const EVENT_TONE: Record<string, string> = { DELIVERED: "text-success", OPENED: 
 
 /**
  * /campaigns/messages/:id
- * @perm communications.messages.read · resend / cancel communications.messages.send
- * @api GET /communications/messages/:id · POST /:id/resend · POST /:id/cancel
+ * @perm communications.messages.read · resend / cancel communications.messages.send · archive / restore communications.messages.archive
+ * @api GET /communications/messages/:id · POST /:id/resend · POST /:id/cancel · POST /:id/archive|restore
  */
 export default function MessageDetailPage() {
     const { id } = useParams();
@@ -25,7 +26,7 @@ export default function MessageDetailPage() {
     if (message.isPending) return <PageSkeleton />;
     if (message.error) return <Page><ErrorState error={message.error} onRetry={() => message.refetch()} /></Page>;
     const m = message.data;
-    const run = (a: "resend" | "cancel") =>
+    const run = (a: "resend" | "cancel" | "archive" | "restore") =>
         // The status badge changes at once; the server's result (incl. a new failure reason) replaces it when it returns.
         action.mutate({ id: m.id, action: a });
 
@@ -34,12 +35,20 @@ export default function MessageDetailPage() {
             <PageHeader
                 back={m.campaign ? { to: `${CampaignPaths.detail(m.campaign.id)}?tab=recipients`, label: m.campaign.name } : { to: CampaignPaths.messages, label: "Message log" }}
                 title={m.subject ?? `SMS to ${m.to_name ?? m.to_address}`}
-                meta={<><MessageStatusBadge status={m.status} /><ChannelBadge channel={m.channel} /></>}
+                meta={<><MessageStatusBadge status={m.status} /><ChannelBadge channel={m.channel} />{m.archived_at && <Badge variant="warning">Archived</Badge>}</>}
                 actions={
-                    <Can permission="communications.messages.send">
-                        {["FAILED", "BOUNCED", "CANCELLED"].includes(m.status) && <Button variant="outline" onClick={() => run("resend")} loading={action.isPending}><RotateCcw /> Resend</Button>}
-                        {["SCHEDULED", "QUEUED", "DRAFT"].includes(m.status) && <Button variant="outline" onClick={() => run("cancel")} loading={action.isPending}><Ban /> Cancel</Button>}
-                    </Can>
+                    <>
+                        <Can permission="communications.messages.send">
+                            {["FAILED", "BOUNCED", "CANCELLED"].includes(m.status) && <Button variant="outline" onClick={() => run("resend")} loading={action.isPending}><RotateCcw /> Resend</Button>}
+                            {["SCHEDULED", "QUEUED", "DRAFT"].includes(m.status) && <Button variant="outline" onClick={() => run("cancel")} loading={action.isPending}><Ban /> Cancel</Button>}
+                        </Can>
+                        {/* Archive hides the message from the log (Archived filter); restore brings it back. */}
+                        <Can permission="communications.messages.archive">
+                            {m.archived_at
+                                ? <Button variant="outline" onClick={() => run("restore")} loading={action.isPending}><ArchiveRestore /> Restore</Button>
+                                : <Button variant="outline" onClick={() => run("archive")} loading={action.isPending}><Archive /> Archive</Button>}
+                        </Can>
+                    </>
                 }
             />
             {(m.failure_reason || m.last_error) && ["FAILED", "BOUNCED", "CANCELLED", "QUEUED"].includes(m.status) && (

@@ -20,7 +20,7 @@ export const ExpensesApiRoutes = {
     approvals: "/ledger/approvals",
     settings: "/ledger/settings",
     categories: { list: "/ledger/categories", detail: (id: string) => `/ledger/categories/${id}`, action: (id: string, action: string) => `/ledger/categories/${id}/${action}` },
-    payment_methods: { list: "/ledger/payment-methods", detail: (id: string) => `/ledger/payment-methods/${id}`, archive: (id: string) => `/ledger/payment-methods/${id}/archive` },
+    payment_methods: { list: "/ledger/payment-methods", detail: (id: string) => `/ledger/payment-methods/${id}`, archive: (id: string) => `/ledger/payment-methods/${id}/archive`, restore: (id: string) => `/ledger/payment-methods/${id}/restore` },
     suppliers: { list: "/ledger/suppliers", detail: (id: string) => `/ledger/suppliers/${id}`, profile: (id: string) => `/ledger/suppliers/${id}/profile` },
     recurring: { list: "/ledger/recurring", upcoming: "/ledger/recurring/upcoming", detail: (id: string) => `/ledger/recurring/${id}`, action: (id: string, action: string) => `/ledger/recurring/${id}/${action}` },
     claims: {

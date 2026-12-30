@@ -161,7 +161,8 @@ export class BranchesService {
         if (!branch) throw new NotFoundException({ message: 'Archived branch not found', code: 'branch_not_found' });
         const restored = await this.prisma.branch.update({ where: { id }, data: { archived_at: null, status: BranchStatus.ACTIVE } });
         await this.authorization.invalidate(ctx.organization_id);
-        await this.audit.record(ctx, 'branch.updated', { resource_type: 'branch', resource_id: id, branch_id: id, metadata: { after: { archived_at: null, status: 'ACTIVE' } } });
+        await this.audit.record(ctx, 'branch.restored', { resource_type: 'branch', resource_id: id, branch_id: id, metadata: { name: branch.name } });
+        this.events.publish(ctx, { event_key: 'organizations.branch.restored', module: MODULE, entity_kind: 'branch', entity_id: id, payload: { name: branch.name } });
         return restored;
     }
 

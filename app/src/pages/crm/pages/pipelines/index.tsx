@@ -3,7 +3,7 @@ import { CurrencySelect } from "@/components/ui/currency-select";
 import { ColorPicker } from "@/components/ui/color-picker";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Archive, ArrowDown, ArrowUp, Layers, MoreHorizontal, Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Layers, MoreHorizontal, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +15,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
 import { InlineText } from "@/components/ui/inline-edit";
-import { useArchivePipeline, useCreatePipeline, usePipelines, useReplaceStages, useUpdatePipeline } from "@/features/crm/pipelines/hooks/use-pipelines";
+import { useAllPipelines, useArchivePipeline, useCreatePipeline, useReplaceStages, useRestorePipeline, useUpdatePipeline } from "@/features/crm/pipelines/hooks/use-pipelines";
 import type { Pipeline } from "@/features/crm/pipelines/interfaces/pipelines.interfaces";
 import { pipelineFormSchema, stagesFormSchema, type PipelineFormValues, type StagesFormValues } from "@/features/crm/pipelines/validation-schemas/pipelines.schema";
 import { formatCount } from "@/lib/format";
@@ -25,16 +25,19 @@ import { Panel, ToneDot } from "../../components/crm-ui";
  * Pipelines & stages (mockup `pipelines`).
  * @route /crm/pipelines
  * @perm crm.pipelines.manage (route gate)
- * @api GET/POST/PATCH /crm/pipelines · PUT /crm/pipelines/:id/stages · POST /crm/pipelines/:id/archive
+ * @api GET/POST/PATCH /crm/pipelines(?archived=true) · PUT /crm/pipelines/:id/stages · POST /crm/pipelines/:id/archive|restore
  */
 export default function PipelinesPage() {
-    const pipelines = usePipelines();
+    const pipelines = useAllPipelines();
     const update = useUpdatePipeline();
     const archive = useArchivePipeline();
+    const restore = useRestorePipeline();
     const [creating, setCreating] = useState(false);
     const [editing, setEditing] = useState<Pipeline | null>(null);
     const [stagesOf, setStagesOf] = useState<Pipeline | null>(null);
     const [archiving, setArchiving] = useState<Pipeline | null>(null);
+    const active = (pipelines.data ?? []).filter((p) => !p.archived_at);
+    const archived = (pipelines.data ?? []).filter((p) => p.archived_at);
 
     return (
         <Page width="wide">
@@ -45,10 +48,10 @@ export default function PipelinesPage() {
             />
             {pipelines.isPending ? <ListSkeleton rows={4} className="p-0" />
                 : pipelines.error ? <ErrorState error={pipelines.error} onRetry={() => pipelines.refetch()} />
-                    : !pipelines.data.length ? <EmptyState card icon={Layers} title="No pipelines" action={<Button size="sm" onClick={() => setCreating(true)}><Plus /> New pipeline</Button>} />
+                    : !active.length ? <EmptyState card icon={Layers} title="No pipelines" action={<Button size="sm" onClick={() => setCreating(true)}><Plus /> New pipeline</Button>} />
                         : (
                             <div className="space-y-4">
-                                {pipelines.data.map((p) => (
+                                {active.map((p) => (
                                     <Panel
                                         key={p.id}
                                         title={
@@ -86,6 +89,19 @@ export default function PipelinesPage() {
                                 ))}
                             </div>
                         )}
+            {!!archived.length && (
+                <div className="mt-4">
+                    <h3 className="mb-1 text-xs font-medium text-muted-foreground">Archived (closed deals keep their history)</h3>
+                    <ul className="flex flex-wrap gap-2">
+                        {archived.map((p) => (
+                            <li key={p.id} className="flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-muted-foreground">
+                                {p.name}
+                                <Button variant="ghost" size="icon-sm" className="size-5" aria-label={`Restore ${p.name}`} title="Restore" onClick={() => restore.mutate(p.id)}><ArchiveRestore className="size-3" /></Button>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
             <PipelineDialog open={creating || !!editing} pipeline={editing} onOpenChange={(o) => { if (!o) { setCreating(false); setEditing(null); } }} />
             <StagesDialog pipeline={stagesOf} onClose={() => setStagesOf(null)} />
             <ConfirmationDialog

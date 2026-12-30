@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Filter, Plus, Users } from "lucide-react";
+import { ArchiveRestore, Filter, Plus, Users } from "lucide-react";
 import { Page, PageHeader, Section } from "@/components/ui/page";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -21,7 +21,7 @@ import { useAutosave } from "@/hooks/use-autosave";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { formatNumber } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { useCreateSegment, useSegment, useSegmentFields, useSegmentMembers, useSegmentPreview, useUpdateSegment } from "@/features/communications/hooks/use-communications";
+import { useCreateSegment, useSegment, useSegmentAction, useSegmentFields, useSegmentMembers, useSegmentPreview, useUpdateSegment } from "@/features/communications/hooks/use-communications";
 import type { AudienceMember, CommChannel, SegmentDefinition, SegmentRule } from "@/features/communications/interfaces/communications.interfaces";
 import { segmentFormSchema, type SegmentFormValues } from "@/features/communications/validation-schemas/communications.schema";
 import { SegmentEntityTypeFormOptions } from "@/config/constants/dropdowns/communications/comm-compliance.options";
@@ -56,8 +56,8 @@ function MembersTable({ id }: { id: string }) {
 
 /**
  * /campaigns/segments/new and /campaigns/segments/:id — rule builder with a live count.
- * @perm communications.segments.read · create · update
- * @api GET /communications/segments/fields · POST /segments/preview · POST /segments · PATCH /segments/:id · GET /segments/:id/members
+ * @perm communications.segments.read · create · update · restore communications.segments.archive
+ * @api GET /communications/segments/fields · POST /segments/preview · POST /segments · PATCH /segments/:id · GET /segments/:id/members · POST /segments/:id/restore
  */
 export default function SegmentBuilderPage() {
     const { id } = useParams();
@@ -67,6 +67,8 @@ export default function SegmentBuilderPage() {
     const fields = useSegmentFields();
     const create = useCreateSegment();
     const update = useUpdateSegment();
+    const action = useSegmentAction();
+    const canArchive = usePermission("communications.segments.archive");
     const form = useForm<SegmentFormValues>({ resolver: zodResolver(segmentFormSchema), defaultValues: { name: "", description: "", entity_type: "CRM_CONTACT", channel: "EMAIL", require_consent: true } });
     const [match, setMatch] = useState<"and" | "or">("and");
     const [rules, setRules] = useState<SegmentRule[]>([]);
@@ -127,7 +129,9 @@ export default function SegmentBuilderPage() {
     const p = preview.data;
     return (
         <Page width="wide">
-            <PageHeader back={{ to: CampaignPaths.segments, label: "Segments" }} title={id ? segment.data?.name ?? "Segment" : "New segment"} meta={id ? <SaveStatus state={autosave} /> : undefined} description="People are matched again every time a campaign that uses this segment sends." />
+            <PageHeader back={{ to: CampaignPaths.segments, label: "Segments" }} title={id ? segment.data?.name ?? "Segment" : "New segment"} meta={id ? <><SaveStatus state={autosave} />{segment.data?.archived_at && <Badge variant="warning">Archived</Badge>}</> : undefined}
+                actions={segment.data?.archived_at && canArchive ? <Button variant="outline" onClick={() => action.mutate({ id: id as string, action: "restore" })} loading={action.isPending}><ArchiveRestore /> Restore</Button> : undefined}
+                description="People are matched again every time a campaign that uses this segment sends." />
             <Form {...form}>
                 <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[1fr_320px]">
                     <div className="min-w-0 space-y-5">

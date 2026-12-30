@@ -99,6 +99,7 @@ export const useCampaignAction = () =>
         mutationFn: s.campaignAction,
         apply: (qc, v) => {
             if (v.action === "archive") removeEntity(qc, K.campaigns, v.id);
+            else if (v.action === "restore") patchEntity(qc, K.campaigns, v.id, { archived_at: null });
             const status = ACTION_STATUS[v.action];
             if (status) patchEntity(qc, K.campaigns, v.id, { status });
         },

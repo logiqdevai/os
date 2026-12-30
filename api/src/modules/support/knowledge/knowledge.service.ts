@@ -36,9 +36,9 @@ export class KnowledgeService {
 
     // --- Categories ------------------------------------------------------------------------------
 
-    async categories(ctx: OrgContext) {
+    async categories(ctx: OrgContext, includeArchived = false) {
         return this.prisma.knowledgeCategory.findMany({
-            where: { organization_id: ctx.organization_id, archived_at: null },
+            where: { organization_id: ctx.organization_id, ...(includeArchived ? {} : { archived_at: null }) },
             include: { parent: { select: { id: true, name: true } }, _count: { select: { articles: { where: { archived_at: null } } } } },
             orderBy: [{ sort_order: 'asc' }, { name: 'asc' }],
         });
@@ -67,6 +67,13 @@ export class KnowledgeService {
         if (inUse) throw new ConflictException({ message: `${inUse} article${inUse === 1 ? ' is' : 's are'} in this category. Move them first`, code: 'knowledge_category_in_use', count: inUse });
         const row = await this.prisma.knowledgeCategory.update({ where: { id }, data: { archived_at: new Date() } });
         await this.audit.record(ctx, 'knowledge_category.archived', { resource_type: 'knowledge_category', resource_id: id });
+        return row;
+    }
+
+    async unarchiveCategory(ctx: OrgContext, id: string) {
+        await this.category(ctx, id);
+        const row = await this.prisma.knowledgeCategory.update({ where: { id }, data: { archived_at: null } });
+        await this.audit.record(ctx, 'knowledge_category.unarchived', { resource_type: 'knowledge_category', resource_id: id });
         return row;
     }
 
@@ -249,6 +256,15 @@ export class KnowledgeService {
         await this.prisma.knowledgeArticle.update({ where: { id }, data: { status: 'ARCHIVED', archived_at: new Date() } });
         await this.audit.record(ctx, 'knowledge_article.archived', { resource_type: 'knowledge_article', resource_id: id });
         return { success: true };
+    }
+
+    /** Back from archive as a DRAFT: it stays out of the help center and the AI assistant until it is published again. */
+    async unarchive(ctx: OrgContext, id: string) {
+        const a = await this.findOne(ctx, id);
+        await this.prisma.knowledgeArticle.update({ where: { id }, data: { status: 'DRAFT', archived_at: null } });
+        await this.audit.record(ctx, 'knowledge_article.unarchived', { resource_type: 'knowledge_article', resource_id: id });
+        this.events.publish(ctx, { event_key: 'support.knowledge_article.unarchived', module: ModuleKey.SUPPORT, entity_type: 'KNOWLEDGE_ARTICLE', entity_id: id, payload: { title: a.title } });
+        return this.findOne(ctx, id);
     }
 
     /**

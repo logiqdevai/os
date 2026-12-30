@@ -57,6 +57,7 @@ export const ContractsApiRoutes = {
         list: "/contract-types",
         detail: (id: string) => `/contract-types/${id}`,
         archive: (id: string) => `/contract-types/${id}/archive`,
+        restore: (id: string) => `/contract-types/${id}/restore`,
     },
     templates: {
         list: "/contract-templates",

@@ -25,6 +25,9 @@ related: [add-an-employee, restore-from-the-trash]
 Choose **Archive** in the more actions menu to hide the employee from lists and pickers. You need permission to archive
 employees.
 
+To bring an archived employee back, set the employee list filter from **Active** to **Archived**, open the employee and
+choose **Restore** in the more actions menu. The same permission is needed.
+
 ## Delete the record
 Only delete an employee record that should not exist at all (for example one created by mistake). For people who leave,
 offboard and archive instead, so their history stays.

@@ -4,7 +4,7 @@ summary: Create teams, departments and business units, add members and limit rol
 order: 55
 keywords: [team, department, business unit, group, create team, task prefix, team lead, team members]
 permissions: [organizations.teams.read, organizations.teams.manage, organizations.teams.members.manage]
-mcp_tools: [organizations_teams_list, organizations_teams_get, organizations_teams_create, organizations_teams_archive]
+mcp_tools: [organizations_teams_list, organizations_teams_get, organizations_teams_create, organizations_teams_archive, organizations_teams_restore]
 related: [set-up-branches, assign-roles-to-a-member, invite-members]
 ---
 
@@ -28,8 +28,10 @@ You need permission to manage teams. To add or remove team members, you need per
 
 You can also add a member to a team from their member page, with **Add to team**.
 
-## Archive a team
+## Archive or restore a team
 In [Teams](/admin/teams), open the row's actions and click **Archive**. Archived teams are hidden from pickers. Members keep their other teams.
+
+To bring a team back, pick **Archived** in the filter on [Teams](/admin/teams), then choose **Restore** in the row's actions, or open the team and click **Restore**.
 
 ## Good to know
 - To give someone a role only for this team, assign the role with **One team** as the scope. See [Assign roles to a member](/guide/admin/assign-roles-to-a-member).

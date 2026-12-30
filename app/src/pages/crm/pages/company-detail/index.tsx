@@ -37,6 +37,7 @@ import { TagEditor } from "../../components/tag-editor";
 import { CustomFieldsPanel } from "../../components/custom-fields";
 import { CustomerBillingTab, CustomerContractsTab, CustomerProjectsTab, CustomerProposalsTab, CustomerTasksTab, CustomerTicketsTab } from "../../components/customer-records";
 import { IndustryOptions } from "@/config/constants/dropdowns/shared/industry.options";
+import { RunWorkflowButton } from "@/features/automation/components/run-workflow-button";
 
 /**
  * Company page — Customer 360 (mockup `company`).
@@ -93,6 +94,7 @@ export default function CompanyDetailPage() {
                 description={[c.website, c.industry && getDropdownOptionLabel(IndustryOptions, c.industry), c.country].filter(Boolean).join(" · ") || undefined}
                 actions={
                     <>
+                        <RunWorkflowButton entityType="CRM_COMPANY" entityId={c.id} size="sm" />
                         <Can permission="crm.deals.create"><Button variant="outline" onClick={() => setNewDeal(true)}><Plus /> Deal</Button></Can>
                         <Can permission="crm.companies.update"><Button variant="outline" onClick={() => setEditing(true)}><Pencil /> Edit</Button></Can>
                         {(p.can("crm.companies.archive") || p.can("crm.companies.delete")) && (

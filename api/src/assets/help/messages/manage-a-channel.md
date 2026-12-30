@@ -24,7 +24,7 @@ In the channel header:
 - Click the star to **Add to favorites** or **Remove from favorites**.
 - In **Conversation settings** (the **…** button):
   - **Mute** stops notifications from the channel. Choose **Unmute** to turn them back on.
-  - **Archive channel** makes the channel read-only. **Unarchive** opens it again.
+  - **Archive channel** makes the channel read-only and removes it from the sidebar. To open it again, find it in **Browse channels** with the **Archived** filter, open it and choose **Unarchive** in **Conversation settings**.
   - **Leave channel** removes you. You can join a public channel again from **Browse channels**; for a private channel you need a new invitation.
 
 ## Remove someone

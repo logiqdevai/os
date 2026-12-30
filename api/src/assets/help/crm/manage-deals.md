@@ -47,6 +47,7 @@ See [From lead to deal to proposal](/guide/crm/lead-to-proposal).
 
 ## Good to know
 - Deleting a deal or lead moves it to the [CRM trash](/crm/trash); restore it from there until the trash period ends. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
+- Archiving a deal or lead hides it from lists and the board. To bring it back, set the list filter to **Archived**, open it and pick **Restore** in the **More actions** menu (⋯), or select rows and click **Restore**.
 - Line items need the CRM financials permission. Without it, amounts are hidden.
 - The **History** tab shows every stage change.
 - After a win, use **Create project** on the deal page. See [Start a project from a won deal](/guide/crm/deal-to-project).

@@ -19,5 +19,6 @@ export const replaceLineItems = async ({ id, items, discount_percent }: { id: st
 export const addDealContact = async ({ id, contact_id, role }: { id: string; contact_id: string; role?: string }) => (await axiosInstance.post(R().contacts(id), { contact_id, role })).data;
 export const removeDealContact = async ({ id, contact_id }: { id: string; contact_id: string }) => (await axiosInstance.delete(R().contact(id, contact_id))).data;
 export const archiveDeal = async (id: string): Promise<Deal> => (await axiosInstance.post(R().archive(id))).data;
+export const restoreDeal = async (id: string): Promise<Deal> => (await axiosInstance.post(R().restore(id))).data;
 export const deleteDeal = async (id: string) => (await axiosInstance.delete(R().detail(id))).data;
 export const exportDeals = (params: Record<string, unknown>) => downloadCsv(R().export, params, "deals.csv");

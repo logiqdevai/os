@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Archive, Copy, Pencil, Plus } from "lucide-react";
+import { Archive, ArchiveRestore, Copy, Pencil, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -18,14 +18,15 @@ import { CATEGORY_ICONS, PREVIEW_ENV } from "./template-utils";
 /**
  * Notion's template preview: the full page rendered read-only, with "Use template" (pick the space, then the page is
  * created from the template and opened). Managers can duplicate a built-in template into an editable one, or edit /
- * archive their organization's templates.
- * @perm use docs.pages.create · manage docs.spaces.manage  @api POST /docs/pages (template_id) · POST /docs/templates/:id/duplicate
+ * archive their organization's templates; an archived template can't be used and only offers "Unarchive".
+ * @perm use docs.pages.create · manage docs.spaces.manage  @api POST /docs/pages (template_id) · POST /docs/templates/:id/duplicate|unarchive
  */
-export function TemplatePreviewDialog({ template, onOpenChange, onEdit, onArchive }: {
+export function TemplatePreviewDialog({ template, onOpenChange, onEdit, onArchive, onUnarchive }: {
     template: WikiTemplate | null;
     onOpenChange: (open: boolean) => void;
     onEdit: (t: WikiTemplate) => void;
     onArchive: (t: WikiTemplate) => void;
+    onUnarchive: (t: WikiTemplate) => void;
 }) {
     const navigate = useNavigate();
     const canCreate = usePermission("docs.pages.create");
@@ -67,9 +68,10 @@ export function TemplatePreviewDialog({ template, onOpenChange, onEdit, onArchiv
                         <dd>{template.is_system ? <Badge variant="neutral">Built-in</Badge> : <Badge variant="info">Your organization</Badge>}</dd>
                         <dt className="text-muted-foreground">Used</dt>
                         <dd className="tabular text-foreground">{used === 1 ? "1 page" : `${used} pages`}</dd>
+                        {template.archived_at && <><dt className="text-muted-foreground">Status</dt><dd><Badge variant="warning">Archived</Badge></dd></>}
                     </dl>
 
-                    {canCreate && (
+                    {canCreate && !template.archived_at && (
                         <div className="space-y-2 border-t border-border pt-4">
                             {list.length > 1 && (
                                 <Select value={spaceId ?? undefined} onValueChange={setPicked}>
@@ -84,7 +86,9 @@ export function TemplatePreviewDialog({ template, onOpenChange, onEdit, onArchiv
 
                     {canManage && (
                         <div className="mt-auto flex flex-wrap gap-2 border-t border-border pt-4">
-                            {template.is_system ? (
+                            {template.archived_at ? (
+                                <Button variant="outline" size="sm" onClick={() => onUnarchive(template)}><ArchiveRestore /> Unarchive</Button>
+                            ) : template.is_system ? (
                                 <Button variant="outline" size="sm" loading={duplicate.isPending} onClick={() => duplicate.mutate(template.id, { onSuccess: (copy) => onEdit(copy) })}><Copy /> Duplicate to edit</Button>
                             ) : (
                                 <>

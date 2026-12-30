@@ -63,6 +63,11 @@ export const AvailabilityFormOptions: DropdownOption<AvailabilityStatus>[] = [
     { id: "PUBLIC_HOLIDAY", label: "Public holiday" },
 ];
 export const AvailabilityFilterOptions: DropdownOption<AvailabilityStatus | "all">[] = [{ id: "all", label: "Any availability" }, ...AvailabilityFormOptions];
+/** Archived toggle on People lists (`archived` query param; "all" = not filtered = active rows only). */
+export const PeopleArchivedFilterOptions: DropdownOption<"all" | "true">[] = [
+    { id: "all", label: "Active" },
+    { id: "true", label: "Archived" },
+];
 export const AvailabilityTone: Record<AvailabilityStatus, BadgeVariant> = {
     AVAILABLE: "success", BUSY: "warning", REMOTE: "info", IN_OFFICE: "info", TRAINING: "violet", BUSINESS_TRAVEL: "violet",
     ON_LEAVE: "neutral", VACATION: "neutral", SICK_LEAVE: "danger", PUBLIC_HOLIDAY: "neutral",

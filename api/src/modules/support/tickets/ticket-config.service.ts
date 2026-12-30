@@ -72,6 +72,15 @@ export class TicketConfigService {
         return { success: true, moved: inUse };
     }
 
+    /** Back from archive. Tickets moved to the replacement when it was archived stay there. */
+    async restoreStatus(ctx: OrgContext, id: string) {
+        await this.status(ctx, id);
+        const row = await this.prisma.ticketStatus.update({ where: { id }, data: { archived_at: null } });
+        await this.audit.record(ctx, 'ticket_status.restored', { resource_type: 'ticket_status', resource_id: id });
+        this.events.publish(ctx, { event_key: 'support.ticket_status.restored', module: ModuleKey.SUPPORT, entity_kind: 'ticket_status', entity_id: id, payload: { name: row.name } });
+        return row;
+    }
+
     async reorderStatuses(ctx: OrgContext, ids: string[]) {
         const rows = await this.prisma.ticketStatus.findMany({ where: { id: { in: ids }, organization_id: ctx.organization_id }, select: { id: true } });
         if (rows.length !== ids.length) throw new NotFoundException({ message: 'Status not found', code: 'ticket_status_not_found' });
@@ -124,6 +133,14 @@ export class TicketConfigService {
         await this.category(ctx, id);
         const row = await this.prisma.ticketCategory.update({ where: { id }, data: { archived_at: new Date() } });
         await this.audit.record(ctx, 'ticket_category.archived', { resource_type: 'ticket_category', resource_id: id });
+        return row;
+    }
+
+    async restoreCategory(ctx: OrgContext, id: string) {
+        await this.category(ctx, id);
+        const row = await this.prisma.ticketCategory.update({ where: { id }, data: { archived_at: null } });
+        await this.audit.record(ctx, 'ticket_category.restored', { resource_type: 'ticket_category', resource_id: id });
+        this.events.publish(ctx, { event_key: 'support.ticket_category.restored', module: ModuleKey.SUPPORT, entity_kind: 'ticket_category', entity_id: id, payload: { name: row.name } });
         return row;
     }
 

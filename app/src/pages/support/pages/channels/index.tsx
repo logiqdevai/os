@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Archive, ChevronRight, Inbox as InboxIcon, Pencil, Plug, Plus } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronRight, Inbox as InboxIcon, Pencil, Plug, Plus } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -18,8 +18,9 @@ import { usePermission } from "@/hooks/use-permission";
 import { SaveStatus } from "@/components/ui/save-status";
 import { useFormAutosave } from "@/hooks/use-autosave";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { RoutingStrategyOptions, SupportChannelTypeDescriptionOptions, SupportChannelTypeOptions } from "@/config/constants/dropdowns/support/support.options";
-import { useArchiveInbox, useChannels, useCreateInbox, useInboxes, useUpdateInbox } from "@/features/support/hooks/use-support";
+import { cn } from "@/lib/utils";
+import { RoutingStrategyOptions, SupportArchivedFilterOptions, SupportChannelTypeDescriptionOptions, SupportChannelTypeOptions } from "@/config/constants/dropdowns/support/support.options";
+import { useArchiveInbox, useChannels, useCreateInbox, useInboxes, useRestoreInbox, useUpdateInbox } from "@/features/support/hooks/use-support";
 import { inboxFormSchema, type InboxFormValues } from "@/features/support/validation-schemas/support.schema";
 import type { Inbox } from "@/features/support/interfaces/support.interfaces";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -30,7 +31,7 @@ import { TicketProjectPicker } from "../../components/support-pickers";
 
 /**
  * Inboxes and channels — /support/channels?tab=inboxes|channels (mockup 13-support `channels`, `channel-create`, `widget`).
- * @perm VIEW support.inboxes.read · create/edit/archive support.inboxes.manage · AI answers support.ai.configure · office hours support.inboxes.manage
+ * @perm VIEW support.inboxes.read · create/edit/archive/restore support.inboxes.manage · AI answers support.ai.configure · office hours support.inboxes.manage
  */
 export default function ChannelsPage() {
     const [sp, setSp] = useSearchParams();
@@ -50,9 +51,14 @@ export default function ChannelsPage() {
     );
 }
 
+/** Inboxes; the Active / Archived switch lists archived inboxes greyed out with Restore (GET /support/inboxes?archived=true). */
 function InboxesTab() {
-    const inboxes = useInboxes();
+    const [view, setView] = useState<string>("all");
+    const showArchived = view === "true";
+    const inboxes = useInboxes(true, showArchived);
+    const rows = (inboxes.data ?? []).filter((i) => !!i.archived_at === showArchived);
     const archive = useArchiveInbox();
+    const restoreInbox = useRestoreInbox();
     const canManage = usePermission("support.inboxes.manage");
     const [editing, setEditing] = useState<Inbox | null>(null);
     const [open, setOpen] = useState(false);
@@ -61,26 +67,34 @@ function InboxesTab() {
     if (inboxes.error) return <ErrorState error={inboxes.error} onRetry={() => inboxes.refetch()} />;
     return (
         <>
-            <div className="mb-3 flex justify-end">
+            <div className="mb-3 flex justify-end gap-2">
+                <Select value={view} onValueChange={setView}>
+                    <SelectTrigger className="w-32" aria-label="Archived"><SelectValue /></SelectTrigger>
+                    <SelectContent>{SupportArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                </Select>
                 <Can permission="support.inboxes.manage"><Button onClick={() => { setEditing(null); setOpen(true); }}><Plus /> New inbox</Button></Can>
             </div>
-            {!inboxes.data?.length ? (
-                <EmptyState card icon={InboxIcon} title="No inboxes" description="Create an inbox for each team that answers customers." action={<Can permission="support.inboxes.manage"><Button size="sm" onClick={() => { setEditing(null); setOpen(true); }}><Plus /> New inbox</Button></Can>} />
+            {!rows.length ? (
+                showArchived
+                    ? <EmptyState card icon={Archive} title="No archived inboxes" description="Archived inboxes show here; restore one to use it again." />
+                    : <EmptyState card icon={InboxIcon} title="No inboxes" description="Create an inbox for each team that answers customers." action={<Can permission="support.inboxes.manage"><Button size="sm" onClick={() => { setEditing(null); setOpen(true); }}><Plus /> New inbox</Button></Can>} />
             ) : (
                 <div className="grid gap-3 md:grid-cols-2">
-                    {inboxes.data.map((i) => (
-                        <div key={i.id} className="rounded-lg border border-border bg-card p-4">
+                    {rows.map((i) => (
+                        <div key={i.id} className={cn("rounded-lg border border-border bg-card p-4", i.archived_at && "opacity-70")}>
                             <div className="flex items-start gap-2">
                                 <div className="min-w-0 flex-1">
-                                    <div className="flex flex-wrap items-center gap-2"><span className="font-medium text-foreground">{i.name}</span>{i.is_default && <Badge variant="info">Default</Badge>}</div>
+                                    <div className="flex flex-wrap items-center gap-2"><span className="font-medium text-foreground">{i.name}</span>{i.is_default && <Badge variant="info">Default</Badge>}{i.archived_at && <Badge variant="warning">Archived</Badge>}</div>
                                     {i.description && <p className="text-[13px] text-muted-foreground">{i.description}</p>}
                                 </div>
-                                {canManage && (
+                                {canManage && (i.archived_at ? (
+                                    <Button variant="outline" size="sm" onClick={() => restoreInbox.mutate(i.id)}><ArchiveRestore /> Restore</Button>
+                                ) : (
                                     <div className="flex gap-1">
                                         <Button variant="ghost" size="icon-sm" aria-label={`Edit ${i.name}`} onClick={() => { setEditing(i); setOpen(true); }}><Pencil /></Button>
                                         {!i.is_default && <Button variant="ghost" size="icon-sm" aria-label={`Archive ${i.name}`} onClick={() => setArchiving(i)}><Archive /></Button>}
                                     </div>
-                                )}
+                                ))}
                             </div>
                             <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
                                 {i.project && <Badge variant="info" title="Project this inbox serves">{i.project.name}{i.project.company ? ` · ${i.project.company.name}` : ""}</Badge>}

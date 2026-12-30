@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
-import { Archive, Pencil, Plus, Timer } from "lucide-react";
+import { Archive, ArchiveRestore, Pencil, Plus, Timer } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -18,8 +19,9 @@ import { SaveStatus } from "@/components/ui/save-status";
 import { useAutosave } from "@/hooks/use-autosave";
 import { formatMinutes } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { TicketPriorityFormOptions } from "@/config/constants/dropdowns/support/support.options";
-import { useArchiveSlaPolicy, useCreateSlaPolicy, useSlaPolicies, useUpdateSlaPolicy } from "@/features/support/hooks/use-support";
+import { cn } from "@/lib/utils";
+import { SupportArchivedFilterOptions, TicketPriorityFormOptions } from "@/config/constants/dropdowns/support/support.options";
+import { useArchiveSlaPolicy, useCreateSlaPolicy, useRestoreSlaPolicy, useSlaPolicies, useUpdateSlaPolicy } from "@/features/support/hooks/use-support";
 import { slaFormSchema, type SlaFormValues } from "@/features/support/validation-schemas/support.schema";
 import type { SlaPolicy, SlaPolicyDto, TicketPriority } from "@/features/support/interfaces/support.interfaces";
 import { PriorityBadge } from "../../components/support-badges";
@@ -28,11 +30,16 @@ const PRIORITIES: TicketPriority[] = ["URGENT", "HIGH", "NORMAL", "LOW"];
 
 /**
  * SLA policies — /support/sla (mockup 13-support `sla`, `sla-edit`).
- * @perm VIEW support.tickets.read · create/edit/archive support.sla_policies.manage
+ * @perm VIEW support.tickets.read · create/edit/archive/restore support.sla_policies.manage
+ * Active / Archived switch: archived policies are listed greyed out with Restore (GET /support/sla-policies?archived=true · POST …/:id/restore).
  */
 export default function SlaPage() {
-    const policies = useSlaPolicies();
+    const [view, setView] = useState<string>("all");
+    const showArchived = view === "true";
+    const policies = useSlaPolicies(true, showArchived);
+    const rows = (policies.data ?? []).filter((p) => !!p.archived_at === showArchived);
     const archive = useArchiveSlaPolicy();
+    const restorePolicy = useRestoreSlaPolicy();
     const canManage = usePermission("support.sla_policies.manage");
     const [editing, setEditing] = useState<SlaPolicy | null>(null);
     const [open, setOpen] = useState(false);
@@ -43,34 +50,47 @@ export default function SlaPage() {
             <PageHeader
                 title="SLA policies"
                 description="Response and resolution targets per priority. Timers start when a ticket is created and pause while it waits on the customer."
-                actions={<Can permission="support.sla_policies.manage"><Button onClick={() => { setEditing(null); setOpen(true); }}><Plus /> New policy</Button></Can>}
+                actions={
+                    <>
+                        <Select value={view} onValueChange={setView}>
+                            <SelectTrigger className="w-32" aria-label="Archived"><SelectValue /></SelectTrigger>
+                            <SelectContent>{SupportArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                        </Select>
+                        <Can permission="support.sla_policies.manage"><Button onClick={() => { setEditing(null); setOpen(true); }}><Plus /> New policy</Button></Can>
+                    </>
+                }
             />
             {policies.isLoading ? (
                 <ListSkeleton />
             ) : policies.error ? (
                 <ErrorState error={policies.error} onRetry={() => policies.refetch()} />
-            ) : !policies.data?.length ? (
+            ) : !rows.length && showArchived ? (
+                <EmptyState card icon={Archive} title="No archived policies" description="Archived policies show here; restore one to use it again." />
+            ) : !rows.length ? (
                 <EmptyState card icon={Timer} title="Create your first SLA policy" description="Policies apply targets to tickets by priority." action={<Can permission="support.sla_policies.manage"><Button size="sm" onClick={() => { setEditing(null); setOpen(true); }}><Plus /> New policy</Button></Can>} />
             ) : (
                 <div className="space-y-4">
-                    {policies.data.map((p) => (
-                        <div key={p.id} className="rounded-lg border border-border bg-card">
+                    {rows.map((p) => (
+                        <div key={p.id} className={cn("rounded-lg border border-border bg-card", p.archived_at && "opacity-70")}>
                             <div className="flex flex-wrap items-start gap-2 border-b border-border-soft p-4">
                                 <div className="min-w-0 flex-1">
                                     <div className="flex flex-wrap items-center gap-2">
                                         <h2 className="text-[15px] font-medium text-foreground">{p.name}</h2>
                                         {p.is_default && <Badge variant="info">Default</Badge>}
+                                        {p.archived_at && <Badge variant="warning">Archived</Badge>}
                                         <Badge variant="neutral">{p.use_business_hours ? "Business hours" : "Calendar hours"}</Badge>
                                     </div>
                                     {p.description && <p className="mt-0.5 text-[13px] text-muted-foreground">{p.description}</p>}
                                     <p className="mt-0.5 text-xs text-muted-foreground">At risk at {Number(p.at_risk_threshold_percent)}% of the target · {p._count?.tickets ?? 0} open tickets</p>
                                 </div>
-                                {canManage && (
+                                {canManage && (p.archived_at ? (
+                                    <Button variant="outline" size="sm" onClick={() => restorePolicy.mutate(p.id)}><ArchiveRestore /> Restore</Button>
+                                ) : (
                                     <div className="flex gap-1">
                                         <Button variant="outline" size="sm" onClick={() => { setEditing(p); setOpen(true); }}><Pencil /> Edit</Button>
                                         {!p.is_default && <Button variant="ghost" size="icon-sm" aria-label={`Archive ${p.name}`} onClick={() => setArchiving(p)}><Archive /></Button>}
                                     </div>
-                                )}
+                                ))}
                             </div>
                             <div className="overflow-x-auto">
                                 <Table>

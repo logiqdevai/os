@@ -12,7 +12,7 @@ import { useListParams } from "@/hooks/use-list-params";
 import { usePermissions } from "@/hooks/use-permission";
 import { useDirectory, useDownloadEmployeesCsv, useEmployees } from "@/features/people/employees/hooks/use-employees";
 import type { Employee } from "@/features/people/employees/interfaces/employees.interfaces";
-import { AvailabilityFilterOptions, EmploymentStatusFilterOptions, EmploymentTypeFilterOptions, EmploymentTypeFormOptions } from "@/config/constants/dropdowns/people/employee-form.options";
+import { AvailabilityFilterOptions, EmploymentStatusFilterOptions, EmploymentTypeFilterOptions, EmploymentTypeFormOptions, PeopleArchivedFilterOptions } from "@/config/constants/dropdowns/people/employee-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate } from "@/lib/format";
 import { useSessionData } from "@/features/session/hooks/use-session";
@@ -21,6 +21,7 @@ import { PeoplePaths } from "../../paths";
 
 /**
  * /people — HR employee table (employees.employees.read, scoped) or the company directory cards (employees.directory.read).
+ * Table view: Active / Archived filter (`archived=true`); restore an archived employee from its profile (employees.employees.archive).
  * @api GET /people/employees · GET /people/directory · GET /people/employees/export (employees.employees.export)
  * @states loading · empty · error / 403 · filters in the URL
  */
@@ -33,7 +34,7 @@ export default function EmployeesPage() {
     const navigate = useNavigate();
     const listParams = { ...params, view: undefined, order_by: "employee_number", order_direction: "asc" };
     const employees = useEmployees(listParams, view === "table");
-    const directory = useDirectory({ ...params, view: undefined }, view === "cards");
+    const directory = useDirectory({ ...params, view: undefined, archived: undefined }, view === "cards");
     const download = useDownloadEmployeesCsv();
 
     const columns: DataTableColumn<Employee>[] = [
@@ -58,6 +59,10 @@ export default function EmployeesPage() {
                     <Select value={filters.employment_type ?? "all"} onValueChange={(v) => setFilter("employment_type", v)}>
                         <SelectTrigger className="h-8 w-full sm:w-32" aria-label="Filter by employment type"><SelectValue /></SelectTrigger>
                         <SelectContent>{EmploymentTypeFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                    </Select>
+                    <Select value={filters.archived ?? "all"} onValueChange={(v) => setFilter("archived", v)}>
+                        <SelectTrigger className="h-8 w-full sm:w-28" aria-label="Archived"><SelectValue /></SelectTrigger>
+                        <SelectContent>{PeopleArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                     </Select>
                 </>
             )}

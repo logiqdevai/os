@@ -12,6 +12,7 @@ import { useCommMessages } from "@/features/communications/hooks/use-communicati
 import type { CommMessage } from "@/features/communications/interfaces/communications.interfaces";
 import { CommMessageKindFilterOptions, CommMessageKindFormOptions, CommMessageStatusFilterOptions } from "@/config/constants/dropdowns/communications/comm-message-status-filter.options";
 import { CommChannelFilterOptions } from "@/config/constants/dropdowns/communications/comm-channel-form.options";
+import { CommArchivedFilterOptions } from "@/config/constants/dropdowns/communications/comm-archived-filter.options";
 import { MessageStatusBadge } from "../../components/comm-badges";
 import { ComposeMessageDialog } from "../../components/compose-message-dialog";
 import { CampaignPaths } from "../../campaign-paths";
@@ -19,11 +20,12 @@ import { CampaignPaths } from "../../campaign-paths";
 /**
  * /campaigns/messages — communication history (one-off, campaign and transactional sends).
  * @perm VIEW communications.messages.read · compose communications.messages.send
- * @api GET /communications/messages?channel=&kind=&status=&search= · POST /communications/messages
+ * @api GET /communications/messages?channel=&kind=&status=&archived=&search= · POST /communications/messages
  */
 export default function MessagesLogPage() {
     const { params, setPage, search, setSearch, filters, setFilter } = useListParams();
     const messages = useCommMessages(params);
+    const archived = filters.archived === "true";
     const [composeOpen, setComposeOpen] = useState(false);
 
     const columns: DataTableColumn<CommMessage>[] = [
@@ -69,6 +71,10 @@ export default function MessagesLogPage() {
                     <SelectTrigger className="h-8 w-full sm:w-36" aria-label="Filter by status"><SelectValue /></SelectTrigger>
                     <SelectContent>{CommMessageStatusFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
+                <Select value={archived ? "true" : "all"} onValueChange={(v) => setFilter("archived", v)}>
+                    <SelectTrigger className="h-8 w-full sm:w-32" aria-label="Active or archived"><SelectValue /></SelectTrigger>
+                    <SelectContent>{CommArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                </Select>
             </TableToolbar>
             <DataTable
                 columns={columns}
@@ -80,7 +86,7 @@ export default function MessagesLogPage() {
                 pagination={messages.data?.pagination}
                 onPageChange={setPage}
                 rowHref={(m) => CampaignPaths.message(m.id)}
-                empty={{ icon: Inbox, title: search || filters.status || filters.kind || filters.channel ? "No messages match your filters" : "No messages yet", description: "Campaign sends, one-off messages and transactional emails appear here." }}
+                empty={{ icon: Inbox, title: search || filters.status || filters.kind || filters.channel ? "No messages match your filters" : archived ? "No archived messages" : "No messages yet", description: "Campaign sends, one-off messages and transactional emails appear here." }}
             />
             <ComposeMessageDialog open={composeOpen} onOpenChange={setComposeOpen} />
         </Page>

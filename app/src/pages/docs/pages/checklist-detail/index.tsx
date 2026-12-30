@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Archive, ArrowDown, ArrowUp, Play, Plus, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Play, Plus, Trash2 } from "lucide-react";
 import { Page, PageHeader, Section } from "@/components/ui/page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import { usePermission } from "@/hooks/use-permission";
 import { SaveStatus } from "@/components/ui/save-status";
 import { useAutosave } from "@/hooks/use-autosave";
 import { WikiChecklistAssigneeFormOptions } from "@/config/constants/dropdowns/docs/docs.options";
-import { useArchiveChecklist, useChecklist, useReplaceChecklistItems, useStartChecklistRun, useUpdateChecklist } from "@/features/docs/hooks/use-docs";
+import { useArchiveChecklist, useChecklist, useReplaceChecklistItems, useStartChecklistRun, useUnarchiveChecklist, useUpdateChecklist } from "@/features/docs/hooks/use-docs";
 import type { ChecklistItemInput, WikiChecklistAssigneeKind } from "@/features/docs/interfaces/docs.interfaces";
 import { ChecklistKindBadge, DocsMemberPicker } from "../../components/docs-ui";
 import { ChecklistRunRecordPicker, defaultRunRecordType, useRunRecordTypes, type RunRecordValue } from "../../components/checklist-run-record";
@@ -31,7 +31,7 @@ const toInput = ({ _key: _k, ...it }: DraftItem): ChecklistItemInput => ({ ...it
  * Items autosave (PUT replaces the list; no Save button); items without a title wait until they get one.
  * @perm VIEW docs.pages.read · edit/start docs.checklists.manage · linking a record also needs that type's read permission
  *   (crm.companies.read / crm.contacts.read / crm.deals.read / projects.projects.read / contracts.contracts.read)
- * @api GET /docs/checklists/:id · PATCH · PUT /docs/checklists/:id/items · POST /docs/checklists/:id/runs · POST …/archive
+ * @api GET /docs/checklists/:id · PATCH · PUT /docs/checklists/:id/items · POST /docs/checklists/:id/runs · POST …/archive|unarchive
  */
 export default function ChecklistDetailPage() {
     const { id = "" } = useParams<{ id: string }>();
@@ -42,6 +42,7 @@ export default function ChecklistDetailPage() {
     const update = useUpdateChecklist();
     const start = useStartChecklistRun();
     const archive = useArchiveChecklist();
+    const unarchive = useUnarchiveChecklist();
     const [items, setItems] = useState<DraftItem[]>([]);
     const [dirty, setDirty] = useState(false);
     const itemsRef = useRef(items);
@@ -95,13 +96,15 @@ export default function ChecklistDetailPage() {
                 back={{ to: "/docs/checklists", label: "Checklists" }}
                 title={c.name}
                 description={c.description ?? undefined}
-                meta={<><ChecklistKindBadge checklist={c} />{c.archived_at && <Badge variant="neutral">Archived</Badge>}</>}
-                actions={canManage && !c.archived_at && (
+                meta={<><ChecklistKindBadge checklist={c} />{c.archived_at && <Badge variant="warning">Archived</Badge>}</>}
+                actions={canManage && (c.archived_at ? (
+                    <Button variant="outline" onClick={() => unarchive.mutate(id)} loading={unarchive.isPending}><ArchiveRestore /> Unarchive</Button>
+                ) : (
                     <>
                         <Button variant="outline" onClick={() => setArchiving(true)}><Archive /> Archive</Button>
                         <Button onClick={() => { const t = defaultRunRecordType(c.kind); setSubject([]); setRecord(t && recordTypes.includes(t) ? { entity_type: t, entity_id: undefined } : null); setDueAt(""); setStartOpen(true); }} disabled={!items.length || untitled || saving}><Play /> Start a run</Button>
                     </>
-                )}
+                ))}
             />
             {canManage && (
                 <div className="mb-6 flex items-center justify-between gap-4 rounded-lg border border-border bg-card p-3">

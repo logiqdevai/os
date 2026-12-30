@@ -229,6 +229,13 @@ export class TicketConfigController {
         return this.config.archiveStatus(ctx, id, dto);
     }
 
+    @Post('ticket-statuses/:id/restore')
+    @RequirePermission('support.settings.manage')
+    @ApiOperation({ summary: 'Restore an archived status (tickets moved away when it was archived stay where they are)' })
+    restoreStatus(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.config.restoreStatus(ctx, id);
+    }
+
     @Get('ticket-categories')
     @RequireAnyPermission('support.tickets.read', 'support.settings.manage')
     @ApiOperation({ summary: 'Ticket categories' })
@@ -255,5 +262,12 @@ export class TicketConfigController {
     @ApiOperation({ summary: 'Archive a ticket category' })
     archiveCategory(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.config.archiveCategory(ctx, id);
+    }
+
+    @Post('ticket-categories/:id/restore')
+    @RequirePermission('support.settings.manage')
+    @ApiOperation({ summary: 'Restore an archived ticket category' })
+    restoreCategory(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.config.restoreCategory(ctx, id);
     }
 }

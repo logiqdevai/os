@@ -26,4 +26,4 @@ CRM settings hold the option lists your team picks from on leads, deals, compani
 
 ## Good to know
 - A lead status can mean "converted" or "lost". A lifecycle stage can mark the company as a customer.
-- Archived options stay on old records.
+- Archived options stay on old records. They are listed under **Archived** below each list: click the restore icon next to one to offer it again.

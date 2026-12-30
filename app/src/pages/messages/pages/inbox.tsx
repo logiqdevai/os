@@ -9,14 +9,16 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Pagination } from "@/components/ui/pagination";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { Can } from "@/components/access/can";
 import { useListParams } from "@/hooks/use-list-params";
 import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { formatDateTime, formatNumber, formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useBrowseChannels, useJoinChannel, useMarkMentionsRead, useMentions, useMessageSearch, useSavedMessages, useSetSaved, useThreadsInbox, useScheduledMessages, useRescheduleMessage, useCancelScheduled } from "@/features/messaging/hooks/use-messaging";
-import type { MessageWithChannel } from "@/features/messaging/interfaces/messaging.interfaces";
+import { useBrowseChannels, useJoinChannel, useMyArchivedChannels, useMarkMentionsRead, useMentions, useMessageSearch, useSavedMessages, useSetSaved, useThreadsInbox, useScheduledMessages, useRescheduleMessage, useCancelScheduled } from "@/features/messaging/hooks/use-messaging";
+import type { ChannelSummary, MessageWithChannel } from "@/features/messaging/interfaces/messaging.interfaces";
+import { ChannelArchivedFilterOptions } from "@/config/constants/dropdowns/messaging/messaging.options";
 import { MessageContent, MessagePreviewText } from "../components/encryption/encrypted-content";
 import { PersonAvatar } from "../components/person-avatar";
 import { MessagesPaths } from "../messages-paths";
@@ -162,49 +164,68 @@ export function SearchPage() {
     );
 }
 
-/** /messages/channels — browse and join public channels. @perm messaging.channels.read · create messaging.channels.create · @api GET /messaging/channels/browse */
+/**
+ * /messages/channels — browse and join public channels; the Archived view lists archived channels (open ones plus the
+ * private ones you are in) so a channel admin can open one and unarchive it from its menu.
+ * @perm messaging.channels.read · create messaging.channels.create · @api GET /messaging/channels/browse?archived= · GET /messaging/channels?archived=true
+ */
 export function BrowseChannelsPage({ onCreate }: { onCreate: () => void }) {
-    const { params, setPage, search, setSearch } = useListParams({ limit: 30 });
+    const { params, setPage, search, setSearch, filters, setFilter } = useListParams({ limit: 30 });
+    const archived = filters.archived === "true";
     const browse = useBrowseChannels(params);
+    const mine = useMyArchivedChannels(archived);
     const join = useJoinChannel();
     const navigate = useNavigate();
+    const listed = new Set(browse.data?.data.map((c) => c.id));
+    const term = search.trim().toLowerCase();
+    /** My archived channels the browser does not show (private), matched against the search on the client. */
+    const privateArchived = (mine.data ?? []).filter((c) => !listed.has(c.id) && (!term || (c.name ?? c.label).toLowerCase().includes(term)));
+    const channelRow = (c: ChannelSummary & { is_member: boolean }, action?: ReactNode) => (
+        <li key={c.id} className="flex items-center gap-3 border-b border-border-soft px-4 py-3">
+            {c.kind === "PRIVATE" ? <Lock className="size-4 shrink-0 text-muted-foreground" /> : <Hash className="size-4 shrink-0 text-muted-foreground" />}
+            <button type="button" className="min-w-0 flex-1 text-left" onClick={() => navigate(MessagesPaths.channel(c.id))}>
+                <div className="flex items-center gap-2 text-[13px] font-medium text-foreground">
+                    <span className="truncate">{c.name}</span>
+                    {c.is_member && <Badge variant="success">Joined</Badge>}
+                    {c.status === "ARCHIVED" && <Badge variant="warning">Archived</Badge>}
+                </div>
+                <div className="truncate text-xs text-muted-foreground">
+                    <Users className="mr-1 inline size-3" />{formatNumber(c.member_count)} · {c.description ?? c.topic ?? "No description"}
+                </div>
+            </button>
+            {action}
+        </li>
+    );
     return (
         <InboxShell
             title="Browse channels"
             icon={Hash}
             actions={<Can permission="messaging.channels.create"><Button size="sm" onClick={onCreate}><Plus /> Create</Button></Can>}
         >
-            <div className="border-b border-border p-3">
-                <div className="relative">
+            <div className="flex gap-2 border-b border-border p-3">
+                <div className="relative flex-1">
                     <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                     <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search channels…" className="pl-8" aria-label="Search channels" />
                 </div>
+                <Select value={archived ? "true" : "all"} onValueChange={(v) => setFilter("archived", v)}>
+                    <SelectTrigger className="w-32" aria-label="Active or archived channels"><SelectValue /></SelectTrigger>
+                    <SelectContent>{ChannelArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                </Select>
             </div>
-            {browse.isPending ? <ListSkeleton /> : browse.error ? <ErrorState error={browse.error} onRetry={() => browse.refetch()} /> : browse.data.data.length === 0 ? (
-                <EmptyState icon={Hash} title={search ? "No channels match" : "No channels yet"} description="Create the first channel for your team." />
+            {archived && <p className="border-b border-border-soft px-4 py-2 text-xs text-muted-foreground">Archived channels are read-only. Channel admins can open one and choose Unarchive in its menu.</p>}
+            {browse.isPending || (archived && mine.isPending) ? <ListSkeleton /> : browse.error ? <ErrorState error={browse.error} onRetry={() => browse.refetch()} /> : browse.data.data.length === 0 && privateArchived.length === 0 ? (
+                archived
+                    ? <EmptyState icon={Hash} title={search ? "No archived channels match" : "No archived channels"} description="Channels you archive stay here, read-only, until someone unarchives them." />
+                    : <EmptyState icon={Hash} title={search ? "No channels match" : "No channels yet"} description="Create the first channel for your team." />
             ) : (
                 <>
                     <ul>
-                        {browse.data.data.map((c) => (
-                            <li key={c.id} className="flex items-center gap-3 border-b border-border-soft px-4 py-3">
-                                {c.kind === "PRIVATE" ? <Lock className="size-4 shrink-0 text-muted-foreground" /> : <Hash className="size-4 shrink-0 text-muted-foreground" />}
-                                <button type="button" className="min-w-0 flex-1 text-left" onClick={() => navigate(MessagesPaths.channel(c.id))}>
-                                    <div className="flex items-center gap-2 text-[13px] font-medium text-foreground">
-                                        <span className="truncate">{c.name}</span>
-                                        {c.is_member && <Badge variant="success">Joined</Badge>}
-                                        {c.status === "ARCHIVED" && <Badge>Archived</Badge>}
-                                    </div>
-                                    <div className="truncate text-xs text-muted-foreground">
-                                        <Users className="mr-1 inline size-3" />{formatNumber(c.member_count)} · {c.description ?? c.topic ?? "No description"}
-                                    </div>
-                                </button>
-                                {!c.is_member && c.status === "ACTIVE" && (
-                                    <Button size="sm" variant="outline" loading={join.isPending && join.variables === c.id} onClick={() => join.mutate(c.id, { onSuccess: () => navigate(MessagesPaths.channel(c.id)) })}>
-                                        Join
-                                    </Button>
-                                )}
-                            </li>
-                        ))}
+                        {browse.data.data.map((c) => channelRow(c, !c.is_member && c.status === "ACTIVE" && (
+                            <Button size="sm" variant="outline" loading={join.isPending && join.variables === c.id} onClick={() => join.mutate(c.id, { onSuccess: () => navigate(MessagesPaths.channel(c.id)) })}>
+                                Join
+                            </Button>
+                        )))}
+                        {archived && privateArchived.map((c) => channelRow({ ...c, is_member: true }))}
                     </ul>
                     {browse.data.pagination.total_pages > 1 && <div className="p-3"><Pagination currentPage={browse.data.pagination.page} totalPages={browse.data.pagination.total_pages} onPageChange={setPage} /></div>}
                 </>

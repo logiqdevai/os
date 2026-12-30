@@ -2,7 +2,7 @@
 title: Create and share a calendar
 summary: Add a personal, team or organization calendar and give people access to see or edit it.
 order: 90
-keywords: [new calendar, team calendar, shared calendar, share calendar, calendar permissions, archive calendar, free busy]
+keywords: [new calendar, team calendar, shared calendar, share calendar, calendar permissions, archive calendar, restore calendar, free busy]
 permissions: [calendar.events.create, calendar.calendars.manage]
 related: [subscribe-to-a-calendar-from-google-apple-or-outlook, choose-what-shows-on-your-calendar]
 ---
@@ -32,6 +32,7 @@ Calendars group events. Everyone has their own calendar; you can add more, for e
 ## Edit or archive a calendar
 - **Edit** in the row menu opens the calendar settings. Changes save on their own; click **Done** to close.
 - **Archive** hides the calendar's events from everyone's calendar. You cannot archive your default calendar.
+- To bring a calendar back, switch the list filter from **Active** to **Archived** and choose **Restore** in its row menu. Its events show again.
 
 ## Good to know
 - Private events always show as "Busy", whatever access someone has.

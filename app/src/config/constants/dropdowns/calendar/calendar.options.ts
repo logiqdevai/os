@@ -68,6 +68,12 @@ export const ResourceKindFormOptions: { id: ResourceKind; label: string }[] = [
 ];
 export const ResourceKindFilterOptions: { id: ResourceKind | "all"; label: string }[] = [{ id: "all", label: "All kinds" }, ...ResourceKindFormOptions];
 
+/** Archived toggle on calendar lists (`archived` query param; "all" = not filtered = active rows only). */
+export const CalendarArchivedFilterOptions: { id: "all" | "true"; label: string }[] = [
+    { id: "all", label: "Active" },
+    { id: "true", label: "Archived" },
+];
+
 export const BookingLinkStatusFormOptions: { id: BookingLinkStatus; label: string }[] = [
     { id: "ACTIVE", label: "Active" },
     { id: "DRAFT", label: "Draft" },

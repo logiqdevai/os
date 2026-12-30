@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Ban, CheckCircle2, Copy, Eye, Link2, Mail, MoreHorizontal, MousePointerClick, Pause, Pencil, Play, Send, ShieldCheck, ShieldX, TriangleAlert, Undo2, Users } from "lucide-react";
+import { Archive, ArchiveRestore, Ban, CheckCircle2, Copy, Eye, Link2, Mail, MoreHorizontal, MousePointerClick, Pause, Pencil, Play, Send, ShieldCheck, ShieldX, TriangleAlert, Undo2, Users } from "lucide-react";
 import { Page, PageHeader, KeyValueList, Section } from "@/components/ui/page";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { Button } from "@/components/ui/button";
@@ -84,8 +84,8 @@ function RecipientsTab({ campaign }: { campaign: CampaignDetail }) {
 
 /**
  * /campaigns/:id — status, results, recipients, content, approvals.
- * @perm communications.campaigns.read · edit …update · send/pause/resume/cancel …send · approve/reject …approve
- * @api GET /communications/campaigns/:id · /stats · /recipients · POST /:id/{pause|resume|cancel|unschedule|approve|reject|duplicate}
+ * @perm communications.campaigns.read · edit …update · send/pause/resume/cancel …send · approve/reject …approve · archive/restore …archive
+ * @api GET /communications/campaigns/:id · /stats · /recipients · POST /:id/{pause|resume|cancel|unschedule|approve|reject|duplicate|archive|restore}
  */
 export default function CampaignDetailPage() {
     const { id } = useParams();
@@ -119,6 +119,7 @@ export default function CampaignDetailPage() {
         cancel: { title: "Cancel this campaign?", description: "Messages not yet sent are dropped. Already-sent messages are not recalled.", text: "Cancel campaign", destructive: true },
         pause: { title: "Pause sending?", description: "Queued messages wait until you resume.", text: "Pause" },
         unschedule: { title: "Unschedule?", description: "The campaign goes back to draft so you can edit it.", text: "Unschedule" },
+        archive: { title: "Archive this campaign?", description: "It is hidden from the campaign list. Its history and statistics are kept; you can restore it at any time.", text: "Archive" },
     };
     const conf = confirm ? confirmCopy[confirm] : null;
     const progress = c.audience_count ? Math.min(100, Math.round(((c.sent_count + c.failed_count + c.excluded_count) / (c.audience_count + c.excluded_count)) * 100)) : 0;
@@ -128,7 +129,7 @@ export default function CampaignDetailPage() {
             <PageHeader
                 back={{ to: CampaignPaths.root, label: "Campaigns" }}
                 title={c.name}
-                meta={<><CampaignStatusBadge status={c.status} /><ChannelBadge channel={c.channel} /></>}
+                meta={<><CampaignStatusBadge status={c.status} /><ChannelBadge channel={c.channel} />{c.archived_at && <Badge variant="warning">Archived</Badge>}</>}
                 description={c.status === "SCHEDULED" ? `Scheduled for ${formatDateTime(c.scheduled_at)}` : c.status === "COMPLETED" ? `Sent ${formatDateTime(c.completed_at)}` : c.description ?? undefined}
                 actions={
                     <>
@@ -144,11 +145,15 @@ export default function CampaignDetailPage() {
                         )}
                         {c.status === "SENDING" && can("communications.campaigns.send") && <Button variant="outline" onClick={() => setConfirm("pause")}><Pause /> Pause</Button>}
                         {c.status === "PAUSED" && can("communications.campaigns.send") && <Button onClick={() => run("resume")}><Play /> Resume</Button>}
+                        {c.archived_at && can("communications.campaigns.archive") && <Button variant="outline" onClick={() => run("restore")} loading={action.isPending && action.variables?.action === "restore"}><ArchiveRestore /> Restore</Button>}
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild><Button variant="outline" size="icon" aria-label="More actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                                 {can("communications.campaigns.create") && <DropdownMenuItem onSelect={() => run("duplicate")}><Copy /> Duplicate</DropdownMenuItem>}
                                 {c.status === "SCHEDULED" && can("communications.campaigns.send") && <DropdownMenuItem onSelect={() => setConfirm("unschedule")}><Undo2 /> Unschedule</DropdownMenuItem>}
+                                {!c.archived_at && !["SCHEDULED", "SENDING", "PAUSED"].includes(c.status) && can("communications.campaigns.archive") && (
+                                    <DropdownMenuItem onSelect={() => setConfirm("archive")}><Archive /> Archive</DropdownMenuItem>
+                                )}
                                 {["SCHEDULED", "SENDING", "PAUSED"].includes(c.status) && can("communications.campaigns.send") && (
                                     <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setConfirm("cancel")}><Ban /> Cancel campaign</DropdownMenuItem>
                                 )}

@@ -31,7 +31,7 @@ import { MemberAvatar } from "@/components/ui/member-avatar";
 
 /**
  * /automation/workflows/:id?tab=overview|versions|runs
- * @perm VIEW automation.rules.read · edit automation.rules.update · publish/enable automation.rules.enable · delete/archive automation.rules.delete · runs automation.runs.read · run now automation.rules.run
+ * @perm VIEW automation.rules.read · edit automation.rules.update · publish/enable automation.rules.enable · delete/archive/restore automation.rules.delete · runs automation.runs.read · run now automation.rules.run
  * @api GET /automation/rules/:id · /versions · POST publish|enable|disable|discard-draft|test|run|duplicate|archive|restore · GET export · GET /automation/runs?rule_id=
  */
 export default function WorkflowDetailPage() {
@@ -116,6 +116,7 @@ export default function WorkflowDetailPage() {
                                 {r.enabled ? "On" : "Off"}
                             </label>
                         )}
+                        {p.can("automation.rules.delete") && r.status === "ARCHIVED" && <Button variant="outline" onClick={() => restore.mutate(r.id)} loading={restore.isPending}><ArchiveRestore /> Restore</Button>}
                         {p.can("automation.rules.update") && r.status !== "ARCHIVED" && <Button variant="outline" asChild><Link to={`/automation/workflows/${r.id}/edit`}><Pencil /> Edit</Link></Button>}
                         {p.can("automation.rules.enable") && r.status !== "ARCHIVED" && (r.status === "DRAFT" || r.draft_definition) && (
                             <Button onClick={() => { setSummary(""); setPublishOpen(true); }}><Rocket /> Publish</Button>
@@ -128,7 +129,6 @@ export default function WorkflowDetailPage() {
                                 {p.can("automation.rules.update") && r.draft_definition && <DropdownMenuItem onSelect={() => setConfirm("discard")}><Undo2 /> Discard unpublished changes</DropdownMenuItem>}
                                 <DropdownMenuItem onSelect={doExport}><Download /> Export JSON</DropdownMenuItem>
                                 {p.can("automation.rules.create") && <DropdownMenuItem onSelect={() => duplicate.mutate(r.id, { onSuccess: (c) => navigate(`/automation/workflows/${c.id}`) })}><Copy /> Duplicate</DropdownMenuItem>}
-                                {r.status === "ARCHIVED" && p.can("automation.rules.update") && <DropdownMenuItem onSelect={() => restore.mutate(r.id)}><ArchiveRestore /> Restore</DropdownMenuItem>}
                                 {p.can("automation.rules.delete") && (
                                     <>
                                         <DropdownMenuSeparator />

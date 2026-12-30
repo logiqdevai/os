@@ -24,6 +24,12 @@ A library makes a board's components and styles available to every board in your
 2. Click a component to insert an instance.
 3. When a new version is published, **Assets** shows the updates. Review them and click **Accept** to update the instances on your board.
 
+## Archive or restore a library
+1. Open the board the library was published from, open **Assets** and click **Publish**.
+2. Click **Archive library** to stop offering it to other boards. An archived library shows **Archived**.
+3. Click **Restore library** in the same dialog to offer it again. Publishing a new version also restores it.
+4. Assistants use `boards_library_archive` (`archived: true` to archive, `false` to restore).
+
 ## Good to know
 - Subscribed boards' owners get a notification when a library has a new version.
 - Archiving a library hides it from new boards; boards that use it keep their instances.

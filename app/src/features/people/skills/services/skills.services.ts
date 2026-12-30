@@ -9,6 +9,7 @@ export const getSkills = async (params: Record<string, unknown>): Promise<Pagina
 export const searchPeopleBySkill = async (params: Record<string, unknown>): Promise<Paginated<SkillMatch>> => (await axiosInstance.get(R.search, { params })).data;
 export const createSkill = async (dto: { name: string; category?: SkillCategory; description?: string }): Promise<Skill> => (await axiosInstance.post(R.list, dto)).data;
 export const archiveSkill = async (id: string) => (await axiosInstance.post(R.archive(id))).data;
+export const restoreSkill = async (id: string): Promise<Skill> => (await axiosInstance.post(R.restore(id))).data;
 export const getEmployeeSkills = async (employeeId: string): Promise<{ skills: EmployeeSkill[]; certifications: Certification[] }> =>
     (await axiosInstance.get(ApiRoutes.people.employees.skills(employeeId))).data;
 export const assignSkill = async ({ employeeId, ...dto }: { employeeId: string; skill_id: string; proficiency?: SkillProficiency; is_primary?: boolean; years_experience?: number }) =>

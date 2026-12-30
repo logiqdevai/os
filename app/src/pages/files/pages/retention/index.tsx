@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Archive, MoreHorizontal, Pencil, Plus, ShieldCheck } from "lucide-react";
+import { Archive, ArchiveRestore, MoreHorizontal, Pencil, Plus, ShieldCheck } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
-import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,9 +16,10 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { SaveStatus } from "@/components/ui/save-status";
 import { useFormAutosave } from "@/hooks/use-autosave";
+import { useListParams } from "@/hooks/use-list-params";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { DocumentScopeOptions, RetentionActionOptions, RetentionAnchorOptions } from "@/config/constants/dropdowns/files/files.options";
-import { useArchiveRetentionPolicy, useCreateRetentionPolicy, useFileCategories, useRetentionPolicies, useUpdateRetentionPolicy } from "@/features/files/hooks/use-files";
+import { DocumentScopeOptions, FilesArchivedFilterOptions, RetentionActionOptions, RetentionAnchorOptions } from "@/config/constants/dropdowns/files/files.options";
+import { useArchiveRetentionPolicy, useCreateRetentionPolicy, useFileCategories, useRestoreRetentionPolicy, useRetentionPolicies, useUpdateRetentionPolicy } from "@/features/files/hooks/use-files";
 import type { DocumentScopeKind, RetentionAction, RetentionAnchor, RetentionPolicy } from "@/features/files/interfaces/files.interfaces";
 import { retentionPolicySchema, type RetentionPolicyFormValues } from "@/features/files/validation-schemas/retention.schema";
 
@@ -28,14 +29,18 @@ const ANY = "__any";
 const describeDays = (d: number | null) => (d === null ? "Keep forever" : d % 365 === 0 ? `${d / 365} year${d === 365 ? "" : "s"}` : d % 30 === 0 ? `${d / 30} month${d === 30 ? "" : "s"}` : `${d} days`);
 
 /**
- * /files/retention — retention policies (17 §13): how long documents of a category / scope are kept and what happens
- * after. Legal hold always wins; permanent deletion still needs a second person.
- * @perm VIEW + ACTION documents.retention.manage (sensitive) @api GET/POST /files/retention/policies · PATCH /:id · POST /:id/archive
- * @audit documents.retention_policy_created|updated|archived @states loading · empty · error/403 · module-enforced (read-only)
+ * /files/retention?archived=true — retention policies (17 §13): how long documents of a category / scope are kept and what happens
+ * after. Legal hold always wins; permanent deletion still needs a second person. "Archived" lists archived policies with Restore
+ * (a restored policy comes back paused).
+ * @perm VIEW + ACTION documents.retention.manage (sensitive) @api GET/POST /files/retention/policies · PATCH /:id · POST /:id/archive|restore
+ * @audit documents.retention_policy_created|updated|archived|restored @states loading · empty · error/403 · module-enforced (read-only)
  */
 export default function RetentionPage() {
-    const policies = useRetentionPolicies();
+    const { filters, setFilter } = useListParams();
+    const archived = filters.archived === "true";
+    const policies = useRetentionPolicies(archived);
     const archive = useArchiveRetentionPolicy();
+    const restore = useRestoreRetentionPolicy();
     const [editing, setEditing] = useState<RetentionPolicy | null>(null);
     const [formOpen, setFormOpen] = useState(false);
     const [archiving, setArchiving] = useState<RetentionPolicy | null>(null);
@@ -47,7 +52,7 @@ export default function RetentionPage() {
             header: "Policy",
             cell: (p) => (
                 <div className="min-w-0">
-                    <div className="flex items-center gap-2"><span className="truncate font-medium text-foreground">{p.name}</span>{!p.is_active && <Badge variant="neutral">Paused</Badge>}{p.enforced_by_module && <Badge variant="info">Required by {p.enforced_by_module.toLowerCase()}</Badge>}</div>
+                    <div className="flex items-center gap-2"><span className="truncate font-medium text-foreground">{p.name}</span>{p.archived_at ? <Badge variant="warning">Archived</Badge> : !p.is_active && <Badge variant="neutral">Paused</Badge>}{p.enforced_by_module && <Badge variant="info">Required by {p.enforced_by_module.toLowerCase()}</Badge>}</div>
                     {p.description && <div className="truncate text-xs text-muted-foreground">{p.description}</div>}
                 </div>
             ),
@@ -61,7 +66,9 @@ export default function RetentionPage() {
             header: <span className="sr-only">Actions</span>,
             className: "w-10",
             cell: (p) =>
-                !p.enforced_by_module && (
+                !p.enforced_by_module && (p.archived_at ? (
+                    <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); restore.mutate(p.id); }}><ArchiveRestore /> Restore</Button>
+                ) : (
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${p.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
@@ -69,7 +76,7 @@ export default function RetentionPage() {
                             <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setArchiving(p)}><Archive /> Archive</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
-                ),
+                )),
         },
     ];
 
@@ -80,6 +87,12 @@ export default function RetentionPage() {
                 description="How long documents are kept and what happens afterwards. Documents on legal hold are never archived or deleted by a policy."
                 actions={<Button onClick={openNew}><Plus /> New policy</Button>}
             />
+            <TableToolbar>
+                <Select value={archived ? "archived" : "active"} onValueChange={(v) => setFilter("archived", v === "archived" ? "true" : null)}>
+                    <SelectTrigger className="h-8 w-full sm:w-28" aria-label="Archived"><SelectValue /></SelectTrigger>
+                    <SelectContent>{FilesArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                </Select>
+            </TableToolbar>
             <DataTable
                 columns={columns}
                 data={policies.data}
@@ -87,8 +100,8 @@ export default function RetentionPage() {
                 loading={policies.isFetching}
                 error={policies.error}
                 onRetry={() => policies.refetch()}
-                onRowClick={(p) => { if (!p.enforced_by_module) { setEditing(p); setFormOpen(true); } }}
-                empty={{ icon: ShieldCheck, title: "No retention policies", description: "Without a policy, documents are kept until someone deletes them.", action: <Button size="sm" onClick={openNew}><Plus /> New policy</Button> }}
+                onRowClick={(p) => { if (!p.enforced_by_module && !p.archived_at) { setEditing(p); setFormOpen(true); } }}
+                empty={archived ? { icon: Archive, title: "No archived policies", description: "Archived policies stop applying; restore one to use it again." } : { icon: ShieldCheck, title: "No retention policies", description: "Without a policy, documents are kept until someone deletes them.", action: <Button size="sm" onClick={openNew}><Plus /> New policy</Button> }}
             />
             <RetentionPolicyDialog open={formOpen} onOpenChange={setFormOpen} policy={editing} />
             <ConfirmationDialog

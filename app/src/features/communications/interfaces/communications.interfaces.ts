@@ -464,6 +464,7 @@ export interface CommMessage {
     open_count: number;
     click_count: number;
     created_at: string;
+    archived_at: string | null;
     campaign?: { id: string; name: string } | null;
     recipient_contact?: { id: string; first_name: string; last_name: string | null } | null;
     company?: { id: string; name: string } | null;

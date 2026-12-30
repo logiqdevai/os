@@ -32,7 +32,7 @@ A booking link is a public page at `/book/your-organization/your-link` where any
 2. Click **Copy link** and send it, or click **Open booking page** to see what customers see.
 
 ## Pause or edit a link
-- Use **Pause** in the row menu to stop new bookings, and **Activate** to turn the link back on. A paused or archived link shows "This booking page is not available".
+- Use **Pause** in the row menu to stop new bookings, and **Activate** to turn the link back on. A paused or archived link shows "This booking page is not available". To bring back an archived link, filter the list by **Archived** and click **Activate** in its row menu.
 - Click a row or **Edit** to change the link. Changes save on their own; click **Done** to close.
 
 ## What the customer sees

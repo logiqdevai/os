@@ -76,10 +76,10 @@ export const createTaskStatus = async (dto: Params) => (await axiosInstance.post
 export const updateTaskStatus = async ({ id, ...dto }: Params & { id: string }) => (await axiosInstance.patch(R.status(id), dto)).data;
 export const archiveTaskStatus = async ({ id, replacement_status_id }: { id: string; replacement_status_id?: string }) => (await axiosInstance.post(R.statusArchive(id), { replacement_status_id })).data;
 export const reorderTaskStatuses = async (status_ids: string[]) => (await axiosInstance.post(R.statusReorder, { status_ids })).data;
-export const getTaskTypes = async (): Promise<TaskType[]> => (await axiosInstance.get(R.types)).data;
+export const getTaskTypes = async (params: Params = {}): Promise<TaskType[]> => (await axiosInstance.get(R.types, { params })).data;
 export const createTaskType = async (dto: Params) => (await axiosInstance.post(R.types, dto)).data;
 export const archiveTaskType = async (id: string) => (await axiosInstance.post(R.typeArchive(id))).data;
-export const getTaskLabels = async (): Promise<TaskLabel[]> => (await axiosInstance.get(R.labels)).data;
+export const getTaskLabels = async (params: Params = {}): Promise<TaskLabel[]> => (await axiosInstance.get(R.labels, { params })).data;
 export const createTaskLabel = async (dto: Params): Promise<TaskLabel> => (await axiosInstance.post(R.labels, dto)).data;
 export const updateTaskLabel = async ({ id, ...dto }: Params & { id: string }) => (await axiosInstance.patch(R.label(id), dto)).data;
 export const archiveTaskLabel = async (id: string) => (await axiosInstance.post(R.labelArchive(id))).data;

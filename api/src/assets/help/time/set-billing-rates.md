@@ -2,7 +2,7 @@
 title: Set billing and cost rates
 summary: Set the hourly price you charge and the hourly cost of your people, for the organization, a project or a person.
 order: 50
-keywords: [hourly rate, billing rate, cost rate, price per hour, rate card, charge out rate]
+keywords: [hourly rate, archive rate, restore rate, billing rate, cost rate, price per hour, rate card, charge out rate]
 permissions: [time.rates.manage, time.rates.read]
 mcp_tools: [time_rates_list, time_rates_resolve]
 related: [bill-tracked-time-to-a-client, see-project-profitability]
@@ -30,3 +30,6 @@ The most specific rate is used: member on a project, then project, then member, 
 - Start with an organization default. Billable time without a rate is valued at 0.
 - A rate that was already used can't change its price. End-date it with **Valid to** and create a new rate.
 - **Archive** stops a rate from applying to new entries. Entries already priced keep their rate.
+- To bring an archived rate back, choose **Archived** in the status filter, open the row's actions menu and choose
+  **Restore**. A rate can't be restored while another live rate covers the same target and dates: end-date that one
+  first.

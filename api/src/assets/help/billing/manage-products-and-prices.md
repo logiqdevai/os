@@ -2,7 +2,7 @@
 title: Manage products, prices and coupons
 summary: Keep a catalog of services, packages and plans with their prices and default tax, plus discount coupons.
 order: 110
-keywords: [product, service, price list, catalog, plan, coupon, discount code, recurring price, hourly price]
+keywords: [product, archive product, restore product, archived products, service, price list, catalog, plan, coupon, discount code, recurring price, hourly price]
 permissions: [finance.catalog.manage, finance.catalog.read]
 mcp_tools: [finance_catalog_manage, finance_catalog_read]
 related: [create-an-invoice, set-up-a-recurring-subscription, set-up-tax-rates]
@@ -28,6 +28,9 @@ Click the actions button on the product's row:
 - **Edit**: change the details, or add another price. Prices already used on invoices are kept; a changed amount becomes
   a new price.
 - **Archive**: the product disappears from pickers. Existing invoices keep their lines.
+
+To bring an archived product back, choose **Archived** in the filter next to the type filter, open the row's actions
+button and choose **Restore**.
 
 ## Add a coupon
 1. Click **New coupon**.

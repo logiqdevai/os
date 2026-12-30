@@ -10,14 +10,14 @@ import { MemberCell } from "@/components/ui/member-avatar";
 import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
 import { formatDate } from "@/lib/format";
-import { WikiPollStatusFilterOptions } from "@/config/constants/dropdowns/docs/docs.options";
+import { DocsArchivedFilterOptions, WikiPollStatusFilterOptions } from "@/config/constants/dropdowns/docs/docs.options";
 import { usePolls } from "@/features/docs/hooks/use-docs";
 import type { WikiPoll } from "@/features/docs/interfaces/docs.interfaces";
 import { PollDialog } from "../../components/poll-dialog";
 import { pollMeta } from "../../components/poll-card";
 
 /**
- * /docs/polls — polls of the organization (15 §5b): open and closed, created here or from a chat.
+ * /docs/polls?status=&archived= — polls of the organization (15 §5b): open and closed, created here or from a chat; "Archived" lists archived polls (unarchive from the poll's ⋯ menu).
  * @perm VIEW docs.polls.read · New poll docs.polls.create
  * @api GET /docs/polls?status&search&mine · POST /docs/polls
  * @mcp docs_polls_list · docs_polls_create
@@ -32,7 +32,7 @@ export default function PollsPage() {
 
     const columns: DataTableColumn<WikiPoll>[] = [
         { key: "question", header: "Poll", cell: (p) => <div className="min-w-0"><div className="truncate font-medium text-foreground">{p.question}</div><div className="truncate text-xs text-muted-foreground">{pollMeta(p)}</div></div> },
-        { key: "status", header: "Status", cell: (p) => (p.archived_at ? <Badge variant="neutral">Archived</Badge> : p.status === "OPEN" ? <Badge variant="success">Open</Badge> : <Badge variant="neutral">Closed</Badge>), hideBelow: "sm" },
+        { key: "status", header: "Status", cell: (p) => (p.archived_at ? <Badge variant="warning">Archived</Badge> : p.status === "OPEN" ? <Badge variant="success">Open</Badge> : <Badge variant="neutral">Closed</Badge>), hideBelow: "sm" },
         { key: "voters", header: "Voters", cell: (p) => <span className="tabular">{p.total_voters ?? "—"}</span>, hideBelow: "sm" },
         { key: "owner", header: "Created by", cell: (p) => <MemberCell person={p.owner?.user} subtitle={formatDate(p.created_at)} size="sm" emptyLabel="—" />, hideBelow: "md" },
     ];
@@ -44,6 +44,10 @@ export default function PollsPage() {
                 <Select value={filters.status ?? "all"} onValueChange={(v) => setFilter("status", v)}>
                     <SelectTrigger className="h-8 w-full sm:w-36" aria-label="Filter by status"><SelectValue /></SelectTrigger>
                     <SelectContent>{WikiPollStatusFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                </Select>
+                <Select value={filters.archived === "true" ? "archived" : "active"} onValueChange={(v) => setFilter("archived", v === "archived" ? "true" : null)}>
+                    <SelectTrigger className="h-8 w-full sm:w-28" aria-label="Archived"><SelectValue /></SelectTrigger>
+                    <SelectContent>{DocsArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
             </TableToolbar>
             <DataTable

@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
-import { CRM_RECORD_KEYS, crmKeys, useCrmArchive, useCrmMutation, useCrmRemove, useCrmUpdate, type CrmMutationMeta } from "../../common/hooks/use-crm-invalidate";
+import { CRM_RECORD_KEYS, crmKeys, useCrmArchive, useCrmMutation, useCrmPatchById, useCrmRemove, useCrmUpdate, type CrmMutationMeta } from "../../common/hooks/use-crm-invalidate";
 import { patchEntity, useOptimisticMutation } from "@/lib/query/optimistic";
 import type { LeadStatusRef } from "../interfaces/leads.interfaces";
 import * as service from "../services/leads.services";
@@ -30,5 +30,6 @@ export const useSetLeadStatus = () =>
     });
 export const useConvertLead = () => useCrmMutation(service.convertLead, { errorTitle: "Could not convert the lead" }, "linked");
 export const useArchiveLead = () => useCrmArchive(KEY, service.archiveLead, { errorTitle: "Could not archive lead" });
+export const useRestoreLead = () => useCrmPatchById(KEY, service.restoreLead, () => ({ archived_at: null }), { errorTitle: "Could not restore lead" });
 export const useDeleteLead = () => useCrmRemove(KEY, service.deleteLead, { errorTitle: "Could not delete lead" });
 export const useExportLeads = () => useMutation({ mutationFn: service.exportLeads, meta: { errorTitle: "Could not export" } });

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Archive, BadgeCheck, MoreHorizontal, Plus, Search, Tags } from "lucide-react";
+import { Archive, ArchiveRestore, BadgeCheck, MoreHorizontal, Plus, Search, Tags } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
@@ -14,19 +14,21 @@ import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
 import { Can } from "@/components/access/can";
 import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
-import { useAssignSkill, useArchiveSkill, useCreateSkill, useSkillSearch, useSkills } from "@/features/people/skills/hooks/use-skills";
+import { useAssignSkill, useArchiveSkill, useCreateSkill, useRestoreSkill, useSkillSearch, useSkills } from "@/features/people/skills/hooks/use-skills";
 import { useMyEmployee } from "@/features/people/employees/hooks/use-employees";
 import type { Skill, SkillCategory, SkillProficiency } from "@/features/people/skills/interfaces/skills.interfaces";
 import {
     SkillCategoryFilterOptions, SkillCategoryFormOptions, SkillProficiencyFilterOptions, SkillProficiencyFormOptions,
 } from "@/config/constants/dropdowns/people/performance-form.options";
+import { PeopleArchivedFilterOptions } from "@/config/constants/dropdowns/people/employee-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { AvailabilityBadge, PersonCell } from "../../components/person";
 import { PeoplePaths } from "../../paths";
 
 /**
  * /people/skills — skill catalogue (employees.skills.read / manage) and "Find people" staffing search.
- * @api GET /people/skills · POST /people/skills · GET /people/skills/search · POST /people/employees/:id/skills
+ * Catalogue: Active / Archived filter (`archived=true`); archived skills show Restore (employees.skills.manage).
+ * @api GET /people/skills · POST /people/skills · POST /people/skills/:id/archive|restore · GET /people/skills/search · POST /people/employees/:id/skills
  */
 export default function SkillsPage() {
     const { params, setPage, search, setSearch, filters, setFilter } = useListParams();
@@ -36,16 +38,24 @@ export default function SkillsPage() {
     const me = useMyEmployee(canOwn);
     const skills = useSkills({ ...params, tab: undefined, limit: 50 }, tab === "catalogue");
     const archive = useArchiveSkill();
+    const restoreSkill = useRestoreSkill();
     const [creating, setCreating] = useState(false);
     const [adding, setAdding] = useState<Skill | null>(null);
 
     const columns: DataTableColumn<Skill>[] = [
-        { key: "name", header: "Skill", cell: (s) => <span className="font-medium text-foreground">{s.name}</span> },
+        { key: "name", header: "Skill", cell: (s) => <span className="flex items-center gap-2"><span className="font-medium text-foreground">{s.name}</span>{s.archived_at && <Badge variant="warning">Archived</Badge>}</span> },
         { key: "category", header: "Category", cell: (s) => <Badge>{getDropdownOptionLabel(SkillCategoryFormOptions, s.category)}</Badge>, hideBelow: "sm" },
         { key: "people", header: "People", cell: (s) => <span className="tabular">{s._count.employees}</span>, className: "text-right", headerClassName: "text-right" },
         {
             key: "actions", header: <span className="sr-only">Actions</span>, className: "w-10",
-            cell: (s) => (canManage || (canOwn && me.data)) && (
+            cell: (s) => s.archived_at ? canManage && (
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${s.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                        <DropdownMenuItem onSelect={() => restoreSkill.mutate(s.id)}><ArchiveRestore /> Restore</DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            ) : (canManage || (canOwn && me.data)) && (
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${s.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
@@ -75,9 +85,13 @@ export default function SkillsPage() {
                             <SelectTrigger className="h-8 w-full sm:w-44" aria-label="Filter by category"><SelectValue /></SelectTrigger>
                             <SelectContent>{SkillCategoryFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                         </Select>
+                        <Select value={filters.archived ?? "all"} onValueChange={(v) => setFilter("archived", v)}>
+                            <SelectTrigger className="h-8 w-full sm:w-28" aria-label="Archived"><SelectValue /></SelectTrigger>
+                            <SelectContent>{PeopleArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                        </Select>
                     </TableToolbar>
                     <DataTable columns={columns} data={skills.data?.data} rowKey={(s) => s.id} loading={skills.isFetching} error={skills.error} onRetry={() => skills.refetch()} pagination={skills.data?.pagination} onPageChange={setPage}
-                        empty={{ icon: Tags, title: search ? "No skills match" : "No skills yet", description: "Build a catalogue of technologies, languages and specializations." }} />
+                        empty={{ icon: Tags, title: search ? "No skills match" : filters.archived === "true" ? "No archived skills" : "No skills yet", description: "Build a catalogue of technologies, languages and specializations." }} />
                 </>
             ) : <FindPeople />}
             <CreateSkillDialog open={creating} onOpenChange={setCreating} />

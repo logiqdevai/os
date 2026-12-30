@@ -41,7 +41,7 @@ export default function PollPage() {
             <PageHeader
                 back={{ to: "/docs/polls", label: "Polls" }}
                 title="Poll"
-                meta={p.archived_at ? <Badge variant="neutral">Archived</Badge> : open ? <Badge variant="success">Open</Badge> : <Badge variant="neutral">Closed</Badge>}
+                meta={p.archived_at ? <Badge variant="warning">Archived</Badge> : open ? <Badge variant="success">Open</Badge> : <Badge variant="neutral">Closed</Badge>}
                 actions={
                     <>
                         {p.can_manage && !p.archived_at && (open

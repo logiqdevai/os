@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Archive, FolderPlus, FolderTree, MoreHorizontal, Pencil, Play, Plus } from "lucide-react";
+import { Archive, ArchiveRestore, FolderPlus, FolderTree, MoreHorizontal, Pencil, Play, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,20 +16,23 @@ import { usePermission } from "@/hooks/use-permission";
 import { SaveStatus } from "@/components/ui/save-status";
 import { useAutosave } from "@/hooks/use-autosave";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { FolderTemplateTargetOptions } from "@/config/constants/dropdowns/files/files.options";
-import { useApplyFolderTemplate, useArchiveFolderTemplate, useCreateFolderTemplate, useFolderTemplates, useFolderTree, useUpdateFolderTemplate } from "@/features/files/hooks/use-files";
+import { FilesArchivedFilterOptions, FolderTemplateTargetOptions } from "@/config/constants/dropdowns/files/files.options";
+import { useApplyFolderTemplate, useArchiveFolderTemplate, useCreateFolderTemplate, useFolderTemplates, useFolderTree, useRestoreFolderTemplate, useUpdateFolderTemplate } from "@/features/files/hooks/use-files";
 import type { FolderTemplate, FolderTemplateNode, FolderTemplateTarget } from "@/features/files/interfaces/files.interfaces";
 import { outlineToTree, treeToOutline } from "../utils/folder-outline";
 
 /**
- * Folder templates (17 §7): reusable folder trees applied under any folder (projects, customers, HR).
+ * Folder templates (17 §7): reusable folder trees applied under any folder (projects, customers, HR). Managers switch to
+ * "Archived" to restore an archived template.
  * @perm VIEW documents.documents.read · ACTION documents.folders.manage
- * @api GET/POST /files/folder-templates · PATCH /:id · POST /:id/archive · POST /:id/apply @mcp documents_folder_templates_list|apply
+ * @api GET/POST /files/folder-templates(?archived=true) · PATCH /:id · POST /:id/archive|restore · POST /:id/apply @mcp documents_folder_templates_list|apply
  */
 export function FolderTemplatesTab() {
     const canManage = usePermission("documents.folders.manage");
-    const templates = useFolderTemplates({ limit: 100 });
+    const [archived, setArchived] = useState(false);
+    const templates = useFolderTemplates({ limit: 100, ...(archived && { archived: true }) });
     const archive = useArchiveFolderTemplate();
+    const restore = useRestoreFolderTemplate();
     const [editing, setEditing] = useState<FolderTemplate | null>(null);
     const [formOpen, setFormOpen] = useState(false);
     const [applying, setApplying] = useState<FolderTemplate | null>(null);
@@ -41,8 +44,17 @@ export function FolderTemplatesTab() {
 
     return (
         <>
-            {canManage && <div className="mb-3 flex justify-end"><Button size="sm" onClick={() => { setEditing(null); setFormOpen(true); }}><Plus /> New folder template</Button></div>}
+            {canManage && (
+                <div className="mb-3 flex items-center justify-between gap-2">
+                    <Select value={archived ? "archived" : "active"} onValueChange={(v) => setArchived(v === "archived")}>
+                        <SelectTrigger className="h-8 w-28" aria-label="Archived"><SelectValue /></SelectTrigger>
+                        <SelectContent>{FilesArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                    </Select>
+                    {!archived && <Button size="sm" onClick={() => { setEditing(null); setFormOpen(true); }}><Plus /> New folder template</Button>}
+                </div>
+            )}
             {!rows.length ? (
+                archived ? <div className="rounded-lg border border-border bg-card"><EmptyState icon={Archive} title="No archived folder templates" /></div> :
                 <div className="rounded-lg border border-border bg-card"><EmptyState icon={FolderTree} title="No folder templates" description="Save the folder structure you use for every project or client once, then create it with one click." /></div>
             ) : (
                 <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -50,10 +62,12 @@ export function FolderTemplatesTab() {
                         <div key={t.id} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
                             <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0">
-                                    <div className="flex flex-wrap items-center gap-2"><span className="truncate text-[13px] font-medium text-foreground">{t.name}</span>{t.is_default && <Badge variant="info">Default</Badge>}</div>
+                                    <div className="flex flex-wrap items-center gap-2"><span className="truncate text-[13px] font-medium text-foreground">{t.name}</span>{t.is_default && <Badge variant="info">Default</Badge>}{t.archived_at && <Badge variant="warning">Archived</Badge>}</div>
                                     <div className="text-xs text-muted-foreground">{getDropdownOptionLabel(FolderTemplateTargetOptions, t.target)} · {t.folder_count ?? 0} folders{t.applied_count ? ` · used ${t.applied_count}×` : ""}</div>
                                 </div>
-                                {canManage && (
+                                {canManage && (t.archived_at ? (
+                                    <Button variant="ghost" size="sm" onClick={() => restore.mutate(t.id)}><ArchiveRestore /> Restore</Button>
+                                ) : (
                                     <DropdownMenu>
                                         <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${t.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
                                         <DropdownMenuContent align="end">
@@ -61,11 +75,11 @@ export function FolderTemplatesTab() {
                                             <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setArchiving(t)}><Archive /> Archive</DropdownMenuItem>
                                         </DropdownMenuContent>
                                     </DropdownMenu>
-                                )}
+                                ))}
                             </div>
                             {t.description && <p className="line-clamp-2 text-xs text-muted-foreground">{t.description}</p>}
                             <pre className="max-h-40 overflow-auto rounded-md bg-secondary p-2 font-mono text-xs text-foreground">{treeToOutline(t.structure)}</pre>
-                            {canManage && <Button size="sm" variant="outline" className="mt-auto self-start" onClick={() => setApplying(t)}><Play /> Create folders</Button>}
+                            {canManage && !t.archived_at && <Button size="sm" variant="outline" className="mt-auto self-start" onClick={() => setApplying(t)}><Play /> Create folders</Button>}
                         </div>
                     ))}
                 </div>

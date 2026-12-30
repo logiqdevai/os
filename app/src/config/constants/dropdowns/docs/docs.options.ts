@@ -177,3 +177,9 @@ export const WikiPollStatusFilterOptions: DropdownOption<"all" | "OPEN" | "CLOSE
     { id: "OPEN", label: "Open" },
     { id: "CLOSED", label: "Closed" },
 ];
+
+/** Active / Archived toggle on the spaces, templates, checklists and polls lists (`?archived=true`). */
+export const DocsArchivedFilterOptions: DropdownOption<"active" | "archived">[] = [
+    { id: "active", label: "Active" },
+    { id: "archived", label: "Archived" },
+];

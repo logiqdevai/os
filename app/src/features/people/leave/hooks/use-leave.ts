@@ -20,7 +20,7 @@ export const useLeaveBalances = (params: Record<string, unknown>, enabled = true
     useQuery({ queryKey: [...KEY, "balances", params], queryFn: () => service.getLeaveBalances(params), placeholderData: keepPreviousData, enabled });
 export const useLeaveTransactions = (id: string | undefined) => useQuery({ queryKey: [...KEY, "transactions", id], queryFn: () => service.getLeaveTransactions(id as string), enabled: !!id });
 export const useLeaveTypes = (enabled = true, archived = false) => useQuery({ queryKey: [...CONFIG, "types", archived], queryFn: () => service.getLeaveTypes(archived), enabled, staleTime: STALE.config });
-export const useLeavePolicies = (enabled = true) => useQuery({ queryKey: [...CONFIG, "policies"], queryFn: service.getLeavePolicies, enabled, staleTime: STALE.config });
+export const useLeavePolicies = (enabled = true, archived = false) => useQuery({ queryKey: [...CONFIG, "policies", archived], queryFn: () => service.getLeavePolicies(archived), enabled, staleTime: STALE.config });
 export const usePolicyAssignments = (id: string | undefined) => useQuery({ queryKey: [...CONFIG, "policy-assignments", id], queryFn: () => service.getPolicyAssignments(id as string), enabled: !!id });
 export const useBranchHolidays = (year?: number, enabled = true) => useQuery({ queryKey: [...CONFIG, "branch-holidays", year], queryFn: () => service.getBranchHolidays(year), enabled, staleTime: STALE.config });
 export const useHolidays = (year?: number, enabled = true) => useQuery({ queryKey: [...CONFIG, "holidays", year], queryFn: () => service.getHolidays(year), enabled, staleTime: STALE.config });
@@ -67,6 +67,8 @@ export const useCreateLeavePolicy = () => useConfigMutate(service.createLeavePol
 export const useUpdateLeavePolicy = () => useEntityUpdate({ root: CONFIG, mutationFn: service.updateLeavePolicy, alsoInvalidate: [PEOPLE_KEY], meta: meta("Could not update the leave policy") });
 /** Optimistic: the policy disappears at once. */
 export const useArchiveLeavePolicy = () => useEntityRemove({ root: [...CONFIG, "policies"], mutationFn: service.archiveLeavePolicy, alsoInvalidate: [PEOPLE_KEY], meta: meta("Could not archive the leave policy") });
+/** Optimistic: the policy leaves the archived list at once. */
+export const useRestoreLeavePolicy = () => useEntityRemove({ root: [...CONFIG, "policies"], mutationFn: service.restoreLeavePolicy, alsoInvalidate: [PEOPLE_KEY], meta: meta("Could not restore the leave policy") });
 export const useAssignLeavePolicy = () => useConfigMutate(service.assignLeavePolicy, "Could not assign the leave policy");
 /** Optimistic: edits show at once in the holiday list. */
 export const useUpdateHoliday = () => useEntityUpdate({ root: CONFIG, mutationFn: service.updateHoliday, alsoInvalidate: [PEOPLE_KEY], meta: meta("Could not update the holiday") });

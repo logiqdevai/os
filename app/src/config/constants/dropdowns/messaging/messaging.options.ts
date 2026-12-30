@@ -43,3 +43,9 @@ export const QuickReactionOptions: { id: string; label: string }[] = [
     { id: "🙏", label: "Thanks" },
     { id: "🔥", label: "Fire" },
 ];
+
+/** Active / Archived toggle of the channel browser (`archived` query param; "all" = active channels). */
+export const ChannelArchivedFilterOptions: { id: "all" | "true"; label: string }[] = [
+    { id: "all", label: "Active" },
+    { id: "true", label: "Archived" },
+];

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Pencil, Plus, Trash2, UsersRound } from "lucide-react";
+import { ArchiveRestore, Pencil, Plus, Trash2, UsersRound } from "lucide-react";
 import { KeyValueList, Page, PageHeader, Section } from "@/components/ui/page";
 import { ErrorState, EmptyState, PageSkeleton } from "@/components/ui/states";
 import { Badge } from "@/components/ui/badge";
@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { Can } from "@/components/access/can";
 import { usePermission } from "@/hooks/use-permission";
-import { useAddTeamMember, useRemoveTeamMember, useTeam } from "@/features/admin/teams/hooks/use-teams";
+import { useAddTeamMember, useRemoveTeamMember, useRestoreTeam, useTeam } from "@/features/admin/teams/hooks/use-teams";
 import type { TeamMemberRow } from "@/features/admin/teams/interfaces/teams.interfaces";
 import { TeamKindFormOptions } from "@/config/constants/dropdowns/admin/team-kind-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
@@ -20,7 +20,7 @@ import { TeamFormDialog } from "../teams/components/team-form-dialog";
 /**
  * Team detail — /admin/teams/:id
  * @perm VIEW organizations.teams.read · edit organizations.teams.manage · members organizations.teams.members.manage
- * @api GET /teams/:id · PATCH /teams/:id · POST /teams/:id/members · DELETE /teams/:id/members/:membershipId
+ * @api GET /teams/:id · PATCH /teams/:id · POST /teams/:id/restore · POST /teams/:id/members · DELETE /teams/:id/members/:membershipId
  */
 export default function TeamDetailPage() {
     const { id } = useParams();
@@ -29,6 +29,7 @@ export default function TeamDetailPage() {
     const canReadMembers = usePermission("users.members.read");
     const add = useAddTeamMember();
     const remove = useRemoveTeamMember();
+    const restore = useRestoreTeam();
     const [editOpen, setEditOpen] = useState(false);
     const [picked, setPicked] = useState<string | undefined>();
     const [removing, setRemoving] = useState<TeamMemberRow | null>(null);
@@ -50,7 +51,12 @@ export default function TeamDetailPage() {
                 title={t.name}
                 meta={<><Badge>{getDropdownOptionLabel(TeamKindFormOptions, t.kind)}</Badge>{t.task_key && <Badge variant="secondary"><code>{t.task_key}</code></Badge>}{t.archived_at && <Badge variant="warning">Archived</Badge>}</>}
                 description={t.description ?? undefined}
-                actions={<Can permission="organizations.teams.manage"><Button variant="outline" onClick={() => setEditOpen(true)}><Pencil /> Edit</Button></Can>}
+                actions={
+                    <Can permission="organizations.teams.manage">
+                        {t.archived_at && <Button variant="outline" onClick={() => restore.mutate(t.id)} loading={restore.isPending}><ArchiveRestore /> Restore</Button>}
+                        <Button variant="outline" onClick={() => setEditOpen(true)}><Pencil /> Edit</Button>
+                    </Can>
+                }
             />
             <div className="grid gap-6 lg:grid-cols-3">
                 <Section title="Details" className="lg:col-span-1">

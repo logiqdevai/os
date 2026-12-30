@@ -18,7 +18,7 @@ import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, For
 import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
 import { formatDate, personName } from "@/lib/format";
-import { WikiChecklistKindFilterOptions, WikiChecklistKindFormOptions, WikiChecklistRunStatusFilterOptions } from "@/config/constants/dropdowns/docs/docs.options";
+import { DocsArchivedFilterOptions, WikiChecklistKindFilterOptions, WikiChecklistKindFormOptions, WikiChecklistRunStatusFilterOptions } from "@/config/constants/dropdowns/docs/docs.options";
 import { useChecklistRuns, useChecklists, useCreateChecklist } from "@/features/docs/hooks/use-docs";
 import type { WikiChecklist, WikiChecklistKind, WikiChecklistRun } from "@/features/docs/interfaces/docs.interfaces";
 import { ChecklistKindBadge, DocsStatusBadge } from "../../components/docs-ui";
@@ -28,7 +28,7 @@ import { runRecordTypeLabel, runSubjectTitle } from "../../components/checklist-
 const clean = (xs: (string | null | undefined | false)[]) => xs.filter(Boolean) as string[];
 
 /**
- * /docs/checklists?tab=templates|runs — checklists and their runs; a run is for a member, a record (customer, contact, deal, project, contract) or both (15 §3, §7)
+ * /docs/checklists?tab=templates|runs&archived= — checklists and their runs; a run is for a member, a record (customer, contact, deal, project, contract) or both (15 §3, §7)
  * @perm VIEW docs.pages.read · manage docs.checklists.manage
  * @api GET /docs/checklists · POST /docs/checklists · GET /docs/runs
  */
@@ -48,7 +48,7 @@ export default function ChecklistsPage() {
         { key: "kind", header: "Kind", cell: (c) => <ChecklistKindBadge checklist={c} /> },
         { key: "items", header: "Items", cell: (c) => <span className="tabular">{c._count?.items ?? 0}</span>, hideBelow: "sm" },
         { key: "runs", header: "Runs", cell: (c) => <span className="tabular">{c._count?.runs ?? 0}</span>, hideBelow: "md" },
-        { key: "active", header: "Status", cell: (c) => (c.archived_at ? <Badge variant="neutral">Archived</Badge> : c.is_active ? <Badge variant="success">Active</Badge> : <Badge variant="neutral">Inactive</Badge>), hideBelow: "md" },
+        { key: "active", header: "Status", cell: (c) => (c.archived_at ? <Badge variant="warning">Archived</Badge> : c.is_active ? <Badge variant="success">Active</Badge> : <Badge variant="neutral">Inactive</Badge>), hideBelow: "md" },
     ];
     const runColumns: DataTableColumn<WikiChecklistRun>[] = [
         {
@@ -74,6 +74,10 @@ export default function ChecklistsPage() {
                         <Select value={filters.kind ?? "all"} onValueChange={(v) => setFilter("kind", v)}>
                             <SelectTrigger className="h-8 w-full sm:w-48" aria-label="Filter by kind"><SelectValue /></SelectTrigger>
                             <SelectContent>{WikiChecklistKindFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                        </Select>
+                        <Select value={filters.archived === "true" ? "archived" : "active"} onValueChange={(v) => setFilter("archived", v === "archived" ? "true" : null)}>
+                            <SelectTrigger className="h-8 w-full sm:w-28" aria-label="Archived"><SelectValue /></SelectTrigger>
+                            <SelectContent>{DocsArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                         </Select>
                     </TableToolbar>
                     <DataTable columns={checklistColumns} data={checklists.data?.data} rowKey={(c) => c.id} loading={checklists.isFetching} error={checklists.error} onRetry={() => checklists.refetch()} pagination={checklists.data?.pagination} onPageChange={setPage} rowHref={(c) => `/docs/checklists/${c.id}`} empty={{ icon: ListChecks, title: "No checklists yet", description: "Create a checklist for onboarding, a release, a client kickoff or any repeatable process." }} />

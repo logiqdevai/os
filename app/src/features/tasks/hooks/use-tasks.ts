@@ -24,11 +24,19 @@ export const useTaskComments = (id: string | undefined) => useQuery({ queryKey: 
 export const useTaskWorkload = (params: Params) => useQuery({ queryKey: [...TASKS_KEY, "workload", params], queryFn: () => service.getTaskWorkload(params) });
 export const useTaskReport = (params: Params) =>
     useQuery({ queryKey: [...TASKS_KEY, "report", params], queryFn: () => service.getTaskReport(params), placeholderData: keepPreviousData });
-export const useTaskStatuses = (teamId: string | null | undefined, enabled = true) =>
-    useQuery({ queryKey: [...TASKS_KEY, "statuses", teamId ?? "none"], queryFn: () => service.getTaskStatuses({ team_id: teamId ?? "none" }), enabled, staleTime: STALE.config });
+/** `includeArchived` (setup page): archived statuses / types / labels too, so they can be restored. */
+export const useTaskStatuses = (teamId: string | null | undefined, enabled = true, includeArchived = false) =>
+    useQuery({
+        queryKey: [...TASKS_KEY, "statuses", teamId ?? "none", ...(includeArchived ? ["with-archived"] : [])],
+        queryFn: () => service.getTaskStatuses({ team_id: teamId ?? "none", ...(includeArchived && { include_archived: true }) }),
+        enabled,
+        staleTime: STALE.config,
+    });
 export const useWorkflows = (enabled = true) => useQuery({ queryKey: [...TASKS_KEY, "workflows"], queryFn: service.getWorkflows, staleTime: STALE.config, enabled });
-export const useTaskTypes = () => useQuery({ queryKey: [...TASKS_KEY, "types"], queryFn: service.getTaskTypes, staleTime: STALE.config });
-export const useTaskLabels = () => useQuery({ queryKey: [...TASKS_KEY, "labels"], queryFn: service.getTaskLabels, staleTime: STALE.config });
+export const useTaskTypes = (includeArchived = false) =>
+    useQuery({ queryKey: [...TASKS_KEY, "types", ...(includeArchived ? ["with-archived"] : [])], queryFn: () => service.getTaskTypes(includeArchived ? { include_archived: true } : {}), staleTime: STALE.config });
+export const useTaskLabels = (includeArchived = false) =>
+    useQuery({ queryKey: [...TASKS_KEY, "labels", ...(includeArchived ? ["with-archived"] : [])], queryFn: () => service.getTaskLabels(includeArchived ? { include_archived: true } : {}), staleTime: STALE.config });
 export const useCycles = (params: Params) => useQuery({ queryKey: [...TASKS_KEY, "cycles", params], queryFn: () => service.getCycles(params), placeholderData: keepPreviousData });
 export const useCycle = (id: string | undefined) => useQuery({ queryKey: [...TASKS_KEY, "cycle", id], queryFn: () => service.getCycle(id as string), enabled: !!id });
 export const useReleases = (params: Params) => useQuery({ queryKey: [...TASKS_KEY, "releases", params], queryFn: () => service.getReleases(params), placeholderData: keepPreviousData });
@@ -238,6 +246,9 @@ export const useUpdateTaskStatus = ({ inline = false }: { inline?: boolean } = {
 /** Archiving moves tasks to the replacement status on the server; the status disappears at once. */
 export const useArchiveTaskStatus = () =>
     useTaskOptimistic(service.archiveTaskStatus, "Could not archive status", (qc, { id }) => removeEntity(qc, TASKS_KEY, id), true, ALL);
+/** Restore (the archive endpoint toggles an archived status back): the row drops its archived state at once. */
+export const useRestoreTaskStatus = () =>
+    useTaskOptimistic((id: string) => service.archiveTaskStatus({ id }), "Could not restore status", (qc, id) => patchEntity(qc, TASKS_KEY, id, { archived_at: null }), true, ALL);
 /** Reorder: the new order shows at once in every cached status list. */
 export const useReorderTaskStatuses = () =>
     useTaskOptimistic(service.reorderTaskStatuses, "Could not reorder statuses", (qc, ids) => {
@@ -255,6 +266,9 @@ export const useArchiveTaskType = () =>
 export const useCreateTaskLabel = () => useTaskMutation(service.createTaskLabel, "Could not add label", true, ALL);
 export const useUpdateTaskLabel = () => useTaskOptimistic(service.updateTaskLabel, "Could not update label", (qc, { id, ...dto }) => patchEntity(qc, TASKS_KEY, id, dto), true, ALL);
 export const useArchiveTaskLabel = () => useTaskOptimistic(service.archiveTaskLabel, "Could not archive label", (qc, id) => removeEntity(qc, TASKS_KEY, id), true, ALL);
+/** Restore (the archive endpoint toggles an archived label back): the row drops its archived state at once. */
+export const useRestoreTaskLabel = () =>
+    useTaskOptimistic(service.archiveTaskLabel, "Could not restore label", (qc, id: string) => patchEntity(qc, TASKS_KEY, id, { archived_at: null }), true, ALL);
 
 // Cycles and releases.
 export const useCreateCycle = () => useTaskMutation(service.createCycle, "Could not create cycle");

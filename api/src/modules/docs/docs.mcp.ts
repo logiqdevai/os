@@ -77,6 +77,11 @@ export class DocsMcp implements OnModuleInit {
                 handler: (ctx, args) => this.pages.setArchived(ctx, args.id, true),
             },
             {
+                name: 'docs_pages_unarchive', description: 'Unarchive a wiki page: it is editable again and back in the space tree.',
+                permission: 'docs.pages.archive', module: M, resource_type: 'wiki_page', input: id,
+                handler: (ctx, args) => this.pages.setArchived(ctx, args.id, false),
+            },
+            {
                 name: 'docs_pages_replace_content', description: 'Edit part of a page by exact text search-and-replace (Notion "update_content"). Each old_str must match exactly once unless replace_all. Prefer this over docs_pages_update for small edits.',
                 permission: 'docs.pages.update', module: M, resource_type: 'wiki_page', input: ReplaceContentSchema,
                 handler: (ctx, args) => this.pages.replaceContent(ctx, args.id, args.edits, args.change_summary),

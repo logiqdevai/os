@@ -232,8 +232,9 @@ export class LedgerConfigService {
                 },
             });
         });
-        await this.audit.record(ctx, archive ? 'ledger.payment_method.archived' : 'ledger.payment_method.updated', { resource_type: 'ledger_payment_method', resource_id: id, metadata: { before: { name: before.name, opening_balance: before.opening_balance }, after: dto } });
-        this.events.publish(ctx, { event_key: 'finance.payment_method.updated', module: ModuleKey.INCOME_EXPENSE, entity_kind: 'ledger_payment_method', entity_id: id, changes: dto as Record<string, unknown> });
+        const action = archive === undefined ? 'updated' : archive ? 'archived' : 'restored';
+        await this.audit.record(ctx, `ledger.payment_method.${action}`, { resource_type: 'ledger_payment_method', resource_id: id, metadata: { before: { name: before.name, opening_balance: before.opening_balance }, after: dto } });
+        this.events.publish(ctx, { event_key: `finance.payment_method.${action}`, module: ModuleKey.INCOME_EXPENSE, entity_kind: 'ledger_payment_method', entity_id: id, changes: dto as Record<string, unknown> });
         return row;
     }
 

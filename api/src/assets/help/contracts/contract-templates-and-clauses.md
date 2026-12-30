@@ -36,3 +36,4 @@ Template versions are immutable. Use **New version** and **Publish latest versio
 
 ## Good to know
 - Each tab needs its own permission: templates, clauses, types or approval rules.
+- The archive icon on a contract type hides it from pickers; existing contracts keep it. To bring one back, switch the **Types** filter from **Active** to **Archived** and click the restore icon on its row.

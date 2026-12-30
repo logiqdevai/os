@@ -30,6 +30,9 @@ export const setFrameStatus = ({ id, node_id, ...dto }: SetBoardFrameStatusDto &
 
 export const getLibraries = (id: string) => call(axiosInstance.get<BoardLibrary[]>(R.boardLibraries(id)), "Could not load libraries");
 export const getPublishable = (id: string) => call(axiosInstance.get<BoardPublishable>(R.publishable(id)), "Could not load what this board can publish");
+/** Archive or restore the library published from board `id` (boards.libraries.manage + Editor). */
+export const setLibraryArchived = ({ libraryId, archived }: { id: string; libraryId: string; archived: boolean }) =>
+    call(axiosInstance.post<{ ok: true }>(R.libraryArchive(libraryId, archived ? "archive" : "restore")), archived ? "Could not archive the library" : "Could not restore the library");
 export const publishLibrary = ({ id, ...dto }: { id: string; name?: string; description?: string; notes?: string }) =>
     call(axiosInstance.post<{ library_id: string; version: number }>(R.publish(id), dto, { timeout: 120_000 }), "Could not publish the library");
 export const setLibraryUse = ({ id, libraryId, use }: { id: string; libraryId: string; use: boolean }) =>

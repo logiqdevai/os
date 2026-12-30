@@ -9,7 +9,7 @@ import { Can } from "@/components/access/can";
 import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
 import { formatDate } from "@/lib/format";
-import { LeadStateFilterOptions, OwnerFilterOptions } from "@/config/constants/dropdowns/crm/crm-filter.options";
+import { ArchivedFilterOptions, LeadStateFilterOptions, OwnerFilterOptions } from "@/config/constants/dropdowns/crm/crm-filter.options";
 import { useExportLeads, useLeads } from "@/features/crm/leads/hooks/use-leads";
 import { useCrmSettings } from "@/features/crm/settings/hooks/use-crm-settings";
 import type { Lead } from "@/features/crm/leads/interfaces/leads.interfaces";
@@ -22,7 +22,7 @@ import { BulkActionBar, selectionColumn, useCanBulk, useRowSelection } from "../
 
 /**
  * Leads (mockup `leads`).
- * @route /crm/leads?state=open|converted|lost|all&status_id=&lead_source_id=&owner=&q=
+ * @route /crm/leads?state=open|converted|lost|all&status_id=&lead_source_id=&owner=&archived=&q=
  * @perm VIEW crm.leads.read · create crm.leads.create · export crm.leads.export · value crm.financials.read
  * @api GET /crm/leads · GET /crm/settings · GET /crm/leads/export
  */
@@ -95,6 +95,10 @@ export default function LeadsPage() {
                 <Select value={filters.owner ?? "all"} onValueChange={(v) => setFilter("owner", v)}>
                     <SelectTrigger className="h-8 w-full sm:w-40" aria-label="Filter by owner"><SelectValue /></SelectTrigger>
                     <SelectContent>{OwnerFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                </Select>
+                <Select value={filters.archived === "true" ? "archived" : "active"} onValueChange={(v) => setFilter("archived", v === "archived" ? "true" : null)}>
+                    <SelectTrigger className="h-8 w-full sm:w-28" aria-label="Archived"><SelectValue /></SelectTrigger>
+                    <SelectContent>{ArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
             </TableToolbar>
             <BulkActionBar entity="CRM_LEAD" sel={sel} archived={filters.archived === "true"} rows={leads.data?.data} />

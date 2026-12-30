@@ -19,7 +19,8 @@ new and edited entries only, never to history.
   **Min entry (minutes)**, **Allow logging time in the future** and **Allow overlapping start/end times**.
 - **Rounding**: the **Mode** and **Increment (minutes)**.
 - **Activity types**: click **Add** to create one (for example Development, Design, Meeting) and choose whether it is
-  **Billable by default**.
+  **Billable by default**. Use the archive icon to archive a type; archived types stay in the list, crossed out, with a
+  restore icon to bring them back.
 
 ## Per-project rules
 1. Go to [Project settings](/time/projects) and click **Edit** on a project.

@@ -105,4 +105,14 @@ export class FileSettingsService {
         await this.audit.record(ctx, 'documents.category_archived', { resource_type: 'document_category', resource_id: id });
         return category;
     }
+
+    /** Un-archive a category: it is offered again when filing documents. Idempotent. */
+    async restoreCategory(ctx: OrgContext, id: string) {
+        const before = await this.prisma.documentCategory.findFirst({ where: { id, organization_id: ctx.organization_id } });
+        if (!before) throw new NotFoundException({ message: 'Category not found', code: 'category_not_found' });
+        if (!before.archived_at) return before;
+        const category = await this.prisma.documentCategory.update({ where: { id }, data: { archived_at: null } });
+        await this.audit.record(ctx, 'documents.category_restored', { resource_type: 'document_category', resource_id: id });
+        return category;
+    }
 }

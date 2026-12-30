@@ -130,6 +130,7 @@ export const useDeleteObligation = () => useEntityRemove({ root: [...KEY, "oblig
 export const useCreateContractType = () => useInvalidating(s.createContractType, { errorTitle: "Could not create the contract type" }, ALL);
 export const useUpdateContractType = () => useEntityUpdate({ root: KEY, mutationFn: s.updateContractType, meta: { errorTitle: "Could not save the contract type" } });
 export const useArchiveContractType = () => usePatchById(s.archiveContractType, () => ({ archived_at: now() }), { errorTitle: "Could not archive the contract type" }, false, ALL);
+export const useRestoreContractType = () => usePatchById(s.restoreContractType, () => ({ archived_at: null }), { errorTitle: "Could not restore the contract type" }, false, ALL);
 export const useCreateContractTemplate = () => useInvalidating(s.createContractTemplate, { errorTitle: "Could not create the template" }, ALL);
 export const useAddTemplateVersion = () => useInvalidating(s.addTemplateVersion, { errorTitle: "Could not save the template version" }, ALL);
 export const usePublishTemplateVersion = () => useInvalidating(s.publishTemplateVersion, { errorTitle: "Could not publish the template" }, ALL);

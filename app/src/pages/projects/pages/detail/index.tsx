@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Archive, CheckCircle2, FileStack, MoreHorizontal, RotateCcw, Star, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, CheckCircle2, FileStack, MoreHorizontal, RotateCcw, Star, Trash2 } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ErrorState, PageSkeleton } from "@/components/ui/states";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -37,6 +38,7 @@ import { SettingsTab } from "./components/settings-tab";
 import { TimelineTab } from "./components/timeline-tab";
 import { GovernanceTab } from "./components/governance-tab";
 import { CloseoutTab } from "./components/closeout-tab";
+import { RunWorkflowButton } from "@/features/automation/components/run-workflow-button";
 
 type Confirm = "complete" | "archive" | "delete" | "template" | null;
 
@@ -81,7 +83,7 @@ export default function ProjectDetailPage() {
                 meta={
                     <>
                         <HealthBadge health={d.health} />
-                        {d.archived_at && <span className="text-xs text-warning">Archived</span>}
+                        {d.archived_at && <Badge variant="warning">Archived</Badge>}
                         {d.deals?.map((deal) => (
                             p.can("crm.deals.read")
                                 ? <Link key={deal.id} to={`/crm/deals/${deal.id}`} className="text-xs text-muted-foreground hover:text-foreground hover:underline">Deal: {deal.name}</Link>
@@ -93,6 +95,7 @@ export default function ProjectDetailPage() {
                 }
                 actions={
                     <>
+                        <RunWorkflowButton entityType="PROJECT" entityId={d.id} size="sm" />
                         <Button variant="ghost" size="icon" aria-label={d.is_favorite ? "Unstar project" : "Star project"} onClick={() => favorite.mutate({ id: d.id, favorite: !d.is_favorite })}>
                             <Star className={cn(d.is_favorite && "fill-current text-warning")} />
                         </Button>
@@ -114,7 +117,7 @@ export default function ProjectDetailPage() {
                                     {p.can("projects.settings.manage") && <DropdownMenuItem onSelect={() => setConfirm("template")}><FileStack /> Make this a template</DropdownMenuItem>}
                                     {closed && p.can("projects.projects.reopen") && <DropdownMenuItem onSelect={() => reopen.mutate({ id: d.id })}><RotateCcw /> Reopen</DropdownMenuItem>}
                                     {p.can("projects.projects.archive") && (d.archived_at
-                                        ? <DropdownMenuItem onSelect={() => restore.mutate(d.id)}><RotateCcw /> Restore</DropdownMenuItem>
+                                        ? <DropdownMenuItem onSelect={() => restore.mutate(d.id)}><ArchiveRestore /> Restore</DropdownMenuItem>
                                         : <DropdownMenuItem onSelect={() => setConfirm("archive")}><Archive /> Archive</DropdownMenuItem>)}
                                     {p.can("projects.projects.delete") && (
                                         <>

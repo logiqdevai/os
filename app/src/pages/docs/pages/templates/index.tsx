@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { LayoutTemplate, Plus, Search, Sparkles, X } from "lucide-react";
+import { Archive, LayoutTemplate, Plus, Search, Sparkles, X } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,7 +21,7 @@ import { useFormAutosave } from "@/hooks/use-autosave";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { cn } from "@/lib/utils";
 import { WikiPageTypeFormOptions, WikiTemplateCategoryFormOptions } from "@/config/constants/dropdowns/docs/docs.options";
-import { useArchiveDocTemplate, useCreateDocTemplate, useDocTemplates, useUpdateDocTemplate } from "@/features/docs/hooks/use-docs";
+import { useArchiveDocTemplate, useCreateDocTemplate, useDocTemplates, useUnarchiveDocTemplate, useUpdateDocTemplate } from "@/features/docs/hooks/use-docs";
 import type { WikiPageType, WikiTemplate, WikiTemplateCategory } from "@/features/docs/interfaces/docs.interfaces";
 import { DocIconPicker } from "../../components/doc-icons";
 import { TemplateCard } from "./template-card";
@@ -31,12 +31,13 @@ import { CATEGORY_ICONS, matchesSearch } from "./template-utils";
 const GRID = "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
 
 /**
- * /docs/templates?category=&q= — Notion's template gallery (15 §3): search, category chips, a "Featured" row, the
+ * /docs/templates?category=&q=&archived= — Notion's template gallery (15 §3): search, category chips, a "Featured" row, the
  * organization's own templates, then one row per category. Cards open a full preview with "Use template".
  * Built-in templates are platform templates (read-only; "Duplicate to edit"); organization templates are created here
- * or from a page with "Save as template" (e.g. a Notion template brought in with Import).
+ * or from a page with "Save as template" (e.g. a Notion template brought in with Import). Managers see the "Archived" chip:
+ * archived organization templates, each with "Unarchive" in its preview.
  * @perm VIEW docs.pages.read · use docs.pages.create · manage docs.spaces.manage
- * @api GET /docs/templates · POST/PATCH /docs/templates · POST /docs/templates/:id/{duplicate,archive} · POST /docs/pages
+ * @api GET /docs/templates · POST/PATCH /docs/templates · POST /docs/templates/:id/{duplicate,archive,unarchive} · POST /docs/pages
  * @mcp docs_templates_list · docs_templates_get · docs_templates_create_from_page · docs_pages_create
  */
 export default function DocTemplatesPage() {
@@ -46,9 +47,11 @@ export default function DocTemplatesPage() {
     const setParam = (key: string, value: string | null) => setSp((p) => { if (value) p.set(key, value); else p.delete(key); return p; }, { replace: true });
 
     // The whole gallery in one request (built-in + organization, a few dozen rows); search and chips filter instantly.
-    const templates = useDocTemplates({ limit: 200 });
     const canManage = usePermission("docs.spaces.manage");
+    const showArchived = canManage && sp.get("archived") === "true";
+    const templates = useDocTemplates({ limit: 200, ...(showArchived && { archived: true }) });
     const archive = useArchiveDocTemplate();
+    const unarchive = useUnarchiveDocTemplate();
     const [previewId, setPreviewId] = useState<string | null>(null);
     const [editing, setEditing] = useState<WikiTemplate | null>(null);
     const [dialogOpen, setDialogOpen] = useState(false);
@@ -58,7 +61,7 @@ export default function DocTemplatesPage() {
     const label = (c: WikiTemplateCategory) => getDropdownOptionLabel(WikiTemplateCategoryFormOptions, c);
     const present = WikiTemplateCategoryFormOptions.filter((o) => all.some((t) => t.category === o.id));
     const filtered = all.filter((t) => (!category || t.category === category) && matchesSearch(t, q, label(t.category)));
-    const browsing = !category && !q.trim();
+    const browsing = !category && !q.trim() && !showArchived;
     const preview = all.find((t) => t.id === previewId) ?? null;
     const edit = (t: WikiTemplate | null) => { setPreviewId(null); setEditing(t); setDialogOpen(true); };
 
@@ -80,6 +83,7 @@ export default function DocTemplatesPage() {
                 <div role="tablist" aria-label="Template categories" className="flex flex-wrap gap-2">
                     <Chip active={!category} onClick={() => setParam("category", null)} icon={Sparkles}>All</Chip>
                     {present.map((o) => <Chip key={o.id} active={category === o.id} onClick={() => setParam("category", category === o.id ? null : o.id)} icon={CATEGORY_ICONS[o.id]}>{o.label}</Chip>)}
+                    {canManage && <Chip active={showArchived} onClick={() => setParam("archived", showArchived ? null : "true")} icon={Archive}>Archived</Chip>}
                 </div>
             </div>
 
@@ -87,6 +91,8 @@ export default function DocTemplatesPage() {
                 <ErrorState error={templates.error} onRetry={() => templates.refetch()} />
             ) : templates.isLoading ? (
                 <div className={GRID}>{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-[17rem] rounded-xl" />)}</div>
+            ) : !all.length && showArchived ? (
+                <EmptyState icon={Archive} title="No archived templates" description="Archived templates are no longer offered for new pages; unarchive one to offer it again." action={<Button variant="outline" onClick={() => setParam("archived", null)}>Back to templates</Button>} />
             ) : !all.length ? (
                 <EmptyState icon={LayoutTemplate} title="No templates yet" description="Templates give new pages a consistent structure." action={canManage && <Button onClick={() => edit(null)}><Plus /> New template</Button>} />
             ) : browsing ? (
@@ -100,14 +106,14 @@ export default function DocTemplatesPage() {
                 </div>
             ) : filtered.length ? (
                 <>
-                    <p className="mb-3 text-[13px] text-muted-foreground">{filtered.length === 1 ? "1 template" : `${filtered.length} templates`}{category ? ` in ${label(category)}` : ""}{q ? ` matching “${q}”` : ""}</p>
+                    <p className="mb-3 text-[13px] text-muted-foreground">{filtered.length === 1 ? "1 template" : `${filtered.length} templates`}{showArchived ? " archived" : ""}{category ? ` in ${label(category)}` : ""}{q ? ` matching “${q}”` : ""}</p>
                     <div className={GRID}>{filtered.map((t) => <TemplateCard key={t.id} template={t} onOpen={(x) => setPreviewId(x.id)} />)}</div>
                 </>
             ) : (
                 <EmptyState card icon={Search} title="No templates found" description="Try another word or category." action={<Button variant="outline" onClick={() => setSp(new URLSearchParams(), { replace: true })}>Clear filters</Button>} />
             )}
 
-            <TemplatePreviewDialog template={preview} onOpenChange={(o) => !o && setPreviewId(null)} onEdit={edit} onArchive={(t) => { setPreviewId(null); setArchiving(t); }} />
+            <TemplatePreviewDialog template={preview} onOpenChange={(o) => !o && setPreviewId(null)} onEdit={edit} onArchive={(t) => { setPreviewId(null); setArchiving(t); }} onUnarchive={(t) => { setPreviewId(null); unarchive.mutate(t.id); }} />
             <TemplateDialog open={dialogOpen} onOpenChange={setDialogOpen} template={editing} />
             <ConfirmationDialog
                 isOpen={!!archiving}

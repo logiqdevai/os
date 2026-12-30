@@ -55,4 +55,11 @@ export class CrmPipelinesController {
     archive(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.pipelines.archive(ctx, id);
     }
+
+    @Post(':id/restore')
+    @RequirePermission('crm.pipelines.manage')
+    @ApiOperation({ summary: 'Restore an archived pipeline' })
+    restore(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.pipelines.restore(ctx, id);
+    }
 }

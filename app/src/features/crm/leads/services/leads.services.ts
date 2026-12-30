@@ -15,5 +15,6 @@ export const setLeadStatus = async ({ id, ...dto }: { id: string; status_id: str
 export const getConvertPreview = async (id: string): Promise<ConvertPreview> => (await axiosInstance.get(R().convert_preview(id))).data;
 export const convertLead = async ({ id, ...dto }: ConvertLeadDto & { id: string }): Promise<ConvertResult> => (await axiosInstance.post(R().convert(id), dto)).data;
 export const archiveLead = async (id: string): Promise<Lead> => (await axiosInstance.post(R().archive(id))).data;
+export const restoreLead = async (id: string): Promise<Lead> => (await axiosInstance.post(R().restore(id))).data;
 export const deleteLead = async (id: string) => (await axiosInstance.delete(R().detail(id))).data;
 export const exportLeads = (params: Record<string, unknown>) => downloadCsv(R().export, params, "leads.csv");

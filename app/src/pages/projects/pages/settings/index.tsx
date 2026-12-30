@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ColorPicker } from "@/components/ui/color-picker";
 import { useSearchParams } from "react-router-dom";
-import { Archive, FileStack, Pencil, Plus, RotateCcw, Tags } from "lucide-react";
+import { Archive, ArchiveRestore, FileStack, Pencil, Plus, Tags } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
@@ -69,8 +69,15 @@ export default function ProjectSettingsPage() {
     );
 }
 
+/** "Show archived" toggle used by the status and type lists. */
+function ShowArchivedSwitch({ checked, onCheckedChange }: { checked: boolean; onCheckedChange: (v: boolean) => void }) {
+    return <label className="flex items-center gap-2 text-[13px] text-muted-foreground"><Switch checked={checked} onCheckedChange={onCheckedChange} /> Show archived</label>;
+}
+
 function StatusesSection() {
-    const statuses = useProjectStatuses();
+    const [showArchived, setShowArchived] = useState(false);
+    const statuses = useProjectStatuses(showArchived);
+    const rows = statuses.data?.filter((s) => (showArchived ? !!s.archived_at : !s.archived_at));
     const archive = useArchiveProjectStatus();
     const [editing, setEditing] = useState<ProjectStatus | null>(null);
     const [open, setOpen] = useState(false);
@@ -84,22 +91,31 @@ function StatusesSection() {
             key: "actions", header: <span className="sr-only">Actions</span>, className: "w-20",
             cell: (s) => (
                 <div className="flex justify-end gap-1">
-                    <Button variant="ghost" size="icon-sm" aria-label={`Edit ${s.name}`} onClick={() => { setEditing(s); setOpen(true); }}><Pencil /></Button>
-                    <Button variant="ghost" size="icon-sm" aria-label={`Archive ${s.name}`} disabled={s.is_default} onClick={() => setRemoving(s)}><Archive /></Button>
+                    {s.archived_at ? (
+                        <Button variant="ghost" size="icon-sm" aria-label={`Restore ${s.name}`} onClick={() => archive.mutate(s.id)}><ArchiveRestore /></Button>
+                    ) : (
+                        <>
+                            <Button variant="ghost" size="icon-sm" aria-label={`Edit ${s.name}`} onClick={() => { setEditing(s); setOpen(true); }}><Pencil /></Button>
+                            <Button variant="ghost" size="icon-sm" aria-label={`Archive ${s.name}`} disabled={s.is_default} onClick={() => setRemoving(s)}><Archive /></Button>
+                        </>
+                    )}
                 </div>
             ),
         },
     ];
     return (
         <div className="space-y-3">
-            <div className="flex justify-end"><Button size="sm" onClick={() => { setEditing(null); setOpen(true); }}><Plus /> Add status</Button></div>
-            <DataTable columns={columns} data={statuses.data} rowKey={(s) => s.id} loading={statuses.isFetching} error={statuses.error} onRetry={() => statuses.refetch()} empty={{ title: "No statuses" }} />
-            <StatusDialog open={open} onOpenChange={setOpen} status={editing} all={statuses.data ?? []} />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <ShowArchivedSwitch checked={showArchived} onCheckedChange={setShowArchived} />
+                <Button size="sm" onClick={() => { setEditing(null); setOpen(true); }}><Plus /> Add status</Button>
+            </div>
+            <DataTable columns={columns} data={rows} rowKey={(s) => s.id} loading={statuses.isFetching} error={statuses.error} onRetry={() => statuses.refetch()} empty={{ title: showArchived ? "No archived statuses" : "No statuses" }} />
+            <StatusDialog open={open} onOpenChange={setOpen} status={editing} all={(statuses.data ?? []).filter((s) => !s.archived_at)} />
             <ConfirmationDialog
                 isOpen={!!removing}
                 onClose={() => setRemoving(null)}
                 title={`Archive status ${removing?.name}?`}
-                description={removing?._count?.projects ? `${removing._count.projects} project${removing._count.projects === 1 ? " uses" : "s use"} it and keep it; it can no longer be picked for other projects.` : "It can no longer be picked for projects."}
+                description={`${removing?._count?.projects ? `${removing._count.projects} project${removing._count.projects === 1 ? " uses" : "s use"} it and keep it; it can no longer be picked for other projects.` : "It can no longer be picked for projects."} Restore it from “Show archived”.`}
                 confirmText="Archive"
                 variant="destructive"
                 onConfirm={() => { if (removing) archive.mutate(removing.id); setRemoving(null); }}
@@ -193,7 +209,9 @@ function StatusDialog({ open, onOpenChange, status, all }: { open: boolean; onOp
 }
 
 function TypesSection() {
-    const types = useProjectTypes();
+    const [showArchived, setShowArchived] = useState(false);
+    const types = useProjectTypes(showArchived);
+    const typeRows = types.data?.filter((t) => (showArchived ? !!t.archived_at : !t.archived_at));
     const archive = useArchiveProjectType();
     const create = useCreateProjectType();
     const update = useUpdateProjectType({ inline: true });
@@ -211,8 +229,8 @@ function TypesSection() {
             key: "actions", header: <span className="sr-only">Actions</span>, className: "w-20",
             cell: (t) => (
                 <div className="flex justify-end gap-1">
-                    <Button variant="ghost" size="icon-sm" aria-label={`Edit ${t.name}`} onClick={() => openDialog(t)}><Pencil /></Button>
-                    <Button variant="ghost" size="icon-sm" aria-label={`${t.archived_at ? "Restore" : "Archive"} ${t.name}`} onClick={() => (t.archived_at ? archive.mutate(t.id) : setRemoving(t))}>{t.archived_at ? <RotateCcw /> : <Archive />}</Button>
+                    {!t.archived_at && <Button variant="ghost" size="icon-sm" aria-label={`Edit ${t.name}`} onClick={() => openDialog(t)}><Pencil /></Button>}
+                    <Button variant="ghost" size="icon-sm" aria-label={`${t.archived_at ? "Restore" : "Archive"} ${t.name}`} onClick={() => (t.archived_at ? archive.mutate(t.id) : setRemoving(t))}>{t.archived_at ? <ArchiveRestore /> : <Archive />}</Button>
                 </div>
             ),
         },
@@ -228,8 +246,11 @@ function TypesSection() {
     const close = () => { if (editing && typeDto.name) autosave.flush(); setOpen(false); };
     return (
         <div className="space-y-3">
-            <div className="flex justify-end"><Button size="sm" onClick={() => openDialog(null)}><Plus /> Add type</Button></div>
-            <DataTable columns={columns} data={types.data} rowKey={(t) => t.id} loading={types.isFetching} error={types.error} onRetry={() => types.refetch()} empty={{ icon: Tags, title: "No project types" }} />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <ShowArchivedSwitch checked={showArchived} onCheckedChange={setShowArchived} />
+                <Button size="sm" onClick={() => openDialog(null)}><Plus /> Add type</Button>
+            </div>
+            <DataTable columns={columns} data={typeRows} rowKey={(t) => t.id} loading={types.isFetching} error={types.error} onRetry={() => types.refetch()} empty={{ icon: Tags, title: showArchived ? "No archived project types" : "No project types" }} />
             <Dialog open={open} onOpenChange={(o) => (o ? setOpen(o) : !pending && close())}>
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
@@ -257,7 +278,7 @@ function TypesSection() {
                 isOpen={!!removing}
                 onClose={() => setRemoving(null)}
                 title={`Archive type ${removing?.name}?`}
-                description={removing?._count?.projects ? `${removing._count.projects} project${removing._count.projects === 1 ? " keeps" : "s keep"} this type. You can restore it later.` : "It can no longer be picked for new projects. You can restore it later."}
+                description={removing?._count?.projects ? `${removing._count.projects} project${removing._count.projects === 1 ? " keeps" : "s keep"} this type. You can restore it from “Show archived”.` : "It can no longer be picked for new projects. You can restore it from “Show archived”."}
                 confirmText="Archive"
                 variant="destructive"
                 onConfirm={() => { if (removing) archive.mutate(removing.id); setRemoving(null); }}
@@ -268,7 +289,9 @@ function TypesSection() {
 
 /** Templates (05 §36–37): structured editor in TemplateDialog; row click edits (publishes a new version). */
 function TemplatesSection() {
-    const templates = useProjectTemplates();
+    const [showInactive, setShowInactive] = useState(false);
+    const templates = useProjectTemplates(showInactive);
+    const rows = templates.data?.filter((t) => (showInactive ? !t.is_active : t.is_active));
     const update = useUpdateProjectTemplate();
     const [open, setOpen] = useState(false);
     const [editing, setEditing] = useState<ProjectTemplate | null>(null);
@@ -290,8 +313,14 @@ function TemplatesSection() {
             key: "actions", header: <span className="sr-only">Actions</span>, className: "w-20",
             cell: (t) => (
                 <div className="flex justify-end gap-1">
-                    <Button variant="ghost" size="icon-sm" aria-label={`Edit ${t.name}`} onClick={() => openDialog(t)}><Pencil /></Button>
-                    <Button variant="ghost" size="icon-sm" aria-label={`Deactivate ${t.name}`} onClick={() => setRemoving(t)}><Archive /></Button>
+                    {t.is_active ? (
+                        <>
+                            <Button variant="ghost" size="icon-sm" aria-label={`Edit ${t.name}`} onClick={() => openDialog(t)}><Pencil /></Button>
+                            <Button variant="ghost" size="icon-sm" aria-label={`Deactivate ${t.name}`} onClick={() => setRemoving(t)}><Archive /></Button>
+                        </>
+                    ) : (
+                        <Button variant="ghost" size="icon-sm" aria-label={`Reactivate ${t.name}`} onClick={() => update.mutate({ id: t.id, is_active: true })}><ArchiveRestore /></Button>
+                    )}
                 </div>
             ),
         },
@@ -300,23 +329,26 @@ function TemplatesSection() {
         <div className="space-y-3">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-[13px] text-muted-foreground">Start projects from a template, or use “Make this a template” on any project.</p>
-                <Button size="sm" onClick={() => openDialog(null)}><Plus /> New template</Button>
+                <div className="flex flex-wrap items-center gap-3">
+                    <label className="flex items-center gap-2 text-[13px] text-muted-foreground"><Switch checked={showInactive} onCheckedChange={setShowInactive} /> Show deactivated</label>
+                    <Button size="sm" onClick={() => openDialog(null)}><Plus /> New template</Button>
+                </div>
             </div>
             <DataTable
                 columns={columns}
-                data={templates.data}
+                data={rows}
                 rowKey={(t) => t.id}
                 loading={templates.isFetching}
                 error={templates.error}
                 onRetry={() => templates.refetch()}
-                empty={{ icon: FileStack, title: "No templates", description: "Create a template here, or open a project and choose “Make this a template”." }}
+                empty={showInactive ? { icon: FileStack, title: "No deactivated templates" } : { icon: FileStack, title: "No templates", description: "Create a template here, or open a project and choose “Make this a template”." }}
             />
             <TemplateDialog open={open} onOpenChange={setOpen} template={editing} />
             <ConfirmationDialog
                 isOpen={!!removing}
                 onClose={() => setRemoving(null)}
                 title={`Deactivate template ${removing?.name}?`}
-                description="It can no longer be picked for new projects. Projects already created from it are not changed."
+                description="It can no longer be picked for new projects. Projects already created from it are not changed. Reactivate it from “Show deactivated”."
                 confirmText="Deactivate"
                 variant="destructive"
                 onConfirm={() => { if (removing) update.mutate({ id: removing.id, is_active: false }); setRemoving(null); }}

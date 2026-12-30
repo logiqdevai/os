@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CircleDot, Inbox as InboxIcon, Plus, Signal, Ticket, Timer, UserRound, Waypoints } from "lucide-react";
+import { Archive, CircleDot, Inbox as InboxIcon, Plus, Signal, Ticket, Timer, UserRound, Waypoints } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
 import { formatRelative } from "@/lib/format";
 import {
+    SupportArchivedFilterOptions,
     TicketAssigneeFilterOptions,
     TicketPriorityFilterOptions,
     TicketSlaFilterOptions,
@@ -33,32 +34,35 @@ const VIEWS: { id: string; label: string; filters: Record<string, string | null>
 /**
  * Tickets — /support/tickets (mockup 13-support `tickets`).
  * @perm VIEW support.tickets.read (scope-limited) · create support.tickets.create
- * @api GET /support/tickets (state, assignee, priority, sla, source, inbox_id) · GET /support/tickets/counts · GET /support/inboxes
+ * @api GET /support/tickets (state, assignee, priority, sla, source, inbox_id, archived) · GET /support/tickets/counts · GET /support/inboxes
  * Filters: the view tabs cover the common cases; everything else (inbox included) sits in one "Filter" menu, applied ones show as chips.
+ * Archived (support.tickets.archive to restore, on the ticket page): every state, no view tab selected; picking a tab leaves it.
  */
 export default function TicketsPage() {
     const { params, setPage, search, setSearch, filters, setFilter, setFilters } = useListParams();
+    const archived = filters.archived === "true";
     const state = filters.state ?? "open";
-    const tickets = useTickets({ ...params, state: state === "everything" ? "all" : state });
+    const tickets = useTickets({ ...params, state: archived || state === "everything" ? "all" : state });
     const counts = useTicketCounts();
     const canCreate = usePermission("support.tickets.create");
     const canReadInboxes = usePermission("support.inboxes.read");
     const inboxes = useInboxes(canReadInboxes);
-    const activeView = VIEWS.find((v) => v.filters.state === state && (filters.assignee ?? null) === v.filters.assignee && (filters.sla ?? null) === v.filters.sla)?.id;
+    const activeView = archived ? undefined : VIEWS.find((v) => v.filters.state === state && (filters.assignee ?? null) === v.filters.assignee && (filters.sla ?? null) === v.filters.sla)?.id;
 
     const applyView = (id: string) => {
         const v = VIEWS.find((x) => x.id === id);
         if (!v) return;
-        setFilters({ ...v.filters, state: v.filters.state === "open" ? null : v.filters.state });
+        setFilters({ ...v.filters, state: v.filters.state === "open" ? null : v.filters.state, archived: null });
     };
 
     const filterDefs: FilterDef[] = [
         ...(inboxes.data && inboxes.data.length > 1 ? [{ key: "inbox_id", label: "Inbox", icon: InboxIcon, options: [{ id: "all", label: "Any inbox" }, ...inboxes.data.map((i) => ({ id: i.id, label: i.name }))] }] : []),
-        { key: "state", label: "State", icon: CircleDot, options: TicketStateFilterOptions, empty: "open" },
+        ...(archived ? [] : [{ key: "state", label: "State", icon: CircleDot, options: TicketStateFilterOptions, empty: "open" }]),
         { key: "assignee", label: "Assignee", icon: UserRound, options: TicketAssigneeFilterOptions },
         { key: "priority", label: "Priority", icon: Signal, options: TicketPriorityFilterOptions },
         { key: "sla", label: "SLA", icon: Timer, options: TicketSlaFilterOptions },
         { key: "source", label: "Source", icon: Waypoints, options: TicketSourceFilterOptions },
+        { key: "archived", label: "Archived", icon: Archive, options: SupportArchivedFilterOptions },
     ];
     const changeFilter = (key: string, value: string) => setFilter(key, key === "state" && value === "open" ? null : value);
     const clearFilters = () => setFilters(Object.fromEntries(filterDefs.map((f) => [f.key, null])));

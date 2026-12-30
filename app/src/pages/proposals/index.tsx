@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Link, useNavigate } from "react-router-dom";
-import { Archive, ClipboardCheck, Copy, FileText, MoreHorizontal, Plus, Trash2, XCircle } from "lucide-react";
+import { Archive, ArchiveRestore, ClipboardCheck, Copy, FileText, MoreHorizontal, Plus, Trash2, XCircle } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
@@ -112,7 +112,7 @@ export default function ProposalsListPage() {
                         {p.can("proposals.proposals.archive") && !r.archived_at && <DropdownMenuItem onSelect={() => setPending({ kind: "archive", proposal: r })}><Archive /> Archive</DropdownMenuItem>}
                         {p.can("proposals.proposals.archive") && r.archived_at && (
                             <DropdownMenuItem onSelect={() => archive.mutate({ id: r.id, restore: true })}>
-                                <Archive /> Restore
+                                <ArchiveRestore /> Restore
                             </DropdownMenuItem>
                         )}
                         {p.can("proposals.proposals.delete") && !r.sent_version_id && (

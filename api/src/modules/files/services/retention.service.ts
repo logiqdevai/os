@@ -23,9 +23,9 @@ export class RetentionService {
 
     // --- Policies ---------------------------------------------------------------------------------
 
-    listPolicies(ctx: OrgContext) {
+    listPolicies(ctx: OrgContext, archived = false) {
         return this.prisma.documentRetentionPolicy.findMany({
-            where: { organization_id: ctx.organization_id, archived_at: null },
+            where: { organization_id: ctx.organization_id, archived_at: archived ? { not: null } : null },
             orderBy: [{ is_active: 'desc' }, { name: 'asc' }],
             include: { category: { select: { id: true, name: true } }, _count: { select: { documents: true, default_for_categories: true } } },
         });
@@ -56,6 +56,16 @@ export class RetentionService {
         if (before.enforced_by_module) throw new ConflictException({ message: `This policy is enforced by ${before.enforced_by_module}`, code: 'retention_policy_enforced' });
         const policy = await this.prisma.documentRetentionPolicy.update({ where: { id }, data: { archived_at: new Date(), is_active: false } });
         await this.audit.record(ctx, 'documents.retention_policy_archived', { resource_type: 'document_retention_policy', resource_id: id });
+        return policy;
+    }
+
+    /** Un-archive a policy. It stays inactive (archiving switched it off) until someone turns it on again. Idempotent. */
+    async restorePolicy(ctx: OrgContext, id: string) {
+        const before = await this.prisma.documentRetentionPolicy.findFirst({ where: { id, organization_id: ctx.organization_id } });
+        if (!before) throw new NotFoundException({ message: 'Retention policy not found', code: 'retention_policy_not_found' });
+        if (!before.archived_at) return before;
+        const policy = await this.prisma.documentRetentionPolicy.update({ where: { id }, data: { archived_at: null } });
+        await this.audit.record(ctx, 'documents.retention_policy_restored', { resource_type: 'document_retention_policy', resource_id: id });
         return policy;
     }
 

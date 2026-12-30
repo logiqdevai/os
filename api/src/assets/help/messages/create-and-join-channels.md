@@ -30,6 +30,8 @@ Channels are where your team talks about a topic, a client or a project. Public 
 2. Search for a channel. Channels you are in are marked **Joined**.
 3. Open a channel and click **Join channel**.
 
+To find an archived channel, pick **Archived** in the filter next to the search. It lists archived public channels and the archived private channels you are in.
+
 ## Add people to a channel
 1. Open the channel and click the members button in the header (it shows the member count).
 2. Click **Add people**, pick people and confirm.

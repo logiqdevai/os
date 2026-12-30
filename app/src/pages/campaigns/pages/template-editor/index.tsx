@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { History, Plus, Rocket } from "lucide-react";
+import { ArchiveRestore, History, Plus, Rocket } from "lucide-react";
 import { Page, PageHeader, Section } from "@/components/ui/page";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -16,7 +16,7 @@ import { SaveStatus } from "@/components/ui/save-status";
 import { useFormAutosave } from "@/hooks/use-autosave";
 import { formatDateTime, personName } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { useCreateTemplate, usePublishTemplate, useTemplate, useUpdateTemplate } from "@/features/communications/hooks/use-communications";
+import { useCreateTemplate, usePublishTemplate, useTemplate, useTemplateAction, useUpdateTemplate } from "@/features/communications/hooks/use-communications";
 import type { TemplateDetail, TemplateVersion } from "@/features/communications/interfaces/communications.interfaces";
 import { templateFormSchema, type TemplateFormValues } from "@/features/communications/validation-schemas/communications.schema";
 import { CommTemplateCategoryFormOptions, CommTemplateStatusFormOptions } from "@/config/constants/dropdowns/communications/comm-template-category-form.options";
@@ -58,8 +58,8 @@ const versionLabel = (v: TemplateVersion) => (v.status === "PUBLISHED" ? "Publis
 /**
  * /campaigns/templates/new and /campaigns/templates/:id — editor with live preview and versions. An existing template's
  * draft saves as you edit (<SaveStatus /> in the header, no Save draft button); Publish stays an explicit button.
- * @perm VIEW communications.templates.read · create · update (save draft / publish)
- * @api GET /communications/templates/:id · POST /templates · PATCH /templates/:id · POST /templates/:id/versions/:versionId/publish · POST /templates/preview
+ * @perm VIEW communications.templates.read · create · update (save draft / publish) · restore an archived template communications.templates.archive
+ * @api GET /communications/templates/:id · POST /templates · PATCH /templates/:id · POST /templates/:id/versions/:versionId/publish · POST /templates/:id/restore · POST /templates/preview
  */
 export default function TemplateEditorPage() {
     const { id } = useParams();
@@ -69,6 +69,8 @@ export default function TemplateEditorPage() {
     const create = useCreateTemplate();
     const update = useUpdateTemplate();
     const publish = usePublishTemplate();
+    const action = useTemplateAction();
+    const canArchive = usePermission("communications.templates.archive");
     const form = useForm<TemplateFormValues>({ resolver: zodResolver(templateFormSchema), defaultValues: values() });
     const lastField = useRef<"subject" | "body_html" | "body_text">("body_html");
 
@@ -110,13 +112,18 @@ export default function TemplateEditorPage() {
             <PageHeader
                 back={{ to: CampaignPaths.templates, label: "Templates" }}
                 title={t?.name ?? "New template"}
-                meta={t && <><Badge variant={t.status === "ACTIVE" ? "success" : "neutral"}>{getDropdownOptionLabel(CommTemplateStatusFormOptions, t.status)}</Badge>{canAutosave && <SaveStatus state={autosave} />}</>}
+                meta={t && <><Badge variant={t.status === "ACTIVE" ? "success" : "neutral"}>{getDropdownOptionLabel(CommTemplateStatusFormOptions, t.status)}</Badge>{t.archived_at && <Badge variant="warning">Archived</Badge>}{canAutosave && <SaveStatus state={autosave} />}</>}
                 actions={
-                    !readOnly && (
-                        <>
-                            {!t && <Button variant="outline" onClick={save} loading={create.isPending}><Plus /> Create</Button>}
-                            {t?.draft_version && <Button onClick={doPublish} loading={publish.isPending} disabled={unsaved} title={unsaved ? "Saving your latest changes…" : undefined}><Rocket /> Publish v{t.draft_version.version}</Button>}
-                        </>
+                    t?.archived_at ? (
+                        // Archived templates are read-only until restored.
+                        canArchive && <Button variant="outline" onClick={() => action.mutate({ id: t.id, action: "restore" })} loading={action.isPending}><ArchiveRestore /> Restore</Button>
+                    ) : (
+                        !readOnly && (
+                            <>
+                                {!t && <Button variant="outline" onClick={save} loading={create.isPending}><Plus /> Create</Button>}
+                                {t?.draft_version && <Button onClick={doPublish} loading={publish.isPending} disabled={unsaved} title={unsaved ? "Saving your latest changes…" : undefined}><Rocket /> Publish v{t.draft_version.version}</Button>}
+                            </>
+                        )
                     )
                 }
             />

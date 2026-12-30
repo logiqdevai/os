@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Pencil, Trash2, Upload, Users, X } from "lucide-react";
+import { ArchiveRestore, Pencil, Trash2, Upload, Users, X } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import { Can } from "@/components/access/can";
 import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
 import { formatNumber, formatRelative, personName } from "@/lib/format";
-import { useAddListMembers, useList, useListMembers, useRemoveListMember } from "@/features/communications/hooks/use-communications";
+import { useAddListMembers, useList, useListAction, useListMembers, useRemoveListMember } from "@/features/communications/hooks/use-communications";
 import type { ListMemberInput, RecipientListMember } from "@/features/communications/interfaces/communications.interfaces";
 import { ListFormDialog } from "../../components/list-form-dialog";
 import { CampaignPaths } from "../../campaign-paths";
@@ -41,8 +41,8 @@ const memberAddress = (m: RecipientListMember) => m.address ?? m.contact?.email 
 
 /**
  * /campaigns/lists/:id
- * @perm VIEW communications.recipient_lists.read · add / remove members communications.recipient_lists.update
- * @api GET /communications/lists/:id · GET /lists/:id/members · POST /lists/:id/members · DELETE /lists/:id/members/:memberId
+ * @perm VIEW communications.recipient_lists.read · add / remove members communications.recipient_lists.update · restore communications.recipient_lists.archive
+ * @api GET /communications/lists/:id · GET /lists/:id/members · POST /lists/:id/members · DELETE /lists/:id/members/:memberId · POST /lists/:id/restore
  */
 export default function ListDetailPage() {
     const { id } = useParams();
@@ -52,6 +52,7 @@ export default function ListDetailPage() {
     const canUpdate = usePermission("communications.recipient_lists.update");
     const add = useAddListMembers();
     const remove = useRemoveListMember();
+    const action = useListAction();
     const [importOpen, setImportOpen] = useState(false);
     const [editOpen, setEditOpen] = useState(false);
     const [text, setText] = useState("");
@@ -91,13 +92,20 @@ export default function ListDetailPage() {
             <PageHeader
                 back={{ to: CampaignPaths.lists, label: "Recipient lists" }}
                 title={l.name}
-                meta={<Badge>{formatNumber(l.member_count)} members</Badge>}
+                meta={<><Badge>{formatNumber(l.member_count)} members</Badge>{l.archived_at && <Badge variant="warning">Archived</Badge>}</>}
                 description={l.description ?? undefined}
                 actions={
-                    <Can permission="communications.recipient_lists.update">
-                        <Button variant="outline" onClick={() => setEditOpen(true)}><Pencil /> Edit</Button>
-                        <Button onClick={() => setImportOpen(true)}><Upload /> Add people</Button>
-                    </Can>
+                    <>
+                        {l.archived_at && (
+                            <Can permission="communications.recipient_lists.archive">
+                                <Button variant="outline" onClick={() => action.mutate({ id: l.id, action: "restore" })} loading={action.isPending}><ArchiveRestore /> Restore</Button>
+                            </Can>
+                        )}
+                        <Can permission="communications.recipient_lists.update">
+                            <Button variant="outline" onClick={() => setEditOpen(true)}><Pencil /> Edit</Button>
+                            <Button onClick={() => setImportOpen(true)}><Upload /> Add people</Button>
+                        </Can>
+                    </>
                 }
             />
             {imported && (

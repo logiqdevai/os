@@ -2,7 +2,7 @@
 title: Set up task statuses, types and labels
 summary: Define each team's workflow of statuses and allowed moves, and manage the task types and labels shared by your organization.
 order: 100
-keywords: [workflow, statuses, custom status, columns, transitions, labels, tags, task types, settings, configure tasks, setup]
+keywords: [workflow, archived status, restore status, restore label, unarchive, statuses, custom status, columns, transitions, labels, tags, task types, settings, configure tasks, setup]
 permissions: [tasks.workflows.manage]
 mcp_tools: [tasks_workflows_read]
 related: [task-list-and-board-views, update-and-assign-a-task]
@@ -28,10 +28,14 @@ Use the arrows to change the order, and the pencil to edit a status (changes sav
 2. If tasks use it, choose the status they move to.
 3. Click **Archive status**.
 
+To bring a status back, turn on **Show archived** and click its restore icon. Tasks that moved away stay in their new
+status.
+
 ## Manage types and labels
-1. Open the **Types** tab. Type a name (for example "Spike") and click **Add**. Use the archive button to archive or restore a type.
+1. Open the **Types** tab. Type a name (for example "Spike") and click **Add**. Use the archive button to archive a type.
 2. Open the **Labels** tab. Type a name, pick a color and click **Add**.
 3. Click a label's name to rename it, change its color in the table, or archive it.
+4. To restore an archived type or label, turn on **Show archived** on its tab and click the restore icon.
 
 ## Good to know
 - The category of a status drives boards, reports and cycle progress. For example, tasks in a Done-category status count as completed.

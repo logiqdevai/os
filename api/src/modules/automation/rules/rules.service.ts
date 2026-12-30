@@ -310,6 +310,7 @@ export class RulesService {
         if (rule.status !== AutomationRuleStatus.ARCHIVED) return rule;
         const updated = await this.prisma.automationRule.update({ where: { id }, data: { status: rule.current_version > 0 ? AutomationRuleStatus.PUBLISHED : AutomationRuleStatus.DRAFT, archived_at: null } });
         await this.audit.record(ctx, 'automation.rule.restored', { resource_type: 'automation_rule', resource_id: id });
+        this.emit(ctx, 'automation.rule.restored', updated);
         return updated;
     }
 

@@ -51,6 +51,7 @@ import { LabelChip, StatusIcon } from "./task-badges";
 import { TaskTimeSection } from "./task-time-section";
 import { TaskAttachments, useTaskFileDrop } from "./task-attachments";
 import { TaskActionsMenu } from "./task-actions-menu";
+import { RunWorkflowButton } from "@/features/automation/components/run-workflow-button";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 /**
@@ -220,6 +221,7 @@ function TaskDetailBody({ task: t, compact, onDeleted }: { task: TaskDetail; com
                         <Button variant="outline" size="sm" className="flex-1" onClick={() => watch.mutate({ id: t.id, watching: !t.is_watching })}>
                             {t.is_watching ? <><BellOff /> Unsubscribe</> : <><Bell /> Subscribe</>}
                         </Button>
+                        <RunWorkflowButton entityType="TASK" entityId={t.id} size="sm" />
                     </div>
                 </div>
             </aside>

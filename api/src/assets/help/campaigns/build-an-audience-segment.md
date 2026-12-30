@@ -3,7 +3,7 @@ title: Build an audience segment
 summary: Create a saved filter over your CRM contacts, companies or team members that is evaluated again every time a campaign sends.
 order: 30
 keywords: [segment, audience, filter contacts, dynamic list, target group, conditions, opted in]
-permissions: [communications.segments.read, communications.segments.create, communications.segments.update, communications.segments.delete, communications.trash.manage]
+permissions: [communications.segments.read, communications.segments.create, communications.segments.update, communications.segments.archive, communications.segments.delete, communications.trash.manage]
 mcp_tools: [communications_segments_list, communications_segments_fields, communications_segments_preview, communications_segments_create, communications_trash_list, communications_trash_restore]
 related: [create-a-recipient-list, create-and-send-a-campaign, manage-unsubscribes-consent-and-topics, restore-from-the-trash]
 ---
@@ -26,6 +26,6 @@ A segment is a saved filter, for example "customers in Greece who opted in to em
 ## Good to know
 - With no conditions, every record matches.
 - The segment page shows its **Members** and where it is **Used by**.
-- Archived segments can't be picked for new campaigns.
+- **Archive** (in a segment's row actions on [Segments](/campaigns/segments)) keeps a segment but stops it from being picked for new campaigns. To bring it back, pick **Archived** in the filter on [Segments](/campaigns/segments) and choose **Restore** in the row actions, or click **Restore** on the segment page.
 - Deleting a segment moves it to the [Campaigns trash](/campaigns/trash). While it is there, campaigns that use it get no recipients from it; campaigns that already sent are not changed. Restore it until the trash period ends (30 days by default); then it is deleted permanently. A segment used by a scheduled or sending campaign can't be deleted. Deleting for good, emptying the trash and changing the trash period need permission to manage the Campaigns trash. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
 - Need a fixed group instead? See [Create a recipient list](/guide/campaigns/create-a-recipient-list).

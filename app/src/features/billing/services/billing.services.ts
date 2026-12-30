@@ -53,6 +53,7 @@ export const getProducts = (params: Params) => get<Paginated<Product>>(R.product
 export const createProduct = (dto: Body) => post<Product>(R.products.list, dto);
 export const updateProduct = ({ id, ...dto }: Body & { id: string }) => patch<Product>(R.products.detail(id), dto);
 export const archiveProduct = (id: string) => post<Product>(R.products.archive(id));
+export const restoreProduct = (id: string) => post<Product>(R.products.restore(id));
 export const addPrice = ({ productId, ...dto }: Body & { productId: string }) => post(R.products.prices(productId), dto);
 export const updatePrice = ({ id, ...dto }: Body & { id: string }) => patch(R.prices.detail(id), dto);
 

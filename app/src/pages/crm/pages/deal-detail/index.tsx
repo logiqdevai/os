@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Archive, Check, FilePlus2, FolderPlus, MoreHorizontal, Pencil, RotateCcw, Trash2, UserPlus, X } from "lucide-react";
+import { Archive, ArchiveRestore, Check, FilePlus2, FolderPlus, MoreHorizontal, Pencil, RotateCcw, Trash2, UserPlus, X } from "lucide-react";
 import { Page, PageHeader, KeyValueList } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
@@ -16,7 +17,7 @@ import { formatDate, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ForecastCategoryFormOptions } from "@/config/constants/dropdowns/crm/deal-status-form.options";
-import { useAddDealContact, useArchiveDeal, useAssignDeal, useChangeDealStage, useDeal, useDeleteDeal, useRemoveDealContact, useReopenDeal, useUpdateDeal } from "@/features/crm/deals/hooks/use-deals";
+import { useAddDealContact, useArchiveDeal, useAssignDeal, useChangeDealStage, useDeal, useDeleteDeal, useRemoveDealContact, useReopenDeal, useRestoreDeal, useUpdateDeal } from "@/features/crm/deals/hooks/use-deals";
 import type { DealDetail, DealStageRef } from "@/features/crm/deals/interfaces/deals.interfaces";
 import { contactName } from "@/features/crm/common/interfaces/crm-common.interfaces";
 import { CrmPaths } from "../../crm-paths";
@@ -29,6 +30,7 @@ import { TagEditor } from "../../components/tag-editor";
 import { ContactPicker, MemberSelect } from "../../components/crm-pickers";
 import { DealLineItems } from "./components/deal-line-items";
 import { CustomFieldsPanel } from "../../components/custom-fields";
+import { RunWorkflowButton } from "@/features/automation/components/run-workflow-button";
 
 const days = (s: number | null) => (s == null ? "—" : s < 86400 ? "< 1 day" : `${Math.round(s / 86400)} days`);
 
@@ -48,6 +50,7 @@ export default function DealDetailPage() {
     const change = useChangeDealStage();
     const reopen = useReopenDeal();
     const archive = useArchiveDeal();
+    const restore = useRestoreDeal();
     const del = useDeleteDeal();
     const update = useUpdateDeal();
     const assign = useAssignDeal();
@@ -77,10 +80,11 @@ export default function DealDetailPage() {
                 back={{ to: CrmPaths.deals, label: "Deals" }}
                 title={<InlineText value={d.name} aria-label="Deal name" fit disabled={!canEdit} onSave={(name) => update.mutate({ id: d.id, name })} />}
                 documentTitle={d.name}
-                meta={<><DealStatusBadge status={d.status} />{d.archived_at && <span className="text-xs text-muted-foreground">Archived</span>}</>}
+                meta={<><DealStatusBadge status={d.status} />{d.archived_at && <Badge variant="warning">Archived</Badge>}</>}
                 description={<>{d.company ? <RecordLink to={CrmPaths.company(d.company.id)} className="text-muted-foreground">{d.company.name}</RecordLink> : "No company"} · {d.pipeline.name}</>}
                 actions={
                     <>
+                        <RunWorkflowButton entityType="CRM_DEAL" entityId={d.id} size="sm" />
                         {d.status === "OPEN" && canStage && wonStage && <Button variant="outline" onClick={() => setClosing({ deal: d, stage_id: wonStage.id, mode: "won", stage: wonStage })}><Check /> Won</Button>}
                         {d.status === "OPEN" && canStage && lostStage && <Button variant="outline" onClick={() => setClosing({ deal: d, stage_id: lostStage.id, mode: "lost", stage: lostStage })}><X /> Lost</Button>}
                         {d.status !== "OPEN" && p.can("crm.deals.update") && <Button variant="outline" onClick={() => reopen.mutate({ id: d.id })}><RotateCcw /> Reopen</Button>}
@@ -91,7 +95,9 @@ export default function DealDetailPage() {
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="More actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
-                                    {p.can("crm.deals.archive") && <DropdownMenuItem onSelect={() => setConfirm("archive")}><Archive /> Archive</DropdownMenuItem>}
+                                    {p.can("crm.deals.archive") && (d.archived_at
+                                        ? <DropdownMenuItem onSelect={() => restore.mutate(d.id)}><ArchiveRestore /> Restore</DropdownMenuItem>
+                                        : <DropdownMenuItem onSelect={() => setConfirm("archive")}><Archive /> Archive</DropdownMenuItem>)}
                                     {p.can("crm.deals.delete") && <><DropdownMenuSeparator /><DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setConfirm("delete")}><Trash2 /> Delete</DropdownMenuItem></>}
                                 </DropdownMenuContent>
                             </DropdownMenu>

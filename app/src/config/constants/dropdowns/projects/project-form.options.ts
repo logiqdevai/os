@@ -57,14 +57,15 @@ export const ProjectStatusCategoryFormOptions: DropdownOption<ProjectStatusCateg
     { id: "ARCHIVED", label: "Archived" },
 ];
 
-/** Status-category presets for the project list filter. */
-export const ProjectStageFilterOptions: DropdownOption<"all" | "active" | "PLANNED" | "IN_PROGRESS" | "ON_HOLD" | "COMPLETED">[] = [
+/** Status-category presets for the project list filter ("Archived" lists archived projects of every stage). */
+export const ProjectStageFilterOptions: DropdownOption<"all" | "active" | "PLANNED" | "IN_PROGRESS" | "ON_HOLD" | "COMPLETED" | "archived">[] = [
     { id: "active", label: "Active" },
     { id: "all", label: "All stages" },
     { id: "PLANNED", label: "Planned" },
     { id: "IN_PROGRESS", label: "In progress" },
     { id: "ON_HOLD", label: "On hold" },
     { id: "COMPLETED", label: "Completed" },
+    { id: "archived", label: "Archived" },
 ];
 
 export const ProjectItemStatusFormOptions: DropdownOption<ProjectItemStatus>[] = [

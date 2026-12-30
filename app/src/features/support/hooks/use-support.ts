@@ -79,6 +79,11 @@ const useSupportUpdate = <TBody extends object, TData>(mutationFn: (vars: TBody 
 /** Optimistic archive / delete: the row disappears at once and comes back if the API refuses. */
 const useSupportRemove = <TData>(mutationFn: (id: string) => Promise<TData>, meta: Meta, scope: Scope = "data") =>
     useSupportOptimistic<string, TData>({ meta, scope, mutationFn, apply: (qc, id) => removeEntity(qc, SUPPORT_KEY, id) });
+/** Optimistic un-archive: `archived_at` clears at once on every cached row / detail (`extra`: other fields the server resets). */
+const useSupportRestore = <TData>(mutationFn: (id: string) => Promise<TData>, meta: Meta, scope: Scope = "data", extra: object = {}) =>
+    useSupportOptimistic<string, TData>({ meta, scope, mutationFn, apply: (qc, id) => patchEntity(qc, SUPPORT_KEY, id, { archived_at: null, ...extra }) });
+/** Configuration list key: `archived` lists add the archived rows (settings show them greyed out with Restore). */
+const configKey = (part: string, archived: boolean) => (archived ? k(part, "with-archived") : k(part));
 /** Optimistic status-style change of one entity by id (`patch` is what the server will return for these fields). */
 function useSupportPatch<TVars, TData>(mutationFn: (vars: TVars) => Promise<TData>, idOf: (v: TVars) => string, patch: (v: TVars) => object, meta: Meta) {
     return useSupportOptimistic<TVars, TData>({ meta, mutationFn, apply: (qc, v) => patchEntity(qc, SUPPORT_KEY, idOf(v), patch(v)) });
@@ -135,6 +140,7 @@ export const useUnfollowTicket = () => useSupportPatch(s.unfollowTicket, (v) => 
 /** The new task shows in Tasks (and its project) at once. */
 export const useConvertTicketToTask = () => useSupportMutation(s.convertTicketToTask, INLINE, "data", (qc) => qc.invalidateQueries({ queryKey: TASKS_KEY }));
 export const useArchiveTicket = () => useSupportRemove(s.archiveTicket, { errorTitle: "Could not archive the ticket" });
+export const useRestoreTicket = () => useSupportRestore(s.restoreTicket, { errorTitle: "Could not restore the ticket" });
 export const useDeleteTicket = () => useSupportRemove(s.deleteTicket, { errorTitle: "Could not delete the ticket" });
 
 // Replies and internal notes: shown in the thread at once ("Sending…"), marked "Not sent · Retry" when refused.
@@ -207,20 +213,23 @@ export function patchTicketStatus(qc: QueryClient, id: string, status: StatusRef
 export const useSupportSettings = (enabled = true) => useQuery({ queryKey: k("settings"), queryFn: s.getSupportSettings, enabled, staleTime: STALE.config });
 /** Autosaved settings form: failures show in its <SaveStatus />. */
 export const useUpdateSupportSettings = () => useSupportMutation(s.updateSupportSettings, INLINE, "all");
-export const useTicketStatuses = (enabled = true) => useQuery({ queryKey: k("statuses"), queryFn: s.getTicketStatuses, enabled, staleTime: STALE.config });
+export const useTicketStatuses = (enabled = true, archived = false) => useQuery({ queryKey: configKey("statuses", archived), queryFn: () => s.getTicketStatuses(archived), enabled, staleTime: STALE.config });
 export const useCreateTicketStatus = () => useSupportMutation(s.createTicketStatus, { errorTitle: "Could not add the status" }, "all");
 export const useUpdateTicketStatus = () => useSupportUpdate(s.updateTicketStatus, { errorTitle: "Could not update the status" }, "all");
 export const useArchiveTicketStatus = () =>
     useSupportOptimistic({ scope: "all", meta: { errorTitle: "Could not archive the status" }, mutationFn: s.archiveTicketStatus, apply: (qc, v) => removeEntity(qc, k("statuses"), v.id) });
-export const useTicketCategories = (enabled = true) => useQuery({ queryKey: k("categories"), queryFn: s.getTicketCategories, enabled, staleTime: STALE.config });
+export const useRestoreTicketStatus = () => useSupportRestore(s.restoreTicketStatus, { errorTitle: "Could not restore the status" }, "all");
+export const useTicketCategories = (enabled = true, archived = false) => useQuery({ queryKey: configKey("categories", archived), queryFn: () => s.getTicketCategories(archived), enabled, staleTime: STALE.config });
 export const useCreateTicketCategory = () => useSupportMutation(s.createTicketCategory, { errorTitle: "Could not add the category" }, "all");
 export const useUpdateTicketCategory = () => useSupportUpdate(s.updateTicketCategory, { errorTitle: "Could not update the category" }, "all");
 export const useArchiveTicketCategory = () => useSupportRemove(s.archiveTicketCategory, { errorTitle: "Could not archive the category" }, "all");
-export const useInboxes = (enabled = true) => useQuery({ queryKey: k("inboxes"), queryFn: s.getInboxes, enabled, staleTime: STALE.config });
+export const useRestoreTicketCategory = () => useSupportRestore(s.restoreTicketCategory, { errorTitle: "Could not restore the category" }, "all");
+export const useInboxes = (enabled = true, archived = false) => useQuery({ queryKey: configKey("inboxes", archived), queryFn: () => s.getInboxes(archived), enabled, staleTime: STALE.config });
 export const useCreateInbox = () => useSupportMutation(s.createInbox, { errorTitle: "Could not create the inbox" }, "all");
 /** Autosaved inbox dialog: failures show in its <SaveStatus />. */
 export const useUpdateInbox = () => useSupportUpdate(s.updateInbox, INLINE, "all");
 export const useArchiveInbox = () => useSupportRemove(s.archiveInbox, { errorTitle: "Could not archive the inbox" }, "all");
+export const useRestoreInbox = () => useSupportRestore(s.restoreInbox, { errorTitle: "Could not restore the inbox" }, "all");
 export const useChannels = (enabled = true) => useQuery({ queryKey: k("channels"), queryFn: s.getChannels, enabled, staleTime: STALE.config });
 export const useCreateChannel = () => useSupportMutation(s.createChannel, { errorTitle: "Could not connect the channel" }, "all");
 /** Switches (active) — optimistic with a toast on failure. */
@@ -265,11 +274,12 @@ export const useEmailChannelSetup = (id: string | undefined) => useQuery({ query
 export const useSetEmailInboundSecret = () => useSupportMutation(s.setEmailInboundSecret, { errorTitle: "Could not save the secret" }, "all");
 export const useAgents = (enabled = true) => useQuery({ queryKey: k("agents"), queryFn: () => s.getAgents(), enabled, staleTime: STALE.config });
 export const useUpdateAgentProfile = () => useSupportMutation(s.updateAgentProfile, { errorTitle: "Could not update the agent" }, "all");
-export const useSlaPolicies = (enabled = true) => useQuery({ queryKey: k("sla"), queryFn: s.getSlaPolicies, enabled, staleTime: STALE.config });
+export const useSlaPolicies = (enabled = true, archived = false) => useQuery({ queryKey: configKey("sla", archived), queryFn: () => s.getSlaPolicies(archived), enabled, staleTime: STALE.config });
 export const useCreateSlaPolicy = () => useSupportMutation(s.createSlaPolicy, { errorTitle: "Could not create the policy" }, "all");
 /** Autosaved policy dialog: failures show in its <SaveStatus />. */
 export const useUpdateSlaPolicy = () => useSupportUpdate(s.updateSlaPolicy, INLINE, "all");
 export const useArchiveSlaPolicy = () => useSupportRemove(s.archiveSlaPolicy, { errorTitle: "Could not archive the policy" }, "all");
+export const useRestoreSlaPolicy = () => useSupportRestore(s.restoreSlaPolicy, { errorTitle: "Could not restore the policy" }, "all");
 
 // Canned responses
 export const useCannedResponses = (params: Record<string, unknown>, enabled = true) =>
@@ -281,10 +291,11 @@ export const useDeleteCannedResponse = () => useSupportRemove(s.deleteCannedResp
 export const useRenderCannedResponse = () => useMutation({ mutationFn: s.renderCannedResponse, meta: { errorTitle: "Could not insert the saved reply" } });
 
 // Knowledge base
-export const useKnowledgeCategories = (enabled = true) => useQuery({ queryKey: k("kb-categories"), queryFn: s.getKnowledgeCategories, enabled, staleTime: STALE.config });
+export const useKnowledgeCategories = (enabled = true, archived = false) => useQuery({ queryKey: configKey("kb-categories", archived), queryFn: () => s.getKnowledgeCategories(archived), enabled, staleTime: STALE.config });
 export const useCreateKnowledgeCategory = () => useSupportMutation(s.createKnowledgeCategory, { errorTitle: "Could not create the category" }, "all");
 export const useUpdateKnowledgeCategory = () => useSupportUpdate(s.updateKnowledgeCategory, { errorTitle: "Could not update the category" }, "all");
 export const useArchiveKnowledgeCategory = () => useSupportRemove(s.archiveKnowledgeCategory, { errorTitle: "Could not archive the category" }, "all");
+export const useUnarchiveKnowledgeCategory = () => useSupportRestore(s.unarchiveKnowledgeCategory, { errorTitle: "Could not restore the category" }, "all");
 export const useArticles = (params: Record<string, unknown>) => useQuery({ queryKey: k("articles", params), queryFn: () => s.getArticles(params), placeholderData: keepPreviousData });
 export const useArticle = (id: string | undefined) => useQuery({ queryKey: k("article", id), queryFn: () => s.getArticle(id as string), enabled: !!id });
 export const useCreateArticle = () => useSupportMutation(s.createArticle, { errorTitle: "Could not create the article" });
@@ -294,6 +305,8 @@ export const usePublishArticle = () => useSupportPatch(s.publishArticle, (id) =>
 export const useUnpublishArticle = () => useSupportPatch(s.unpublishArticle, (id) => id, () => ({ status: "DRAFT" }), { errorTitle: "Could not unpublish the article" });
 export const useSubmitArticleReview = () => useSupportPatch(s.submitArticleReview, (id) => id, () => ({ status: "IN_REVIEW" }), { errorTitle: "Could not send for review" });
 export const useArchiveArticle = () => useSupportRemove(s.archiveArticle, { errorTitle: "Could not archive the article" });
+/** Comes back as a draft (publish it again to show it in the help center). */
+export const useUnarchiveArticle = () => useSupportRestore(s.unarchiveArticle, { errorTitle: "Could not restore the article" }, "data", { status: "DRAFT" });
 export const useDeleteArticle = () => useSupportRemove(s.deleteArticle, { errorTitle: "Could not delete the article" });
 
 // Analytics, CSAT, AI

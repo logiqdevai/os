@@ -27,6 +27,7 @@ export const getSpaceTree = (id: string) => get<WikiTreeNode[]>(R().spaces.tree(
 export const createSpace = (dto: CreateSpaceDto) => post<WikiSpace>(R().spaces.list, dto);
 export const updateSpace = ({ id, ...dto }: UpdateSpaceDto & { id: string }) => patch<WikiSpace>(R().spaces.detail(id), dto);
 export const archiveSpace = (id: string) => post<WikiSpace>(R().spaces.archive(id));
+export const unarchiveSpace = (id: string) => post<WikiSpace>(R().spaces.unarchive(id));
 
 // Pages
 export const getPages = (params: Params) => get<Paginated<WikiPageListItem>>(R().pages.list, params);
@@ -62,6 +63,7 @@ export const getTemplates = (params: Params) => get<Paginated<WikiTemplate>>(R()
 export const createTemplate = (dto: CreateTemplateDto) => post<WikiTemplate>(R().templates.list, dto);
 export const updateTemplate = ({ id, ...dto }: Partial<CreateTemplateDto> & { id: string }) => patch<WikiTemplate>(R().templates.detail(id), dto);
 export const archiveTemplate = (id: string) => post(R().templates.action(id, "archive"));
+export const unarchiveTemplate = (id: string) => post(R().templates.action(id, "unarchive"));
 export const duplicateTemplate = (id: string) => post<WikiTemplate>(R().templates.action(id, "duplicate"));
 /** "Save as template" from a page (docs.spaces.manage). */
 export const createTemplateFromPage = (dto: TemplateFromPageDto) => post<WikiTemplate>(R().templates.fromPage, dto);
@@ -73,6 +75,7 @@ export const createChecklist = (dto: CreateChecklistDto) => post<WikiChecklist>(
 export const updateChecklist = ({ id, ...dto }: Partial<Omit<CreateChecklistDto, "items">> & { id: string }) => patch<WikiChecklist>(R().checklists.detail(id), dto);
 export const replaceChecklistItems = ({ id, items }: { id: string; items: ChecklistItemInput[] }) => put<WikiChecklist>(R().checklists.items(id), { items });
 export const archiveChecklist = (id: string) => post(R().checklists.archive(id));
+export const unarchiveChecklist = (id: string) => post(R().checklists.unarchive(id));
 export const startChecklistRun = ({ id, ...body }: { id: string; subject_membership_id?: string; entity_type?: ChecklistRunRecordType; entity_id?: string; due_at?: string }) => post<WikiChecklistRun>(R().checklists.runs(id), body);
 export const getChecklistRuns = (params: Params) => get<Paginated<WikiChecklistRun>>(R().runs.list, params);
 export const getChecklistRun = (id: string) => get<WikiChecklistRunDetail>(R().runs.detail(id));

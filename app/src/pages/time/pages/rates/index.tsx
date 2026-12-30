@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { CurrencySelect } from "@/components/ui/currency-select";
-import { Archive, DollarSign, MoreHorizontal, Pencil, Plus } from "lucide-react";
+import { Archive, ArchiveRestore, DollarSign, MoreHorizontal, Pencil, Plus } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
@@ -14,7 +14,7 @@ import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { Can } from "@/components/access/can";
 import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
-import { useArchiveRate, useCreateRate, useRates, useUpdateRate } from "@/features/time/rates/hooks/use-rates";
+import { useArchiveRate, useCreateRate, useRates, useRestoreRate, useUpdateRate } from "@/features/time/rates/hooks/use-rates";
 import { useTimeMembers } from "@/features/time/settings/hooks/use-time-settings";
 import type { BillingRate, BillingRateScope, TimeRateKind } from "@/features/time/rates/interfaces/rates.interfaces";
 import { RateKindFormOptions, RateScopeFormOptions, RateStatusFilterOptions } from "@/config/constants/dropdowns/time/time-form.options";
@@ -26,7 +26,8 @@ import { ActivitySelect, ProjectSelect } from "../../components/pickers";
 
 /**
  * /time/rates — billing and cost rate cards. Resolution: member on project > project > member > organization.
- * Used rates are immutable except end date, name and notes. @perm time.rates.read · manage time.rates.manage
+ * Used rates are immutable except end date, name and notes. Status "Archived" lists archived rates; Restore brings one back.
+ * @perm time.rates.read · manage, archive and restore time.rates.manage · @api POST /time/rates/:id/archive · POST /time/rates/:id/restore
  */
 export default function RatesPage() {
     const { params, setPage, filters, setFilter } = useListParams();
@@ -35,6 +36,7 @@ export default function RatesPage() {
     const rates = useRates({ ...params, kind, status });
     const canManage = usePermission("time.rates.manage");
     const archive = useArchiveRate();
+    const restore = useRestoreRate();
     const [editing, setEditing] = useState<BillingRate | null>(null);
     const [creating, setCreating] = useState(false);
     const [archiving, setArchiving] = useState<BillingRate | null>(null);
@@ -51,15 +53,21 @@ export default function RatesPage() {
         { key: "rate", header: "Hourly", cell: (r) => <span className="tabular font-medium text-foreground">{formatMoney(r.hourly_rate, r.currency)}</span>, className: "text-right", headerClassName: "text-right" },
         { key: "period", header: "Valid", cell: (r) => <span className="tabular text-xs">{formatDate(r.effective_from)} – {r.effective_to ? formatDate(r.effective_to) : "open"}</span>, hideBelow: "md" },
         { key: "used", header: "Used", cell: (r) => <span className="tabular">{r._count.billed_entries + r._count.costed_entries}</span>, hideBelow: "lg", className: "text-right", headerClassName: "text-right" },
-        { key: "state", header: "", cell: (r) => (r.archived_at ? <Badge variant="neutral">Archived</Badge> : null), hideBelow: "sm" },
+        { key: "state", header: "", cell: (r) => (r.archived_at ? <Badge variant="warning">Archived</Badge> : null), hideBelow: "sm" },
         {
             key: "actions", header: <span className="sr-only">Actions</span>, className: "w-10",
-            cell: (r) => canManage && !r.archived_at && (
+            cell: (r) => canManage && (
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label="Rate actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                        <DropdownMenuItem onSelect={() => setEditing(r)}><Pencil /> Edit</DropdownMenuItem>
-                        <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setArchiving(r)}><Archive /> Archive</DropdownMenuItem>
+                        {r.archived_at ? (
+                            <DropdownMenuItem onSelect={() => restore.mutate(r.id)}><ArchiveRestore /> Restore</DropdownMenuItem>
+                        ) : (
+                            <>
+                                <DropdownMenuItem onSelect={() => setEditing(r)}><Pencil /> Edit</DropdownMenuItem>
+                                <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setArchiving(r)}><Archive /> Archive</DropdownMenuItem>
+                            </>
+                        )}
                     </DropdownMenuContent>
                 </DropdownMenu>
             ),
@@ -82,7 +90,7 @@ export default function RatesPage() {
             <DataTable columns={columns} data={rates.data?.data} rowKey={(r) => r.id} loading={rates.isFetching} error={rates.error} onRetry={() => rates.refetch()} pagination={rates.data?.pagination} onPageChange={setPage}
                 empty={{ icon: DollarSign, title: "No rate cards", description: "Billable time is valued at 0 until a rate exists. Start with an organization default.", action: <Can permission="time.rates.manage"><Button size="sm" onClick={() => setCreating(true)}><Plus /> New rate</Button></Can> }} />
             <RateDialog open={creating || !!editing} rate={editing} defaultKind={kind} onOpenChange={(o) => { if (!o) { setCreating(false); setEditing(null); } }} />
-            <ConfirmationDialog isOpen={!!archiving} onClose={() => setArchiving(null)} title="Archive this rate?" description="It stops applying to new entries. Entries already priced keep their snapshot." confirmText="Archive" variant="destructive"
+            <ConfirmationDialog isOpen={!!archiving} onClose={() => setArchiving(null)} title="Archive this rate?" description="It stops applying to new entries. Entries already priced keep their snapshot. You can restore it from the Archived status filter." confirmText="Archive" variant="destructive"
                 onConfirm={() => { if (archiving) archive.mutate(archiving.id); setArchiving(null); }} />
         </Page>
     );

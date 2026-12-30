@@ -64,6 +64,7 @@ export const getResources = async (params: Params): Promise<Resource[]> => (awai
 export const createResource = async (dto: ResourceDto): Promise<Resource> => (await axiosInstance.post(R.resources, dto)).data;
 export const updateResource = async ({ id, ...dto }: Partial<ResourceDto> & { id: string }): Promise<Resource> => (await axiosInstance.patch(R.resource(id), dto)).data;
 export const archiveResource = async (id: string) => (await axiosInstance.post(R.resourceArchive(id))).data;
+export const restoreResource = async (id: string): Promise<Resource> => (await axiosInstance.post(R.resourceRestore(id))).data;
 export const getResourceRequests = async (): Promise<ResourceRequest[]> => (await axiosInstance.get(R.resourceRequests)).data;
 export const decideResourceRequest = async ({ resourceId, eventId, decision }: { resourceId: string; eventId: string; decision: "approve" | "decline" }) =>
     (await axiosInstance.post(R.resourceDecide(resourceId, eventId, decision), {})).data;

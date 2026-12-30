@@ -2,9 +2,9 @@
 title: Archive, delete or restore a page
 summary: Archive pages to make them read-only, move pages and spaces to the trash, and restore or permanently delete them.
 order: 120
-keywords: [delete page, archive, trash, restore, recover, undelete, remove page, delete space, trash period, keep deleted pages]
+keywords: [delete page, archive, unarchive, trash, restore, recover, undelete, remove page, delete space, trash period, keep deleted pages]
 permissions: [docs.pages.archive, docs.pages.delete, docs.spaces.manage, docs.trash.manage]
-mcp_tools: [docs_pages_archive, docs_pages_trash, docs_pages_restore, docs_trash_list, docs_trash_restore, docs_trash_purge, docs_trash_retention_update]
+mcp_tools: [docs_pages_archive, docs_pages_unarchive, docs_pages_trash, docs_pages_restore, docs_trash_list, docs_trash_restore, docs_trash_purge, docs_trash_retention_update]
 related: [write-a-docs-page, docs-version-history-and-comments, create-a-docs-space]
 ---
 
@@ -20,7 +20,7 @@ Docs trash period (30 days unless your organization changed it), then it is dele
 ## Archive a page
 1. Open the page, then the **⋯** menu, and choose **Archive**.
 2. Confirm with **Archive**. The page shows "Archived … read only".
-3. To undo, click **Unarchive** on the page or in the **⋯** menu.
+3. To undo, open the page's **⋯** menu and choose **Unarchive**, or click **Restore** next to it in [Trash](/docs/trash) → **Archived**. It is editable again and back in the sidebar.
 
 ## Move a page to the trash
 1. Open the page's **⋯** menu (or the **⋯** next to it in the sidebar) and choose **Move to trash**.
@@ -40,4 +40,5 @@ Docs trash period (30 days unless your organization changed it), then it is dele
 - The daily clean-up deletes trashed pages and spaces permanently once the trash period ends. The **Deleted forever** column shows the date.
 - If the parent page is still in the trash, a restored page comes back at the top level of its space. Pages of a trashed space come back when you restore the space.
 - While a legal hold is on (Admin → Data retention), nothing is deleted permanently; items can still be restored.
-- To archive a whole space, use **Archive space** in the space's **⋯** menu.
+- To archive a whole space, use **Archive space** in the space's **⋯** menu. To bring it back, pick **Archived** in the filter on [Spaces](/docs/spaces), open the space and choose **Unarchive space** in its **⋯** menu.
+- Assistants and API clients archive and unarchive pages with `docs_pages_archive` and `docs_pages_unarchive`.

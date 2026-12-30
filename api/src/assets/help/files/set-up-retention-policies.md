@@ -24,7 +24,8 @@ A retention policy keeps documents of a category or scope for a set time, then a
 
 ## Change or stop a policy
 - Click a policy (or **Edit** in its **…** menu). Changes save automatically; click **Done** to close.
-- Turn **Active** off to pause it. **Archive** stops it for good; documents it already archived or trashed stay where they are.
+- Turn **Active** off to pause it. **Archive** stops it and hides it from the list; documents it already archived or trashed stay where they are.
+  To bring an archived policy back, pick **Archived** in the filter on [Retention policies](/files/retention) and click **Restore**. It comes back paused: turn **Active** on to apply it again.
 
 ## Good to know
 - A policy applies to new and existing documents that match.

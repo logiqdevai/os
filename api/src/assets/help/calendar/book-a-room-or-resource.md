@@ -2,7 +2,7 @@
 title: Book a room or equipment
 summary: Add meeting rooms, equipment or vehicles, book them on events and approve requests.
 order: 110
-keywords: [meeting room, room booking, equipment, vehicle, projector, resource, approve room]
+keywords: [meeting room, room booking, equipment, vehicle, projector, resource, approve room, archive resource, restore resource]
 permissions: [calendar.events.create, calendar.resources.manage]
 mcp_tools: [calendar_events_create]
 related: [create-a-calendar-event]
@@ -34,3 +34,4 @@ The event page lists booked rooms. A room that needs approval shows "(requested)
 ## Good to know
 - The **Approval** column shows **Required** or **Automatic** for each resource.
 - **Archive** (in the row menu) stops a resource from being added to new events. Existing bookings stay.
+- To bring a resource back, switch the list filter from **Active** to **Archived** and choose **Restore** in its row menu.

@@ -2,7 +2,7 @@
 title: Customize ticket statuses, categories and support settings
 summary: Set the ticket prefix, default inbox and SLA, auto-close rules, and the statuses and categories your tickets use.
 order: 130
-keywords: [support settings, ticket status, ticket category, ticket prefix, auto close, reopen, pause sla, default inbox]
+keywords: [support settings, ticket status, ticket category, ticket prefix, auto close, reopen, pause sla, default inbox, archive status, restore status]
 permissions: [support.settings.manage]
 related: [create-and-manage-support-tickets, set-up-sla-policies, set-up-support-inboxes]
 ---
@@ -38,3 +38,4 @@ Categories route tickets and power the reports in [Analytics](/support/analytics
 ## Good to know
 - The **Satisfaction** tab holds the customer rating settings. See [Measure support performance and satisfaction](/guide/support/measure-support-performance-and-satisfaction).
 - The default status can't be archived.
+- Archived statuses and categories are listed greyed out under **Archived** at the bottom of their tab. Click **Restore** to use one again. Tickets that moved to a replacement status when you archived it stay where they are.

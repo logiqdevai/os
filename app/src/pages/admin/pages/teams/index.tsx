@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Archive, MoreHorizontal, Pencil, Plus, UsersRound } from "lucide-react";
+import { Archive, ArchiveRestore, MoreHorizontal, Pencil, Plus, UsersRound } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
@@ -10,16 +10,17 @@ import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { Can } from "@/components/access/can";
 import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
-import { useArchiveTeam, useTeams } from "@/features/admin/teams/hooks/use-teams";
+import { useArchiveTeam, useRestoreTeam, useTeams } from "@/features/admin/teams/hooks/use-teams";
 import type { Team } from "@/features/admin/teams/interfaces/teams.interfaces";
 import { TeamKindFilterOptions, TeamKindFormOptions } from "@/config/constants/dropdowns/admin/team-kind-form.options";
+import { AdminArchivedFilterOptions } from "@/config/constants/dropdowns/admin/archived-filter.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { TeamFormDialog } from "./components/team-form-dialog";
 
 /**
  * REFERENCE LIST PAGE — /admin/teams
  * @perm VIEW organizations.teams.read · ACTION organizations.teams.manage
- * @api GET /teams · POST /teams · PATCH /teams/:id · POST /teams/:id/archive
+ * @api GET /teams?archived= · POST /teams · PATCH /teams/:id · POST /teams/:id/archive|restore
  * @states loading (skeleton) · empty · error / 403 · pagination in the URL
  */
 export default function TeamsPage() {
@@ -27,6 +28,8 @@ export default function TeamsPage() {
     const teams = useTeams(params);
     const canManage = usePermission("organizations.teams.manage");
     const archive = useArchiveTeam();
+    const restore = useRestoreTeam();
+    const archived = filters.archived === "true";
     const [editing, setEditing] = useState<Team | null>(null);
     const [formOpen, setFormOpen] = useState(false);
     const [archiving, setArchiving] = useState<Team | null>(null);
@@ -62,9 +65,15 @@ export default function TeamsPage() {
                             <DropdownMenuItem onSelect={() => { setEditing(t); setFormOpen(true); }}>
                                 <Pencil /> Edit
                             </DropdownMenuItem>
-                            <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setArchiving(t)}>
-                                <Archive /> Archive
-                            </DropdownMenuItem>
+                            {t.archived_at ? (
+                                <DropdownMenuItem onSelect={() => restore.mutate(t.id)}>
+                                    <ArchiveRestore /> Restore
+                                </DropdownMenuItem>
+                            ) : (
+                                <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setArchiving(t)}>
+                                    <Archive /> Archive
+                                </DropdownMenuItem>
+                            )}
                         </DropdownMenuContent>
                     </DropdownMenu>
                 ),
@@ -95,6 +104,16 @@ export default function TeamsPage() {
                         ))}
                     </SelectContent>
                 </Select>
+                <Select value={archived ? "true" : "all"} onValueChange={(v) => setFilter("archived", v)}>
+                    <SelectTrigger className="h-8 w-32" aria-label="Active or archived">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {AdminArchivedFilterOptions.map((o) => (
+                            <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
             </TableToolbar>
             <DataTable
                 columns={columns}
@@ -108,9 +127,9 @@ export default function TeamsPage() {
                 rowHref={(t) => `/admin/teams/${t.id}`}
                 empty={{
                     icon: UsersRound,
-                    title: search ? "No teams match your search" : "No teams yet",
+                    title: search ? "No teams match your search" : archived ? "No archived teams" : "No teams yet",
                     description: "Create teams to group members and give task ids a prefix.",
-                    action: canManage && !search ? <Button size="sm" onClick={() => { setEditing(null); setFormOpen(true); }}><Plus /> New team</Button> : undefined,
+                    action: canManage && !search && !archived ? <Button size="sm" onClick={() => { setEditing(null); setFormOpen(true); }}><Plus /> New team</Button> : undefined,
                 }}
             />
             <TeamFormDialog open={formOpen} onOpenChange={setFormOpen} team={editing} />
@@ -118,7 +137,7 @@ export default function TeamsPage() {
                 isOpen={!!archiving}
                 onClose={() => setArchiving(null)}
                 title={`Archive ${archiving?.name}?`}
-                description="Archived teams are hidden from pickers. Members keep their other teams."
+                description="Archived teams are hidden from pickers. Members keep their other teams. You can restore it from the Archived filter."
                 confirmText="Archive"
                 variant="destructive"
                 onConfirm={() => { if (archiving) archive.mutate(archiving.id); setArchiving(null); }}

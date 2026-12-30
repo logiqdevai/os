@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { CurrencySelect } from "@/components/ui/currency-select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Archive, MoreHorizontal, Package, Pencil, Plus, Ticket } from "lucide-react";
+import { Archive, ArchiveRestore, MoreHorizontal, Package, Pencil, Plus, Ticket } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
@@ -19,10 +19,11 @@ import { Can } from "@/components/access/can";
 import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
 import { useSessionData } from "@/features/session/hooks/use-session";
-import { useAddPrice, useArchiveProduct, useCouponAction, useCoupons, useCreateCoupon, useCreateProduct, useProducts, useTaxRates, useUpdateProduct } from "@/features/billing/hooks/use-billing";
+import { useAddPrice, useArchiveProduct, useCouponAction, useCoupons, useCreateCoupon, useCreateProduct, useProducts, useRestoreProduct, useTaxRates, useUpdateProduct } from "@/features/billing/hooks/use-billing";
 import type { Coupon, Product, TaxRate } from "@/features/billing/interfaces/billing.interfaces";
 import { couponFormSchema, productFormSchema, type CouponFormValues, type ProductFormValues } from "@/features/billing/validation-schemas/billing.schema";
 import { BillingIntervalOptions, DiscountTypeOptions, ProductTypeFilterOptions, ProductTypeOptions } from "@/config/constants/dropdowns/billing/billing.options";
+import { ArchivedFilterOptions } from "@/config/constants/dropdowns/crm/crm-filter.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatMoney } from "@/lib/format";
 
@@ -33,7 +34,8 @@ const NO_RATES: TaxRate[] = [];
 /**
  * /billing/catalog — products & services with prices, and coupons (the platform catalog used by deals, proposals and invoices).
  * @perm VIEW finance.catalog.read · manage finance.catalog.manage
- * @api GET/POST/PATCH /finance/products · POST /finance/products/:id/prices · GET/POST /finance/coupons
+ * Products filter "Archived" lists archived products; Restore (finance.catalog.manage) puts one back in pickers.
+ * @api GET/POST/PATCH /finance/products (archived=true) · POST /finance/products/:id/archive|restore · POST /finance/products/:id/prices · GET/POST /finance/coupons
  */
 export default function CatalogPage() {
     const { params, setPage, search, setSearch, filters, setFilter } = useListParams();
@@ -41,6 +43,8 @@ export default function CatalogPage() {
     const coupons = useCoupons({ include_inactive: true });
     const canManage = usePermission("finance.catalog.manage");
     const archive = useArchiveProduct();
+    const restore = useRestoreProduct();
+    const archived = filters.archived === "true";
     const couponAction = useCouponAction();
     const [editing, setEditing] = useState<Product | null>(null);
     const [productOpen, setProductOpen] = useState(false);
@@ -48,7 +52,7 @@ export default function CatalogPage() {
     const [couponOpen, setCouponOpen] = useState(false);
 
     const columns: DataTableColumn<Product>[] = [
-        { key: "name", header: "Product", cell: (p) => <div className="min-w-0"><div className="truncate font-medium text-foreground">{p.name}</div>{p.description && <div className="truncate text-xs text-muted-foreground">{p.description}</div>}</div> },
+        { key: "name", header: "Product", cell: (p) => <div className="min-w-0"><div className="flex items-center gap-2"><span className="truncate font-medium text-foreground">{p.name}</span>{p.archived_at && <Badge variant="warning">Archived</Badge>}</div>{p.description && <div className="truncate text-xs text-muted-foreground">{p.description}</div>}</div> },
         { key: "type", header: "Type", cell: (p) => <Badge>{getDropdownOptionLabel(ProductTypeOptions, p.type)}</Badge>, hideBelow: "md" },
         { key: "prices", header: "Prices", cell: (p) => (p.prices.length ? p.prices.map((x) => `${formatMoney(x.unit_amount, x.currency)}${x.interval ? ` / ${getDropdownOptionLabel(BillingIntervalOptions, x.interval).toLowerCase()}` : ""}${p.unit && !x.interval ? ` / ${p.unit}` : ""}`).join(" · ") : <span className="text-muted-foreground">No price</span>) },
         { key: "tax", header: "Default tax", cell: (p) => p.default_tax_rate?.name ?? "—", hideBelow: "lg" },
@@ -58,8 +62,14 @@ export default function CatalogPage() {
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${p.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                        <DropdownMenuItem onSelect={() => { setEditing(p); setProductOpen(true); }}><Pencil /> Edit</DropdownMenuItem>
-                        <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setArchiving(p)}><Archive /> Archive</DropdownMenuItem>
+                        {p.archived_at ? (
+                            <DropdownMenuItem onSelect={() => restore.mutate(p.id)}><ArchiveRestore /> Restore</DropdownMenuItem>
+                        ) : (
+                            <>
+                                <DropdownMenuItem onSelect={() => { setEditing(p); setProductOpen(true); }}><Pencil /> Edit</DropdownMenuItem>
+                                <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setArchiving(p)}><Archive /> Archive</DropdownMenuItem>
+                            </>
+                        )}
                     </DropdownMenuContent>
                 </DropdownMenu>
             ),
@@ -92,9 +102,13 @@ export default function CatalogPage() {
                             <SelectTrigger className="h-8 w-44" aria-label="Filter by type"><SelectValue /></SelectTrigger>
                             <SelectContent>{ProductTypeFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                         </Select>
+                        <Select value={archived ? "archived" : "active"} onValueChange={(v) => setFilter("archived", v === "archived" ? "true" : null)}>
+                            <SelectTrigger className="h-8 w-full sm:w-28" aria-label="Archived"><SelectValue /></SelectTrigger>
+                            <SelectContent>{ArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                        </Select>
                     </TableToolbar>
                     <DataTable columns={columns} data={products.data?.data} rowKey={(p) => p.id} loading={products.isFetching} error={products.error} onRetry={() => products.refetch()} pagination={products.data?.pagination} onPageChange={setPage}
-                        empty={{ icon: Package, title: search ? "No products match" : "No products yet", description: "Add services, packages and plans with their prices.", action: !search && canManage && <Button size="sm" onClick={() => { setEditing(null); setProductOpen(true); }}><Plus /> New product</Button> }} />
+                        empty={{ icon: Package, title: archived ? "No archived products" : search ? "No products match" : "No products yet", description: "Add services, packages and plans with their prices.", action: !search && !archived && canManage && <Button size="sm" onClick={() => { setEditing(null); setProductOpen(true); }}><Plus /> New product</Button> }} />
                 </TabsContent>
                 <TabsContent value="coupons">
                     <DataTable columns={couponColumns} data={coupons.data} rowKey={(c) => c.id} loading={coupons.isFetching} error={coupons.error} onRetry={() => coupons.refetch()} empty={{ icon: Ticket, title: "No coupons", description: "Percentage or fixed discounts for invoices and subscriptions." }} />
@@ -102,7 +116,7 @@ export default function CatalogPage() {
             </Tabs>
             <ProductDialog open={productOpen} onOpenChange={setProductOpen} product={editing} />
             <CouponDialog open={couponOpen} onOpenChange={setCouponOpen} />
-            <ConfirmationDialog isOpen={!!archiving} onClose={() => setArchiving(null)} title={`Archive ${archiving?.name}?`} description="It disappears from pickers. Existing invoices keep their lines." confirmText="Archive" variant="destructive" onConfirm={() => { if (archiving) archive.mutate(archiving.id); setArchiving(null); }} />
+            <ConfirmationDialog isOpen={!!archiving} onClose={() => setArchiving(null)} title={`Archive ${archiving?.name}?`} description="It disappears from pickers. Existing invoices keep their lines. You can restore it from the Archived filter." confirmText="Archive" variant="destructive" onConfirm={() => { if (archiving) archive.mutate(archiving.id); setArchiving(null); }} />
         </Page>
     );
 }

@@ -40,7 +40,21 @@ export const useMoveDocument = () =>
             patchEntity(qc, [...KEY, "document", v.id], v.id, { folder_id: v.folder_id });
         },
     });
-export const useArchiveDocument = () => useEntityRemove({ root: KEY, mutationFn: service.archiveDocument, meta: { errorTitle: "Could not archive the file" } });
+export const useArchiveDocument = () =>
+    useOptimisticMutation({
+        roots: [KEY],
+        meta: { errorTitle: "Could not archive the file" },
+        mutationFn: service.archiveDocument,
+        apply: (qc, id: string) => { removeEntity(qc, [...KEY, "documents"], id); patchEntity(qc, [...KEY, "document", id], id, { status: "ARCHIVED", archived_at: new Date().toISOString() }); },
+    });
+/** Unarchive: the file leaves the Archived list and its page drops the Archived badge at once (the server sets Active or Approved). */
+export const useUnarchiveDocument = () =>
+    useOptimisticMutation({
+        roots: [KEY],
+        meta: { errorTitle: "Could not unarchive the file" },
+        mutationFn: service.unarchiveDocument,
+        apply: (qc, id: string) => { removeEntity(qc, [...KEY, "documents"], id); patchEntity(qc, [...KEY, "document", id], id, { status: "ACTIVE", archived_at: null }); },
+    });
 /** Move to trash: the file disappears from every list at once. */
 export const useDeleteDocument = () => useEntityRemove({ root: KEY, mutationFn: service.deleteDocument, meta: { errorTitle: "Could not move the file to trash" } });
 /** Restore from trash: the file leaves the trash list at once. */
@@ -147,21 +161,27 @@ export const useRevokeVaultGrant = () =>
 export const useVaultPortalUsers = (id: string | null, enabled = true) => useQuery({ queryKey: [...KEY, "vault-entry", id, "portal-users"], queryFn: () => service.getVaultPortalUsers(id as string), enabled: !!id && enabled });
 
 export const useFileCategories = (enabled = true) => useQuery({ queryKey: [...CONFIG, "categories"], queryFn: service.getCategories, enabled, staleTime: STALE.config });
-export const useRetentionPolicies = (enabled = true) => useQuery({ queryKey: [...KEY, "retention"], queryFn: service.getRetentionPolicies, enabled });
+export const useRetentionPolicies = (archived = false, enabled = true) => useQuery({ queryKey: [...KEY, "retention", { archived }], queryFn: () => service.getRetentionPolicies(archived ? { archived: true } : undefined), enabled });
 export const useCreateRetentionPolicy = mutation(service.createRetentionPolicy, "Could not create the policy");
 /** Autosaved edit form: failures show in its <SaveStatus />. */
 export const useUpdateRetentionPolicy = () => useEntityUpdate({ root: KEY, mutationFn: service.updateRetentionPolicy, meta: { errorTitle: "Could not save the policy", errorToast: false } });
 export const useArchiveRetentionPolicy = () => useEntityRemove({ root: [...KEY, "retention"], mutationFn: service.archiveRetentionPolicy, alsoInvalidate: [KEY], meta: { errorTitle: "Could not archive the policy" } });
+/** Restore from archive: the policy leaves the Archived list (it comes back paused). */
+export const useRestoreRetentionPolicy = () => useEntityRemove({ root: [...KEY, "retention"], mutationFn: service.restoreRetentionPolicy, alsoInvalidate: [KEY], meta: { errorTitle: "Could not restore the policy" } });
 
 export const useFolderTemplates = (params: Params, enabled = true) => useQuery({ queryKey: [...KEY, "folder-templates", params], queryFn: () => service.getFolderTemplates(params), placeholderData: keepPreviousData, enabled });
 export const useCreateFolderTemplate = mutation(service.createFolderTemplate, "Could not create the template");
 /** Autosaved edit form: failures show in its <SaveStatus />. */
 export const useUpdateFolderTemplate = () => useEntityUpdate({ root: KEY, mutationFn: service.updateFolderTemplate, meta: { errorTitle: "Could not save the template", errorToast: false } });
 export const useArchiveFolderTemplate = () => useEntityRemove({ root: [...KEY, "folder-templates"], mutationFn: service.archiveFolderTemplate, alsoInvalidate: [KEY], meta: { errorTitle: "Could not archive the template" } });
+/** Restore from archive: the template leaves the Archived list. */
+export const useRestoreFolderTemplate = () => useEntityRemove({ root: [...KEY, "folder-templates"], mutationFn: service.restoreFolderTemplate, alsoInvalidate: [KEY], meta: { errorTitle: "Could not restore the template" } });
 export const useApplyFolderTemplate = mutation(service.applyFolderTemplate, "Could not create the folders");
 export const useDocumentTemplates = (params: Params, enabled = true) => useQuery({ queryKey: [...KEY, "document-templates", params], queryFn: () => service.getDocumentTemplates(params), placeholderData: keepPreviousData, enabled });
 export const useDocumentTemplate = (id: string | null) => useQuery({ queryKey: [...KEY, "document-template", id], queryFn: () => service.getDocumentTemplate(id as string), enabled: !!id });
 export const useCreateDocumentTemplate = mutation(service.createDocumentTemplate, "Could not create the template");
 export const useUpdateDocumentTemplate = () => useEntityUpdate({ root: KEY, mutationFn: service.updateDocumentTemplate, meta: { errorTitle: "Could not save the template" } });
 export const useArchiveDocumentTemplate = () => useEntityRemove({ root: [...KEY, "document-templates"], mutationFn: service.archiveDocumentTemplate, alsoInvalidate: [KEY], meta: { errorTitle: "Could not archive the template" } });
+/** Restore from archive: the template leaves the Archived list. */
+export const useRestoreDocumentTemplate = () => useEntityRemove({ root: [...KEY, "document-templates"], mutationFn: service.restoreDocumentTemplate, alsoInvalidate: [KEY], meta: { errorTitle: "Could not restore the template" } });
 export const useGenerateFromTemplate = mutation(service.generateFromTemplate, "Could not generate the document");

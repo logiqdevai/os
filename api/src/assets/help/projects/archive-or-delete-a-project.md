@@ -2,7 +2,7 @@
 title: Archive or delete a project
 summary: Hide a finished project by archiving it, or move it to the trash and choose what happens to its tasks. Trashed projects can be restored until the trash period ends.
 order: 100
-keywords: [archive project, delete project, remove project, restore project, project trash, undelete project, project tasks after delete]
+keywords: [archive project, unarchive project, archived projects, delete project, remove project, restore project, project trash, undelete project, project tasks after delete]
 permissions: [projects.projects.archive, projects.projects.delete, tasks.tasks.delete, projects.trash.manage]
 mcp_tools: [projects_projects_delete, projects_trash_list, projects_trash_restore, projects_trash_purge]
 related: [complete-and-close-a-project, create-a-project-template, restore-from-the-trash]
@@ -16,7 +16,7 @@ Archive a project when you want it out of the way but keep its history. Delete i
 3. Confirm with **Archive**.
 
 Archived projects are hidden from lists and pickers. Tasks and history are kept, and the project becomes read-only.
-To bring it back, open the same menu and choose **Restore**.
+To find archived projects, choose **Archived** in the stage filter on [All projects](/projects). To bring one back, open it, then open the same menu and choose **Restore**.
 
 ## Delete a project
 1. Open the project, open the **…** menu and choose **Delete**.

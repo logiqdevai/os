@@ -21,6 +21,7 @@ export const getDocument = (id: string) => get<DocumentDetail>(R().document.deta
 export const updateDocument = ({ id, ...dto }: { id: string; title?: string; description?: string; is_sensitive?: boolean; customer_visible?: boolean }) => patch<DocumentDetail>(R().document.detail(id), dto);
 export const moveDocument = ({ id, folder_id }: { id: string; folder_id: string | null }) => post(R().document.action(id, "move"), { folder_id });
 export const archiveDocument = (id: string) => post(R().document.action(id, "archive"));
+export const unarchiveDocument = (id: string) => post<DocumentDetail>(R().document.action(id, "unarchive"));
 export const deleteDocument = (id: string) => del(R().document.detail(id));
 export const restoreDocument = (id: string) => post(R().document.action(id, "restore"));
 export const setDocumentFavorite = ({ id, on }: { id: string; on: boolean }) => (on ? post(R().document.action(id, "favorite")) : del(R().document.action(id, "favorite")));
@@ -89,20 +90,23 @@ export const getVaultPortalUsers = (id: string) => get<PortalUserRef[]>(R().vaul
 
 // Retention (17 §13)
 export const getCategories = () => get<DocumentCategoryRef[]>(R().categories);
-export const getRetentionPolicies = () => get<RetentionPolicy[]>(R().retention.policies);
+export const getRetentionPolicies = (params?: { archived?: boolean }) => get<RetentionPolicy[]>(R().retention.policies, params);
 export const createRetentionPolicy = (dto: RetentionPolicyDto) => post<RetentionPolicy>(R().retention.policies, dto);
 export const updateRetentionPolicy = ({ id, ...dto }: Partial<RetentionPolicyDto> & { id: string }) => patch<RetentionPolicy>(R().retention.policy(id), dto);
 export const archiveRetentionPolicy = (id: string) => post(R().retention.archive(id));
+export const restoreRetentionPolicy = (id: string) => post<RetentionPolicy>(R().retention.restore(id));
 
 // Templates (17 §4, §7)
 export const getFolderTemplates = (params: Params) => get<Paginated<FolderTemplate>>(R().folderTemplates.list, params);
 export const createFolderTemplate = (dto: FolderTemplateDto) => post<FolderTemplate>(R().folderTemplates.list, dto);
 export const updateFolderTemplate = ({ id, ...dto }: Partial<FolderTemplateDto> & { id: string }) => patch<FolderTemplate>(R().folderTemplates.detail(id), dto);
 export const archiveFolderTemplate = (id: string) => post(R().folderTemplates.action(id, "archive"));
+export const restoreFolderTemplate = (id: string) => post<FolderTemplate>(R().folderTemplates.action(id, "restore"));
 export const applyFolderTemplate = ({ id, ...dto }: { id: string; parent_folder_id?: string; root_name?: string }) => post<{ root_folder_id: string | null; created: { id: string; name: string }[] }>(R().folderTemplates.action(id, "apply"), dto);
 export const getDocumentTemplates = (params: Params) => get<Paginated<DocumentTemplate>>(R().documentTemplates.list, params);
 export const getDocumentTemplate = (id: string) => get<DocumentTemplate>(R().documentTemplates.detail(id));
 export const createDocumentTemplate = (dto: DocumentTemplateDto) => post<DocumentTemplate>(R().documentTemplates.list, dto);
 export const updateDocumentTemplate = ({ id, ...dto }: Partial<DocumentTemplateDto> & { id: string }) => patch<DocumentTemplate>(R().documentTemplates.detail(id), dto);
 export const archiveDocumentTemplate = (id: string) => post(R().documentTemplates.action(id, "archive"));
+export const restoreDocumentTemplate = (id: string) => post<DocumentTemplate>(R().documentTemplates.action(id, "restore"));
 export const generateFromTemplate = ({ id, ...dto }: { id: string; values: Record<string, string>; title?: string; folder_id?: string }) => post<{ document_id: string; title: string; filename: string }>(R().documentTemplates.action(id, "generate"), dto);

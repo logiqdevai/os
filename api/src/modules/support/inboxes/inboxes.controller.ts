@@ -51,6 +51,13 @@ export class InboxesController {
         return this.inboxes.archive(ctx, id);
     }
 
+    @Post('inboxes/:id/restore')
+    @RequirePermission('support.inboxes.manage')
+    @ApiOperation({ summary: 'Restore an archived inbox (its channels stay off until switched on again)' })
+    restore(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.inboxes.restore(ctx, id);
+    }
+
     @Get('channels')
     @RequireAnyPermission('support.inboxes.read', 'support.inboxes.manage')
     @ApiOperation({ summary: 'List connected channels' })

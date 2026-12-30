@@ -9,6 +9,8 @@ import type {
 const R = () => ApiRoutes.messaging;
 
 export const getMyChannels = async (): Promise<{ data: MyChannel[] }> => (await axiosInstance.get(R().channels.mine)).data;
+/** My channels including archived ones (the archived view of the channel browser). */
+export const getMyChannelsWithArchived = async (): Promise<{ data: MyChannel[] }> => (await axiosInstance.get(R().channels.mine, { params: { archived: true } })).data;
 export const browseChannels = async (params: Record<string, unknown>): Promise<Paginated<BrowseChannel>> => (await axiosInstance.get(R().channels.browse, { params })).data;
 export const getChannelSources = async (search?: string): Promise<ChannelSources> => (await axiosInstance.get(R().channels.sources, { params: { search: search || undefined } })).data;
 export const getChannel = async (id: string): Promise<ChannelDetail> => (await axiosInstance.get(R().channels.detail(id))).data;

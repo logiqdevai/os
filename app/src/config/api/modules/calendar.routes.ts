@@ -33,6 +33,7 @@ export const CalendarApiRoutes = {
     resources: "/calendar/resources",
     resource: (id: string) => `/calendar/resources/${id}`,
     resourceArchive: (id: string) => `/calendar/resources/${id}/archive`,
+    resourceRestore: (id: string) => `/calendar/resources/${id}/restore`,
     resourceSchedule: (id: string) => `/calendar/resources/${id}/schedule`,
     resourceRequests: "/calendar/resources/requests",
     resourceDecide: (id: string, eventId: string, decision: "approve" | "decline") => `/calendar/resources/${id}/requests/${eventId}/${decision}`,

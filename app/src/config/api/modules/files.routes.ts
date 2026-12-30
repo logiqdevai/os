@@ -49,6 +49,7 @@ export const FilesApiRoutes = {
         policies: "/files/retention/policies",
         policy: (id: string) => `/files/retention/policies/${id}`,
         archive: (id: string) => `/files/retention/policies/${id}/archive`,
+        restore: (id: string) => `/files/retention/policies/${id}/restore`,
     },
     folderTemplates: {
         list: "/files/folder-templates",

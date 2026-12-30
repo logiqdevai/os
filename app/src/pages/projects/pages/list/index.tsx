@@ -31,6 +31,7 @@ export default function ProjectsListPage() {
     delete query.stage;
     delete query.view;
     if (stage === "active") query.include_closed = false;
+    else if (stage === "archived") query.archived = true;
     else if (stage !== "all") query.status_category = stage;
     const projects = useProjects(query);
     const favorite = useSetProjectFavorite();

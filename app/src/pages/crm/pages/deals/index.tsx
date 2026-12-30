@@ -11,7 +11,7 @@ import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
 import { formatDate } from "@/lib/format";
 import { DealStatusFilterOptions } from "@/config/constants/dropdowns/crm/deal-status-form.options";
-import { OwnerFilterOptions } from "@/config/constants/dropdowns/crm/crm-filter.options";
+import { ArchivedFilterOptions, OwnerFilterOptions } from "@/config/constants/dropdowns/crm/crm-filter.options";
 import { useDealBoard, useDeals, useExportDeals } from "@/features/crm/deals/hooks/use-deals";
 import { usePipelines } from "@/features/crm/pipelines/hooks/use-pipelines";
 import type { Deal } from "@/features/crm/deals/interfaces/deals.interfaces";
@@ -25,7 +25,7 @@ import { BulkActionBar, selectionColumn, useCanBulk, useRowSelection } from "../
 
 /**
  * Deals — board and list (mockup `deals`, `deals-list`).
- * @route /crm/deals?view=board|list&pipeline_id=&owner=&status=&q= · /crm/deals/new opens the create dialog
+ * @route /crm/deals?view=board|list&pipeline_id=&owner=&status=&archived=&q= · /crm/deals/new opens the create dialog
  * @perm VIEW crm.deals.read · create crm.deals.create · drag crm.deals.change_stage · export crm.deals.export · money crm.financials.read
  * @api GET /crm/pipelines · GET /crm/deals/board · GET /crm/deals · GET /crm/deals/export
  */
@@ -111,6 +111,12 @@ export default function DealsPage() {
                     <Select value={filters.status ?? "all"} onValueChange={(v) => setFilter("status", v)}>
                         <SelectTrigger className="h-8 w-full sm:w-36" aria-label="Filter by status"><SelectValue /></SelectTrigger>
                         <SelectContent>{DealStatusFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                    </Select>
+                )}
+                {view === "list" && (
+                    <Select value={filters.archived === "true" ? "archived" : "active"} onValueChange={(v) => setFilter("archived", v === "archived" ? "true" : null)}>
+                        <SelectTrigger className="h-8 w-full sm:w-28" aria-label="Archived"><SelectValue /></SelectTrigger>
+                        <SelectContent>{ArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                     </Select>
                 )}
                 <Tabs value={view} onValueChange={(v) => setFilter("view", v === "board" ? null : v)}>

@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
-import { crmKeys, useCrmArchive, useCrmMutation, useCrmRemove, useCrmUpdate, type CrmMutationMeta } from "../../common/hooks/use-crm-invalidate";
+import { crmKeys, useCrmArchive, useCrmMutation, useCrmPatchById, useCrmRemove, useCrmUpdate, type CrmMutationMeta } from "../../common/hooks/use-crm-invalidate";
 import * as service from "../services/contacts.services";
 
 const KEY = crmKeys.contacts;
@@ -14,5 +14,6 @@ export const useCreateContact = (meta: CrmMutationMeta = { errorTitle: "Could no
 /** Optimistic; pass display objects through `optimistic`. */
 export const useUpdateContact = (meta: CrmMutationMeta = { errorTitle: "Could not update contact" }) => useCrmUpdate(KEY, service.updateContact, meta);
 export const useArchiveContact = () => useCrmArchive(KEY, service.archiveContact, { errorTitle: "Could not archive contact" });
+export const useRestoreContact = () => useCrmPatchById(KEY, service.restoreContact, () => ({ archived_at: null }), { errorTitle: "Could not restore contact" });
 export const useDeleteContact = () => useCrmRemove(KEY, service.deleteContact, { errorTitle: "Could not delete contact" });
 export const useExportContacts = () => useMutation({ mutationFn: service.exportContacts, meta: { errorTitle: "Could not export" } });

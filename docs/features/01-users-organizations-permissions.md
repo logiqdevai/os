@@ -3393,6 +3393,7 @@ Examples:
 * `branch.created`
 * `branch.updated`
 * `branch.archived`
+* `branch.restored`
 * `role.created`
 * `role.updated`
 * `permission.changed`

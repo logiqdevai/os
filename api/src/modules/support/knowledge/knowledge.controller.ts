@@ -31,9 +31,9 @@ export class KnowledgeController {
 
     @Get('categories')
     @RequirePermission('support.knowledge.read')
-    @ApiOperation({ summary: 'Help-center categories' })
-    categories(@CurrentOrg() ctx: OrgContext) {
-        return this.kb.categories(ctx);
+    @ApiOperation({ summary: 'Help-center categories (`archived=true` adds the archived ones)' })
+    categories(@CurrentOrg() ctx: OrgContext, @Query('archived') archived?: string) {
+        return this.kb.categories(ctx, archived === 'true');
     }
 
     @Post('categories')
@@ -62,6 +62,13 @@ export class KnowledgeController {
     @ApiOperation({ summary: 'Archive an empty category' })
     archiveCategory(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.kb.archiveCategory(ctx, id);
+    }
+
+    @Post('categories/:id/unarchive')
+    @RequirePermission('support.knowledge.archive')
+    @ApiOperation({ summary: 'Bring an archived category back' })
+    unarchiveCategory(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.kb.unarchiveCategory(ctx, id);
     }
 
     @Get('articles')
@@ -118,6 +125,13 @@ export class KnowledgeController {
     @ApiOperation({ summary: 'Archive the article' })
     archive(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.kb.archive(ctx, id);
+    }
+
+    @Post('articles/:id/unarchive')
+    @RequirePermission('support.knowledge.archive')
+    @ApiOperation({ summary: 'Bring an archived article back as a draft (publish it again to show it)' })
+    unarchive(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.kb.unarchive(ctx, id);
     }
 
     @Delete('articles/:id')

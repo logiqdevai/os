@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Check, Copy, Lock, Rocket, Save, Trash2, Unlock } from "lucide-react";
+import { Archive, ArchiveRestore, Check, Copy, Lock, Rocket, Save, Trash2, Unlock } from "lucide-react";
 import { Page, PageHeader, Section } from "@/components/ui/page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -45,8 +45,8 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(
 /**
  * /docs/forms/new · /docs/forms/:id?tab=build|responses|share — form builder, responses, assignment and public link (15 §8)
  * New: explicit "Create form". Existing: the builder autosaves every valid change (<SaveStatus />); Publish stays explicit.
- * @perm read docs.forms.read · build docs.forms.create/update · assign docs.forms.assign · review docs.forms.review · delete docs.forms.delete
- * @api POST/PATCH /docs/forms · POST publish|close|reopen · GET responses|summary · POST assignments · PATCH responses/:id
+ * @perm read docs.forms.read · build docs.forms.create/update · assign docs.forms.assign · review docs.forms.review · archive / unarchive docs.forms.archive · delete docs.forms.delete
+ * @api POST/PATCH /docs/forms · POST publish|close|reopen|archive|unarchive · GET responses|summary · POST assignments · PATCH responses/:id
  */
 export default function FormDetailPage() {
     const { id } = useParams<{ id: string }>();
@@ -91,13 +91,14 @@ export default function FormDetailPage() {
     }, [form.data]);
     const problem = formProblem(dto);
     const changed = !!serverDto && loadedId.current === id && !same(dto, serverDto);
-    const autosave = useAutosave({ value: dto, enabled: !!id && p.can("docs.forms.update") && changed && !problem, save: (v) => update.mutateAsync({ id: id as string, ...v }) });
+    const autosave = useAutosave({ value: dto, enabled: !!id && p.can("docs.forms.update") && form.data?.status !== "ARCHIVED" && changed && !problem, save: (v) => update.mutateAsync({ id: id as string, ...v }) });
 
     if (!(id ? p.can("docs.forms.read") : p.can("docs.forms.create"))) return <Page><NoAccessState /></Page>;
     if (id && form.isPending) return <PageSkeleton />;
     if (form.error) return <Page><ErrorState error={form.error} onRetry={() => form.refetch()} /></Page>;
     const f = form.data;
-    const canEdit = id ? p.can("docs.forms.update") : true;
+    // An archived form is read-only until it is unarchived (the API refuses edits).
+    const canEdit = id ? p.can("docs.forms.update") && f?.status !== "ARCHIVED" : true;
     const persistedKeys = new Set((serverDto?.fields_schema ?? []).map((x) => x.key));
     const hasResponses = (f?._count?.submissions ?? 0) > 0;
     /** The key follows the label until the question is saved; a saved key never changes, so collected answers keep matching. */
@@ -143,6 +144,9 @@ export default function FormDetailPage() {
                         {p.can("docs.forms.update") && f.status === "PUBLISHED" && <Button variant="outline" onClick={() => action.mutate({ id: f.id, action: "close" })}><Lock /> Close</Button>}
                         {p.can("docs.forms.update") && f.status === "CLOSED" && <Button variant="outline" onClick={() => action.mutate({ id: f.id, action: "reopen" })}><Unlock /> Reopen</Button>}
                         {p.can("docs.forms.update") && f.status !== "ARCHIVED" && <Button onClick={() => void publish()} loading={action.isPending && action.variables?.action === "publish"}><Rocket /> Publish</Button>}
+                        {p.can("docs.forms.archive") && (f.status === "ARCHIVED"
+                            ? <Button variant="outline" onClick={() => action.mutate({ id: f.id, action: "unarchive" })} loading={action.isPending && action.variables?.action === "unarchive"}><ArchiveRestore /> Unarchive</Button>
+                            : <Button variant="outline" onClick={() => action.mutate({ id: f.id, action: "archive" })} loading={action.isPending && action.variables?.action === "archive"}><Archive /> Archive</Button>)}
                         {p.can("docs.forms.delete") && <Button variant="outline" size="icon" aria-label="Delete form" onClick={() => setDeleting(true)}><Trash2 /></Button>}
                     </>
                 )}

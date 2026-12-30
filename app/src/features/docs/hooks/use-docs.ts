@@ -37,6 +37,14 @@ export const useCreateSpace = mutation(service.createSpace, "Could not create th
 /** Autosaved space settings: optimistic, failures show in the dialog's <SaveStatus />. */
 export const useUpdateSpace = () => useEntityUpdate({ root: KEY, mutationFn: service.updateSpace, meta: { errorTitle: "Could not save the space", errorToast: false } });
 export const useArchiveSpace = () => useEntityRemove({ root: [...KEY, "spaces"], mutationFn: service.archiveSpace, alsoInvalidate: [KEY], meta: { errorTitle: "Could not archive the space" } });
+/** Unarchive: the space leaves the Archived list and its page drops the Archived badge at once. */
+export const useUnarchiveSpace = () =>
+    useOptimisticMutation({
+        roots: [KEY],
+        meta: { errorTitle: "Could not unarchive the space" },
+        mutationFn: service.unarchiveSpace,
+        apply: (qc, id) => { removeEntity(qc, [...KEY, "spaces"], id); patchEntity(qc, [...KEY, "space", id], id, { archived_at: null }); },
+    });
 
 export const usePages = (params: Params, enabled = true) => useQuery({ queryKey: [...KEY, "pages", params], queryFn: () => service.getPages(params), enabled, placeholderData: keepPreviousData });
 export const usePage = (id: string | undefined) => useQuery({ queryKey: [...KEY, "page", id], queryFn: () => service.getPage(id as string), enabled: !!id });
@@ -177,6 +185,8 @@ export const useUpdateDocTemplate = () => useEntityUpdate({ root: KEY, mutationF
 export const useDuplicateDocTemplate = mutation(service.duplicateTemplate, "Could not duplicate the template");
 export const useCreateTemplateFromPage = mutation(service.createTemplateFromPage, "Could not save the page as a template");
 export const useArchiveDocTemplate = () => useEntityRemove({ root: [...KEY, "templates"], mutationFn: service.archiveTemplate, alsoInvalidate: [KEY], meta: { errorTitle: "Could not archive the template" } });
+/** Unarchive: the template leaves the Archived list and is back in the gallery. */
+export const useUnarchiveDocTemplate = () => useEntityRemove({ root: [...KEY, "templates"], mutationFn: service.unarchiveTemplate, alsoInvalidate: [KEY], meta: { errorTitle: "Could not unarchive the template" } });
 
 export const useChecklists = (params: Params) => useQuery({ queryKey: [...KEY, "checklists", params], queryFn: () => service.getChecklists(params), placeholderData: keepPreviousData });
 export const useChecklist = (id: string | undefined) => useQuery({ queryKey: [...KEY, "checklist", id], queryFn: () => service.getChecklist(id as string), enabled: !!id });
@@ -186,6 +196,9 @@ export const useUpdateChecklist = () => useEntityUpdate({ root: KEY, mutationFn:
 export const useReplaceChecklistItems = mutation(service.replaceChecklistItems, "Could not save the items", false);
 export const useArchiveChecklist = () =>
     useOptimisticMutation({ roots: [KEY], meta: { errorTitle: "Could not archive the checklist" }, mutationFn: service.archiveChecklist, apply: (qc, id) => patchEntity(qc, KEY, id, { archived_at: new Date().toISOString() }) });
+/** Unarchive: the checklist comes back inactive (switch it on again to start runs). */
+export const useUnarchiveChecklist = () =>
+    useOptimisticMutation({ roots: [KEY], meta: { errorTitle: "Could not unarchive the checklist" }, mutationFn: service.unarchiveChecklist, apply: (qc, id) => patchEntity(qc, KEY, id, { archived_at: null }) });
 export const useStartChecklistRun = mutation(service.startChecklistRun, "Could not start the checklist");
 export const useChecklistRuns = (params: Params) => useQuery({ queryKey: [...KEY, "runs", params], queryFn: () => service.getChecklistRuns(params), placeholderData: keepPreviousData });
 export const useChecklistRun = (id: string | undefined) => useQuery({ queryKey: [...KEY, "run", id], queryFn: () => service.getChecklistRun(id as string), enabled: !!id });

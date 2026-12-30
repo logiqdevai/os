@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseBoolPipe, ParseUUIDPipe, Patch, Post, Query, UseGuards, UseInterceptors } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
@@ -33,9 +33,9 @@ export class FileSettingsController {
 
     @Get('categories')
     @RequirePermission('documents.documents.read')
-    @ApiOperation({ summary: 'Document categories (system categories are created on first use)' })
-    categories(@CurrentOrg() ctx: OrgContext) {
-        return this.settings.listCategories(ctx);
+    @ApiOperation({ summary: 'Document categories (system categories are created on first use); include_archived=true adds archived ones' })
+    categories(@CurrentOrg() ctx: OrgContext, @Query('include_archived', new ParseBoolPipe({ optional: true })) includeArchived?: boolean) {
+        return this.settings.listCategories(ctx, !!includeArchived);
     }
 
     @Post('categories')
@@ -57,5 +57,12 @@ export class FileSettingsController {
     @ApiOperation({ summary: 'Archive a category' })
     archiveCategory(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.settings.archiveCategory(ctx, id);
+    }
+
+    @Post('categories/:id/restore')
+    @RequirePermission('documents.categories.manage')
+    @ApiOperation({ summary: 'Restore an archived category' })
+    restoreCategory(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.settings.restoreCategory(ctx, id);
     }
 }

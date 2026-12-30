@@ -47,6 +47,7 @@ export const TimeApiRoutes = {
         resolve: "/time/rates/resolve",
         detail: (id: string) => `/time/rates/${id}`,
         archive: (id: string) => `/time/rates/${id}/archive`,
+        restore: (id: string) => `/time/rates/${id}/restore`,
     },
     reports: {
         summary: "/time/reports/summary",

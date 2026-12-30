@@ -42,6 +42,6 @@ Open a ticket from [Tickets](/support/tickets). On the right you can change **St
 On [Tickets](/support/tickets), use the quick tabs **Open**, **Mine**, **Unassigned**, **SLA breached** and **Resolved**, or click **Filter** to narrow the list by **Inbox**, **State**, **Assignee**, **Priority**, **SLA** or **Source**. Applied filters show as chips under the search box: click **×** on a chip to remove it, or **Clear all**. You can search by reference, subject or customer. The **Inbox** filter appears when you have more than one inbox.
 
 ## Good to know
-- Archived tickets are hidden from lists, and their SLA timers stop.
+- Archived tickets are hidden from lists, and their SLA timers stop. To bring one back, open **Filter** → **Archived** → **Archived** on the tickets list, open the ticket and choose **…** → **Restore** (needs the archive permission). Its SLA timers stay stopped.
 - **Move to trash** hides the ticket everywhere. You can restore it from [Support trash](/support/trash) until the trash period ends (30 days by default); then it is deleted permanently with its history, SLA timers and task links. Linked conversations stay in the inbox. Deleting from the trash right away needs permission to manage the Support trash. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
 - Tickets also come in from the client portal and from automations.

@@ -42,7 +42,8 @@ export const useRecord = (id: string | undefined) => useQuery({ queryKey: [...KE
 export const useLedgerApprovals = (enabled = true) => useQuery({ queryKey: [...KEY, "approvals"], queryFn: s.getLedgerApprovals, enabled });
 export const useLedgerSettings = (enabled = true) => useQuery({ queryKey: [...CONFIG, "settings"], queryFn: s.getLedgerSettings, enabled, staleTime: STALE.config });
 export const useCategories = (params?: P, enabled = true) => useQuery({ queryKey: [...CONFIG, "categories", params], queryFn: () => s.getCategories(params), enabled, staleTime: STALE.config });
-export const usePaymentMethods = (enabled = true) => useQuery({ queryKey: [...CONFIG, "payment-methods"], queryFn: s.getPaymentMethods, enabled, staleTime: STALE.config });
+export const usePaymentMethods = (enabled = true, includeArchived = false) =>
+    useQuery({ queryKey: [...CONFIG, "payment-methods", ...(includeArchived ? ["with-archived"] : [])], queryFn: () => s.getPaymentMethods(includeArchived), enabled, staleTime: STALE.config });
 export const useSuppliers = (params: P) => useQuery({ queryKey: [...KEY, "suppliers", params], queryFn: () => s.getSuppliers(params), placeholderData: keepPreviousData });
 export const useSupplier = (id: string | undefined) => useQuery({ queryKey: [...KEY, "supplier", id], queryFn: () => s.getSupplier(id as string), enabled: !!id });
 export const useRecurring = (params: P) => useQuery({ queryKey: [...KEY, "recurring", params], queryFn: () => s.getRecurring(params), placeholderData: keepPreviousData });
@@ -113,7 +114,7 @@ export const useImportAction = () => useLedgerMutation(s.importAction, "Could no
 export const useDeleteImport = () => useEntityRemove({ root: [...KEY, "imports"], mutationFn: s.deleteImport, alsoInvalidate: [KEY], meta: { errorTitle: "Could not discard the import" } });
 export const useCreateCategory = () => useLedgerConfigMutation(s.createCategory, "Could not create the category");
 export const useUpdateCategory = () => useEntityUpdate({ root: CONFIG, alsoInvalidate: [KEY], mutationFn: s.updateCategory, meta: { errorTitle: "Could not save the category" } });
-/** Archive removes the category (and its subcategories) from the tree at once; restore refreshes. */
+/** Archive removes the category (and its subcategories) from the tree at once; restore drops its archived state at once. */
 export const useCategoryAction = () =>
     useOptimisticMutation({
         roots: [[...CONFIG, "categories"]],
@@ -121,12 +122,15 @@ export const useCategoryAction = () =>
         meta: { errorTitle: "Could not update the category" },
         mutationFn: s.categoryAction,
         apply: (qc, v) => {
-            if (v.action !== "archive") return;
+            if (v.action === "restore") return patchEntity(qc, [...CONFIG, "categories"], v.id, { archived_at: null });
             qc.setQueriesData<LedgerCategory[]>({ queryKey: [...CONFIG, "categories"] }, (d) => d?.filter((c) => c.id !== v.id && c.parent_category_id !== v.id));
         },
     });
 export const useCreatePaymentMethod = () => useLedgerConfigMutation(s.createPaymentMethod, "Could not create the payment method");
 export const useArchivePaymentMethod = () => useEntityRemove({ root: [...CONFIG, "payment-methods"], mutationFn: s.archivePaymentMethod, alsoInvalidate: [KEY], meta: { errorTitle: "Could not archive" } });
+/** Restore: the method drops its archived state at once and is offered again in pickers once lists refresh. */
+export const useRestorePaymentMethod = () =>
+    useOptimisticMutation({ roots: [[...CONFIG, "payment-methods"]], alsoInvalidate: [KEY], meta: { errorTitle: "Could not restore" }, mutationFn: s.restorePaymentMethod, apply: (qc, id: string) => patchEntity(qc, [...CONFIG, "payment-methods"], id, { archived_at: null }) });
 /** Supplier ledger defaults autosave: failures show in the section's <SaveStatus />. */
 export const useSaveSupplierProfile = () => useLedgerMutation(s.saveSupplierProfile, "Could not save", false);
 export const useCreateRecurring = () => useLedgerMutation(s.createRecurring, "Could not create");

@@ -36,5 +36,6 @@ You can also start from an empty page: it lists a few templates under **Get star
 
 ## Good to know
 - A template is a copy. Later changes to the page you saved it from do not change the template, and changes to a template do not change pages made from it.
-- Archiving a template only stops it from being offered. Existing pages keep their content.
+- Archiving a template only stops it from being offered. Existing pages keep their content. To offer it again, click the
+  **Archived** chip on [Templates](/docs/templates), open the template and click **Unarchive**.
 - To bring in a Notion template, import it first (see [Import or export pages](/guide/docs/import-and-export-docs)), then save the page as a template.

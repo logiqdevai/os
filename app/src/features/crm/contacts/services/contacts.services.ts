@@ -12,5 +12,6 @@ export const getContact = async (id: string): Promise<ContactDetail> => (await a
 export const createContact = async (dto: CreateContactDto): Promise<Contact> => (await axiosInstance.post(R().list, dto)).data;
 export const updateContact = async ({ id, ...dto }: UpdateContactDto & { id: string }): Promise<Contact> => (await axiosInstance.patch(R().detail(id), dto)).data;
 export const archiveContact = async (id: string): Promise<Contact> => (await axiosInstance.post(R().archive(id))).data;
+export const restoreContact = async (id: string): Promise<Contact> => (await axiosInstance.post(R().restore(id))).data;
 export const deleteContact = async (id: string) => (await axiosInstance.delete(R().detail(id))).data;
 export const exportContacts = (params: Record<string, unknown>) => downloadCsv(R().export, params, "contacts.csv");

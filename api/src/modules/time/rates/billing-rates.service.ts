@@ -103,6 +103,21 @@ export class BillingRatesService {
         return rate;
     }
 
+    /** Un-archive: the rate applies again, so it must not overlap a live rate for the same target (idempotent if live). */
+    async restore(ctx: OrgContext, id: string) {
+        const before = await this.findOne(ctx, id);
+        if (!before.archived_at) return before;
+        await this.validate(ctx, {
+            kind: before.kind, scope: before.scope, product_id: before.product_id ?? undefined, project_id: before.project_id ?? undefined, membership_id: before.membership_id ?? undefined,
+            activity_type_id: before.activity_type_id ?? undefined, currency: before.currency, hourly_rate: Number(before.hourly_rate),
+            effective_from: isoDate(before.effective_from), effective_to: before.effective_to ? isoDate(before.effective_to) : null, name: before.name ?? undefined, notes: before.notes ?? undefined,
+        }, id);
+        const rate = await this.prisma.billingRate.update({ where: { id }, data: { archived_at: null }, include: RATE_INCLUDE });
+        await this.audit.record(ctx, 'time.rate.restored', { resource_type: 'billing_rate', resource_id: id });
+        this.events.publish(ctx, { event_key: 'time.rate.restored', module: ModuleKey.TIME_TRACKING, entity_kind: 'billing_rate', entity_id: id });
+        return rate;
+    }
+
     private async validate(ctx: OrgContext, dto: CreateBillingRateDto, excludeId?: string) {
         const kind = dto.kind ?? TimeRateKind.BILLING;
         const needs: Record<BillingRateScope, ('project_id' | 'membership_id' | 'product_id')[]> = {

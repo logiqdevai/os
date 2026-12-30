@@ -7,5 +7,6 @@ export const getTeam = async (id: string): Promise<TeamDetail> => (await axiosIn
 export const createTeam = async (dto: CreateTeamDto): Promise<Team> => (await axiosInstance.post(ApiRoutes.admin.teams.list, dto)).data;
 export const updateTeam = async ({ id, ...dto }: UpdateTeamDto & { id: string }): Promise<Team> => (await axiosInstance.patch(ApiRoutes.admin.teams.detail(id), dto)).data;
 export const archiveTeam = async (id: string): Promise<Team> => (await axiosInstance.post(ApiRoutes.admin.teams.archive(id))).data;
+export const restoreTeam = async (id: string): Promise<Team> => (await axiosInstance.post(ApiRoutes.admin.teams.restore(id))).data;
 export const addTeamMember = async ({ id, membership_id }: { id: string; membership_id: string }) => (await axiosInstance.post(ApiRoutes.admin.teams.members(id), { membership_id })).data;
 export const removeTeamMember = async ({ id, membership_id }: { id: string; membership_id: string }) => (await axiosInstance.delete(ApiRoutes.admin.teams.member(id, membership_id))).data;

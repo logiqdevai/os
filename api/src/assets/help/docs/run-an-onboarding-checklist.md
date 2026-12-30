@@ -54,7 +54,8 @@ a deal, a contact or a contract), or for both.
 
 ## Good to know
 - **Employee onboarding** and **Employee offboarding** checklists start by themselves when a member joins or leaves (if their department, branch and role match). Other kinds are started by hand or by automation.
-- Turn off **Active** on a checklist to stop it being started. **Archive** does the same permanently; running checklists continue.
+- Turn off **Active** on a checklist to stop it being started. **Archive** also hides it from the list; running checklists continue.
+  To undo, pick **Archived** in the filter on [Checklists](/docs/checklists), open it and click **Unarchive**, then turn **Active** back on.
 - Changing a checklist's items does not change runs that already started.
 - Each record (or, for runs without a record, each member) can have one open run of the same checklist at a time.
 - Required reading with acknowledgement is tracked for the run's member. A run that is only for a record just has the item to tick.
