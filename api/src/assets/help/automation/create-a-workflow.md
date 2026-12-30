@@ -32,4 +32,5 @@ A workflow says: when something happens, run these blocks. For example: "when a 
 - A block with a warning sign is missing a required input or needs a permission you don't have. Problems are listed at the top; the draft is not saved until they are fixed.
 - Blocks marked **destructive** (deletes, payments, sends to customers) only run if **Allow destructive and customer-facing blocks** is on, in both the workflow settings and [Automation settings](/automation/settings). You can also **Ask the owner to approve each destructive block**.
 - **One run at a time per record** makes runs for the same record wait for each other.
+- You can also ask the AI assistant or another AI agent to build a workflow. It reads the block library first (`automation_catalog_read`). If the workflow it sends has problems, every problem is listed in one answer: the block, the input it expects and the shape of that input. Then it can fix them all at once. The workflow is created as a draft for you to review.
 - Next: [Test a workflow](/guide/automation/test-a-workflow), then [Publish and turn on a workflow](/guide/automation/publish-and-turn-on-a-workflow).

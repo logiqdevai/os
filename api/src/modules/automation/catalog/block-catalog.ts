@@ -378,6 +378,34 @@ export const BLOCK_CATALOG: BlockDefinition[] = [
 
 export const BLOCK_BY_KEY = new Map(BLOCK_CATALOG.map((b) => [b.key, b]));
 
+/** What the value of each field type looks like in `node.inputs` (for agents and API callers building a graph as JSON). */
+export const FIELD_VALUE_SHAPES: Record<BlockField['type'], string> = {
+    text: 'string (templates allowed)',
+    textarea: 'string (templates allowed)',
+    number: 'number',
+    boolean: 'true or false',
+    json: 'object (string values may be templates)',
+    select: 'one of the option ids',
+    member: 'membership id (UUID), or a template such as {{event.payload.owner_membership_id}}',
+    members: 'array of membership ids (UUIDs) or templates, e.g. ["{{event.payload.owner_membership_id}}"]',
+    webhook: 'id of an outbound webhook endpoint (automation_webhooks_list)',
+    conditions: '{ all: [{ path, operator, value }] } or { any: [...] }; path such as event.payload.amount; operators: eq, neq, gt, gte, lt, lte, contains, not_contains, starts_with, ends_with, in, not_in, exists, not_exists, changed',
+    approval_policy: 'id of an approval policy (automation_approval_policies_list)',
+    record: 'id of a record of the field\'s record kind, or a template such as {{event.entity_id}}',
+    event: 'event key from the trigger catalog, e.g. tasks.task.completed',
+    workflow: 'id (UUID) of another workflow of the organization (automation_rules_list); it must be published to run',
+    tools: 'array of MCP tool names',
+    cases: 'array of { key, label, value }: key is the port name (case:<key>), value is what the switch value must equal',
+    fields_map: 'array of { key, value }: value is a template; read later as {{steps.<node id>.output.<key>}}',
+    extract_fields: 'array of { key, description }',
+};
+
+/** Short description of a field's value for error messages: `"assignee_ids" (Assignees: array of membership ids …)`. */
+export function describeField(field: Pick<BlockField, 'key' | 'label' | 'type' | 'options'>) {
+    const shape = field.type === 'select' && field.options?.length ? `one of ${field.options.map((o) => o.id).join(', ')}` : FIELD_VALUE_SHAPES[field.type];
+    return `"${field.key}" (${field.label}: ${shape})`;
+}
+
 /** Prefix of blocks generated from MCP tools: `tool.crm_companies_list`. */
 export const TOOL_BLOCK_PREFIX = 'tool.';
 

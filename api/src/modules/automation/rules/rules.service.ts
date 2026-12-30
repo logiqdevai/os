@@ -22,6 +22,7 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { BlockRegistryService } from '../catalog/block-registry.service';
+import { BlockField, describeField } from '../catalog/block-catalog';
 import { SYSTEM_TEMPLATES } from '../catalog/template-catalog';
 import { TRIGGER_BY_KEY } from '../catalog/trigger-catalog';
 import { AutomationEngineService } from '../engine/automation-engine.service';
@@ -705,6 +706,8 @@ export class RulesService {
         }
         const structure = validateGraphStructure(graph, (n) => (this.blocks.resolve(n.type) ? this.blocks.portsOf(n.type, n.inputs ?? {}) : null));
         if (structure.length) throw bad(structure.slice(0, 5).join('; '));
+        // Input problems of every block are collected, so one save reports all of them (agents fix a graph in one go).
+        const inputProblems: string[] = [];
         for (const node of graph.nodes) {
             if (node.type === 'trigger') continue;
             const label = node.name || node.id;
@@ -718,7 +721,11 @@ export class RulesService {
                 throw bad(`Block "${label}" is destructive or customer-facing: allow destructive actions on the workflow first`, 'destructive_not_allowed');
             }
             if (node.disabled) continue;
-            this.validateNodeInputs(node, block.def.key, block.def.fields, label);
+            const problems = this.nodeInputProblems(node, block.def.key, block.def.fields, label);
+            if (problems.length) {
+                inputProblems.push(...problems);
+                continue;
+            }
             if (node.type === 'flow.approval' && typeof node.inputs?.policy_id === 'string' && node.inputs.policy_id && !node.inputs.policy_id.includes('{{')) {
                 const policy = await this.prisma.automationApprovalPolicy.findFirst({ where: { id: node.inputs.policy_id, organization_id: ctx.organization_id, archived_at: null }, select: { id: true } });
                 if (!policy) throw bad(`Block "${label}": the approval policy was not found or is archived`);
@@ -738,25 +745,39 @@ export class RulesService {
                 }
             }
         }
+        if (inputProblems.length) {
+            const shown = inputProblems.slice(0, 12);
+            throw bad(`${shown.join('; ')}${inputProblems.length > shown.length ? `; and ${inputProblems.length - shown.length} more` : ''}`);
+        }
     }
 
-    /** Required inputs of built-in and curated blocks (tool blocks are validated by the tool's own schema at run time). */
-    private validateNodeInputs(node: GraphNode, key: string, fields: { key: string; label: string; required?: boolean; type: string; show_when?: { key: string; values: unknown[] } }[], label: string) {
-        const bad = (message: string) => new BadRequestException({ message, code: 'rule_invalid' });
+    /**
+     * Input problems of a built-in or curated block (tool blocks are validated by the tool's own schema at run time):
+     * missing required inputs, and inputs the block does not have. Messages name the input key and its value shape.
+     */
+    private nodeInputProblems(node: GraphNode, key: string, fields: BlockField[], label: string): string[] {
+        const problems: string[] = [];
+        const at = `Block "${label}" (${key})`;
+        const inputs = (node.inputs ?? {}) as Record<string, unknown>;
         for (const field of fields) {
-            if (!field.required) continue;
-            if (field.show_when && !field.show_when.values.includes(node.inputs?.[field.show_when.key])) continue;
-            const v = node.inputs?.[field.key];
-            const empty = v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
-            if (empty && field.type !== 'conditions') throw bad(`Block "${label}": ${field.label} is required`);
+            if (!field.required || field.type === 'conditions') continue;
+            if (field.show_when && !field.show_when.values.includes(inputs[field.show_when.key])) continue;
+            const v = inputs[field.key];
+            if (v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length)) problems.push(`${at}: input ${describeField(field)} is required`);
         }
-        if (key === 'flow.approval' && !node.inputs?.policy_id && !node.inputs?.approver_membership_id) throw bad(`Block "${label}": choose an approval policy or an approver`);
+        if (fields.length) {
+            const known = new Set(fields.map((f) => f.key));
+            const unknown = Object.keys(inputs).filter((k) => !known.has(k));
+            if (unknown.length) problems.push(`${at}: unknown input ${unknown.map((k) => `"${k}"`).join(', ')}; its inputs are ${fields.map((f) => f.key).join(', ')}`);
+        }
+        if (key === 'flow.approval' && !inputs.policy_id && !inputs.approver_membership_id) problems.push(`${at}: set "policy_id" (an approval policy) or "approver_membership_id" (a membership id)`);
         if (key === 'logic.switch') {
-            const cases = Array.isArray(node.inputs?.cases) ? (node.inputs.cases as { key?: string }[]) : [];
+            const cases = Array.isArray(inputs.cases) ? (inputs.cases as { key?: string }[]) : [];
             const keys = cases.map((c) => c?.key);
-            if (keys.some((k) => !k || !/^[a-z0-9_-]{1,40}$/i.test(String(k)))) throw bad(`Block "${label}": every case needs a key (letters, digits, _ or -)`);
-            if (new Set(keys).size !== keys.length) throw bad(`Block "${label}": case keys must be unique`);
+            if (keys.some((k) => !k || !/^[a-z0-9_-]{1,40}$/i.test(String(k)))) problems.push(`${at}: every case needs a key (letters, digits, _ or -)`);
+            else if (new Set(keys).size !== keys.length) problems.push(`${at}: case keys must be unique`);
         }
+        return problems;
     }
 
     /** SCHEDULE rules own one ScheduledJob (`rule.<id>`), active only while the rule is published and enabled. */

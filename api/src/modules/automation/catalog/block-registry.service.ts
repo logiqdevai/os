@@ -4,7 +4,7 @@ import { McpRegistry, McpTool, holdsToolPermission, isReadOnlyTool } from '@/cor
 import { McpToolPermissionsService } from '@/core/mcp/mcp-tool-permissions.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { TEMPLATE_FILTERS } from '../engine/engine.utils';
-import { BLOCK_BY_KEY, BLOCK_CATALOG, BlockDefinition, TOOL_BLOCK_PREFIX, portsOf } from './block-catalog';
+import { BLOCK_BY_KEY, BLOCK_CATALOG, BlockDefinition, FIELD_VALUE_SHAPES, TOOL_BLOCK_PREFIX, portsOf } from './block-catalog';
 
 export interface ResolvedBlock {
     def: BlockDefinition;
@@ -122,6 +122,76 @@ export class BlockRegistryService {
             .sort((a, b) => a.tool.localeCompare(b.tool));
         const filters = Object.entries(TEMPLATE_FILTERS).map(([name, f]) => ({ name, help: f.help }));
         return { blocks, tools, filters, lookups: Object.keys(LOOKUPS) };
+    }
+
+    /**
+     * The catalog as AI agents and MCP clients read it (automation_catalog_read). The full library (every MCP tool with its
+     * description) is far larger than one tool result, so it comes in sections: without one, the built-in blocks with
+     * their input keys and value shapes plus a one-line list of triggers; `triggers` and `tools` give details, narrowed by
+     * `search` / `module`.
+     */
+    async agentCatalog(
+        ctx: OrgContext,
+        triggers: { key: string; name: string; description: string; kind: string; module: string; entity_type?: string; fields?: { path: string; type: string }[]; can_use: boolean; module_enabled: boolean; source?: string }[],
+        query: { section?: 'blocks' | 'triggers' | 'tools'; search?: string; module?: string },
+    ) {
+        const q = query.search?.trim().toLowerCase();
+        const matches = (...texts: (string | undefined)[]) => !q || texts.some((t) => t?.toLowerCase().includes(q));
+        const usableTriggers = triggers.filter((t) => t.module_enabled && (!query.module || t.module === query.module) && matches(t.key, t.name));
+        if (query.section === 'triggers') {
+            // Keyed objects, not lists: the assistant shortens long lists in tool results.
+            return {
+                triggers: Object.fromEntries(usableTriggers.map((t) => [t.key, {
+                    name: t.name, description: t.description, kind: t.kind, entity_type: t.entity_type, can_use: t.can_use,
+                    payload_fields: t.fields?.map((f) => `event.payload.${f.path} (${f.type})`),
+                }])),
+            };
+        }
+        if (query.section === 'tools') {
+            const visible = new Set((await this.toolPermissions.visibleTools(ctx)).map(({ tool }) => tool.name));
+            const tools = this.mcp.all()
+                .filter((t) => ctx.effective.modules.includes(t.module) && (!query.module || t.module === query.module) && matches(t.name, t.description))
+                .sort((a, b) => a.name.localeCompare(b.name));
+            return {
+                note: 'Use a tool as a block with node type tool.<name>; its inputs are the tool\'s arguments (automation_blocks_tool_get gives the schema).',
+                total: tools.length,
+                tools: Object.fromEntries(tools.slice(0, 60).map((t) => [`${TOOL_BLOCK_PREFIX}${t.name}`, `${t.description.length > 160 ? `${t.description.slice(0, 160)}…` : t.description}${holdsToolPermission(ctx, t) && visible.has(t.name) ? '' : ' (you cannot use it)'}`])),
+                ...(tools.length > 60 ? { more: `${tools.length - 60} more: narrow with search or module` } : {}),
+            };
+        }
+        const blocks = BLOCK_CATALOG
+            .filter((b) => ctx.effective.modules.includes(b.module) && (!query.module || b.module === query.module) && matches(b.key, b.name, b.description))
+            .map((b): [string, Record<string, unknown>] => {
+                const tool = b.executor.type === 'mcp' ? this.mcp.get(b.executor.tool) : undefined;
+                const required = [b.required_permission, tool?.permission].filter(Boolean) as string[];
+                return [b.key, {
+                    name: b.name,
+                    description: b.description,
+                    ports: typeof b.ports === 'function' ? 'case:<case key> for each case, and default' : b.ports,
+                    inputs: b.fields.map((f) => ({
+                        key: f.key,
+                        type: f.type === 'select' && f.options?.length ? `one of ${f.options.map((o) => o.id).join(', ')}` : f.type,
+                        ...(f.required ? { required: true } : {}),
+                        ...(f.default !== undefined ? { default: f.default } : {}),
+                        ...(f.record ? { record: f.record } : {}),
+                        ...(f.show_when ? { only_when: `${f.show_when.key} is ${f.show_when.values.join(' or ')}` } : {}),
+                        ...(f.help ? { help: f.help } : {}),
+                    })),
+                    ...(b.output_example ? { output: Object.keys(b.output_example) } : {}),
+                    ...(required.length && !required.every((p) => ctx.can(p)) ? { can_use: false } : {}),
+                    ...(b.is_destructive || b.is_customer_facing || tool?.sensitive ? { destructive: true } : {}),
+                }];
+            });
+        return {
+            how_to: 'Node type = a key of blocks. Put the values in node.inputs under the input keys (not the labels shown in the builder), shaped as input_types says. Templates: {{event.payload.x}}, {{event.entity_id}}, {{steps.<node id>.output.<key>}}, {{item}} in loops, filters {{x | name:arg}}. Edges leave a block from one of its ports (source_port). Any MCP tool is also a block: section "tools".',
+            input_types: FIELD_VALUE_SHAPES,
+            blocks: Object.fromEntries(blocks),
+            ...(query.section === 'blocks' ? {} : {
+                triggers: Object.fromEntries(usableTriggers.filter((t) => t.can_use && t.source !== 'discovered').map((t) => [t.key, `${t.name} (${t.kind}${t.entity_type ? `, ${t.entity_type}` : ''})`])),
+                triggers_note: 'Section "triggers" (with search) gives payload fields, and event keys seen on this organization that are not in the catalog.',
+            }),
+            filters: Object.keys(TEMPLATE_FILTERS),
+        };
     }
 
     /** One tool block with its input schema and field hints (record / member pickers guessed from field names). */

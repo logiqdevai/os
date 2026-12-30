@@ -227,7 +227,8 @@ export class BlockExecutorService {
             }
             return outcome;
         }
-        const assignees = Array.isArray(b.inputs.assignee_ids) ? (b.inputs.assignee_ids as string[]).filter(Boolean) : [];
+        const rawAssignees = typeof b.inputs.assignee_ids === 'string' ? [b.inputs.assignee_ids] : b.inputs.assignee_ids;
+        const assignees = Array.isArray(rawAssignees) ? (rawAssignees as string[]).filter(Boolean) : [];
         if (!b.inputs.title) throw new ActionError('invalid_input', 'A title is required');
         if (!assignees.length) throw new ActionError('invalid_input', 'Choose at least one assignee');
         const due = Number(b.inputs.due_in_days);
