@@ -60,6 +60,10 @@ export function useSupportSocket(openConversationId: string | undefined) {
         socket.on("conversation.updated", ({ conversation_id, event_key }: { conversation_id?: string; event_key?: string }) => {
             if (!conversation_id) return;
             qc.invalidateQueries({ queryKey: supportKeys.conversation(conversation_id) });
+            if (event_key === "support.ai.work_item") {
+                qc.invalidateQueries({ queryKey: supportKeys.workSuggestions(conversation_id) });
+                qc.invalidateQueries({ queryKey: supportKeys.conversationTasks(conversation_id) });
+            }
             if (event_key?.startsWith("support.ai.") || event_key === "support.conversation.replied") qc.invalidateQueries({ queryKey: supportKeys.aiSessions(conversation_id) });
             // A new message ends the sender's typing state.
             if (event_key === "support.conversation.replied" || event_key === "support.conversation.customer_replied") setTyping((prev) => prev.filter((t) => t.conversation_id !== conversation_id || t.from === "agent"));

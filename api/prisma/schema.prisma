@@ -295,6 +295,8 @@ enum AccessReviewDecision {
 enum IntegrationProvider {
   OPENAI
   ANTHROPIC
+  /// TypeSafe Jev: a cheap, fast classifier (typed yes / no, choice and score answers; it writes no text).
+  TYPESAFE
   RESEND
   SENDGRID
   SMTP
@@ -15213,6 +15215,7 @@ enum SupportAiSuggestionKind {
   ACTION_ITEMS
   DUPLICATE_TICKET
   TASK_CREATION
+  TICKET_CREATION
   KNOWLEDGE_GAP
   ARTICLE_DRAFT
   INCIDENT_GROUPING

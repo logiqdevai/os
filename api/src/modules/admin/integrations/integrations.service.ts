@@ -16,6 +16,8 @@ import { CreateIntegrationDto, IntegrationQuery, UpdateIntegrationDto, UpdateUsa
 import { verifyIntegration } from './integration-verifier';
 
 const MODULE = ModuleKey.ADMINISTRATION;
+/** Only AI connections that write text (and every non-AI provider) can be a category's default. */
+const canBeDefault = (provider: string) => provider !== 'TYPESAFE';
 
 /** Everything except the ciphertext. Secrets are write-only (01 §158). */
 const SAFE_SELECT = {
@@ -115,8 +117,11 @@ export class IntegrationsService {
             const saved = existing
                 ? await tx.integrationConnection.update({ where: { id: existing.id }, data, select: { id: true } })
                 : await tx.integrationConnection.create({ data: { ...data, organization_id: ctx.organization_id }, select: { id: true } });
-            const hasDefault = await tx.integrationConnection.count({ where: { organization_id: ctx.organization_id, category: spec.category, mode, is_default: true, id: { not: saved.id } } });
-            if (dto.make_default || !hasDefault) await this.makeDefault(tx, ctx, saved.id, spec.category, mode);
+            // TypeSafe only classifies: it is never the default AI (that one must write text).
+            if (canBeDefault(dto.provider)) {
+                const hasDefault = await tx.integrationConnection.count({ where: { organization_id: ctx.organization_id, category: spec.category, mode, is_default: true, id: { not: saved.id } } });
+                if (dto.make_default || !hasDefault) await this.makeDefault(tx, ctx, saved.id, spec.category, mode);
+            }
             return saved;
         });
         await this.audit.record(ctx, 'integration.connected', { resource_type: 'integration_connection', resource_id: row.id, branch_id: dto.branch_id ?? null, metadata: { provider: dto.provider, category: spec.category, mode, name: dto.name } });
@@ -217,6 +222,7 @@ export class IntegrationsService {
         if (row.status === IntegrationStatus.DISCONNECTED || row.status === IntegrationStatus.DISABLED) {
             throw new ConflictException({ message: 'Only connected, enabled integrations can be the default', code: 'integration_not_usable' });
         }
+        if (!canBeDefault(row.provider)) throw new ConflictException({ message: 'TypeSafe only classifies messages, so it cannot be the default AI. Make an OpenAI or Anthropic connection the default.', code: 'integration_not_defaultable' });
         await this.prisma.$transaction((tx) => this.makeDefault(tx, ctx, id, row.category, row.mode));
         await this.audit.record(ctx, 'integration.default_changed', { resource_type: 'integration_connection', resource_id: id, metadata: { provider: row.provider, category: row.category, mode: row.mode } });
         this.events.publish(ctx, { event_key: 'organizations.integration.default_changed', module: MODULE, entity_kind: 'integration_connection', entity_id: id, payload: { category: row.category } });

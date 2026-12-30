@@ -4,6 +4,12 @@ import type {
     PublicHelpArticle,
     ChannelAiConfig,
     ChannelAutomation,
+    ConversationTask,
+    CreatedWorkItem,
+    CreateWorkItemInput,
+    WorkDetectionConfig,
+    WorkItemDraft,
+    WorkKind,
     OfficeHoursConfig,
     SupportAiSession,
     Agent,
@@ -109,6 +115,10 @@ export const getPublicHelpArticle = async (orgSlug: string, slug: string): Promi
 export const sendHelpArticleFeedback = async ({ orgSlug, slug, is_helpful }: { orgSlug: string; slug: string; is_helpful: boolean }) => (await axiosInstance.post(R().help.feedback(orgSlug, slug), { is_helpful })).data;
 export const getChannelAutomation = async (id: string): Promise<ChannelAutomation> => (await axiosInstance.get(R().channels.automation(id))).data;
 export const setChannelAiAgent = async ({ id, ...dto }: ChannelAiConfig & { id: string }): Promise<ChannelAutomation> => (await axiosInstance.put(R().channels.aiAgent(id), dto)).data;
+export const setChannelWorkDetection = async ({ id, ...dto }: WorkDetectionConfig & { id: string }): Promise<ChannelAutomation> => (await axiosInstance.put(R().channels.workDetection(id), dto)).data;
+export const draftWorkItem = async ({ conversationId, ...dto }: { conversationId: string; kind: WorkKind; message_id: string }): Promise<WorkItemDraft> => (await axiosInstance.post(R().ai.draftWorkItem(conversationId), dto)).data;
+export const createWorkItem = async ({ conversationId, ...dto }: CreateWorkItemInput & { conversationId: string }): Promise<CreatedWorkItem> => (await axiosInstance.post(R().ai.workItems(conversationId), dto)).data;
+export const getConversationTasks = async (conversationId: string): Promise<ConversationTask[]> => (await axiosInstance.get(R().ai.conversationTasks(conversationId))).data;
 export const setChannelOfficeHours = async ({ id, ...dto }: OfficeHoursConfig & { id: string }): Promise<ChannelAutomation> => (await axiosInstance.put(R().channels.officeHours(id), dto)).data;
 export const getAiSessions = async (conversationId: string): Promise<SupportAiSession[]> => (await axiosInstance.get(R().ai.sessions(conversationId))).data;
 export const takeOverFromAi = async (conversationId: string): Promise<{ success: boolean; ended: boolean }> => (await axiosInstance.post(R().ai.takeOver(conversationId))).data;
@@ -162,5 +172,5 @@ export const postIncidentUpdate = async ({ id, ...dto }: { id: string; status: I
 // AI review queue
 export const getAiStatus = async (): Promise<AiStatus> => (await axiosInstance.get(R().ai.status)).data;
 export const getAiSuggestions = async (params: Params): Promise<Paginated<AiSuggestion>> => (await axiosInstance.get(R().ai.suggestions, { params })).data;
-export const acceptAiSuggestion = async ({ id, ...dto }: { id: string; body?: string; as?: "AGENT" | "INTERNAL_NOTE"; note?: string }): Promise<AiSuggestion> => (await axiosInstance.post(R().ai.accept(id), dto)).data;
+export const acceptAiSuggestion = async ({ id, ...dto }: { id: string; body?: string; as?: "AGENT" | "INTERNAL_NOTE"; note?: string; work?: Omit<Partial<CreateWorkItemInput>, "kind" | "message_id"> }): Promise<AiSuggestion & { created?: CreatedWorkItem }> => (await axiosInstance.post(R().ai.accept(id), dto)).data;
 export const rejectAiSuggestion = async ({ id, note }: { id: string; note?: string }): Promise<AiSuggestion> => (await axiosInstance.post(R().ai.reject(id), { note })).data;

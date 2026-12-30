@@ -558,6 +558,7 @@ export interface AiSuggestion {
     status: AiSuggestionStatus;
     conversation_id: string | null;
     ticket_id: string | null;
+    source_message_id: string | null;
     model: string;
     payload: { body?: string; text?: string; summary?: string; edited_body?: string; article_ids?: string[]; [key: string]: unknown };
     explanation: string | null;
@@ -602,11 +603,69 @@ export interface OfficeHoursConfig {
 }
 
 /** GET /support/channels/:id/automation */
+export type WorkKind = "TICKET" | "TASK";
+export type WorkDetectionMode = "OFF" | "SUGGEST" | "AUTO";
+
+/** SupportChannel.config.work_detection: tickets and tasks from incoming messages. */
+export interface WorkDetectionConfig {
+    mode: WorkDetectionMode;
+    kinds: WorkKind[];
+    min_confidence: number;
+    task_team_id: string | null;
+}
+
 export interface ChannelAutomation {
     channel_id: string;
     ai: ChannelAiConfig;
     office_hours: OfficeHoursConfig;
     office_hours_status: { enabled: boolean; open: boolean; next_open_at: string | null; timezone: string | null };
+    work_detection: WorkDetectionConfig;
+    /** detector: TypeSafe Jev when connected, else the text AI's low-cost model (null: no AI at all). drafts: a text AI is connected. */
+    work_detection_ai: { detector: "TYPESAFE" | "TEXT_AI" | null; drafts: boolean; task_team: { id: string; name: string; task_key: string | null } | null };
+}
+
+export type WorkPriority = "LOW" | "NORMAL" | "HIGH" | "URGENT";
+
+/** POST /support/ai/conversations/:id/work-items/draft */
+export interface WorkItemDraft {
+    kind: WorkKind;
+    message_id: string;
+    title: string;
+    description: string;
+    priority: WorkPriority;
+    ticket_type: TicketType;
+    project: { id: string; name: string; code: string | null; company: { name: string } | null } | null;
+    team: { id: string; name: string; task_key: string | null } | null;
+    ai: { available: true; model: string } | { available: false; message: string };
+}
+
+export interface CreateWorkItemInput {
+    kind: WorkKind;
+    message_id: string;
+    title: string;
+    description?: string;
+    priority?: WorkPriority;
+    ticket_type?: TicketType;
+    project_id?: string | null;
+    team_id?: string | null;
+    assignee_membership_id?: string | null;
+}
+
+export interface CreatedWorkItem {
+    kind: WorkKind;
+    id: string;
+    reference: string;
+    title: string;
+}
+
+/** GET /support/ai/conversations/:id/tasks */
+export interface ConversationTask {
+    id: string;
+    identifier: string;
+    title: string;
+    priority: string;
+    status: { name: string; category: string } | null;
+    done: boolean;
 }
 
 export type SupportAiSessionStatus = "ACTIVE" | "RESOLVED_BY_AI" | "HANDED_OVER" | "ABANDONED" | "FAILED";

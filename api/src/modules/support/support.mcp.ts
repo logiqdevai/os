@@ -15,7 +15,8 @@ import { IncidentQuerySchema } from './incidents/dto/incident.dto';
 import { SupportEmailService } from './email/support-email.service';
 import { SupportAiAgentService } from './ai/support-ai-agent.service';
 import { InboxesService } from './inboxes/inboxes.service';
-import { ChannelAiConfigSchema, OfficeHoursSchema, PageRulesSchema } from './common/channel-config.utils';
+import { ChannelAiConfigSchema, OfficeHoursSchema, PageRulesSchema, WorkDetectionSchema } from './common/channel-config.utils';
+import { CreateWorkItemSchema, DraftWorkItemSchema, SupportWorkService } from './ai/support-work.service';
 
 const id = z.object({ id: z.string().uuid() });
 const M = ModuleKey.SUPPORT;
@@ -34,6 +35,7 @@ export class SupportMcp implements OnModuleInit {
         private readonly email: SupportEmailService,
         private readonly aiAgent: SupportAiAgentService,
         private readonly inboxes: InboxesService,
+        private readonly work: SupportWorkService,
     ) { }
 
     onModuleInit() {
@@ -133,7 +135,7 @@ export class SupportMcp implements OnModuleInit {
             { name: 'support_ai_suggestions_list', description: 'AI suggestion review queue (status PENDING by default; filter by kind, conversation, ticket).', permission: 'support.ai.use', module: M, resource_type: 'support_ai_suggestion', input: SuggestionQuerySchema, handler: (ctx, a) => this.ai.list(ctx, a) },
             {
                 name: 'support_ai_suggestions_accept',
-                description: 'Accept an AI suggestion, optionally with edited text. Reply suggestions are sent to the customer (as=AGENT) or kept as an internal note.',
+                description: 'Accept an AI suggestion, optionally edited. Reply suggestions are sent to the customer (as=AGENT) or kept as an internal note; ticket / task proposals (TICKET_CREATION, TASK_CREATION) create the item, with edited fields in work.',
                 permission: 'support.ai.use',
                 module: M,
                 resource_type: 'support_ai_suggestion',
@@ -141,6 +143,11 @@ export class SupportMcp implements OnModuleInit {
                 input: AcceptSuggestionSchema.extend({ id: z.string().uuid() }),
                 handler: (ctx, { id: sid, ...dto }) => this.ai.accept(ctx, sid, dto),
             },
+            // --- Tickets and tasks from messages ----------------------------------------------------
+            { name: 'support_conversations_draft_work_item', description: 'Draft a ticket or task (title, description in Markdown, priority, ticket type) from one message of a conversation, ours or the customer\'s, with AI. The AI reads the messages before and after it. Returns a draft to review; nothing is created.', permission: 'support.ai.use', module: M, resource_type: 'support_conversation', input: DraftWorkItemSchema.extend({ conversation_id: z.string().uuid() }), handler: (ctx, { conversation_id, ...dto }) => this.work.draft(ctx, conversation_id, dto) },
+            { name: 'support_conversations_create_ticket_from_message', description: 'Create a support ticket from a message of a conversation (linked to the conversation and the message). Project defaults to the inbox\'s project.', permission: 'support.tickets.create', module: M, resource_type: 'ticket', input: CreateWorkItemSchema.omit({ kind: true }).extend({ conversation_id: z.string().uuid() }), handler: (ctx, { conversation_id, ...dto }) => this.work.createWorkItem(ctx, conversation_id, { ...dto, kind: 'TICKET' }) },
+            { name: 'support_conversations_create_task_from_message', description: 'Create a task from a message of a support conversation (linked to the conversation). Project defaults to the inbox\'s project; team to the channel\'s task team.', permission: 'tasks.tasks.create', module: M, resource_type: 'task', input: CreateWorkItemSchema.omit({ kind: true, ticket_type: true }).extend({ conversation_id: z.string().uuid() }), handler: (ctx, { conversation_id, ...dto }) => this.work.createWorkItem(ctx, conversation_id, { ...dto, kind: 'TASK' }) },
+            { name: 'support_conversations_tasks_list', description: 'Tasks created from a support conversation.', permission: 'support.conversations.read', module: M, resource_type: 'support_conversation', input: z.object({ conversation_id: z.string().uuid() }), handler: (ctx, a) => this.work.conversationTasks(ctx, a.conversation_id) },
             { name: 'support_ai_suggestions_reject', description: 'Reject an AI suggestion with an optional note.', permission: 'support.ai.use', module: M, resource_type: 'support_ai_suggestion', input: RejectSuggestionSchema.extend({ id: z.string().uuid() }), handler: (ctx, { id: sid, note }) => this.ai.reject(ctx, sid, note) },
             // --- AI auto-answer -------------------------------------------------------------------
             { name: 'support_ai_sessions_list', description: 'AI auto-answer sessions of a conversation: status, turns, cited articles, handover reason, usage.', permission: 'support.conversations.read', module: M, resource_type: 'support_conversation', input: z.object({ conversation_id: z.string().uuid() }), handler: (ctx, a) => this.aiAgent.sessions(ctx, a.conversation_id) },
@@ -158,6 +165,7 @@ export class SupportMcp implements OnModuleInit {
             },
             { name: 'support_channels_office_hours_update', description: 'Set office hours of a widget / live chat channel (organization hours or custom per weekday, time zone, offline message).', permission: 'support.inboxes.manage', module: M, resource_type: 'support_channel', input: OfficeHoursSchema.extend({ id: z.string().uuid() }), handler: (ctx, { id: cid, ...dto }) => this.inboxes.setOfficeHours(ctx, cid, dto) },
             { name: 'support_channels_page_rules_update', description: 'Set where a website widget shows: mode all | only | except, plus paths (* wildcard, #/... for hash routes). The site\u2019s own LogiqSupport("show" | "hide") calls override it.', permission: 'support.inboxes.manage', module: M, resource_type: 'support_channel', input: PageRulesSchema.extend({ id: z.string().uuid() }), handler: (ctx, { id: cid, ...dto }) => this.inboxes.setPageRules(ctx, cid, dto) },
+            { name: 'support_channels_work_detection_update', description: 'Tickets and tasks from incoming customer messages on a channel: mode OFF (only the manual "Create with AI" button), SUGGEST (the AI proposes; a person accepts, edits or rejects) or AUTO (the AI creates them). kinds TICKET / TASK, min_confidence 0.5–0.99, task_team_id. Detection uses TypeSafe Jev when connected, else the text AI\'s low-cost model.', permission: 'support.ai.configure', module: M, resource_type: 'support_channel', input: WorkDetectionSchema.extend({ id: z.string().uuid() }), handler: (ctx, { id: cid, ...dto }) => this.inboxes.setWorkDetection(ctx, cid, dto) },
             { name: 'support_channels_delete', description: 'Remove a support channel permanently. Its conversations stay in the inbox; a widget snippet or email forwarding that points at it stops working. Cannot be undone.', permission: 'support.inboxes.manage', module: M, resource_type: 'support_channel', sensitive: true, input: id, handler: (ctx, a) => this.inboxes.deleteChannel(ctx, a.id) },
             // --- Incidents -----------------------------------------------------------------------
             { name: 'support_incidents_list', description: 'List incidents (status DETECTED|CONFIRMED|RESOLVED|DISMISSED, severity).', permission: 'support.tickets.read', module: M, resource_type: 'support_incident', input: IncidentQuerySchema, handler: (ctx, a) => this.incidents.findAll(ctx, a) },

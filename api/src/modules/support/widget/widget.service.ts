@@ -60,7 +60,7 @@ function cleanAttributes(input: Record<string, unknown> | undefined): ResolvedId
     for (const [k, v] of Object.entries(input).slice(0, 50)) {
         const key = k.trim().slice(0, 64);
         if (!key) continue;
-        if (v === null || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))) out[key] = v;
+        if (v === null || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))) out[key] = v as boolean | number | null;
         else if (typeof v === 'string') out[key] = v.slice(0, 500);
         else if (v !== undefined) out[key] = JSON.stringify(v).slice(0, 500);
     }

@@ -7,6 +7,7 @@ import { BusinessHours, isWithinBusinessHours, nextBusinessOpening, parseBusines
  * - `ai`            — AI auto-answer per channel (PUT /support/channels/:id/ai-agent, support.ai.configure)
  * - `office_hours`  — live-chat office hours (PUT /support/channels/:id/office-hours, support.inboxes.manage)
  * - `page_rules`    — where a widget shows (PUT /support/channels/:id/page-rules, support.inboxes.manage)
+ * - `work_detection` — AI spots incoming messages that should become a ticket or task (PUT /support/channels/:id/work-detection, support.ai.configure)
  * - `inbound_secret` / `identity_secret` — encrypted email webhook and widget identity secrets (never returned)
  * SupportChannel.ai_agent_enabled mirrors `ai.mode !== 'OFF'` so queries can filter on it.
  */
@@ -25,6 +26,21 @@ export const ChannelAiConfigSchema = z.object({
     handover_phrases: z.array(z.string().trim().min(2).max(60)).max(20).default([]),
 });
 export type ChannelAiConfig = z.infer<typeof ChannelAiConfigSchema>;
+
+/** OFF: only the manual "Create with AI" button on a message · SUGGEST: the AI proposes, a person accepts / edits / rejects · AUTO: the AI creates it. */
+export const WORK_DETECTION_MODES = ['OFF', 'SUGGEST', 'AUTO'] as const;
+export type WorkDetectionMode = (typeof WORK_DETECTION_MODES)[number];
+
+export const WorkDetectionSchema = z.object({
+    mode: z.enum(WORK_DETECTION_MODES).default('OFF'),
+    /** What the AI may propose / create from a customer message. */
+    kinds: z.array(z.enum(['TICKET', 'TASK'])).min(1).max(2).default(['TICKET', 'TASK']),
+    /** Minimum detection confidence (0.5–0.99). Below it nothing is proposed. */
+    min_confidence: z.number().min(0.5).max(0.99).default(0.7),
+    /** Team of the tasks it creates (gives the task key and workflow); null = no team. */
+    task_team_id: z.string().uuid().nullable().default(null),
+});
+export type WorkDetectionConfig = z.infer<typeof WorkDetectionSchema>;
 
 const HHMM = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:MM (24 h)');
 const DayWindow = z.object({ start: HHMM, end: HHMM }).refine((d) => d.end > d.start, { message: 'End must be after start' }).nullable().optional();
@@ -53,6 +69,11 @@ export function readAiConfig(config: unknown): ChannelAiConfig {
     return parsed.success ? parsed.data : ChannelAiConfigSchema.parse({});
 }
 
+export function readWorkDetection(config: unknown): WorkDetectionConfig {
+    const parsed = WorkDetectionSchema.safeParse(asObject(config).work_detection ?? {});
+    return parsed.success ? parsed.data : WorkDetectionSchema.parse({});
+}
+
 export function readOfficeHours(config: unknown): OfficeHoursConfig {
     const parsed = OfficeHoursSchema.safeParse(asObject(config).office_hours ?? {});
     return parsed.success ? parsed.data : OfficeHoursSchema.parse({});
@@ -72,7 +93,7 @@ export function readPageRules(config: unknown): PageRules {
 }
 
 /** Keys written only by dedicated endpoints (secrets are encrypted); a generic channel update never sets or drops them. */
-const OWNED_KEYS = ['ai', 'office_hours', 'page_rules', 'inbound_secret', 'inbound_secret_set_at', 'identity_secret', 'identity_secret_set_at'] as const;
+const OWNED_KEYS = ['ai', 'office_hours', 'page_rules', 'work_detection', 'inbound_secret', 'inbound_secret_set_at', 'identity_secret', 'identity_secret_set_at'] as const;
 
 /** Keep the keys owned by the dedicated endpoints when the generic channel update replaces `config`. */
 export function mergeOwnedConfigKeys(next: Record<string, unknown>, before: unknown): Record<string, unknown> {
@@ -98,7 +119,7 @@ export function presentChannel<T extends { config: unknown }>(channel: T): T & {
     };
 }
 
-export function withConfigKey(config: unknown, key: 'ai' | 'office_hours' | 'page_rules', value: unknown): Record<string, unknown> {
+export function withConfigKey(config: unknown, key: 'ai' | 'office_hours' | 'page_rules' | 'work_detection', value: unknown): Record<string, unknown> {
     return { ...asObject(config), [key]: value };
 }
 

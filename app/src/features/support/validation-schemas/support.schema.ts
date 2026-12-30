@@ -104,6 +104,16 @@ export const channelAiFormSchema = z.object({
 });
 export type ChannelAiFormValues = z.infer<typeof channelAiFormSchema>;
 
+/** Tickets and tasks from incoming messages (PUT /support/channels/:id/work-detection). */
+export const workDetectionFormSchema = z.object({
+    mode: z.enum(["OFF", "SUGGEST", "AUTO"]),
+    tickets: z.boolean(),
+    tasks: z.boolean(),
+    min_confidence_pct: z.number({ error: "Enter a percentage" }).int("Whole percent").min(50, "At least 50%").max(99, "At most 99%"),
+    task_team_id: z.string().nullable(),
+}).refine((v) => v.mode === "OFF" || v.tickets || v.tasks, { message: "Pick tickets, tasks or both", path: ["tasks"] });
+export type WorkDetectionFormValues = z.infer<typeof workDetectionFormSchema>;
+
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "HH:MM");
 const officeDay = z.object({ open: z.boolean(), start: hhmm, end: hhmm }).refine((d) => !d.open || d.end > d.start, { message: "End after start", path: ["end"] });
 

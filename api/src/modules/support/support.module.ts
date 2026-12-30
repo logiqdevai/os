@@ -27,6 +27,7 @@ import { SupportAnalyticsController } from './analytics/analytics.controller';
 import { SupportAiService } from './ai/support-ai.service';
 import { SupportAiController } from './ai/support-ai.controller';
 import { SupportAiAgentService } from './ai/support-ai-agent.service';
+import { SupportWorkService } from './ai/support-work.service';
 import { SupportMcp } from './support.mcp';
 import { SupportWidgetService } from './widget/widget.service';
 import { SupportWidgetController } from './widget/widget.controller';
@@ -76,6 +77,7 @@ import { SupportStarterData } from './support.starter-data';
         SupportAnalyticsService,
         SupportAiService,
         SupportAiAgentService,
+        SupportWorkService,
         SupportMcp,
         SupportWidgetService,
         SupportRealtimeService,

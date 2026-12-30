@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Bot, Lock, MessagesSquare } from "lucide-react";
 import { EmptyState } from "@/components/ui/states";
 import { MemberAvatar } from "@/components/ui/member-avatar";
@@ -11,7 +12,7 @@ import type { OutgoingMessage } from "@/features/support/hooks/use-support";
  * (warning tone + lock) so they are never mistaken for public replies; system events centered.
  * Messages the agent just sent show at once ("Sending…"); a refused one stays with "Not sent · Retry · Discard".
  */
-export function MessageThread({ messages, onRetry, onDiscard }: { messages: (SupportMessage | OutgoingMessage)[]; onRetry?: (m: OutgoingMessage) => void; onDiscard?: (m: OutgoingMessage) => void }) {
+export function MessageThread({ messages, onRetry, onDiscard, messageActions }: { messages: (SupportMessage | OutgoingMessage)[]; onRetry?: (m: OutgoingMessage) => void; onDiscard?: (m: OutgoingMessage) => void; /** Shown next to a stored message's time (on hover on desktop; always on touch screens). */ messageActions?: (m: SupportMessage) => ReactNode }) {
     if (!messages.length) return <EmptyState compact icon={MessagesSquare} title="No messages yet" description="Write the first reply below." />;
     return (
         <ol className="space-y-4">
@@ -28,7 +29,7 @@ export function MessageThread({ messages, onRetry, onDiscard }: { messages: (Sup
                 const note = m.kind === "INTERNAL_NOTE";
                 const name = fromCustomer ? m.author_name || (m.author_user ? personName(m.author_user) : m.author_email) || "Customer" : m.kind === "AI_AGENT" ? "AI agent" : personName(m.author?.user);
                 return (
-                    <li key={m.id} className={cn("flex gap-2.5", !fromCustomer && "flex-row-reverse", local?.local_state === "sending" && "opacity-70")}>
+                    <li key={m.id} className={cn("group flex gap-2.5", !fromCustomer && "flex-row-reverse", local?.local_state === "sending" && "opacity-70")}>
                         {m.kind === "AI_AGENT" ? (
                             <span className="grid size-6 shrink-0 place-items-center rounded-full bg-violet-soft text-violet"><Bot className="size-3.5" /></span>
                         ) : (
@@ -48,6 +49,7 @@ export function MessageThread({ messages, onRetry, onDiscard }: { messages: (Sup
                                 )}
                                 {m.delivery_status === "FAILED" || m.delivery_status === "BOUNCED" ? <span className="text-danger" title={m.delivery_error ?? undefined}>Not delivered{m.delivery_error ? `: ${m.delivery_error}` : ""}</span> : null}
                                 {m.delivery_status === "PENDING" && m.channel_type === "EMAIL" ? <span>Sending email…</span> : null}
+                                {!local && messageActions ? <span className="transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 md:has-[[data-state=open]]:opacity-100">{messageActions(m as SupportMessage)}</span> : null}
                             </div>
                             <div
                                 className={cn(

@@ -228,6 +228,7 @@ export const AiSuggestionKindOptions: DropdownOption<string>[] = [
     { id: "ACTION_ITEMS", label: "Action items" },
     { id: "DUPLICATE_TICKET", label: "Duplicate ticket" },
     { id: "TASK_CREATION", label: "Task proposal" },
+    { id: "TICKET_CREATION", label: "Ticket proposal" },
     { id: "KNOWLEDGE_GAP", label: "Knowledge gap" },
     { id: "ARTICLE_DRAFT", label: "Article draft" },
     { id: "INCIDENT_GROUPING", label: "Incident grouping" },
@@ -247,6 +248,23 @@ export const ChannelAiModeBadge: Record<"OFF" | "SUGGEST" | "AUTO_REPLY", { labe
     SUGGEST: { label: "AI suggests", variant: "info" },
     AUTO_REPLY: { label: "AI auto-replies", variant: "violet" },
 };
+
+export const WorkDetectionModeOptions: DropdownOption<"OFF" | "SUGGEST" | "AUTO">[] = [
+    { id: "OFF", label: "Off (manual button only)" },
+    { id: "SUGGEST", label: "AI proposes, a person accepts" },
+    { id: "AUTO", label: "AI creates them automatically" },
+];
+
+export const WorkDetectionModeBadge: Record<"OFF" | "SUGGEST" | "AUTO", { label: string; variant: BadgeVariant }> = {
+    OFF: { label: "Tickets & tasks: manual", variant: "neutral" },
+    SUGGEST: { label: "AI proposes tickets & tasks", variant: "info" },
+    AUTO: { label: "AI creates tickets & tasks", variant: "violet" },
+};
+
+export const WorkKindOptions: DropdownOption<"TICKET" | "TASK">[] = [
+    { id: "TICKET", label: "Tickets" },
+    { id: "TASK", label: "Tasks" },
+];
 
 /** Weekday rows of the office-hours editor (keys match the API). */
 export const WeekdayOptions: DropdownOption<"mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun">[] = [

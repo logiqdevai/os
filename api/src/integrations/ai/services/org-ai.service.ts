@@ -6,7 +6,7 @@ import { IntegrationProvider, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { decryptJson } from '@/shared/utils/crypto/secret-box.utils';
 import { ANTHROPIC_DEFAULT_MODEL, OPENAI_DEFAULT_MODEL } from '@/shared/constants/integration-providers';
-import { costMicros, OrgAiTokenUsage } from '../utils/org-ai-pricing';
+import { costMicros, OrgAiTokenUsage, PricedAiProvider } from '../utils/org-ai-pricing';
 import { anthropicClient } from '../utils/anthropic.utils';
 import { integrationUsageEvents, monthToDateUsage } from '../../integration-usage.utils';
 
@@ -93,6 +93,14 @@ export async function lookupOrgAiConnection(prisma: PrismaService, organizationI
     } };
 }
 
+/**
+ * The connection with its provider's low-cost model (gpt-5-mini / claude-haiku-5-5) instead of the chosen default: for
+ * high-volume background work such as classifying every incoming message.
+ */
+export function withCheapModel(conn: OrgAiConnection): OrgAiConnection {
+    return { ...conn, model: conn.provider === 'anthropic' ? ANTHROPIC_DEFAULT_MODEL : OPENAI_DEFAULT_MODEL };
+}
+
 /** Vercel AI SDK model of an OpenAI connection. */
 export function openAiModel(conn: OrgAiConnection, model = conn.model) {
     const openai = createOpenAI({ apiKey: conn.apiKey, baseURL: conn.baseUrl, organization: conn.openaiOrganization, project: conn.openaiProject });
@@ -129,7 +137,7 @@ export class OrgAiService {
     }
 
     /** Whether this month's estimated spend on the connection has reached its `monthly_spend_limit_usd`. */
-    async spendLimitReached(conn: OrgAiConnection) {
+    async spendLimitReached(conn: Pick<OrgAiConnection, 'id' | 'usage_limits'>) {
         const limit = Number(conn.usage_limits?.monthly_spend_limit_usd ?? 0);
         if (!limit || limit <= 0) return false;
         return (await monthToDateUsage(this.prisma, conn.id)).cost_micros >= limit * 1_000_000;
@@ -140,7 +148,7 @@ export class OrgAiService {
      * A priced call then checks the 80% / 100% spend-limit alerts in the background. Returns the estimated cost in micro-USD
      * (null for models without a known price).
      */
-    async recordUsage(conn: Pick<OrgAiConnection, 'id' | 'provider'> & { organization_id: string }, model: string, usage: OrgAiTokenUsage | null, failed = false): Promise<number | null> {
+    async recordUsage(conn: { id: string; provider: PricedAiProvider; organization_id: string }, model: string, usage: OrgAiTokenUsage | null, failed = false): Promise<number | null> {
         const cost = usage ? costMicros(conn.provider, model, usage) : null;
         const tokens = usage ? usage.input_tokens + (usage.cache_write_tokens ?? 0) + (usage.cache_read_tokens ?? 0) + usage.output_tokens : 0;
         const now = new Date();

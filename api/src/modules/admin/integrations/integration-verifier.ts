@@ -57,6 +57,13 @@ export async function verifyIntegration(provider: IntegrationProvider, secrets: 
                 if (status !== 200) return failed(status, body);
                 return { ok: true, verified: true, capabilities: { models: (body?.data ?? []).slice(0, 50).map((m: { id: string }) => m.id) } };
             }
+            case 'TYPESAFE': {
+                const { status, body } = await call('https://api.typesafe.ai/v1/models', { headers: { Authorization: `Bearer ${secrets.api_key}` } });
+                if (status !== 200) return failed(status, body);
+                const list: unknown[] = Array.isArray(body?.data) ? body.data : Array.isArray(body?.models) ? body.models : Array.isArray(body) ? body : [];
+                const models = list.map((m) => (typeof m === 'string' ? m : (m as { id?: string; name?: string })?.id ?? (m as { name?: string })?.name)).filter(Boolean).slice(0, 50);
+                return { ok: true, verified: true, capabilities: { models } };
+            }
             case 'RESEND': {
                 const { status, body } = await call('https://api.resend.com/domains', { headers: { Authorization: `Bearer ${secrets.api_key}` } });
                 // A "sending access" key (the recommended least-privilege key) is refused here but can send mail: it is valid.

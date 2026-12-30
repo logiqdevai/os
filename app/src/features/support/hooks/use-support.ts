@@ -18,6 +18,8 @@ export const supportKeys = {
     all: SUPPORT_KEY,
     conversations: k("conversations"),
     conversationList: (params: Record<string, unknown>) => k("conversations", params),
+    conversationTasks: (id: string) => k("conversation-tasks", id),
+    workSuggestions: (id: string) => k("work-suggestions", id),
     conversationCounts: k("conversation-counts"),
     conversation: (id: string | undefined) => k("conversation", id),
     tickets: k("tickets"),
@@ -236,6 +238,18 @@ export const useChannelAutomation = (id: string | undefined, enabled = true) => 
 /** Autosaved dialogs (AI answers, office hours): failures show in their <SaveStatus />. */
 export const useSetChannelAiAgent = () => useSupportMutation(s.setChannelAiAgent, INLINE, "all");
 export const useSetChannelOfficeHours = () => useSupportMutation(s.setChannelOfficeHours, INLINE, "all");
+export const useSetChannelWorkDetection = () => useSupportMutation(s.setChannelWorkDetection, INLINE, "all");
+/** AI draft of a ticket / task from one message (nothing is created; the dialog shows its own error). */
+export const useDraftWorkItem = () => useMutation({ mutationFn: s.draftWorkItem, meta: { errorToast: false } });
+export const useCreateWorkItem = () => useSupportMutation(s.createWorkItem, { errorToast: false });
+export const useConversationTasks = (conversationId: string | undefined) => useQuery({ queryKey: supportKeys.conversationTasks(conversationId ?? ""), queryFn: () => s.getConversationTasks(conversationId as string), enabled: !!conversationId });
+/** Pending AI proposals to open a ticket or task in this conversation. */
+export const useWorkSuggestions = (conversationId: string | undefined, enabled = true) =>
+    useQuery({
+        queryKey: supportKeys.workSuggestions(conversationId ?? ""),
+        queryFn: async () => (await s.getAiSuggestions({ conversation_id: conversationId, status: "PENDING", limit: 20 })).data.filter((x) => x.kind === "TICKET_CREATION" || x.kind === "TASK_CREATION"),
+        enabled: !!conversationId && enabled,
+    });
 export const useAiSessions = (conversationId: string | undefined, enabled = true) => useQuery({ queryKey: k("ai-sessions", conversationId), queryFn: () => s.getAiSessions(conversationId as string), enabled: !!conversationId && enabled });
 /** The "AI is answering" banner turns into "handed over" at once. */
 export const useTakeOverFromAi = () =>

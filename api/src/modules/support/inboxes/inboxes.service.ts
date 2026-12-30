@@ -9,7 +9,9 @@ import { slugify } from '@/modules/auth/services/organization-setup.service';
 import { SupportSetupService } from '../common/support-setup.service';
 import { INBOX_PROJECT_SELECT, MEMBER_SELECT, SUPPORT_PERMS } from '../common/support.constants';
 import { CreateChannelDto, CreateInboxDto, UpdateAgentProfileDto, UpdateChannelDto, UpdateInboxDto } from './dto/inbox.dto';
-import { ChannelAiConfig, mergeOwnedConfigKeys, OfficeHoursConfig, officeHoursStatus, PageRules, presentChannel, readAiConfig, readOfficeHours, readPageRules, withConfigKey } from '../common/channel-config.utils';
+import { ChannelAiConfig, mergeOwnedConfigKeys, OfficeHoursConfig, officeHoursStatus, PageRules, presentChannel, readAiConfig, readOfficeHours, readPageRules, readWorkDetection, withConfigKey, WorkDetectionConfig } from '../common/channel-config.utils';
+import { typesafeConfigured } from '@/integrations/ai/utils/typesafe.utils';
+import { orgAiConfigured } from '@/integrations/ai/utils/org-ai-structured.utils';
 import { encryptSecret } from '@/shared/utils/crypto/secret-box.utils';
 
 const widgetKey = () => `wk_${randomBytes(18).toString('base64url')}`;
@@ -163,7 +165,21 @@ export class InboxesService {
         const ch = await this.channel(ctx, id);
         const org = await this.prisma.organization.findUniqueOrThrow({ where: { id: ctx.organization_id }, select: { business_hours: true, working_days: true, default_timezone: true } });
         const officeHours = readOfficeHours(ch.config);
-        return { channel_id: ch.id, ai: readAiConfig(ch.config), office_hours: officeHours, office_hours_status: officeHoursStatus(officeHours, org) };
+        const work = readWorkDetection(ch.config);
+        const [typesafe, textAi, team] = await Promise.all([
+            typesafeConfigured(this.prisma, ctx.organization_id),
+            orgAiConfigured(this.prisma, ctx.organization_id),
+            work.task_team_id ? this.prisma.team.findFirst({ where: { id: work.task_team_id, organization_id: ctx.organization_id }, select: { id: true, name: true, task_key: true } }) : null,
+        ]);
+        return {
+            channel_id: ch.id,
+            ai: readAiConfig(ch.config),
+            office_hours: officeHours,
+            office_hours_status: officeHoursStatus(officeHours, org),
+            work_detection: work,
+            // Which AI does the work: TypeSafe Jev detects when connected, else the text AI's low-cost model; drafts always need the text AI.
+            work_detection_ai: { detector: typesafe ? 'TYPESAFE' : textAi ? 'TEXT_AI' : null, drafts: textAi, task_team: team },
+        };
     }
 
     /** 13 §3 — AI auto-answer of one channel: off / suggest only / auto-reply above a confidence threshold. */
@@ -176,6 +192,19 @@ export class InboxesService {
         await this.prisma.supportChannel.update({ where: { id }, data: { config: withConfigKey(before.config, 'ai', ai) as Prisma.InputJsonValue, ai_agent_enabled: ai.mode !== 'OFF' } });
         await this.audit.record(ctx, 'support_channel.ai_agent_updated', { resource_type: 'support_channel', resource_id: id, metadata: { before: previous, after: ai } });
         this.events.publish(ctx, { event_key: 'support.channel.ai_agent_updated', module: ModuleKey.SUPPORT, entity_kind: 'support_channel', entity_id: id, payload: { mode: ai.mode, previous_mode: previous.mode, min_confidence: ai.min_confidence, max_turns: ai.max_turns } });
+        return this.channelAutomation(ctx, id);
+    }
+
+    /** 13 §3 — tickets and tasks from incoming messages on this channel: off (manual button only) / AI proposes / AI creates. */
+    async setWorkDetection(ctx: OrgContext, id: string, cfg: WorkDetectionConfig) {
+        const before = await this.channel(ctx, id);
+        if (cfg.task_team_id && !(await this.prisma.team.findFirst({ where: { id: cfg.task_team_id, organization_id: ctx.organization_id }, select: { id: true } }))) {
+            throw new NotFoundException({ message: 'Team not found', code: 'team_not_found' });
+        }
+        const previous = readWorkDetection(before.config);
+        await this.prisma.supportChannel.update({ where: { id }, data: { config: withConfigKey(before.config, 'work_detection', cfg) as Prisma.InputJsonValue } });
+        await this.audit.record(ctx, 'support_channel.work_detection_updated', { resource_type: 'support_channel', resource_id: id, metadata: { before: previous, after: cfg } });
+        this.events.publish(ctx, { event_key: 'support.channel.work_detection_updated', module: ModuleKey.SUPPORT, entity_kind: 'support_channel', entity_id: id, payload: { mode: cfg.mode, previous_mode: previous.mode, kinds: cfg.kinds } });
         return this.channelAutomation(ctx, id);
     }
 

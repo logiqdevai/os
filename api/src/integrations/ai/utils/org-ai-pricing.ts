@@ -4,7 +4,18 @@
  * counted in tokens. Anthropic prices: https://platform.claude.com/docs/en/about-claude/pricing (cached 2026-12-10).
  */
 type Price = { input: number; output: number; /** Higher rate card when one request's prompt is longer than `above` tokens. */ long?: { above: number; input: number; output: number } };
-const PRICES: Record<'openai' | 'anthropic', Record<string, Price>> = {
+/** Providers with a rate card: the two text AIs and the TypeSafe classifier. */
+export type PricedAiProvider = 'openai' | 'anthropic' | 'typesafe';
+
+const PRICES: Record<PricedAiProvider, Record<string, Price>> = {
+    // TypeSafe Jev bills input only ($42 per billion tokens; output is free). https://docs.typesafe.ai/models
+    typesafe: {
+        'jev-1.16.0': { input: 0.042, output: 0 },
+        'jev-1.14.0': { input: 0.042, output: 0 },
+        'jev-1.13.0': { input: 0.042, output: 0 },
+        'jev-latest': { input: 0.042, output: 0 },
+        'jev-preview': { input: 0.042, output: 0 },
+    },
     openai: {
         'chat-latest': { input: 5, output: 30 },
         'gpt-5-mini': { input: 0.25, output: 2 },
@@ -41,7 +52,7 @@ export interface OrgAiTokenUsage {
 }
 
 /** Estimated cost in millionths of USD, or null when the model's price is unknown. */
-export function costMicros(provider: 'openai' | 'anthropic', model: string, usage: OrgAiTokenUsage): number | null {
+export function costMicros(provider: PricedAiProvider, model: string, usage: OrgAiTokenUsage): number | null {
     const base = PRICES[provider][model];
     if (!base) return null;
     const prompt = usage.input_tokens + (usage.cache_write_tokens ?? 0) + (usage.cache_read_tokens ?? 0);

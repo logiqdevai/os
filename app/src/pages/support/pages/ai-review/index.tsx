@@ -17,9 +17,11 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { AiSuggestionKindFilterOptions, AiSuggestionKindOptions, AiSuggestionStatusFilterOptions } from "@/config/constants/dropdowns/support/support.options";
 import { useAcceptAiSuggestion, useAiStatus, useAiSuggestions, useRejectAiSuggestion } from "@/features/support/hooks/use-support";
 import type { AiSuggestion } from "@/features/support/interfaces/support.interfaces";
-import { SUPPORT_PATHS } from "../../support-paths";
+import { SUPPORT_PATHS, workItemPath } from "../../support-paths";
+import { WorkItemDialog } from "../../components/work-item-dialog";
 
 const MESSAGE_KINDS = ["REPLY", "REWRITE", "TRANSLATION", "FOLLOW_UP_QUESTION", "TROUBLESHOOTING"];
+const WORK_KINDS = ["TICKET_CREATION", "TASK_CREATION"];
 const textOf = (s: AiSuggestion) => s.payload.edited_body ?? s.payload.body ?? s.payload.text ?? s.payload.summary ?? null;
 
 /**
@@ -83,6 +85,9 @@ function SuggestionCard({ suggestion: s }: { suggestion: AiSuggestion }) {
     const text = textOf(s);
     const [draft, setDraft] = useState(text ?? "");
     const sends = MESSAGE_KINDS.includes(s.kind);
+    const work = WORK_KINDS.includes(s.kind);
+    const created = work ? (s.payload.created as { kind: "TICKET" | "TASK"; reference: string } | undefined) : undefined;
+    const [reviewing, setReviewing] = useState(false);
     const pending = s.status === "PENDING";
     // Accept / reject are optimistic: the card shows its new state at once and rolls back if the API refuses.
     const busy = accept.isPending || reject.isPending;
@@ -100,15 +105,24 @@ function SuggestionCard({ suggestion: s }: { suggestion: AiSuggestion }) {
                 )}
                 {s.ticket && <Link to={SUPPORT_PATHS.ticket(s.ticket.reference)} className="font-medium text-foreground hover:underline">{s.ticket.reference}</Link>}
             </div>
-            {editing ? (
+            {work ? (
+                <div className="mt-3 space-y-1">
+                    <p className="text-[13px] font-medium text-foreground">{String(s.payload.title ?? "")}</p>
+                    <p className="line-clamp-4 whitespace-pre-wrap text-[13px] leading-relaxed text-muted-foreground">{String(s.payload.description ?? "")}</p>
+                    {created && <p className="text-xs"><Link className="font-medium text-info hover:underline" to={workItemPath(created)}>{created.reference}</Link> created</p>}
+                </div>
+            ) : editing ? (
                 <Textarea className="mt-3" rows={6} value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Edit suggestion" />
             ) : (
                 <p className="mt-3 whitespace-pre-wrap text-[13px] leading-relaxed text-foreground">{text ?? <span className="text-muted-foreground">{s.explanation ?? "No text"}</span>}</p>
             )}
-            {s.explanation && text && <p className="mt-2 text-xs text-muted-foreground">{s.explanation}</p>}
+            {s.explanation && (text || work) && <p className="mt-2 text-xs text-muted-foreground">{s.explanation}</p>}
+            {work && s.conversation_id && <WorkItemDialog conversationId={s.conversation_id} source={reviewing ? { type: "suggestion", suggestion: s } : null} open={reviewing} onOpenChange={setReviewing} />}
             {pending ? (
                 <div className="mt-3 flex flex-wrap gap-2">
-                    {sends ? (
+                    {work ? (
+                        <Button size="sm" disabled={busy} onClick={() => setReviewing(true)}><Pencil /> Review and create</Button>
+                    ) : sends ? (
                         <>
                             <Button size="sm" disabled={busy || !canReply} title={canReply ? undefined : "Needs support.conversations.reply"} onClick={() => onAccept("AGENT")}><Check /> {editing ? "Send edited reply" : "Send reply"}</Button>
                             <Button size="sm" variant="outline" disabled={busy || !canReply} onClick={() => onAccept("INTERNAL_NOTE")}>Save as note</Button>
@@ -116,7 +130,7 @@ function SuggestionCard({ suggestion: s }: { suggestion: AiSuggestion }) {
                     ) : (
                         <Button size="sm" disabled={busy} onClick={() => onAccept()}><Check /> Accept</Button>
                     )}
-                    {text && !editing && <Button size="sm" variant="ghost" disabled={busy} onClick={() => setEditing(true)}><Pencil /> Edit</Button>}
+                    {text && !editing && !work && <Button size="sm" variant="ghost" disabled={busy} onClick={() => setEditing(true)}><Pencil /> Edit</Button>}
                     <Button size="sm" variant="ghost" disabled={busy} onClick={() => reject.mutate({ id: s.id })}>
                         <X /> Reject
                     </Button>

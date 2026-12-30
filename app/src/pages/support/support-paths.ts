@@ -19,3 +19,6 @@ export const SUPPORT_PATHS = {
     automation: "/support/automation",
     aiQueue: "/support/ai-review",
 } as const;
+
+/** Page of a ticket or task created from a support message (tickets by reference, tasks by identifier). */
+export const workItemPath = (item: { kind: "TICKET" | "TASK"; reference: string }) => (item.kind === "TICKET" ? SUPPORT_PATHS.ticket(item.reference) : `/tasks/${item.reference}`);

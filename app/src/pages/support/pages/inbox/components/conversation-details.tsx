@@ -14,6 +14,7 @@ import { useSummarizeConversation } from "@/features/support/hooks/use-support";
 import type { ConversationDetail } from "@/features/support/interfaces/support.interfaces";
 import { ConversationStatusBadge, SlaChip, TicketStatusBadge } from "../../../components/support-badges";
 import { SUPPORT_PATHS } from "../../../support-paths";
+import { ConversationTasksSection } from "./work-items";
 
 /** Right pane of the inbox (and a sheet on smaller screens): customer, linked tickets, history, AI summary. */
 export function ConversationDetails({ conversation: c }: { conversation: ConversationDetail }) {
@@ -108,6 +109,8 @@ export function ConversationDetails({ conversation: c }: { conversation: Convers
                     <p className="text-xs text-muted-foreground">No ticket yet. Create one to track SLA and work.</p>
                 )}
             </Section>
+
+            <ConversationTasksSection conversationId={c.id} />
 
             {canAi && (
                 <Section

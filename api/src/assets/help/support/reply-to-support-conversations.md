@@ -5,7 +5,7 @@ order: 40
 keywords: [inbox, conversation, reply, answer customer, internal note, assign, snooze, resolve, reopen, summary]
 permissions: [support.conversations.read, support.conversations.reply, support.conversations.assign, support.conversations.update, support.conversations.close]
 mcp_tools: [support_conversations_read, support_conversations_get, support_conversations_reply, support_conversations_assign, support_conversations_close]
-related: [use-saved-replies, create-and-manage-support-tickets, let-the-ai-assistant-answer-customers]
+related: [use-saved-replies, create-and-manage-support-tickets, let-the-ai-assistant-answer-customers, create-tickets-and-tasks-from-messages]
 ---
 
 The support inbox collects every customer conversation from your channels: email, the website widget and the client portal. It updates live, so new messages and changes from your colleagues show up without a reload.
@@ -37,10 +37,12 @@ On wide screens the details panel is on the right. On smaller screens, open it w
 - **Project** — the project and client of the inbox, when the inbox serves one project.
 - **From the app** — for website widget chats from a logged-in user: the app's user id, **Verified** or **Unverified**, and the details the app sent.
 - **Tickets** — linked tickets with their SLA state. Click **Ticket** (the button with a plus) to create a ticket from this conversation.
+- **Tasks** — tasks created from this conversation, with their status. Shown when there are any.
 - **Summary** — click **Summarize** for an AI summary of the thread (needs an AI provider and permission to use support AI).
 - **Satisfaction** — the customer's rating, if they gave one.
 - **Previous conversations** with the same customer.
 
 ## Good to know
+- To turn one message into a ticket or task with an AI draft, use the **…** button on the message. See [Create tickets and tasks from messages](/guide/support/create-tickets-and-tasks-from-messages).
 - If a conversation was merged, a notice links to the conversation that replaced it. Reply there.
 - When the AI assistant is answering a conversation, a banner says so. Click **Take over**, or just reply yourself, to take over from it.

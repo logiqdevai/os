@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiProperty, ApiTags } from '@nestjs/swagger';
-import { IsBoolean, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsIn, IsObject, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
@@ -8,6 +8,8 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
 import { SuggestionQuery, SuggestionQuerySchema, SupportAiService } from './support-ai.service';
 import { SupportAiAgentService } from './support-ai-agent.service';
+import { CreateWorkItemInput, CreateWorkItemSchema, DraftWorkItemSchema, SupportWorkService } from './support-work.service';
+import { z } from 'zod';
 
 class ReviewSuggestionDto {
     @ApiProperty()
@@ -33,6 +35,11 @@ class AcceptSuggestionDto {
     @IsString()
     @MaxLength(1000)
     note?: string;
+
+    @ApiProperty({ required: false, description: 'Ticket / task proposals: edited fields (title, description, priority, ticket_type, project_id, team_id, assignee_membership_id)' })
+    @IsOptional()
+    @IsObject()
+    work?: Record<string, unknown>;
 }
 
 class RejectSuggestionDto {
@@ -51,7 +58,29 @@ export class SupportAiController {
     constructor(
         private readonly ai: SupportAiService,
         private readonly agent: SupportAiAgentService,
+        private readonly work: SupportWorkService,
     ) { }
+
+    @Post('conversations/:id/work-items/draft')
+    @RequirePermission('support.ai.use')
+    @ApiOperation({ summary: 'Draft a ticket or task from one message (ours or the customer\'s) with AI, using the messages before and after it. Also needs support.tickets.create or tasks.tasks.create' })
+    draftWorkItem(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(DraftWorkItemSchema)) dto: z.infer<typeof DraftWorkItemSchema>) {
+        return this.work.draft(ctx, id, dto);
+    }
+
+    @Post('conversations/:id/work-items')
+    @RequireAnyPermission('support.tickets.create', 'tasks.tasks.create')
+    @ApiOperation({ summary: 'Create a ticket (support.tickets.create) or a task (tasks.tasks.create) from a message of this conversation' })
+    createWorkItem(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(CreateWorkItemSchema)) dto: CreateWorkItemInput) {
+        return this.work.createWorkItem(ctx, id, dto);
+    }
+
+    @Get('conversations/:id/tasks')
+    @RequirePermission('support.conversations.read')
+    @ApiOperation({ summary: 'Tasks created from this conversation' })
+    conversationTasks(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.work.conversationTasks(ctx, id);
+    }
 
     @Get('conversations/:id/sessions')
     @RequirePermission('support.conversations.read')

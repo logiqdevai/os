@@ -2,9 +2,9 @@
 title: Connect an AI provider (OpenAI or Anthropic)
 summary: Connect your organization's own OpenAI or Anthropic account so AI features and the AI assistant can work.
 order: 10
-keywords: [openai, anthropic, claude, chatgpt, gpt, api key, ai key, llm, model, ai settings, enable ai, default model]
+keywords: [openai, anthropic, typesafe, jev, classifier, claude, chatgpt, gpt, api key, ai key, llm, model, ai settings, enable ai, default model]
 permissions: [organizations.integrations.read, organizations.integrations.manage]
-related: [manage-an-integration, set-up-the-ai-assistant, ask-the-ai-assistant, set-up-your-workspace]
+related: [manage-an-integration, set-up-the-ai-assistant, ask-the-ai-assistant, set-up-your-workspace, create-tickets-and-tasks-from-messages]
 ---
 
 AI features in Logiqdev OS, such as drafting, classification, automation AI steps and the AI assistant, use your organization's own AI account. You bring your own key, so usage is billed by OpenAI or Anthropic directly to you.
@@ -37,3 +37,16 @@ The connection appears under **Connected** with the status **Connected**, and a 
 - If AI features say the saved key cannot be read, the key was encrypted on a different environment of the app (for example, a test copy that shares the database). Enter the key again.
 - To replace a key, test the connection, set a monthly spend limit or see usage, see [Manage an integration](/guide/ai-and-integrations/manage-an-integration).
 - The AI assistant also uses the default AI connection. See [Set up the AI assistant](/guide/ai-and-integrations/set-up-the-ai-assistant).
+
+## TypeSafe: a cheap classifier for Support
+TypeSafe's **Jev** model answers yes / no and multiple-choice questions very fast and at a very low cost (only the text it reads is billed). It writes no text, so it never replaces OpenAI or Anthropic and can't be the default AI connection.
+
+Support uses it to check each incoming customer message and decide whether it should become a ticket or a task. See [Create tickets and tasks from messages](/guide/support/create-tickets-and-tasks-from-messages). Without a TypeSafe connection, Support does the same check with the low-cost model of your OpenAI or Anthropic connection.
+
+To connect it:
+1. Create an API key at [console.typesafe.ai](https://console.typesafe.ai/keys).
+2. In [Integrations](/admin/integrations), on the **AI** tab, find **TypeSafe** and click **Connect**.
+3. Paste the **API key**. Keep the **Model** at `jev-1.16.0`: a pinned version gives the same answers until you change it. `jev-latest` follows TypeSafe's newest model.
+4. Click **Connect & verify**.
+
+A monthly spend limit and usage work as for the other AI connections.

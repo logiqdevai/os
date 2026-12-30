@@ -8,6 +8,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { BaseListQuerySchema, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { OrgAiService } from '@/integrations/ai/services/org-ai.service';
 import { ConversationsService } from '../conversations/conversations.service';
+import { CreateWorkItemSchema, SupportWorkService } from './support-work.service';
 import { conversationScopeWhere, ticketScopeWhere } from '../common/support-scope.utils';
 import { MEMBER_SELECT, SUPPORT_PERMS } from '../common/support.constants';
 import { replyLanguageInstruction } from '../common/reply-language.utils';
@@ -28,6 +29,8 @@ export const AcceptSuggestionSchema = z.object({
     /** REPLY: send as a public reply (default) or keep it as an internal note. */
     as: z.enum(['AGENT', 'INTERNAL_NOTE']).optional(),
     note: z.string().max(1000).optional(),
+    /** TICKET_CREATION / TASK_CREATION: fields edited before creating (default: the proposal's). */
+    work: CreateWorkItemSchema.omit({ kind: true, message_id: true }).partial().optional(),
 });
 export type AcceptSuggestionInput = z.infer<typeof AcceptSuggestionSchema>;
 
@@ -49,6 +52,7 @@ export class SupportAiService {
         private readonly events: EventsService,
         private readonly conversations: ConversationsService,
         private readonly ai: OrgAiService,
+        private readonly work: SupportWorkService,
     ) { }
 
     async status(ctx: OrgContext) {
@@ -192,6 +196,7 @@ export class SupportAiService {
         const text = dto.body ?? suggested;
         const edited = !!dto.body && dto.body !== suggested;
         let messageId: string | null = null;
+        if (s.kind === 'TICKET_CREATION' || s.kind === 'TASK_CREATION') return this.acceptWorkItem(ctx, s, dto);
         if (MESSAGE_KINDS.includes(s.kind)) {
             if (!s.conversation_id || !text) throw new ConflictException({ message: 'This suggestion has no conversation or text to send', code: 'ai_suggestion_not_applicable' });
             if (!ctx.can(SUPPORT_PERMS.conversationsReply)) throw new ForbiddenException({ message: 'Sending needs support.conversations.reply', code: 'permission_denied', permissions: [SUPPORT_PERMS.conversationsReply] });
@@ -217,6 +222,34 @@ export class SupportAiService {
         await this.audit.record(ctx, 'support_ai.suggestion_accepted', { resource_type: 'support_ai_suggestion', resource_id: id, metadata: { kind: s.kind, edited, message_id: messageId, conversation_id: s.conversation_id } });
         this.events.publish(ctx, { event_key: 'support.ai.suggestion_accepted', module: ModuleKey.SUPPORT, entity_kind: 'support_ai_suggestion', entity_id: id, payload: { kind: s.kind, edited, conversation_id: s.conversation_id, ticket_id: s.ticket_id } });
         return { ...row, confidence: row.confidence === null ? null : Number(row.confidence), message_id: messageId };
+    }
+
+    /** Create the proposed ticket / task (with the person's edits) from the message it was detected on. */
+    private async acceptWorkItem(ctx: OrgContext, s: { id: string; kind: SupportAiSuggestionKind; conversation_id: string | null; source_message_id: string | null; payload: Prisma.JsonValue }, dto: AcceptSuggestionInput) {
+        if (!s.conversation_id || !s.source_message_id) throw new ConflictException({ message: 'This proposal has no message to create from', code: 'ai_suggestion_not_applicable' });
+        const p = (s.payload ?? {}) as Record<string, unknown>;
+        const kind = s.kind === 'TICKET_CREATION' ? 'TICKET' : 'TASK';
+        const proposed = {
+            title: String(p.title ?? ''),
+            description: typeof p.description === 'string' ? p.description : undefined,
+            priority: (p.priority as 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT' | undefined) ?? undefined,
+            ticket_type: (p.ticket_type as never) ?? undefined,
+            ...(typeof p.team_id === 'string' && { team_id: p.team_id }),
+        };
+        const fields = { ...proposed, ...(dto.work ?? {}) };
+        const edited = !!dto.work && Object.entries(dto.work).some(([k, v]) => v !== undefined && (proposed as Record<string, unknown>)[k] !== v);
+        const created = await this.work.createWorkItem(ctx, s.conversation_id, { kind, message_id: s.source_message_id, ...fields, title: fields.title || 'Support request' }, { suggestion_id: s.id });
+        const row = await this.prisma.supportAiSuggestion.update({
+            where: { id: s.id },
+            data: {
+                status: 'ACCEPTED', reviewed_by_membership_id: ctx.membership_id, reviewed_at: new Date(), applied_at: new Date(), review_note: dto.note ?? null, was_correct: !edited,
+                payload: { ...p, created, ...(edited && { edited: dto.work }) } as Prisma.InputJsonValue,
+                ...(created.kind === 'TICKET' && { ticket_id: created.id }),
+            },
+        });
+        await this.audit.record(ctx, 'support_ai.suggestion_accepted', { resource_type: 'support_ai_suggestion', resource_id: s.id, metadata: { kind: s.kind, edited, created_id: created.id, reference: created.reference, conversation_id: s.conversation_id } });
+        this.events.publish(ctx, { event_key: 'support.ai.suggestion_accepted', module: ModuleKey.SUPPORT, entity_kind: 'support_ai_suggestion', entity_id: s.id, payload: { kind: s.kind, edited, conversation_id: s.conversation_id, ticket_id: created.kind === 'TICKET' ? created.id : null } });
+        return { ...row, confidence: row.confidence === null ? null : Number(row.confidence), message_id: null, created };
     }
 
     async reject(ctx: OrgContext, id: string, note?: string) {

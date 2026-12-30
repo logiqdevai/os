@@ -34,6 +34,8 @@ import { ReplyComposer } from "../../../components/reply-composer";
 import { ConversationDetails } from "./conversation-details";
 import { AiSessionBanner } from "./ai-session-banner";
 import { TypingLine } from "./typing-line";
+import { MessageWorkMenu, WorkProposals } from "./work-items";
+import { WorkItemDialog, type WorkItemSource } from "../../../components/work-item-dialog";
 import type { SupportTypingEvent } from "@/features/support/interfaces/support.interfaces";
 import { SUPPORT_PATHS } from "../../../support-paths";
 
@@ -61,6 +63,7 @@ export function ConversationPane({ id, live = false, showDetailsInline, typing =
     const qc = useQueryClient();
     const canAssign = usePermission("support.conversations.assign");
     const [detailsOpen, setDetailsOpen] = useState(false);
+    const [work, setWork] = useState<WorkItemSource | null>(null);
     const bottom = useRef<HTMLDivElement>(null);
     const c = conv.data;
 
@@ -163,9 +166,12 @@ export function ConversationPane({ id, live = false, showDetailsInline, typing =
                         messages={[...c.messages, ...outbox]}
                         onRetry={(m) => post.mutate({ local_id: m.id, id: c.id, kind: m.kind as "AGENT" | "INTERNAL_NOTE", body: m.body })}
                         onDiscard={(m) => discard({ conversationId: c.id }, m.id)}
+                        messageActions={(m) => <MessageWorkMenu message={m} onPick={(kind) => setWork({ type: "message", messageId: m.id, kind })} />}
                     />
                     <div ref={bottom} />
                 </div>
+                <WorkProposals conversationId={c.id} onReview={(s) => setWork({ type: "suggestion", suggestion: s })} />
+                <WorkItemDialog conversationId={c.id} source={work} open={!!work} onOpenChange={(o) => !o && setWork(null)} />
                 <AiSessionBanner conversationId={c.id} />
                 <TypingLine typing={typing} />
 

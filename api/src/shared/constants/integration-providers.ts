@@ -82,6 +82,8 @@ const text = (key: string, label: string, required = false, placeholder?: string
 export const OPENAI_DEFAULT_MODEL = 'gpt-5-mini';
 /** Current Haiku: tool calling, 1M context, $0.10 / $0.50 per 1M tokens. Organizations can pick Sonnet or Opus for harder work. */
 export const ANTHROPIC_DEFAULT_MODEL = 'claude-haiku-5-5';
+/** TypeSafe Jev, pinned (LTS) so answers don't shift when the jev-latest alias moves. Input only is billed ($0.042 / 1M tokens). */
+export const TYPESAFE_DEFAULT_MODEL = 'jev-1.16.0';
 const monthlySpendLimit = (): IntegrationUsageLimitSpec => ({
     key: 'monthly_spend_limit_usd', label: 'Monthly spend limit', unit: 'usd', max: 1_000_000,
     help: 'AI features pause until the 1st of next month (UTC) once this month\'s estimated spend on this connection reaches the limit. Leave it empty for no limit.',
@@ -127,6 +129,22 @@ export const INTEGRATION_PROVIDERS: Record<IntegrationProvider, IntegrationProvi
         verify: 'GET /v1/models',
         usageLimits: [monthlySpendLimit()],
         docsUrl: 'https://platform.claude.com/settings/keys',
+    },
+
+    TYPESAFE: {
+        provider: 'TYPESAFE',
+        category: 'AI',
+        label: 'TypeSafe',
+        description: 'Jev, a cheap and fast classifier. Support uses it to spot messages that should become a ticket or a task. It writes no text: drafts still come from your OpenAI or Anthropic connection. Never the default AI.',
+        secrets: [secret('api_key', 'API key', 'ts_…')],
+        config: [
+            { ...text('default_model', 'Model', true, TYPESAFE_DEFAULT_MODEL, 'A pinned Jev version such as jev-1.16.0 (answers never change under you), or jev-latest.'), default_value: TYPESAFE_DEFAULT_MODEL },
+        ],
+        hasTestMode: false,
+        webhook: false,
+        verify: 'GET /v1/models',
+        usageLimits: [monthlySpendLimit()],
+        docsUrl: 'https://console.typesafe.ai/keys',
     },
 
     // --- Email: every email the organization sends (module 11 delivery, invitations, proposals, contracts). ---

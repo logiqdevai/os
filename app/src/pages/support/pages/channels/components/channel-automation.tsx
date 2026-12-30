@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Bot, Clock } from "lucide-react";
+import { Bot, Clock, ListTodo } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,18 +17,19 @@ import { SaveStatus } from "@/components/ui/save-status";
 import { useFormAutosave } from "@/hooks/use-autosave";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { formatDateTime } from "@/lib/format";
-import { ChannelAiModeBadge, ChannelAiModeOptions, WeekdayOptions } from "@/config/constants/dropdowns/support/support.options";
-import { useAiStatus, useChannelAutomation, useSetChannelAiAgent, useSetChannelOfficeHours } from "@/features/support/hooks/use-support";
-import { channelAiFormSchema, officeHoursFormSchema, type ChannelAiFormValues, type OfficeHoursFormValues } from "@/features/support/validation-schemas/support.schema";
+import { ChannelAiModeBadge, ChannelAiModeOptions, WeekdayOptions, WorkDetectionModeBadge, WorkDetectionModeOptions } from "@/config/constants/dropdowns/support/support.options";
+import { useAiStatus, useChannelAutomation, useSetChannelAiAgent, useSetChannelOfficeHours, useSetChannelWorkDetection } from "@/features/support/hooks/use-support";
+import { useWorkflows } from "@/features/tasks/hooks/use-tasks";
+import { channelAiFormSchema, officeHoursFormSchema, workDetectionFormSchema, type ChannelAiFormValues, type OfficeHoursFormValues, type WorkDetectionFormValues } from "@/features/support/validation-schemas/support.schema";
 import type { ChannelAutomation, SupportChannel, WeekdayKey } from "@/features/support/interfaces/support.interfaces";
 
 /** Channel types the AI assistant can answer on (13 §3). */
 const AI_TYPES = new Set(["WIDGET", "LIVE_CHAT", "EMAIL", "PORTAL"]);
 
 /**
- * AI auto-answer + office hours row of a channel card (13 §3, §5).
- * @perm view support.inboxes.read · AI mode support.ai.configure · office hours support.inboxes.manage
- * @api GET /support/channels/:id/automation · PUT …/ai-agent · PUT …/office-hours
+ * AI auto-answer, tickets & tasks from messages, and office hours of a channel (13 §3, §5).
+ * @perm view support.inboxes.read · AI mode and tickets & tasks support.ai.configure · office hours support.inboxes.manage
+ * @api GET /support/channels/:id/automation · PUT …/ai-agent · PUT …/work-detection · PUT …/office-hours
  */
 export function ChannelAutomationRow({ channel }: { channel: SupportChannel }) {
     const canAi = usePermission("support.ai.configure");
@@ -38,6 +39,7 @@ export function ChannelAutomationRow({ channel }: { channel: SupportChannel }) {
     const auto = useChannelAutomation(channel.id, supportsAi || isWidget);
     const [aiOpen, setAiOpen] = useState(false);
     const [hoursOpen, setHoursOpen] = useState(false);
+    const [workOpen, setWorkOpen] = useState(false);
     if (!supportsAi && !isWidget) return null;
     if (auto.isLoading) return <Skeleton className="mt-3 h-8 w-full max-w-md" />;
     if (auto.error || !auto.data) return <p className="mt-3 text-xs text-danger">Could not load AI and office-hours settings: {getApiErrorMessage(auto.error)}</p>;
@@ -51,6 +53,8 @@ export function ChannelAutomationRow({ channel }: { channel: SupportChannel }) {
                     <Badge variant={mode.variant}><Bot className="size-3" /> {mode.label}</Badge>
                     {a.ai.mode === "AUTO_REPLY" && <span className="text-xs text-muted-foreground">≥ {Math.round(a.ai.min_confidence * 100)}% confidence · max {a.ai.max_turns} answers</span>}
                     {canAi && <Button size="sm" variant="outline" onClick={() => setAiOpen(true)}>AI answers</Button>}
+                    <Badge variant={WorkDetectionModeBadge[a.work_detection.mode].variant}><ListTodo className="size-3" /> {WorkDetectionModeBadge[a.work_detection.mode].label}</Badge>
+                    {canAi && <Button size="sm" variant="outline" onClick={() => setWorkOpen(true)}>Tickets & tasks</Button>}
                 </>
             )}
             {isWidget && (
@@ -63,6 +67,7 @@ export function ChannelAutomationRow({ channel }: { channel: SupportChannel }) {
                 </>
             )}
             {supportsAi && <AiAgentDialog channel={channel} automation={a} open={aiOpen} onOpenChange={setAiOpen} />}
+            {supportsAi && <WorkDetectionDialog channel={channel} automation={a} open={workOpen} onOpenChange={setWorkOpen} />}
             {isWidget && <OfficeHoursDialog channel={channel} automation={a} open={hoursOpen} onOpenChange={setHoursOpen} />}
         </div>
     );
@@ -125,6 +130,93 @@ function AiAgentDialog({ channel, automation, open, onOpenChange }: { channel: S
                                 <FormItem><FormLabel>Extra handover phrases</FormLabel><FormControl><Textarea rows={2} placeholder="refund, cancel my account, άνθρωπος" {...field} /></FormControl>
                                     <FormDescription>Comma separated. "human", "agent", "a person" and similar always hand over.</FormDescription><FormMessage /></FormItem>
                             )} />
+                        )}
+                        <DialogFooter>
+                            <Button type="submit">Done</Button>
+                        </DialogFooter>
+                    </form>
+                </Form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+const NO_TEAM = "none";
+
+/** Off: only the "Create with AI" button on each message · AI proposes (accept / edit / reject) · AI creates them. */
+function WorkDetectionDialog({ channel, automation, open, onOpenChange }: { channel: SupportChannel; automation: ChannelAutomation; open: boolean; onOpenChange: (o: boolean) => void }) {
+    const save = useSetChannelWorkDetection();
+    const workflows = useWorkflows(open);
+    const teams = (workflows.data ?? []).filter((w) => w.team).map((w) => w.team!);
+    const form = useForm<WorkDetectionFormValues>({ resolver: zodResolver(workDetectionFormSchema), defaultValues: { mode: "OFF", tickets: true, tasks: true, min_confidence_pct: 70, task_team_id: null } });
+    useEffect(() => {
+        const w = automation.work_detection;
+        if (open) form.reset({ mode: w.mode, tickets: w.kinds.includes("TICKET"), tasks: w.kinds.includes("TASK"), min_confidence_pct: Math.round(w.min_confidence * 100), task_team_id: w.task_team_id });
+        // Only when the dialog opens: a background refresh after an autosave must not reset typing.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open, form]);
+    const mode = form.watch("mode");
+    const tasks = form.watch("tasks");
+    const autosave = useFormAutosave(
+        form,
+        (v) => save.mutateAsync({ id: channel.id, mode: v.mode, kinds: [...(v.tickets ? ["TICKET" as const] : []), ...(v.tasks ? ["TASK" as const] : [])], min_confidence: v.min_confidence_pct / 100, task_team_id: v.task_team_id }),
+        { enabled: open },
+    );
+    const close = () => { autosave.flush(); onOpenChange(false); };
+    const submit = form.handleSubmit(close);
+    const ai = automation.work_detection_ai;
+    const num = (v: string) => (v === "" ? Number.NaN : Number(v));
+    return (
+        <Dialog open={open} onOpenChange={(o) => (o ? onOpenChange(o) : close())}>
+            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+                <Form {...form}>
+                    <form onSubmit={submit} className="space-y-4">
+                        <DialogHeader>
+                            <DialogTitle className="flex flex-wrap items-center gap-2">Tickets & tasks · {channel.name} <SaveStatus state={autosave} className="font-normal" /></DialogTitle>
+                            <DialogDescription>Whatever you choose, every message in the inbox has "Create ticket / task with AI" in its … menu. Here you decide whether the AI also checks each incoming customer message by itself.</DialogDescription>
+                        </DialogHeader>
+                        <FormField control={form.control} name="mode" render={({ field }) => (
+                            <FormItem><FormLabel>When a customer message needs work</FormLabel>
+                                <Select value={field.value} onValueChange={field.onChange}><FormControl><SelectTrigger aria-label="Tickets and tasks mode"><SelectValue /></SelectTrigger></FormControl>
+                                    <SelectContent>{WorkDetectionModeOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent></Select>
+                                <FormDescription>
+                                    {mode === "OFF" ? "Nothing happens by itself; use the button on a message." : mode === "SUGGEST" ? "The AI proposes a ticket or task above the reply box and in AI review. A person accepts it (and can edit it first) or rejects it." : "The AI creates the ticket or task at once and notes it in the conversation. A conversation that already has a ticket gets no second one."}
+                                </FormDescription>
+                            </FormItem>
+                        )} />
+                        {mode !== "OFF" && (
+                            <>
+                                <div className={ai.detector === "TYPESAFE" ? "rounded-md border border-border px-3 py-2 text-[13px] text-muted-foreground" : "rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-[13px] text-foreground"}>
+                                    {ai.detector === "TYPESAFE" ? (
+                                        <>Messages are checked with TypeSafe Jev (fast, very low cost). {ai.drafts ? "Titles and descriptions come from your text AI's low-cost model." : "No text AI is connected, so the message itself becomes the description."}</>
+                                    ) : ai.detector === "TEXT_AI" ? (
+                                        <>No TypeSafe key, so messages are checked with your text AI's low-cost model. <Link className="font-medium text-info underline" to="/admin/integrations?category=AI">Connect TypeSafe</Link> to make this cheaper and faster.</>
+                                    ) : (
+                                        <>No AI is connected, so nothing will be detected. <Link className="font-medium text-info underline" to="/admin/integrations?category=AI">Connect TypeSafe and an OpenAI or Anthropic key</Link>.</>
+                                    )}
+                                </div>
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    <FormField control={form.control} name="tickets" render={({ field }) => (
+                                        <FormItem className="flex items-center justify-between gap-3 rounded-md border border-border p-3"><div><FormLabel>Tickets</FormLabel><FormDescription>Problems to track until solved.</FormDescription></div><FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl></FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="tasks" render={({ field }) => (
+                                        <FormItem className="flex items-center justify-between gap-3 rounded-md border border-border p-3"><div><FormLabel>Tasks</FormLabel><FormDescription>Work for the delivery team.</FormDescription></div><FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                </div>
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <FormField control={form.control} name="min_confidence_pct" render={({ field }) => (
+                                        <FormItem><FormLabel>Minimum confidence (%)</FormLabel><FormControl><Input type="number" min={50} max={99} inputMode="numeric" value={Number.isNaN(field.value) ? "" : field.value} onChange={(e) => field.onChange(num(e.target.value))} /></FormControl><FormDescription>Below this, nothing is {mode === "AUTO" ? "created" : "proposed"}.</FormDescription><FormMessage /></FormItem>
+                                    )} />
+                                    {tasks && (
+                                        <FormField control={form.control} name="task_team_id" render={({ field }) => (
+                                            <FormItem><FormLabel>Team for tasks</FormLabel>
+                                                <Select value={field.value ?? NO_TEAM} onValueChange={(v) => field.onChange(v === NO_TEAM ? null : v)}><FormControl><SelectTrigger aria-label="Team for tasks"><SelectValue /></SelectTrigger></FormControl>
+                                                    <SelectContent><SelectItem value={NO_TEAM}>No team</SelectItem>{teams.map((t) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent></Select>
+                                                <FormDescription>Tasks also get the inbox's project.</FormDescription></FormItem>
+                                        )} />
+                                    )}
+                                </div>
+                            </>
                         )}
                         <DialogFooter>
                             <Button type="submit">Done</Button>

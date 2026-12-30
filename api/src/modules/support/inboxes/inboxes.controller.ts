@@ -6,7 +6,7 @@ import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/au
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { ZBody } from '@/modules/finance-shared/zod-body.pipe';
 import { InboxesService } from './inboxes.service';
-import { ChannelAiConfig, ChannelAiConfigSchema, OfficeHoursConfig, OfficeHoursSchema, PageRules, PageRulesSchema } from '../common/channel-config.utils';
+import { ChannelAiConfig, ChannelAiConfigSchema, OfficeHoursConfig, OfficeHoursSchema, PageRules, PageRulesSchema, WorkDetectionConfig, WorkDetectionSchema } from '../common/channel-config.utils';
 import { CreateChannelDto, CreateInboxDto, UpdateAgentProfileDto, UpdateChannelDto, UpdateInboxDto } from './dto/inbox.dto';
 
 @ApiTags('Support · Inboxes & channels')
@@ -91,6 +91,13 @@ export class InboxesController {
     @ApiOperation({ summary: 'AI auto-answer on this channel: mode OFF | SUGGEST | AUTO_REPLY, min_confidence, max_turns, handover_phrases' })
     setAiAgent(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZBody(ChannelAiConfigSchema)) dto: ChannelAiConfig) {
         return this.inboxes.setAiAgent(ctx, id, dto);
+    }
+
+    @Put('channels/:id/work-detection')
+    @RequirePermission('support.ai.configure')
+    @ApiOperation({ summary: 'Tickets and tasks from incoming messages: mode OFF (manual button only) | SUGGEST (AI proposes, a person accepts) | AUTO (AI creates), kinds, min_confidence, task_team_id' })
+    setWorkDetection(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZBody(WorkDetectionSchema)) dto: WorkDetectionConfig) {
+        return this.inboxes.setWorkDetection(ctx, id, dto);
     }
 
     @Put('channels/:id/office-hours')
