@@ -416,7 +416,7 @@ export class MessagesService {
                 author_membership_id: message.author_membership_id,
                 mentioned_membership_ids: p.notifiedMemberIds,
                 encrypted: enc,
-                preview: enc ? '🔒 Encrypted message' : message.expires_at ? '⏱ Self-destructing message' : preview(p.plain || (message.record_shares.length ? `Shared ${message.record_shares.length === 1 ? 'an item' : `${message.record_shares.length} items`} from Docs` : '')),
+                preview: enc ? '🔒 Encrypted message' : message.expires_at ? '⏱ Self-destructing message' : preview(p.plain || (message.record_shares.length ? `Shared ${message.record_shares.length === 1 ? 'an item' : `${message.record_shares.length} items`}` : '')),
             },
         });
         this.realtime.toChannel(channel.id, 'message.created', { channel_id: channel.id, message: serialized });

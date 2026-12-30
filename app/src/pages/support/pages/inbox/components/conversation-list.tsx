@@ -1,6 +1,9 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Inbox, Lock } from "lucide-react";
+import { Inbox, Lock, PhoneCall } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { usePermission } from "@/hooks/use-permission";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -11,9 +14,11 @@ import { cn } from "@/lib/utils";
 import { formatRelative, personName } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ConversationStatusFilterOptions, ConversationViewOptions, SupportChannelTypeOptions } from "@/config/constants/dropdowns/support/support.options";
-import { useConversationCounts, useConversations } from "@/features/support/hooks/use-support";
+import { useChannels, useConversationCounts, useConversations } from "@/features/support/hooks/use-support";
 import type { ConversationCounts, ConversationListItem } from "@/features/support/interfaces/support.interfaces";
 import { PriorityBadge, SlaChip } from "../../../components/support-badges";
+import { LogCallDialog } from "../../../components/log-call-dialog";
+import { SUPPORT_PATHS } from "../../../support-paths";
 
 interface ConversationListProps {
     selectedId?: string;
@@ -37,12 +42,21 @@ export function ConversationList({ selectedId, live = false, view, status, searc
     const counts = useConversationCounts(live);
     const list = useConversations({ view, status: status === "all" ? undefined : status, search: search || undefined, page, limit: 30 }, live);
     const count = (id: string) => counts.data?.[id as keyof ConversationCounts];
+    // "Log a call" appears once a phone channel is connected (13 §1).
+    const canCreate = usePermission("support.conversations.create");
+    const canReadChannels = usePermission("support.inboxes.read");
+    const canLogCall = canCreate && canReadChannels;
+    const channels = useChannels(canLogCall);
+    const hasPhone = !!channels.data?.some((c) => c.type === "PHONE" && c.is_active);
+    const [callOpen, setCallOpen] = useState(false);
+    const navigate = useNavigate();
 
     return (
         <div className="flex h-full min-h-0 flex-col">
             <div className="space-y-2 border-b border-border p-3">
+                <div className="flex gap-2">
                 <Select value={view} onValueChange={onView}>
-                    <SelectTrigger className="h-8" aria-label="Inbox view">
+                    <SelectTrigger className="h-8 min-w-0 flex-1" aria-label="Inbox view">
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -54,6 +68,8 @@ export function ConversationList({ selectedId, live = false, view, status, searc
                         ))}
                     </SelectContent>
                 </Select>
+                {hasPhone && <Button variant="outline" size="sm" className="h-8 shrink-0" onClick={() => setCallOpen(true)} title="Log a phone call"><PhoneCall /> <span className="sr-only sm:not-sr-only">Log a call</span></Button>}
+                </div>
                 <Tabs value={status} onValueChange={onStatus}>
                     <TabsList className="h-8 w-full">
                         {ConversationStatusFilterOptions.map((o) => <TabsTrigger key={o.id} value={o.id} className="flex-1 px-2 py-0.5 text-xs">{o.label}</TabsTrigger>)}
@@ -61,6 +77,7 @@ export function ConversationList({ selectedId, live = false, view, status, searc
                 </Tabs>
                 <Input value={search} onChange={(e) => onSearch(e.target.value)} placeholder="Search conversations…" className="h-8" aria-label="Search conversations" />
             </div>
+            {hasPhone && <LogCallDialog open={callOpen} onOpenChange={setCallOpen} onLogged={(id) => navigate(SUPPORT_PATHS.conversation(id))} />}
             <div className="min-h-0 flex-1 overflow-y-auto">
                 {list.isLoading ? (
                     <ListSkeleton rows={8} />

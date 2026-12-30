@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Building2, FolderKanban, Mail, Plus, ShieldCheck, Sparkles, Ticket } from "lucide-react";
+import { Building2, ClipboardList, FolderKanban, Mail, Phone, Plus, ShieldCheck, Sparkles, Ticket } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Section } from "@/components/ui/page";
@@ -31,6 +31,10 @@ export function ConversationDetails({ conversation: c }: { conversation: Convers
                 <div className="space-y-1.5 text-[13px]">
                     <div className="font-medium text-foreground">{c.customer_name || c.contact?.first_name || c.customer_email || "Unknown"}</div>
                     {c.customer_email && <div className="flex items-center gap-1.5 text-muted-foreground"><Mail className="size-3.5" /> <span className="truncate">{c.customer_email}</span></div>}
+                    {c.customer_phone && <a href={`tel:${c.customer_phone.replace(/[^\d+]/g, "")}`} className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground"><Phone className="size-3.5" /> <span className="truncate">{c.customer_phone}</span></a>}
+                    {c.form_submission_id && c.channel?.form_id && (
+                        <Link to={`/docs/forms/${c.channel.form_id}?tab=responses`} className="flex items-center gap-1.5 text-info hover:underline"><ClipboardList className="size-3.5" /> Form response</Link>
+                    )}
                     {c.company && (
                         <Link to={`/crm/companies/${c.company.id}`} className="flex items-center gap-1.5 text-info hover:underline"><Building2 className="size-3.5" /> {c.company.name}</Link>
                     )}

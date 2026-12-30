@@ -247,7 +247,8 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
                     </div>
                 )}
                 {m.pending === "sending" && <span role="status" className="sr-only">Sending…</span>}
-                {m.attachments.length > 0 && !editing && <MessageContent message={m} pending={pending} attachmentsOnly onEditSnippet={canEdit && !pending ? setSnippetEdit : undefined} />}
+                {/* Files and shared records (12 §24); encrypted messages may carry records inside the ciphertext. */}
+                {(m.attachments.length > 0 || (m.record_shares?.length ?? 0) > 0 || m.is_encrypted) && !editing && <MessageContent message={m} pending={pending} attachmentsOnly onEditSnippet={canEdit && !pending ? setSnippetEdit : undefined} />}
                 {m.reactions.length > 0 && (
                     <div className="mt-1 flex flex-wrap gap-1">
                         {m.reactions.map((r) => {

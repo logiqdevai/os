@@ -40,10 +40,18 @@ export class MessageAttachmentInputDto {
 }
 
 /** 12 §24 — a business record shared into the message (today: Docs pages, checklists and forms). */
-export const SHAREABLE_RECORD_TYPE_VALUES = [RecordEntityType.WIKI_PAGE, RecordEntityType.WIKI_CHECKLIST, RecordEntityType.CUSTOM_FORM] as const;
+/** 12 §24 — records that can be shared into a message as cards (the reader opens them with their own access). */
+export const SHAREABLE_RECORD_TYPE_VALUES = [
+    RecordEntityType.PROJECT, RecordEntityType.TASK,
+    RecordEntityType.CRM_COMPANY, RecordEntityType.CRM_CONTACT, RecordEntityType.CRM_DEAL,
+    RecordEntityType.TICKET,
+    RecordEntityType.INVOICE, RecordEntityType.PROPOSAL, RecordEntityType.CONTRACT,
+    RecordEntityType.WIKI_PAGE, RecordEntityType.WIKI_CHECKLIST, RecordEntityType.CUSTOM_FORM,
+] as const;
+const SHAREABLE_HELP = 'PROJECT, TASK, CRM_COMPANY (customer), CRM_CONTACT, CRM_DEAL, TICKET, INVOICE, PROPOSAL, CONTRACT, WIKI_PAGE (Docs page), WIKI_CHECKLIST or CUSTOM_FORM';
 
 export class RecordShareInputDto {
-    @ApiProperty({ enum: SHAREABLE_RECORD_TYPE_VALUES, description: 'WIKI_PAGE (Docs page), WIKI_CHECKLIST or CUSTOM_FORM.' })
+    @ApiProperty({ enum: SHAREABLE_RECORD_TYPE_VALUES, description: SHAREABLE_HELP })
     @IsIn(SHAREABLE_RECORD_TYPE_VALUES)
     entity_type: RecordEntityType;
 
@@ -313,7 +321,7 @@ export const PostMessageSchema = z.object({
     parent_message_id: z.string().uuid().optional(),
     client_message_id: z.string().max(100).optional(),
     record_shares: z.array(z.object({ entity_type: z.enum(SHAREABLE_RECORD_TYPE_VALUES), entity_id: z.string().uuid() })).max(10).optional()
-        .describe('Share Docs pages (WIKI_PAGE), checklists (WIKI_CHECKLIST) or forms (CUSTOM_FORM) as cards. Find ids with docs_pages_search, docs_checklists_list, docs_forms_list.'),
+        .describe(`Share records as cards (${SHAREABLE_HELP}). The sender must be able to read each one; readers open it with their own access. Find ids with the module's list/search tools.`),
     scheduled_for: z.string().datetime({ offset: true }).optional().describe('Send later (ISO time, at least a minute ahead). Needs messaging.messages.schedule.'),
     expire_after_seconds: z.number().int().min(MIN_EXPIRE_SECONDS).max(MAX_EXPIRE_SECONDS).optional().describe('Self-destruct this many seconds after sending. Needs messaging.messages.self_destruct.'),
     expires_at: z.string().datetime({ offset: true }).optional().describe('Self-destruct at this time (instead of expire_after_seconds).'),

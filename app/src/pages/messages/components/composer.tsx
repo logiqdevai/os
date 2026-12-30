@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AtSign, AudioLines, CalendarClock, ClipboardList, FileText, LaptopMinimal, ListChecks, Lock, Megaphone, Mic, Plus, SendHorizontal, Smile, TextCursorInput, Timer, Video, X } from "lucide-react";
+import { AtSign, AudioLines, CalendarClock, LaptopMinimal, Lock, Megaphone, Mic, Plus, SendHorizontal, Smile, TextCursorInput, Timer, Video, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { EmojiPicker } from "@/components/ui/emoji-picker";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,8 @@ import { useE2EE } from "./encryption/e2ee-context";
 import { mentionFields } from "./encryption/mentions";
 import type { Message, RecordShare, ShareableRecordType, UploadedAttachment } from "@/features/messaging/interfaces/messaging.interfaces";
 import { PendingRecordShares, ShareRecordDialog, type PendingRecord } from "./record-shares";
+import { useShareableTypes } from "./record-share-types";
+import { ShareMenu } from "./share-menu";
 import { useUploadAttachment } from "@/features/messaging/hooks/use-messaging-admin";
 import { PendingAttachments, type PendingFile } from "./pending-attachments";
 import { useSessionData } from "@/features/session/hooks/use-session";
@@ -104,8 +106,7 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
 
     // 12 §11 — send later and self-destruct timer (permission-gated; encrypted messages can use both).
     const { can } = usePermissions();
-    const canSharePages = can("docs.pages.read");
-    const canShareForms = can("docs.forms.read");
+    const shareable = useShareableTypes();
     const canSchedule = can("messaging.messages.schedule");
     const canTimer = can("messaging.messages.self_destruct");
     const [expiry, setExpiry] = useState<ExpiryChoice | null>(null);
@@ -506,10 +507,12 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
                                 <DropdownMenuItem className="gap-2.5 px-2.5 py-2" disabled={files.length >= 10} onSelect={() => fileRef.current?.click()}>
                                     <LaptopMinimal /> Upload from your computer <DropdownMenuShortcut>{MOD}O</DropdownMenuShortcut>
                                 </DropdownMenuItem>
-                                {(canSharePages || canShareForms) && <DropdownMenuSeparator />}
-                                {canSharePages && <DropdownMenuItem className="gap-2.5 px-2.5 py-2" disabled={records.length >= 10} onSelect={() => setShareType("WIKI_PAGE")}><FileText /> Share a doc</DropdownMenuItem>}
-                                {canSharePages && <DropdownMenuItem className="gap-2.5 px-2.5 py-2" disabled={records.length >= 10} onSelect={() => setShareType("WIKI_CHECKLIST")}><ListChecks /> Share a checklist</DropdownMenuItem>}
-                                {canShareForms && <DropdownMenuItem className="gap-2.5 px-2.5 py-2" disabled={records.length >= 10} onSelect={() => setShareType("CUSTOM_FORM")}><ClipboardList /> Share a form</DropdownMenuItem>}
+                                {shareable.length > 0 && (
+                                    <>
+                                        <DropdownMenuSeparator />
+                                        <ShareMenu types={shareable} disabled={records.length >= 10} onPick={setShareType} />
+                                    </>
+                                )}
                             </DropdownMenuContent>
                         </DropdownMenu>
                         <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>

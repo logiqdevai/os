@@ -16,6 +16,7 @@ import {
     domainOf, htmlToPlain, messageIds, parseAddress, parseHeaderBlock, parseReplyToken, replyToken, recipientHeaders, sameMailbox, sameToken, stripQuotedReply, tokenCandidates, verifyGenericSignature, verifySvixSignature, withSignature,
 } from './email-threading.utils';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { repliesByEmail } from '../common/support.constants';
 
 /** Normalized inbound email (generic JSON format, or mapped from a Resend `email.received` webhook). */
 export interface InboundEmail {
@@ -147,7 +148,7 @@ export class SupportEmailService implements OnModuleInit, OnModuleDestroy {
     private onEvent(e: PublishedEvent) {
         if (e.event_key !== 'support.conversation.replied') return;
         const p = (e.payload ?? {}) as Record<string, unknown>;
-        if (p.channel_type !== 'EMAIL' || (p.kind !== 'AGENT' && p.kind !== 'AI_AGENT') || typeof p.message_id !== 'string') return;
+        if (!repliesByEmail(p.channel_type as string, p.customer_email as string | null) || (p.kind !== 'AGENT' && p.kind !== 'AI_AGENT') || typeof p.message_id !== 'string') return;
         const messageId = p.message_id;
         setImmediate(() => this.sendReply(e.organization_id, messageId).catch((err) => this.logger.warn(`support email ${messageId} not sent: ${(err as Error).message}`)));
     }

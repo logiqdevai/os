@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlarmClockOff, CheckCircle2, ChevronLeft, Clock, PanelRight, RotateCcw, UserRound } from "lucide-react";
+import { AlarmClockOff, CheckCircle2, ChevronLeft, Clock, PanelRight, PhoneCall, RotateCcw, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -36,6 +36,7 @@ import { AiSessionBanner } from "./ai-session-banner";
 import { TypingLine } from "./typing-line";
 import { MessageWorkMenu, WorkProposals } from "./work-items";
 import { WorkItemDialog, type WorkItemSource } from "../../../components/work-item-dialog";
+import { LogCallDialog } from "../../../components/log-call-dialog";
 import type { SupportTypingEvent } from "@/features/support/interfaces/support.interfaces";
 import { SUPPORT_PATHS } from "../../../support-paths";
 
@@ -64,6 +65,7 @@ export function ConversationPane({ id, live = false, showDetailsInline, typing =
     const canAssign = usePermission("support.conversations.assign");
     const [detailsOpen, setDetailsOpen] = useState(false);
     const [work, setWork] = useState<WorkItemSource | null>(null);
+    const [callOpen, setCallOpen] = useState(false);
     const bottom = useRef<HTMLDivElement>(null);
     const c = conv.data;
 
@@ -140,6 +142,13 @@ export function ConversationPane({ id, live = false, showDetailsInline, typing =
                             </DropdownMenu>
                         )}
                     </Can>
+                    {/* Phone conversations, or any customer with a number: log the next call on the same thread. */}
+                    {(c.channel_type === "PHONE" || c.customer_phone) && !c.merged_into && (
+                        <Can permission="support.conversations.reply">
+                            <Button variant="outline" size="icon-sm" aria-label="Log a call" title="Log a call" onClick={() => setCallOpen(true)}><PhoneCall /></Button>
+                            <LogCallDialog open={callOpen} onOpenChange={setCallOpen} conversation={c} />
+                        </Can>
+                    )}
                     <Can permission="support.conversations.close">
                         {resolved || c.status === "SNOOZED" ? (
                             <Button size="sm" variant="outline" onClick={() => reopen.mutate(c.id)}>

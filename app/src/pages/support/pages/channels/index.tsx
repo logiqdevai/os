@@ -193,7 +193,7 @@ function ChannelsTab() {
                                         {!c.is_active && <Badge variant="neutral">Paused</Badge>}
                                     </div>
                                     <p className="truncate text-[13px] text-muted-foreground">
-                                        {c.email_address ?? (c.widget_key ? (c.allowed_origins.length ? c.allowed_origins.join(", ") : "Any site") : SupportChannelTypeDescriptionOptions[c.type])} · {c.inbox.name}
+                                        {c.email_address ?? (c.widget_key ? (c.allowed_origins.length ? c.allowed_origins.join(", ") : "Any site") : c.phone_number ?? SupportChannelTypeDescriptionOptions[c.type])} · {c.inbox.name}
                                     </p>
                                 </div>
                                 <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />

@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomBytes } from 'crypto';
-import { ModuleKey, Prisma } from 'generated/prisma';
+import { ModuleKey, Prisma, SupportChannelType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
@@ -110,6 +110,7 @@ export class InboxesService {
             throw new ForbiddenException({ message: 'Connecting the portal channel also needs portal.settings.manage', code: 'permission_denied', permissions: ['portal.settings.manage'] });
         }
         const needsKey = dto.type === 'WIDGET' || dto.type === 'LIVE_CHAT';
+        const typed = await this.typeFields(ctx, dto.type, dto);
         try {
             const ch = await this.prisma.supportChannel.create({
                 data: {
@@ -117,8 +118,10 @@ export class InboxesService {
                     inbox_id: dto.inbox_id,
                     type: dto.type,
                     name: dto.name,
-                    email_address: dto.email_address?.toLowerCase() ?? null,
-                    allowed_origins: dto.allowed_origins ?? [],
+                    email_address: dto.type === 'EMAIL' ? dto.email_address!.toLowerCase() : null,
+                    allowed_origins: typed.allowed_origins ?? [],
+                    form_id: typed.form_id ?? null,
+                    phone_number: typed.phone_number ?? null,
                     // AI and office hours are set through their own endpoints (support.ai.configure / support.inboxes.manage).
                     config: (dto.config ? mergeOwnedConfigKeys(dto.config, null) : undefined) as Prisma.InputJsonValue,
                     ai_agent_enabled: false,
@@ -129,7 +132,7 @@ export class InboxesService {
                     verified_at: dto.type === 'EMAIL' ? null : new Date(),
                 },
             });
-            await this.audit.record(ctx, 'support_channel.created', { resource_type: 'support_channel', resource_id: ch.id, metadata: { type: ch.type, inbox_id: ch.inbox_id, email_address: ch.email_address } });
+            await this.audit.record(ctx, 'support_channel.created', { resource_type: 'support_channel', resource_id: ch.id, metadata: { type: ch.type, inbox_id: ch.inbox_id, email_address: ch.email_address, form_id: ch.form_id, phone_number: ch.phone_number } });
             this.events.publish(ctx, { event_key: 'support.channel.created', module: ModuleKey.SUPPORT, entity_kind: 'support_channel', entity_id: ch.id, payload: { type: ch.type, name: ch.name } });
             return presentChannel(ch);
         } catch (e) {
@@ -141,15 +144,17 @@ export class InboxesService {
     async updateChannel(ctx: OrgContext, id: string, dto: UpdateChannelDto) {
         const before = await this.channel(ctx, id);
         if (dto.inbox_id) await this.findOne(ctx, dto.inbox_id);
-        const { config, type, ...rest } = dto;
+        const { config, type, form_id, phone_number, allowed_origins, ...rest } = dto;
         void type; // the channel type cannot change
+        const typed = await this.typeFields(ctx, before.type, { form_id, phone_number, allowed_origins }, true);
+        if (before.type !== 'EMAIL') delete rest.email_address;
         // A new address must receive an email again before the channel counts as verified.
         const email = rest.email_address?.toLowerCase();
         const addressChanged = !!email && email !== before.email_address;
         try {
             const ch = await this.prisma.supportChannel.update({
                 where: { id },
-                data: { ...rest, ...(email && { email_address: email }), ...(addressChanged && { verified_at: null }), ...(config !== undefined && { config: mergeOwnedConfigKeys(config, before.config) as Prisma.InputJsonValue }) },
+                data: { ...rest, ...typed, ...(email && before.type === 'EMAIL' && { email_address: email }), ...(addressChanged && { verified_at: null }), ...(config !== undefined && { config: mergeOwnedConfigKeys(config, before.config) as Prisma.InputJsonValue }) },
             });
             await this.audit.record(ctx, 'support_channel.updated', { resource_type: 'support_channel', resource_id: id, metadata: { after: dto } });
             this.events.publish(ctx, { event_key: 'support.channel.updated', module: ModuleKey.SUPPORT, entity_kind: 'support_channel', entity_id: id, changes: dto as Record<string, unknown> });
@@ -158,6 +163,34 @@ export class InboxesService {
             if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictException({ message: 'This email address is already connected', code: 'channel_email_taken' });
             throw e;
         }
+    }
+
+    /**
+     * The fields that belong to one channel type; the others stay empty. FORM needs a Docs form the caller can read.
+     * On update only given fields change.
+     */
+    private async typeFields(ctx: OrgContext, type: SupportChannelType, dto: { form_id?: string | null; phone_number?: string | null; allowed_origins?: string[] }, partial = false) {
+        const out: { form_id?: string | null; phone_number?: string | null; allowed_origins?: string[] } = {};
+        if (type === 'FORM') {
+            if (!partial || dto.form_id !== undefined) {
+                if (!dto.form_id) throw new BadRequestException({ message: 'A form channel needs a Docs form', code: 'channel_form_required' });
+                if (!ctx.can('docs.forms.read')) throw new ForbiddenException({ message: 'Linking a form also needs docs.forms.read', code: 'permission_denied', permissions: ['docs.forms.read'] });
+                const form = await this.prisma.customForm.findFirst({ where: { id: dto.form_id, organization_id: ctx.organization_id }, select: { id: true } });
+                if (!form) throw new NotFoundException({ message: 'Form not found', code: 'form_not_found' });
+                out.form_id = dto.form_id;
+            }
+        } else if (dto.form_id) {
+            throw new BadRequestException({ message: 'Only form channels link a form', code: 'channel_form_unsupported' });
+        }
+        if (dto.phone_number !== undefined) {
+            if (type !== 'PHONE' && dto.phone_number) throw new BadRequestException({ message: 'Only phone channels have a phone number', code: 'channel_phone_unsupported' });
+            out.phone_number = dto.phone_number?.trim() || null;
+        }
+        if (dto.allowed_origins !== undefined) {
+            if (type !== 'WIDGET' && type !== 'LIVE_CHAT' && dto.allowed_origins.length) throw new BadRequestException({ message: 'Only widget and live chat channels have allowed sites', code: 'channel_origins_unsupported' });
+            out.allowed_origins = dto.allowed_origins;
+        }
+        return out;
     }
 
     /** Effective AI auto-answer and office-hours settings of a channel (with the live open/closed state). */

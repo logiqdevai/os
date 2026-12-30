@@ -1,3 +1,4 @@
+import { SupportFormIntakeService } from './forms/support-form-intake.service';
 import { Module } from '@nestjs/common';
 import { NumberingModule } from '@/modules/numbering/numbering.module';
 import { SupportSetupService } from './common/support-setup.service';
@@ -61,6 +62,7 @@ import { SupportStarterData } from './support.starter-data';
         SupportEmailInboundController,
     ],
     providers: [
+        SupportFormIntakeService,
         SupportSetupService, SupportStarterData,
         SlaService,
         SlaPoliciesService,

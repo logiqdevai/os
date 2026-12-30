@@ -93,11 +93,23 @@ export class CreateChannelDto {
     @IsEmail()
     email_address?: string;
 
-    @ApiProperty({ required: false, type: [String], description: 'Allowed https origins for the widget / API' })
+    @ApiProperty({ required: false, type: [String], description: 'WIDGET / LIVE_CHAT: allowed https origins' })
     @IsOptional()
     @IsArray()
     @Matches(/^(https:\/\/[^\s/]+|http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?)$/, { each: true, message: 'Each origin must look like https://example.com (http is only accepted for localhost)' })
     allowed_origins?: string[];
+
+    @ApiProperty({ required: false, nullable: true, description: 'FORM (required): the Docs form whose responses open conversations; needs docs.forms.read.' })
+    @IsOptional()
+    @IsUUID()
+    form_id?: string | null;
+
+    @ApiProperty({ required: false, nullable: true, description: 'PHONE: the support number customers call (shown when logging a call)' })
+    @IsOptional()
+    @IsString()
+    @MaxLength(40)
+    @Matches(/^\+?[0-9 ()./-]{3,40}$/, { message: 'Enter a phone number like +1 555 010 2000' })
+    phone_number?: string | null;
 
     @ApiProperty({ required: false, description: 'Widget colours, welcome text, form fields. The `ai` and `office_hours` keys are kept; change them with PUT /support/channels/:id/ai-agent and /office-hours.' })
     @IsOptional()

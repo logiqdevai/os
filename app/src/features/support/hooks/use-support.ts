@@ -107,6 +107,8 @@ export const useCloseConversation = () => useSupportPatch(s.closeConversation, (
 export const useReopenConversation = () => useSupportPatch(s.reopenConversation, (id) => id, conversationStatus("OPEN", { snoozed_until: null }), { errorTitle: "Could not reopen the conversation" });
 export const usePendingConversation = () => useSupportPatch(s.pendingConversation, (id) => id, conversationStatus("PENDING"), { errorTitle: "Could not update the conversation" });
 export const useCreateConversation = () => useSupportMutation(s.createConversation, { errorTitle: "Could not start the conversation" });
+export const useLogCallConversation = () => useSupportMutation(s.logCallConversation, { errorTitle: "Could not log the call" });
+export const useLogCall = () => useSupportMutation(s.logCall, { errorTitle: "Could not log the call" });
 
 // Tickets
 export const useTickets = (params: Record<string, unknown>, enabled = true) => useQuery({ queryKey: k("tickets", params), queryFn: () => s.getTickets(params), placeholderData: keepPreviousData, enabled });

@@ -1,9 +1,9 @@
 ---
 title: Send messages in a channel
-summary: Write messages, @mention people, add emoji, files, snippets, Docs pages, checklists, forms and audio or video clips, dictate, react, and edit or delete your messages.
+summary: Write messages, @mention people, add emoji, files, snippets, shared records (projects, tasks, CRM, tickets, invoices, docs and more) and audio or video clips, dictate, react, and edit or delete your messages.
 order: 30
-keywords: [send message, post, chat, mention, at mention, @channel, @here, emoji, reaction, attach file, upload, snippet, code snippet, edit snippet, share doc, share page, share checklist, share form, docs card, audio clip, voice message, video clip, record, dictate, dictation, speech to text, edit message, delete message]
-permissions: [messaging.messages.read, messaging.messages.post, docs.pages.read, docs.forms.read]
+keywords: [send message, post, chat, mention, at mention, @channel, @here, emoji, reaction, attach file, upload, snippet, code snippet, edit snippet, share doc, share page, share checklist, share form, docs card, share record, share project, share task, share customer, share contact, share deal, share ticket, share invoice, share proposal, share contract, record card, audio clip, voice message, video clip, record, dictate, dictation, speech to text, edit message, delete message]
+permissions: [messaging.messages.read, messaging.messages.post, projects.projects.read, tasks.tasks.read, crm.companies.read, crm.contacts.read, crm.deals.read, support.tickets.read, finance.invoices.read, proposals.proposals.read, contracts.contracts.read, docs.pages.read, docs.forms.read]
 mcp_tools: [messaging_messages_post, messaging_messages_list, messaging_messages_edit, messaging_messages_react, messaging_messages_delete]
 related: [reply-in-a-thread, send-a-direct-message, find-mentions-saved-messages-and-search, schedule-forward-and-self-destructing-messages]
 ---
@@ -47,21 +47,34 @@ To change a snippet you sent, click **Edit snippet** (the pencil) in its header.
 
 Encrypted conversations other than the one you are in are not offered, because the snippet would have to be encrypted for them.
 
-## Share a doc, checklist or form
-1. Click **+** and choose **Share a doc**, **Share a checklist** or **Share a form**.
-2. Switch between the **Docs**, **Checklists** and **Forms** tabs if you like, and type to search. Only what you can open is listed.
+## Share a record
+You can share records from across the workspace as cards: projects, tasks, customers, contacts, deals, tickets,
+invoices, proposals, contracts, Docs pages, checklists and forms.
+
+1. Click **+** and point to **Share a record**. The records are grouped by area:
+   - **Work**: Project, Task
+   - **CRM**: Customer, Contact, Deal
+   - **Support**: Ticket
+   - **Finance**: Invoice, Proposal, Contract
+   - **Docs**: Doc, Checklist, Form
+2. Choose a type. Use the tabs to switch to another type of the same area (for example **Customers**, **Contacts** and
+   **Deals**), and type to search. Only records you can open are listed.
 3. Click one to add it to the message. Add more the same way (up to 10), or remove one with the **×** on its chip.
-4. Write a message if you like, and send. A shared item can be sent without any text.
+4. Write a message if you like, and send. A shared record can be sent without any text.
 
-Each shared item shows as a card with its icon, title, type and a line of detail (the space and last update for a doc, the
-kind and number of items for a checklist, whether a form is open). Click the card to open it. An open form also has a
-**Fill in** button.
+Each shared record shows as a card with its type. Point to a card to see its basic details in a popover, such as the
+status, task key and assignees, the customer and amount of a deal or invoice, or the ticket reference and priority. The
+details load only when you point to the card, and after that the card shows the title too. Click the card, or **Open**
+in the popover, to go to the record. An open form also has a **Fill in** button in the popover.
 
-Everyone opens shared items with their own access. Someone who can't see the page, checklist or form gets a card that
-says so, without its title. In end-to-end encrypted conversations the shared items are encrypted with the message.
-Forwarding a message forwards its shared items too.
+Everyone opens shared records with their own access. Someone who can't see the record gets a popover that says so,
+without its title. In end-to-end encrypted conversations the shared records are encrypted with the message. Forwarding a message
+forwards its shared records too.
 
-You need permission to read Docs (`docs.pages.read`) to share docs and checklists, and to read forms (`docs.forms.read`) to share forms.
+The menu only shows the types you can read. Each needs that area's read permission: projects (`projects.projects.read`),
+tasks (`tasks.tasks.read`), customers (`crm.companies.read`), contacts (`crm.contacts.read`), deals (`crm.deals.read`),
+tickets (`support.tickets.read`), invoices (`finance.invoices.read`), proposals (`proposals.proposals.read`), contracts
+(`contracts.contracts.read`), docs and checklists (`docs.pages.read`) and forms (`docs.forms.read`).
 
 ## Record an audio or video clip
 1. Click the camera button to record a video clip, or the microphone button to record an audio clip. Your browser asks for access the first time.

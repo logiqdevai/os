@@ -177,7 +177,7 @@ export function MessageContent({ message: m, bodyClassName, pending, showAttachm
 /** One-line text of a message for previews (inbox replies, pins). */
 export function MessagePreviewText({ message: m }: { message: Message }) {
     const state = useDecryptedMessage(m);
-    const shared = (n: number) => (n ? `Shared ${n === 1 ? "an item" : `${n} items`} from Docs` : "");
+    const shared = (n: number) => (n ? `Shared ${n === 1 ? "an item" : `${n} items`}` : "");
     if (state.status === "plain") return <>{m.body_plain || m.body || shared(m.record_shares?.length ?? 0)}</>;
     if (state.status === "ok") return <>{tokensToText(state.body).text || shared(state.records.length)}</>;
     return <span className="inline-flex items-center gap-1 italic"><Lock className="size-3" /> Encrypted message</span>;

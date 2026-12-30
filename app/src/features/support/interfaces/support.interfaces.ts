@@ -97,7 +97,12 @@ export interface SupportMessage {
     delivery_status: string | null;
     delivery_error?: string | null;
     is_first_response: boolean;
+    /** A logged phone call (PHONE): INBOUND is a CUSTOMER message, OUTBOUND an AGENT one. Never delivered. */
+    call_direction?: CallDirection | null;
+    call_duration_seconds?: number | null;
 }
+
+export type CallDirection = "INBOUND" | "OUTBOUND";
 
 export interface ConversationDetail extends Omit<ConversationListItem, "last_message" | "unread"> {
     ai_summary: string | null;
@@ -105,9 +110,12 @@ export interface ConversationDetail extends Omit<ConversationListItem, "last_mes
     external_user_id?: string | null;
     identity_verified?: boolean;
     visitor_attributes?: Record<string, string | number | boolean | null> | null;
+    /** PHONE: the caller's number. FORM: the Docs form response that opened the conversation. */
+    customer_phone?: string | null;
+    form_submission_id?: string | null;
     merged_into: { id: string; subject: string | null } | null;
     team: { id: string; name: string } | null;
-    channel: { id: string; name: string; type: SupportChannelType; email_address: string | null } | null;
+    channel: { id: string; name: string; type: SupportChannelType; email_address: string | null; form_id: string | null } | null;
     participants: { membership_id: string; role: string; membership: MemberRef }[];
     primary_tickets: (ConversationListItem["primary_tickets"][number] & { subject: string; priority: TicketPriority; status: StatusRef | null; resolution_due_at: string | null; first_response_due_at: string | null })[];
     ticket_links: { ticket: { id: string; reference: string; subject: string; status: StatusRef | null } }[];
@@ -300,6 +308,10 @@ export interface SupportChannel {
     email_address: string | null;
     widget_key: string | null;
     allowed_origins: string[];
+    /** FORM: the linked Docs form. */
+    form_id: string | null;
+    /** PHONE: the support number customers call. */
+    phone_number: string | null;
     config: Record<string, unknown> | null;
     ai_agent_enabled: boolean;
     is_active: boolean;
@@ -708,4 +720,21 @@ export interface PublicHelpArticle {
     updated_at: string;
     category: { id: string; name: string; slug: string } | null;
     related: { id: string; title: string; slug: string }[];
+}
+
+/** POST /support/conversations/:id/calls */
+export interface LogCallDto {
+    direction: CallDirection;
+    duration_seconds?: number;
+    notes: string;
+}
+
+/** POST /support/conversations/calls — a call that starts a new conversation on a PHONE channel. */
+export interface LogCallConversationDto extends LogCallDto {
+    channel_id: string;
+    subject?: string;
+    contact_id?: string;
+    customer_name?: string;
+    customer_email?: string;
+    customer_phone?: string;
 }

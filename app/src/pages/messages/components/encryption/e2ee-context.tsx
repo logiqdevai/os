@@ -6,6 +6,7 @@ import { useRealtimeEvent } from "@/hooks/use-realtime";
 import * as service from "@/features/messaging/services/messaging.services";
 import { encryptionKeys, useKeyVerifications, useMyEncryptionKeys } from "@/features/messaging/hooks/use-encryption";
 import type { ChannelEncryptionState, EncryptedContent, EnvelopeOut, KeyVerification, Message, MyEncryptionKeys, RecordShare } from "@/features/messaging/interfaces/messaging.interfaces";
+import { SHAREABLE_RECORD_TYPES } from "@/features/messaging/interfaces/messaging.interfaces";
 import * as e2ee from "@/lib/e2ee/crypto";
 import { forgetUnlockedKeys, keyScope, loadUnlockedKeys, saveUnlockedKeys } from "@/lib/e2ee/key-store";
 
@@ -18,7 +19,7 @@ import { forgetUnlockedKeys, keyScope, loadUnlockedKeys, saveUnlockedKeys } from
 export type E2EEStatus = "loading" | "unsupported" | "not_set_up" | "locked" | "ready";
 export type E2EEDialog = "setup" | "unlock" | "reset" | null;
 
-const SHAREABLE = new Set(["WIKI_PAGE", "WIKI_CHECKLIST", "CUSTOM_FORM"]);
+const SHAREABLE = new Set<string>(SHAREABLE_RECORD_TYPES);
 /** Records from a decrypted payload: only known types and well-formed ids (the payload comes from another browser). */
 const sharedRecords = (records: e2ee.MessagePayload["records"]): RecordShare[] =>
     (records ?? []).filter((r) => SHAREABLE.has(r?.entity_type) && /^[0-9a-f-]{36}$/i.test(r?.entity_id ?? "")).slice(0, 10) as RecordShare[];

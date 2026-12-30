@@ -27,6 +27,8 @@ import type {
     CannedResponse,
     ConversationCounts,
     ConversationDetail,
+    LogCallConversationDto,
+    LogCallDto,
     ConversationListItem,
     CreateTicketDto,
     CsatSummary,
@@ -66,6 +68,8 @@ export const closeConversation = async (id: string) => (await axiosInstance.post
 export const reopenConversation = async (id: string) => (await axiosInstance.post(R().conversations.reopen(id))).data;
 export const pendingConversation = async (id: string) => (await axiosInstance.post(R().conversations.pending(id))).data;
 export const createConversation = async (dto: Params): Promise<ConversationDetail> => (await axiosInstance.post(R().conversations.list, dto)).data;
+export const logCallConversation = async (dto: LogCallConversationDto): Promise<ConversationDetail> => (await axiosInstance.post(R().conversations.calls, dto)).data;
+export const logCall = async ({ id, ...dto }: LogCallDto & { id: string }): Promise<SupportMessage> => (await axiosInstance.post(R().conversations.logCall(id), dto)).data;
 
 // Tickets
 export const getTickets = async (params: Params): Promise<Paginated<TicketListItem>> => (await axiosInstance.get(R().tickets.list, { params })).data;

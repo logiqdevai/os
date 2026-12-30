@@ -12,6 +12,8 @@ import {
     ConversationQuery,
     ConversationQuerySchema,
     CreateConversationDto,
+    LogCallConversationDto,
+    LogCallDto,
     MergeConversationDto,
     PostMessageDto,
     SnoozeConversationDto,
@@ -51,6 +53,20 @@ export class ConversationsController {
     @ApiOperation({ summary: 'Start an outbound conversation or log an inbound one' })
     create(@CurrentOrg() ctx: OrgContext, @Body() dto: CreateConversationDto) {
         return this.conversations.create(ctx, dto);
+    }
+
+    @Post('calls')
+    @RequirePermission('support.conversations.create')
+    @ApiOperation({ summary: 'Log a phone call that starts a new conversation on a PHONE channel' })
+    logCallConversation(@CurrentOrg() ctx: OrgContext, @Body() dto: LogCallConversationDto) {
+        return this.conversations.logCallConversation(ctx, dto);
+    }
+
+    @Post(':id/calls')
+    @RequirePermission('support.conversations.reply')
+    @ApiOperation({ summary: 'Log another phone call on a conversation (never sent to the customer)' })
+    logCall(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: LogCallDto) {
+        return this.conversations.logCall(ctx, id, dto);
     }
 
     @Post(':id/messages')

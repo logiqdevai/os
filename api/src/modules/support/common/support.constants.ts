@@ -1,4 +1,4 @@
-import { TicketPriority, TicketStatusCategory } from 'generated/prisma';
+import { SupportChannelType, TicketPriority, TicketStatusCategory } from 'generated/prisma';
 import { MEMBER_SUMMARY_SELECT, USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /** Permission keys of 13 Customer Support (api/prisma/seed/permission-catalog.ts). */
@@ -69,3 +69,12 @@ export const AI_REPLY_LABEL = 'Answered by our AI assistant. Reply "human" to ta
 
 /** Project (05) a support inbox or knowledge article belongs to, with its client company (02). */
 export const INBOX_PROJECT_SELECT = { id: true, name: true, code: true, company: { select: { id: true, name: true } } } as const;
+
+/**
+ * Whether public replies in a conversation go to the customer by email: always on email conversations, and on form,
+ * API and phone conversations when the customer left an address (those channels have no way to answer in-app).
+ */
+export function repliesByEmail(channelType: SupportChannelType | string | null | undefined, customerEmail: string | null | undefined) {
+    if (channelType === 'EMAIL') return true;
+    return (channelType === 'FORM' || channelType === 'API' || channelType === 'PHONE') && !!customerEmail;
+}

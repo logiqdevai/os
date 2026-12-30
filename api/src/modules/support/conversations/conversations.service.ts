@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { ModuleKey, Prisma, SupportChannelType, SupportMessageKind } from 'generated/prisma';
+import { ModuleKey, Prisma, SupportCallDirection, SupportChannelType, SupportMessageKind } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
@@ -7,7 +7,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { SupportSetupService } from '../common/support-setup.service';
 import { conversationScopeWhere } from '../common/support-scope.utils';
-import { INBOX_PROJECT_SELECT, MEMBER_SELECT, SUPPORT_PERMS, USER_PUBLIC_SELECT } from '../common/support.constants';
+import { INBOX_PROJECT_SELECT, MEMBER_SELECT, repliesByEmail, SUPPORT_PERMS, USER_PUBLIC_SELECT } from '../common/support.constants';
 import { SlaService } from '../sla/sla.service';
 import { TicketWorkflowService } from '../tickets/ticket-workflow.service';
 import { CsatService } from '../csat/csat.service';
@@ -16,6 +16,8 @@ import {
     AssignConversationDto,
     ConversationQuery,
     CreateConversationDto,
+    LogCallConversationDto,
+    LogCallDto,
     MergeConversationDto,
     PostMessageDto,
     UpdateConversationDto,
@@ -37,6 +39,8 @@ export interface AddMessageInput {
     channel_type?: SupportChannelType | null;
     /** AI_AGENT only: false for notices (e.g. "passing you to the team") that must not count as a response for SLA / metrics. */
     counts_as_response?: boolean;
+    /** A logged phone call: recorded, never delivered (INBOUND with kind CUSTOMER, OUTBOUND with kind AGENT). */
+    call?: { direction: SupportCallDirection; duration_seconds?: number | null };
 }
 
 const LIST_INCLUDE = {
@@ -152,7 +156,7 @@ export class ConversationsService {
             where: { AND: [{ id, organization_id: ctx.organization_id }, conversationScopeWhere(ctx, READ)] },
             include: {
                 inbox: { select: { id: true, name: true, signature: true, project: { select: INBOX_PROJECT_SELECT } } },
-                channel: { select: { id: true, name: true, type: true, email_address: true } },
+                channel: { select: { id: true, name: true, type: true, email_address: true, form_id: true } },
                 assignee: { select: MEMBER_SELECT },
                 team: { select: { id: true, name: true } },
                 company: { select: { id: true, name: true, website: true, email: true, phone: true, type: true } },
@@ -195,39 +199,50 @@ export class ConversationsService {
     // Writes
     // ---------------------------------------------------------------------------------------------
 
-    async create(ctx: OrgContext, dto: CreateConversationDto) {
+    async create(ctx: OrgContext, dto: CreateConversationDto, call?: AddMessageInput['call']) {
         await this.setup.ensureDefaults(ctx.organization_id);
         const settings = await this.setup.settings(ctx.organization_id);
-        const inboxId = dto.inbox_id ?? settings.default_inbox_id;
+        const channel = dto.channel_id ? await this.activeChannel(ctx, dto.channel_id) : null;
+        if (channel && dto.channel_type && dto.channel_type !== channel.type) {
+            throw new BadRequestException({ message: `This channel is a ${channel.type} channel`, code: 'channel_type_mismatch' });
+        }
+        const channelType = (channel?.type ?? dto.channel_type)!;
+        const inboxId = dto.inbox_id ?? channel?.inbox_id ?? settings.default_inbox_id;
         await this.assertRefs(ctx, { inbox_id: inboxId, company_id: dto.company_id, contact_id: dto.contact_id });
         let companyId = dto.company_id ?? null;
         let customerName = dto.customer_name ?? null;
         let customerEmail = dto.customer_email?.toLowerCase() ?? null;
+        let customerPhone = dto.customer_phone?.trim() || null;
         if (dto.contact_id) {
             const contact = await this.prisma.crmContact.findFirst({ where: { id: dto.contact_id, organization_id: ctx.organization_id } });
             companyId = companyId ?? contact?.company_id ?? null;
             customerName = customerName ?? ([contact?.first_name, contact?.last_name].filter(Boolean).join(' ') || null);
             customerEmail = customerEmail ?? contact?.email?.toLowerCase() ?? null;
+            customerPhone = customerPhone ?? contact?.phone ?? null;
         }
-        const kind = dto.first_message_kind === 'CUSTOMER' ? 'CUSTOMER' : 'AGENT';
+        const kind = call ? (call.direction === 'INBOUND' ? 'CUSTOMER' : 'AGENT') : dto.first_message_kind === 'CUSTOMER' ? 'CUSTOMER' : 'AGENT';
+        // The person who logs a call owns the conversation, whichever way the call went.
+        const owner = kind === 'AGENT' || call ? ctx.membership_id : null;
         const conv = await this.prisma.$transaction(async (tx) => {
             const created = await tx.supportConversation.create({
                 data: {
                     organization_id: ctx.organization_id,
                     inbox_id: inboxId,
-                    channel_type: dto.channel_type,
+                    channel_id: channel?.id ?? null,
+                    channel_type: channelType,
                     subject: dto.subject,
                     priority: dto.priority ?? 'NORMAL',
                     contact_id: dto.contact_id,
                     company_id: companyId,
                     customer_name: customerName,
                     customer_email: customerEmail,
-                    assignee_membership_id: kind === 'AGENT' ? ctx.membership_id : null,
+                    customer_phone: customerPhone,
+                    assignee_membership_id: owner,
                     created_by_membership_id: ctx.membership_id,
                 },
             });
-            if (ctx.membership_id && kind === 'AGENT') {
-                await tx.supportConversationParticipant.create({ data: { conversation_id: created.id, membership_id: ctx.membership_id, role: 'ASSIGNEE', last_read_at: new Date() } });
+            if (owner) {
+                await tx.supportConversationParticipant.create({ data: { conversation_id: created.id, membership_id: owner, role: 'ASSIGNEE', last_read_at: new Date() } });
             }
             await this.addMessage(tx, created.id, {
                 kind,
@@ -235,20 +250,88 @@ export class ConversationsService {
                 author_membership_id: kind === 'AGENT' ? ctx.membership_id : null,
                 author_name: kind === 'CUSTOMER' ? customerName : null,
                 author_email: kind === 'CUSTOMER' ? customerEmail : null,
-                channel_type: dto.channel_type,
+                channel_type: channelType,
+                call,
             });
             return created;
         });
-        await this.audit.record(ctx, 'support_conversation.created', { resource_type: 'support_conversation', resource_id: conv.id, metadata: { channel_type: conv.channel_type, company_id: companyId } });
+        await this.audit.record(ctx, 'support_conversation.created', { resource_type: 'support_conversation', resource_id: conv.id, metadata: { channel_type: conv.channel_type, channel_id: conv.channel_id, company_id: companyId } });
         this.events.publish(ctx, {
             event_key: 'support.conversation.created',
             module: ModuleKey.SUPPORT,
             entity_type: 'SUPPORT_CONVERSATION',
             entity_id: conv.id,
-            payload: { subject: conv.subject, channel_type: conv.channel_type, company_id: companyId, inbox_id: inboxId },
+            payload: { subject: conv.subject, channel_type: conv.channel_type, channel_id: conv.channel_id, company_id: companyId, inbox_id: inboxId },
             activity: { summary: `Conversation started${conv.subject ? `: ${conv.subject}` : ''}`, company_id: companyId },
         });
+        if (call) await this.publishCall(ctx, conv.id, call, companyId);
         return this.findOne(ctx, conv.id);
+    }
+
+    /** 13 §1 — a phone call that opens a new conversation on a PHONE channel. */
+    async logCallConversation(ctx: OrgContext, dto: LogCallConversationDto) {
+        const channel = await this.activeChannel(ctx, dto.channel_id);
+        if (channel.type !== 'PHONE') throw new BadRequestException({ message: 'Calls are logged on a phone channel', code: 'channel_not_phone' });
+        const call = { direction: dto.direction, duration_seconds: dto.duration_seconds ?? null };
+        return this.create(ctx, {
+            channel_id: channel.id,
+            subject: dto.subject,
+            contact_id: dto.contact_id,
+            customer_name: dto.customer_name,
+            customer_email: dto.customer_email,
+            customer_phone: dto.customer_phone,
+            priority: dto.priority,
+            body: dto.notes,
+        }, call);
+    }
+
+    /** 13 §1 — log another call (a call back, a follow-up) on an existing conversation. */
+    async logCall(ctx: OrgContext, id: string, dto: LogCallDto) {
+        const conv = await this.findBase(ctx, id);
+        if (conv.merged_into_conversation_id) throw new ConflictException({ message: 'This conversation was merged; log the call in the target conversation', code: 'conversation_merged' });
+        const call = { direction: dto.direction, duration_seconds: dto.duration_seconds ?? null };
+        const inbound = dto.direction === 'INBOUND';
+        const message = await this.prisma.$transaction(async (tx) => {
+            const msg = await this.addMessage(tx, id, {
+                kind: inbound ? 'CUSTOMER' : 'AGENT',
+                body: dto.notes,
+                author_membership_id: inbound ? null : ctx.membership_id,
+                author_name: inbound ? conv.customer_name : null,
+                author_email: inbound ? conv.customer_email : null,
+                channel_type: 'PHONE',
+                call,
+            });
+            if (ctx.membership_id) {
+                await tx.supportConversationParticipant.upsert({
+                    where: { conversation_id_membership_id: { conversation_id: id, membership_id: ctx.membership_id } },
+                    update: { last_read_at: new Date() },
+                    create: { conversation_id: id, membership_id: ctx.membership_id, role: 'COLLABORATOR', last_read_at: new Date() },
+                });
+            }
+            return msg;
+        });
+        await this.publishCall(ctx, id, call, conv.company_id, message.id);
+        return message;
+    }
+
+    private async publishCall(ctx: OrgContext, conversationId: string, call: NonNullable<AddMessageInput['call']>, companyId: string | null, messageId?: string) {
+        await this.audit.record(ctx, 'support_call.logged', { resource_type: 'support_conversation', resource_id: conversationId, metadata: { direction: call.direction, duration_seconds: call.duration_seconds, message_id: messageId } });
+        this.events.publish(ctx, {
+            event_key: 'support.call.logged',
+            module: ModuleKey.SUPPORT,
+            entity_type: 'SUPPORT_CONVERSATION',
+            entity_id: conversationId,
+            payload: { direction: call.direction, duration_seconds: call.duration_seconds, message_id: messageId },
+            activity: { summary: call.direction === 'INBOUND' ? 'Logged an incoming call' : 'Logged an outgoing call', company_id: companyId },
+        });
+    }
+
+    /** An active channel of the organization (conversations can be linked to it). */
+    private async activeChannel(ctx: OrgContext, id: string) {
+        const ch = await this.prisma.supportChannel.findFirst({ where: { id, organization_id: ctx.organization_id }, select: { id: true, type: true, inbox_id: true, is_active: true } });
+        if (!ch) throw new NotFoundException({ message: 'Channel not found', code: 'channel_not_found' });
+        if (!ch.is_active) throw new BadRequestException({ message: 'This channel is turned off', code: 'channel_inactive' });
+        return ch;
     }
 
     async postMessage(ctx: OrgContext, id: string, dto: PostMessageDto) {
@@ -323,6 +406,7 @@ export class ConversationsService {
         const isCustomer = input.kind === 'CUSTOMER';
         const channel = input.channel_type ?? conv.channel_type;
         const firstResponse = isAgentPublic && !conv.first_agent_response_at;
+        const byEmail = repliesByEmail(channel, conv.customer_email);
 
         const message = await tx.supportMessage.create({
             data: {
@@ -338,9 +422,12 @@ export class ConversationsService {
                 mentions: input.mentions ?? [],
                 canned_response_id: input.canned_response_id ?? null,
                 is_first_response: firstResponse,
+                call_direction: input.call?.direction ?? null,
+                call_duration_seconds: input.call?.duration_seconds ?? null,
                 // Portal / widget / chat replies are delivered in-app; email goes out through 11 (PENDING until sent).
-                delivery_status: isPublicReply ? (channel === 'EMAIL' ? 'PENDING' : 'DELIVERED') : null,
-                delivered_at: isPublicReply && channel !== 'EMAIL' ? now : null,
+                // A logged call is a record of something that already happened: nothing is delivered.
+                delivery_status: isPublicReply && !input.call ? (byEmail ? 'PENDING' : 'DELIVERED') : null,
+                delivered_at: isPublicReply && !input.call && !byEmail ? now : null,
             },
             include: { author: { select: MEMBER_SELECT }, author_user: { select: USER_PUBLIC_SELECT } },
         });

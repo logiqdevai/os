@@ -2427,6 +2427,7 @@
     "/help/:orgSlug/articles/:slug",
     "/p/:token",
     "/print/invoices/:id",
+    "/replacements",
     "/share/:token",
     "/sign/:token"
   ]

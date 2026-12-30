@@ -1,6 +1,7 @@
 import type { DropdownOption } from "@/lib/dropdown-option-label.utils";
 import type { BadgeVariant } from "@/components/ui/badge";
 import type {
+    CallDirection,
     AiSuggestionStatus,
     CannedScope,
     IncidentSeverity,
@@ -119,9 +120,9 @@ export const SupportChannelTypeDescriptionOptions: Record<SupportChannelType, st
     LIVE_CHAT: "Real-time chat on your website.",
     WIDGET: "Embedded help and contact widget for websites and apps.",
     PORTAL: "Requests and messages from signed-in clients in the portal.",
-    FORM: "A request form that opens tickets.",
-    API: "Create conversations from your own systems.",
-    PHONE: "Log phone calls as conversations.",
+    FORM: "A Docs form customers fill in; each response opens a conversation you answer by email.",
+    API: "Your own systems open conversations through the API with this channel's id.",
+    PHONE: "Log the calls your team takes or makes, so they sit with the customer's other conversations.",
 };
 
 export const RoutingStrategyOptions: DropdownOption<RoutingStrategy>[] = [
@@ -285,3 +286,17 @@ export const AiSessionStatusOptions: DropdownOption<"ACTIVE" | "RESOLVED_BY_AI" 
     { id: "ABANDONED", label: "Abandoned" },
     { id: "FAILED", label: "AI did not answer" },
 ];
+
+/** Direction of a logged phone call (SupportMessage.call_direction). */
+export const CallDirectionOptions: DropdownOption<CallDirection>[] = [
+    { id: "INBOUND", label: "Incoming — the customer called" },
+    { id: "OUTBOUND", label: "Outgoing — we called them" },
+];
+
+/** "4 min" / "45 s" for a logged call. */
+export function formatCallDuration(seconds: number | null | undefined) {
+    if (seconds === null || seconds === undefined) return null;
+    if (seconds < 60) return `${seconds} s`;
+    const m = Math.round(seconds / 60);
+    return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60 ? `${m % 60} min` : ""}`.trim();
+}

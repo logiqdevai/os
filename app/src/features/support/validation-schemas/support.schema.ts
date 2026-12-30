@@ -65,8 +65,11 @@ export const channelFormSchema = z
         name: z.string().trim().min(1, "Enter a name").max(120),
         email_address: z.union([z.literal(""), z.string().trim().email("Enter a valid email")]).optional(),
         allowed_origins: z.string().optional(),
+        form_id: z.string().optional(),
+        phone_number: z.union([z.literal(""), z.string().trim().regex(/^\+?[0-9 ()./-]{3,40}$/, "Enter a phone number like +1 555 010 2000")]).optional(),
     })
-    .refine((v) => v.type !== "EMAIL" || !!v.email_address, { path: ["email_address"], message: "An email channel needs an address" });
+    .refine((v) => v.type !== "EMAIL" || !!v.email_address, { path: ["email_address"], message: "An email channel needs an address" })
+    .refine((v) => v.type !== "FORM" || !!v.form_id, { path: ["form_id"], message: "Pick the form customers fill in" });
 export type ChannelFormValues = z.infer<typeof channelFormSchema>;
 
 /** Website chat widget appearance (SupportChannel.config) and allowed sites. */

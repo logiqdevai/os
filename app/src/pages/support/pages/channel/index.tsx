@@ -17,13 +17,14 @@ import { ChannelDialog } from "../channels/components/channel-dialog";
 import { WidgetSetup } from "../channels/components/widget-setup";
 import { EmailSetup } from "../channels/components/email-setup";
 import { ChannelAutomationRow } from "../channels/components/channel-automation";
+import { ApiChannelSetup, FormChannelSetup, PhoneChannelSetup } from "../channels/components/channel-type-setup";
 import { DeveloperGuide } from "./components/developer-guide";
 
 const CHANNELS_TAB = `${SUPPORT_PATHS.channels}?tab=channels`;
 
 /**
- * One support channel — /support/channels/:id. Overview, setup (widget snippet + appearance + page rules, or the email
- * forwarding and sending status), AI answers and office hours, the developer guide (JavaScript API, identity
+ * One support channel — /support/channels/:id. Overview, setup (widget snippet + appearance + page rules, the email
+ * forwarding and sending status, the linked Docs form, the API endpoint and example, or Log a call), AI answers and office hours, the developer guide (JavaScript API, identity
  * verification), edit, pause and remove.
  * @route /support/channels/:id
  * @perm VIEW support.inboxes.read · edit / pause / remove / identity secret support.inboxes.manage · AI answers support.ai.configure
@@ -46,6 +47,24 @@ export default function ChannelPage() {
     const c = channel.data;
     const isWidget = !!c.widget_key;
     const isEmail = c.type === "EMAIL";
+    // The AI assistant and office hours only apply to channels customers chat or write on.
+    const hasAutomation = c.type !== "FORM" && c.type !== "API" && c.type !== "PHONE";
+    const typeItem = isEmail
+        ? { label: "Address", value: c.email_address ?? "—" }
+        : isWidget
+            ? { label: "Allowed sites", value: c.allowed_origins.length ? c.allowed_origins.join(", ") : "Any site" }
+            : c.type === "PHONE"
+                ? { label: "Support number", value: c.phone_number ?? "Not set" }
+                : null;
+    const removeText: Partial<Record<typeof c.type, string>> = {
+        EMAIL: "Emails forwarded to this channel stop arriving and replies can no longer be sent from its address.",
+        WIDGET: "The snippet stops working on every site where it is installed.",
+        LIVE_CHAT: "The snippet stops working on every site where it is installed.",
+        FORM: "New responses to the form stop opening conversations. The form itself stays in Docs.",
+        API: "Your systems can no longer create conversations with this channel id.",
+        PHONE: "Calls can no longer be logged on this channel.",
+        PORTAL: "Client portal requests stop arriving through this channel.",
+    };
 
     return (
         <Page width="wide">
@@ -79,9 +98,7 @@ export default function ChannelPage() {
                     <KeyValueList
                         items={[
                             { label: "Inbox", value: c.inbox.name },
-                            isEmail
-                                ? { label: "Address", value: c.email_address ?? "—" }
-                                : { label: "Allowed sites", value: c.allowed_origins.length ? c.allowed_origins.join(", ") : isWidget ? "Any site" : "—" },
+                            ...(typeItem ? [typeItem] : []),
                             { label: "Status", value: c.is_active ? "Active" : "Paused — receives nothing new" },
                             ...(c.created_at ? [{ label: "Connected", value: formatDate(c.created_at) }] : []),
                         ]}
@@ -100,9 +117,29 @@ export default function ChannelPage() {
                     </Section>
                 )}
 
-                <Section title="Automation">
-                    <ChannelAutomationRow channel={c} />
-                </Section>
+                {c.type === "FORM" && (
+                    <Section title="Form" description="The Docs form customers fill in. Each response opens a conversation.">
+                        <FormChannelSetup channel={c} />
+                    </Section>
+                )}
+
+                {c.type === "API" && (
+                    <Section title="Create conversations from your systems" description="Call the API with an API key and this channel's id.">
+                        <ApiChannelSetup channel={c} />
+                    </Section>
+                )}
+
+                {c.type === "PHONE" && (
+                    <Section title="Phone calls" description="Log calls so every conversation with a customer is in one place.">
+                        <PhoneChannelSetup channel={c} />
+                    </Section>
+                )}
+
+                {hasAutomation && (
+                    <Section title="Automation">
+                        <ChannelAutomationRow channel={c} />
+                    </Section>
+                )}
 
                 {isWidget && (
                     <Section title="Developer guide" description="Control the chat from your app's code, and pass in your logged-in users.">
@@ -116,11 +153,7 @@ export default function ChannelPage() {
                 isOpen={removing}
                 onClose={() => setRemoving(false)}
                 title={`Remove “${c.name}”?`}
-                description={
-                    isEmail
-                        ? "Emails forwarded to this channel stop arriving and replies can no longer be sent from its address. Existing conversations stay in the inbox. This cannot be undone."
-                        : "The snippet stops working on every site where it is installed. Existing conversations stay in the inbox. This cannot be undone."
-                }
+                description={`${removeText[c.type] ?? ""} Existing conversations stay in the inbox. This cannot be undone.`.trim()}
                 confirmText="Remove"
                 variant="destructive"
                 onConfirm={() => { remove.mutate(c.id, { onSuccess: () => navigate(CHANNELS_TAB) }); setRemoving(false); }}

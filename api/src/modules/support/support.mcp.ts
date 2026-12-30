@@ -3,7 +3,7 @@ import { ModuleKey } from 'generated/prisma';
 import { z } from 'zod';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
 import { ConversationsService } from './conversations/conversations.service';
-import { ConversationQuerySchema, PostMessageSchema } from './conversations/dto/conversation.dto';
+import { ConversationQuerySchema, CreateConversationSchema, LogCallConversationSchema, LogCallSchema, PostMessageSchema } from './conversations/dto/conversation.dto';
 import { TicketsService } from './tickets/tickets.service';
 import { CreateTicketSchema, TicketQuerySchema, UpdateTicketSchema } from './tickets/dto/ticket.dto';
 import { KnowledgeService } from './knowledge/knowledge.service';
@@ -43,6 +43,33 @@ export class SupportMcp implements OnModuleInit {
             // --- Conversations -----------------------------------------------------------------
             { name: 'support_conversations_read', description: 'List inbox conversations (views: all, mine, unassigned, mentions; filter by status, inbox, channel, customer).', permission: 'support.conversations.read', module: M, resource_type: 'support_conversation', input: ConversationQuerySchema, handler: (ctx, a) => this.conversations.findAll(ctx, a) },
             { name: 'support_conversations_get', description: 'Get one conversation with its messages (replies and internal notes) and linked tickets.', permission: 'support.conversations.read', module: M, resource_type: 'support_conversation', input: id, handler: (ctx, a) => this.conversations.findOne(ctx, a.id) },
+            {
+                name: 'support_conversations_create',
+                description: 'Start a conversation: from your own system through an API channel (channel_id; first_message_kind CUSTOMER for a customer request), or an outbound message (first_message_kind AGENT). channel_id sets the channel type and inbox.',
+                permission: 'support.conversations.create',
+                module: M,
+                resource_type: 'support_conversation',
+                input: CreateConversationSchema,
+                handler: (ctx, a) => this.conversations.create(ctx, a),
+            },
+            {
+                name: 'support_calls_log_new',
+                description: 'Log a phone call that starts a new conversation on a PHONE channel (direction INBOUND or OUTBOUND, duration, notes, caller). The notes are never sent to the customer.',
+                permission: 'support.conversations.create',
+                module: M,
+                resource_type: 'support_conversation',
+                input: LogCallConversationSchema,
+                handler: (ctx, a) => this.conversations.logCallConversation(ctx, a),
+            },
+            {
+                name: 'support_calls_log',
+                description: 'Log another phone call (a call back, a follow-up) on an existing conversation. The notes are never sent to the customer.',
+                permission: 'support.conversations.reply',
+                module: M,
+                resource_type: 'support_conversation',
+                input: LogCallSchema,
+                handler: (ctx, { id: cid, ...dto }) => this.conversations.logCall(ctx, cid, dto),
+            },
             {
                 name: 'support_conversations_reply',
                 description: 'Send a public reply to the customer (kind AGENT) or add a private internal note (kind INTERNAL_NOTE).',
@@ -152,6 +179,7 @@ export class SupportMcp implements OnModuleInit {
             // --- AI auto-answer -------------------------------------------------------------------
             { name: 'support_ai_sessions_list', description: 'AI auto-answer sessions of a conversation: status, turns, cited articles, handover reason, usage.', permission: 'support.conversations.read', module: M, resource_type: 'support_conversation', input: z.object({ conversation_id: z.string().uuid() }), handler: (ctx, a) => this.aiAgent.sessions(ctx, a.conversation_id) },
             { name: 'support_ai_take_over', description: 'Take a conversation over from the AI assistant (ends its active session; the customer is not messaged).', permission: 'support.conversations.reply', module: M, resource_type: 'support_conversation', input: z.object({ conversation_id: z.string().uuid() }), handler: (ctx, a) => this.aiAgent.takeOver(ctx, a.conversation_id) },
+            { name: 'support_channels_read', description: 'List connected support channels (email, widget, live chat, portal, form, API, phone) with their inbox, linked form (form_id) and phone number. Use a channel id as channel_id when creating conversations or logging calls.', permission: 'support.inboxes.read', module: M, resource_type: 'support_channel', input: z.object({}), handler: (ctx) => this.inboxes.channels(ctx) },
             { name: 'support_channels_automation_get', description: 'AI auto-answer mode / threshold / max turns and office hours (with open now?) of a channel.', permission: 'support.inboxes.read', module: M, resource_type: 'support_channel', input: id, handler: (ctx, a) => this.inboxes.channelAutomation(ctx, a.id) },
             {
                 name: 'support_channels_ai_agent_update',

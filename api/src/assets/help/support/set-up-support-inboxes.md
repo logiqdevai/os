@@ -4,10 +4,10 @@ summary: Create a shared inbox for each team that answers customers, and choose 
 order: 10
 keywords: [inbox, shared inbox, routing, round robin, auto reply, signature, support team, queue]
 permissions: [support.inboxes.read, support.inboxes.manage]
-related: [connect-a-support-email-address, add-a-chat-widget-to-your-website, reply-to-support-conversations]
+related: [connect-a-support-email-address, add-a-chat-widget-to-your-website, connect-form-api-and-phone-channels, reply-to-support-conversations]
 ---
 
-An inbox is a shared queue for one team, for example "Customer success" or "Technical support". Every channel (email, website widget, client portal) delivers its conversations into an inbox, and tickets are routed into inboxes too.
+An inbox is a shared queue for one team, for example "Customer success" or "Technical support". Every channel (email, website widget, client portal, form, API, phone) delivers its conversations into an inbox, and tickets are routed into inboxes too.
 
 ## Before you start
 - You need permission to manage support inboxes to create or change inboxes. People who can only view inboxes see the list read-only.
@@ -30,4 +30,4 @@ To change an inbox later, open it from the list. Changes are saved as you type; 
 - Replies are sent from the address of the inbox’s email channel, through your organization’s email provider connection. See [Connect a support email address](/guide/support/connect-a-support-email-address).
 - For one inbox per client project, give each project its own inbox and website widget channel. The inbox list shows each inbox's project and client.
 - Archiving an inbox stops its channels from receiving new conversations. Existing conversations stay where they are.
-- Next, connect the channels customers use to reach this inbox: [Connect a support email address](/guide/support/connect-a-support-email-address) or [Add a chat widget to your website](/guide/support/add-a-chat-widget-to-your-website).
+- Next, connect the channels customers use to reach this inbox: [Connect a support email address](/guide/support/connect-a-support-email-address), [Add a chat widget to your website](/guide/support/add-a-chat-widget-to-your-website) or [Connect a form, API or phone channel](/guide/support/connect-form-api-and-phone-channels).

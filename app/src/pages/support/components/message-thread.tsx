@@ -1,15 +1,17 @@
 import type { ReactNode } from "react";
-import { Bot, Lock, MessagesSquare } from "lucide-react";
+import { Bot, Lock, MessagesSquare, PhoneIncoming, PhoneOutgoing } from "lucide-react";
 import { EmptyState } from "@/components/ui/states";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 import { cn } from "@/lib/utils";
 import { formatDateTime, personName } from "@/lib/format";
 import type { SupportMessage } from "@/features/support/interfaces/support.interfaces";
 import type { OutgoingMessage } from "@/features/support/hooks/use-support";
+import { formatCallDuration } from "@/config/constants/dropdowns/support/support.options";
 
 /**
  * Conversation thread for agents: customer messages left, agent replies right, internal notes highlighted
- * (warning tone + lock) so they are never mistaken for public replies; system events centered.
+ * (warning tone + lock) so they are never mistaken for public replies; system events centered. Logged phone calls carry
+ * an "Incoming / Outgoing call · duration" label (their notes were never sent to the customer).
  * Messages the agent just sent show at once ("Sending…"); a refused one stays with "Not sent · Retry · Discard".
  */
 export function MessageThread({ messages, onRetry, onDiscard, messageActions }: { messages: (SupportMessage | OutgoingMessage)[]; onRetry?: (m: OutgoingMessage) => void; onDiscard?: (m: OutgoingMessage) => void; /** Shown next to a stored message's time (on hover on desktop; always on touch screens). */ messageActions?: (m: SupportMessage) => ReactNode }) {
@@ -27,6 +29,8 @@ export function MessageThread({ messages, onRetry, onDiscard, messageActions }: 
                 const local = "local_state" in m ? m : null;
                 const fromCustomer = m.kind === "CUSTOMER";
                 const note = m.kind === "INTERNAL_NOTE";
+                const call = "call_direction" in m ? m.call_direction : null;
+                const callLength = "call_duration_seconds" in m ? formatCallDuration(m.call_duration_seconds) : null;
                 const name = fromCustomer ? m.author_name || (m.author_user ? personName(m.author_user) : m.author_email) || "Customer" : m.kind === "AI_AGENT" ? "AI agent" : personName(m.author?.user);
                 return (
                     <li key={m.id} className={cn("group flex gap-2.5", !fromCustomer && "flex-row-reverse", local?.local_state === "sending" && "opacity-70")}>
@@ -39,6 +43,12 @@ export function MessageThread({ messages, onRetry, onDiscard, messageActions }: 
                             <div className={cn("flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground", !fromCustomer && "justify-end")}>
                                 <span className="font-medium text-foreground">{name}</span>
                                 {note && <span className="inline-flex items-center gap-1 text-warning"><Lock className="size-3" /> Internal note</span>}
+                                {call && (
+                                    <span className="inline-flex items-center gap-1 text-foreground" title="Logged call: the notes were not sent to the customer">
+                                        {call === "INBOUND" ? <PhoneIncoming className="size-3" /> : <PhoneOutgoing className="size-3" />}
+                                        {call === "INBOUND" ? "Incoming call" : "Outgoing call"}{callLength ? ` · ${callLength}` : ""}
+                                    </span>
+                                )}
                                 {local?.local_state === "sending" ? <span role="status">Sending…</span> : local?.local_state === "failed" ? null : <span>{formatDateTime(m.created_at)}</span>}
                                 {local?.local_state === "failed" && (
                                     <span role="alert" className="inline-flex items-center gap-1.5 text-danger">
@@ -48,7 +58,7 @@ export function MessageThread({ messages, onRetry, onDiscard, messageActions }: 
                                     </span>
                                 )}
                                 {m.delivery_status === "FAILED" || m.delivery_status === "BOUNCED" ? <span className="text-danger" title={m.delivery_error ?? undefined}>Not delivered{m.delivery_error ? `: ${m.delivery_error}` : ""}</span> : null}
-                                {m.delivery_status === "PENDING" && m.channel_type === "EMAIL" ? <span>Sending email…</span> : null}
+                                {m.delivery_status === "PENDING" ? <span>Sending email…</span> : null}
                                 {!local && messageActions ? <span className="transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 md:has-[[data-state=open]]:opacity-100">{messageActions(m as SupportMessage)}</span> : null}
                             </div>
                             <div

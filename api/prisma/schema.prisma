@@ -15075,6 +15075,12 @@ enum SupportMessageKind {
   SYSTEM
 }
 
+/// 13 §1 — direction of a phone call logged on a PHONE channel.
+enum SupportCallDirection {
+  INBOUND
+  OUTBOUND
+}
+
 /// 13 §1, §10 — outbound delivery state of an agent reply sent through 11 (email) or the widget.
 enum SupportMessageDeliveryStatus {
   PENDING
@@ -15393,8 +15399,12 @@ model SupportChannel {
   sender_identity_id String?
   /// WIDGET / LIVE_CHAT: public embed key.
   widget_key         String?            @unique
-  /// Allowed origins for the widget / API.
+  /// WIDGET / LIVE_CHAT: https origins the widget may run on.
   allowed_origins    String[]           @default([])
+  /// FORM: the Docs form (15 CustomForm; id only) whose responses open conversations here.
+  form_id            String?
+  /// PHONE: the support number customers call, shown to agents when they log a call.
+  phone_number       String?
   /// Type-specific configuration (widget colours, welcome text, office hours, form fields, forwarding).
   config             Json?
   /// 13 §3 — AI agent answers first on this channel before a human.
@@ -15413,6 +15423,7 @@ model SupportChannel {
   @@unique([organization_id, email_address])
   @@index([inbox_id])
   @@index([organization_id, type])
+  @@index([form_id])
   @@map("support_channels")
 }
 
@@ -15439,6 +15450,8 @@ model SupportConversation {
   visitor_key                 String?
   customer_name               String?
   customer_email              String?
+  /// PHONE: the caller's number, typed when the call was logged or taken from the CRM contact.
+  customer_phone              String?
   /// Widget: the embedding app's own user id, from LogiqSupport("identify") (13 §5).
   external_user_id            String?
   /// Widget: true when the identity was signed with the channel's identity secret (HMAC of external_user_id).
@@ -15454,6 +15467,8 @@ model SupportConversation {
   merged_into_conversation_id String?
   /// 13 §1 — splitting: this conversation was split out of another.
   split_from_conversation_id  String?
+  /// FORM: the Docs form submission (15 FormSubmission; id only) that opened this conversation.
+  form_submission_id          String?                   @unique
   /// EMAIL: thread key (Message-ID / References) used to attach inbound replies.
   email_thread_key            String?
   /// 13 §3 — detected language (BCP 47) and sentiment.
@@ -15561,6 +15576,9 @@ model SupportMessage {
   comm_message_id        String?
   external_message_id    String?
   in_reply_to_message_id String?
+  /// PHONE: set on a logged call (inbound = CUSTOMER message, outbound = AGENT message). Never delivered anywhere.
+  call_direction         SupportCallDirection?
+  call_duration_seconds  Int?
   delivery_status        SupportMessageDeliveryStatus?
   delivered_at           DateTime?
   delivery_error         String?
@@ -17444,6 +17462,14 @@ enum WikiChecklistItemStatus {
   SKIPPED
 }
 
+/// 15 §5b — who sees a poll's counts: always, once they voted, or only after it closes. The poll's owner and
+/// docs.polls.update holders always see them.
+enum WikiPollResultsVisibility {
+  ALWAYS
+  AFTER_VOTE
+  AFTER_CLOSE
+}
+
 /// 15 §5 — form lifecycle.
 enum CustomFormStatus {
   DRAFT
@@ -17462,14 +17488,6 @@ enum CustomFormKind {
   EXIT_INTERVIEW
   CUSTOM
 }
-/// 15 §5b — who sees a poll's counts: always, once they voted, or only after it closes. The poll's owner and
-/// docs.polls.update holders always see them.
-enum WikiPollResultsVisibility {
-  ALWAYS
-  AFTER_VOTE
-  AFTER_CLOSE
-}
-
 
 /// 15 §5 — allowed `type` values inside CustomForm.fields_schema. FILE_UPLOAD stores Documents (17);
 /// SIGNATURE captures a drawn/typed signature image stored as a Document (17) — not a 04 signature request.
@@ -17486,6 +17504,10 @@ enum CustomFormFieldType {
   FILE_UPLOAD
   SIGNATURE
   SECTION
+  /// Multi-step forms: starts the next step (its label is the step title). Layout only, no answer.
+  PAGE_BREAK
+  /// Separator line between questions. Layout only, no answer.
+  DIVIDER
 }
 
 /// 15 §5 — who a form is assigned to; recipients are expanded per Membership.
@@ -17504,10 +17526,6 @@ enum FormAssignmentRecipientStatus {
   SUBMITTED
   OVERDUE
   CANCELLED
-  /// Multi-step forms: starts the next step (its label is the step title). Layout only, no answer.
-  PAGE_BREAK
-  /// Separator line between questions. Layout only, no answer.
-  DIVIDER
 }
 
 /// 15 §5 — submission lifecycle (review step is optional per form).
@@ -17644,6 +17662,7 @@ model WikiSpace {
   pages         WikiPage[]
   templates     WikiPageTemplate[]
   forms         CustomForm[]
+  polls         WikiPoll[]
   transfer_jobs WikiTransferJob[]
 
   department Team? @relation("WikiSpaceDepartment", fields: [department_id], references: [id], onDelete: SetNull)
@@ -17662,7 +17681,6 @@ model WikiSpaceMember {
   id               String              @id @default(uuid())
   space_id         String
   /// Who gets access: a member, a team (user group), a branch, a role or a department.
-  polls         WikiPoll[]
   principal_type   WikiPrincipalType   @default(MEMBERSHIP)
   principal_id     String
   level            WikiPermissionLevel @default(VIEW)
@@ -18097,6 +18115,7 @@ model WikiChecklistRun {
   @@index([organization_id, status])
   @@index([checklist_id])
   @@index([subject_membership_id, status])
+  @@index([entity_type, entity_id])
   @@index([employee_id])
   @@map("wiki_checklist_runs")
 }
@@ -18115,7 +18134,6 @@ model WikiChecklistRunItem {
   skipped_reason             String?
   created_at                 DateTime                @default(now())
   updated_at                 DateTime                @updatedAt
-  @@index([entity_type, entity_id])
 
   run            WikiChecklistRun  @relation(fields: [run_id], references: [id], onDelete: Cascade)
   checklist_item WikiChecklistItem @relation(fields: [checklist_item_id], references: [id], onDelete: Cascade)
@@ -18126,24 +18144,6 @@ model WikiChecklistRunItem {
   @@map("wiki_checklist_run_items")
 }
 
-// --- Custom forms -----------------------------------------------------------------
-
-/// 15 §5 — form builder definition. `fields_schema` is the editable draft; each publish freezes a
-/// CustomFormVersion that submissions reference. Shape:
-/// [{ key, type: CustomFormFieldType, label, description?, required, options?: [{ value, label }],
-///    scale?: { min, max, min_label?, max_label? }, accept?: [mime], max_files?, conditions?: {...} }]
-model CustomForm {
-  id                         String           @id @default(uuid())
-  organization_id            String
-  /// Optional home space (15 §2) so the form is browsable with related pages.
-  space_id                   String?
-  name                       String
-  slug                       String
-  description                String?
-  kind                       CustomFormKind   @default(CUSTOM)
-  status                     CustomFormStatus @default(DRAFT)
-  fields_schema              Json
-  /// 15 §5 — anonymous forms never store respondent ids (enforced at storage).
 // --- Polls ------------------------------------------------------------------------
 
 /// 15 §5b — a quick one-question poll (single or multiple choice), created in Docs or straight from a chat and shared
@@ -18216,6 +18216,24 @@ model WikiPollVote {
   @@map("wiki_poll_votes")
 }
 
+// --- Custom forms -----------------------------------------------------------------
+
+/// 15 §5 — form builder definition. `fields_schema` is the editable draft; each publish freezes a
+/// CustomFormVersion that submissions reference. Shape:
+/// [{ key, type: CustomFormFieldType, label, description?, required, options?: [{ value, label }],
+///    scale?: { min, max, min_label?, max_label? }, accept?: [mime], max_files?, conditions?: {...} }]
+model CustomForm {
+  id                         String           @id @default(uuid())
+  organization_id            String
+  /// Optional home space (15 §2) so the form is browsable with related pages.
+  space_id                   String?
+  name                       String
+  slug                       String
+  description                String?
+  kind                       CustomFormKind   @default(CUSTOM)
+  status                     CustomFormStatus @default(DRAFT)
+  fields_schema              Json
+  /// 15 §5 — anonymous forms never store respondent ids (enforced at storage).
   is_anonymous               Boolean          @default(false)
   allow_multiple_submissions Boolean          @default(false)
   /// Submissions require review by a reviewer before they count as REVIEWED.

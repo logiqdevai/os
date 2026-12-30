@@ -1,8 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { ArrayMaxSize, IsArray, IsDateString, IsEmail, IsEnum, IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength, ValidateIf } from 'class-validator';
-import { SupportChannelType, SupportConversationStatus, SupportParticipantRole, TicketPriority } from 'generated/prisma';
+import { ArrayMaxSize, IsArray, IsDateString, IsEmail, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
+import { SupportCallDirection, SupportChannelType, SupportConversationStatus, SupportParticipantRole, TicketPriority } from 'generated/prisma';
 import { z } from 'zod';
 import { BaseListQuerySchema, csv } from '@/shared/utils/pagination/pagination.utils';
+
+const PHONE_PATTERN = /^\+?[0-9 ()./-]{3,40}$/;
+const PHONE_MESSAGE = 'Enter a phone number like +1 555 010 2000';
 
 export const CONVERSATION_VIEWS = ['all', 'mine', 'unassigned', 'mentions', 'participating'] as const;
 
@@ -20,11 +23,17 @@ export const ConversationQuerySchema = BaseListQuerySchema.extend({
 export type ConversationQuery = z.infer<typeof ConversationQuerySchema>;
 
 export class CreateConversationDto {
-    @ApiProperty({ enum: SupportChannelType, example: 'EMAIL' })
-    @IsEnum(SupportChannelType)
-    channel_type: SupportChannelType;
+    @ApiProperty({ required: false, description: 'The connected channel the conversation came through (e.g. your API channel). Sets channel_type and the inbox from the channel.' })
+    @IsOptional()
+    @IsUUID()
+    channel_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ enum: SupportChannelType, example: 'EMAIL', required: false, description: 'Required without channel_id' })
+    @ValidateIf((o: CreateConversationDto) => !o.channel_id)
+    @IsEnum(SupportChannelType)
+    channel_type?: SupportChannelType;
+
+    @ApiProperty({ required: false, description: 'Defaults to the channel inbox, then to the default inbox' })
     @IsOptional()
     @IsUUID()
     inbox_id?: string;
@@ -56,6 +65,11 @@ export class CreateConversationDto {
     @IsEmail()
     customer_email?: string;
 
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @Matches(PHONE_PATTERN, { message: PHONE_MESSAGE })
+    customer_phone?: string;
+
     @ApiProperty({ required: false, enum: TicketPriority })
     @IsOptional()
     @IsEnum(TicketPriority)
@@ -71,6 +85,65 @@ export class CreateConversationDto {
     @IsOptional()
     @IsIn(['AGENT', 'CUSTOMER'])
     first_message_kind?: 'AGENT' | 'CUSTOMER';
+}
+
+/** A phone call logged on an existing conversation (13 §1). */
+export class LogCallDto {
+    @ApiProperty({ enum: SupportCallDirection, description: 'INBOUND = the customer called; OUTBOUND = you called the customer' })
+    @IsEnum(SupportCallDirection)
+    direction: SupportCallDirection;
+
+    @ApiProperty({ required: false, description: 'Call length in seconds' })
+    @IsOptional()
+    @IsInt()
+    @Min(0)
+    @Max(86_400)
+    duration_seconds?: number;
+
+    @ApiProperty({ description: 'What was discussed (markdown). Kept in the conversation; never sent to the customer.' })
+    @IsString()
+    @MinLength(1)
+    @MaxLength(20000)
+    notes: string;
+}
+
+/** A phone call that starts a new conversation on a PHONE channel (13 §1). */
+export class LogCallConversationDto extends LogCallDto {
+    @ApiProperty({ description: 'The PHONE channel the call came in on' })
+    @IsUUID()
+    channel_id: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    @MaxLength(300)
+    subject?: string;
+
+    @ApiProperty({ required: false, description: 'CRM contact who called; fills name, email and phone' })
+    @IsOptional()
+    @IsUUID()
+    contact_id?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    @MaxLength(200)
+    customer_name?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsEmail()
+    customer_email?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @Matches(PHONE_PATTERN, { message: PHONE_MESSAGE })
+    customer_phone?: string;
+
+    @ApiProperty({ required: false, enum: TicketPriority })
+    @IsOptional()
+    @IsEnum(TicketPriority)
+    priority?: TicketPriority;
 }
 
 export class PostMessageDto {
@@ -180,4 +253,41 @@ export const PostMessageSchema = z.object({
     body: z.string().min(1).max(50000),
     mentions: z.array(z.string().uuid()).max(50).optional(),
     then_status: z.enum(['OPEN', 'PENDING', 'RESOLVED']).optional(),
+});
+
+/** MCP: start a conversation (e.g. from your own system through an API channel). Same rules as POST /support/conversations. */
+export const CreateConversationSchema = z.object({
+    channel_id: z.string().uuid().optional().describe('Connected channel (e.g. an API channel); sets channel_type and inbox'),
+    channel_type: z.nativeEnum(SupportChannelType).optional().describe('Required without channel_id'),
+    inbox_id: z.string().uuid().optional(),
+    subject: z.string().max(300).optional(),
+    contact_id: z.string().uuid().optional(),
+    company_id: z.string().uuid().optional(),
+    customer_name: z.string().max(200).optional(),
+    customer_email: z.string().email().optional(),
+    customer_phone: z.string().regex(PHONE_PATTERN).optional(),
+    priority: z.nativeEnum(TicketPriority).optional(),
+    body: z.string().min(1).max(50000).describe('First message (markdown)'),
+    first_message_kind: z.enum(['AGENT', 'CUSTOMER']).optional().describe('AGENT = outbound message to the customer; CUSTOMER = an inbound request'),
+}).refine((v) => !!v.channel_id || !!v.channel_type, { message: 'Give channel_id or channel_type', path: ['channel_type'] });
+
+const CallFields = {
+    direction: z.nativeEnum(SupportCallDirection).describe('INBOUND = the customer called; OUTBOUND = you called them'),
+    duration_seconds: z.number().int().min(0).max(86_400).optional(),
+    notes: z.string().min(1).max(20000).describe('What was discussed; never sent to the customer'),
+};
+
+/** MCP: log another phone call on an existing conversation. */
+export const LogCallSchema = z.object({ id: z.string().uuid().describe('Conversation id'), ...CallFields });
+
+/** MCP: log a phone call that starts a new conversation on a PHONE channel. */
+export const LogCallConversationSchema = z.object({
+    ...CallFields,
+    channel_id: z.string().uuid().describe('The PHONE channel the call came in on'),
+    subject: z.string().max(300).optional(),
+    contact_id: z.string().uuid().optional().describe('CRM contact who called; fills name, email and phone'),
+    customer_name: z.string().max(200).optional(),
+    customer_email: z.string().email().optional(),
+    customer_phone: z.string().regex(PHONE_PATTERN).optional(),
+    priority: z.nativeEnum(TicketPriority).optional(),
 });

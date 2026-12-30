@@ -31,6 +31,8 @@ export const SupportApiRoutes = {
         counts: "/support/conversations/counts",
         detail: (id: string) => `/support/conversations/${id}`,
         messages: (id: string) => `/support/conversations/${id}/messages`,
+        calls: "/support/conversations/calls",
+        logCall: (id: string) => `/support/conversations/${id}/calls`,
         read: (id: string) => `/support/conversations/${id}/read`,
         assign: (id: string) => `/support/conversations/${id}/assign`,
         snooze: (id: string) => `/support/conversations/${id}/snooze`,

@@ -19,6 +19,13 @@ import { MessagingAdminService } from './services/messaging-admin.service';
 import { MessagingRealtimeLifecycle } from './messaging.realtime';
 import { CallMediaService } from './services/call-media.service';
 import { DocsModule } from '../docs/docs.module';
+import { ProjectsModule } from '../projects/projects.module';
+import { TasksModule } from '../tasks/tasks.module';
+import { CrmModule } from '../crm/crm.module';
+import { SupportModule } from '../support/support.module';
+import { BillingModule } from '../billing/billing.module';
+import { ProposalsModule } from '../proposals/proposals.module';
+import { ContractsModule } from '../contracts/contracts.module';
 import { MessageRecordSharesService } from './services/record-shares.service';
 import { MessagingMcp } from './messaging.mcp';
 import { MessagingEncryptionService } from './services/encryption.service';
@@ -32,7 +39,8 @@ import { MessagingEncryptionController } from './controllers/encryption.controll
 import { MessageTimersService } from './services/message-timers.service';
 
 @Module({
-    imports: [FilesModule, NotificationsModule, DocsModule],
+    // Record shares (12 §24) check readability with each owning module's scoped read.
+    imports: [FilesModule, NotificationsModule, DocsModule, ProjectsModule, TasksModule, CrmModule, SupportModule, BillingModule, ProposalsModule, ContractsModule],
     controllers: [ChannelsController, MessagesController, MessagingWorkspaceController, MessagingAdminController, MessagingHooksController, MessagingEncryptionController],
     providers: [
         MessagingAccessService, MessagingRealtimeService, MessagesService, ChannelsService, PresenceService, MessagingRealtimeLifecycle, CallMediaService, MessagingMcp,
