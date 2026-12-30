@@ -2528,6 +2528,7 @@
     "/proposals/templates",
     "/proposals/tracking",
     "/proposals/trash",
+    "/search",
     "/settings",
     "/settings/appearance",
     "/settings/mcp",

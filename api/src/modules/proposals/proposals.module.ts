@@ -20,12 +20,13 @@ import { ProposalRemindersService } from './proposal-reminders.service';
 import { ProposalTrackingService } from './proposal-tracking.service';
 import { ProposalAiService } from './proposal-ai.service';
 import { ProposalsTrash } from './proposals.trash';
+import { ProposalsSearch } from './proposals.search';
 
 /** 03 Proposals & Quotations (docs/features/03-proposal-quotation-generator.md). */
 @Module({
     imports: [NumberingModule, OrgMailModule, ContractsModule, PdfModule, CommunicationsModule, TasksModule],
     controllers: [ProposalsController, ProposalTemplatesController, ProposalApprovalRulesController, PublicProposalsController],
-    providers: [ProposalsService, ProposalFlowService, ProposalPublicService, ProposalTemplatesService, ProposalMailer, ProposalsMcp, ProposalsJobs, ProposalPdfService, ProposalRemindersService, ProposalTrackingService, ProposalAiService, ProposalsTrash],
+    providers: [ProposalsService, ProposalFlowService, ProposalPublicService, ProposalTemplatesService, ProposalMailer, ProposalsMcp, ProposalsJobs, ProposalPdfService, ProposalRemindersService, ProposalTrackingService, ProposalAiService, ProposalsTrash, ProposalsSearch],
     exports: [ProposalsService, ProposalFlowService, ProposalPdfService],
 })
 export class ProposalsModule { }

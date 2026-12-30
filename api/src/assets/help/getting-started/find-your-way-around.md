@@ -31,7 +31,7 @@ When you open an app, its own menu appears in the panel next to the rail. Sectio
 From left to right:
 
 - The name of your organization and the current app.
-- **Search…** (or press `Ctrl+K` / `⌘K`) to jump to any page. See [Search pages and actions](/guide/getting-started/search-pages-and-actions).
+- **Search everything…** (or press `Ctrl+K` / `⌘K`) to find records in every app and jump to any page. See [Search everything](/guide/getting-started/search-pages-and-actions).
 - The bell opens your latest notifications. See [Use your notification inbox](/guide/notifications/use-your-notification-inbox).
 - The app's main button, such as **New task** or **New project**, when you are allowed to create one.
 - **Ask AI** opens the AI assistant. See [Ask the AI assistant](/guide/getting-started/ask-the-ai-assistant).

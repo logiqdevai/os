@@ -64,6 +64,8 @@ export const ApiRoutes = {
         approve: (id: string) => `/mcp-oauth/requests/${id}/approve`,
         deny: (id: string) => `/mcp-oauth/requests/${id}/deny`,
     },
+    /** Global search (app bar): every app the caller can open, grouped per app. */
+    search: { find: "/search", scopes: "/search/scopes" },
     admin: AdminApiRoutes,
     projects: ProjectsApiRoutes,
     tasks: TasksApiRoutes,

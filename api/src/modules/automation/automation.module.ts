@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AiIntegrationModule } from '@/integrations/ai/ai.module';
 import { AutomationMcp } from './automation.mcp';
 import { AutomationTrash } from './automation.trash';
+import { AutomationSearch } from './automation.search';
 import { AutomationEngineService } from './engine/automation-engine.service';
 import { AutomationWorkerService } from './engine/automation-worker.service';
 import { DateTriggerService } from './engine/date-trigger.service';
@@ -50,7 +51,7 @@ import { BlockExecutorService } from './engine/block-executor.service';
         JobsService,
         AutomationInsightsService,
         AutomationMcp,
-        AutomationTrash,
+        AutomationTrash, AutomationSearch,
     ],
     exports: [JobHandlerRegistry, SchedulerService, AutomationEngineService, WebhookDeliveryService],
 })

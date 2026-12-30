@@ -40,6 +40,7 @@ import { SupportEmailService } from './email/support-email.service';
 import { SupportEmailInboundController, SupportEmailSetupController } from './email/support-email.controller';
 import { SupportStarterData } from './support.starter-data';
 import { SupportTrash } from './support.trash';
+import { SupportSearch } from './support.search';
 
 /** 13 Customer Support & Communication Hub (docs/features/13-customer-support-communication-hub.md). */
 @Module({
@@ -64,7 +65,7 @@ import { SupportTrash } from './support.trash';
     ],
     providers: [
         SupportFormIntakeService,
-        SupportSetupService, SupportStarterData, SupportTrash,
+        SupportSetupService, SupportStarterData, SupportTrash, SupportSearch,
         SlaService,
         SlaPoliciesService,
         SupportSettingsService,

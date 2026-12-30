@@ -30,4 +30,5 @@ export const MODULE_ROUTES: { path: string; Component: LazyExoticComponent<Compo
     { path: "automation/*", Component: lazy(() => import("@/pages/automation/routes")) },
     { path: "admin/*", Component: lazy(() => import("@/pages/admin/routes")) },
     { path: "settings/*", Component: lazy(() => import("@/pages/settings/routes")) },
+    { path: "search/*", Component: lazy(() => import("@/pages/search/routes")) },
 ];

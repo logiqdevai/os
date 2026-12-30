@@ -14,6 +14,8 @@ import { StarterDataRegistry } from './starter-data/starter-data.registry';
 import { StarterDataService } from './starter-data/starter-data.service';
 import { ActivityUndoRegistry } from './activity-undo/activity-undo.registry';
 import { TrashRegistry } from './trash/trash.registry';
+import { SearchRegistry } from './search/search.registry';
+import { GlobalSearchService } from './search/search.service';
 import { TrashService } from './trash/trash.service';
 
 /**
@@ -23,7 +25,7 @@ import { TrashService } from './trash/trash.service';
 @Global()
 @Module({
     imports: [PrismaModule, JwtModule.register({})],
-    providers: [AuthorizationService, CredentialsService, MfaRequirementService, PermissionsGuard, JwtGuard, AuditService, EventsService, McpRegistry, McpToolPermissionsService, StarterDataRegistry, StarterDataService, ActivityUndoRegistry, TrashRegistry, TrashService],
-    exports: [PrismaModule, JwtModule, AuthorizationService, CredentialsService, MfaRequirementService, PermissionsGuard, JwtGuard, AuditService, EventsService, McpRegistry, McpToolPermissionsService, StarterDataRegistry, StarterDataService, ActivityUndoRegistry, TrashRegistry, TrashService],
+    providers: [AuthorizationService, CredentialsService, MfaRequirementService, PermissionsGuard, JwtGuard, AuditService, EventsService, McpRegistry, McpToolPermissionsService, StarterDataRegistry, StarterDataService, ActivityUndoRegistry, TrashRegistry, TrashService, SearchRegistry, GlobalSearchService],
+    exports: [PrismaModule, JwtModule, AuthorizationService, CredentialsService, MfaRequirementService, PermissionsGuard, JwtGuard, AuditService, EventsService, McpRegistry, McpToolPermissionsService, StarterDataRegistry, StarterDataService, ActivityUndoRegistry, TrashRegistry, TrashService, SearchRegistry, GlobalSearchService],
 })
 export class PlatformModule { }

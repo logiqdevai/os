@@ -57,6 +57,7 @@ import { CrmReportsMcp } from './reports/reports.mcp';
 import { CrmStarterData } from './crm.starter-data';
 import { CrmActivityUndo } from './crm.activity-undo';
 import { CrmTrash } from './crm.trash';
+import { CrmSearch } from './crm.search';
 
 /** Extensions (02 §22–33): custom fields, rules & targets, import, merge & duplicates, bulk actions, reports. */
 const FEATURE_CONTROLLERS = [CrmCustomFieldsController, CrmRulesController, CrmImportsController, CrmMergeController, CrmBulkController, CrmReportsController];
@@ -74,7 +75,7 @@ const FEATURE_PROVIDERS = [CrmCustomFieldValuesService, CrmCustomFieldsService, 
         ...FEATURE_CONTROLLERS,
     ],
     providers: [
-        CrmDefaultsService, CrmRefsService, CrmStarterData, CrmActivityUndo, CrmTrash,
+        CrmDefaultsService, CrmRefsService, CrmStarterData, CrmActivityUndo, CrmTrash, CrmSearch,
         CrmCompaniesService, CrmContactsService, CrmLeadsService, CrmDealsService, CrmDealProposalSync, CrmPipelinesService,
         CrmActivitiesService, CrmNotesService, CrmSettingsService, CrmInsightsService, TagsService, SavedViewsService,
         CrmCompaniesMcp, CrmContactsMcp, CrmLeadsMcp, CrmDealsMcp, CrmActivitiesMcp, CrmMiscMcp,

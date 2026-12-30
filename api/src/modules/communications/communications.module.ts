@@ -32,6 +32,7 @@ import { CommThreadsService } from './threads/comm-threads.service';
 import { CommThreadsController } from './threads/comm-threads.controller';
 import { CommunicationsMcp } from './communications.mcp';
 import { CommunicationsTrash } from './communications.trash';
+import { CommunicationsSearch } from './communications.search';
 
 /**
  * 11 Communication Center — outbound email & SMS (docs/features/11-communication-center.md).
@@ -48,7 +49,7 @@ import { CommunicationsTrash } from './communications.trash';
     ],
     providers: [
         CommStatsService, CommDispatchService, CommQueueService, CommMessageProcessor, CampaignProcessor, AudienceService, ListsService, SegmentsService, ComplianceService,
-        SendersService, TemplatesService, CampaignsService, CampaignRunnerService, CampaignVariantsService, MessagesService, AnalyticsService, TopicsService, CommAiService, CommThreadsService, CommunicationsMcp, CommunicationsTrash,
+        SendersService, TemplatesService, CampaignsService, CampaignRunnerService, CampaignVariantsService, MessagesService, AnalyticsService, TopicsService, CommAiService, CommThreadsService, CommunicationsMcp, CommunicationsTrash, CommunicationsSearch,
     ],
     exports: [MessagesService, CommDispatchService, TemplatesService, OrgMailModule],
 })

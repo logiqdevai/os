@@ -66,10 +66,10 @@ export function AppBar({ app, panelCollapsed, onExpandPanel, onOpenMobileNav, on
                 className="hidden h-10 w-64 items-center gap-2 rounded-full border border-border bg-card px-3 text-[13px] text-ash transition-colors hover:border-border-strong md:flex"
             >
                 <Search className="size-4" />
-                <span className="flex-1 text-left">Search…</span>
+                <span className="flex-1 truncate text-left">Search everything…</span>
                 <kbd className="rounded-xs border border-border bg-card px-1.5 text-[11px] font-medium text-muted-foreground">⌘K</kbd>
             </button>
-            <Button variant="ghost" size="icon" className="md:hidden" onClick={onOpenSearch} aria-label="Search">
+            <Button variant="ghost" size="icon" className="md:hidden" onClick={onOpenSearch} aria-label="Search everything">
                 <Search />
             </Button>
             {canAsk && (
