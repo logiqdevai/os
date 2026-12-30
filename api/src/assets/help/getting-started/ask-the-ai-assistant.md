@@ -2,7 +2,7 @@
 title: Ask the AI assistant
 summary: Open Ask AI from the top bar to get how-to answers from the Guide, or let the assistant do work for you with your own permissions.
 order: 25
-keywords: [ai, assistant, chat, ask ai, help, copilot, sparkles, chatbot, do it for me]
+keywords: [ai, assistant, chat, ask ai, help, copilot, sparkles, chatbot, do it for me, this page, current page, context]
 related: [set-up-the-ai-assistant, choose-what-ai-agents-may-do, get-help, connect-an-ai-provider, confirm-sensitive-agent-calls]
 ---
 
@@ -27,11 +27,19 @@ The AI assistant is a chat panel inside Logiqdev OS. Ask it how to do something 
 ## Choose what it may do
 Click **Tool permissions** (the settings icon at the top of the panel) to set each action to **Always allow**, **Ask** or **Never**. The same choices apply to the MCP clients you connected, such as Claude or ChatGPT. See [Choose what AI agents may do](/guide/ai-and-integrations/choose-what-ai-agents-may-do).
 
+## Short prompts on the page you are on
+The assistant knows which page you are on and which record it shows (a channel, deal, project, task…), so you can keep prompts short:
+- In a channel or direct message in [Messages](/messages): "create a poll about lunch" creates the poll and posts it in that conversation; "tell everyone the meeting moved to 3pm" posts that message there.
+- On a project: "add a task to review the designs" adds it to that project.
+- On a deal, company, contact or lead: "draft an invoice for 2,000 EUR" or "remind me to follow up on Friday" is for that record.
+- "this lead", "this invoice" or "here" mean the record on the page.
+
+The assistant fills in details you left out (for example a poll question and its options). Check them on the approval card and click **Cancel** if they are not right. To act somewhere else, name it: "create a poll in #general".
+
 ## Chats
 - Your conversations are private to you.
 - Click **New chat** (the speech bubble with a plus) when you change topic, so earlier messages do not confuse the answer.
 - Click **Chat history** (the clock) to open a past chat or delete it.
-- The assistant knows which page you are on, so you can ask about "this lead" or "this invoice".
 
 ## Good to know
 - The assistant uses your organization's default AI connection, so your organization's own OpenAI or Anthropic account is billed.

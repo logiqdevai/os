@@ -8,6 +8,7 @@ import { HelpService } from '@/modules/help/help.service';
 import { ASSISTANT_TOOLS, AssistantToolsService } from './assistant-tools.service';
 import { McpToolPermissionsService } from '@/core/mcp/mcp-tool-permissions.service';
 import { assistantSystemPrompt, userContextLine } from './assistant-prompt';
+import { AssistantPageContextService } from './assistant-page-context';
 import { runAnthropicTurn } from './providers/anthropic.adapter';
 import { runOpenAiTurn } from './providers/openai.adapter';
 import { AssistantHistoryItem, AssistantPart, AssistantStreamEvent, AssistantToolCallPart, ModelTurnResult } from './assistant.types';
@@ -23,6 +24,8 @@ type Emit = (e: AssistantStreamEvent) => void;
 interface UserPageContext {
     path?: string | null;
     title?: string | null;
+    /** The record the page shows, resolved on the server (AssistantPageContextService), e.g. channel "lunch" (id …). */
+    record?: string | null;
     /** The exact context line the model saw with this message (kept so the history never changes). */
     context_line?: string;
 }
@@ -46,6 +49,7 @@ export class AssistantService {
         private readonly help: HelpService,
         private readonly tools: AssistantToolsService,
         private readonly permissions: McpToolPermissionsService,
+        private readonly pageContext: AssistantPageContextService,
     ) { }
 
     // --- Reads ----------------------------------------------------------------------------------------------------------
@@ -120,8 +124,11 @@ export class AssistantService {
 
         await this.withLock(conversationId, async () => {
             await this.closeOpenWork(conversationId);
-            const user = await this.prisma.user.findUnique({ where: { id: user_id }, select: { timezone: true } });
-            const page: UserPageContext = { path: dto.page?.path ?? null, title: dto.page?.title ?? null };
+            const [user, record] = await Promise.all([
+                this.prisma.user.findUnique({ where: { id: user_id }, select: { timezone: true } }),
+                this.pageContext.describe(ctx, dto.page?.path),
+            ]);
+            const page: UserPageContext = { path: dto.page?.path ?? null, title: dto.page?.title ?? null, record };
             page.context_line = userContextLine(page, user?.timezone ?? null);
             const message = await this.prisma.assistantMessage.create({
                 data: { conversation_id: conversationId, organization_id: ctx.organization_id, role: 'USER', status: 'COMPLETE', parts: [{ type: 'text', text: dto.text }] as Prisma.InputJsonValue, page_context: page as Prisma.InputJsonValue },
