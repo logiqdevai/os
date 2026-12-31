@@ -80,10 +80,15 @@ const secret = (key: string, label: string, placeholder?: string, help?: string)
 const optSecret = (key: string, label: string, placeholder?: string, help?: string): IntegrationFieldSpec => ({ ...secret(key, label, placeholder, help), required: false });
 const text = (key: string, label: string, required = false, placeholder?: string, help?: string): IntegrationFieldSpec => ({ key, label, input: 'text', required, placeholder, help });
 
-/** Small, low-cost OpenAI model with tool calling ($0.25 / $2 per 1M tokens): good value for the assistant and AI steps. */
-export const OPENAI_DEFAULT_MODEL = 'gpt-5.4-mini';
-/** Current Haiku: tool calling, 1M context, $0.10 / $0.50 per 1M tokens. Organizations can pick Sonnet or Opus for harder work. */
+/** OpenAI's most efficient GPT-6 model: tool calling, 1M context, $0.10 / $0.50 per 1M tokens. The default for every AI feature. */
+export const OPENAI_DEFAULT_MODEL = 'gpt-6-luna';
+/** OpenAI's balanced GPT-6 model ($1 / $5 per 1M tokens): the assistant moves to it when a request turns out to be hard. */
+export const OPENAI_STRONG_MODEL = 'gpt-6.1-terra';
+/** Current Haiku: tool calling, 1M context, $0.10 / $0.50 per 1M tokens. */
 export const ANTHROPIC_DEFAULT_MODEL = 'claude-haiku-5-5';
+/** Sonnet ($2 / $10 per 1M tokens): the assistant moves to it when a request turns out to be hard. */
+export const ANTHROPIC_STRONG_MODEL = 'claude-sonnet-5-6';
+const strongModelHelp = 'The AI assistant starts every request on the default model and moves to this one when the work turns out to be hard: a failed step, a workflow or invoice to build, a long multi-step task, or "try again". Set it to the default model to never switch.';
 /** TypeSafe Jev, pinned (LTS) so answers don't shift when the jev-latest alias moves. Input only is billed ($0.042 / 1M tokens). */
 export const TYPESAFE_DEFAULT_MODEL = 'jev-1.16.0';
 const monthlySpendLimit = (): IntegrationUsageLimitSpec => ({
@@ -107,7 +112,8 @@ export const INTEGRATION_PROVIDERS: Record<IntegrationProvider, IntegrationProvi
             text('organization_id', 'Organization ID', false, 'org-…'),
             text('project_id', 'Project ID', false, 'proj_…'),
             text('base_url', 'Base URL (proxy / Azure)', false, 'https://api.openai.com/v1'),
-            { ...text('default_model', 'Default model', true, OPENAI_DEFAULT_MODEL, 'For example gpt-5.4-mini (low cost) or a larger GPT model.'), default_value: OPENAI_DEFAULT_MODEL },
+            { ...text('default_model', 'Default model', true, OPENAI_DEFAULT_MODEL, 'Used by every AI feature. For example gpt-6-luna (lowest cost), gpt-6.1-terra or gpt-6.2-sol.'), default_value: OPENAI_DEFAULT_MODEL },
+            { ...text('strong_model', 'Model for complex work', false, OPENAI_STRONG_MODEL, strongModelHelp), default_value: OPENAI_STRONG_MODEL },
             text('embedding_model', 'Embedding model'),
         ],
         hasTestMode: false,
@@ -124,7 +130,8 @@ export const INTEGRATION_PROVIDERS: Record<IntegrationProvider, IntegrationProvi
         description: 'Claude models for the AI assistant, drafting, classification and automation AI steps. Semantic search (embeddings) still needs an OpenAI connection.',
         secrets: [secret('api_key', 'API key', 'sk-ant-…')],
         config: [
-            { ...text('default_model', 'Default model', true, ANTHROPIC_DEFAULT_MODEL, 'For example claude-haiku-5-5 (lowest cost), claude-sonnet-5-6 or claude-opus-5-6 (most capable, highest cost).'), default_value: ANTHROPIC_DEFAULT_MODEL },
+            { ...text('default_model', 'Default model', true, ANTHROPIC_DEFAULT_MODEL, 'Used by every AI feature. For example claude-haiku-5-5 (lowest cost), claude-sonnet-5-6 or claude-opus-5-6 (most capable, highest cost).'), default_value: ANTHROPIC_DEFAULT_MODEL },
+            { ...text('strong_model', 'Model for complex work', false, ANTHROPIC_STRONG_MODEL, strongModelHelp), default_value: ANTHROPIC_STRONG_MODEL },
         ],
         hasTestMode: false,
         webhook: false,

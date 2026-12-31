@@ -10,6 +10,7 @@ import { McpToolPermissionsService } from '@/core/mcp/mcp-tool-permissions.servi
 import { assistantSystemPrompt, userContextLine } from './assistant-prompt';
 import { AssistantPageContextService } from './assistant-page-context';
 import { digestResult } from './assistant-result.utils';
+import { escalateAfterStep, startOnStrongModel } from './assistant-model-router';
 import { runAnthropicTurn } from './providers/anthropic.adapter';
 import { runOpenAiTurn } from './providers/openai.adapter';
 import { AssistantHistoryItem, AssistantPart, AssistantStreamEvent, AssistantToolCallPart, ModelTurnResult } from './assistant.types';
@@ -188,6 +189,9 @@ export class AssistantService {
         // Guide / tool searches already made in this run: a model repeating the same search is stuck (typically using
         // find_tools to look for a record by its name), so the repeat gets a corrective error instead of the same result.
         const searches = new Set<string>();
+        // Smart routing: the default (cheap) model unless the request turns out to be hard; see assistant-model-router.
+        const routing = conn.strong_model !== conn.model;
+        let model = conn.model;
         for (let step = 0; step < MAX_STEPS; step++) {
             if (await this.ai.spendLimitReached(conn)) {
                 emit({ event: 'error', data: { message: AI_SPEND_LIMIT_MESSAGE, code: 'ai_spend_limit_reached' } });
@@ -195,8 +199,12 @@ export class AssistantService {
                 return;
             }
             const history = await this.history(conversationId);
+            if (routing && step === 0) {
+                const why = startOnStrongModel(history, conn.strong_model);
+                if (why) model = this.switchModel(conversationId, conn.strong_model, why);
+            }
             let message = await this.prisma.assistantMessage.create({
-                data: { conversation_id: conversationId, organization_id: ctx.organization_id, role: 'ASSISTANT', status: 'STREAMING', parts: [], provider: PROVIDER_ENUM[conn.provider], model: conn.model },
+                data: { conversation_id: conversationId, organization_id: ctx.organization_id, role: 'ASSISTANT', status: 'STREAMING', parts: [], provider: PROVIDER_ENUM[conn.provider], model },
             });
             emit({ event: 'message.created', data: { message: serializeMessage(message) } });
 
@@ -204,7 +212,7 @@ export class AssistantService {
             try {
                 const run = conn.provider === 'anthropic' ? runAnthropicTurn : runOpenAiTurn;
                 result = await run(
-                    { apiKey: conn.apiKey, model: conn.model, system, history, tools: ASSISTANT_TOOLS, openai: { baseUrl: conn.baseUrl, organization: conn.openaiOrganization, project: conn.openaiProject }, signal },
+                    { apiKey: conn.apiKey, model, system, history, tools: ASSISTANT_TOOLS, openai: { baseUrl: conn.baseUrl, organization: conn.openaiOrganization, project: conn.openaiProject }, signal },
                     {
                         onText: (text) => emit({ event: 'text.delta', data: { message_id: message.id, text } }),
                         onReset: () => emit({ event: 'text.reset', data: { message_id: message.id } }),
@@ -215,7 +223,7 @@ export class AssistantService {
                 const text = stopped ? 'Stopped.' : describeAiError(error);
                 if (!stopped) {
                     this.logger.warn(`Assistant turn failed: ${text}`);
-                    await this.ai.recordUsage({ id: conn.id, provider: conn.provider, organization_id: ctx.organization_id }, conn.model, null, true);
+                    await this.ai.recordUsage({ id: conn.id, provider: conn.provider, organization_id: ctx.organization_id }, model, null, true);
                     await this.ai.providerError(conn.id, error);
                 }
                 message = await this.prisma.assistantMessage.update({ where: { id: message.id }, data: { status: 'FAILED', error: text } });
@@ -225,13 +233,13 @@ export class AssistantService {
                 return;
             }
 
-            const cost = await this.ai.recordUsage({ id: conn.id, provider: conn.provider, organization_id: ctx.organization_id }, conn.model, result.usage);
+            const cost = await this.ai.recordUsage({ id: conn.id, provider: conn.provider, organization_id: ctx.organization_id }, model, result.usage);
             // cost_micros starts null (NULL + x stays NULL in SQL): the first priced turn sets it, later ones add to it.
             const costSoFar = cost === null ? null : (await this.prisma.assistantConversation.findUnique({ where: { id: conversationId }, select: { cost_micros: true } }))?.cost_micros ?? null;
             await this.prisma.assistantConversation.update({
                 where: { id: conversationId },
                 data: {
-                    provider: PROVIDER_ENUM[conn.provider], model: conn.model, integration_connection_id: conn.id, last_message_at: new Date(),
+                    provider: PROVIDER_ENUM[conn.provider], model, integration_connection_id: conn.id, last_message_at: new Date(),
                     input_tokens: { increment: result.usage.input_tokens + (result.usage.cache_read_tokens ?? 0) + (result.usage.cache_write_tokens ?? 0) },
                     output_tokens: { increment: result.usage.output_tokens },
                     ...(cost !== null && { cost_micros: costSoFar === null ? BigInt(cost) : { increment: BigInt(cost) } }),
@@ -293,6 +301,11 @@ export class AssistantService {
                 call.status = call.is_error ? 'failed' : 'done';
             }
 
+            if (routing && model !== conn.strong_model) {
+                const why = escalateAfterStep(parts, step, (name) => this.tools.isComplexTool(name));
+                if (why) model = this.switchModel(conversationId, conn.strong_model, why);
+            }
+
             const waiting = parts.some((p) => p.type === 'tool_call' && p.status === 'awaiting_approval');
             message = await this.prisma.assistantMessage.update({ where: { id: message.id }, data: { parts: parts as unknown as Prisma.InputJsonValue, status: waiting ? 'AWAITING_APPROVAL' : 'COMPLETE' } });
             emit({ event: 'message.updated', data: { message: serializeMessage(message) } });
@@ -349,6 +362,12 @@ export class AssistantService {
             }
             await this.prisma.assistantMessage.update({ where: { id: m.id }, data: { parts: parts as unknown as Prisma.InputJsonValue, status: 'COMPLETE' } });
         }
+    }
+
+    /** Smart routing moves the rest of this message to the strong model (each step's message records the model it ran on). */
+    private switchModel(conversationId: string, model: string, reason: string) {
+        this.logger.log(`Assistant ${conversationId}: switching to ${model} (${reason})`);
+        return model;
     }
 
     private saveParts(messageId: string, parts: AssistantPart[]) {

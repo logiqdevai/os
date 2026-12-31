@@ -38,7 +38,7 @@ Changes save as you edit. Changing this needs the AI settings permission (**supp
 
 ## Which AI checks the messages?
 - With a **TypeSafe** connection, each message is checked by TypeSafe's Jev model: fast and very low cost. The title and description then come from the low-cost model of your OpenAI or Anthropic connection. See [Connect an AI provider](/guide/ai-and-integrations/connect-an-ai-provider).
-- Without TypeSafe, the low-cost model of your OpenAI or Anthropic connection (`gpt-5.4-mini` or `claude-haiku-5-5`) does both. If your provider no longer offers that model, the connection's own default model is used instead.
+- Without TypeSafe, the low-cost model of your OpenAI or Anthropic connection (`gpt-6-luna` or `claude-haiku-5-5`) does both. If your provider no longer offers that model, the connection's own default model is used instead.
 - The dialog shows which one is in use. With no AI connected, nothing is detected.
 
 ## Good to know

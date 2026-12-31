@@ -62,10 +62,13 @@ export function parseAssistantToolInput(name: string, input: unknown): { ok: tru
  */
 /** Characters of tool entries (with input schemas) one find_tools result holds, below the result limit. */
 const FIND_TOOLS_BUDGET = 70_000;
+/** Input schemas longer than this mark a write as complex (smart model routing). */
+const COMPLEX_SCHEMA_CHARS = 3_000;
 
 @Injectable()
 export class AssistantToolsService {
     private index: Bm25Index | null = null;
+    private complex: Set<string> | null = null;
 
     constructor(
         private readonly registry: McpRegistry,
@@ -220,6 +223,21 @@ export class AssistantToolsService {
     }
 
     /** BM25 index over every registered tool (name words ×3, description ×1), built once. */
+    /**
+     * Writes where a small model tends to guess inputs (smart routing moves to the strong model): workflow edits, and every
+     * write whose input schema is large (invoices with lines, lead conversion, events with recurrence …).
+     */
+    isComplexTool(name: string): boolean {
+        if (!this.complex) {
+            this.complex = new Set(
+                this.registry.all()
+                    .filter((t) => !isReadOnlyTool(t) && (t.name.startsWith('automation_rules_') || JSON.stringify(this.registry.jsonSchema(t)).length > COMPLEX_SCHEMA_CHARS))
+                    .map((t) => t.name),
+            );
+        }
+        return this.complex.has(name);
+    }
+
     private toolSearch() {
         if (!this.index) {
             this.index = new Bm25Index();

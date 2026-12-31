@@ -32,7 +32,7 @@ export function ConnectIntegrationDialog({ spec, defaults = [], onClose }: { spe
     useEffect(() => {
         if (spec) {
             setName(spec.label); setMode("LIVE"); setMakeDefault(false);
-            // Config fields with a default (e.g. OpenAI default model "gpt-5.4-mini") start prefilled.
+            // Config fields with a default (e.g. OpenAI default model "gpt-6-luna") start prefilled.
             setValues(Object.fromEntries(spec.config.filter((f) => f.default_value).map((f) => [f.key, f.default_value as string])));
         }
     }, [spec]);

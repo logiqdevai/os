@@ -26,6 +26,8 @@ The AI assistant (**Ask AI** in the top bar) answers how-to questions from the G
 ## Costs
 The assistant uses your organization's default AI connection, so your own OpenAI or Anthropic account is billed. Check usage on the connection's page under **Usage (30 days)**.
 
+To keep costs low, every request starts on the connection's **Default model** (for example `gpt-6-luna`). The assistant moves to the **Model for complex work** (for example `gpt-6.1-terra`) only for the rest of a request that turns out to be hard: a failed step, a workflow or invoice to build, a long task, or when you ask it to try again. Most requests never leave the low-cost model. Both models are set on the connection's page.
+
 To cap the cost, set a **Monthly spend limit (USD)** under **Usage limits** on the connection's page. When it is reached, the assistant and other AI features pause until the next month or until you raise the limit. See [Manage an integration](/guide/ai-and-integrations/manage-an-integration).
 
 ## Keep an eye on it

@@ -5,7 +5,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { IntegrationProvider, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { decryptJson } from '@/shared/utils/crypto/secret-box.utils';
-import { ANTHROPIC_DEFAULT_MODEL, OPENAI_DEFAULT_MODEL } from '@/shared/constants/integration-providers';
+import { ANTHROPIC_DEFAULT_MODEL, ANTHROPIC_STRONG_MODEL, OPENAI_DEFAULT_MODEL, OPENAI_STRONG_MODEL } from '@/shared/constants/integration-providers';
 import { AiTokenUsage, modelPrices } from '../pricing/model-pricing.service';
 
 /** Providers whose usage is priced (models.dev provider ids, plus TypeSafe's local rate card). */
@@ -20,6 +20,8 @@ export interface OrgAiConnection {
     id: string;
     provider: OrgAiProvider;
     model: string;
+    /** The assistant's model for hard requests (smart routing); equal to `model` when the connection never switches. */
+    strong_model: string;
     /** OpenAI only (Anthropic has no embeddings API). */
     embedding_model: string;
     apiKey: string;
@@ -88,6 +90,7 @@ export async function lookupOrgAiConnection(prisma: PrismaService, organizationI
         provider,
         apiKey: secret.api_key,
         model: text(config.default_model) ?? (provider === 'anthropic' ? ANTHROPIC_DEFAULT_MODEL : OPENAI_DEFAULT_MODEL),
+        strong_model: text(config.strong_model) ?? (provider === 'anthropic' ? ANTHROPIC_STRONG_MODEL : OPENAI_STRONG_MODEL),
         embedding_model: text(config.embedding_model) ?? 'text-embedding-3-small',
         baseUrl: text(config.base_url),
         openaiOrganization: text(config.organization_id),
@@ -97,7 +100,7 @@ export async function lookupOrgAiConnection(prisma: PrismaService, organizationI
 }
 
 /**
- * The connection with its provider's low-cost model (gpt-5.4-mini / claude-haiku-5-5) instead of the chosen default: for
+ * The connection with its provider's low-cost model (gpt-6-luna / claude-haiku-5-5) instead of the chosen default: for
  * high-volume background work such as classifying every incoming message.
  */
 export function withCheapModel(conn: OrgAiConnection): OrgAiConnection {
