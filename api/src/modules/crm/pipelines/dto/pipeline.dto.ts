@@ -21,6 +21,8 @@ export class CreatePipelineDto {
     @ApiProperty({ required: false, description: "ISO 4217 currency code for deal values in this pipeline. Defaults to the organization's currency.", example: 'EUR' }) @IsOptional() @IsString() @Length(3, 3) currency?: string;
     @ApiProperty({ required: false, description: 'Team the pipeline belongs to.' }) @IsOptional() @IsUUID() team_id?: string;
     @ApiProperty({ required: false, description: 'Make this the default pipeline, used when a deal is created without `pipeline_id`. The previous default loses the flag.' }) @IsOptional() @IsBoolean() is_default?: boolean;
+    @ApiProperty({ required: false, default: true, description: 'When a proposal linked to a deal in this pipeline is accepted, move the deal to the won stage. Default `true`.' }) @IsOptional() @IsBoolean() win_on_proposal_accept?: boolean;
+    @ApiProperty({ required: false, default: true, description: 'When a deal is won because its proposal was accepted, make a prospect company a customer. Default `true`; has no effect while `win_on_proposal_accept` is `false`.' }) @IsOptional() @IsBoolean() customer_on_proposal_accept?: boolean;
     @ApiProperty({ type: [PipelineStageInputDto], required: false, description: 'Ordered stages, with exactly one won stage, one lost stage and at least one open stage. Defaults to the eight standard stages (New Opportunity to Closed Lost). On update, sending stages replaces the stage list.' })
     @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => PipelineStageInputDto)
     stages?: PipelineStageInputDto[];
@@ -50,5 +52,7 @@ export const CreatePipelineSchema = z.object({
     currency: z.string().length(3).optional(),
     team_id: z.string().uuid().optional(),
     is_default: z.boolean().optional(),
+    win_on_proposal_accept: z.boolean().optional().describe('Accepting a linked proposal moves the deal to won (default true)'),
+    customer_on_proposal_accept: z.boolean().optional().describe('A deal won by proposal acceptance makes a prospect company a customer (default true)'),
     stages: z.array(PipelineStageInputSchema).optional(),
 });

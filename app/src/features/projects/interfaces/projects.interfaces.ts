@@ -363,6 +363,8 @@ export interface CreateProjectDto {
     template_id?: string;
     /** CRM deal this project delivers; linked on creation (customer defaults to the deal company). */
     deal_id?: string;
+    /** Contract this project delivers; linked as its primary project (needs contracts.contracts.update). */
+    contract_id?: string;
     priority?: ProjectPriority;
     visibility?: ProjectVisibility;
     health?: ProjectHealth;
@@ -374,7 +376,7 @@ export interface CreateProjectDto {
     currency?: string;
     member_ids?: string[];
 }
-export type UpdateProjectDto = Partial<Omit<CreateProjectDto, "template_id" | "deal_id">>;
+export type UpdateProjectDto = Partial<Omit<CreateProjectDto, "template_id" | "deal_id" | "contract_id">>;
 
 /** Child kinds of a project (API path segment). */
 export type ProjectChildKind = "milestones" | "workstreams" | "deliverables" | "risks" | "issues" | "decisions" | "dependencies" | "status-updates" | "change-requests" | "allocations";

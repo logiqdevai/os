@@ -161,7 +161,7 @@ export class ContractsService {
                 ...LIST_INCLUDE,
                 branch: { select: { id: true, name: true } },
                 template: { select: { id: true, name: true } },
-                proposal: { select: { id: true, number: true, title: true } },
+                proposal: { select: { id: true, number: true, title: true, deal_id: true } },
                 parent: { select: { id: true, number: true, title: true, status: true } },
                 children: { select: { id: true, number: true, title: true, status: true, relation_kind: true, relation_sequence: true, created_at: true }, orderBy: { created_at: 'asc' } },
                 superseded_by: { select: { id: true, number: true, title: true } },

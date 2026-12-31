@@ -171,6 +171,8 @@ export class ProposalsService {
             where: { id },
             include: {
                 ...LIST_INCLUDE,
+                // What acceptance will do to the linked deal (02 ↔ 03, per pipeline), shown on the proposal page.
+                deal: { select: { id: true, name: true, status: true, pipeline: { select: { win_on_proposal_accept: true, customer_on_proposal_accept: true } } } },
                 branch: { select: { id: true, name: true } },
                 template: { select: { id: true, name: true, version: true } },
                 versions: {

@@ -22,10 +22,13 @@ import { CompanyPicker, ContactPicker } from "../../../components/crm-pickers";
 
 /**
  * Lead conversion (mockup `lead-convert`, 02 §7): link or create company and contact, optionally create a deal.
- * @perm crm.leads.convert + the create key of each record created (crm.companies.create, crm.contacts.create, crm.deals.create, billing profile finance.billing_profiles.manage)
+ * `then="proposal"` (the lead's "Create proposal"): a company and a deal are required, because a proposal is made for a
+ * customer company and linked to a deal; after converting, the new-proposal form opens prefilled from the new deal.
+ * @perm crm.leads.convert + the create key of each record created (crm.companies.create, crm.contacts.create, crm.deals.create, billing profile finance.billing_profiles.manage) · then="proposal" also proposals.proposals.create
  * @api GET /crm/leads/:id/convert-preview · POST /crm/leads/:id/convert
  */
-export function LeadConvertDialog({ leadId, open, onOpenChange }: { leadId: string; open: boolean; onOpenChange: (o: boolean) => void }) {
+export function LeadConvertDialog({ leadId, open, onOpenChange, then }: { leadId: string; open: boolean; onOpenChange: (o: boolean) => void; then?: "proposal" }) {
+    const forProposal = then === "proposal";
     const navigate = useNavigate();
     const preview = useConvertPreview(leadId, open);
     const pipelines = usePipelines(open);
@@ -39,7 +42,7 @@ export function LeadConvertDialog({ leadId, open, onOpenChange }: { leadId: stri
         const cm = data.company_matches[0];
         const pm = data.contact_matches[0];
         form.reset({
-            company_mode: cm ? "existing" : data.allowed.company && data.defaults.company.name ? "new" : "none",
+            company_mode: cm ? "existing" : data.allowed.company && (data.defaults.company.name || forProposal) ? "new" : forProposal ? "existing" : "none",
             company_existing_id: cm?.id,
             company_label: cm?.name,
             company_name: data.defaults.company.name ?? "",
@@ -58,12 +61,13 @@ export function LeadConvertDialog({ leadId, open, onOpenChange }: { leadId: stri
             deal_close_date: "",
             create_billing_profile: false,
         });
-    }, [open, data, form]);
+    }, [open, data, form, forProposal]);
 
     const v = form.watch();
     const pipeline = pipelines.data?.find((p) => p.id === v.deal_pipeline_id) ?? pipelines.data?.[0];
 
     const submit = form.handleSubmit((x) => {
+        if (forProposal && x.company_mode === "none") { form.setError("company_mode", { message: "A proposal needs a customer company" }); return; }
         const dto: ConvertLeadDto = {
             company: x.company_mode === "existing" ? { existing_id: x.company_existing_id } : x.company_mode === "new" ? { new: { name: x.company_name!, website: x.company_website || undefined, allow_duplicate: true } } : undefined,
             contact: x.contact_mode === "existing" ? { existing_id: x.contact_existing_id } : x.contact_mode === "new" ? { new: { first_name: x.contact_first_name!, last_name: x.contact_last_name || undefined, email: x.contact_email || undefined, phone: data?.defaults.contact.phone ?? undefined, allow_duplicate: true } } : undefined,
@@ -73,7 +77,8 @@ export function LeadConvertDialog({ leadId, open, onOpenChange }: { leadId: stri
         convert.mutate({ id: leadId, ...dto }, {
             onSuccess: (r) => {
                 onOpenChange(false);
-                if (r.deal_id) navigate(CrmPaths.deal(r.deal_id));
+                if (forProposal && r.deal_id) navigate(`/proposals/new?${new URLSearchParams({ deal: r.deal_id, ...(r.company_id && { company: r.company_id }), ...(r.contact_id && { contact: r.contact_id }) })}`);
+                else if (r.deal_id) navigate(CrmPaths.deal(r.deal_id));
                 else if (r.company_id) navigate(CrmPaths.company(r.company_id));
                 else if (r.contact_id) navigate(CrmPaths.contact(r.contact_id));
             },
@@ -87,7 +92,7 @@ export function LeadConvertDialog({ leadId, open, onOpenChange }: { leadId: stri
                 <SelectContent>
                     <SelectItem value="existing">Link existing</SelectItem>
                     {allowNew && <SelectItem value="new">Create new</SelectItem>}
-                    <SelectItem value="none">Skip</SelectItem>
+                    {!(forProposal && name === "company_mode") && <SelectItem value="none">Skip</SelectItem>}
                 </SelectContent>
             </Select>
         )} />
@@ -97,8 +102,12 @@ export function LeadConvertDialog({ leadId, open, onOpenChange }: { leadId: stri
         <Dialog open={open} onOpenChange={(o) => !convert.isPending && onOpenChange(o)}>
             <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle>Convert lead</DialogTitle>
-                    <DialogDescription>Activities and notes of the lead move with it. Existing records are suggested to avoid duplicates.</DialogDescription>
+                    <DialogTitle>{forProposal ? "Create proposal" : "Convert lead"}</DialogTitle>
+                    <DialogDescription>
+                        {forProposal
+                            ? "A proposal is made for a customer company and linked to a deal, so the lead is converted first. Then the proposal form opens with the deal filled in."
+                            : "Activities and notes of the lead move with it. Existing records are suggested to avoid duplicates."}
+                    </DialogDescription>
                 </DialogHeader>
                 {preview.isPending ? (
                     <div className="space-y-3">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-24 w-full" />)}</div>
@@ -112,6 +121,7 @@ export function LeadConvertDialog({ leadId, open, onOpenChange }: { leadId: stri
                                     <h3 className="flex items-center gap-2 text-[13px] font-medium"><Building2 className="size-4 text-muted-foreground" /> Company</h3>
                                     {modeSelect("company_mode", data.allowed.company, "Company")}
                                 </div>
+                                {form.formState.errors.company_mode && <p className="text-xs text-danger">{form.formState.errors.company_mode.message}</p>}
                                 {v.company_mode === "existing" && (
                                     <FormField control={form.control} name="company_existing_id" render={({ field }) => (
                                         <FormItem>
@@ -156,10 +166,11 @@ export function LeadConvertDialog({ leadId, open, onOpenChange }: { leadId: stri
                                 <div className="flex items-center justify-between gap-2">
                                     <h3 className="flex items-center gap-2 text-[13px] font-medium"><Handshake className="size-4 text-muted-foreground" /> Deal</h3>
                                     <FormField control={form.control} name="create_deal" render={({ field }) => (
-                                        <Switch checked={field.value} onCheckedChange={field.onChange} disabled={!data.allowed.deal} aria-label="Create a deal" />
+                                        <Switch checked={field.value} onCheckedChange={field.onChange} disabled={!data.allowed.deal || forProposal} aria-label="Create a deal" />
                                     )} />
                                 </div>
                                 {!data.allowed.deal && <p className="text-xs text-muted-foreground">You don't have permission to create deals.</p>}
+                                {forProposal && data.allowed.deal && <p className="text-xs text-muted-foreground">The proposal is linked to this deal; its value and contact fill the proposal.</p>}
                                 {v.create_deal && (
                                     <div className="grid gap-3 sm:grid-cols-2">
                                         <FormField control={form.control} name="deal_name" render={({ field }) => (<FormItem className="sm:col-span-2"><FormLabel>Deal name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
@@ -203,7 +214,7 @@ export function LeadConvertDialog({ leadId, open, onOpenChange }: { leadId: stri
                             )}
                             <DialogFooter>
                                 <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={convert.isPending}>Cancel</Button>
-                                <Button type="submit" loading={convert.isPending}>Convert lead</Button>
+                                <Button type="submit" loading={convert.isPending} disabled={forProposal && !data.allowed.deal}>{forProposal ? "Convert and create proposal" : "Convert lead"}</Button>
                             </DialogFooter>
                         </form>
                     </Form>

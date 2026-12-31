@@ -25,44 +25,44 @@
 | Model | Table | Schema line | Purpose |
 | -- | -- | -- | -- |
 | **Configuration** | | | |
-| `ProjectType` | `project_types` | [L6181](../../api/prisma/schema.prisma#L6181) | 05 §2 — organization-defined project types with defaults. |
-| `ProjectStatus` | `project_statuses` | [L6218](../../api/prisma/schema.prisma#L6218) | 05 §4 — configurable lifecycle statuses with allowed transitions. |
-| `ProjectTemplate` | `project_templates` | [L6240](../../api/prisma/schema.prisma#L6240) | 05 §36–37 — templates with versions; updating a template never modifies existing projects. |
-| `ProjectTemplateVersion` | `project_template_versions` | [L6267](../../api/prisma/schema.prisma#L6267) | 05 §37 — immutable template content: statuses, milestones, workstreams, task structures, dependencies, roles, required fields, standard documents, checklists… |
+| `ProjectType` | `project_types` | [L6185](../../api/prisma/schema.prisma#L6185) | 05 §2 — organization-defined project types with defaults. |
+| `ProjectStatus` | `project_statuses` | [L6222](../../api/prisma/schema.prisma#L6222) | 05 §4 — configurable lifecycle statuses with allowed transitions. |
+| `ProjectTemplate` | `project_templates` | [L6244](../../api/prisma/schema.prisma#L6244) | 05 §36–37 — templates with versions; updating a template never modifies existing projects. |
+| `ProjectTemplateVersion` | `project_template_versions` | [L6271](../../api/prisma/schema.prisma#L6271) | 05 §37 — immutable template content: statuses, milestones, workstreams, task structures, dependencies, roles, required fields, standard documents, checklists… |
 | **Project** | | | |
-| `Project` | `projects` | [L6287](../../api/prisma/schema.prisma#L6287) | 05 §3, §5–7, §12–15, §80, §106–107, §117 — the project record. |
-| `ProjectBranch` | `project_branches` | [L6436](../../api/prisma/schema.prisma#L6436) | 01 §32–33 — participating branches of a multi-branch project (primary is projects.branch_id). |
-| `ProjectMember` | `project_members` | [L6450](../../api/prisma/schema.prisma#L6450) | 05 §8–9 — internal participants. role_id is a Role of type PROJECT (01 §45). |
-| `ProjectStakeholder` | `project_stakeholders` | [L6473](../../api/prisma/schema.prisma#L6473) | 05 §53 — external stakeholders: customer contacts (02), vendors, partners, consultants. |
+| `Project` | `projects` | [L6291](../../api/prisma/schema.prisma#L6291) | 05 §3, §5–7, §12–15, §80, §106–107, §117 — the project record. |
+| `ProjectBranch` | `project_branches` | [L6440](../../api/prisma/schema.prisma#L6440) | 01 §32–33 — participating branches of a multi-branch project (primary is projects.branch_id). |
+| `ProjectMember` | `project_members` | [L6454](../../api/prisma/schema.prisma#L6454) | 05 §8–9 — internal participants. role_id is a Role of type PROJECT (01 §45). |
+| `ProjectStakeholder` | `project_stakeholders` | [L6477](../../api/prisma/schema.prisma#L6477) | 05 §53 — external stakeholders: customer contacts (02), vendors, partners, consultants. |
 | **Planning** | | | |
-| `ProjectFavorite` | `project_favorites` | [L6497](../../api/prisma/schema.prisma#L6497) | 05 §76 — a member's favorite (starred) projects, shown in the Projects sidebar. |
-| `ProjectObjective` | `project_objectives` | [L6512](../../api/prisma/schema.prisma#L6512) | 05 §17 |
-| `ProjectWorkstream` | `project_workstreams` | [L6534](../../api/prisma/schema.prisma#L6534) | 05 §19 |
-| `ProjectMilestone` | `project_milestones` | [L6568](../../api/prisma/schema.prisma#L6568) | 05 §20 — major checkpoints. Task links come from Task Management (06). |
-| `ProjectDeliverable` | `project_deliverables` | [L6620](../../api/prisma/schema.prisma#L6620) | 05 §18 — tangible outputs. Files are Documents (17); commercial scope stays in 03/04. |
-| `ProjectAcceptanceCriterion` | `project_acceptance_criteria` | [L6661](../../api/prisma/schema.prisma#L6661) | 05 §47 — acceptance criteria on a deliverable or milestone. Contractual acceptance terms are 04. |
-| `ProjectDependency` | `project_dependencies` | [L6683](../../api/prisma/schema.prisma#L6683) | 05 §21, §27–28 — dependencies between tasks, milestones, workstreams, deliverables and projects. Endpoints are typed ids so Task (06) endpoints work without … |
+| `ProjectFavorite` | `project_favorites` | [L6501](../../api/prisma/schema.prisma#L6501) | 05 §76 — a member's favorite (starred) projects, shown in the Projects sidebar. |
+| `ProjectObjective` | `project_objectives` | [L6516](../../api/prisma/schema.prisma#L6516) | 05 §17 |
+| `ProjectWorkstream` | `project_workstreams` | [L6538](../../api/prisma/schema.prisma#L6538) | 05 §19 |
+| `ProjectMilestone` | `project_milestones` | [L6572](../../api/prisma/schema.prisma#L6572) | 05 §20 — major checkpoints. Task links come from Task Management (06). |
+| `ProjectDeliverable` | `project_deliverables` | [L6624](../../api/prisma/schema.prisma#L6624) | 05 §18 — tangible outputs. Files are Documents (17); commercial scope stays in 03/04. |
+| `ProjectAcceptanceCriterion` | `project_acceptance_criteria` | [L6665](../../api/prisma/schema.prisma#L6665) | 05 §47 — acceptance criteria on a deliverable or milestone. Contractual acceptance terms are 04. |
+| `ProjectDependency` | `project_dependencies` | [L6687](../../api/prisma/schema.prisma#L6687) | 05 §21, §27–28 — dependencies between tasks, milestones, workstreams, deliverables and projects. Endpoints are typed ids so Task (06) endpoints work without … |
 | **Delivery visibility** | | | |
-| `ProjectRisk` | `project_risks` | [L6710](../../api/prisma/schema.prisma#L6710) | 05 §29 |
-| `ProjectIssue` | `project_issues` | [L6741](../../api/prisma/schema.prisma#L6741) | 05 §30–31 — Project Issues and Blockers (kind). Distinct from Support tickets (13) and Tasks (06). |
-| `ProjectDecision` | `project_decisions` | [L6778](../../api/prisma/schema.prisma#L6778) | 05 §32 — decision records. |
-| `ProjectStatusUpdate` | `project_status_updates` | [L6810](../../api/prisma/schema.prisma#L6810) | 05 §39 — structured status updates; customer-visible ones appear in the portal (07 §4). |
-| `ProjectChangeRequest` | `project_change_requests` | [L6844](../../api/prisma/schema.prisma#L6844) | 05 §45 — Project Change Request: changes affecting delivery. Commercial approval stays with 03/04 (proposal_id, contract_id); a Contract Change Request (04 §… |
-| `ProjectGate` | `project_gates` | [L6889](../../api/prisma/schema.prisma#L6889) | 05 §46, §93 — approval gates (requirements, design, development, QA, security, customer acceptance, launch, handover) and quality gates (code review, QA, sec… |
-| `ProjectReview` | `project_reviews` | [L6919](../../api/prisma/schema.prisma#L6919) | 05 §48–49 — structured reviews and retrospectives. Actions may create Tasks (06). |
+| `ProjectRisk` | `project_risks` | [L6714](../../api/prisma/schema.prisma#L6714) | 05 §29 |
+| `ProjectIssue` | `project_issues` | [L6745](../../api/prisma/schema.prisma#L6745) | 05 §30–31 — Project Issues and Blockers (kind). Distinct from Support tickets (13) and Tasks (06). |
+| `ProjectDecision` | `project_decisions` | [L6782](../../api/prisma/schema.prisma#L6782) | 05 §32 — decision records. |
+| `ProjectStatusUpdate` | `project_status_updates` | [L6814](../../api/prisma/schema.prisma#L6814) | 05 §39 — structured status updates; customer-visible ones appear in the portal (07 §4). |
+| `ProjectChangeRequest` | `project_change_requests` | [L6848](../../api/prisma/schema.prisma#L6848) | 05 §45 — Project Change Request: changes affecting delivery. Commercial approval stays with 03/04 (proposal_id, contract_id); a Contract Change Request (04 §… |
+| `ProjectGate` | `project_gates` | [L6893](../../api/prisma/schema.prisma#L6893) | 05 §46, §93 — approval gates (requirements, design, development, QA, security, customer acceptance, launch, handover) and quality gates (code review, QA, sec… |
+| `ProjectReview` | `project_reviews` | [L6923](../../api/prisma/schema.prisma#L6923) | 05 §48–49 — structured reviews and retrospectives. Actions may create Tasks (06). |
 | **Resources** | | | |
-| `ProjectAllocation` | `project_allocations` | [L6953](../../api/prisma/schema.prisma#L6953) | 05 §51 — planned allocation (the plan). Availability is 10; actuals are 18. |
-| `ProjectChecklist` | `project_checklists` | [L6983](../../api/prisma/schema.prisma#L6983) | 05 §92 — reusable checklists (kickoff, discovery, development, QA, launch, handover, closeout). |
-| `ProjectChecklistItem` | `project_checklist_items` | [L7002](../../api/prisma/schema.prisma#L7002) |  |
+| `ProjectAllocation` | `project_allocations` | [L6957](../../api/prisma/schema.prisma#L6957) | 05 §51 — planned allocation (the plan). Availability is 10; actuals are 18. |
+| `ProjectChecklist` | `project_checklists` | [L6987](../../api/prisma/schema.prisma#L6987) | 05 §92 — reusable checklists (kickoff, discovery, development, QA, launch, handover, closeout). |
+| `ProjectChecklistItem` | `project_checklist_items` | [L7006](../../api/prisma/schema.prisma#L7006) |  |
 | **Governance & closeout** | | | |
-| `ProjectEscalation` | `project_escalations` | [L7024](../../api/prisma/schema.prisma#L7024) | 05 §101 |
-| `ProjectHandover` | `project_handovers` | [L7048](../../api/prisma/schema.prisma#L7048) | 05 §72, §102 — handovers between teams or to maintenance / support / customer success. |
-| `ProjectCloseout` | `project_closeouts` | [L7076](../../api/prisma/schema.prisma#L7076) | 05 §71, §103 — completion checklist state and closeout record. |
-| `ProjectRelation` | `project_relations` | [L7098](../../api/prisma/schema.prisma#L7098) | 05 §105 — non-hierarchical relationships between projects (parent/child uses parent_project_id). |
-| `ProjectExternalReference` | `project_external_references` | [L7115](../../api/prisma/schema.prisma#L7115) | 05 §86 — references to external systems (GitHub, GitLab, Jira, Linear, deployment, cloud, docs). |
-| `ProjectDeliverableReview` | `project_deliverable_reviews` | [L7135](../../api/prisma/schema.prisma#L7135) | 05 §18, §47, 07 §7 — one customer (or internal) decision on a submitted deliverable: the queryable approval history behind "approve / request revisions / rej… |
-| `ProjectDeliverableApprover` | `project_deliverable_approvers` | [L7160](../../api/prisma/schema.prisma#L7160) | 07 §7 — customer user who must (required) or may approve a deliverable; ProjectDeliverable.approval_mode says how many. Decisions stay in ProjectDeliverableR… |
-| `ProjectStatusUpdateComment` | `project_status_update_comments` | [L7181](../../api/prisma/schema.prisma#L7181) | 05 §39, 07 §4 — comments on a published status update by customers (Customer Portal Users, 01 §79) or members. |
+| `ProjectEscalation` | `project_escalations` | [L7028](../../api/prisma/schema.prisma#L7028) | 05 §101 |
+| `ProjectHandover` | `project_handovers` | [L7052](../../api/prisma/schema.prisma#L7052) | 05 §72, §102 — handovers between teams or to maintenance / support / customer success. |
+| `ProjectCloseout` | `project_closeouts` | [L7080](../../api/prisma/schema.prisma#L7080) | 05 §71, §103 — completion checklist state and closeout record. |
+| `ProjectRelation` | `project_relations` | [L7102](../../api/prisma/schema.prisma#L7102) | 05 §105 — non-hierarchical relationships between projects (parent/child uses parent_project_id). |
+| `ProjectExternalReference` | `project_external_references` | [L7119](../../api/prisma/schema.prisma#L7119) | 05 §86 — references to external systems (GitHub, GitLab, Jira, Linear, deployment, cloud, docs). |
+| `ProjectDeliverableReview` | `project_deliverable_reviews` | [L7139](../../api/prisma/schema.prisma#L7139) | 05 §18, §47, 07 §7 — one customer (or internal) decision on a submitted deliverable: the queryable approval history behind "approve / request revisions / rej… |
+| `ProjectDeliverableApprover` | `project_deliverable_approvers` | [L7164](../../api/prisma/schema.prisma#L7164) | 07 §7 — customer user who must (required) or may approve a deliverable; ProjectDeliverable.approval_mode says how many. Decisions stay in ProjectDeliverableR… |
+| `ProjectStatusUpdateComment` | `project_status_update_comments` | [L7185](../../api/prisma/schema.prisma#L7185) | 05 §39, 07 §4 — comments on a published status update by customers (Customer Portal Users, 01 §79) or members. |
 
 **Owned enums (23):** `ProjectStatusCategory`, `ProjectHealth`, `CalculationMode`, `ProjectPriority`, `ProjectVisibility`, `ProjectItemStatus`, `DeliverableStatus`, `AcceptanceStatus`, `DependencyItemType`, `DependencyType`, `DependencyStatus`, `RiskStatus`, `ProjectIssueKind`, `ProjectIssueStatus`, `Severity`, `ProjectChangeRequestStatus`, `ProjectGateKind`, `ProjectGateStatus`, `ProjectReviewType`, `ProjectRelationType`, `EscalationStatus`, `HandoverStatus`, `DeliverableApprovalMode`
 
@@ -114,27 +114,27 @@
 
 Columns in other modules that point at this module by plain string id or JSON (no Prisma relation). Keep them consistent when changing this module.
 
-- `CrmActivity.project_id` ([02](./02-crm-sales-management.md), [L3761](../../api/prisma/schema.prisma#L3761)) — Project reference (05); id only.
-- `Proposal.project_id` ([03](./03-proposal-quotation-generator.md), [L4431](../../api/prisma/schema.prisma#L4431)) — Project context the proposal was generated from or for (05); id only.
-- `Contract.project_change_request_id` ([04](./04-contracts.md), [L5309](../../api/prisma/schema.prisma#L5309)) — 04 §43 — originating project change request (05); id only.
-- `ContractChangeRequest.project_change_request_id` ([04](./04-contracts.md), [L5665](../../api/prisma/schema.prisma#L5665)) — Linked Project Change Request (05 §45); id only.
-- `ContractObligation.project_id` ([04](./04-contracts.md), [L5890](../../api/prisma/schema.prisma#L5890)) — Related Project (05) and Task (06); ids only.
-- `TaskStatus.project_type_id` ([06](./06-task-management.md), [L7273](../../api/prisma/schema.prisma#L7273)) — 06 §3 — scope the workflow to a Project Type (05 §11) instead of / in addition to a Team; null = not type-specific.
-- `Task.customer_visible` ([06](./06-task-management.md), [L7376](../../api/prisma/schema.prisma#L7376)) — Visible in the Customer Portal (05 §60, 07 §4).
-- `ProjectBillingSettings.auto_invoice_milestones` ([08](./08-financial-management-stripe-integration.md), [L8627](../../api/prisma/schema.prisma#L8627)) — Create an invoice automatically when a billing milestone completes (05 §20).
-- `EmployeeCapacityPeriod.planned_hours` ([10](./10-employee-management-system.md), [L11540](../../api/prisma/schema.prisma#L11540)) — Snapshot from 05 ProjectAllocation (+ task estimates, 06).
-- `Segment.definition` ([11](./11-communication-center.md), [L13062](../../api/prisma/schema.prisma#L13062)) — Filter tree: { and: [ { field, op, value }, { or: [...] } ] } over CRM fields, custom fields, tags, subscription plan / billing status / outstanding invoices…
-- `SupportInbox.project_id` ([13](./13-customer-support-communication-hub.md), [L15529](../../api/prisma/schema.prisma#L15529)) — 05 Project (and through it the client company) this inbox serves, e.g. the support bubble inside a client's app. Shown to agents on its conversations, given …
-- `TicketCategory.default_project_id` ([13](./13-customer-support-communication-hub.md), [L15851](../../api/prisma/schema.prisma#L15851)) — 13 §4 — default project for tasks converted from tickets in this category (05 Project id).
-- `Ticket.change_request_id` ([13](./13-customer-support-communication-hub.md), [L15940](../../api/prisma/schema.prisma#L15940)) — Project Change Request (05 §45) created from this request.
-- `SupportIncident.project_id` ([13](./13-customer-support-communication-hub.md), [L16252](../../api/prisma/schema.prisma#L16252)) — 05 Project / 06 Task the incident is tracked in; ids only.
-- `KnowledgeArticle.project_id` ([13](./13-customer-support-communication-hub.md), [L16393](../../api/prisma/schema.prisma#L16393)) — 05 Project this article is about (client-specific help); null = applies to every customer. The AI assistant only grounds answers on articles of the conversat…
-- `WikiSpace.project_id` ([15](./15-notion-business-docs.md), [L17832](../../api/prisma/schema.prisma#L17832)) — 15 §4 — project help center space (05 §34).
-- `FolderTemplate.project_type_id` ([17](./17-documents-file-management.md), [L19175](../../api/prisma/schema.prisma#L19175)) — Project type this template applies to (05 §36); null for customer / employee / organization templates.
-- `TimeProjectSettings.members_only` ([18](./18-time-tracking.md), [L20253](../../api/prisma/schema.prisma#L20253)) — Only project members (05 §16) may log time.
-- `TimeProjectSettings.hours_alert_percent` ([18](./18-time-tracking.md), [L20253](../../api/prisma/schema.prisma#L20253)) — Alert when logged hours reach this percent of Project.budget_hours (05 §51).
-- `BoardSpace.team_id` ([21](./21-boards-whiteboard-design.md), [L23247](../../api/prisma/schema.prisma#L23247)) — Optional link to a Team / Department or Branch (01) or a Project (05) the space is for.
-- `Board.project_id` ([21](./21-boards-whiteboard-design.md), [L23320](../../api/prisma/schema.prisma#L23320)) — Project board (05 Boards tab): project members get project_default_role unless null.
+- `CrmActivity.project_id` ([02](./02-crm-sales-management.md), [L3765](../../api/prisma/schema.prisma#L3765)) — Project reference (05); id only.
+- `Proposal.project_id` ([03](./03-proposal-quotation-generator.md), [L4435](../../api/prisma/schema.prisma#L4435)) — Project context the proposal was generated from or for (05); id only.
+- `Contract.project_change_request_id` ([04](./04-contracts.md), [L5313](../../api/prisma/schema.prisma#L5313)) — 04 §43 — originating project change request (05); id only.
+- `ContractChangeRequest.project_change_request_id` ([04](./04-contracts.md), [L5669](../../api/prisma/schema.prisma#L5669)) — Linked Project Change Request (05 §45); id only.
+- `ContractObligation.project_id` ([04](./04-contracts.md), [L5894](../../api/prisma/schema.prisma#L5894)) — Related Project (05) and Task (06); ids only.
+- `TaskStatus.project_type_id` ([06](./06-task-management.md), [L7277](../../api/prisma/schema.prisma#L7277)) — 06 §3 — scope the workflow to a Project Type (05 §11) instead of / in addition to a Team; null = not type-specific.
+- `Task.customer_visible` ([06](./06-task-management.md), [L7380](../../api/prisma/schema.prisma#L7380)) — Visible in the Customer Portal (05 §60, 07 §4).
+- `ProjectBillingSettings.auto_invoice_milestones` ([08](./08-financial-management-stripe-integration.md), [L8631](../../api/prisma/schema.prisma#L8631)) — Create an invoice automatically when a billing milestone completes (05 §20).
+- `EmployeeCapacityPeriod.planned_hours` ([10](./10-employee-management-system.md), [L11544](../../api/prisma/schema.prisma#L11544)) — Snapshot from 05 ProjectAllocation (+ task estimates, 06).
+- `Segment.definition` ([11](./11-communication-center.md), [L13066](../../api/prisma/schema.prisma#L13066)) — Filter tree: { and: [ { field, op, value }, { or: [...] } ] } over CRM fields, custom fields, tags, subscription plan / billing status / outstanding invoices…
+- `SupportInbox.project_id` ([13](./13-customer-support-communication-hub.md), [L15533](../../api/prisma/schema.prisma#L15533)) — 05 Project (and through it the client company) this inbox serves, e.g. the support bubble inside a client's app. Shown to agents on its conversations, given …
+- `TicketCategory.default_project_id` ([13](./13-customer-support-communication-hub.md), [L15855](../../api/prisma/schema.prisma#L15855)) — 13 §4 — default project for tasks converted from tickets in this category (05 Project id).
+- `Ticket.change_request_id` ([13](./13-customer-support-communication-hub.md), [L15944](../../api/prisma/schema.prisma#L15944)) — Project Change Request (05 §45) created from this request.
+- `SupportIncident.project_id` ([13](./13-customer-support-communication-hub.md), [L16256](../../api/prisma/schema.prisma#L16256)) — 05 Project / 06 Task the incident is tracked in; ids only.
+- `KnowledgeArticle.project_id` ([13](./13-customer-support-communication-hub.md), [L16397](../../api/prisma/schema.prisma#L16397)) — 05 Project this article is about (client-specific help); null = applies to every customer. The AI assistant only grounds answers on articles of the conversat…
+- `WikiSpace.project_id` ([15](./15-notion-business-docs.md), [L17836](../../api/prisma/schema.prisma#L17836)) — 15 §4 — project help center space (05 §34).
+- `FolderTemplate.project_type_id` ([17](./17-documents-file-management.md), [L19179](../../api/prisma/schema.prisma#L19179)) — Project type this template applies to (05 §36); null for customer / employee / organization templates.
+- `TimeProjectSettings.members_only` ([18](./18-time-tracking.md), [L20257](../../api/prisma/schema.prisma#L20257)) — Only project members (05 §16) may log time.
+- `TimeProjectSettings.hours_alert_percent` ([18](./18-time-tracking.md), [L20257](../../api/prisma/schema.prisma#L20257)) — Alert when logged hours reach this percent of Project.budget_hours (05 §51).
+- `BoardSpace.team_id` ([21](./21-boards-whiteboard-design.md), [L23251](../../api/prisma/schema.prisma#L23251)) — Optional link to a Team / Department or Branch (01) or a Project (05) the space is for.
+- `Board.project_id` ([21](./21-boards-whiteboard-design.md), [L23324](../../api/prisma/schema.prisma#L23324)) — Project board (05 Boards tab): project members get project_default_role unless null.
 
 <!-- schema-refs:end -->
 
@@ -203,7 +203,7 @@ Projects must support software development, websites, mobile applications, AI au
 ## 2. Project Types
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectType` ([project_types](../../api/prisma/schema.prisma#L6181))
+> **Schema:** `ProjectType` ([project_types](../../api/prisma/schema.prisma#L6185))
 <!-- schema-section:end -->
 
 Organizations can define project types such as:
@@ -233,7 +233,7 @@ Project types can define defaults such as statuses, required fields, templates, 
 ## 3. Customer Association
 
 <!-- schema-section:start -->
-> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6287)): `company_id`
+> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6291)): `company_id`
 <!-- schema-section:end -->
 
 A project may optionally reference one primary customer.
@@ -261,7 +261,7 @@ Examples of projects without a customer:
 ## 4. Project Lifecycle
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectStatus` ([project_statuses](../../api/prisma/schema.prisma#L6218)) · enum `ProjectStatusCategory` ([L5986](../../api/prisma/schema.prisma#L5986))
+> **Schema:** `ProjectStatus` ([project_statuses](../../api/prisma/schema.prisma#L6222)) · enum `ProjectStatusCategory` ([L5990](../../api/prisma/schema.prisma#L5990))
 <!-- schema-section:end -->
 
 Projects should support configurable lifecycle statuses.
@@ -284,7 +284,7 @@ Organizations can configure allowed transitions and automation associated with t
 ## 5. Project Creation
 
 <!-- schema-section:start -->
-> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6287))
+> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6291))
 <!-- schema-section:end -->
 
 Projects can be created:
@@ -321,7 +321,7 @@ Projects can be created:
 ## 6. Project Identification
 
 <!-- schema-section:start -->
-> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6287)): `code`
+> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6291)): `code`
 <!-- schema-section:end -->
 
 Each project has:
@@ -339,7 +339,7 @@ The internal project ID must remain stable even when the project name changes.
 ## 7. Project Owner
 
 <!-- schema-section:start -->
-> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6287))
+> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6291))
 <!-- schema-section:end -->
 
 Each project should have a primary owner responsible for coordinating delivery.
@@ -351,7 +351,7 @@ The project owner is distinct from task assignees and does not replace task-leve
 ## 8. Project Team
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectMember` ([project_members](../../api/prisma/schema.prisma#L6450))
+> **Schema:** `ProjectMember` ([project_members](../../api/prisma/schema.prisma#L6454))
 <!-- schema-section:end -->
 
 Projects can contain multiple internal participants.
@@ -375,7 +375,7 @@ Roles are configurable.
 ## 9. Project Membership
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectMember` ([project_members](../../api/prisma/schema.prisma#L6450))
+> **Schema:** `ProjectMember` ([project_members](../../api/prisma/schema.prisma#L6454))
 <!-- schema-section:end -->
 
 Each member may have:
@@ -417,7 +417,7 @@ Permissions are entries in the global permission catalog defined by [01](./01-us
 ## 11. Project Workspace
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectType` ([project_types](../../api/prisma/schema.prisma#L6181)): `enabled_sections` — other modules: `TaskStatus` ([task_statuses](../../api/prisma/schema.prisma#L7273)): `project_type_id` ([06](./06-task-management.md))
+> **Schema:** `ProjectType` ([project_types](../../api/prisma/schema.prisma#L6185)): `enabled_sections` — other modules: `TaskStatus` ([task_statuses](../../api/prisma/schema.prisma#L7277)): `project_type_id` ([06](./06-task-management.md))
 <!-- schema-section:end -->
 
 Every project should provide a dedicated workspace.
@@ -454,7 +454,7 @@ Sections can be enabled or hidden by project type.
 ## 12. Project Overview
 
 <!-- schema-section:start -->
-> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6287))
+> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6291))
 <!-- schema-section:end -->
 
 The overview should provide a high-level operational picture.
@@ -481,7 +481,7 @@ Display:
 ## 13. Project Health
 
 <!-- schema-section:start -->
-> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6287)) · `ProjectType` ([project_types](../../api/prisma/schema.prisma#L6181)): `health_rules` · enum `CalculationMode` ([L6009](../../api/prisma/schema.prisma#L6009)) · enum `ProjectHealth` ([L6000](../../api/prisma/schema.prisma#L6000))
+> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6291)) · `ProjectType` ([project_types](../../api/prisma/schema.prisma#L6185)): `health_rules` · enum `CalculationMode` ([L6013](../../api/prisma/schema.prisma#L6013)) · enum `ProjectHealth` ([L6004](../../api/prisma/schema.prisma#L6004))
 <!-- schema-section:end -->
 
 Project health should be represented separately from lifecycle status.
@@ -512,7 +512,7 @@ Potential signals:
 ## 14. Project Progress
 
 <!-- schema-section:start -->
-> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6287)) · enum `CalculationMode` ([L6009](../../api/prisma/schema.prisma#L6009))
+> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6291)) · enum `CalculationMode` ([L6013](../../api/prisma/schema.prisma#L6013))
 <!-- schema-section:end -->
 
 Progress can be calculated using:
@@ -529,7 +529,7 @@ The UI should distinguish between system-calculated and manually reported progre
 ## 15. Project Dates
 
 <!-- schema-section:start -->
-> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6287))
+> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6291))
 <!-- schema-section:end -->
 
 Projects can include:
@@ -547,7 +547,7 @@ Changes to important dates should be auditable.
 ## 16. Project Planning
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `TimeProjectSettings` ([time_project_settings](../../api/prisma/schema.prisma#L20253)): `members_only` ([18](./18-time-tracking.md))
+> **Schema:** other modules: `TimeProjectSettings` ([time_project_settings](../../api/prisma/schema.prisma#L20257)): `members_only` ([18](./18-time-tracking.md))
 <!-- schema-section:end -->
 
 Projects should support structured planning for:
@@ -570,7 +570,7 @@ Planning should remain operational rather than duplicating the commercial propos
 ## 17. Project Objectives
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectObjective` ([project_objectives](../../api/prisma/schema.prisma#L6512))
+> **Schema:** `ProjectObjective` ([project_objectives](../../api/prisma/schema.prisma#L6516))
 <!-- schema-section:end -->
 
 Each project can contain objectives with:
@@ -588,7 +588,7 @@ Each project can contain objectives with:
 ## 18. Deliverables
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectDeliverable` ([project_deliverables](../../api/prisma/schema.prisma#L6620)) · `ProjectDeliverableReview` ([project_deliverable_reviews](../../api/prisma/schema.prisma#L7135)) · enum `DeliverableApprovalMode` ([L6614](../../api/prisma/schema.prisma#L6614)) · enum `DeliverableStatus` ([L6039](../../api/prisma/schema.prisma#L6039))
+> **Schema:** `ProjectDeliverable` ([project_deliverables](../../api/prisma/schema.prisma#L6624)) · `ProjectDeliverableReview` ([project_deliverable_reviews](../../api/prisma/schema.prisma#L7139)) · enum `DeliverableApprovalMode` ([L6618](../../api/prisma/schema.prisma#L6618)) · enum `DeliverableStatus` ([L6043](../../api/prisma/schema.prisma#L6043))
 <!-- schema-section:end -->
 
 Deliverables represent tangible project outputs.
@@ -611,7 +611,7 @@ Commercial pricing and contractual authority remain in Proposals and Contracts.
 ## 19. Workstreams
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectWorkstream` ([project_workstreams](../../api/prisma/schema.prisma#L6534)) · enum `ProjectItemStatus` ([L6030](../../api/prisma/schema.prisma#L6030))
+> **Schema:** `ProjectWorkstream` ([project_workstreams](../../api/prisma/schema.prisma#L6538)) · enum `ProjectItemStatus` ([L6034](../../api/prisma/schema.prisma#L6034))
 <!-- schema-section:end -->
 
 A project can be divided into independent workstreams.
@@ -634,7 +634,7 @@ Each workstream may have an owner, members, status, progress, dates, tasks, mile
 ## 20. Milestones
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectMilestone` ([project_milestones](../../api/prisma/schema.prisma#L6568)) · enum `ProjectItemStatus` ([L6030](../../api/prisma/schema.prisma#L6030)) — other modules: `InvoiceLineItem` ([invoice_line_items](../../api/prisma/schema.prisma#L8317)) ([08](./08-financial-management-stripe-integration.md)) · `ProjectBillingSettings` ([project_billing_settings](../../api/prisma/schema.prisma#L8627)): `auto_invoice_milestones` ([08](./08-financial-management-stripe-integration.md))
+> **Schema:** `ProjectMilestone` ([project_milestones](../../api/prisma/schema.prisma#L6572)) · enum `ProjectItemStatus` ([L6034](../../api/prisma/schema.prisma#L6034)) — other modules: `InvoiceLineItem` ([invoice_line_items](../../api/prisma/schema.prisma#L8321)) ([08](./08-financial-management-stripe-integration.md)) · `ProjectBillingSettings` ([project_billing_settings](../../api/prisma/schema.prisma#L8631)): `auto_invoice_milestones` ([08](./08-financial-management-stripe-integration.md))
 <!-- schema-section:end -->
 
 Milestones represent major project checkpoints.
@@ -665,7 +665,7 @@ Example statuses:
 ## 21. Milestone Dependencies
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectDependency` ([project_dependencies](../../api/prisma/schema.prisma#L6683)) · enum `DependencyItemType` ([L6059](../../api/prisma/schema.prisma#L6059))
+> **Schema:** `ProjectDependency` ([project_dependencies](../../api/prisma/schema.prisma#L6687)) · enum `DependencyItemType` ([L6063](../../api/prisma/schema.prisma#L6063))
 <!-- schema-section:end -->
 
 Milestones can depend on other milestones, workstreams, deliverables, tasks, or external project dependencies.
@@ -757,7 +757,7 @@ The Calendar module ([19](./19-calendar.md), LOG-409) remains the source of trut
 ## 27. Dependencies
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectDependency` ([project_dependencies](../../api/prisma/schema.prisma#L6683)) · enum `DependencyItemType` ([L6059](../../api/prisma/schema.prisma#L6059)) · enum `DependencyType` ([L6069](../../api/prisma/schema.prisma#L6069))
+> **Schema:** `ProjectDependency` ([project_dependencies](../../api/prisma/schema.prisma#L6687)) · enum `DependencyItemType` ([L6063](../../api/prisma/schema.prisma#L6063)) · enum `DependencyType` ([L6073](../../api/prisma/schema.prisma#L6073))
 <!-- schema-section:end -->
 
 Projects should support dependencies between tasks, milestones, workstreams, deliverables, and projects.
@@ -775,7 +775,7 @@ Supported dependency types may include:
 ## 28. Cross-Project Dependencies
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectDependency` ([project_dependencies](../../api/prisma/schema.prisma#L6683)) · enum `DependencyItemType` ([L6059](../../api/prisma/schema.prisma#L6059))
+> **Schema:** `ProjectDependency` ([project_dependencies](../../api/prisma/schema.prisma#L6687)) · enum `DependencyItemType` ([L6063](../../api/prisma/schema.prisma#L6063))
 <!-- schema-section:end -->
 
 Projects can depend on other projects.
@@ -785,7 +785,7 @@ A dependency should record source project, target project, dependency type, owne
 ## 29. Project Risks
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectRisk` ([project_risks](../../api/prisma/schema.prisma#L6710)) · enum `RiskStatus` ([L6085](../../api/prisma/schema.prisma#L6085))
+> **Schema:** `ProjectRisk` ([project_risks](../../api/prisma/schema.prisma#L6714)) · enum `RiskStatus` ([L6089](../../api/prisma/schema.prisma#L6089))
 <!-- schema-section:end -->
 
 Risks are potential events that may negatively affect delivery.
@@ -818,7 +818,7 @@ Example statuses:
 ## 30. Project Issues
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectIssue` ([project_issues](../../api/prisma/schema.prisma#L6741)) · enum `ProjectIssueKind` ([L6095](../../api/prisma/schema.prisma#L6095))
+> **Schema:** `ProjectIssue` ([project_issues](../../api/prisma/schema.prisma#L6745)) · enum `ProjectIssueKind` ([L6099](../../api/prisma/schema.prisma#L6099))
 <!-- schema-section:end -->
 
 Project issues represent active delivery problems and are distinct from Support tickets.
@@ -841,7 +841,7 @@ Fields:
 ## 31. Project Blockers
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectIssue` ([project_issues](../../api/prisma/schema.prisma#L6741)) · enum `ProjectIssueKind` ([L6095](../../api/prisma/schema.prisma#L6095))
+> **Schema:** `ProjectIssue` ([project_issues](../../api/prisma/schema.prisma#L6745)) · enum `ProjectIssueKind` ([L6099](../../api/prisma/schema.prisma#L6099))
 <!-- schema-section:end -->
 
 Blockers are issues actively preventing progress.
@@ -853,7 +853,7 @@ Critical blockers should be visible on the project overview.
 ## 32. Project Decisions
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectDecision` ([project_decisions](../../api/prisma/schema.prisma#L6778))
+> **Schema:** `ProjectDecision` ([project_decisions](../../api/prisma/schema.prisma#L6782))
 <!-- schema-section:end -->
 
 Important project decisions should be recorded separately from general notes.
@@ -886,7 +886,7 @@ Notes may contain rich text and attachments.
 ## 34. Project Documentation
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `WikiSpace` ([wiki_spaces](../../api/prisma/schema.prisma#L17832)): `project_id` ([15](./15-notion-business-docs.md))
+> **Schema:** other modules: `WikiSpace` ([wiki_spaces](../../api/prisma/schema.prisma#L17836)): `project_id` ([15](./15-notion-business-docs.md))
 <!-- schema-section:end -->
 
 Projects should provide access to relevant documentation such as requirements, specifications, architecture, designs, reports, and acceptance documentation.
@@ -908,7 +908,7 @@ Files remain managed by [17 Documents & File Management](./17-documents-file-man
 ## 36. Project Templates
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectTemplate` ([project_templates](../../api/prisma/schema.prisma#L6240)) — other modules: `FolderTemplate` ([folder_templates](../../api/prisma/schema.prisma#L19175)): `project_type_id` ([17](./17-documents-file-management.md)) · enum `FolderTemplateTarget` ([L18986](../../api/prisma/schema.prisma#L18986)) ([17](./17-documents-file-management.md))
+> **Schema:** `ProjectTemplate` ([project_templates](../../api/prisma/schema.prisma#L6244)) — other modules: `FolderTemplate` ([folder_templates](../../api/prisma/schema.prisma#L19179)): `project_type_id` ([17](./17-documents-file-management.md)) · enum `FolderTemplateTarget` ([L18990](../../api/prisma/schema.prisma#L18990)) ([17](./17-documents-file-management.md))
 <!-- schema-section:end -->
 
 Templates should allow organizations to standardize recurring project structures.
@@ -918,7 +918,7 @@ A template may define project type, default statuses, milestones, workstreams, t
 ## 37. Template Versioning
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectTemplate` ([project_templates](../../api/prisma/schema.prisma#L6240)) · `ProjectTemplateVersion` ([project_template_versions](../../api/prisma/schema.prisma#L6267))
+> **Schema:** `ProjectTemplate` ([project_templates](../../api/prisma/schema.prisma#L6244)) · `ProjectTemplateVersion` ([project_template_versions](../../api/prisma/schema.prisma#L6271))
 <!-- schema-section:end -->
 
 Templates should support version, author, creation date, change history, and active/deprecated state.
@@ -940,7 +940,7 @@ Historical activity, comments, decisions, time records, and completed work must 
 ## 39. Project Status Updates
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectStatusUpdate` ([project_status_updates](../../api/prisma/schema.prisma#L6810)) · `ProjectStatusUpdateComment` ([project_status_update_comments](../../api/prisma/schema.prisma#L7181))
+> **Schema:** `ProjectStatusUpdate` ([project_status_updates](../../api/prisma/schema.prisma#L6814)) · `ProjectStatusUpdateComment` ([project_status_update_comments](../../api/prisma/schema.prisma#L7185))
 <!-- schema-section:end -->
 
 Structured project updates should include:
@@ -1024,7 +1024,7 @@ The authoritative commercial scope remains in Proposals and Contracts.
 ## 45. Change Requests
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectChangeRequest` ([project_change_requests](../../api/prisma/schema.prisma#L6844)) · enum `ProjectChangeRequestStatus` ([L6116](../../api/prisma/schema.prisma#L6116)) — other modules: `ContractChangeRequest` ([contract_change_requests](../../api/prisma/schema.prisma#L5665)): `project_change_request_id` ([04](./04-contracts.md)) · `Ticket` ([tickets](../../api/prisma/schema.prisma#L15940)): `change_request_id` ([13](./13-customer-support-communication-hub.md))
+> **Schema:** `ProjectChangeRequest` ([project_change_requests](../../api/prisma/schema.prisma#L6848)) · enum `ProjectChangeRequestStatus` ([L6120](../../api/prisma/schema.prisma#L6120)) — other modules: `ContractChangeRequest` ([contract_change_requests](../../api/prisma/schema.prisma#L5669)): `project_change_request_id` ([04](./04-contracts.md)) · `Ticket` ([tickets](../../api/prisma/schema.prisma#L15944)): `change_request_id` ([13](./13-customer-support-communication-hub.md))
 <!-- schema-section:end -->
 
 Change Requests manage changes that affect project delivery.
@@ -1064,7 +1064,7 @@ The Project module tracks execution impact; commercial approval remains with the
 ## 46. Approval Gates
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectGate` ([project_gates](../../api/prisma/schema.prisma#L6889)) · enum `ProjectGateKind` ([L6129](../../api/prisma/schema.prisma#L6129))
+> **Schema:** `ProjectGate` ([project_gates](../../api/prisma/schema.prisma#L6893)) · enum `ProjectGateKind` ([L6133](../../api/prisma/schema.prisma#L6133))
 <!-- schema-section:end -->
 
 Projects can define approval gates for requirements, design, development, QA, security, customer acceptance, launch, and handover.
@@ -1074,7 +1074,7 @@ Each gate can record approver, status, decision, date, comments, and related mil
 ## 47. Acceptance Criteria
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectAcceptanceCriterion` ([project_acceptance_criteria](../../api/prisma/schema.prisma#L6661)) · `ProjectDeliverableReview` ([project_deliverable_reviews](../../api/prisma/schema.prisma#L7135)) · enum `AcceptanceStatus` ([L6051](../../api/prisma/schema.prisma#L6051)) · enum `DeliverableStatus` ([L6039](../../api/prisma/schema.prisma#L6039)) — other modules: `DocumentApproval` ([document_approvals](../../api/prisma/schema.prisma#L19713)) ([17](./17-documents-file-management.md))
+> **Schema:** `ProjectAcceptanceCriterion` ([project_acceptance_criteria](../../api/prisma/schema.prisma#L6665)) · `ProjectDeliverableReview` ([project_deliverable_reviews](../../api/prisma/schema.prisma#L7139)) · enum `AcceptanceStatus` ([L6055](../../api/prisma/schema.prisma#L6055)) · enum `DeliverableStatus` ([L6043](../../api/prisma/schema.prisma#L6043)) — other modules: `DocumentApproval` ([document_approvals](../../api/prisma/schema.prisma#L19717)) ([17](./17-documents-file-management.md))
 <!-- schema-section:end -->
 
 Acceptance criteria can be defined for deliverables or milestones.
@@ -1093,7 +1093,7 @@ Contractual acceptance terms remain owned by Contracts.
 ## 48. Project Reviews
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectReview` ([project_reviews](../../api/prisma/schema.prisma#L6919)) · enum `ProjectReviewType` ([L6142](../../api/prisma/schema.prisma#L6142))
+> **Schema:** `ProjectReview` ([project_reviews](../../api/prisma/schema.prisma#L6923)) · enum `ProjectReviewType` ([L6146](../../api/prisma/schema.prisma#L6146))
 <!-- schema-section:end -->
 
 Projects may have structured reviews for kickoff, milestone review, delivery review, quality review, customer review, post-project review, and retrospective.
@@ -1103,7 +1103,7 @@ Each review can record findings, decisions, actions, owners, and due dates.
 ## 49. Retrospectives
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectReview` ([project_reviews](../../api/prisma/schema.prisma#L6919)): `went_well` · enum `ProjectReviewType` ([L6142](../../api/prisma/schema.prisma#L6142))
+> **Schema:** `ProjectReview` ([project_reviews](../../api/prisma/schema.prisma#L6923)): `went_well` · enum `ProjectReviewType` ([L6146](../../api/prisma/schema.prisma#L6146))
 <!-- schema-section:end -->
 
 Retrospectives should capture what went well, what went wrong, root causes, technical lessons, customer lessons, process improvements, and actions.
@@ -1123,7 +1123,7 @@ Employee and resource information remains owned by the relevant modules.
 ## 51. Resource Allocation
 
 <!-- schema-section:start -->
-> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6287)): `budget_hours` · `ProjectAllocation` ([project_allocations](../../api/prisma/schema.prisma#L6953)) — other modules: `EmployeeCapacityPeriod` ([employee_capacity_periods](../../api/prisma/schema.prisma#L11540)) ([10](./10-employee-management-system.md)) · `TimeProjectSettings` ([time_project_settings](../../api/prisma/schema.prisma#L20253)): `hours_alert_percent` ([18](./18-time-tracking.md))
+> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6291)): `budget_hours` · `ProjectAllocation` ([project_allocations](../../api/prisma/schema.prisma#L6957)) — other modules: `EmployeeCapacityPeriod` ([employee_capacity_periods](../../api/prisma/schema.prisma#L11544)) ([10](./10-employee-management-system.md)) · `TimeProjectSettings` ([time_project_settings](../../api/prisma/schema.prisma#L20257)): `hours_alert_percent` ([18](./18-time-tracking.md))
 <!-- schema-section:end -->
 
 Projects may record planned allocation by person/team, role, planned hours, date range, allocation percentage, workstream, and milestone.
@@ -1145,7 +1145,7 @@ Project views should surface overallocated people, resource conflicts, availabil
 ## 53. External Stakeholders
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectStakeholder` ([project_stakeholders](../../api/prisma/schema.prisma#L6473))
+> **Schema:** `ProjectStakeholder` ([project_stakeholders](../../api/prisma/schema.prisma#L6477))
 <!-- schema-section:end -->
 
 Projects may contain customer contacts, executives, vendors, partners, consultants, and reviewers.
@@ -1179,7 +1179,7 @@ Projects remain independently manageable.
 ## 56. Projects Without Customers
 
 <!-- schema-section:start -->
-> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6287)): `company_id`
+> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6291)): `company_id`
 <!-- schema-section:end -->
 
 The same project model must work without a customer.
@@ -1191,7 +1191,7 @@ A customer can be added later without requiring project recreation.
 ## 57. Proposal Integration
 
 <!-- schema-section:start -->
-> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6287)): `proposal_id`
+> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6291)): `proposal_id`
 <!-- schema-section:end -->
 
 An accepted Proposal may create or initialize a project.
@@ -1234,7 +1234,7 @@ Task Management owns the task record.
 ## 60. Customer Portal Integration
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectMilestone` ([project_milestones](../../api/prisma/schema.prisma#L6568)): `customer_visible` · enum `ProjectVisibility` ([L6024](../../api/prisma/schema.prisma#L6024)) — other modules: `Task` ([tasks](../../api/prisma/schema.prisma#L7376)): `customer_visible` ([06](./06-task-management.md))
+> **Schema:** `ProjectMilestone` ([project_milestones](../../api/prisma/schema.prisma#L6572)): `customer_visible` · enum `ProjectVisibility` ([L6028](../../api/prisma/schema.prisma#L6028)) — other modules: `Task` ([tasks](../../api/prisma/schema.prisma#L7380)): `customer_visible` ([06](./06-task-management.md))
 <!-- schema-section:end -->
 
 Projects may expose selected project information through the Customer Portal.
@@ -1284,7 +1284,7 @@ The project provides contextual navigation to relevant conversations.
 ## 63. Finance Integration
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `LedgerProfitabilitySnapshot` ([ledger_profitability_snapshots](../../api/prisma/schema.prisma#L9963)) ([09](./09-income-expense-management.md)) · `ProjectBillingSettings` ([project_billing_settings](../../api/prisma/schema.prisma#L8627)) ([08](./08-financial-management-stripe-integration.md)) · enum `LedgerProfitabilityScope` ([L9206](../../api/prisma/schema.prisma#L9206)) ([09](./09-income-expense-management.md))
+> **Schema:** other modules: `LedgerProfitabilitySnapshot` ([ledger_profitability_snapshots](../../api/prisma/schema.prisma#L9967)) ([09](./09-income-expense-management.md)) · `ProjectBillingSettings` ([project_billing_settings](../../api/prisma/schema.prisma#L8631)) ([08](./08-financial-management-stripe-integration.md)) · enum `LedgerProfitabilityScope` ([L9210](../../api/prisma/schema.prisma#L9210)) ([09](./09-income-expense-management.md))
 <!-- schema-section:end -->
 
 Projects can surface financial context such as revenue references, invoice references, payment status, project expenses, budget, cost, profitability, and financial variance.
@@ -1399,7 +1399,7 @@ Automation rules must be configurable.
 ## 71. Project Completion
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectCloseout` ([project_closeouts](../../api/prisma/schema.prisma#L7076)): `completion_checklist` · `ProjectType` ([project_types](../../api/prisma/schema.prisma#L6181)): `completion_requirements`
+> **Schema:** `ProjectCloseout` ([project_closeouts](../../api/prisma/schema.prisma#L7080)): `completion_checklist` · `ProjectType` ([project_types](../../api/prisma/schema.prisma#L6185)): `completion_requirements`
 <!-- schema-section:end -->
 
 Completion should support a configurable checklist.
@@ -1423,7 +1423,7 @@ Not every project type needs every requirement.
 ## 72. Handover
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectHandover` ([project_handovers](../../api/prisma/schema.prisma#L7048)) · enum `HandoverStatus` ([L6171](../../api/prisma/schema.prisma#L6171))
+> **Schema:** `ProjectHandover` ([project_handovers](../../api/prisma/schema.prisma#L7052)) · enum `HandoverStatus` ([L6175](../../api/prisma/schema.prisma#L6175))
 <!-- schema-section:end -->
 
 Projects may transition to maintenance, support, retainer, managed service, Customer Success, or internal ownership.
@@ -1461,7 +1461,7 @@ Search should support project name, project ID, project code, customer, type, ow
 ## 76. Project Views
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectFavorite` ([project_favorites](../../api/prisma/schema.prisma#L6497))
+> **Schema:** `ProjectFavorite` ([project_favorites](../../api/prisma/schema.prisma#L6501))
 <!-- schema-section:end -->
 
 Supported views may include:
@@ -1506,7 +1506,7 @@ Projects can be grouped by customer, type, owner, team, status, health, priority
 ## 80. Project Priority
 
 <!-- schema-section:start -->
-> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6287)) · enum `ProjectPriority` ([L6016](../../api/prisma/schema.prisma#L6016))
+> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6291)) · enum `ProjectPriority` ([L6020](../../api/prisma/schema.prisma#L6020))
 <!-- schema-section:end -->
 
 Projects should support configurable priority levels, for example:
@@ -1596,7 +1596,7 @@ Webhooks should support event IDs, signatures, retry handling, idempotency, and 
 ## 86. External Project References
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectExternalReference` ([project_external_references](../../api/prisma/schema.prisma#L7115))
+> **Schema:** `ProjectExternalReference` ([project_external_references](../../api/prisma/schema.prisma#L7119))
 <!-- schema-section:end -->
 
 Projects may reference external systems such as GitHub, GitLab, Jira, Linear, deployment systems, cloud infrastructure, and external documentation.
@@ -1658,7 +1658,7 @@ Actions may include update project field, create task, assign user, create miles
 ## 92. Project Checklists
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectChecklist` ([project_checklists](../../api/prisma/schema.prisma#L6983))
+> **Schema:** `ProjectChecklist` ([project_checklists](../../api/prisma/schema.prisma#L6987))
 <!-- schema-section:end -->
 
 Projects may have reusable checklists for kickoff, discovery, development, QA, launch, handover, and closeout.
@@ -1668,7 +1668,7 @@ Checklist items may optionally create tasks.
 ## 93. Quality Gates
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectGate` ([project_gates](../../api/prisma/schema.prisma#L6889)) · enum `ProjectGateKind` ([L6129](../../api/prisma/schema.prisma#L6129))
+> **Schema:** `ProjectGate` ([project_gates](../../api/prisma/schema.prisma#L6893)) · enum `ProjectGateKind` ([L6133](../../api/prisma/schema.prisma#L6133))
 <!-- schema-section:end -->
 
 Quality gates can represent required controls such as code review, QA, security review, documentation, customer approval, and deployment approval.
@@ -1740,7 +1740,7 @@ Complex projects may define project owner, sponsor, decision makers, stakeholder
 ## 101. Escalation
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectEscalation` ([project_escalations](../../api/prisma/schema.prisma#L7024)) · enum `EscalationStatus` ([L6163](../../api/prisma/schema.prisma#L6163))
+> **Schema:** `ProjectEscalation` ([project_escalations](../../api/prisma/schema.prisma#L7028)) · enum `EscalationStatus` ([L6167](../../api/prisma/schema.prisma#L6167))
 <!-- schema-section:end -->
 
 Projects should support escalation for critical blockers, major delays, budget issues, scope issues, customer issues, resource shortages, and contract-related problems.
@@ -1750,7 +1750,7 @@ Escalations should record issue, severity, owner, escalated to, date, action, an
 ## 102. Team Handoffs
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectHandover` ([project_handovers](../../api/prisma/schema.prisma#L7048)) · enum `HandoverStatus` ([L6171](../../api/prisma/schema.prisma#L6171))
+> **Schema:** `ProjectHandover` ([project_handovers](../../api/prisma/schema.prisma#L7052)) · enum `HandoverStatus` ([L6175](../../api/prisma/schema.prisma#L6175))
 <!-- schema-section:end -->
 
 Projects should support operational handoffs such as Sales → Delivery, Delivery → Support, Development → QA, QA → Customer, and Project → Maintenance.
@@ -1760,7 +1760,7 @@ A handoff may contain from team, to team, owner, date, checklist, documentation,
 ## 103. Project Closeout
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectCloseout` ([project_closeouts](../../api/prisma/schema.prisma#L7076))
+> **Schema:** `ProjectCloseout` ([project_closeouts](../../api/prisma/schema.prisma#L7080))
 <!-- schema-section:end -->
 
 Closeout should consolidate final status, final deliverables, customer acceptance, outstanding items, lessons learned, documentation, handover, financial review, customer outcome, and retrospective.
@@ -1776,7 +1776,7 @@ Organizations should be able to reuse project structures across customers withou
 ## 105. Project Relationships
 
 <!-- schema-section:start -->
-> **Schema:** `ProjectRelation` ([project_relations](../../api/prisma/schema.prisma#L7098)) · enum `ProjectRelationType` ([L6153](../../api/prisma/schema.prisma#L6153))
+> **Schema:** `ProjectRelation` ([project_relations](../../api/prisma/schema.prisma#L7102)) · enum `ProjectRelationType` ([L6157](../../api/prisma/schema.prisma#L6157))
 <!-- schema-section:end -->
 
 Projects can have relationships such as parent project, child project, related project, dependency, replacement, follow-up, maintenance for, and continuation of.
@@ -1784,7 +1784,7 @@ Projects can have relationships such as parent project, child project, related p
 ## 106. Parent and Child Projects
 
 <!-- schema-section:start -->
-> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6287))
+> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6291))
 <!-- schema-section:end -->
 
 Large engagements can be divided into child projects.
@@ -1796,7 +1796,7 @@ The parent project provides portfolio-level coordination.
 ## 107. Project Hierarchy
 
 <!-- schema-section:start -->
-> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6287))
+> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6291))
 <!-- schema-section:end -->
 
 An optional hierarchy may be:
@@ -1838,7 +1838,7 @@ Projects consumes the central authorization service for authentication, authoriz
 ## 111. Customer Data Isolation
 
 <!-- schema-section:start -->
-> **Schema:** enum `ProjectVisibility` ([L6024](../../api/prisma/schema.prisma#L6024))
+> **Schema:** enum `ProjectVisibility` ([L6028](../../api/prisma/schema.prisma#L6028))
 <!-- schema-section:end -->
 
 Customer isolation is the rule in 01 §116 and `docs/Product_Specification.md` §4.3: users associated with one customer never automatically gain access to another customer's projects, and internal projects remain separate from customer-visible projects. Projects enforces this through the visibility field and the central authorization service.
@@ -1862,7 +1862,7 @@ Organizations should be able to configure project types, statuses, health states
 ## 114. Naming Conventions
 
 <!-- schema-section:start -->
-> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6287)): `code`
+> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6291)): `code`
 <!-- schema-section:end -->
 
 Organizations may define project naming conventions such as customer code + project code, year + customer + project, or department + initiative.
@@ -1880,7 +1880,7 @@ Projects should be designed as first-class platform resources so external system
 ## 116. Cross-Module Webhook Workflows
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22953)) ([20](./20-automation-engine.md))
+> **Schema:** other modules: `OutboundWebhook` ([outbound_webhooks](../../api/prisma/schema.prisma#L22957)) ([20](./20-automation-engine.md))
 <!-- schema-section:end -->
 
 Examples:
@@ -1896,7 +1896,7 @@ Examples:
 ## 117. Project Data Ownership
 
 <!-- schema-section:start -->
-> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6287))
+> **Schema:** `Project` ([projects](../../api/prisma/schema.prisma#L6291))
 <!-- schema-section:end -->
 
 The Project module owns project-specific operational information:

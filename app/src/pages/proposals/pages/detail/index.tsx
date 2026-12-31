@@ -198,6 +198,14 @@ export default function ProposalDetailPage() {
                 <Banner tone="info">The customer still sees v{proposal.sent_version?.version_number}. Send this version to replace it.</Banner>
             )}
             {proposal.status === "ACCEPTED" && <Banner tone="success">Accepted {formatDate(proposal.accepted_at)}{proposal.contract_id ? " · contract drafted" : proposal.requires_contract ? " · needs a contract" : ""}.</Banner>}
+            {!closed && proposal.deal?.status === "OPEN" && proposal.deal.pipeline && (
+                // 02 ↔ 03: say up front what acceptance does to the deal (set per pipeline in CRM → Pipelines).
+                <Banner tone="info">
+                    {proposal.deal.pipeline.win_on_proposal_accept
+                        ? <>When the customer accepts, the deal <Link to={`/crm/deals/${proposal.deal.id}`} className="font-medium underline">{proposal.deal.name}</Link> is marked won{proposal.deal.pipeline.customer_on_proposal_accept && proposal.company ? <> and {proposal.company.name} becomes a customer</> : null}.</>
+                        : <>Accepting does not close the deal <Link to={`/crm/deals/${proposal.deal.id}`} className="font-medium underline">{proposal.deal.name}</Link>; mark it won yourself.</>}
+                </Banner>
+            )}
             {proposal.status === "CHANGES_REQUESTED" && <Banner tone="warning">The customer asked for changes. See the comments on the Review tab, then create a revision.</Banner>}
 
             {!v ? (

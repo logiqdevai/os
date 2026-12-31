@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Archive, ArchiveRestore, FilePlus2, GitBranch, MoreHorizontal, Pencil, Plus, RefreshCw, Send, Trash2, XOctagon } from "lucide-react";
+import { Archive, ArchiveRestore, FilePlus2, FolderPlus, GitBranch, MoreHorizontal, Pencil, Plus, RefreshCw, Send, Trash2, XOctagon } from "lucide-react";
 import { Page } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +34,7 @@ const TERMINAL = ["TERMINATED", "EXPIRED", "CANCELLED", "ARCHIVED", "SUPERSEDED"
 /**
  * /contracts/:id?tab=&version= — contract record with tabs Document · Parties · Signatures · Obligations · History.
  * @perm contracts.contracts.read · update · versions.create · signatures.* · obligations.manage · renew · amend · terminate · archive · delete
+ *   · Create project: projects.projects.create + contracts.contracts.update → /projects/new?contract=&deal=
  * @api GET /contracts/:id · GET /contracts/:id/versions/:vid · lifecycle POSTs
  */
 export default function ContractDetailPage() {
@@ -64,6 +65,10 @@ export default function ContractDetailPage() {
     const currentVersion = c.versions.find((v) => v.id === c.current_version_id);
     const canNewVersion = p.can("contracts.versions.create") && !terminal && !live && !!currentVersion && ["IN_REVIEW", "APPROVED"].includes(currentVersion.status);
 
+    // Delivery: a project created from the contract is linked to it (and to the deal its proposal was made for).
+    const canCreateProject = p.can("projects.projects.create") && p.can("contracts.contracts.update") && !["CANCELLED", "TERMINATED", "SUPERSEDED"].includes(c.status) && !c.archived_at;
+    const newProjectUrl = `/projects/new?${new URLSearchParams({ contract: c.id, ...(c.proposal?.deal_id && { deal: c.proposal.deal_id }) })}`;
+
     // The new draft opens on the Document tab; failures toast globally.
     const newVersion = () => createVersion.mutate({ id: c.id }, { onSuccess: () => { setParam("version", null); setParam("tab", null); } });
 
@@ -92,6 +97,7 @@ export default function ContractDetailPage() {
                             <Button onClick={() => setSp((prev) => { const n = new URLSearchParams(prev); n.set("tab", "signatures"); n.set("send", "1"); return n; })}><Send /> Send for signature</Button>
                         )}
                         {canNewVersion && <Button variant="outline" loading={createVersion.isPending} onClick={newVersion}><GitBranch /> New version</Button>}
+                        {canCreateProject && !c.projects.length && <Button asChild variant="outline"><Link to={newProjectUrl}><FolderPlus /> Create project</Link></Button>}
                         {live && p.can("contracts.contracts.renew") && <Button variant="outline" onClick={() => setDialog("renew")}><RefreshCw /> Renew</Button>}
                         {live && p.can("contracts.contracts.amend") && <Button variant="outline" onClick={() => setDialog("amend")}><FilePlus2 /> Amend</Button>}
                         <DropdownMenu>
@@ -99,6 +105,7 @@ export default function ContractDetailPage() {
                             <DropdownMenuContent align="end">
                                 {p.can("contracts.contracts.update") && !terminal && <DropdownMenuItem onSelect={() => setDialog("edit")}><Pencil /> Edit details</DropdownMenuItem>}
                                 {p.can("contracts.obligations.manage") && <DropdownMenuItem onSelect={() => setDialog("obligation")}><Plus /> Add obligation</DropdownMenuItem>}
+                                {canCreateProject && !!c.projects.length && <DropdownMenuItem onSelect={() => navigate(newProjectUrl)}><FolderPlus /> Create another project</DropdownMenuItem>}
                                 {(live || c.status === "EXPIRED") && p.can("contracts.contracts.renew") && !live && <DropdownMenuItem onSelect={() => setDialog("renew")}><RefreshCw /> Renew</DropdownMenuItem>}
                                 <DropdownMenuSeparator />
                                 {live && p.can("contracts.contracts.terminate") && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDialog("terminate")}><XOctagon /> Terminate</DropdownMenuItem>}

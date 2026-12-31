@@ -165,7 +165,8 @@ export interface ContractRef {
 export interface ContractDetail extends ContractListItem {
     branch?: { id: string; name: string } | null;
     template?: { id: string; name: string } | null;
-    proposal?: { id: string; number: string; title: string } | null;
+    /** Source proposal; `deal_id` is the CRM deal it was made for (prefills a project created from the contract). */
+    proposal?: { id: string; number: string; title: string; deal_id: string | null } | null;
     parent?: ContractRef | null;
     children: (ContractRef & { relation_kind: ContractRelationKind; relation_sequence: number | null; created_at: string })[];
     superseded_by?: { id: string; number: string; title: string } | null;

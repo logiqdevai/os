@@ -26,4 +26,4 @@ Parties are the organizations in the contract. Signatories are the people who re
 ## Good to know
 - Parties and signatories cannot change once signing has started.
 - Signatories who are not required show as **optional**.
-- The **Parties** tab also lists **Linked projects**. See [Link a contract to a project](/guide/contracts/contract-to-project).
+- The **Parties** tab also lists **Linked projects**. See [Create a project from a contract](/guide/contracts/contract-to-project).

@@ -190,7 +190,9 @@ export interface ProposalVersionDetail extends ProposalVersionSummary {
     approvals: ProposalApproval[];
 }
 
-export interface ProposalDetail extends ProposalListItem {
+export interface ProposalDetail extends Omit<ProposalListItem, "deal"> {
+    /** The linked deal and what acceptance does to it (its pipeline's settings). */
+    deal: { id: string; name: string; status?: "OPEN" | "WON" | "LOST"; pipeline?: { win_on_proposal_accept: boolean; customer_on_proposal_accept: boolean } } | null;
     branch: { id: string; name: string } | null;
     template: { id: string; name: string; version: number } | null;
     versions: ProposalVersionSummary[];

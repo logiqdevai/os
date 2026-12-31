@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Archive, ArchiveRestore, ArrowRightCircle, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowRightCircle, FilePlus2, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { Page, PageHeader, KeyValueList } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -40,6 +40,7 @@ import { RunWorkflowButton } from "@/features/automation/components/run-workflow
  * Lead page (mockup `lead`).
  * @route /crm/leads/:leadId?tab=activity|notes
  * @perm VIEW crm.leads.read · edit/status crm.leads.update · convert crm.leads.convert · archive crm.leads.archive · delete crm.leads.delete
+ *   · Create proposal: crm.leads.convert + crm.deals.create + proposals.proposals.create (converted lead: proposals.proposals.create)
  * @api GET /crm/leads/:id · POST /crm/leads/:id/status · POST /crm/leads/:id/convert
  */
 export default function LeadDetailPage() {
@@ -57,6 +58,9 @@ export default function LeadDetailPage() {
     const del = useDeleteLead();
     const [editing, setEditing] = useState(false);
     const [converting, setConverting] = useState(false);
+    // Kept after closing so the dialog does not change its title while it animates out.
+    const [convertIntent, setConvertIntent] = useState<"convert" | "proposal">("convert");
+    const startConvert = (intent: "convert" | "proposal") => { setConvertIntent(intent); setConverting(true); };
     const [lostStatusId, setLostStatusId] = useState<string | null>(null);
     const [confirm, setConfirm] = useState<"archive" | "delete" | null>(null);
     const lostForm = useForm<LeadLostValues>({ resolver: zodResolver(leadLostSchema), defaultValues: { lost_reason_id: "" } });
@@ -98,7 +102,12 @@ export default function LeadDetailPage() {
                                 <SelectContent>{statuses.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
                             </Select>
                         )}
-                        {!converted && <Can permission="crm.leads.convert"><Button onClick={() => setConverting(true)}><ArrowRightCircle /> Convert</Button></Can>}
+                        {/* A proposal needs a company and a deal: an open lead is converted first, a converted one uses its deal. */}
+                        {!converted && p.can("crm.leads.convert") && p.can("crm.deals.create") && p.can("proposals.proposals.create") && <Button variant="outline" onClick={() => startConvert("proposal")}><FilePlus2 /> Create proposal</Button>}
+                        {converted && l.converted_deal && p.can("proposals.proposals.create") && (
+                            <Button asChild variant="outline"><Link to={`/proposals/new?${new URLSearchParams({ deal: l.converted_deal.id, ...(l.converted_company && { company: l.converted_company.id }), ...(l.converted_contact && { contact: l.converted_contact.id }) })}`}><FilePlus2 /> Create proposal</Link></Button>
+                        )}
+                        {!converted && <Can permission="crm.leads.convert"><Button onClick={() => startConvert("convert")}><ArrowRightCircle /> Convert</Button></Can>}
                         <Can permission="crm.leads.update"><Button variant="outline" onClick={() => setEditing(true)}><Pencil /> Edit</Button></Can>
                         {(p.can("crm.leads.archive") || p.can("crm.leads.delete")) && (
                             <DropdownMenu>
@@ -169,7 +178,7 @@ export default function LeadDetailPage() {
             </div>
 
             <LeadFormDialog open={editing} onOpenChange={setEditing} lead={l} />
-            <LeadConvertDialog leadId={l.id} open={converting} onOpenChange={setConverting} />
+            <LeadConvertDialog leadId={l.id} open={converting} then={convertIntent === "proposal" ? "proposal" : undefined} onOpenChange={setConverting} />
             <Dialog open={!!lostStatusId} onOpenChange={(o) => !o && setLostStatusId(null)}>
                 <DialogContent className="sm:max-w-md">
                     <Form {...lostForm}>

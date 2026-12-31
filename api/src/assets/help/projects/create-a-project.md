@@ -5,7 +5,7 @@ order: 10
 keywords: [new project, start project, project template, kickoff, set up project]
 permissions: [projects.projects.create, projects.projects.manage_budgets]
 mcp_tools: [projects_projects_create, projects_projects_lookup]
-related: [create-a-project-from-a-deal, create-a-project-template, add-project-members, plan-project-milestones]
+related: [create-a-project-from-a-deal, contract-to-project, create-a-project-template, add-project-members, plan-project-milestones]
 ---
 
 A project groups the tasks, milestones, deliverables, risks and updates for one piece of delivery work. You can start
@@ -15,6 +15,7 @@ with a blank project or from a template that already contains milestones, checkl
 - You need permission to create projects.
 - To fill in the budget you also need permission to manage project budgets. Money amounts need access to project finances.
 - If the work comes from a won deal, see [Create a project from a deal](/guide/projects/create-a-project-from-a-deal).
+- If there is a contract, start from it: see [Create a project from a contract](/guide/contracts/contract-to-project).
 
 ## Steps
 1. Go to [All projects](/projects) and click **New project** (or open [New project](/projects/new) directly).

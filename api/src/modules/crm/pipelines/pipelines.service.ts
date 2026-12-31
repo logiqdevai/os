@@ -75,6 +75,8 @@ export class CrmPipelinesService {
                     currency: dto.currency ?? (await this.refs.orgCurrency(ctx)),
                     team_id: dto.team_id,
                     is_default: !!dto.is_default,
+                    win_on_proposal_accept: dto.win_on_proposal_accept ?? true,
+                    customer_on_proposal_accept: dto.customer_on_proposal_accept ?? true,
                     stages: { create: stages.map((s, i) => this.stageData(s, i)) },
                 },
                 include: { stages: STAGE_ORDER },
@@ -93,7 +95,7 @@ export class CrmPipelinesService {
         const pipeline = await this.prisma.$transaction(async (tx) => {
             if (data.is_default) await tx.crmPipeline.updateMany({ where: { organization_id: ctx.organization_id, id: { not: id } }, data: { is_default: false } });
             const p = await tx.crmPipeline.update({ where: { id }, data });
-            await this.audit.record(ctx, 'crm.pipeline.updated', { resource_type: 'crm_pipeline', resource_id: id, metadata: { before: { name: before.name, is_default: before.is_default, currency: before.currency }, after: data } }, tx);
+            await this.audit.record(ctx, 'crm.pipeline.updated', { resource_type: 'crm_pipeline', resource_id: id, metadata: { before: { name: before.name, is_default: before.is_default, currency: before.currency, win_on_proposal_accept: before.win_on_proposal_accept, customer_on_proposal_accept: before.customer_on_proposal_accept }, after: data } }, tx);
             return p;
         });
         if (stages) await this.replaceStages(ctx, id, stages);

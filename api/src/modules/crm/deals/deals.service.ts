@@ -266,7 +266,8 @@ export class CrmDealsService {
      * Move a deal to a stage (02 §8): status, probability and forecast category follow the stage; a history row
      * records the time spent in the previous stage. Lost needs a catalogue reason (02 §9).
      */
-    async changeStage(ctx: OrgContext, id: string, dto: ChangeStageDto) {
+    /** `notice` (internal callers only) replaces the generic notification text of the won / lost event. */
+    async changeStage(ctx: OrgContext, id: string, dto: ChangeStageDto, notice?: { title: string; body: string }) {
         const before = await this.getForWrite(ctx, id, 'crm.deals.change_stage');
         const stage = await this.prisma.crmPipelineStage.findFirst({ where: { id: dto.stage_id, pipeline: { organization_id: ctx.organization_id } } });
         if (!stage) throw new NotFoundException({ message: 'Stage not found', code: 'stage_not_found' });
@@ -320,17 +321,17 @@ export class CrmDealsService {
         if (status !== before.status && status !== 'OPEN') {
             this.events.publish(ctx, {
                 event_key: status === 'WON' ? 'crm.deal.won' : 'crm.deal.lost', module: ModuleKey.CRM, entity_type: RecordEntityType.CRM_DEAL, entity_id: id,
-                payload: { ...payload, lost_reason_id: deal.lost_reason_id },
+                payload: { ...payload, lost_reason_id: deal.lost_reason_id, ...(notice && { notification_title: notice.title, notification_body: notice.body }) },
                 activity: { summary: `${status === 'WON' ? 'won' : 'lost'} deal ${deal.name}`, entity_label: deal.name, company_id: deal.company_id, branch_id: deal.branch_id },
             });
         }
         return this.findOne(ctx, id);
     }
 
-    async markWon(ctx: OrgContext, id: string, dto: { won_note?: string; actual_close_date?: string; set_customer?: boolean }) {
+    async markWon(ctx: OrgContext, id: string, dto: { won_note?: string; actual_close_date?: string; set_customer?: boolean }, notice?: { title: string; body: string }) {
         const deal = await this.getForWrite(ctx, id, 'crm.deals.change_stage');
         const stage = await this.closedStage(deal.pipeline_id, 'won');
-        return this.changeStage(ctx, id, { stage_id: stage.id, ...dto });
+        return this.changeStage(ctx, id, { stage_id: stage.id, ...dto }, notice);
     }
 
     async markLost(ctx: OrgContext, id: string, dto: { lost_reason_id: string; lost_reason?: string; competitor?: string; actual_close_date?: string }) {

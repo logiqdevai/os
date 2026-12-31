@@ -1,20 +1,23 @@
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Check, FileStack, Sparkles } from "lucide-react";
+import { Check, FileSignature, FileStack, Sparkles, X } from "lucide-react";
 import { Page, PageHeader, Section } from "@/components/ui/page";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCreateProject, useProjectTemplates } from "@/features/projects/hooks/use-projects";
 import { useDeal } from "@/features/crm/deals/hooks/use-deals";
+import { useContract } from "@/features/contracts/hooks/use-contracts";
+import { Button } from "@/components/ui/button";
 import { usePermission } from "@/hooks/use-permission";
 import { cn } from "@/lib/utils";
 import { ProjectForm } from "../../components/project-form";
 import { DealPicker } from "../../components/project-pickers";
 
 /**
- * /projects/new?template=&customer=&deal= — create a project, optionally from a template and / or a CRM deal.
+ * /projects/new?template=&customer=&deal=&contract= — create a project, optionally from a template, a CRM deal and / or a contract.
  * Picking a deal prefills name, customer, project manager, budget (deal value) and description; the deal is linked to
- * the new project (CrmDeal.project_id).
- * @perm projects.projects.create · budget fields projects.projects.manage_budgets (+ finance.read for money) · deal picker crm.deals.read
- * @api GET /project-templates · GET /crm/deals · GET /crm/deals/:id · POST /projects (deal_id)
+ * the new project (CrmDeal.project_id). `contract` (the contract page's "Create project") prefills name, customer and
+ * budget (contract total value, which wins over the deal value) and links the contract as the primary project.
+ * @perm projects.projects.create · budget fields projects.projects.manage_budgets (+ finance.read for money) · deal picker crm.deals.read · contract contracts.contracts.update
+ * @api GET /project-templates · GET /crm/deals · GET /crm/deals/:id · GET /contracts/:id · POST /projects (deal_id, contract_id)
  * @audit project created (with template version)
  */
 export default function NewProjectPage() {
@@ -25,6 +28,10 @@ export default function NewProjectPage() {
     const canDeals = usePermission("crm.deals.read");
     const deal = useDeal(dealId && canDeals ? dealId : undefined);
     const fromDeal = dealId && deal.data?.id === dealId ? deal.data : null;
+    const contractId = sp.get("contract");
+    const canContracts = usePermission("contracts.contracts.update");
+    const contract = useContract(contractId && canContracts ? contractId : undefined);
+    const fromContract = contractId && contract.data?.id === contractId ? contract.data : null;
     const templates = useProjectTemplates();
     const create = useCreateProject();
     const chosen = templates.data?.find((t) => t.id === templateId) ?? null;
@@ -44,6 +51,12 @@ export default function NewProjectPage() {
         owner_membership_id: fromDeal.project_manager_membership_id ?? "",
         description: fromDeal.description ?? "",
         ...(!fromDeal.financials_hidden && Number(fromDeal.value) > 0 ? { budget_amount: String(Number(fromDeal.value)), currency: fromDeal.currency } : {}),
+    } : {};
+    // The signed contract is the agreed scope: its title and value win over the deal's.
+    const contractDefaults = fromContract ? {
+        name: fromContract.title,
+        ...(fromContract.primary_company_id && { company_id: fromContract.primary_company_id }),
+        ...(!fromContract.confidential_hidden && Number(fromContract.total_value) > 0 ? { budget_amount: String(Number(fromContract.total_value)), ...(fromContract.currency && { currency: fromContract.currency }) } : {}),
     } : {};
 
     return (
@@ -87,6 +100,19 @@ export default function NewProjectPage() {
                     ) : null}
                 </Section>
 
+                {contractId && canContracts && (
+                    <Section title="From a contract" description="The contract is linked to the new project as its primary project.">
+                        {contract.isPending ? <Skeleton className="h-9 w-64" /> : fromContract ? (
+                            <div className="flex max-w-md items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-[13px]">
+                                <FileSignature className="size-4 shrink-0 text-muted-foreground" />
+                                <span className="min-w-0 flex-1 truncate text-foreground"><span className="font-mono text-muted-foreground">{fromContract.number}</span> · {fromContract.title}</span>
+                                <Button type="button" variant="ghost" size="icon-sm" aria-label="Don't link the contract" onClick={() => setParam("contract", null)}><X /></Button>
+                            </div>
+                        ) : <p className="text-xs text-danger">This contract was not found.</p>}
+                        {!!fromContract?.projects.length && <p className="text-xs text-muted-foreground">Already linked to {fromContract.projects.map((x) => x.project.name).join(", ")}. The new project is linked too.</p>}
+                    </Section>
+                )}
+
                 {canDeals && (
                     <Section title="From a deal" description="Optional: prefills the project from a CRM deal and links them.">
                         <div className="max-w-md">
@@ -100,13 +126,13 @@ export default function NewProjectPage() {
                 <div className="rounded-lg border border-border bg-card p-4 md:p-5">
                     <ProjectForm
                         templateId={templateId}
-                        customerName={fromDeal?.company?.name}
+                        customerName={fromContract?.primary_company?.name ?? fromDeal?.company?.name}
                         owner={fromDeal?.project_manager ?? null}
-                        defaults={{ company_id: sp.get("customer") ?? "", type_id: chosen?.type?.id ?? "__none", ...dealDefaults }}
+                        defaults={{ company_id: sp.get("customer") ?? "", type_id: chosen?.type?.id ?? "__none", ...dealDefaults, ...contractDefaults }}
                         submitLabel="Create project"
                         pending={create.isPending}
                         onCancel={() => navigate("/projects")}
-                        onSubmit={(dto) => create.mutate({ ...dto, deal_id: fromDeal?.id }, { onSuccess: (p) => navigate(`/projects/${p.id}`) })}
+                        onSubmit={(dto) => create.mutate({ ...dto, deal_id: fromDeal?.id, contract_id: fromContract?.id }, { onSuccess: (p) => navigate(`/projects/${p.id}`) })}
                     />
                 </div>
             </div>

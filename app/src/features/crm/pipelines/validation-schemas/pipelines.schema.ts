@@ -5,6 +5,8 @@ export const pipelineFormSchema = z.object({
     description: z.string().trim().max(500).optional(),
     currency: z.string().trim().regex(/^([A-Za-z]{3})?$/, "3-letter code").optional(),
     is_default: z.boolean(),
+    win_on_proposal_accept: z.boolean(),
+    customer_on_proposal_accept: z.boolean(),
 });
 export type PipelineFormValues = z.infer<typeof pipelineFormSchema>;
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { FolderKanban, Pencil, Plus, Trash2, X } from "lucide-react";
+import { FolderKanban, FolderPlus, Pencil, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +18,7 @@ const LOCKED = ["PARTIALLY_SIGNED", "FULLY_SIGNED", "ACTIVE", "EXPIRING", "RENEW
 /** Parties and signatories (editable until signing starts) + linked projects. */
 export function PartiesTab({ contract }: { contract: ContractDetail }) {
     const canUpdate = usePermission("contracts.contracts.update");
+    const canCreateProject = usePermission("projects.projects.create") && canUpdate && !["CANCELLED", "TERMINATED", "SUPERSEDED"].includes(contract.status) && !contract.archived_at;
     const editable = canUpdate && !LOCKED.includes(contract.status);
     const [editing, setEditing] = useState(false);
     const link = useLinkProject();
@@ -69,6 +70,7 @@ export function PartiesTab({ contract }: { contract: ContractDetail }) {
                     <div className="flex gap-2 border-t border-border p-3">
                         {/* Picking a project links it right away; it then appears in the list above. */}
                         <div className="min-w-0 flex-1"><ContractLookupPicker kind="projects" ariaLabel="Link a project" value={project} companyId={contract.primary_company_id} placeholder={link.isPending ? "Linking…" : "Link a project"} disabled={link.isPending} onChange={(id) => { if (!id) return; setProject(id); link.mutate({ id: contract.id, project_id: id }, { onSettled: () => setProject(null) }); }} /></div>
+                        {canCreateProject && <Button asChild size="sm" variant="outline" className="h-9"><Link to={`/projects/new?${new URLSearchParams({ contract: contract.id, ...(contract.proposal?.deal_id && { deal: contract.proposal.deal_id }) })}`}><FolderPlus /> New</Link></Button>}
                     </div>
                 )}
             </div>

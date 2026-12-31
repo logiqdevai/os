@@ -62,6 +62,11 @@ export class CreateProjectDto {
     @IsUUID()
     deal_id?: string;
 
+    @ApiProperty({ required: false, description: "Contract this project delivers (UUID). The contract is linked to the new project as its primary project and the customer defaults to the contract's primary company. Needs `contracts.contracts.update`; the contract must be in your contract scope. Create only." })
+    @IsOptional()
+    @IsUUID()
+    contract_id?: string;
+
     @ApiProperty({ enum: ProjectPriority, required: false, description: 'Priority: `CRITICAL`, `HIGH`, `MEDIUM` (default) or `LOW`.' })
     @IsOptional()
     @IsEnum(ProjectPriority)
@@ -241,6 +246,7 @@ export const CreateProjectSchema = z.object({
     branch_id: z.string().uuid().optional(),
     template_id: z.string().uuid().optional(),
     deal_id: z.string().uuid().optional().describe('CRM deal this project delivers; linked to the project, customer defaults to the deal company'),
+    contract_id: z.string().uuid().optional().describe('Contract this project delivers; linked as its primary project, customer defaults to the contract customer (needs contracts.contracts.update)'),
     priority: z.nativeEnum(ProjectPriority).optional(),
     visibility: z.nativeEnum(ProjectVisibility).optional(),
     health: z.nativeEnum(ProjectHealth).optional(),
@@ -255,4 +261,4 @@ export const CreateProjectSchema = z.object({
     member_ids: z.array(z.string().uuid()).max(100).optional(),
 });
 
-export const UpdateProjectSchema = CreateProjectSchema.partial().omit({ template_id: true, deal_id: true }).extend({ id: z.string().uuid() });
+export const UpdateProjectSchema = CreateProjectSchema.partial().omit({ template_id: true, deal_id: true, contract_id: true }).extend({ id: z.string().uuid() });

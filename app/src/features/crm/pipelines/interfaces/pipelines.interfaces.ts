@@ -22,6 +22,10 @@ export interface Pipeline {
     team_id: string | null;
     is_default: boolean;
     currency: string | null;
+    /** Accepting a proposal linked to a deal in this pipeline marks the deal won. */
+    win_on_proposal_accept: boolean;
+    /** A deal won that way makes a prospect company a customer. */
+    customer_on_proposal_accept: boolean;
     archived_at: string | null;
     created_at: string;
     stages: PipelineStage[];
@@ -45,6 +49,8 @@ export interface CreatePipelineDto {
     description?: string;
     currency?: string;
     is_default?: boolean;
+    win_on_proposal_accept?: boolean;
+    customer_on_proposal_accept?: boolean;
     stages?: StageInput[];
 }
 export type UpdatePipelineDto = Partial<Omit<CreatePipelineDto, "stages">>;

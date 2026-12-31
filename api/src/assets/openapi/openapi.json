@@ -78656,7 +78656,7 @@
         }
       },
       "post": {
-        "description": "Creates a project. The owner is `owner_membership_id`, or you when omitted; the owner is added as a member with the role label \"Project manager\", together with anyone in `member_ids`. The status defaults to the organization's default status, and a unique slug is generated from the name.\n\n**From a template.** With `template_id`, the template's current version is copied into the project: milestones, workstreams, deliverables, checklists and tasks, with dates calculated as day offsets from `planned_start` (or today). The project keeps a link to the exact template version.\n\n**From a deal.** With `deal_id`, the CRM deal is linked to the new project and the customer defaults to the deal's company. This needs `crm.deals.read` and the deal must be in your deal scope.\n\nBudget fields (`budget_hours`, `budget_amount`, `currency`) need `projects.projects.manage_budgets`, and `member_ids` needs `projects.members.manage` or `projects.projects.manage_members` (`403` `permission_denied`). Other errors: `400` `reference_not_found`, `project_template_not_found` or `project_status_not_found`; `404` `deal_not_found`; `409` `project_code_taken`, `project_code_taken_trashed`, `deal_has_project` or `deal_project_trashed`.\n\nRecords an audit event and emits `projects.project.created`. Returns the project as `GET /projects/{id}` does.",
+        "description": "Creates a project. The owner is `owner_membership_id`, or you when omitted; the owner is added as a member with the role label \"Project manager\", together with anyone in `member_ids`. The status defaults to the organization's default status, and a unique slug is generated from the name.\n\n**From a template.** With `template_id`, the template's current version is copied into the project: milestones, workstreams, deliverables, checklists and tasks, with dates calculated as day offsets from `planned_start` (or today). The project keeps a link to the exact template version.\n\n**From a deal.** With `deal_id`, the CRM deal is linked to the new project and the customer defaults to the deal's company. This needs `crm.deals.read` and the deal must be in your deal scope.\n\n**From a contract.** With `contract_id`, the contract is linked to the new project as its primary project (the same link as `POST /contracts/{id}/projects`) and the customer defaults to the contract's primary company. This needs `contracts.contracts.update` and the contract must be in your contract scope. Send `deal_id` too to link the deal the contract came from.\n\nBudget fields (`budget_hours`, `budget_amount`, `currency`) need `projects.projects.manage_budgets`, `member_ids` needs `projects.members.manage` or `projects.projects.manage_members`, and `contract_id` needs `contracts.contracts.update` (`403` `permission_denied`). Other errors: `400` `reference_not_found`, `project_template_not_found` or `project_status_not_found`; `404` `deal_not_found` or `contract_not_found`; `409` `project_code_taken`, `project_code_taken_trashed`, `deal_has_project` or `deal_project_trashed`.\n\nRecords an audit event and emits `projects.project.created`. Returns the project as `GET /projects/{id}` does.",
         "operationId": "ProjectsController_create",
         "parameters": [
           {
@@ -115437,6 +115437,14 @@
                         "type": "string",
                         "nullable": true,
                         "description": "Optional owning team."
+                      },
+                      "win_on_proposal_accept": {
+                        "type": "boolean",
+                        "description": "02 ↔ 03 — when a proposal linked to a deal in this pipeline is accepted, move the deal to the won stage."
+                      },
+                      "customer_on_proposal_accept": {
+                        "type": "boolean",
+                        "description": "…and, when it is won that way, make a prospect company a customer (lifecycle stage)."
                       }
                     },
                     "required": [
@@ -115453,7 +115461,9 @@
                       "archived_at",
                       "currency",
                       "is_default",
-                      "team_id"
+                      "team_id",
+                      "win_on_proposal_accept",
+                      "customer_on_proposal_accept"
                     ]
                   }
                 }
@@ -115555,6 +115565,14 @@
                       "type": "string",
                       "nullable": true,
                       "description": "Optional owning team."
+                    },
+                    "win_on_proposal_accept": {
+                      "type": "boolean",
+                      "description": "02 ↔ 03 — when a proposal linked to a deal in this pipeline is accepted, move the deal to the won stage."
+                    },
+                    "customer_on_proposal_accept": {
+                      "type": "boolean",
+                      "description": "…and, when it is won that way, make a prospect company a customer (lifecycle stage)."
                     }
                   },
                   "required": [
@@ -115569,7 +115587,9 @@
                     "archived_at",
                     "currency",
                     "is_default",
-                    "team_id"
+                    "team_id",
+                    "win_on_proposal_accept",
+                    "customer_on_proposal_accept"
                   ]
                 }
               }
@@ -115647,7 +115667,7 @@
         }
       },
       "patch": {
-        "description": "Changes the name, description, currency, team or default flag. When `stages` is included, the stage list is replaced with the same rules as the replace-stages endpoint. Records a `crm.pipeline.updated` audit event and publishes the event of the same name. Answers `404` `pipeline_not_found`.",
+        "description": "Changes the name, description, currency, team, default flag or what an accepted proposal does to the linked deal (`win_on_proposal_accept`, `customer_on_proposal_accept`). When `stages` is included, the stage list is replaced with the same rules as the replace-stages endpoint. Records a `crm.pipeline.updated` audit event and publishes the event of the same name. Answers `404` `pipeline_not_found`.",
         "operationId": "CrmPipelinesController_update",
         "parameters": [
           {
@@ -115831,6 +115851,14 @@
                       "type": "string",
                       "nullable": true,
                       "description": "Optional owning team."
+                    },
+                    "win_on_proposal_accept": {
+                      "type": "boolean",
+                      "description": "02 ↔ 03 — when a proposal linked to a deal in this pipeline is accepted, move the deal to the won stage."
+                    },
+                    "customer_on_proposal_accept": {
+                      "type": "boolean",
+                      "description": "…and, when it is won that way, make a prospect company a customer (lifecycle stage)."
                     }
                   },
                   "required": [
@@ -115844,7 +115872,9 @@
                     "archived_at",
                     "currency",
                     "is_default",
-                    "team_id"
+                    "team_id",
+                    "win_on_proposal_accept",
+                    "customer_on_proposal_accept"
                   ]
                 }
               }
@@ -248000,6 +248030,11 @@
             "format": "uuid",
             "description": "CRM deal this project delivers (UUID). The deal is linked to the new project and the customer defaults to the deal's company. Needs `crm.deals.read`; the deal must not have a project yet. Create only."
           },
+          "contract_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Contract this project delivers (UUID). The contract is linked to the new project as its primary project and the customer defaults to the contract's primary company. Needs `contracts.contracts.update`; the contract must be in your contract scope. Create only."
+          },
           "priority": {
             "enum": [
               "CRITICAL",
@@ -248189,6 +248224,11 @@
             "type": "string",
             "format": "uuid",
             "description": "CRM deal this project delivers (UUID). The deal is linked to the new project and the customer defaults to the deal's company. Needs `crm.deals.read`; the deal must not have a project yet. Create only."
+          },
+          "contract_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Contract this project delivers (UUID). The contract is linked to the new project as its primary project and the customer defaults to the contract's primary company. Needs `contracts.contracts.update`; the contract must be in your contract scope. Create only."
           },
           "priority": {
             "enum": [
@@ -254061,6 +254101,16 @@
             "type": "boolean",
             "description": "Make this the default pipeline, used when a deal is created without `pipeline_id`. The previous default loses the flag."
           },
+          "win_on_proposal_accept": {
+            "type": "boolean",
+            "default": true,
+            "description": "When a proposal linked to a deal in this pipeline is accepted, move the deal to the won stage. Default `true`."
+          },
+          "customer_on_proposal_accept": {
+            "type": "boolean",
+            "default": true,
+            "description": "When a deal is won because its proposal was accepted, make a prospect company a customer. Default `true`; has no effect while `win_on_proposal_accept` is `false`."
+          },
           "stages": {
             "description": "Ordered stages, with exactly one won stage, one lost stage and at least one open stage. Defaults to the eight standard stages (New Opportunity to Closed Lost). On update, sending stages replaces the stage list.",
             "type": "array",
@@ -254103,6 +254153,16 @@
           "is_default": {
             "type": "boolean",
             "description": "Make this the default pipeline, used when a deal is created without `pipeline_id`. The previous default loses the flag."
+          },
+          "win_on_proposal_accept": {
+            "type": "boolean",
+            "default": true,
+            "description": "When a proposal linked to a deal in this pipeline is accepted, move the deal to the won stage. Default `true`."
+          },
+          "customer_on_proposal_accept": {
+            "type": "boolean",
+            "default": true,
+            "description": "When a deal is won because its proposal was accepted, make a prospect company a customer. Default `true`; has no effect while `win_on_proposal_accept` is `false`."
           },
           "stages": {
             "description": "Ordered stages, with exactly one won stage, one lost stage and at least one open stage. Defaults to the eight standard stages (New Opportunity to Closed Lost). On update, sending stages replaces the stage list.",
@@ -282398,12 +282458,17 @@
               },
               "title": {
                 "type": "string"
+              },
+              "deal_id": {
+                "type": "string",
+                "nullable": true
               }
             },
             "required": [
               "number",
               "id",
-              "title"
+              "title",
+              "deal_id"
             ],
             "nullable": true
           },
@@ -287637,6 +287702,48 @@
           "stage_entered_at"
         ]
       },
+      "CrmDealSummary2": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "WON",
+              "LOST",
+              "ABANDONED"
+            ]
+          },
+          "pipeline": {
+            "type": "object",
+            "properties": {
+              "win_on_proposal_accept": {
+                "type": "boolean"
+              },
+              "customer_on_proposal_accept": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "win_on_proposal_accept",
+              "customer_on_proposal_accept"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "id",
+          "status",
+          "pipeline"
+        ],
+        "nullable": true
+      },
       "CrmDuplicateRuleSummary": {
         "type": "object",
         "properties": {
@@ -289329,6 +289436,14 @@
             "type": "string",
             "nullable": true,
             "description": "Optional owning team."
+          },
+          "win_on_proposal_accept": {
+            "type": "boolean",
+            "description": "02 ↔ 03 — when a proposal linked to a deal in this pipeline is accepted, move the deal to the won stage."
+          },
+          "customer_on_proposal_accept": {
+            "type": "boolean",
+            "description": "…and, when it is won that way, make a prospect company a customer (lifecycle stage)."
           }
         },
         "required": [
@@ -289344,7 +289459,9 @@
           "archived_at",
           "currency",
           "is_default",
-          "team_id"
+          "team_id",
+          "win_on_proposal_accept",
+          "customer_on_proposal_accept"
         ]
       },
       "CrmRulesAttainmentTargets": {
@@ -317665,20 +317782,7 @@
             "nullable": true
           },
           "deal": {
-            "type": "object",
-            "properties": {
-              "name": {
-                "type": "string"
-              },
-              "id": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "name",
-              "id"
-            ],
-            "nullable": true
+            "$ref": "#/components/schemas/CrmDealSummary2"
           },
           "sent_version": {
             "type": "object",

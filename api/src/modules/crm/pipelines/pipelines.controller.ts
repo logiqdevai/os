@@ -60,7 +60,7 @@ export class CrmPipelinesController {
     @RequirePermission('crm.pipelines.manage')
     @ApiOperation({
         summary: 'Update a pipeline',
-        description: 'Changes the name, description, currency, team or default flag. When `stages` is included, the stage list is replaced with the same rules as the replace-stages endpoint. Records a `crm.pipeline.updated` audit event and publishes the event of the same name. Answers `404` `pipeline_not_found`.',
+        description: 'Changes the name, description, currency, team, default flag or what an accepted proposal does to the linked deal (`win_on_proposal_accept`, `customer_on_proposal_accept`). When `stages` is included, the stage list is replaced with the same rules as the replace-stages endpoint. Records a `crm.pipeline.updated` audit event and publishes the event of the same name. Answers `404` `pipeline_not_found`.',
     })
     @ApiParam({ name: 'id', description: 'ID of the pipeline (UUID).' })
     update(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdatePipelineDto) {

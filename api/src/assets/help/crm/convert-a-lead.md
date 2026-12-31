@@ -42,4 +42,5 @@ The app opens the new deal. If you skipped the deal, it opens the company, or th
 - A lead can be converted only once.
 - The billing profile needs a company. It is not available when you skip the company.
 - The deal shows **From lead** with a link back to the converted lead.
+- To convert and go straight to a proposal, click **Create proposal** on the lead instead. See [From lead to deal to proposal](/guide/crm/lead-to-proposal).
 - Next step ideas: [send a proposal](/guide/crm/lead-to-proposal) or [invoice the customer](/guide/crm/invoice-a-lead).

@@ -120,13 +120,13 @@ export default function PipelinesPage() {
 function PipelineDialog({ open, pipeline, onOpenChange }: { open: boolean; pipeline: Pipeline | null; onOpenChange: (o: boolean) => void }) {
     const create = useCreatePipeline();
     const update = useUpdatePipeline();
-    const form = useForm<PipelineFormValues>({ resolver: zodResolver(pipelineFormSchema), defaultValues: { name: "", is_default: false } });
+    const form = useForm<PipelineFormValues>({ resolver: zodResolver(pipelineFormSchema), defaultValues: { name: "", is_default: false, win_on_proposal_accept: true, customer_on_proposal_accept: true } });
     useEffect(() => {
-        if (open) form.reset({ name: pipeline?.name ?? "", description: pipeline?.description ?? "", currency: pipeline?.currency ?? "", is_default: pipeline?.is_default ?? false });
+        if (open) form.reset({ name: pipeline?.name ?? "", description: pipeline?.description ?? "", currency: pipeline?.currency ?? "", is_default: pipeline?.is_default ?? false, win_on_proposal_accept: pipeline?.win_on_proposal_accept ?? true, customer_on_proposal_accept: pipeline?.customer_on_proposal_accept ?? true });
     }, [open, pipeline, form]);
     const pending = create.isPending || update.isPending;
     const submit = form.handleSubmit((v) => {
-        const dto = { name: v.name, description: v.description || undefined, currency: v.currency ? v.currency.toUpperCase() : undefined, is_default: v.is_default };
+        const dto = { name: v.name, description: v.description || undefined, currency: v.currency ? v.currency.toUpperCase() : undefined, is_default: v.is_default, win_on_proposal_accept: v.win_on_proposal_accept, customer_on_proposal_accept: v.customer_on_proposal_accept };
         // Edit is optimistic, so the dialog closes at once; create closes when the pipeline exists. Failures toast globally.
         if (pipeline) { update.mutate({ id: pipeline.id, ...dto }); onOpenChange(false); }
         else create.mutate(dto, { onSuccess: () => onOpenChange(false) });
@@ -138,7 +138,7 @@ function PipelineDialog({ open, pipeline, onOpenChange }: { open: boolean; pipel
                     <form onSubmit={submit} className="space-y-4">
                         <DialogHeader>
                             <DialogTitle>{pipeline ? "Edit pipeline" : "New pipeline"}</DialogTitle>
-                            <DialogDescription>{pipeline ? "Change the pipeline's currency, description or default." : "Starts with the standard stages; edit them afterwards."}</DialogDescription>
+                            <DialogDescription>{pipeline ? "Change the pipeline's currency, description, default or what an accepted proposal does." : "Starts with the standard stages; edit them afterwards."}</DialogDescription>
                         </DialogHeader>
                         <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel>Name</FormLabel><FormControl><Input autoFocus placeholder="Retainers" {...field} /></FormControl><FormMessage /></FormItem>)} />
                         <FormField control={form.control} name="currency" render={({ field }) => (<FormItem><FormLabel>Currency</FormLabel><FormControl><CurrencySelect value={field.value} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>)} />
@@ -149,6 +149,21 @@ function PipelineDialog({ open, pipeline, onOpenChange }: { open: boolean; pipel
                                 <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} aria-label="Default pipeline" /></FormControl>
                             </FormItem>
                         )} />
+                        <div className="space-y-2">
+                            <p className="text-[13px] font-medium text-foreground">When the customer accepts a proposal for a deal</p>
+                            <FormField control={form.control} name="win_on_proposal_accept" render={({ field }) => (
+                                <FormItem className="flex items-center justify-between gap-3 rounded-md border border-border p-3">
+                                    <div><FormLabel>Mark the deal won</FormLabel><FormDescription>Moves the deal to the won stage. Off: the deal stays where it is and you close it yourself.</FormDescription></div>
+                                    <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} aria-label="Mark the deal won" /></FormControl>
+                                </FormItem>
+                            )} />
+                            <FormField control={form.control} name="customer_on_proposal_accept" render={({ field }) => (
+                                <FormItem className="flex items-center justify-between gap-3 rounded-md border border-border p-3">
+                                    <div><FormLabel>Make the company a customer</FormLabel><FormDescription>Moves a prospect company to the customer lifecycle stage when the deal is won this way.</FormDescription></div>
+                                    <FormControl><Switch checked={field.value && form.watch("win_on_proposal_accept")} onCheckedChange={field.onChange} disabled={!form.watch("win_on_proposal_accept")} aria-label="Make the company a customer" /></FormControl>
+                                </FormItem>
+                            )} />
+                        </div>
                         <DialogFooter>
                             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={pending}>Cancel</Button>
                             <Button type="submit" loading={pending}>{pipeline ? "Save" : "Create pipeline"}</Button>

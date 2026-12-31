@@ -3240,18 +3240,22 @@ model CrmLifecycleHistory {
 
 /// 02 §8 — multiple pipelines per organization.
 model CrmPipeline {
-  id              String    @id @default(uuid())
-  organization_id String
-  name            String
-  slug            String
-  description     String?
+  id                          String    @id @default(uuid())
+  organization_id             String
+  name                        String
+  slug                        String
+  description                 String?
   /// Optional owning team (02 §21).
-  team_id         String?
-  is_default      Boolean   @default(false)
-  currency        String?
-  archived_at     DateTime?
-  created_at      DateTime  @default(now())
-  updated_at      DateTime  @updatedAt
+  team_id                     String?
+  is_default                  Boolean   @default(false)
+  currency                    String?
+  /// 02 ↔ 03 — when a proposal linked to a deal in this pipeline is accepted, move the deal to the won stage.
+  win_on_proposal_accept      Boolean   @default(true)
+  /// …and, when it is won that way, make a prospect company a customer (lifecycle stage).
+  customer_on_proposal_accept Boolean   @default(true)
+  archived_at                 DateTime?
+  created_at                  DateTime  @default(now())
+  updated_at                  DateTime  @updatedAt
 
   organization Organization       @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   team         Team?              @relation(fields: [team_id], references: [id], onDelete: SetNull)

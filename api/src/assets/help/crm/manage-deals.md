@@ -38,7 +38,7 @@ Converting a lead can create the deal for you. See [Convert a lead](/guide/crm/c
 3. For **Lost**: pick a **Reason**, optionally the **Competitor** and **Details**, then click **Mark lost**.
 4. Use **Reopen** if you closed it by mistake.
 
-When the customer accepts a proposal linked to the deal, the deal is marked won for you.
+When the customer accepts a proposal linked to the deal, the deal is marked won for you, unless its pipeline turns this off. See [Set up pipelines](/guide/crm/set-up-pipelines).
 
 ## Send a proposal for the deal
 1. Open the deal and click **Create proposal**. You need permission to create proposals.

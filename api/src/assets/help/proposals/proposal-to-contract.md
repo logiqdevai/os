@@ -25,3 +25,4 @@ version.
 ## Good to know
 - After converting, the proposal shows **Open contract** instead.
 - The contract page shows "from proposal" with the proposal number.
+- Next: [create the delivery project from the contract](/guide/contracts/contract-to-project). It is linked to the contract and to the proposal's deal.
