@@ -63,6 +63,41 @@ export function isReadOnlyTool(tool: Pick<McpTool, 'name' | 'read_only'>): boole
     return READ_VERBS.has(parts[parts.length - 1]) && !WRITE_QUALIFIERS.has(parts[parts.length - 2]);
 }
 
+/** Last name segments of writes that remove or end something (MCP `destructiveHint`). */
+const DESTRUCTIVE_VERBS = new Set([
+    'delete', 'remove', 'purge', 'empty', 'archive', 'revoke', 'cancel', 'void', 'reject', 'decline', 'offboard', 'disconnect',
+    'reset', 'unpublish', 'unshare', 'deactivate', 'disable', 'terminate', 'merge', 'overwrite', 'rotate',
+]);
+/** Last name segments of writes that end in the same state when repeated with the same arguments (MCP `idempotentHint`). */
+const IDEMPOTENT_VERBS = new Set([
+    'update', 'set', 'assign', 'unassign', 'enable', 'disable', 'archive', 'unarchive', 'restore', 'delete', 'remove', 'purge',
+    'publish', 'unpublish', 'pin', 'unpin', 'star', 'unstar', 'favorite', 'unfavorite', 'follow', 'unfollow', 'move', 'rename',
+    'reorder', 'upsert', 'configure', 'manage', 'deactivate', 'activate', 'share', 'unshare', 'revoke', 'read', 'unread',
+]);
+/** Name segments of tools that reach people or systems outside the organization's data (MCP `openWorldHint`). */
+const OPEN_WORLD_SEGMENTS = new Set(['send', 'email', 'emails', 'sms', 'webhook', 'webhooks', 'invite', 'invitations', 'remind', 'reminders', 'test', 'sync', 'import', 'fetch', 'call', 'dial', 'notify', 'broadcast']);
+/** Module prefixes written in capitals in tool titles. */
+const ACRONYMS: Record<string, string> = { crm: 'CRM', mcp: 'MCP', sso: 'SSO', scim: 'SCIM', api: 'API', ai: 'AI', sms: 'SMS', vat: 'VAT', raid: 'RAID' };
+
+/**
+ * MCP tool annotations (spec 2025-11-25 "ToolAnnotations"): hints derived from the tool's name and flags. Clients use
+ * them to group tools and to decide what to confirm; they are hints, never a security boundary (permissions are).
+ */
+export function toolAnnotations(tool: Pick<McpTool, 'name' | 'read_only' | 'sensitive'>) {
+    const parts = tool.name.split('_');
+    const verb = parts[parts.length - 1];
+    const readOnly = isReadOnlyTool(tool);
+    const title = parts.map((p, i) => ACRONYMS[p] ?? (i === 0 ? p.charAt(0).toUpperCase() + p.slice(1) : p)).join(' ');
+    return {
+        title,
+        readOnlyHint: readOnly,
+        // The spec: meaningful only when readOnlyHint is false.
+        destructiveHint: !readOnly && (DESTRUCTIVE_VERBS.has(verb) || !!tool.sensitive),
+        idempotentHint: readOnly || IDEMPOTENT_VERBS.has(verb),
+        openWorldHint: parts.slice(1).some((p) => OPEN_WORLD_SEGMENTS.has(p)),
+    };
+}
+
 /** Whether the caller holds the tool's permission or one of its `any_permissions`. The module check is separate. */
 export function holdsToolPermission(ctx: OrgContext, tool: Pick<McpTool, 'permission' | 'any_permissions'>): boolean {
     return ctx.can(tool.permission) || !!tool.any_permissions?.some((k) => ctx.can(k));

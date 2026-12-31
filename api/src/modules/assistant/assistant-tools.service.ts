@@ -8,7 +8,7 @@ import { HelpService } from '@/modules/help/help.service';
 import { McpToolMode } from 'generated/prisma';
 import { McpToolModes, McpToolPermissionsService, mcpToolTitle } from '@/core/mcp/mcp-tool-permissions.service';
 import { AssistantToolCallPart, AssistantToolDefinition } from './assistant.types';
-import { compactJson, compactText, truncate } from './assistant-result.utils';
+import { compactJson, compactText, truncate } from '@/shared/utils/tool-results/compact-json';
 
 /** MCP client name on the ApiCall, audit and activity rows of the assistant's tool calls. */
 export const ASSISTANT_CLIENT_NAME = 'Logiqdev Assistant';
@@ -61,7 +61,7 @@ export function parseAssistantToolInput(name: string, input: unknown): { ok: tru
  * ApiCall log as an MCP client, with channel ASSISTANT. The member's own modes always apply here (it is their agent).
  */
 /** Characters of tool entries (with input schemas) one find_tools result holds, below the result limit. */
-const FIND_TOOLS_BUDGET = 17_000;
+const FIND_TOOLS_BUDGET = 70_000;
 
 @Injectable()
 export class AssistantToolsService {

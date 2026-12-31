@@ -16,7 +16,10 @@ import { AssistantHistoryItem, AssistantPart, AssistantStreamEvent, AssistantToo
 import { ApprovalDecisionDto, SendAssistantMessageDto } from './assistant.dto';
 
 /** Most model responses in one user turn (each tool round is one). */
-const MAX_STEPS = 12;
+/** Model calls per user message: building a workflow or an invoice with lines takes reads, a write and corrections. */
+const MAX_STEPS = 30;
+/** User turns, counted back from the latest, whose tool results stay whole in the history; older ones become digests. */
+const WHOLE_RESULT_TURNS = 3;
 const PROVIDER_ENUM: Record<OrgAiConnection['provider'], IntegrationProvider> = { openai: IntegrationProvider.OPENAI, anthropic: IntegrationProvider.ANTHROPIC };
 const PROVIDER_KEY: Partial<Record<IntegrationProvider, OrgAiConnection['provider']>> = { OPENAI: 'openai', ANTHROPIC: 'anthropic' };
 
@@ -353,15 +356,18 @@ export class AssistantService {
     }
 
     /**
-     * The model's view of the chat: COMPLETE messages only, user text with its saved context line. Tool results of earlier
-     * turns (before the latest user message) are cut down to a digest: they were paid for on every step since.
+     * The model's view of the chat: COMPLETE messages only, user text with its saved context line. Tool results of the last
+     * WHOLE_RESULT_TURNS user turns stay whole; older ones are cut down to a digest (the model can run the tool again).
      */
     private async history(conversationId: string): Promise<AssistantHistoryItem[]> {
         const rows = await this.prisma.assistantMessage.findMany({ where: { conversation_id: conversationId, status: 'COMPLETE' }, orderBy: { created_at: 'asc' } });
-        const lastUser = rows.map((m) => m.role).lastIndexOf('USER');
+        const userIndexes = rows.flatMap((m, i) => (m.role === 'USER' ? [i] : []));
+        // Results after the WHOLE_RESULT_TURNS-th user message from the end stay whole (follow-ups such as "try again"
+        // need them); older ones are cut to a digest. Deterministic, so the cut history stays a stable prompt-cache prefix.
+        const keepFrom = userIndexes.length > WHOLE_RESULT_TURNS ? userIndexes[userIndexes.length - WHOLE_RESULT_TURNS] : -1;
         return rows.map((m, i): AssistantHistoryItem => {
             let parts = m.parts as unknown as AssistantPart[];
-            if (m.role === 'ASSISTANT' && i < lastUser) parts = parts.map((p) => (p.type === 'tool_call' ? { ...p, result: digestResult(p.name, p.input, p.result) } : p));
+            if (m.role === 'ASSISTANT' && i < keepFrom) parts = parts.map((p) => (p.type === 'tool_call' ? { ...p, result: digestResult(p.name, p.input, p.result) } : p));
             if (m.role === 'USER') {
                 const text = parts.map((p) => (p.type === 'text' ? p.text : '')).join('\n');
                 const line = (m.page_context as UserPageContext | null)?.context_line;

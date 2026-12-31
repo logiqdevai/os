@@ -1,4 +1,4 @@
-import { ForbiddenException, HttpException, Injectable, NotFoundException } from '@nestjs/common';
+import { HttpException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { z } from 'zod';
 import { AccessChannel as DbAccessChannel, ApiCallStatus, Prisma } from 'generated/prisma';
@@ -7,7 +7,8 @@ import { RedisService } from '@/core/databases/redis/redis.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { McpCallContext, OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { AuditService } from '@/shared/audit/audit.service';
-import { holdsToolPermission, isReadOnlyTool, McpRegistry } from './mcp.registry';
+import { holdsToolPermission, isReadOnlyTool, McpRegistry, toolAnnotations } from './mcp.registry';
+import { compactJson } from '@/shared/utils/tool-results/compact-json';
 import { McpToolPermissionsService, memberModesApply } from './mcp-tool-permissions.service';
 import { withMediaUrls } from '@/shared/media/media-urls';
 import { summarizeInput } from '@/core/api-calls/api-call.utils';
@@ -94,21 +95,22 @@ export class McpService {
             case 'ping':
                 return {};
             case 'tools/list':
-                // Tools set to Never (organization policy or the member's own choice) are not listed at all. For writes,
-                // `destructiveHint` + the description tell the client whether to ask the person first (ASK) or not (ALLOW);
-                // clients treat these hints as advisory and may still ask by their own settings.
+                // Tools set to Never (organization policy or the member's own choice) are not listed at all. Annotations
+                // describe the tool itself (spec ToolAnnotations); whether to ask the person first (ASK) is said in the
+                // description, and the server enforces it anyway (parked calls for keys, approval cards in the assistant).
                 return {
                     tools: (await this.toolPermissions.visibleTools(ctx)).map(({ tool: t, mode }) => {
-                        const readOnly = isReadOnlyTool(t);
-                        const ask = !readOnly && mode === 'ASK';
+                        const annotations = toolAnnotations(t);
+                        const ask = !annotations.readOnlyHint && mode === 'ASK';
                         const note = !ask ? '' : t.sensitive
                             ? ' (Sensitive: requires human confirmation. Ask the user to confirm before calling it.)'
                             : ' (Ask the user to confirm before calling it: their tool permissions require confirmation.)';
                         return {
                             name: t.name,
+                            title: annotations.title,
                             description: t.description + note,
                             inputSchema: this.registry.jsonSchema(t),
-                            annotations: { readOnlyHint: readOnly, destructiveHint: ask },
+                            annotations,
                         };
                     }),
                 };
@@ -183,7 +185,11 @@ export class McpService {
         if (!holdsToolPermission(ctx, tool) || !ctx.effective.modules.includes(tool.module)) {
             this.audit.recordDenied(ctx, [tool.permission], `mcp:${tool.name}`);
             await this.logCall(confirmedCallId, { ...base, status: ApiCallStatus.DENIED, error_code: 'permission_denied', audit_event_id: mcp.audit_event_ids[0] ?? null });
-            throw new ForbiddenException(`Missing permission ${tool.permission}`);
+            // A tool execution error, not a protocol error (spec): the model can tell the person what is missing.
+            const why = !ctx.effective.modules.includes(tool.module)
+                ? `The ${tool.module} app is not enabled for this organization, so ${tool.name} cannot run. An admin can enable it in Admin → Apps.`
+                : `You do not hold the permission ${tool.permission}, which ${tool.name} needs. Ask an admin to grant it; do not retry.`;
+            return { isError: true, content: [{ type: 'text', text: why }], _meta: { call_id: mcp.call_id, denied: true } };
         }
 
         // Tool permissions (organization policy + the member's own choice for their agents), checked on EVERY call,
@@ -199,7 +205,9 @@ export class McpService {
         if (!parsed.success) {
             // Every call leaves one ApiCall row, including calls refused for bad input (rule §5).
             await this.logCall(confirmedCallId, { ...base, status: ApiCallStatus.FAILED, error_code: 'invalid_arguments', duration_ms: Date.now() - started });
-            return { isError: true, content: [{ type: 'text', text: `Invalid arguments:\n${z.prettifyError(parsed.error)}` }], _meta: { call_id: mcp.call_id } };
+            // Actionable for the model (spec: input validation errors are tool execution errors it can self-correct from).
+            const text = `Invalid arguments for ${tool.name} (nothing was run). Fix these and call again:\n${z.prettifyError(parsed.error)}\nExpected input schema: ${JSON.stringify(this.registry.jsonSchema(tool))}`;
+            return { isError: true, content: [{ type: 'text', text }], _meta: { call_id: mcp.call_id } };
         }
 
         // Service accounts and API keys (no member to ask in a chat or client) wait for a human in Agent & API activity
@@ -219,7 +227,9 @@ export class McpService {
             await this.logCall(confirmedCallId, { ...base, status: ApiCallStatus.SUCCEEDED, duration_ms: Date.now() - started, audit_event_id: mcp.audit_event_ids[0] ?? null });
             await this.recordAutoApproved(ctx, eff.member_mode === 'ALLOW' && eff.mode === 'ALLOW' && !readOnly && !opts?.member_approved);
             return {
-                content: [{ type: 'text', text: JSON.stringify(result ?? { ok: true }, null, 2).slice(0, 100_000) }],
+                // Compact JSON for the model: long lists are cut with a note when needed, never in the middle of the JSON.
+                // structuredContent keeps the full result for clients that process it as data.
+                content: [{ type: 'text', text: compactJson(result ?? { ok: true }) }],
                 structuredContent: (result && typeof result === 'object' && !Array.isArray(result) ? result : { result }) as Record<string, unknown>,
                 // ApiCall id of this call (Admin → Agent & API activity); the in-app assistant links its tool cards to it.
                 _meta: { call_id: mcp.call_id },
