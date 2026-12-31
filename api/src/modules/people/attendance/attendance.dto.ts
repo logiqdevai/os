@@ -5,49 +5,52 @@ import { z } from 'zod';
 import { BaseListQuerySchema } from '@/shared/utils/pagination/pagination.utils';
 
 export class ClockInDto {
-    @ApiPropertyOptional({ enum: EmployeeWorkLocation }) @IsOptional() @IsEnum(EmployeeWorkLocation) work_location?: EmployeeWorkLocation;
-    @ApiPropertyOptional({ enum: AttendanceSource }) @IsOptional() @IsEnum(AttendanceSource) source?: AttendanceSource;
-    @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(500) note?: string;
+    @ApiPropertyOptional({ enum: EmployeeWorkLocation, description: 'Where you work today. Defaults to your usual work location.' }) @IsOptional() @IsEnum(EmployeeWorkLocation) work_location?: EmployeeWorkLocation;
+    @ApiPropertyOptional({ enum: AttendanceSource, description: 'Device or channel used. Defaults to `WEB`; must be one of the clock sources allowed in HR settings.' }) @IsOptional() @IsEnum(AttendanceSource) source?: AttendanceSource;
+    @ApiPropertyOptional({ description: 'Note stored on the session.' }) @IsOptional() @IsString() @MaxLength(500) note?: string;
 }
 
 export class ClockOutDto {
-    @ApiPropertyOptional({ enum: AttendanceSource }) @IsOptional() @IsEnum(AttendanceSource) source?: AttendanceSource;
-    @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(500) note?: string;
+    @ApiPropertyOptional({ enum: AttendanceSource, description: 'Device or channel used. Defaults to `WEB`.' }) @IsOptional() @IsEnum(AttendanceSource) source?: AttendanceSource;
+    @ApiPropertyOptional({ description: 'Note stored on the session; keeps the clock-in note when omitted.' }) @IsOptional() @IsString() @MaxLength(500) note?: string;
 }
 
 export class BreakDto {
-    @ApiPropertyOptional({ enum: AttendanceBreakKind }) @IsOptional() @IsEnum(AttendanceBreakKind) kind?: AttendanceBreakKind;
+    @ApiPropertyOptional({ enum: AttendanceBreakKind, description: 'Defaults to `UNPAID`. Unpaid breaks are subtracted from worked time; paid breaks are not.' }) @IsOptional() @IsEnum(AttendanceBreakKind) kind?: AttendanceBreakKind;
 }
 
 export class ManualAttendanceDto {
-    @ApiProperty() @IsUUID() employee_id: string;
-    @ApiProperty() @IsDateString() clock_in_at: string;
-    @ApiProperty() @IsDateString() clock_out_at: string;
-    @ApiPropertyOptional({ enum: EmployeeWorkLocation }) @IsOptional() @IsEnum(EmployeeWorkLocation) work_location?: EmployeeWorkLocation;
-    @ApiProperty({ description: 'Why the record is entered by hand (audited)' }) @IsString() @MinLength(3) @MaxLength(500) reason: string;
+    @ApiProperty({ description: 'Employee the entry is for.' }) @IsUUID() employee_id: string;
+    @ApiProperty({ description: 'Clock-in time (ISO 8601). Its date picks the attendance day.', example: '2026-03-02T08:58:00Z' }) @IsDateString() clock_in_at: string;
+    @ApiProperty({ description: 'Clock-out time (ISO 8601). Must be after `clock_in_at`.', example: '2026-03-02T17:30:00Z' }) @IsDateString() clock_out_at: string;
+    @ApiPropertyOptional({ enum: EmployeeWorkLocation, description: 'Work location of the session. Defaults to the record\'s or the employee\'s usual location.' }) @IsOptional() @IsEnum(EmployeeWorkLocation) work_location?: EmployeeWorkLocation;
+    @ApiProperty({ description: 'Why the entry is made by hand (3–500 characters). Stored as the session note and in the audit log.' }) @IsString() @MinLength(3) @MaxLength(500) reason: string;
 }
 
 export class EditSessionDto {
-    @ApiPropertyOptional() @IsOptional() @IsDateString() clock_in_at?: string;
-    @ApiPropertyOptional() @IsOptional() @IsDateString() clock_out_at?: string;
-    @ApiProperty() @IsString() @MinLength(3) @MaxLength(500) reason: string;
+    @ApiPropertyOptional({ description: 'Corrected clock-in time (ISO 8601). Keeps the current time when omitted.' }) @IsOptional() @IsDateString() clock_in_at?: string;
+    @ApiPropertyOptional({ description: 'Corrected clock-out time (ISO 8601). Must be after the clock-in time.' }) @IsOptional() @IsDateString() clock_out_at?: string;
+    @ApiProperty({ description: 'Why the times are corrected (3–500 characters). Stored in the audit log.' }) @IsString() @MinLength(3) @MaxLength(500) reason: string;
 }
 
 export class EditRecordDto {
-    @ApiPropertyOptional({ enum: AttendanceStatus }) @IsOptional() @IsEnum(AttendanceStatus) status?: AttendanceStatus;
-    @ApiPropertyOptional({ enum: EmployeeWorkLocation }) @IsOptional() @IsEnum(EmployeeWorkLocation) work_location?: EmployeeWorkLocation;
-    @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(1000) note?: string;
-    @ApiProperty() @IsString() @MinLength(3) @MaxLength(500) reason: string;
+    @ApiPropertyOptional({ enum: AttendanceStatus, description: 'New status of the day.' }) @IsOptional() @IsEnum(AttendanceStatus) status?: AttendanceStatus;
+    @ApiPropertyOptional({ enum: EmployeeWorkLocation, description: 'Work location of the day.' }) @IsOptional() @IsEnum(EmployeeWorkLocation) work_location?: EmployeeWorkLocation;
+    @ApiPropertyOptional({ description: 'Note on the record.' }) @IsOptional() @IsString() @MaxLength(1000) note?: string;
+    @ApiProperty({ description: 'Why the record is changed (3–500 characters). Stored in the audit log.' }) @IsString() @MinLength(3) @MaxLength(500) reason: string;
 }
 
 export const AttendanceQuerySchema = BaseListQuerySchema.extend({
-    from: z.string().date().optional(),
-    to: z.string().date().optional(),
-    employee_id: z.string().uuid().optional(),
-    status: z.nativeEnum(AttendanceStatus).optional(),
-    team_id: z.string().uuid().optional(),
+    from: z.string().date().optional().meta({ description: 'First day, inclusive (`YYYY-MM-DD`). Defaults to 13 days before `to`.', example: '2026-03-01' }),
+    to: z.string().date().optional().meta({ description: 'Last day, inclusive (`YYYY-MM-DD`). Defaults to today.', example: '2026-03-14' }),
+    employee_id: z.string().uuid().optional().describe('Only records of this employee.'),
+    status: z.nativeEnum(AttendanceStatus).optional().describe('Only records in this status.'),
+    team_id: z.string().uuid().optional().describe('Only employees in this department (team ID).'),
 });
 export type AttendanceQuery = z.infer<typeof AttendanceQuerySchema>;
 
-export const AttendanceBoardQuerySchema = z.object({ date: z.string().date().optional(), team_id: z.string().uuid().optional() });
+export const AttendanceBoardQuerySchema = z.object({
+    date: z.string().date().optional().meta({ description: 'Day to show (`YYYY-MM-DD`). Defaults to today.', example: '2026-03-02' }),
+    team_id: z.string().uuid().optional().describe('Only employees in this department (team ID).'),
+});
 export type AttendanceBoardQuery = z.infer<typeof AttendanceBoardQuerySchema>;

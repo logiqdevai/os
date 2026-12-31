@@ -1,5 +1,6 @@
 import { Link, useParams } from "react-router-dom";
 import { Braces, ChevronRight, FileText } from "lucide-react";
+import { Markdown } from "@/components/ui/markdown";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { usePageMetadata } from "@/hooks/use-page-metadata";
@@ -35,7 +36,8 @@ export default function ApiTagPage() {
                 <span>{section.title}</span>
             </nav>
             <h1 className="text-2xl font-semibold md:text-[28px]">{tag.title}</h1>
-            <p className="mt-2 text-[14px] text-muted-foreground">
+            {tag.description && <Markdown source={tag.description} className="mt-3 text-[15px] text-muted-foreground" />}
+            <p className="mt-4 text-[14px] text-muted-foreground">
                 {tag.operations.length} {tag.operations.length === 1 ? "endpoint" : "endpoints"} in {tag.name}.{" "}
                 <a href={`/api-reference/${tag.slug}/llms.txt`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-info hover:underline">
                     <FileText className="size-3.5" /> All of them as Markdown

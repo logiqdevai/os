@@ -18,7 +18,19 @@ export class TaskReportsController {
 
     @Get()
     @RequirePermission('tasks.tasks.read')
-    @ApiOperation({ summary: 'Throughput, created vs completed, lead / cycle time, breakdowns by assignee / label / priority and a cycle burn-up (caller scope)' })
+    @ApiOperation({
+        summary: 'Get task flow metrics',
+        description: [
+            'Returns delivery metrics for the tasks you can see, optionally for one `team_id` or `project_id`, over a date range (default: the last 8 weeks, at most one year):',
+            '',
+            '- `totals`: tasks created and completed in the range, open, overdue and blocked now, median lead time (created to done) and median and average cycle time (first moved to in progress to done), in days, and throughput per week',
+            '- `weekly`: created, completed and median times per week (weeks start on Monday)',
+            '- `by_assignee`, `by_priority`, `by_label` (top 20): completed in the range and open now',
+            "- `burnup`: daily scope and completed tasks and points for `cycle_id`, or the team's active cycle; `null` without either",
+            '',
+            'Numbers are computed from task dates and status history. `truncated` is `true` when more than 10,000 tasks matched. **Errors.** `400` `report_range_invalid`, `400` `report_range_too_long`, `404` `cycle_not_found`.',
+        ].join('\n'),
+    })
     report(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(TaskReportQuerySchema)) query: TaskReportQuery) {
         return this.reports.report(ctx, query);
     }

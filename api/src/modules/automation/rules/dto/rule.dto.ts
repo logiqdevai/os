@@ -93,164 +93,164 @@ export type RuleInput = z.infer<typeof UpdateRuleSchema>;
 // class-validator DTOs (REST); structure of conditions / actions is validated with the zod schema above.
 // ---------------------------------------------------------------------------------------------------
 export class CreateRuleDto {
-    @ApiProperty({ example: 'Deal won → kick-off task' }) @IsString() @MinLength(1) @MaxLength(160)
+    @ApiProperty({ example: 'Deal won → kick-off task', description: 'Workflow name, unique in the organization.' }) @IsString() @MinLength(1) @MaxLength(160)
     name: string;
 
-    @ApiProperty({ required: false, nullable: true }) @IsOptional() @IsString() @MaxLength(2000)
+    @ApiProperty({ required: false, nullable: true, description: 'What the workflow does and why.' }) @IsOptional() @IsString() @MaxLength(2000)
     description?: string | null;
 
-    @ApiProperty({ enum: ModuleKey, required: false, nullable: true }) @IsOptional() @IsEnum(ModuleKey)
+    @ApiProperty({ enum: ModuleKey, required: false, nullable: true, description: 'Module the workflow is grouped under in lists.' }) @IsOptional() @IsEnum(ModuleKey)
     module?: ModuleKey | null;
 
-    @ApiProperty({ enum: AutomationTriggerKind }) @IsEnum(AutomationTriggerKind)
+    @ApiProperty({ enum: AutomationTriggerKind, description: 'What starts the workflow: an event on the bus, a schedule, a date on records, a person (manual) or an inbound webhook.' }) @IsEnum(AutomationTriggerKind)
     trigger_kind: AutomationTriggerKind;
 
-    @ApiProperty({ example: 'crm.deal.won', description: 'Event key, `schedule.cron`, `manual` or `inbound_webhook.<slug>`' }) @IsString() @MaxLength(160)
+    @ApiProperty({ example: 'crm.deal.won', description: 'Trigger key matching `trigger_kind`: an event key for `EVENT` (e.g. `crm.deal.won`, `custom.lead_scored`), `schedule.cron` for `SCHEDULE`, `manual` for `MANUAL`, `inbound_webhook.<slug>` for `INBOUND_WEBHOOK`, or a date trigger key (e.g. `date.tasks.task.due_date`) for `DATE_RELATIVE`.' }) @IsString() @MaxLength(160)
     trigger_key: string;
 
-    @ApiProperty({ required: false, nullable: true, description: 'SCHEDULE: { cron, timezone } or { interval_seconds }' }) @IsOptional() @IsObject()
+    @ApiProperty({ required: false, nullable: true, example: { cron: '0 9 * * 1', timezone: 'Europe/Athens' }, description: 'Trigger settings. `SCHEDULE`: `{ cron, timezone }` or `{ interval_seconds }` (at least 60). `DATE_RELATIVE`: `{ offset_days, direction }` with direction `before`, `after` or `on` and 0–365 days. `MANUAL`: `{ entity_type }` to offer the workflow on records of that type.' }) @IsOptional() @IsObject()
     trigger_config?: Record<string, unknown> | null;
 
-    @ApiProperty({ enum: RecordEntityType, required: false, nullable: true }) @IsOptional() @IsEnum(RecordEntityType)
+    @ApiProperty({ enum: RecordEntityType, required: false, nullable: true, description: 'Record type the workflow works on, when the trigger does not imply it.' }) @IsOptional() @IsEnum(RecordEntityType)
     entity_type?: RecordEntityType | null;
 
-    @ApiProperty({ required: false, nullable: true, description: '{ all: [{ path, operator, value }], any: [...], not: [...] }' }) @IsOptional() @IsObject()
+    @ApiProperty({ required: false, nullable: true, example: { all: [{ path: 'event.payload.amount', operator: 'gte', value: 10000 }] }, description: 'Conditions the trigger event must meet before the graph runs: groups `all`, `any` and `not` of predicates `{ path, operator, value }` (nestable). Operators: `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `contains`, `not_contains`, `starts_with`, `ends_with`, `in`, `not_in`, `exists`, `not_exists`, `changed`.' }) @IsOptional() @IsObject()
     conditions?: Record<string, unknown> | null;
 
-    @ApiProperty({ description: '{ nodes: [{ id, type, name?, inputs, position?, on_error? }], edges: [{ id, source, source_port?, target }] }; node "trigger" is the start' }) @IsObject()
+    @ApiProperty({ description: 'The workflow graph: `{ nodes: [{ id, type, name?, inputs, position?, on_error?, disabled? }], edges: [{ id, source, source_port?, target }] }`. Node `trigger` is the start. Node ids start with a letter and use lowercase letters, digits and `_`. `type` is a block key from the block library (e.g. `logic.if`, `flow.approval`) or `tool.<mcp_tool_name>`. `on_error` is `stop`, `continue` or `route`. Up to 200 nodes and 400 edges.' }) @IsObject()
     graph: Record<string, unknown>;
 
-    @ApiProperty({ enum: AutomationRuleScopeType, required: false }) @IsOptional() @IsEnum(AutomationRuleScopeType)
+    @ApiProperty({ enum: AutomationRuleScopeType, required: false, description: 'Limits which events start the workflow: `ORGANIZATION` (default, all) or only events of one `BRANCH`, `TEAM`, `PROJECT_TYPE` or `PROJECT` (set the matching id). Also limits who can see the workflow.' }) @IsOptional() @IsEnum(AutomationRuleScopeType)
     scope_type?: AutomationRuleScopeType;
 
-    @ApiProperty({ required: false, nullable: true }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID()
+    @ApiProperty({ required: false, nullable: true, description: 'Branch for `scope_type: BRANCH` (UUID).' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID()
     branch_id?: string | null;
 
-    @ApiProperty({ required: false, nullable: true }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID()
+    @ApiProperty({ required: false, nullable: true, description: 'Team for `scope_type: TEAM` (UUID).' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID()
     team_id?: string | null;
 
-    @ApiProperty({ required: false, nullable: true }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID()
+    @ApiProperty({ required: false, nullable: true, description: 'Project type for `scope_type: PROJECT_TYPE` (UUID).' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID()
     project_type_id?: string | null;
 
-    @ApiProperty({ required: false, nullable: true }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID()
+    @ApiProperty({ required: false, nullable: true, description: 'Project for `scope_type: PROJECT` (UUID).' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID()
     project_id?: string | null;
 
-    @ApiProperty({ required: false, nullable: true, description: 'Defaults to the caller' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID()
+    @ApiProperty({ required: false, nullable: true, description: 'Member responsible for the workflow (membership UUID). Defaults to you.' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID()
     owner_membership_id?: string | null;
 
-    @ApiProperty({ required: false, nullable: true, description: 'Needs automation.service_accounts.manage' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID()
+    @ApiProperty({ required: false, nullable: true, description: 'Service account the workflow runs as (UUID); its permissions apply to every step. Setting or changing it needs `automation.service_accounts.manage`, and the account must be active. Without it, the organization default service account is used.' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID()
     run_as_service_account_id?: string | null;
 
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean()
+    @ApiProperty({ required: false, description: 'Run live runs for the same record one at a time: a run that finds another run of this workflow busy on the record waits and is retried shortly after.' }) @IsOptional() @IsBoolean()
     serialize_per_record?: boolean;
 
-    @ApiProperty({ required: false, nullable: true }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(0) @Max(20)
+    @ApiProperty({ required: false, nullable: true, description: 'Retries after a failed live run (0–20). Empty uses the organization default.' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(0) @Max(20)
     max_retries?: number | null;
 
-    @ApiProperty({ required: false, nullable: true }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(5) @Max(86400)
+    @ApiProperty({ required: false, nullable: true, description: 'Delay before the first retry in seconds (5–86400), doubling per attempt up to 6 hours. Empty uses the organization default.' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(5) @Max(86400)
     retry_backoff_seconds?: number | null;
 
-    @ApiProperty({ required: false, nullable: true }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(1)
+    @ApiProperty({ required: false, nullable: true, description: 'Maximum live runs per hour for this workflow; further runs are recorded as `SKIPPED` (`rate_limited`). Empty uses the organization default.' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(1)
     rate_limit_per_hour?: number | null;
 
-    @ApiProperty({ required: false, nullable: true }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(1) @Max(10)
+    @ApiProperty({ required: false, nullable: true, description: 'Loop protection (1–10): how many workflow-caused events deep a chain may go before runs are skipped with `loop_depth_exceeded`. Empty uses the organization default.' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(1) @Max(10)
     max_trigger_depth?: number | null;
 
-    @ApiProperty({ required: false, description: 'Needs automation.actions.destructive.enable' }) @IsOptional() @IsBoolean()
+    @ApiProperty({ required: false, description: 'Allow destructive or customer-facing blocks (deletes, emails to customers, sensitive tools). Turning it on needs `automation.actions.destructive.enable`. At run time the organization setting `destructive_actions_enabled` must also be on, or the step fails.' }) @IsOptional() @IsBoolean()
     allow_destructive_actions?: boolean;
 
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean()
+    @ApiProperty({ required: false, description: 'Before each destructive step of a live run, ask the workflow owner for approval (only while the organization setting `destructive_requires_approval` is on). Defaults to `true` when the workflow is published.' }) @IsOptional() @IsBoolean()
     require_approval_for_destructive?: boolean;
 
-    @ApiProperty({ required: false, nullable: true }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(10) @Max(86400)
+    @ApiProperty({ required: false, nullable: true, description: 'Intended maximum run duration in seconds (10–86400). Stored with each version but not enforced by the engine yet.' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(10) @Max(86400)
     timeout_seconds?: number | null;
 
-    @ApiProperty({ required: false, nullable: true, description: 'System template key or organization template id' }) @IsOptional() @IsString() @MaxLength(120)
+    @ApiProperty({ required: false, nullable: true, description: 'Start from a template: a system template key or an organization template ID. When `graph` is omitted, the template\'s trigger, conditions and graph are used.' }) @IsOptional() @IsString() @MaxLength(120)
     template_id?: string | null;
 }
 
 export class UpdateRuleDto extends PartialType(CreateRuleDto) { }
 
 export class PublishRuleDto {
-    @ApiProperty({ required: false, example: 'Added a wait step' }) @IsOptional() @IsString() @MaxLength(500)
+    @ApiProperty({ required: false, example: 'Added a wait step', description: 'Short note stored with the new version.' }) @IsOptional() @IsString() @MaxLength(500)
     change_summary?: string;
 }
 
 export class RunRuleDto {
-    @ApiProperty({ required: false, description: 'Event payload exposed as {{event.payload.*}}' }) @IsOptional() @IsObject()
+    @ApiProperty({ required: false, example: { deal_id: '3f1c2a7e-5b4d-4c8e-9a1f-0e2d3c4b5a69', amount: 12000 }, description: 'Event payload, available to blocks as `{{event.payload.*}}`. Defaults to the trigger\'s sample payload.' }) @IsOptional() @IsObject()
     payload?: Record<string, unknown>;
 
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(100)
+    @ApiProperty({ required: false, description: 'ID of the record the event is about, exposed as `{{event.entity_id}}`.' }) @IsOptional() @IsString() @MaxLength(100)
     entity_id?: string;
 }
 
 export class TestRuleDto extends RunRuleDto {
-    @ApiProperty({ enum: [AutomationRunMode.TEST, AutomationRunMode.DRY_RUN], default: AutomationRunMode.DRY_RUN }) @IsOptional() @IsIn([AutomationRunMode.TEST, AutomationRunMode.DRY_RUN])
+    @ApiProperty({ enum: [AutomationRunMode.TEST, AutomationRunMode.DRY_RUN], default: AutomationRunMode.DRY_RUN, description: '`DRY_RUN` evaluates the workflow without executing actions; `TEST` executes the steps (needs `automation.rules.update`).' }) @IsOptional() @IsIn([AutomationRunMode.TEST, AutomationRunMode.DRY_RUN])
     mode?: AutomationRunMode;
 
-    @ApiProperty({ required: false, default: true, description: 'Test the unpublished draft when there is one' }) @IsOptional() @IsBoolean()
+    @ApiProperty({ required: false, default: true, description: 'Test the unpublished draft when there is one; `false` tests the live version.' }) @IsOptional() @IsBoolean()
     use_draft?: boolean;
 }
 
 export class TestNodeDto {
-    @ApiProperty({ required: false, description: 'Sample trigger payload ({{event.payload.*}}); defaults to the trigger sample' }) @IsOptional() @IsObject()
+    @ApiProperty({ required: false, description: 'Sample trigger payload (`{{event.payload.*}}`). Defaults to the trigger\'s sample payload.' }) @IsOptional() @IsObject()
     payload?: Record<string, unknown>;
 
-    @ApiProperty({ required: false, description: 'Sample {{item}} for a block inside a For each loop' }) @IsOptional()
+    @ApiProperty({ required: false, description: 'Sample `{{item}}` for a block inside a For each loop. Defaults to the first item of the loop\'s list.' }) @IsOptional()
     item?: unknown;
 
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(100)
+    @ApiProperty({ required: false, description: 'Sample record ID, exposed as `{{event.entity_id}}`.' }) @IsOptional() @IsString() @MaxLength(100)
     entity_id?: string;
 
-    @ApiProperty({ required: false, default: false, description: 'Really run blocks that write (create, update, send). Reads always run.' }) @IsOptional() @IsBoolean()
+    @ApiProperty({ required: false, default: false, description: 'Really run blocks that write (create, update, send). Needs `automation.rules.update`. Reads always run.' }) @IsOptional() @IsBoolean()
     execute?: boolean;
 
-    @ApiProperty({ required: false, default: true }) @IsOptional() @IsBoolean()
+    @ApiProperty({ required: false, default: true, description: 'Test the block as it is in the unpublished draft; `false` uses the live version.' }) @IsOptional() @IsBoolean()
     use_draft?: boolean;
 }
 
 export class RunForRecordDto {
-    @ApiProperty({ example: 'DEAL' }) @IsEnum(RecordEntityType)
+    @ApiProperty({ example: 'CRM_DEAL', description: 'Type of the record; must match the workflow\'s `trigger_config.entity_type`.' }) @IsEnum(RecordEntityType)
     entity_type: RecordEntityType;
 
-    @ApiProperty() @IsString() @MaxLength(100)
+    @ApiProperty({ description: 'ID of the record to run the workflow for.' }) @IsString() @MaxLength(100)
     entity_id: string;
 }
 
 export class DatePreviewDto {
-    @ApiProperty({ example: 'date.tasks.task.due_date' }) @IsString() @MaxLength(160)
+    @ApiProperty({ example: 'date.tasks.task.due_date', description: 'Date trigger key from the trigger catalog.' }) @IsString() @MaxLength(160)
     trigger_key: string;
 
-    @ApiProperty({ required: false, example: { offset_days: 3, direction: 'before' } }) @IsOptional() @IsObject()
+    @ApiProperty({ required: false, example: { offset_days: 3, direction: 'before' }, description: '`offset_days` (0–365) and `direction` (`before`, `after` or `on`) relative to the watched date.' }) @IsOptional() @IsObject()
     trigger_config?: Record<string, unknown>;
 }
 
 export class ImportRuleDto {
-    @ApiProperty({ description: 'Body of GET /automation/rules/:id/export' }) @IsObject()
+    @ApiProperty({ description: 'The document returned by the export endpoint (or just its `rule` object).' }) @IsObject()
     rule: Record<string, unknown>;
 }
 
 @ApiSchema({ name: 'AutomationCreateTemplateDto' })
 export class CreateTemplateDto {
-    @ApiProperty() @IsUUID()
+    @ApiProperty({ description: 'Workflow whose live definition becomes the template (UUID).' }) @IsUUID()
     from_rule_id: string;
 
-    @ApiProperty() @IsString() @MinLength(1) @MaxLength(160)
+    @ApiProperty({ example: 'Hand over won deals', description: 'Template name shown in the template gallery.' }) @IsString() @MinLength(1) @MaxLength(160)
     name: string;
 
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(2000)
+    @ApiProperty({ required: false, description: 'What the template does.' }) @IsOptional() @IsString() @MaxLength(2000)
     description?: string;
 
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(60)
+    @ApiProperty({ required: false, example: 'Sales', description: 'Category used to group and filter templates.' }) @IsOptional() @IsString() @MaxLength(60)
     category?: string;
 }
 
 export const RuleQuerySchema = BaseListQuerySchema.extend({
-    status: z.nativeEnum(AutomationRuleStatus).optional(),
-    enabled: boolish,
-    module: z.nativeEnum(ModuleKey).optional(),
-    trigger_kind: z.nativeEnum(AutomationTriggerKind).optional(),
-    trigger_key: z.string().optional(),
-    archived: boolish,
+    status: z.nativeEnum(AutomationRuleStatus).optional().describe('Only workflows in this status. Archived workflows are excluded unless you ask for `ARCHIVED`.'),
+    enabled: boolish.describe('`true` for workflows that are on, `false` for those that are off.'),
+    module: z.nativeEnum(ModuleKey).optional().describe('Only workflows grouped under this module.'),
+    trigger_kind: z.nativeEnum(AutomationTriggerKind).optional().describe('Only workflows with this kind of trigger.'),
+    trigger_key: z.string().optional().describe('Only workflows with exactly this trigger key, e.g. `crm.deal.won`.'),
+    archived: boolish.describe('`true` lists archived workflows only (overrides `status`).'),
 });
 export type RuleQuery = z.infer<typeof RuleQuerySchema>;

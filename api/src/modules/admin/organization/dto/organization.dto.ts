@@ -5,75 +5,75 @@ import { z } from 'zod';
 
 /** Postal address of the organization (the country is the separate `country` field). Empty strings clear a line. */
 export class OrganizationAddressDto {
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(200) line1?: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(200) line2?: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(40) postal_code?: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(120) city?: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(120) region?: string;
+    @ApiProperty({ required: false, description: 'First address line (street and number).' }) @IsOptional() @IsString() @MaxLength(200) line1?: string;
+    @ApiProperty({ required: false, description: 'Second address line (floor, suite, building).' }) @IsOptional() @IsString() @MaxLength(200) line2?: string;
+    @ApiProperty({ required: false, description: 'Postal or ZIP code.' }) @IsOptional() @IsString() @MaxLength(40) postal_code?: string;
+    @ApiProperty({ required: false, description: 'City.' }) @IsOptional() @IsString() @MaxLength(120) city?: string;
+    @ApiProperty({ required: false, description: 'State, province or region.' }) @IsOptional() @IsString() @MaxLength(120) region?: string;
 }
 
 /** Tax and company registration numbers shown on documents and in the client portal. */
 export class OrganizationTaxIdentifiersDto {
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(40) vat_number?: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(60) registration_number?: string;
+    @ApiProperty({ required: false, description: 'VAT or tax number shown on documents.', example: 'EL123456789' }) @IsOptional() @IsString() @MaxLength(40) vat_number?: string;
+    @ApiProperty({ required: false, description: 'Company registration number.' }) @IsOptional() @IsString() @MaxLength(60) registration_number?: string;
 }
 
 class OrganizationFieldsDto {
-    @ApiProperty() @IsString() @MinLength(2) @MaxLength(200) legal_name: string;
-    @ApiProperty() @IsString() @MinLength(2) @MaxLength(120) display_name: string;
-    @ApiProperty() @IsString() @MaxLength(40) short_name: string;
+    @ApiProperty({ description: 'Registered legal name, used on invoices, contracts and other documents.', example: 'Acme Digital Ltd' }) @IsString() @MinLength(2) @MaxLength(200) legal_name: string;
+    @ApiProperty({ description: 'Name shown in the app, emails and the customer portal.', example: 'Acme' }) @IsString() @MinLength(2) @MaxLength(120) display_name: string;
+    @ApiProperty({ description: 'Short name or abbreviation, up to 40 characters.', example: 'ACME' }) @IsString() @MaxLength(40) short_name: string;
 
-    @ApiProperty()
+    @ApiProperty({ description: 'Company website as a full URL including the protocol. An empty string clears it.', example: 'https://acme.example' })
     @ValidateIf((_, v) => v !== '')
     @IsUrl({ require_protocol: true }, { message: 'website must be a full URL (https://…)' })
     website: string;
 
-    @ApiProperty() @IsString() @MaxLength(2) country: string;
+    @ApiProperty({ description: 'Country as an ISO 3166-1 alpha-2 code. Setting it for the first time creates country-dependent starter data such as tax rates.', example: 'GR' }) @IsString() @MaxLength(2) country: string;
 
-    @ApiProperty()
+    @ApiProperty({ description: 'General contact email of the organization. An empty string clears it.', example: 'hello@acme.example' })
     @ValidateIf((_, v) => v !== '')
     @IsEmail()
     contact_email: string;
 
-    @ApiProperty() @IsString() @MaxLength(40) contact_phone: string;
-    @ApiProperty({ type: OrganizationAddressDto, nullable: true }) @ValidateIf((_, v) => v !== null) @ValidateNested() @Type(() => OrganizationAddressDto) address: OrganizationAddressDto | null;
-    @ApiProperty({ type: OrganizationTaxIdentifiersDto, nullable: true }) @ValidateIf((_, v) => v !== null) @ValidateNested() @Type(() => OrganizationTaxIdentifiersDto) tax_identifiers: OrganizationTaxIdentifiersDto | null;
-    @ApiProperty({ example: 'EUR' }) @Matches(/^[A-Z]{3}$/, { message: 'default_currency must be a 3-letter ISO code' }) default_currency: string;
-    @ApiProperty({ example: 'Europe/Athens' }) @IsString() @MaxLength(64) default_timezone: string;
-    @ApiProperty({ example: 'en' }) @IsString() @MaxLength(16) default_language: string;
-    @ApiProperty({ example: 'dd/MM/yyyy' }) @IsString() @MaxLength(32) date_format: string;
-    @ApiProperty({ description: '1 = Monday … 7 = Sunday' }) @IsInt() @Min(1) @Max(7) week_start: number;
+    @ApiProperty({ description: 'General contact phone number.', example: '+30 210 000 0000' }) @IsString() @MaxLength(40) contact_phone: string;
+    @ApiProperty({ type: OrganizationAddressDto, nullable: true, description: 'Postal address. Replaces the stored address; blank lines are dropped and `null` clears it.' }) @ValidateIf((_, v) => v !== null) @ValidateNested() @Type(() => OrganizationAddressDto) address: OrganizationAddressDto | null;
+    @ApiProperty({ type: OrganizationTaxIdentifiersDto, nullable: true, description: 'Tax and registration numbers. Replaces the stored object; blank values are dropped and `null` clears it.' }) @ValidateIf((_, v) => v !== null) @ValidateNested() @Type(() => OrganizationTaxIdentifiersDto) tax_identifiers: OrganizationTaxIdentifiersDto | null;
+    @ApiProperty({ example: 'EUR', description: 'Default currency for new records, as a 3-letter ISO 4217 code in upper case.' }) @Matches(/^[A-Z]{3}$/, { message: 'default_currency must be a 3-letter ISO code' }) default_currency: string;
+    @ApiProperty({ example: 'Europe/Athens', description: 'Default IANA time zone of the organization.' }) @IsString() @MaxLength(64) default_timezone: string;
+    @ApiProperty({ example: 'en', description: 'Default language code for the organization.' }) @IsString() @MaxLength(16) default_language: string;
+    @ApiProperty({ example: 'dd/MM/yyyy', description: 'Default date display format.' }) @IsString() @MaxLength(32) date_format: string;
+    @ApiProperty({ description: 'First day of the week: `1` = Monday through `7` = Sunday.', example: 1 }) @IsInt() @Min(1) @Max(7) week_start: number;
 }
 
 export class UpdateOrganizationDto extends PartialType(OrganizationFieldsDto) { }
 
 export class UpdateBrandingDto {
-    @ApiProperty({ required: false, example: '#2563eb' })
+    @ApiProperty({ required: false, example: '#2563eb', description: 'Primary brand color as a 6-digit hex value. An empty string removes it.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== '')
     @Matches(/^#[0-9a-fA-F]{6}$/, { message: 'primary_color must be a hex color like #2563eb' })
     primary_color?: string;
 
-    @ApiProperty({ required: false, example: '#0ea5e9' })
+    @ApiProperty({ required: false, example: '#0ea5e9', description: 'Accent brand color as a 6-digit hex value. An empty string removes it.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== '')
     @Matches(/^#[0-9a-fA-F]{6}$/, { message: 'accent_color must be a hex color like #0ea5e9' })
     accent_color?: string;
 
-    @ApiProperty({ required: false, description: 'Footer text on customer-facing documents and emails' })
+    @ApiProperty({ required: false, description: 'Footer text on customer-facing documents and emails, up to 300 characters. An empty string removes it.' })
     @IsOptional()
     @IsString()
     @MaxLength(300)
     email_footer?: string;
 
-    @ApiProperty({ required: false, description: 'Use the branding in the customer portal and documents' })
+    @ApiProperty({ required: false, description: 'When `true`, the logo and colors are also used in the customer portal and on documents.' })
     @IsOptional()
     @IsBoolean()
     apply_to_portal?: boolean;
 }
 
 export class ModuleToggleDto {
-    @ApiProperty()
+    @ApiProperty({ description: '`true` to enable the module for the organization, `false` to disable it.' })
     @IsBoolean()
     enabled: boolean;
 }

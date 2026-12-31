@@ -8,76 +8,76 @@ import { z } from 'zod';
 import { BaseListQuerySchema } from '@/shared/utils/pagination/pagination.utils';
 
 export class BookingHostDto {
-    @ApiProperty() @IsUUID() membership_id: string;
-    @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) @Max(100) priority?: number;
+    @ApiProperty({ description: 'Active member who hosts bookings from this link.' }) @IsUUID() membership_id: string;
+    @ApiPropertyOptional({ description: 'Order of the host, lowest first, from 0 to 100. Single-host links use the first host; round robin prefers lower numbers. Defaults to the position in the list.' }) @IsOptional() @IsInt() @Min(0) @Max(100) priority?: number;
 }
 
 export class BookingQuestionDto {
-    @ApiProperty({ example: 'company' }) @Matches(/^[a-z][a-z0-9_]{0,39}$/) key: string;
-    @ApiProperty({ example: 'Company' }) @IsString() @MaxLength(120) label: string;
-    @ApiPropertyOptional({ enum: ['text', 'textarea'] }) @IsOptional() @IsIn(['text', 'textarea']) type?: 'text' | 'textarea';
-    @ApiPropertyOptional() @IsOptional() @IsBoolean() required?: boolean;
+    @ApiProperty({ example: 'company', description: 'Key the answer is stored under: lowercase letters, digits and underscores, starting with a letter.' }) @Matches(/^[a-z][a-z0-9_]{0,39}$/) key: string;
+    @ApiProperty({ example: 'Company', description: 'Question shown on the booking page.' }) @IsString() @MaxLength(120) label: string;
+    @ApiPropertyOptional({ enum: ['text', 'textarea'], description: 'Input type. Default `text`.' }) @IsOptional() @IsIn(['text', 'textarea']) type?: 'text' | 'textarea';
+    @ApiPropertyOptional({ description: 'Whether the invitee must answer.' }) @IsOptional() @IsBoolean() required?: boolean;
 }
 
 export class CreateBookingLinkDto {
-    @ApiProperty({ example: 'intro-call' }) @Matches(/^[a-z0-9][a-z0-9-]{1,59}$/, { message: 'Use 2–60 lowercase letters, digits and dashes' }) slug: string;
-    @ApiProperty({ example: 'Intro call' }) @IsString() @MinLength(1) @MaxLength(120) name: string;
-    @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(5000) description?: string;
-    @ApiPropertyOptional({ enum: BookingLinkStatus }) @IsOptional() @IsEnum(BookingLinkStatus) status?: BookingLinkStatus;
-    @ApiPropertyOptional({ enum: BookingLinkAudience }) @IsOptional() @IsEnum(BookingLinkAudience) audience?: BookingLinkAudience;
-    @ApiPropertyOptional() @IsOptional() @IsUUID() event_type_id?: string;
-    @ApiPropertyOptional() @IsOptional() @IsUUID() company_id?: string;
-    @ApiPropertyOptional({ enum: BookingHostAssignment }) @IsOptional() @IsEnum(BookingHostAssignment) host_assignment?: BookingHostAssignment;
-    @ApiProperty({ type: [BookingHostDto] }) @IsArray() @ArrayMinSize(1) @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => BookingHostDto) hosts: BookingHostDto[];
-    @ApiPropertyOptional({ default: 30 }) @IsOptional() @IsInt() @Min(5) @Max(480) duration_minutes?: number;
-    @ApiPropertyOptional({ default: 30 }) @IsOptional() @IsInt() @Min(5) @Max(240) slot_interval_minutes?: number;
-    @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) @Max(240) buffer_before_minutes?: number;
-    @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) @Max(240) buffer_after_minutes?: number;
-    @ApiPropertyOptional({ default: 60 }) @IsOptional() @IsInt() @Min(0) @Max(43200) min_notice_minutes?: number;
-    @ApiPropertyOptional({ default: 60 }) @IsOptional() @IsInt() @Min(1) @Max(365) max_days_ahead?: number;
-    @ApiPropertyOptional({ nullable: true }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(1) @Max(100) max_bookings_per_day?: number | null;
-    @ApiPropertyOptional() @IsOptional() @IsBoolean() requires_confirmation?: boolean;
-    @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(64) timezone?: string;
-    @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(500) location?: string;
-    @ApiPropertyOptional({ type: [BookingQuestionDto] }) @IsOptional() @IsArray() @ArrayMaxSize(10) @ValidateNested({ each: true }) @Type(() => BookingQuestionDto) questions?: BookingQuestionDto[];
-    @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(2000) confirmation_message?: string;
-    @ApiPropertyOptional() @IsOptional() @ValidateIf((_, v) => !!v) @IsUrl({ require_protocol: true }) redirect_url?: string;
-    @ApiPropertyOptional({ nullable: true }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(0) @Max(43200) cancellation_notice_minutes?: number | null;
+    @ApiProperty({ example: 'intro-call', description: 'Link slug, unique in your organization: 2 to 60 lowercase letters, digits and dashes. Forms the public path `/book/<organization slug>/<slug>`.' }) @Matches(/^[a-z0-9][a-z0-9-]{1,59}$/, { message: 'Use 2–60 lowercase letters, digits and dashes' }) slug: string;
+    @ApiProperty({ example: 'Intro call', description: 'Name shown on the booking page.' }) @IsString() @MinLength(1) @MaxLength(120) name: string;
+    @ApiPropertyOptional({ description: 'Text shown on the booking page.' }) @IsOptional() @IsString() @MaxLength(5000) description?: string;
+    @ApiPropertyOptional({ enum: BookingLinkStatus, description: '`ACTIVE` (default) takes bookings; `DRAFT` and `PAUSED` do not; `ARCHIVED` retires the link.' }) @IsOptional() @IsEnum(BookingLinkStatus) status?: BookingLinkStatus;
+    @ApiPropertyOptional({ enum: BookingLinkAudience, description: 'Who the link is for. Default `PUBLIC`; only public links are served by the public booking endpoints.' }) @IsOptional() @IsEnum(BookingLinkAudience) audience?: BookingLinkAudience;
+    @ApiPropertyOptional({ description: 'Event type of the events created by bookings. Defaults to the system booking type.' }) @IsOptional() @IsUUID() event_type_id?: string;
+    @ApiPropertyOptional({ description: 'Customer (CRM company) that bookings and their events are linked to.' }) @IsOptional() @IsUUID() company_id?: string;
+    @ApiPropertyOptional({ enum: BookingHostAssignment, description: '`SINGLE` (default): the first host. `ROUND_ROBIN`: any free host, by priority then least recently booked. `COLLECTIVE`: every host must be free and attends.' }) @IsOptional() @IsEnum(BookingHostAssignment) host_assignment?: BookingHostAssignment;
+    @ApiProperty({ type: [BookingHostDto], description: 'Hosts, 1 to 20, each listed once.' }) @IsArray() @ArrayMinSize(1) @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => BookingHostDto) hosts: BookingHostDto[];
+    @ApiPropertyOptional({ default: 30, description: 'Meeting length in minutes, 5 to 480. Default 30.' }) @IsOptional() @IsInt() @Min(5) @Max(480) duration_minutes?: number;
+    @ApiPropertyOptional({ default: 30, description: 'Minutes between offered start times, 5 to 240. Defaults to the duration.' }) @IsOptional() @IsInt() @Min(5) @Max(240) slot_interval_minutes?: number;
+    @ApiPropertyOptional({ description: 'Free minutes needed before a booking, 0 to 240. Default 0.' }) @IsOptional() @IsInt() @Min(0) @Max(240) buffer_before_minutes?: number;
+    @ApiPropertyOptional({ description: 'Free minutes needed after a booking, 0 to 240. Default 0.' }) @IsOptional() @IsInt() @Min(0) @Max(240) buffer_after_minutes?: number;
+    @ApiPropertyOptional({ default: 60, description: 'Minimum minutes between now and a bookable start, up to 43200 (30 days). Default 60.' }) @IsOptional() @IsInt() @Min(0) @Max(43200) min_notice_minutes?: number;
+    @ApiPropertyOptional({ default: 60, description: 'How many days ahead invitees can book, 1 to 365. Default 60.' }) @IsOptional() @IsInt() @Min(1) @Max(365) max_days_ahead?: number;
+    @ApiPropertyOptional({ nullable: true, description: 'Maximum pending or confirmed bookings per day in the link\'s time zone, 1 to 100. `null`: no limit.' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(1) @Max(100) max_bookings_per_day?: number | null;
+    @ApiPropertyOptional({ description: 'Bookings start as `PENDING` with a tentative event until a host confirms them. Default `false`.' }) @IsOptional() @IsBoolean() requires_confirmation?: boolean;
+    @ApiPropertyOptional({ example: 'Europe/Athens', description: 'IANA time zone shown on the booking page and used for the daily limit. Defaults to yours.' }) @IsOptional() @IsString() @MaxLength(64) timezone?: string;
+    @ApiPropertyOptional({ description: 'Location of the meeting, copied to the event.' }) @IsOptional() @IsString() @MaxLength(500) location?: string;
+    @ApiPropertyOptional({ type: [BookingQuestionDto], description: 'Extra questions on the booking form, up to 10.' }) @IsOptional() @IsArray() @ArrayMaxSize(10) @ValidateNested({ each: true }) @Type(() => BookingQuestionDto) questions?: BookingQuestionDto[];
+    @ApiPropertyOptional({ description: 'Message shown to the invitee after booking.' }) @IsOptional() @IsString() @MaxLength(2000) confirmation_message?: string;
+    @ApiPropertyOptional({ example: 'https://example.com/thanks', description: 'Page the invitee is sent to after booking. An empty string clears it.' }) @IsOptional() @ValidateIf((_, v) => !!v) @IsUrl({ require_protocol: true }) redirect_url?: string;
+    @ApiPropertyOptional({ nullable: true, description: 'Stored with the link; no endpoint applies it yet. `null` clears it.' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(0) @Max(43200) cancellation_notice_minutes?: number | null;
 }
 
 export class UpdateBookingLinkDto extends PartialType(CreateBookingLinkDto) { }
 
 export class BookingActionDto {
-    @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(1000) reason?: string;
+    @ApiPropertyOptional({ description: 'Reason or note. Stored as the cancellation reason when cancelling a booking, or as the decision note on a resource request.' }) @IsOptional() @IsString() @MaxLength(1000) reason?: string;
 }
 
 export class PublicBookingDto {
-    @ApiProperty() @IsDateString() starts_at: string;
-    @ApiPropertyOptional() @IsOptional() @IsInt() @Min(5) @Max(480) duration?: number;
-    @ApiProperty({ example: 'Europe/Athens' }) @IsString() @MaxLength(64) timezone: string;
-    @ApiProperty() @IsString() @MinLength(1) @MaxLength(120) name: string;
-    @ApiProperty() @IsEmail() email: string;
-    @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(40) phone?: string;
-    @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(2000) notes?: string;
-    @ApiPropertyOptional({ type: Object }) @IsOptional() @IsObject() answers?: Record<string, string>;
+    @ApiProperty({ example: '2027-01-12T10:00:00Z', description: 'Start of the chosen slot (ISO 8601), exactly as returned by the slots endpoint.' }) @IsDateString() starts_at: string;
+    @ApiPropertyOptional({ description: 'Meeting length in minutes when the link offers several durations. Defaults to the link\'s duration.' }) @IsOptional() @IsInt() @Min(5) @Max(480) duration?: number;
+    @ApiProperty({ example: 'Europe/Athens', description: 'Invitee\'s IANA time zone, stored on the booking.' }) @IsString() @MaxLength(64) timezone: string;
+    @ApiProperty({ example: 'Maria Papadopoulou', description: 'Invitee\'s name.' }) @IsString() @MinLength(1) @MaxLength(120) name: string;
+    @ApiProperty({ example: 'maria@example.com', description: 'Invitee\'s email, added to the event as a guest.' }) @IsEmail() email: string;
+    @ApiPropertyOptional({ description: 'Invitee\'s phone number.' }) @IsOptional() @IsString() @MaxLength(40) phone?: string;
+    @ApiPropertyOptional({ description: 'Notes from the invitee, added to the event description.' }) @IsOptional() @IsString() @MaxLength(2000) notes?: string;
+    @ApiPropertyOptional({ type: Object, example: {"company": "Acme Ltd"}, description: 'Answers to the link\'s questions, keyed by question `key`. Required questions must be answered; each answer up to 2000 characters.' }) @IsOptional() @IsObject() answers?: Record<string, string>;
 }
 
 export const BookingLinkQuerySchema = BaseListQuerySchema.extend({
-    status: z.nativeEnum(BookingLinkStatus).optional(),
-    audience: z.nativeEnum(BookingLinkAudience).optional(),
+    status: z.nativeEnum(BookingLinkStatus).optional().meta({ description: 'Only links with this status. Without it, archived links are left out.' }),
+    audience: z.nativeEnum(BookingLinkAudience).optional().meta({ description: 'Only links for this audience.' }),
 });
 export type BookingLinkQuery = z.infer<typeof BookingLinkQuerySchema>;
 
 export const BookingQuerySchema = BaseListQuerySchema.extend({
-    status: z.nativeEnum(CalendarBookingStatus).optional(),
-    booking_link_id: z.string().uuid().optional(),
-    upcoming: z.preprocess((v) => v === 'true' || v === true, z.boolean()).optional(),
+    status: z.nativeEnum(CalendarBookingStatus).optional().meta({ description: 'Only bookings with this status.' }),
+    booking_link_id: z.string().uuid().optional().meta({ description: 'Only bookings made through this link.' }),
+    upcoming: z.preprocess((v) => v === 'true' || v === true, z.boolean()).optional().meta({ description: '`true` keeps bookings that have not started yet, soonest first. Default `false`.' }),
 });
 export type BookingQuery = z.infer<typeof BookingQuerySchema>;
 
 export const PublicSlotsQuerySchema = z.object({
-    from: z.string().datetime({ offset: true }),
-    to: z.string().datetime({ offset: true }),
-    duration: z.coerce.number().int().min(5).max(480).optional(),
+    from: z.string().datetime({ offset: true }).meta({ description: 'Start of the range (ISO 8601 with offset).', example: '2027-01-11T00:00:00Z' }),
+    to: z.string().datetime({ offset: true }).meta({ description: 'End of the range (ISO 8601 with offset). Cut to the booking window and to 62 days.', example: '2027-01-18T00:00:00Z' }),
+    duration: z.coerce.number().int().min(5).max(480).optional().meta({ description: 'Meeting length in minutes when the link offers several durations, 5 to 480. Defaults to the link\'s duration.' }),
 });
 export type PublicSlotsQuery = z.infer<typeof PublicSlotsQuerySchema>;

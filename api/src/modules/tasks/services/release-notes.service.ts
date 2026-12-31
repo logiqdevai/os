@@ -8,7 +8,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { OrgAiService } from '@/integrations/ai/services/org-ai.service';
 import { ReleasesService } from './releases.service';
 
-export const PublishReleaseNotesSchema = z.object({ notes: z.string().trim().min(1).max(50_000) });
+export const PublishReleaseNotesSchema = z.object({ notes: z.string().trim().min(1).max(50_000).describe('Final release notes in Markdown (up to 50,000 characters), usually an edited AI draft.') });
 export type PublishReleaseNotesInput = z.infer<typeof PublishReleaseNotesSchema>;
 export const ReleaseIdToolSchema = z.object({ id: z.string().uuid() });
 export const PublishReleaseNotesToolSchema = PublishReleaseNotesSchema.extend({ id: z.string().uuid() });

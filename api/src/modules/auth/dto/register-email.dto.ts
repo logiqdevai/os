@@ -2,24 +2,24 @@ import { IsEmail, IsOptional, IsString, Matches, MaxLength, MinLength } from 'cl
 import { ApiProperty } from '@nestjs/swagger';
 
 export class RegisterEmailDto {
-    @ApiProperty({ description: 'User email address', example: 'user@example.com', format: 'email' })
+    @ApiProperty({ description: 'Email address for the new account; stored lowercase. Must match the invited address when `invitation_token` is sent.', example: 'user@example.com', format: 'email' })
     @IsEmail()
     @MaxLength(254)
     email: string;
 
-    @ApiProperty({ description: 'Password (minimum 8 characters)', example: 'correct-horse-battery', minLength: 8 })
+    @ApiProperty({ description: "Password (8–128 characters). When joining through an invitation it must also meet that organization's password policy.", example: 'correct-horse-battery', minLength: 8 })
     @IsString()
     @MinLength(8)
     @MaxLength(128)
     password: string;
 
-    @ApiProperty({ example: 'Anna' })
+    @ApiProperty({ example: 'Anna', description: 'Given name.' })
     @IsString()
     @MinLength(1)
     @MaxLength(80)
     first_name: string;
 
-    @ApiProperty({ example: 'Meyer' })
+    @ApiProperty({ example: 'Meyer', description: 'Family name. The display name becomes first and last name.' })
     @IsString()
     @MinLength(1)
     @MaxLength(80)
@@ -43,7 +43,7 @@ export class RegisterEmailDto {
     @Matches(/^[A-Za-z]{2}$/, { message: 'Use a two-letter country code' })
     country?: string;
 
-    @ApiProperty({ description: 'Invitation token to accept while registering', required: false })
+    @ApiProperty({ description: 'Token from an invitation link. The invitation is accepted as part of registration.', required: false })
     @IsOptional()
     @IsString()
     @MaxLength(256)

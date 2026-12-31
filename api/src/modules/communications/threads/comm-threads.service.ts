@@ -12,11 +12,11 @@ import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 const READ = 'communications.messages.read';
 
 export const ThreadQuerySchema = BaseListQuerySchema.extend({
-    channel: z.nativeEnum(CommChannel).optional(),
-    contact_id: z.string().uuid().optional(),
-    company_id: z.string().uuid().optional(),
-    project_id: z.string().uuid().optional(),
-    archived: boolish,
+    channel: z.nativeEnum(CommChannel).optional().describe('Only threads of this channel.'),
+    contact_id: z.string().uuid().optional().describe('Only threads with this CRM contact (UUID).'),
+    company_id: z.string().uuid().optional().describe('Only threads linked to this CRM company (UUID).'),
+    project_id: z.string().uuid().optional().describe('Only threads linked to this project (UUID).'),
+    archived: boolish.describe('`true` returns only archived threads; otherwise only active threads are returned.'),
 });
 export type ThreadQuery = z.infer<typeof ThreadQuerySchema>;
 

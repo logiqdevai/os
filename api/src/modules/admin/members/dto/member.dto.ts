@@ -4,23 +4,23 @@ import { MembershipType, ModuleKey, ScopeType } from 'generated/prisma';
 import { z } from 'zod';
 
 class MemberFieldsDto {
-    @ApiProperty({ required: false, example: 'Senior developer' })
+    @ApiProperty({ required: false, example: 'Senior developer', description: 'Job title shown on the member profile, up to 120 characters.' })
     @IsOptional()
     @IsString()
     @MaxLength(120)
     job_title?: string;
 
-    @ApiProperty({ enum: MembershipType, required: false })
+    @ApiProperty({ enum: MembershipType, required: false, description: 'Kind of membership: INTERNAL (staff), EXTERNAL_COLLABORATOR or GUEST.' })
     @IsOptional()
     @IsEnum(MembershipType)
     type?: MembershipType;
 
-    @ApiProperty({ required: false, description: 'Default branch for navigation and new records (never restricts permissions)' })
+    @ApiProperty({ required: false, description: 'Default branch (UUID) preselected in navigation and for new records. Never restricts permissions.' })
     @IsOptional()
     @IsUUID()
     default_branch_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Default team (UUID) preselected for new records. Never restricts permissions.' })
     @IsOptional()
     @IsUUID()
     default_team_id?: string;
@@ -29,26 +29,26 @@ class MemberFieldsDto {
 export class UpdateMemberDto extends PartialType(MemberFieldsDto) { }
 
 export class AssignRoleDto {
-    @ApiProperty()
+    @ApiProperty({ description: 'Role to assign (UUID): a published system or organization role, not a customer portal role.' })
     @IsUUID()
     role_id: string;
 
-    @ApiProperty({ enum: ScopeType, required: false, default: ScopeType.ORGANIZATION })
+    @ApiProperty({ enum: ScopeType, required: false, default: ScopeType.ORGANIZATION, description: 'Where the role applies. ORGANIZATION covers everything; BRANCH_HIERARCHY covers a branch and its children; other scopes need scope_id.' })
     @IsOptional()
     @IsEnum(ScopeType)
     scope_type?: ScopeType;
 
-    @ApiProperty({ required: false, description: 'Branch / team / project / customer / resource id for non-organization scopes' })
+    @ApiProperty({ required: false, description: 'ID of the branch, team, project, customer company or resource the role is limited to. Required for every scope except ORGANIZATION.' })
     @IsOptional()
     @IsUUID()
     scope_id?: string;
 
-    @ApiProperty({ required: false, description: 'Temporary access ends at this time (01 §93)' })
+    @ApiProperty({ required: false, description: 'ISO 8601 date-time at which this temporary access ends. Must be in the future; omit for permanent access.', example: '2027-03-31T23:59:59Z' })
     @IsOptional()
     @IsDateString()
     valid_until?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Why the role is assigned, up to 500 characters. Stored on the assignment and in the audit log.' })
     @IsOptional()
     @IsString()
     @MaxLength(500)
@@ -56,29 +56,29 @@ export class AssignRoleDto {
 }
 
 export class MemberBranchDto {
-    @ApiProperty()
+    @ApiProperty({ description: 'Branch to add the member to (UUID).' })
     @IsUUID()
     branch_id: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Make this the member\'s primary branch; clears the flag on their other branches.' })
     @IsOptional()
     @IsBoolean()
     is_primary?: boolean;
 
-    @ApiProperty({ required: false, description: 'Access cascades to child branches (01 §91)' })
+    @ApiProperty({ required: false, description: 'When true, the member\'s access to this branch also covers its child branches.' })
     @IsOptional()
     @IsBoolean()
     include_children?: boolean;
 }
 
 export class ModuleAccessDto {
-    @ApiProperty({ description: 'false blocks the module for this member even when the organization has it enabled' })
+    @ApiProperty({ description: 'true enables the module for this member; false blocks it even when the organization has it enabled.' })
     @IsBoolean()
     enabled: boolean;
 }
 
 export class OffboardMemberDto {
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Why the member is offboarded, up to 500 characters. Stored in the offboarding summary and the audit log.' })
     @IsOptional()
     @IsString()
     @MaxLength(500)

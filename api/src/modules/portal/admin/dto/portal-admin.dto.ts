@@ -6,87 +6,87 @@ import { z } from 'zod';
 import { BaseListQuerySchema } from '@/shared/utils/pagination/pagination.utils';
 
 export const PortalClientQuerySchema = BaseListQuerySchema.extend({
-    portal: z.enum(['enabled', 'disabled', 'not_set_up', 'all']).optional().default('all'),
+    portal: z.enum(['enabled', 'disabled', 'not_set_up', 'all']).optional().default('all').describe('Portal status filter: `enabled`, `disabled`, `not_set_up` or `all` (default).'),
 });
 export type PortalClientQuery = z.infer<typeof PortalClientQuerySchema>;
 
 export const PortalUserQuerySchema = BaseListQuerySchema.extend({
-    company_id: z.string().uuid().optional(),
-    role_id: z.string().uuid().optional(),
-    status: z.nativeEnum(MembershipStatus).optional(),
+    company_id: z.string().uuid().optional().describe('Only users of this client company.'),
+    role_id: z.string().uuid().optional().describe('Only users with this customer role.'),
+    status: z.nativeEnum(MembershipStatus).optional().describe('Only users with this membership status, such as `ACTIVE` or `SUSPENDED`.'),
 });
 export type PortalUserQuery = z.infer<typeof PortalUserQuerySchema>;
 
 export const PortalInvitationQuerySchema = BaseListQuerySchema.extend({
-    company_id: z.string().uuid().optional(),
-    status: z.nativeEnum(InvitationStatus).optional(),
+    company_id: z.string().uuid().optional().describe('Only invitations for this client company.'),
+    status: z.nativeEnum(InvitationStatus).optional().describe('Only invitations with this status. `PENDING` excludes expired ones; `EXPIRED` includes pending invitations past their expiry.'),
 });
 export type PortalInvitationQuery = z.infer<typeof PortalInvitationQuerySchema>;
 
 export const ProfileChangeQuerySchema = BaseListQuerySchema.extend({
-    status: z.nativeEnum(PortalProfileChangeStatus).optional(),
-    company_id: z.string().uuid().optional(),
+    status: z.nativeEnum(PortalProfileChangeStatus).optional().describe('Only requests with this status, such as `PENDING`.'),
+    company_id: z.string().uuid().optional().describe('Only requests of this client company.'),
 });
 export type ProfileChangeQuery = z.infer<typeof ProfileChangeQuerySchema>;
 
 export const PortalActivityQuerySchema = BaseListQuerySchema.extend({
-    company_id: z.string().uuid().optional(),
+    company_id: z.string().uuid().optional().describe('Only activity of the portal users of this client company.'),
 });
 export type PortalActivityQuery = z.infer<typeof PortalActivityQuerySchema>;
 
 export const PortalApprovalQuerySchema = BaseListQuerySchema.extend({
-    company_id: z.string().uuid().optional(),
-    state: z.enum(['awaiting', 'changes_requested', 'decided', 'all']).optional().default('awaiting'),
+    company_id: z.string().uuid().optional().describe('Only deliverables of this client company.'),
+    state: z.enum(['awaiting', 'changes_requested', 'decided', 'all']).optional().default('awaiting').describe('`awaiting` (default: ready for review or submitted), `changes_requested`, `decided` (accepted or rejected) or `all`.'),
 });
 export type PortalApprovalQuery = z.infer<typeof PortalApprovalQuerySchema>;
 
 export class UpdatePortalSettingsDto {
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Turns the client portal on or off for the whole organization.' })
     @IsOptional()
     @IsBoolean()
     enabled?: boolean;
 
-    @ApiProperty({ required: false, description: 'Feature toggles { projects, requests, conversations, documents, proposals, contracts, billing, knowledge }' })
+    @ApiProperty({ required: false, description: 'Portal areas to switch on or off: `projects`, `requests`, `conversations`, `documents`, `proposals`, `contracts`, `billing`, `knowledge`. Merged with the current toggles; unknown keys are ignored.', example: { billing: false } })
     @IsOptional()
     @IsObject()
     features?: Record<string, boolean>;
 
-    @ApiProperty({ required: false, description: 'Branding overrides { portal_name, primary_color }; empty = the organization value. The logo is always the organization logo.' })
+    @ApiProperty({ required: false, description: 'Branding overrides: `portal_name` and `primary_color`. Replaces the current overrides; empty values fall back to the organization. The logo is always the organization logo.', example: { portal_name: 'Acme Client Hub', primary_color: '#0891b2' } })
     @IsOptional()
     @IsObject()
     branding?: Record<string, string>;
 
-    @ApiProperty({ required: false, example: 'customer-administrator' })
+    @ApiProperty({ required: false, example: 'customer-administrator', description: 'Slug of the customer role new invitees get when none is chosen.' })
     @IsOptional()
     @IsString()
     @MaxLength(80)
     default_role_slug?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Whether changes customers propose to their profile wait for agency approval.' })
     @IsOptional()
     @IsBoolean()
     profile_changes_require_approval?: boolean;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Message shown to portal users on their dashboard, or `null`.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsString()
     @MaxLength(2000)
     welcome_message?: string | null;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Support email address shown in the portal, or `null`.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsEmail()
     support_email?: string | null;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Custom domain for the portal, such as `portal.example.com`, or `null`. Changing it also needs `organizations.domains.manage`.', example: 'portal.example.com' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @Matches(/^(?=.{3,253}$)([a-z0-9-]+\.)+[a-z]{2,}$/, { message: 'Enter a domain like portal.example.com' })
     custom_domain?: string | null;
 
-    @ApiProperty({ required: false, description: 'Embedded widget { enabled, position, greeting }' })
+    @ApiProperty({ required: false, description: 'Settings of the embedded widget, such as `enabled`, `position` and `greeting`. Stored as sent, replacing the previous object.' })
     @IsOptional()
     @IsObject()
     widget_settings?: Record<string, unknown>;
@@ -94,11 +94,11 @@ export class UpdatePortalSettingsDto {
 
 /** A CRM contact of the client to invite (the email comes from the contact), with an optional customer role. */
 export class PortalInviteeDto {
-    @ApiProperty({ description: 'CRM contact of the client company (must have an email)' })
+    @ApiProperty({ description: 'ID of a CRM contact of the client company; the invitation goes to its email address.' })
     @IsUUID()
     contact_id: string;
 
-    @ApiProperty({ required: false, description: 'Customer role (defaults to the client or portal default role)' })
+    @ApiProperty({ required: false, description: "Customer role for this person. Defaults to the client's, then the portal's default role." })
     @IsOptional()
     @IsUUID()
     role_id?: string;
@@ -107,20 +107,20 @@ export class PortalInviteeDto {
 export const PortalInviteeSchema = z.object({ contact_id: z.string().uuid(), role_id: z.string().uuid().optional() });
 
 export class EnableClientDto {
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Slug of the default customer role for this client.' })
     @IsOptional()
     @IsString()
     @MaxLength(80)
     default_role_slug?: string;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Welcome message for this client, or `null` to use the portal default.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsString()
     @MaxLength(2000)
     welcome_message?: string | null;
 
-    @ApiProperty({ required: false, type: [PortalInviteeDto], description: 'Invite these contacts right away' })
+    @ApiProperty({ required: false, type: [PortalInviteeDto], description: 'Contacts to invite right away (up to 50). Needs `portal.users.manage`.' })
     @IsOptional()
     @IsArray()
     @ArrayMaxSize(50)
@@ -128,7 +128,7 @@ export class EnableClientDto {
     @Type(() => PortalInviteeDto)
     invitees?: PortalInviteeDto[];
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Personal message included in the invitation emails.' })
     @IsOptional()
     @IsString()
     @MaxLength(2000)
@@ -136,19 +136,19 @@ export class EnableClientDto {
 }
 
 export class UpdateClientSettingsDto {
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Portal areas to switch on or off for this client, on top of the organization toggles.', example: { billing: false } })
     @IsOptional()
     @IsObject()
     features?: Record<string, boolean>;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Slug of the default customer role for this client, or `null` for the portal default.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsString()
     @MaxLength(80)
     default_role_slug?: string | null;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Welcome message for this client, or `null` for the portal default.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsString()
@@ -157,11 +157,11 @@ export class UpdateClientSettingsDto {
 }
 
 export class CreatePortalInvitationDto {
-    @ApiProperty()
+    @ApiProperty({ description: 'ID of the client company (CRM company).' })
     @IsUUID()
     company_id: string;
 
-    @ApiProperty({ type: [PortalInviteeDto], description: 'Contacts of the client, each with an optional customer role' })
+    @ApiProperty({ type: [PortalInviteeDto], description: 'Contacts of the client to invite (1–50), each with an optional customer role.' })
     @IsArray()
     @ArrayMinSize(1)
     @ArrayMaxSize(50)
@@ -169,13 +169,13 @@ export class CreatePortalInvitationDto {
     @Type(() => PortalInviteeDto)
     invitees: PortalInviteeDto[];
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Personal message included in the invitation emails.' })
     @IsOptional()
     @IsString()
     @MaxLength(2000)
     message?: string;
 
-    @ApiProperty({ required: false, default: 14 })
+    @ApiProperty({ required: false, default: 14, description: 'Days the invitation link stays valid (1–60, default 14).' })
     @IsOptional()
     @IsInt()
     @Min(1)
@@ -184,19 +184,19 @@ export class CreatePortalInvitationDto {
 }
 
 export class UpdatePortalUserDto {
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'New customer role (see the customer roles endpoint).' })
     @IsOptional()
     @IsUUID()
     role_id?: string;
 
-    @ApiProperty({ required: false, enum: ['ACTIVE', 'SUSPENDED', 'DEACTIVATED'] })
+    @ApiProperty({ required: false, enum: ['ACTIVE', 'SUSPENDED', 'DEACTIVATED'], description: '`ACTIVE` (reactivate), `SUSPENDED` (block for now) or `DEACTIVATED` (end access).' })
     @IsOptional()
     @IsEnum(MembershipStatus)
     status?: MembershipStatus;
 }
 
 export class PortalUserProjectsDto {
-    @ApiProperty({ type: [String], description: 'Empty = every customer-visible project of the company' })
+    @ApiProperty({ type: [String], description: 'Projects of the client the user may see (up to 500). An empty list gives access to every customer-visible project of the company.' })
     @IsArray()
     @ArrayMaxSize(500)
     @IsUUID('all', { each: true })
@@ -204,7 +204,7 @@ export class PortalUserProjectsDto {
 }
 
 export class ReviewProfileChangeDto {
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Note explaining the decision (up to 2,000 characters).' })
     @IsOptional()
     @IsString()
     @MaxLength(2000)

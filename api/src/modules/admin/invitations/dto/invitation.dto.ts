@@ -5,62 +5,62 @@ import { z } from 'zod';
 import { BaseListQuerySchema } from '@/shared/utils/pagination/pagination.utils';
 
 export class CreateInvitationDto {
-    @ApiProperty({ type: [String], example: ['ana@agency.com'] })
+    @ApiProperty({ type: [String], example: ['ana@agency.com'], description: 'Email addresses to invite, 1 to 50. Addresses are lowercased and duplicates are ignored.' })
     @IsArray()
     @ArrayMinSize(1)
     @ArrayMaxSize(50)
     @IsEmail({}, { each: true })
     emails: string[];
 
-    @ApiProperty({ enum: MembershipType, required: false })
+    @ApiProperty({ enum: MembershipType, required: false, description: 'Kind of membership created on acceptance. Defaults to INTERNAL; EXTERNAL_COLLABORATOR and GUEST also require users.external_collaborators.manage.' })
     @IsOptional()
     @IsEnum(MembershipType)
     type?: MembershipType;
 
-    @ApiProperty({ required: false, description: 'Role assigned on acceptance' })
+    @ApiProperty({ required: false, description: 'Role (UUID) assigned on acceptance. Must be a published, non-portal role that grants nothing you do not hold. Omit to invite without a role.' })
     @IsOptional()
     @IsUUID()
     role_id?: string;
 
-    @ApiProperty({ enum: ScopeType, required: false, description: 'Where the role applies' })
+    @ApiProperty({ enum: ScopeType, required: false, description: 'Where the role applies. Defaults to ORGANIZATION; any other scope needs scope_id. Ignored when role_id is omitted.' })
     @IsOptional()
     @IsEnum(ScopeType)
     scope_type?: ScopeType;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'ID of the branch, team, project or customer company the role is scoped to. Required when scope_type is not ORGANIZATION.' })
     @IsOptional()
     @IsUUID()
     scope_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Branch (UUID) the new member joins. Also selects the branch email connection used to send the invitation.' })
     @IsOptional()
     @IsUUID()
     branch_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Team (UUID) the new member joins.' })
     @IsOptional()
     @IsUUID()
     team_id?: string;
 
-    @ApiProperty({ enum: ModuleKey, isArray: true, required: false })
+    @ApiProperty({ enum: ModuleKey, isArray: true, required: false, description: 'Modules (apps) the new member gets access to.' })
     @IsOptional()
     @IsArray()
     @IsEnum(ModuleKey, { each: true })
     modules?: ModuleKey[];
 
-    @ApiProperty({ required: false, description: 'Access granted by this invitation ends at this date' })
+    @ApiProperty({ required: false, description: 'ISO 8601 date-time at which the access granted by this invitation ends. Must be in the future.', example: '2027-06-30T00:00:00Z' })
     @IsOptional()
     @IsDateString()
     valid_until?: string;
 
-    @ApiProperty({ required: false, default: 7 })
+    @ApiProperty({ required: false, default: 7, description: 'Days until the invitation link expires, 1 to 30.' })
     @IsOptional()
     @IsInt()
     @Min(1)
     @Max(30)
     expires_in_days?: number;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Personal note included in the invitation email, up to 1000 characters.' })
     @IsOptional()
     @IsString()
     @MaxLength(1000)
@@ -82,6 +82,6 @@ export const CreateInvitationSchema = z.object({
 });
 
 export const InvitationQuerySchema = BaseListQuerySchema.extend({
-    status: z.nativeEnum(InvitationStatus).optional(),
+    status: z.nativeEnum(InvitationStatus).optional().describe('Only invitations with this status. PENDING returns only unexpired invitations; EXPIRED also includes pending invitations past their expiry date.'),
 });
 export type InvitationQuery = z.infer<typeof InvitationQuerySchema>;

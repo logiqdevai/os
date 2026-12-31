@@ -8,54 +8,54 @@ import { BaseListQuerySchema, boolish } from '@/shared/utils/pagination/paginati
 // --- Contract types ------------------------------------------------------------------
 
 export class CreateContractTypeDto {
-    @ApiProperty({ example: 'Master services agreement' }) @IsString() @MinLength(1) @MaxLength(120) name: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(2000) description?: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsUUID() default_template_id?: string;
-    @ApiProperty({ required: false, type: [String], description: 'Metadata keys required before approval (04 §16)' }) @IsOptional() @IsArray() @IsString({ each: true }) required_metadata?: string[];
-    @ApiProperty({ required: false, description: 'Default approval steps when no rule matches' }) @IsOptional() @IsArray() approval_workflow?: Record<string, unknown>[];
-    @ApiProperty({ required: false }) @IsOptional() @IsObject() signature_requirements?: Record<string, unknown>;
-    @ApiProperty({ enum: ContractRenewalType, required: false }) @IsOptional() @IsEnum(ContractRenewalType) default_renewal_type?: ContractRenewalType;
-    @ApiProperty({ required: false }) @IsOptional() @IsInt() @Min(0) @Max(3650) default_notice_days?: number;
-    @ApiProperty({ required: false, type: [Number] }) @IsOptional() @IsArray() @IsInt({ each: true }) reminder_windows_days?: number[];
-    @ApiProperty({ required: false }) @IsOptional() @IsInt() @Min(0) retention_days?: number;
-    @ApiProperty({ required: false }) @IsOptional() @IsInt() sort_order?: number;
+    @ApiProperty({ example: 'Master services agreement', description: 'Display name of the type. A unique slug is derived from it.' }) @IsString() @MinLength(1) @MaxLength(120) name: string;
+    @ApiProperty({ required: false, description: 'What the type is used for.' }) @IsOptional() @IsString() @MaxLength(2000) description?: string;
+    @ApiProperty({ required: false, description: 'Template used for new contracts of this type when no template is given.' }) @IsOptional() @IsUUID() default_template_id?: string;
+    @ApiProperty({ required: false, type: [String], example: ['start_date', 'end_date', 'total_value'], description: 'Contract fields that must have a value before a version can be submitted for approval.' }) @IsOptional() @IsArray() @IsString({ each: true }) required_metadata?: string[];
+    @ApiProperty({ required: false, description: 'Approval steps used when no approval rule matches, as `[{ step, name, approver: { membership_id } | { team_id } }]`.', example: [{ step: 1, name: 'Legal', approver: { team_id: '7b0e4c1e-2f4a-4c56-9a7e-0f2d1b3c4d5e' } }] }) @IsOptional() @IsArray() approval_workflow?: Record<string, unknown>[];
+    @ApiProperty({ required: false, description: 'Free-form signature requirements for contracts of this type (stored as JSON).' }) @IsOptional() @IsObject() signature_requirements?: Record<string, unknown>;
+    @ApiProperty({ enum: ContractRenewalType, required: false, description: 'Default renewal type for new contracts.' }) @IsOptional() @IsEnum(ContractRenewalType) default_renewal_type?: ContractRenewalType;
+    @ApiProperty({ required: false, example: 60, description: 'Default notice period in days for new contracts.' }) @IsOptional() @IsInt() @Min(0) @Max(3650) default_notice_days?: number;
+    @ApiProperty({ required: false, type: [Number], example: [90, 60, 30], description: 'Reminder windows in days before the end date, stored on the type for reminder settings.' }) @IsOptional() @IsArray() @IsInt({ each: true }) reminder_windows_days?: number[];
+    @ApiProperty({ required: false, description: 'Retention period in days for contracts of this type (stored on the type).' }) @IsOptional() @IsInt() @Min(0) retention_days?: number;
+    @ApiProperty({ required: false, description: 'Position in type lists (lower first).' }) @IsOptional() @IsInt() sort_order?: number;
 }
 export class UpdateContractTypeDto extends PartialType(CreateContractTypeDto) { }
 
 // --- Templates -------------------------------------------------------------------------
 
 export class TemplateSectionDto {
-    @ApiProperty({ example: 'scope' }) @Matches(/^[a-z0-9_]{1,60}$/, { message: 'key must be lowercase letters, digits or _' }) key: string;
-    @ApiProperty() @IsString() @MinLength(1) @MaxLength(200) title: string;
-    @ApiProperty({ required: false, description: 'Markdown body with {{variables}}' }) @IsOptional() @IsString() @MaxLength(100_000) body?: string;
-    @ApiProperty({ required: false, description: 'Embed the current version of a library clause' }) @IsOptional() @IsString() clause_key?: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() is_optional?: boolean;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() is_appendix?: boolean;
-    @ApiProperty({ required: false }) @IsOptional() @IsInt() sort_order?: number;
+    @ApiProperty({ example: 'scope', description: 'Unique key of the section within the version: lowercase letters, digits or `_`, up to 60 characters.' }) @Matches(/^[a-z0-9_]{1,60}$/, { message: 'key must be lowercase letters, digits or _' }) key: string;
+    @ApiProperty({ description: 'Section heading.', example: 'Scope of services' }) @IsString() @MinLength(1) @MaxLength(200) title: string;
+    @ApiProperty({ required: false, description: 'Markdown body. `{{placeholders}}` such as `{{customer.name}}` or `{{contract.start_date}}` are filled when a contract is created.' }) @IsOptional() @IsString() @MaxLength(100_000) body?: string;
+    @ApiProperty({ required: false, description: 'Key of a library clause to embed. When `body` is empty, new contracts get the current text of that clause.', example: 'limitation_of_liability' }) @IsOptional() @IsString() clause_key?: string;
+    @ApiProperty({ required: false, description: 'Marks the section as optional for authors (stored on the version).' }) @IsOptional() @IsBoolean() is_optional?: boolean;
+    @ApiProperty({ required: false, description: 'Appendix sections start on a new page in the PDF.' }) @IsOptional() @IsBoolean() is_appendix?: boolean;
+    @ApiProperty({ required: false, description: 'Position of the section. Defaults to its place in the list.' }) @IsOptional() @IsInt() sort_order?: number;
 }
 
 export class TemplateVersionDto {
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(500) change_summary?: string;
-    @ApiProperty({ type: [TemplateSectionDto] }) @IsArray() @ArrayMaxSize(200) @ValidateNested({ each: true }) @Type(() => TemplateSectionDto) sections: TemplateSectionDto[];
-    @ApiProperty({ required: false }) @IsOptional() @IsArray() variables?: Record<string, unknown>[];
-    @ApiProperty({ required: false }) @IsOptional() @IsArray() conditional_rules?: Record<string, unknown>[];
-    @ApiProperty({ required: false }) @IsOptional() @IsArray() signature_blocks?: Record<string, unknown>[];
-    @ApiProperty({ required: false, type: [String] }) @IsOptional() @IsArray() @IsString({ each: true }) required_fields?: string[];
+    @ApiProperty({ required: false, description: 'What changed in this version.' }) @IsOptional() @IsString() @MaxLength(500) change_summary?: string;
+    @ApiProperty({ type: [TemplateSectionDto], description: 'Sections of the template, in order. Keys must be unique.' }) @IsArray() @ArrayMaxSize(200) @ValidateNested({ each: true }) @Type(() => TemplateSectionDto) sections: TemplateSectionDto[];
+    @ApiProperty({ required: false, description: 'Variable definitions for authors (stored as JSON).' }) @IsOptional() @IsArray() variables?: Record<string, unknown>[];
+    @ApiProperty({ required: false, description: 'Conditional section rules (stored as JSON).' }) @IsOptional() @IsArray() conditional_rules?: Record<string, unknown>[];
+    @ApiProperty({ required: false, description: 'Signature block definitions (stored as JSON).' }) @IsOptional() @IsArray() signature_blocks?: Record<string, unknown>[];
+    @ApiProperty({ required: false, type: [String], description: 'Fields an author must fill when using this version.' }) @IsOptional() @IsArray() @IsString({ each: true }) required_fields?: string[];
 }
 
 export class CreateContractTemplateDto extends TemplateVersionDto {
-    @ApiProperty() @IsString() @MinLength(1) @MaxLength(160) name: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(2000) description?: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsUUID() type_id?: string;
-    @ApiProperty({ required: false, example: 'en' }) @IsOptional() @IsString() @MaxLength(10) language?: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() publish?: boolean;
+    @ApiProperty({ description: 'Template name.', example: 'Standard MSA' }) @IsString() @MinLength(1) @MaxLength(160) name: string;
+    @ApiProperty({ required: false, description: 'What the template is for.' }) @IsOptional() @IsString() @MaxLength(2000) description?: string;
+    @ApiProperty({ required: false, description: 'Contract type the template belongs to.' }) @IsOptional() @IsUUID() type_id?: string;
+    @ApiProperty({ required: false, example: 'en', description: 'Language of the template (default `en`). Contracts created from it use this language unless one is given.' }) @IsOptional() @IsString() @MaxLength(10) language?: string;
+    @ApiProperty({ required: false, description: 'Publish version 1 right away (default `false`, the template stays `DRAFT`).' }) @IsOptional() @IsBoolean() publish?: boolean;
 }
 
 export class UpdateContractTemplateDto {
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MinLength(1) @MaxLength(160) name?: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(2000) description?: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsUUID() type_id?: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(10) language?: string;
+    @ApiProperty({ required: false, description: 'Template name.' }) @IsOptional() @IsString() @MinLength(1) @MaxLength(160) name?: string;
+    @ApiProperty({ required: false, description: 'What the template is for.' }) @IsOptional() @IsString() @MaxLength(2000) description?: string;
+    @ApiProperty({ required: false, description: 'Contract type the template belongs to.' }) @IsOptional() @IsUUID() type_id?: string;
+    @ApiProperty({ required: false, description: 'Language of the template, e.g. `en`.' }) @IsOptional() @IsString() @MaxLength(10) language?: string;
 }
 
 // --- Clauses ---------------------------------------------------------------------------
@@ -63,51 +63,51 @@ export class UpdateContractTemplateDto {
 export const CLAUSE_CATEGORIES = ['payment', 'ip', 'confidentiality', 'privacy', 'liability', 'warranty', 'termination', 'renewal', 'sla', 'security', 'governing_law', 'other'] as const;
 
 export class CreateContractClauseDto {
-    @ApiProperty({ example: 'limitation_of_liability' }) @Matches(/^[a-z0-9_]{2,80}$/, { message: 'key must be lowercase letters, digits or _' }) key: string;
-    @ApiProperty() @IsString() @MinLength(1) @MaxLength(160) name: string;
-    @ApiProperty({ enum: CLAUSE_CATEGORIES }) @IsIn(CLAUSE_CATEGORIES as unknown as string[]) category: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(2000) description?: string;
-    @ApiProperty() @IsString() @MinLength(1) @MaxLength(50_000) text: string;
-    @ApiProperty({ enum: ContractClauseStatus, required: false }) @IsOptional() @IsEnum(ContractClauseStatus) status?: ContractClauseStatus;
-    @ApiProperty({ required: false }) @IsOptional() @IsObject() usage_restrictions?: Record<string, unknown>;
+    @ApiProperty({ example: 'limitation_of_liability', description: 'Unique key used by templates to embed the clause: lowercase letters, digits or `_`, 2–80 characters.' }) @Matches(/^[a-z0-9_]{2,80}$/, { message: 'key must be lowercase letters, digits or _' }) key: string;
+    @ApiProperty({ description: 'Display name.', example: 'Limitation of liability' }) @IsString() @MinLength(1) @MaxLength(160) name: string;
+    @ApiProperty({ enum: CLAUSE_CATEGORIES, description: 'Category used for filtering.' }) @IsIn(CLAUSE_CATEGORIES as unknown as string[]) category: string;
+    @ApiProperty({ required: false, description: 'When to use the clause.' }) @IsOptional() @IsString() @MaxLength(2000) description?: string;
+    @ApiProperty({ description: 'Clause text in Markdown; becomes version 1.' }) @IsString() @MinLength(1) @MaxLength(50_000) text: string;
+    @ApiProperty({ enum: ContractClauseStatus, required: false, description: 'Status (default `ACTIVE`).' }) @IsOptional() @IsEnum(ContractClauseStatus) status?: ContractClauseStatus;
+    @ApiProperty({ required: false, description: 'Free-form usage restrictions (stored as JSON), for example which contract types may use it.' }) @IsOptional() @IsObject() usage_restrictions?: Record<string, unknown>;
 }
 
 export class UpdateContractClauseDto {
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MinLength(1) @MaxLength(160) name?: string;
-    @ApiProperty({ required: false, enum: CLAUSE_CATEGORIES }) @IsOptional() @IsIn(CLAUSE_CATEGORIES as unknown as string[]) category?: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(2000) description?: string;
-    @ApiProperty({ enum: ContractClauseStatus, required: false }) @IsOptional() @IsEnum(ContractClauseStatus) status?: ContractClauseStatus;
-    @ApiProperty({ required: false }) @IsOptional() @IsObject() usage_restrictions?: Record<string, unknown>;
+    @ApiProperty({ required: false, description: 'Display name.' }) @IsOptional() @IsString() @MinLength(1) @MaxLength(160) name?: string;
+    @ApiProperty({ required: false, enum: CLAUSE_CATEGORIES, description: 'Category used for filtering.' }) @IsOptional() @IsIn(CLAUSE_CATEGORIES as unknown as string[]) category?: string;
+    @ApiProperty({ required: false, description: 'When to use the clause.' }) @IsOptional() @IsString() @MaxLength(2000) description?: string;
+    @ApiProperty({ enum: ContractClauseStatus, required: false, description: '`DRAFT`, `ACTIVE` or `DEPRECATED`. `DEPRECATED` stamps `deprecated_at`.' }) @IsOptional() @IsEnum(ContractClauseStatus) status?: ContractClauseStatus;
+    @ApiProperty({ required: false, description: 'Free-form usage restrictions (stored as JSON).' }) @IsOptional() @IsObject() usage_restrictions?: Record<string, unknown>;
 }
 
 export class ClauseVersionDto {
-    @ApiProperty() @IsString() @MinLength(1) @MaxLength(50_000) text: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(500) change_summary?: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsDateString() effective_date?: string;
+    @ApiProperty({ description: 'New clause text in Markdown.' }) @IsString() @MinLength(1) @MaxLength(50_000) text: string;
+    @ApiProperty({ required: false, description: 'What changed.' }) @IsOptional() @IsString() @MaxLength(500) change_summary?: string;
+    @ApiProperty({ required: false, description: 'Date the new text takes effect (ISO 8601). Defaults to now.' }) @IsOptional() @IsDateString() effective_date?: string;
 }
 
 // --- Approval rules ----------------------------------------------------------------------
 
 export class RuleConditionDto {
-    @ApiProperty({ example: 'total_value', description: 'total_value | one_time_value | recurring_value | type_id | risk_level | renewal_type | relation_kind | currency | processes_personal_data | term_months' })
+    @ApiProperty({ example: 'total_value', description: 'Contract fact to test: `total_value`, `one_time_value`, `recurring_value`, `type_id`, `risk_level`, `renewal_type`, `relation_kind`, `currency`, `processes_personal_data` or `term_months` (months between start and end date).' })
     @IsString() field: string;
-    @ApiProperty({ enum: ['>', '>=', '<', '<=', '=', '!=', 'in', 'not_in'] }) @IsIn(['>', '>=', '<', '<=', '=', '!=', 'in', 'not_in']) operator: string;
-    @ApiProperty() value: unknown;
+    @ApiProperty({ enum: ['>', '>=', '<', '<=', '=', '!=', 'in', 'not_in'], description: 'Comparison. `>`/`>=`/`<`/`<=` compare numbers; `=`/`!=` compare as text; `in`/`not_in` need an array `value`.' }) @IsIn(['>', '>=', '<', '<=', '=', '!=', 'in', 'not_in']) operator: string;
+    @ApiProperty({ description: 'Value to compare with: a number, a string, a boolean, or an array for `in` / `not_in`.', example: 25000 }) value: unknown;
 }
 
 export class RuleStepDto {
-    @ApiProperty() @IsInt() @Min(1) @Max(20) step: number;
-    @ApiProperty({ required: false, example: 'Finance' }) @IsOptional() @IsString() @MaxLength(80) name?: string;
-    @ApiProperty({ description: '{ membership_id } or { team_id } (team lead)' }) @IsObject() approver: { membership_id?: string; team_id?: string };
+    @ApiProperty({ description: 'Step number (1–20). Lower steps are decided first; approvers with the same number decide in parallel.', example: 1 }) @IsInt() @Min(1) @Max(20) step: number;
+    @ApiProperty({ required: false, example: 'Finance', description: 'Name of the step.' }) @IsOptional() @IsString() @MaxLength(80) name?: string;
+    @ApiProperty({ description: 'Who approves: `{ membership_id }` for a member, or `{ team_id }` for the lead of a team.', example: { membership_id: '2f1d3c4b-5a69-4e7d-8c1b-0a9f8e7d6c5b' } }) @IsObject() approver: { membership_id?: string; team_id?: string };
 }
 
 @ApiSchema({ name: 'ContractCreateApprovalRuleDto' })
 export class CreateApprovalRuleDto {
-    @ApiProperty() @IsString() @MinLength(1) @MaxLength(160) name: string;
-    @ApiProperty({ type: [RuleConditionDto] }) @IsArray() @ValidateNested({ each: true }) @Type(() => RuleConditionDto) conditions: RuleConditionDto[];
-    @ApiProperty({ type: [RuleStepDto] }) @IsArray() @ValidateNested({ each: true }) @Type(() => RuleStepDto) steps: RuleStepDto[];
-    @ApiProperty({ required: false }) @IsOptional() @IsInt() priority?: number;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() enabled?: boolean;
+    @ApiProperty({ description: 'Rule name.', example: 'Contracts over 25k need Finance' }) @IsString() @MinLength(1) @MaxLength(160) name: string;
+    @ApiProperty({ type: [RuleConditionDto], description: 'All conditions must match for the rule to apply. An empty list matches every contract.' }) @IsArray() @ValidateNested({ each: true }) @Type(() => RuleConditionDto) conditions: RuleConditionDto[];
+    @ApiProperty({ type: [RuleStepDto], description: 'Approval steps the rule adds.' }) @IsArray() @ValidateNested({ each: true }) @Type(() => RuleStepDto) steps: RuleStepDto[];
+    @ApiProperty({ required: false, description: 'Evaluation order, lowest first (default 0).' }) @IsOptional() @IsInt() priority?: number;
+    @ApiProperty({ required: false, description: 'Whether the rule is applied (default `true`).' }) @IsOptional() @IsBoolean() enabled?: boolean;
 }
 @ApiSchema({ name: 'ContractUpdateApprovalRuleDto' })
 export class UpdateApprovalRuleDto extends PartialType(CreateApprovalRuleDto) { }
@@ -115,10 +115,10 @@ export class UpdateApprovalRuleDto extends PartialType(CreateApprovalRuleDto) { 
 // --- Queries -------------------------------------------------------------------------------
 
 export const LibraryQuerySchema = BaseListQuerySchema.extend({
-    archived: boolish,
-    status: z.string().optional(),
-    category: z.string().optional(),
-    type_id: z.string().uuid().optional(),
+    archived: boolish.describe('Contract types only: `true` returns only archived types; otherwise archived types are excluded.'),
+    status: z.string().optional().describe('Templates: `DRAFT`, `PUBLISHED` or `DEPRECATED`. Clauses: `DRAFT`, `ACTIVE` or `DEPRECATED`. Ignored for contract types.'),
+    category: z.string().optional().describe('Clauses only: category, e.g. `liability` or `payment`.'),
+    type_id: z.string().uuid().optional().describe('Templates only: templates of this contract type.'),
 });
 export type LibraryQuery = z.infer<typeof LibraryQuerySchema>;
 

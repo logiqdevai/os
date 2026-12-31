@@ -6,125 +6,125 @@ import { z } from 'zod';
 import { BaseListQuerySchema, boolish } from '@/shared/utils/pagination/pagination.utils';
 
 export class ChecklistItemInputDto {
-    @ApiProperty({ required: false, description: 'Existing item id (omit for a new item)' })
+    @ApiProperty({ required: false, description: 'ID of an existing item to keep and update (UUID), when replacing items. Omit for a new item.' })
     @IsOptional()
     @IsUUID()
     id?: string;
 
-    @ApiProperty()
+    @ApiProperty({ example: 'Read the security policy', description: 'What needs to be done (1 to 200 characters).' })
     @IsString()
     @MinLength(1)
     @MaxLength(200)
     title: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Instructions for the item (up to 2,000 characters).' })
     @IsOptional()
     @IsString()
     @MaxLength(2000)
     description?: string;
 
-    @ApiProperty({ required: false, description: 'Required reading page' })
+    @ApiProperty({ required: false, description: 'ID of a Docs page to read for this item (UUID).' })
     @IsOptional()
     @IsUUID()
     page_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'With `page_id`: the member must acknowledge the page, which adds it to their required reading and completes the item when acknowledged. Defaults to `false`.' })
     @IsOptional()
     @IsBoolean()
     requires_acknowledgement?: boolean;
 
-    @ApiProperty({ required: false, description: 'Form to fill' })
+    @ApiProperty({ required: false, description: 'ID of a form to fill in for this item (UUID).' })
     @IsOptional()
     @IsUUID()
     form_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, example: 7, description: 'Days after the run starts by which the item is due (0 to 365). The largest offset sets the default run due date.' })
     @IsOptional()
     @IsInt()
     @Min(0)
     @Max(365)
     due_offset_days?: number;
 
-    @ApiProperty({ enum: WikiChecklistAssigneeKind, required: false })
+    @ApiProperty({ enum: WikiChecklistAssigneeKind, required: false, description: 'Who the item is for: the member the run is about (`SUBJECT`, default), their `MANAGER`, the `CHECKLIST_OWNER` or a `SPECIFIC_MEMBER` given in `assignee_membership_id`.' })
     @IsOptional()
     @IsEnum(WikiChecklistAssigneeKind)
     assignee_kind?: WikiChecklistAssigneeKind;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Membership ID of the named assignee (UUID). That member can see the run and complete the item.' })
     @IsOptional()
     @IsUUID()
     assignee_membership_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Whether the item must be completed or skipped for the run to complete. Defaults to `true`.' })
     @IsOptional()
     @IsBoolean()
     is_required?: boolean;
 }
 
 export class CreateChecklistDto {
-    @ApiProperty({ enum: WikiChecklistKind, description: 'ONBOARDING / OFFBOARDING auto-start on member hire / exit; OTHER needs kind_label.' })
+    @ApiProperty({ enum: WikiChecklistKind, description: 'What the checklist is for. `ONBOARDING` and `OFFBOARDING` runs are always about a member and are also started from member onboarding and offboarding; `OTHER` needs `kind_label`.' })
     @IsEnum(WikiChecklistKind)
     kind: WikiChecklistKind;
 
-    @ApiProperty({ required: false, example: 'Office move', description: 'Own name of the kind. Required when kind is OTHER, ignored otherwise.' })
+    @ApiProperty({ required: false, example: 'Office move', description: 'Own name of the kind (up to 60 characters). Required when `kind` is `OTHER`, cleared otherwise.' })
     @IsOptional()
     @IsString()
     @MaxLength(60)
     kind_label?: string;
 
-    @ApiProperty({ example: 'Developer onboarding' })
+    @ApiProperty({ example: 'Developer onboarding', description: 'Checklist name (1 to 120 characters).' })
     @IsString()
     @MinLength(1)
     @MaxLength(120)
     name: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'What the checklist covers (up to 2,000 characters).' })
     @IsOptional()
     @IsString()
     @MaxLength(2000)
     description?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'ID of the department the checklist is for (UUID).' })
     @IsOptional()
     @IsUUID()
     department_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'ID of the role the checklist is for (UUID).' })
     @IsOptional()
     @IsUUID()
     role_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'ID of the team the checklist is for (UUID).' })
     @IsOptional()
     @IsUUID()
     team_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'ID of the branch the checklist is for (UUID).' })
     @IsOptional()
     @IsUUID()
     branch_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'ID of a Docs page that explains the process (UUID), shown on every run.' })
     @IsOptional()
     @IsUUID()
     guide_page_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Membership ID of the checklist owner (UUID). Defaults to you.' })
     @IsOptional()
     @IsUUID()
     owner_membership_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Marks an onboarding or offboarding checklist as meant for members whose department or role match. Defaults to `true`.' })
     @IsOptional()
     @IsBoolean()
     auto_assign?: boolean;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Only active checklists can start runs.' })
     @IsOptional()
     @IsBoolean()
     is_active?: boolean;
 
-    @ApiProperty({ type: [ChecklistItemInputDto], required: false })
+    @ApiProperty({ type: [ChecklistItemInputDto], required: false, description: 'Initial items, in order. Create only; use the replace items endpoint afterwards.' })
     @IsOptional()
     @IsArray()
     @ValidateNested({ each: true })
@@ -135,7 +135,7 @@ export class CreateChecklistDto {
 export class UpdateChecklistDto extends PartialType(OmitType(CreateChecklistDto, ['items'] as const)) { }
 
 export class ReplaceChecklistItemsDto {
-    @ApiProperty({ type: [ChecklistItemInputDto] })
+    @ApiProperty({ type: [ChecklistItemInputDto], description: 'The complete item list, in order. Items left out are deleted.' })
     @IsArray()
     @ValidateNested({ each: true })
     @Type(() => ChecklistItemInputDto)
@@ -158,24 +158,24 @@ export class StartChecklistRunDto {
     @IsUUID()
     subject_membership_id?: string;
 
-    @ApiProperty({ required: false, enum: CHECKLIST_RUN_RECORD_TYPES, description: 'Type of the record the run is about (with entity_id).' })
+    @ApiProperty({ required: false, enum: CHECKLIST_RUN_RECORD_TYPES, description: 'Type of the record the run is about: `CRM_COMPANY` (customer), `CRM_CONTACT`, `CRM_DEAL`, `PROJECT` or `CONTRACT`. Send with `entity_id`.' })
     @IsOptional()
     @IsIn(CHECKLIST_RUN_RECORD_TYPES)
     entity_type?: ChecklistRunRecordType;
 
-    @ApiProperty({ required: false, description: 'Id of the customer, contact, deal, project or contract the run is about (with entity_type).' })
+    @ApiProperty({ required: false, description: 'ID of the customer, contact, deal, project or contract the run is about (UUID). Send with `entity_type`.' })
     @IsOptional()
     @IsUUID()
     entity_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, example: '2027-02-01T17:00:00Z', description: 'Due date of the run (ISO 8601 date-time). Defaults to the start time plus the largest item offset.' })
     @IsOptional()
     @IsDateString()
     due_at?: string;
 }
 
 export class SkipRunItemDto {
-    @ApiProperty()
+    @ApiProperty({ example: 'Laptop already issued last year', description: 'Why the item is skipped (1 to 500 characters).' })
     @IsString()
     @MinLength(1)
     @MaxLength(500)
@@ -183,23 +183,23 @@ export class SkipRunItemDto {
 }
 
 export const ChecklistQuerySchema = BaseListQuerySchema.extend({
-    kind: z.nativeEnum(WikiChecklistKind).optional(),
-    department_id: z.string().uuid().optional(),
-    role_id: z.string().uuid().optional(),
-    is_active: boolish,
-    archived: boolish,
+    kind: z.nativeEnum(WikiChecklistKind).optional().describe('Only checklists of this kind.'),
+    department_id: z.string().uuid().optional().describe('Only checklists for this department (UUID).'),
+    role_id: z.string().uuid().optional().describe('Only checklists for this role (UUID).'),
+    is_active: boolish.describe('`true` for active checklists only, `false` for inactive only.'),
+    archived: boolish.describe('`true` lists archived checklists only. By default archived checklists are excluded.'),
 });
 export type ChecklistQuery = z.infer<typeof ChecklistQuerySchema>;
 
 export const RunQuerySchema = BaseListQuerySchema.extend({
-    status: z.nativeEnum(WikiChecklistRunStatus).optional(),
-    checklist_id: z.string().uuid().optional(),
-    subject_id: z.string().uuid().optional(),
-    kind: z.nativeEnum(WikiChecklistKind).optional(),
+    status: z.nativeEnum(WikiChecklistRunStatus).optional().describe('Only runs in this status.'),
+    checklist_id: z.string().uuid().optional().describe('Only runs of this checklist (UUID).'),
+    subject_id: z.string().uuid().optional().describe('Only runs about this member (membership UUID). Applies only when you see all runs.'),
+    kind: z.nativeEnum(WikiChecklistKind).optional().describe('Only runs of checklists of this kind.'),
     /** Runs about one record: both entity_type and entity_id. */
-    entity_type: z.enum(CHECKLIST_RUN_RECORD_TYPES).optional(),
-    entity_id: z.string().uuid().optional(),
-    mine: boolish,
+    entity_type: z.enum(CHECKLIST_RUN_RECORD_TYPES).optional().describe('Only runs about records of this type. Combine with `entity_id` for one record.'),
+    entity_id: z.string().uuid().optional().describe('Only runs about this record (UUID).'),
+    mine: boolish.describe('`true` limits the list to runs you are involved in, even if you hold `docs.checklists.manage`.'),
 });
 export type RunQuery = z.infer<typeof RunQuerySchema>;
 

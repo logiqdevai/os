@@ -16,10 +16,10 @@ import { replyLanguageInstruction } from '../common/reply-language.utils';
 const STOP = new Set(['the', 'and', 'for', 'with', 'that', 'this', 'have', 'from', 'your', 'you', 'are', 'was', 'not', 'but', 'can', 'our', 'how', 'what', 'when', 'please', 'thanks', 'hello', 'hi']);
 
 export const SuggestionQuerySchema = BaseListQuerySchema.extend({
-    status: z.nativeEnum(SupportAiSuggestionStatus).optional().default('PENDING'),
-    kind: z.nativeEnum(SupportAiSuggestionKind).optional(),
-    conversation_id: z.string().uuid().optional(),
-    ticket_id: z.string().uuid().optional(),
+    status: z.nativeEnum(SupportAiSuggestionStatus).optional().default('PENDING').describe('Only suggestions in this review state. Default: `PENDING`.'),
+    kind: z.nativeEnum(SupportAiSuggestionKind).optional().describe('Only suggestions of this kind.'),
+    conversation_id: z.string().uuid().optional().describe('Only suggestions on this support conversation.'),
+    ticket_id: z.string().uuid().optional().describe('Only suggestions on this ticket.'),
 });
 export type SuggestionQuery = z.infer<typeof SuggestionQuerySchema>;
 

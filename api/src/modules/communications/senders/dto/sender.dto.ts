@@ -4,12 +4,12 @@ import { CommChannel } from 'generated/prisma';
 import { z } from 'zod';
 
 export class CreateSenderDomainDto {
-    @ApiProperty({ example: 'mail.agency.com' })
+    @ApiProperty({ example: 'mail.agency.com', description: 'Domain or subdomain to send email from. Lower-cased before saving.' })
     @IsString()
     @Matches(/^(?=.{3,253}$)([a-z0-9-]+\.)+[a-z]{2,}$/i, { message: 'Enter a domain like mail.agency.com' })
     domain: string;
 
-    @ApiProperty({ required: false, example: 'links.agency.com' })
+    @ApiProperty({ required: false, example: 'links.agency.com', description: 'Custom domain for tracked links. Stored for reference only: tracked links currently use the API domain.' })
     @IsOptional()
     @IsString()
     @MaxLength(253)
@@ -17,34 +17,34 @@ export class CreateSenderDomainDto {
 }
 
 export class CreateSenderIdentityDto {
-    @ApiProperty({ enum: CommChannel })
+    @ApiProperty({ enum: CommChannel, description: 'Channel of the identity: `EMAIL` or `SMS`. Cannot be changed later.' })
     @IsEnum(CommChannel)
     channel: CommChannel;
 
-    @ApiProperty({ description: 'Email address, or E.164 number / alphanumeric sender id for SMS', example: 'hello@agency.com' })
+    @ApiProperty({ description: 'Email address, or for SMS an E.164 number (e.g. `+306912345678`) or an alphanumeric sender id of 3 to 11 characters.', example: 'hello@agency.com' })
     @IsString()
     @MinLength(3)
     @MaxLength(254)
     address: string;
 
-    @ApiProperty({ required: false, example: 'Agency team' })
+    @ApiProperty({ required: false, example: 'Agency team', description: 'Sender name shown to recipients.' })
     @IsOptional()
     @IsString()
     @MaxLength(120)
     display_name?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, example: 'support@agency.com', description: 'Address replies go to, when different from the sending address.' })
     @IsOptional()
     @IsString()
     @MaxLength(254)
     reply_to_address?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Branch the identity belongs to (UUID). Messages of that branch prefer it as their default sender.' })
     @IsOptional()
     @IsUUID()
     branch_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Make this the default sender of its channel, replacing the current default. The first identity of a channel becomes the default automatically.' })
     @IsOptional()
     @IsBoolean()
     is_default?: boolean;

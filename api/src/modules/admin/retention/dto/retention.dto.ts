@@ -22,10 +22,10 @@ export const DataClassParamSchema = z.nativeEnum(OrganizationRetentionDataClass)
 export const UpdateRetentionPolicySchema = z
     .object({
         /** null = keep indefinitely. */
-        retention_days: z.number().int().max(3650).nullable().optional(),
-        action: z.nativeEnum(OrganizationRetentionAction).optional(),
-        legal_hold: z.boolean().optional(),
-        legal_hold_reason: z.string().trim().max(500).nullable().optional(),
+        retention_days: z.number().int().max(3650).nullable().optional().meta({ description: 'Days to keep records before the action applies, up to 3650. `null` keeps them indefinitely. Must be at least the class minimum (365 for audit events, 30 for sessions and invitations, 7 for webhook deliveries).', example: 730 }),
+        action: z.nativeEnum(OrganizationRetentionAction).optional().describe('What happens to records older than the period. `DELETE` for sessions, invitations and webhook deliveries; `ARCHIVE` (keep as is) or `ANONYMIZE` (clear IP address and user agent) for audit events.'),
+        legal_hold: z.boolean().optional().describe('`true` suspends purging for this class until it is set back to `false`.'),
+        legal_hold_reason: z.string().trim().max(500).nullable().optional().describe('Why the legal hold is needed, up to 500 characters. Required when turning the legal hold on, unless a reason is already stored.'),
     })
     .strict();
 export type UpdateRetentionPolicyInput = z.infer<typeof UpdateRetentionPolicySchema>;

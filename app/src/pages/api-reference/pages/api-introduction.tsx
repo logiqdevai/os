@@ -18,6 +18,9 @@ const ERRORS: [string, string][] = [
     ["5xx", "Something failed on our side. Safe to retry reads; check before retrying writes."],
 ];
 
+/** Markdown overview as one plain line for a card (no backticks or bold markers). */
+const plain = (md: string) => md.split(/\n\s*\n/)[0].replace(/`|\*\*/g, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+
 function H2({ id, children }: { id: string; children: React.ReactNode }) {
     return <h2 id={id} className="mt-12 scroll-mt-20 border-b border-border pb-2 text-lg font-semibold">{children}</h2>;
 }
@@ -136,7 +139,7 @@ export default function ApiIntroductionPage() {
                                 <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
                             </span>
                             <span className="mt-1 block text-[12.5px] text-muted-foreground">{count} endpoints</span>
-                            <span className="mt-2 line-clamp-2 block text-[12.5px] text-muted-foreground">{s.tags.map((t) => t.title).join(" · ")}</span>
+                            <span className="mt-2 line-clamp-3 text-[13px] leading-snug text-muted-foreground">{s.description ? plain(s.description) : s.tags.map((t) => t.title).join(" · ")}</span>
                         </Link>
                     );
                 })}

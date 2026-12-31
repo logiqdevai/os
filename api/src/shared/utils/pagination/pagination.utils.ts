@@ -2,11 +2,11 @@ import { z } from 'zod';
 
 /** Base list query: extend it in each feature's `<feature>-query.schema.ts`. */
 export const BaseListQuerySchema = z.object({
-    page: z.coerce.number().int().min(1).optional().default(1),
-    limit: z.coerce.number().int().min(1).max(200).optional().default(25),
-    search: z.string().trim().optional(),
-    order_by: z.string().optional(),
-    order_direction: z.enum(['asc', 'desc']).optional().default('desc'),
+    page: z.coerce.number().int().min(1).optional().default(1).describe('Page number, starting at 1.'),
+    limit: z.coerce.number().int().min(1).max(200).optional().default(25).describe('Number of items per page (1–200).'),
+    search: z.string().trim().optional().describe('Free-text search; matches the main text fields of the resource (such as name, title, number or email), case-insensitive.'),
+    order_by: z.string().optional().describe('Field to sort by, such as `created_at` or `name`. Unknown fields fall back to the default order.'),
+    order_direction: z.enum(['asc', 'desc']).optional().default('desc').describe('Sort direction: `asc` (oldest / A first) or `desc` (newest / Z first).'),
 });
 
 export type BaseListQuery = z.infer<typeof BaseListQuerySchema>;

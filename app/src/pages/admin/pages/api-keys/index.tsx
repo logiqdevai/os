@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Ban, KeyRound, MoreHorizontal, Plus, RefreshCw } from "lucide-react";
+import { Ban, BookOpen, KeyRound, MoreHorizontal, Plus, RefreshCw } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
@@ -78,7 +78,14 @@ export default function ApiKeysPage() {
             <PageHeader
                 title="API keys"
                 description="Keys for scripts and integrations calling the REST API, as Bearer tokens or in the X-Api-Key header. AI agents connect to MCP by signing in (OAuth) instead."
-                actions={<Button onClick={() => setFormOpen(true)}><Plus /> New key</Button>}
+                actions={
+                    <div className="flex shrink-0 items-center gap-2">
+                        <Button variant="outline" asChild>
+                            <a href="/api-reference" target="_blank" rel="noopener"><BookOpen /> API reference</a>
+                        </Button>
+                        <Button onClick={() => setFormOpen(true)}><Plus /> New key</Button>
+                    </div>
+                }
             />
             <TableToolbar search={search} onSearch={setSearch} placeholder="Search name or prefix…">
                 <Select value={filters.status ?? "all"} onValueChange={(v) => setFilter("status", v)}>

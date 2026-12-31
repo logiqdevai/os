@@ -1,12 +1,12 @@
 import { Body, Controller, ForbiddenException, Get, HttpCode, Ip, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
 import type { RequestPrincipal } from '@/shared/authorization/interfaces/org-context.interface';
 import { McpOAuthConsentService } from './mcp-oauth-consent.service';
 
-const ApproveSchema = z.object({ organization_id: z.string().uuid() });
+const ApproveSchema = z.object({ organization_id: z.string().uuid().describe('ID of the organization to connect the MCP client to. Must be one of the `organizations` returned for this request.') });
 
 /** Only a signed-in person (user token from the app) can consent; API keys never can. */
 function userOf(req: { user?: RequestPrincipal }) {
@@ -26,21 +26,43 @@ export class McpOAuthConsentController {
     constructor(private readonly consent: McpOAuthConsentService) { }
 
     @Get(':id')
-    @ApiOperation({ summary: 'Pending MCP authorization request: client, requested access and the organizations the user can pick' })
+@ApiParam({ name: 'id', description: 'ID of the pending MCP authorization request (UUID), from the `request` parameter of the consent page URL.' })
+    @ApiOperation({
+        summary: 'Get an MCP authorization request',
+        description: [
+            'Returns what a consent screen needs to show for a pending MCP OAuth request: the `client` asking for access (name, website, logo, software and registration date), the host it will redirect back to (`redirect_host`), the requested `scopes`, and the organizations you can connect it to. Each organization says whether this client is `already_connected` to it.',
+            '',
+            'Only a signed-in user can call this; API keys get `403` `user_required`. `410` `mcp_authorization_expired` when the request has expired, `410` `mcp_client_unknown` when the client is no longer registered.',
+        ].join('\n'),
+    })
     describe(@Req() req: { user?: RequestPrincipal }, @Param('id', ParseUUIDPipe) id: string) {
         return this.consent.describe(userOf(req), id);
     }
 
     @Post(':id/approve')
     @HttpCode(200)
-    @ApiOperation({ summary: 'Approve: connect the MCP client to the chosen organization; returns the redirect back to the client' })
+@ApiParam({ name: 'id', description: 'ID of the pending MCP authorization request (UUID), from the `request` parameter of the consent page URL.' })
+    @ApiOperation({
+        summary: 'Approve an MCP authorization request',
+        description: [
+            'Connects the MCP client to the organization in `organization_id`, acting as your membership there. Returns `redirect_url`: send the browser there to hand a one-time authorization code back to the client, which exchanges it for an access token.',
+            '',
+            'There is one connection per member, client and organization: approving again renews the existing connection with the newly requested scopes instead of adding another. Records an audit event. The client then acts with your own permissions.',
+            '',
+            '**Errors.** `403` `user_required` for API keys; `404` `organization_not_found` or `403` `membership_inactive` when you are not an active member; `403` `no_module_access` when you cannot open any module in that organization; `410` `mcp_authorization_expired`; `400` `mcp_client_unknown`.',
+        ].join('\n'),
+    })
     approve(@Req() req: { user?: RequestPrincipal; headers: Record<string, string> }, @Ip() ip: string, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(ApproveSchema)) body: z.infer<typeof ApproveSchema>) {
         return this.consent.approve(userOf(req), id, body.organization_id, { ip_address: ip ?? null, user_agent: req.headers['user-agent'] ?? null });
     }
 
     @Post(':id/deny')
     @HttpCode(200)
-    @ApiOperation({ summary: 'Deny: returns the redirect back to the client with error=access_denied' })
+@ApiParam({ name: 'id', description: 'ID of the pending MCP authorization request (UUID), from the `request` parameter of the consent page URL.' })
+    @ApiOperation({
+        summary: 'Deny an MCP authorization request',
+        description: 'Refuses the pending request and discards it. Returns `redirect_url`, the client redirect address with `error=access_denied`, so the client learns the user said no. `403` `user_required` for API keys; `410` `mcp_authorization_expired` when the request has already expired.',
+    })
     deny(@Req() req: { user?: RequestPrincipal }, @Param('id', ParseUUIDPipe) id: string) {
         userOf(req);
         return this.consent.deny(id);

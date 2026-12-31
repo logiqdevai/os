@@ -9,9 +9,9 @@ export const NOTIFICATION_STATES = ['unread', 'read', 'all', 'archived', 'snooze
 export type NotificationState = (typeof NOTIFICATION_STATES)[number];
 
 export const NotificationQuerySchema = BaseListQuerySchema.extend({
-    state: z.enum(NOTIFICATION_STATES).optional().default('all'),
-    module: z.nativeEnum(ModuleKey).optional(),
-    category: z.nativeEnum(NotificationCategory).optional(),
+    state: z.enum(NOTIFICATION_STATES).optional().default('all').describe('Inbox tab: `all` (default, not archived or snoozed), `unread`, `read`, `archived`, `snoozed`, or `action` (waiting on an action from you).'),
+    module: z.nativeEnum(ModuleKey).optional().describe('Only notifications from this module.'),
+    category: z.nativeEnum(NotificationCategory).optional().describe('Only notifications of this category, e.g. `MENTION` or `APPROVAL`.'),
 });
 export type NotificationQuery = z.infer<typeof NotificationQuerySchema>;
 
@@ -26,7 +26,7 @@ export class UpdateNotificationDto {
     @IsBoolean()
     archived?: boolean;
 
-    @ApiPropertyOptional({ description: 'Hide until this moment (ISO); null = unsnooze', nullable: true })
+    @ApiPropertyOptional({ description: 'Hide the notification until this moment (ISO 8601); `null` unsnoozes it.', example: '2027-01-05T09:00:00Z', nullable: true })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsDateString()
@@ -37,14 +37,14 @@ export const NOTIFICATION_BULK_ACTIONS = ['read', 'unread', 'archive', 'unarchiv
 export type NotificationBulkAction = (typeof NOTIFICATION_BULK_ACTIONS)[number];
 
 export class BulkNotificationDto {
-    @ApiProperty({ type: [String] })
+    @ApiProperty({ type: [String], description: 'IDs of your notifications (1–200). IDs that are not yours are ignored.' })
     @IsArray()
     @ArrayMinSize(1)
     @ArrayMaxSize(200)
     @IsUUID('all', { each: true })
     ids: string[];
 
-    @ApiProperty({ enum: NOTIFICATION_BULK_ACTIONS })
+    @ApiProperty({ enum: NOTIFICATION_BULK_ACTIONS, description: '`read` also marks them seen; `archive` hides them from the inbox; `unarchive` brings them back.' })
     @IsIn(NOTIFICATION_BULK_ACTIONS as unknown as string[])
     action: NotificationBulkAction;
 }
@@ -57,7 +57,7 @@ export class ReadAllNotificationsDto {
 }
 
 export class NotificationActionDto {
-    @ApiProperty({ example: 'acknowledge' })
+    @ApiProperty({ example: 'acknowledge', description: 'Key of one of the notification\'s `actions`.' })
     @IsString()
     @MaxLength(60)
     action: string;

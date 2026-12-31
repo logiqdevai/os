@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
@@ -9,7 +9,7 @@ import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
 import { SessionsService } from './sessions.service';
 import { RevokeAllSessionsDto, RevokeSessionDto, SessionQuery, SessionQuerySchema } from './dto/session.dto';
 
-/** Members' active sessions (01 §72). Own sessions are under /auth/sessions. */
+/** Members' active sessions. Own sessions are under /auth/sessions. */
 @ApiTags('Admin · Sessions')
 @ApiBearerAuth()
 @Controller('sessions')
@@ -19,7 +19,16 @@ export class SessionsController {
 
     @Get()
     @RequirePermission('users.sessions.read')
-    @ApiOperation({ summary: 'List active sessions of members in your scope' })
+    @ApiOperation({
+        summary: 'List active sessions',
+        description: [
+            'Lists sessions that are not revoked or expired for people who are members of your organization, most recently active first by default (`order_by` accepts `last_activity_at`, `created_at` or `expires_at`).',
+            '',
+            '`search` matches IP address, browser, device and the person\'s email or display name; `member_id` limits the list to one member. Each session shows device, browser, IP, approximate location, timestamps, the member (with their account), `current` (the session making this request) and `in_this_organization` (the session is currently working in this organization; only then are its `active_branch_ids` shown).',
+            '',
+            'With `users.sessions.read` scoped to branches or teams you only see members of those branches or teams.',
+        ].join('\n'),
+    })
     findAll(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(SessionQuerySchema)) query: SessionQuery, @CurrentUser('session_id') sessionId: string | null) {
         return this.sessions.findAll(ctx, query, sessionId ?? null);
     }
@@ -27,7 +36,14 @@ export class SessionsController {
     @Post('revoke-all')
     @HttpCode(200)
     @RequirePermission('users.sessions.revoke')
-    @ApiOperation({ summary: 'Revoke every session in scope (or one member’s); your current session is kept' })
+    @ApiOperation({
+        summary: 'Revoke all sessions',
+        description: [
+            'Signs out every active session of the members in your scope at once, or only one member\'s when `member_id` is set. Your own current session is always kept. Returns `revoked`, the number of sessions ended.',
+            '',
+            'Sessions belong to the person\'s account, so a member\'s sessions end even while they are working in another organization. With `users.sessions.revoke` scoped to branches or teams only members of those branches or teams are affected. The optional `reason` is stored on each session. Records one `session.revoked` audit event (with the count) and publishes `users.session.revoked`.',
+        ].join('\n'),
+    })
     revokeAll(@CurrentOrg() ctx: OrgContext, @Body() dto: RevokeAllSessionsDto, @CurrentUser('session_id') sessionId: string | null) {
         return this.sessions.revokeAll(ctx, dto, sessionId ?? null);
     }
@@ -35,7 +51,15 @@ export class SessionsController {
     @Post(':id/revoke')
     @HttpCode(200)
     @RequirePermission('users.sessions.revoke')
-    @ApiOperation({ summary: 'Revoke one session (signs that device out immediately)' })
+    @ApiOperation({
+        summary: 'Revoke a session',
+        description: [
+            'Ends one session immediately: the device is signed out on its next request. The optional `reason` is stored on the session (default `admin_revoked`). Records a `session.revoked` audit event and publishes `users.session.revoked`.',
+            '',
+            'Errors: `404` `session_not_found` when the session has ended or belongs to someone outside your scope; `400` `cannot_revoke_current_session` for the session making the request (sign out instead).',
+        ].join('\n'),
+    })
+    @ApiParam({ name: 'id', description: 'ID of the session (UUID), as returned by the session list.' })
     revoke(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: RevokeSessionDto, @CurrentUser('session_id') sessionId: string | null) {
         return this.sessions.revoke(ctx, id, dto.reason, sessionId ?? null);
     }

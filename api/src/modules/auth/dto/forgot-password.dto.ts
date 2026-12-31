@@ -3,7 +3,7 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export class ForgotPasswordDto {
     @ApiProperty({
-        description: 'User email address',
+        description: 'Email address of the account to reset.',
         example: 'user@example.com',
         format: 'email',
     })

@@ -22,7 +22,7 @@ const TASK_PRIORITY: Record<TicketPriority, TaskPriority> = { LOW: 'LOW', NORMAL
 const TASK_CREATE = 'tasks.tasks.create';
 const TICKET_CREATE = 'support.tickets.create';
 
-export const MessageWorkKindSchema = z.enum(['TICKET', 'TASK']);
+export const MessageWorkKindSchema = z.enum(['TICKET', 'TASK']).describe('`TASK` for a task, `TICKET` for a support ticket.');
 export type MessageWorkKind = z.infer<typeof MessageWorkKindSchema>;
 
 const DraftSchema = z.object({
@@ -42,16 +42,16 @@ export type DraftMessageWorkItemInput = z.infer<typeof DraftMessageWorkItemSchem
 export const CreateMessageWorkItemSchema = z.object({
     id: z.string().uuid().describe('Message id'),
     kind: MessageWorkKindSchema,
-    title: z.string().trim().min(1).max(300),
-    description: z.string().max(50000).optional(),
-    priority: z.enum(['LOW', 'NORMAL', 'HIGH', 'URGENT']).optional(),
+    title: z.string().trim().min(1).max(300).describe('Title of the task or subject of the ticket (up to 300 characters).'),
+    description: z.string().max(50000).optional().describe('Description in Markdown. A link back to the message is appended.'),
+    priority: z.enum(['LOW', 'NORMAL', 'HIGH', 'URGENT']).optional().describe('Priority. Default `NORMAL` (a task gets `MEDIUM`).'),
     /** Ticket only. */
-    ticket_type: z.nativeEnum(TicketType).optional(),
+    ticket_type: z.nativeEnum(TicketType).optional().describe('Tickets only: the ticket type. Default `QUESTION`.'),
     /** Omitted = the conversation's project; null = no project. */
-    project_id: z.string().uuid().nullable().optional(),
+    project_id: z.string().uuid().nullable().optional().describe('Project of the item. Omit for the conversation\'s project; `null` for none.'),
     /** Task: team (task key + workflow). Ticket: handling team. Omitted = the conversation's team; null = none. */
-    team_id: z.string().uuid().nullable().optional(),
-    assignee_membership_id: z.string().uuid().nullable().optional(),
+    team_id: z.string().uuid().nullable().optional().describe('Task: the team (task key and workflow). Ticket: the handling team. Omit for the conversation\'s team; `null` for none.'),
+    assignee_membership_id: z.string().uuid().nullable().optional().describe('Membership ID of the person to assign.'),
 });
 export type CreateMessageWorkItemInput = z.infer<typeof CreateMessageWorkItemSchema>;
 

@@ -7,78 +7,78 @@ import { z } from 'zod';
 export class CreateVersionDto {
     @ApiProperty({ required: false, description: 'Copy from this version (defaults to the current version). Use an older version to restore it as a new draft.' })
     @IsOptional() @IsUUID() from_version_id?: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(500) change_summary?: string;
+    @ApiProperty({ required: false, description: 'What changes in this version. Defaults to "Restored from <label>" when restoring.' }) @IsOptional() @IsString() @MaxLength(500) change_summary?: string;
 }
 
 export class UpdateVersionDto {
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(500) change_summary?: string;
-    @ApiProperty({ required: false, description: 'Show this version in the customer portal (04 §24, §61)' }) @IsOptional() @IsBoolean() customer_visible?: boolean;
+    @ApiProperty({ required: false, description: 'What changed in this version.' }) @IsOptional() @IsString() @MaxLength(500) change_summary?: string;
+    @ApiProperty({ required: false, description: 'Show this version to the customer in the customer portal.' }) @IsOptional() @IsBoolean() customer_visible?: boolean;
 }
 
 export class SectionInputDto {
-    @ApiProperty() @Matches(/^[a-z0-9_]{1,60}$/, { message: 'key must be lowercase letters, digits or _' }) key: string;
-    @ApiProperty() @IsString() @MinLength(1) @MaxLength(200) title: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(100_000) body?: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsUUID() clause_version_id?: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() is_appendix?: boolean;
+    @ApiProperty({ example: 'scope', description: 'Stable key of the section (lowercase letters, digits or `_`, unique in the version). Sections are matched by key, so keep it to preserve comments and obligations.' }) @Matches(/^[a-z0-9_]{1,60}$/, { message: 'key must be lowercase letters, digits or _' }) key: string;
+    @ApiProperty({ description: 'Section heading.', example: 'Scope of services' }) @IsString() @MinLength(1) @MaxLength(200) title: string;
+    @ApiProperty({ required: false, description: 'Section text in Markdown. Omitted means empty.' }) @IsOptional() @IsString() @MaxLength(100_000) body?: string;
+    @ApiProperty({ required: false, description: 'Library clause version this section embeds, if any.' }) @IsOptional() @IsUUID() clause_version_id?: string;
+    @ApiProperty({ required: false, description: 'Appendix sections start on a new page in the PDF (default `false`).' }) @IsOptional() @IsBoolean() is_appendix?: boolean;
 }
 
 export class UpdateSectionsDto {
-    @ApiProperty({ type: [SectionInputDto], description: 'Full ordered list of sections (replaces the draft content)' })
+    @ApiProperty({ type: [SectionInputDto], description: 'The complete, ordered list of sections. It replaces the draft content; keys you leave out are deleted.' })
     @IsArray() @ArrayMaxSize(300) @ValidateNested({ each: true }) @Type(() => SectionInputDto) sections: SectionInputDto[];
 }
 
 export class RequestReviewDto {
-    @ApiProperty({ type: [String], required: false }) @IsOptional() @IsArray() @IsUUID('all', { each: true }) reviewer_membership_ids?: string[];
-    @ApiProperty({ type: [String], required: false, description: 'External (customer) reviewers — CRM contacts' }) @IsOptional() @IsArray() @IsUUID('all', { each: true }) reviewer_contact_ids?: string[];
-    @ApiProperty({ required: false }) @IsOptional() @IsDateString() due_at?: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(2000) comment?: string;
+    @ApiProperty({ type: [String], required: false, description: 'Membership IDs of internal reviewers.' }) @IsOptional() @IsArray() @IsUUID('all', { each: true }) reviewer_membership_ids?: string[];
+    @ApiProperty({ type: [String], required: false, description: 'CRM contact IDs of external (customer) reviewers.' }) @IsOptional() @IsArray() @IsUUID('all', { each: true }) reviewer_contact_ids?: string[];
+    @ApiProperty({ required: false, description: 'When the review is due (ISO 8601).' }) @IsOptional() @IsDateString() due_at?: string;
+    @ApiProperty({ required: false, description: 'Note for the reviewers.' }) @IsOptional() @IsString() @MaxLength(2000) comment?: string;
 }
 
 export class ReviewDecisionDto {
-    @ApiProperty({ enum: ['APPROVED', 'REJECTED', 'CHANGES_REQUESTED'] }) @IsIn(['APPROVED', 'REJECTED', 'CHANGES_REQUESTED']) decision: 'APPROVED' | 'REJECTED' | 'CHANGES_REQUESTED';
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(4000) comment?: string;
+    @ApiProperty({ enum: ['APPROVED', 'REJECTED', 'CHANGES_REQUESTED'], description: 'Your decision. `REJECTED` and `CHANGES_REQUESTED` send an in-review version back to draft.' }) @IsIn(['APPROVED', 'REJECTED', 'CHANGES_REQUESTED']) decision: 'APPROVED' | 'REJECTED' | 'CHANGES_REQUESTED';
+    @ApiProperty({ required: false, description: 'Explanation of the decision.' }) @IsOptional() @IsString() @MaxLength(4000) comment?: string;
 }
 
 export class ApprovalStepDto {
-    @ApiProperty() @IsInt() @Min(1) @Max(20) step: number;
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(80) step_name?: string;
-    @ApiProperty() @IsUUID() approver_membership_id: string;
+    @ApiProperty({ description: 'Step number (1–20). Lower steps are decided first; approvers with the same number decide in parallel.', example: 1 }) @IsInt() @Min(1) @Max(20) step: number;
+    @ApiProperty({ required: false, description: 'Name of the step.', example: 'Legal' }) @IsOptional() @IsString() @MaxLength(80) step_name?: string;
+    @ApiProperty({ description: 'Membership ID of the approver.' }) @IsUUID() approver_membership_id: string;
 }
 
 export class SubmitApprovalDto {
-    @ApiProperty({ type: [ApprovalStepDto], required: false, description: 'Manual steps; when omitted the matching approval rules (or the contract type workflow) decide' })
+    @ApiProperty({ type: [ApprovalStepDto], required: false, description: 'Approval steps to use instead of the rules. When omitted, the matching approval rules (or the contract type workflow) decide.' })
     @IsOptional() @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => ApprovalStepDto) steps?: ApprovalStepDto[];
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(2000) comment?: string;
+    @ApiProperty({ required: false, description: 'Note for the approvers (stored in the audit event).' }) @IsOptional() @IsString() @MaxLength(2000) comment?: string;
 }
 
 @ApiSchema({ name: 'ContractApprovalDecisionDto' })
 export class ApprovalDecisionDto {
-    @ApiProperty({ enum: ['APPROVED', 'REJECTED'] }) @IsIn(['APPROVED', 'REJECTED']) decision: 'APPROVED' | 'REJECTED';
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(4000) comment?: string;
+    @ApiProperty({ enum: ['APPROVED', 'REJECTED'], description: '`APPROVED` moves the chain forward; `REJECTED` sends the version back to draft.' }) @IsIn(['APPROVED', 'REJECTED']) decision: 'APPROVED' | 'REJECTED';
+    @ApiProperty({ required: false, description: 'Explanation of the decision.' }) @IsOptional() @IsString() @MaxLength(4000) comment?: string;
 }
 
 @ApiSchema({ name: 'ContractCreateCommentDto' })
 export class CreateCommentDto {
-    @ApiProperty({ required: false, description: 'Defaults to the current version' }) @IsOptional() @IsUUID() version_id?: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsUUID() section_id?: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsUUID() parent_comment_id?: string;
-    @ApiProperty() @IsString() @MinLength(1) @MaxLength(10_000) body: string;
-    @ApiProperty({ required: false, description: 'Internal comments never reach the customer (default true)' }) @IsOptional() @IsBoolean() is_internal?: boolean;
-    @ApiProperty({ required: false, description: 'Blocks signature until resolved' }) @IsOptional() @IsBoolean() is_blocking?: boolean;
+    @ApiProperty({ required: false, description: 'Version the comment is on. Defaults to the current version.' }) @IsOptional() @IsUUID() version_id?: string;
+    @ApiProperty({ required: false, description: 'Section of that version the comment is about.' }) @IsOptional() @IsUUID() section_id?: string;
+    @ApiProperty({ required: false, description: 'Comment this one replies to. It must be on the same version with the same visibility.' }) @IsOptional() @IsUUID() parent_comment_id?: string;
+    @ApiProperty({ description: 'Comment text.' }) @IsString() @MinLength(1) @MaxLength(10_000) body: string;
+    @ApiProperty({ required: false, description: 'Internal comments are never shown to the customer (default `true`). Writing one needs `contracts.comments.internal.read`.' }) @IsOptional() @IsBoolean() is_internal?: boolean;
+    @ApiProperty({ required: false, description: 'Blocks sending the version for signature until the comment is resolved (default `false`).' }) @IsOptional() @IsBoolean() is_blocking?: boolean;
 }
 
 export class ResolveCommentDto {
-    @ApiProperty() @IsBoolean() resolved: boolean;
+    @ApiProperty({ description: '`true` resolves the comment; `false` reopens it.' }) @IsBoolean() resolved: boolean;
 }
 
-export const CompareQuerySchema = z.object({ from: z.string().uuid(), to: z.string().uuid() });
+export const CompareQuerySchema = z.object({ from: z.string().uuid().describe('ID of the older version (the base of the diff).'), to: z.string().uuid().describe('ID of the newer version.') });
 export type CompareQuery = z.infer<typeof CompareQuerySchema>;
 
 export const CommentsQuerySchema = z.object({
-    version_id: z.string().uuid().optional(),
-    section_id: z.string().uuid().optional(),
-    resolved: z.preprocess((v) => (v === 'true' ? true : v === 'false' ? false : v), z.boolean()).optional(),
+    version_id: z.string().uuid().optional().describe('Only comments on this version.'),
+    section_id: z.string().uuid().optional().describe('Only comments on this section.'),
+    resolved: z.preprocess((v) => (v === 'true' ? true : v === 'false' ? false : v), z.boolean()).optional().describe('`true` returns only resolved comments, `false` only open ones; omit for both.'),
 });
 export type CommentsQuery = z.infer<typeof CommentsQuerySchema>;
 

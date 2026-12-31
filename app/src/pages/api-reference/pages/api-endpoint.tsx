@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Braces, ChevronRight, FileText, Lock } from "lucide-react";
+import { ArrowLeft, ArrowRight, Braces, ChevronRight, FileText, Globe, KeyRound, Lock } from "lucide-react";
+import { Markdown } from "@/components/ui/markdown";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -120,20 +121,30 @@ export default function ApiEndpointPage() {
                     </a>
                 </div>
 
-                {op.description && <p className="mt-5 whitespace-pre-line text-[15px] leading-relaxed text-muted-foreground">{op.description}</p>}
+                {op.description && <Markdown source={op.description} className="mt-5 text-[15px] text-muted-foreground" />}
 
                 <Section title="Authentication">
                     {op.auth.required ? (
-                        <p className="flex items-start gap-2 py-3 text-[13.5px] text-muted-foreground">
-                            <Lock className="mt-0.5 size-4 flex-none" />
-                            <span>
-                                Send an API key or access token as <code className="rounded bg-secondary px-1 font-mono text-[12px] text-foreground">Authorization: Bearer …</code>, or the API key in{" "}
-                                <code className="rounded bg-secondary px-1 font-mono text-[12px] text-foreground">X-Api-Key</code>. The key also needs the permission this action asks for.{" "}
-                                <Link to="/api-reference#authentication" className="text-info hover:underline">More about authentication</Link>
-                            </span>
-                        </p>
+                        <div className="space-y-3 py-3 text-[13.5px] text-muted-foreground">
+                            <p className="flex items-start gap-2">
+                                <Lock className="mt-0.5 size-4 flex-none" />
+                                <span>
+                                    Send an API key or access token as <code className="rounded bg-secondary px-1 font-mono text-[12px] text-foreground">Authorization: Bearer …</code>, or the API key in{" "}
+                                    <code className="rounded bg-secondary px-1 font-mono text-[12px] text-foreground">X-Api-Key</code>.{" "}
+                                    <Link to="/api-reference#authentication" className="text-info hover:underline">More about authentication</Link>
+                                </span>
+                            </p>
+                            {op.permissions && (
+                                <div className="flex flex-wrap items-center gap-1.5 pl-6">
+                                    <span className="inline-flex items-center gap-1 text-foreground"><KeyRound className="size-3.5" /> {op.permissions.mode === "member" ? "Any member of the organization" : op.permissions.mode === "any" && op.permissions.keys.length > 1 ? "Needs one of" : "Needs"}</span>
+                                    {op.permissions.keys.map((k) => (
+                                        <code key={k} className="rounded-md border border-border bg-secondary/60 px-1.5 py-0.5 font-mono text-[11.5px] text-foreground">{k}</code>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
                     ) : (
-                        <p className="py-3 text-[13.5px] text-muted-foreground">None: this endpoint is public.</p>
+                        <p className="flex items-center gap-2 py-3 text-[13.5px] text-muted-foreground"><Globe className="size-4" /> None: this endpoint is public and needs no credential.</p>
                     )}
                 </Section>
 

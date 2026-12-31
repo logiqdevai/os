@@ -4,34 +4,34 @@ import { TeamKind } from 'generated/prisma';
 import { z } from 'zod';
 
 export class CreateTeamDto {
-    @ApiProperty({ example: 'Web team' })
+    @ApiProperty({ example: 'Web team', description: 'Team name, up to 120 characters.' })
     @IsString()
     @MinLength(1)
     @MaxLength(120)
     name: string;
 
-    @ApiProperty({ required: false, example: 'Builds client websites' })
+    @ApiProperty({ required: false, example: 'Builds client websites', description: 'What the team does, up to 2000 characters.' })
     @IsOptional()
     @IsString()
     @MaxLength(2000)
     description?: string;
 
-    @ApiProperty({ enum: TeamKind, required: false })
+    @ApiProperty({ enum: TeamKind, required: false, description: 'Kind of group: `TEAM`, `DEPARTMENT`, `BUSINESS_UNIT` or `PROJECT_TEAM`.' })
     @IsOptional()
     @IsEnum(TeamKind)
     kind?: TeamKind;
 
-    @ApiProperty({ required: false, description: 'Task key prefix (2–6 uppercase letters), e.g. WEB' })
+    @ApiProperty({ required: false, description: 'Prefix for the team\'s task numbers: 2 to 6 uppercase letters or digits, starting with a letter. Unique in the organization.', example: 'WEB' })
     @IsOptional()
     @Matches(/^[A-Z][A-Z0-9]{1,5}$/, { message: 'task_key must be 2–6 uppercase letters or digits, starting with a letter' })
     task_key?: string;
 
-    @ApiProperty({ required: false, description: 'Restrict the team to one branch' })
+    @ApiProperty({ required: false, description: 'ID of the branch the team belongs to. Members who are scoped to that branch can see the team.' })
     @IsOptional()
     @IsUUID()
     branch_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'ID of the parent team, for nested team structures.' })
     @IsOptional()
     @IsUUID()
     parent_team_id?: string;
@@ -40,11 +40,11 @@ export class CreateTeamDto {
 export class UpdateTeamDto extends PartialType(CreateTeamDto) { }
 
 export class AddTeamMemberDto {
-    @ApiProperty()
+    @ApiProperty({ description: 'ID of the member (membership) to add.' })
     @IsUUID()
     membership_id: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Free-text role of the member in the team, up to 60 characters.', example: 'Lead developer' })
     @IsOptional()
     @IsString()
     @MaxLength(60)

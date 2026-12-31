@@ -12,28 +12,28 @@ export const MAX_EXPIRE_SECONDS = 366 * 24 * 3600;
 export const MESSAGE_MAX_LENGTH = 40000;
 
 export class MessageAttachmentInputDto {
-    @ApiProperty({ description: '17 Document id of the uploaded file.' })
+    @ApiProperty({ description: 'Document ID returned by the file upload endpoint of this channel (UUID).' })
     @IsUUID()
     document_id: string;
 
-    @ApiProperty()
+    @ApiProperty({ description: 'File name shown in the message. For encrypted messages the server stores "Encrypted file" instead; the real name travels in the ciphertext.' })
     @IsString()
     @MaxLength(255)
     file_name: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'MIME type of the file, e.g. `image/png`. Ignored for encrypted messages.' })
     @IsOptional()
     @IsString()
     @MaxLength(150)
     mime_type?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'File size in bytes.' })
     @IsOptional()
     @IsInt()
     @Min(0)
     size_bytes?: number;
 
-    @ApiProperty({ enum: MessageAttachmentKind, required: false })
+    @ApiProperty({ enum: MessageAttachmentKind, required: false, description: 'How the file is displayed. Detected from the MIME type and file name when omitted.' })
     @IsOptional()
     @IsEnum(MessageAttachmentKind)
     kind?: MessageAttachmentKind;
@@ -50,11 +50,11 @@ export const SHAREABLE_RECORD_TYPE_VALUES = [
 const SHAREABLE_HELP = 'PROJECT, TASK, CRM_COMPANY (customer), CRM_CONTACT, CRM_DEAL, TICKET, INVOICE, PROPOSAL, CONTRACT, WIKI_PAGE (Docs page), WIKI_CHECKLIST, CUSTOM_FORM or WIKI_POLL (Docs poll: readers vote on it in the message)';
 
 export class RecordShareInputDto {
-    @ApiProperty({ enum: SHAREABLE_RECORD_TYPE_VALUES, description: SHAREABLE_HELP })
+    @ApiProperty({ enum: SHAREABLE_RECORD_TYPE_VALUES, description: 'Type of the shared record: ' + SHAREABLE_HELP + '. You must be able to read the record.' })
     @IsIn(SHAREABLE_RECORD_TYPE_VALUES)
     entity_type: RecordEntityType;
 
-    @ApiProperty()
+    @ApiProperty({ description: 'ID of the shared record (UUID).' })
     @IsUUID()
     entity_id: string;
 }
@@ -65,33 +65,33 @@ export class RecordShareInputDto {
  */
 @ApiSchema({ name: 'MessagingPostMessageDto' })
 export class PostMessageDto {
-    @ApiProperty({ example: 'Hi @[Anna Meyer](2b1d…) — the new homepage is up for review.', description: 'May be empty when the message carries attachments.' })
+    @ApiProperty({ example: 'Hi @[Anna Meyer](2b1d…) — the new homepage is up for review.', description: 'Message text in Markdown, up to 40,000 characters. Mention people with `@[Name](membership_id)`. May be empty when the message carries attachments or shared records, and must be empty for encrypted messages.' })
     @IsString()
     @MaxLength(MESSAGE_MAX_LENGTH)
     body: string;
 
-    @ApiProperty({ required: false, description: 'Reply in the thread of this root message.' })
+    @ApiProperty({ required: false, description: 'Post as a reply in the thread of this top-level message (UUID). Replies cannot have replies.' })
     @IsOptional()
     @IsUUID()
     parent_message_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Message being quoted (UUID). It must be in a channel you can read; an encrypted message can only be quoted in an encrypted message.' })
     @IsOptional()
     @IsUUID()
     quoted_message_id?: string;
 
-    @ApiProperty({ required: false, description: 'Client-generated idempotency key; a retry with the same key returns the first message.' })
+    @ApiProperty({ required: false, description: 'Client-generated idempotency key, unique per channel. A retry with the same key returns the first message instead of posting again. Required for encrypted messages.' })
     @IsOptional()
     @IsString()
     @MaxLength(100)
     client_message_id?: string;
 
-    @ApiProperty({ enum: MessageVisibility, required: false })
+    @ApiProperty({ enum: MessageVisibility, required: false, default: 'INTERNAL', description: '`INTERNAL` (default) or `EXTERNAL` (meant for external participants of the channel).' })
     @IsOptional()
     @IsEnum(MessageVisibility)
     visibility?: MessageVisibility;
 
-    @ApiProperty({ required: false, type: [MessageAttachmentInputDto] })
+    @ApiProperty({ required: false, type: [MessageAttachmentInputDto], description: 'Files to attach (up to 10), uploaded to this channel first.' })
     @IsOptional()
     @IsArray()
     @ArrayMaxSize(10)
@@ -99,7 +99,7 @@ export class PostMessageDto {
     @Type(() => MessageAttachmentInputDto)
     attachments?: MessageAttachmentInputDto[];
 
-    @ApiProperty({ required: false, type: [RecordShareInputDto], description: '12 §24 — share Docs pages, checklists or forms. Readers open them with their own permissions. Not for encrypted messages: there the references travel inside the ciphertext.' })
+    @ApiProperty({ required: false, type: [RecordShareInputDto], description: 'Records to share as cards (up to 10): projects, tasks, CRM records, tickets, invoices, proposals, contracts, Docs pages, checklists, forms and polls. Readers open them with their own permissions. Not allowed on encrypted messages, where the references travel inside the ciphertext.' })
     @IsOptional()
     @IsArray()
     @ArrayMaxSize(10)
@@ -107,37 +107,37 @@ export class PostMessageDto {
     @Type(() => RecordShareInputDto)
     record_shares?: RecordShareInputDto[];
 
-    @ApiProperty({ required: false, type: EncryptedPayloadDto, description: '12 §56 — end-to-end encrypted message: `body` must be empty and the content (text, file names and keys) is in this ciphertext.' })
+    @ApiProperty({ required: false, type: EncryptedPayloadDto, description: 'End-to-end encrypted content. `body` must then be empty: the text, file names, file keys and shared records are all inside this ciphertext.' })
     @IsOptional()
     @ValidateNested()
     @Type(() => EncryptedPayloadDto)
     encrypted?: EncryptedPayloadDto;
 
-    @ApiProperty({ required: false, type: [String], description: 'Encrypted messages only: people mentioned (the server cannot read the text, so the browser names them for notifications).' })
+    @ApiProperty({ required: false, type: [String], description: 'Encrypted messages only: membership IDs of the people mentioned in the text. The server cannot read the text, so the client names them for notifications.' })
     @IsOptional()
     @IsArray()
     @ArrayMaxSize(200)
     @IsUUID('all', { each: true })
     mentioned_membership_ids?: string[];
 
-    @ApiProperty({ required: false, description: 'Encrypted messages only: the text notifies everyone (@channel / @here / @everyone).' })
+    @ApiProperty({ required: false, description: 'Encrypted messages only: `true` when the text notifies everyone (`@channel`, `@here`, `@everyone`).' })
     @IsOptional()
     @IsBoolean()
     mentions_channel?: boolean;
 
-    @ApiProperty({ required: false, description: '12 §11 — send later (ISO time, at least a minute ahead, at most a year). Needs messaging.messages.schedule.' })
+    @ApiProperty({ required: false, description: 'Send later at this time (ISO 8601), at least a minute and at most a year ahead. Needs `messaging.messages.schedule`.', example: '2027-01-15T09:00:00Z' })
     @IsOptional()
     @IsDateString()
     scheduled_for?: string;
 
-    @ApiProperty({ required: false, description: '12 §11 — self-destruct this many seconds after it is sent (60 s to 1 year). Needs messaging.messages.self_destruct.' })
+    @ApiProperty({ required: false, description: 'Self-destruct this many seconds after the message is sent (60 seconds to 1 year). Needs `messaging.messages.self_destruct`.' })
     @IsOptional()
     @IsInt()
     @Min(MIN_EXPIRE_SECONDS)
     @Max(MAX_EXPIRE_SECONDS)
     expire_after_seconds?: number;
 
-    @ApiProperty({ required: false, description: '12 §11 — self-destruct at this time (ISO), instead of expire_after_seconds.' })
+    @ApiProperty({ required: false, description: 'Self-destruct at this time (ISO 8601), instead of `expire_after_seconds`. At least a minute and at most a year after sending.' })
     @IsOptional()
     @IsDateString()
     expires_at?: string;
@@ -145,26 +145,26 @@ export class PostMessageDto {
 
 /** 12 §11 — move a scheduled message to another time (or now). */
 export class RescheduleMessageDto {
-    @ApiProperty({ description: 'New delivery time (ISO). A time in the past sends it now.' })
+    @ApiProperty({ description: 'New delivery time (ISO 8601), at most a year ahead. A time now or in the past sends the message immediately.', example: '2027-01-15T09:00:00Z' })
     @IsDateString()
     scheduled_for: string;
 }
 
 /** 12 §11 — change when my message self-destructs: a new timer (from now), a date and time, or `off`. */
 export class SetMessageExpiryDto {
-    @ApiProperty({ required: false, description: 'Disappear this many seconds from now (1 minute to 1 year). For a scheduled message: after it is sent.' })
+    @ApiProperty({ required: false, description: 'Disappear this many seconds from now (60 seconds to 1 year). For a scheduled message the timer starts when it is sent.' })
     @IsOptional()
     @IsInt()
     @Min(MIN_EXPIRE_SECONDS)
     @Max(MAX_EXPIRE_SECONDS)
     expire_after_seconds?: number;
 
-    @ApiProperty({ required: false, description: 'Disappear at this time (ISO), instead of expire_after_seconds.' })
+    @ApiProperty({ required: false, description: 'Disappear at this time (ISO 8601), instead of `expire_after_seconds`.' })
     @IsOptional()
     @IsDateString()
     expires_at?: string;
 
-    @ApiProperty({ required: false, description: 'true: the message no longer disappears.' })
+    @ApiProperty({ required: false, description: '`true` removes the timer: the message no longer disappears.' })
     @IsOptional()
     @IsBoolean()
     off?: boolean;
@@ -172,14 +172,14 @@ export class SetMessageExpiryDto {
 
 /** 12 §11 — forward a message into other conversations. */
 export class ForwardMessageDto {
-    @ApiProperty({ type: [String], description: 'Conversations to forward to (1–10). Encrypted conversations cannot receive forwarded messages.' })
+    @ApiProperty({ type: [String], description: 'IDs of the conversations to forward to (1–10). You must be able to post in each; encrypted conversations cannot receive forwarded messages.' })
     @IsArray()
     @ArrayMinSize(1)
     @ArrayMaxSize(10)
     @IsUUID('all', { each: true })
     channel_ids: string[];
 
-    @ApiProperty({ required: false, description: 'Optional note, posted right after the forwarded message.' })
+    @ApiProperty({ required: false, description: 'Optional note, posted as a separate message right after the forwarded copy in each conversation.' })
     @IsOptional()
     @IsString()
     @MaxLength(MESSAGE_MAX_LENGTH)
@@ -188,26 +188,26 @@ export class ForwardMessageDto {
 
 /** 12 §22 — an edited file of the message (a snippet changed in place): the new file was uploaded to the channel first. */
 export class ReplaceAttachmentDto {
-    @ApiProperty({ description: 'Attachment of this message to replace.' })
+    @ApiProperty({ description: 'ID of the message attachment to replace (UUID).' })
     @IsUUID()
     attachment_id: string;
 
-    @ApiProperty({ description: '17 Document id of the new file (POST /messaging/channels/:id/attachments).' })
+    @ApiProperty({ description: 'Document ID of the new file (UUID), uploaded by you to this channel and not attached to any message yet.' })
     @IsUUID()
     document_id: string;
 
-    @ApiProperty()
+    @ApiProperty({ description: 'File name of the new version. Not stored for encrypted messages.' })
     @IsString()
     @MaxLength(255)
     file_name: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'MIME type of the new version. Not stored for encrypted messages.' })
     @IsOptional()
     @IsString()
     @MaxLength(150)
     mime_type?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Size of the new version in bytes.' })
     @IsOptional()
     @IsInt()
     @Min(0)
@@ -215,12 +215,12 @@ export class ReplaceAttachmentDto {
 }
 
 export class EditMessageDto {
-    @ApiProperty({ description: 'New text; empty for an encrypted message (the new text is in `encrypted`), or for a message that keeps only its files.' })
+    @ApiProperty({ description: 'New text in Markdown. Empty for an encrypted message (the new text is in `encrypted`), or for a message that keeps only its files.' })
     @IsString()
     @MaxLength(MESSAGE_MAX_LENGTH)
     body: string;
 
-    @ApiProperty({ required: false, type: [ReplaceAttachmentDto], description: 'Files of the message replaced by new versions (an edited snippet). In an encrypted message the new file is encrypted and its key is in `encrypted`.' })
+    @ApiProperty({ required: false, type: [ReplaceAttachmentDto], description: 'Files of the message replaced by new versions, for example an edited snippet (up to 10). In an encrypted message the new file is encrypted and its key is in `encrypted`.' })
     @IsOptional()
     @IsArray()
     @ArrayMaxSize(10)
@@ -228,27 +228,27 @@ export class EditMessageDto {
     @Type(() => ReplaceAttachmentDto)
     replace_attachments?: ReplaceAttachmentDto[];
 
-    @ApiProperty({ required: false, type: EncryptedPayloadDto })
+    @ApiProperty({ required: false, type: EncryptedPayloadDto, description: 'Encrypted messages only: the new ciphertext, encrypted with the current conversation key.' })
     @IsOptional()
     @ValidateNested()
     @Type(() => EncryptedPayloadDto)
     encrypted?: EncryptedPayloadDto;
 
-    @ApiProperty({ required: false, type: [String] })
+    @ApiProperty({ required: false, type: [String], description: 'Encrypted messages only: membership IDs of the people mentioned in the new text.' })
     @IsOptional()
     @IsArray()
     @ArrayMaxSize(200)
     @IsUUID('all', { each: true })
     mentioned_membership_ids?: string[];
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Encrypted messages only: `true` when the new text notifies everyone.' })
     @IsOptional()
     @IsBoolean()
     mentions_channel?: boolean;
 }
 
 export class ReactionDto {
-    @ApiProperty({ example: '👍' })
+    @ApiProperty({ example: '👍', description: 'The emoji to add or remove, as a Unicode emoji or shortcode (up to 64 characters).' })
     @IsString()
     @MinLength(1)
     @MaxLength(64)
@@ -256,24 +256,24 @@ export class ReactionDto {
 }
 
 export class MarkReadDto {
-    @ApiProperty({ required: false, description: 'Last message read; defaults to the newest message of the channel.' })
+    @ApiProperty({ required: false, description: 'Last message you have read (UUID). Defaults to the newest top-level message of the channel.' })
     @IsOptional()
     @IsUUID()
     message_id?: string;
 }
 
 export class SaveDraftDto {
-    @ApiProperty()
+    @ApiProperty({ description: 'Draft text. An empty string (without `encrypted`) deletes the draft. Must be empty in encrypted conversations.' })
     @IsString()
     @MaxLength(MESSAGE_MAX_LENGTH)
     body: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Root message of the thread the draft belongs to (UUID). Omit for the channel top level.' })
     @IsOptional()
     @IsUUID()
     thread_root_message_id?: string;
 
-    @ApiProperty({ required: false, type: EncryptedDraftDto, description: '12 §56 — draft of an encrypted message (body empty).' })
+    @ApiProperty({ required: false, type: EncryptedDraftDto, description: 'Draft of an encrypted message; `body` must then be empty.' })
     @IsOptional()
     @ValidateNested()
     @Type(() => EncryptedDraftDto)
@@ -281,7 +281,7 @@ export class SaveDraftDto {
 }
 
 export class SaveMessageDto {
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Private note for yourself, up to 500 characters.' })
     @IsOptional()
     @IsString()
     @MaxLength(500)
@@ -291,24 +291,24 @@ export class SaveMessageDto {
 export const PRESENCE_MANUAL_STATES = ['ACTIVE', 'AWAY', 'DO_NOT_DISTURB'] as const;
 
 export class UpdatePresenceDto {
-    @ApiProperty({ enum: PRESENCE_MANUAL_STATES, required: false, nullable: true, description: 'Manual override; null returns to automatic.' })
+    @ApiProperty({ enum: PRESENCE_MANUAL_STATES, required: false, nullable: true, description: 'Manual presence state; `null` returns to automatic. Others see `OFFLINE` while you have no live connection.' })
     @IsOptional()
     @IsIn([...PRESENCE_MANUAL_STATES, null])
     manual_state?: Exclude<MessagingPresenceState, 'OFFLINE'> | null;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Custom status text, up to 100 characters; `null` or empty clears it.', example: 'In a workshop' })
     @IsOptional()
     @IsString()
     @MaxLength(100)
     status_text?: string | null;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Emoji shown with the custom status; `null` or empty clears it.', example: '🎓' })
     @IsOptional()
     @IsString()
     @MaxLength(16)
     status_emoji?: string | null;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'When the custom status text and emoji are cleared automatically (ISO 8601); `null` keeps them until changed.' })
     @IsOptional()
     @IsDateString()
     status_expires_at?: string | null;

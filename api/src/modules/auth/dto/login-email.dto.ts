@@ -3,7 +3,7 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export class LoginEmailDto {
     @ApiProperty({
-        description: 'User email address',
+        description: 'Email address of the account (case-insensitive).',
         example: 'user@example.com',
         format: 'email'
     })
@@ -12,7 +12,7 @@ export class LoginEmailDto {
     email: string;
 
     @ApiProperty({
-        description: 'User password',
+        description: 'Account password.',
         example: 'password123'
     })
     @IsString()

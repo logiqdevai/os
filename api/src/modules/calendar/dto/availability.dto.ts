@@ -7,41 +7,41 @@ import { z } from 'zod';
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$|^24:00$/;
 
 export class AvailabilityRuleDto {
-    @ApiProperty({ description: '0 = Sunday … 6 = Saturday' }) @IsInt() @Min(0) @Max(6) weekday: number;
-    @ApiProperty({ example: '09:00' }) @Matches(HHMM, { message: 'Use HH:MM' }) start_time: string;
-    @ApiProperty({ example: '17:00' }) @Matches(HHMM, { message: 'Use HH:MM' }) end_time: string;
+    @ApiProperty({ description: 'Day of the week: 0 = Sunday to 6 = Saturday.' }) @IsInt() @Min(0) @Max(6) weekday: number;
+    @ApiProperty({ example: '09:00', description: 'Window start, `HH:MM` in the schedule\'s time zone.' }) @Matches(HHMM, { message: 'Use HH:MM' }) start_time: string;
+    @ApiProperty({ example: '17:00', description: 'Window end, `HH:MM`, after the start. `24:00` ends at midnight.' }) @Matches(HHMM, { message: 'Use HH:MM' }) end_time: string;
 }
 
 export class AvailabilityOverrideDto {
-    @ApiProperty({ example: '2026-12-24' }) @IsDateString() date: string;
-    @ApiPropertyOptional({ enum: CalendarAvailabilityOverrideKind }) @IsOptional() @IsEnum(CalendarAvailabilityOverrideKind) kind?: CalendarAvailabilityOverrideKind;
-    @ApiPropertyOptional({ nullable: true }) @IsOptional() @ValidateIf((_, v) => v !== null) @Matches(HHMM) start_time?: string | null;
-    @ApiPropertyOptional({ nullable: true }) @IsOptional() @ValidateIf((_, v) => v !== null) @Matches(HHMM) end_time?: string | null;
-    @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(200) reason?: string;
+    @ApiProperty({ example: '2026-12-24', description: 'Date the override applies to.' }) @IsDateString() date: string;
+    @ApiPropertyOptional({ enum: CalendarAvailabilityOverrideKind, description: '`UNAVAILABLE` (default) blocks the date or the given hours; `AVAILABLE` adds working hours on that date, on top of the weekly windows.' }) @IsOptional() @IsEnum(CalendarAvailabilityOverrideKind) kind?: CalendarAvailabilityOverrideKind;
+    @ApiPropertyOptional({ nullable: true, description: 'Override start, `HH:MM`. Leave out with `end_time` to cover the whole day.' }) @IsOptional() @ValidateIf((_, v) => v !== null) @Matches(HHMM) start_time?: string | null;
+    @ApiPropertyOptional({ nullable: true, description: 'Override end, `HH:MM`.' }) @IsOptional() @ValidateIf((_, v) => v !== null) @Matches(HHMM) end_time?: string | null;
+    @ApiPropertyOptional({ description: 'Note such as a holiday or appointment.' }) @IsOptional() @IsString() @MaxLength(200) reason?: string;
 }
 
 export class CreateAvailabilityScheduleDto {
-    @ApiProperty({ example: 'Working hours' }) @IsString() @MinLength(1) @MaxLength(80) name: string;
-    @ApiProperty({ example: 'Europe/Athens' }) @IsString() @MaxLength(64) timezone: string;
-    @ApiPropertyOptional() @IsOptional() @IsBoolean() is_default?: boolean;
-    @ApiPropertyOptional() @IsOptional() @IsBoolean() honor_holidays?: boolean;
-    @ApiPropertyOptional() @IsOptional() @IsBoolean() honor_leave?: boolean;
-    @ApiProperty({ type: [AvailabilityRuleDto] }) @IsArray() @ArrayMaxSize(70) @ValidateNested({ each: true }) @Type(() => AvailabilityRuleDto) rules: AvailabilityRuleDto[];
-    @ApiPropertyOptional({ type: [AvailabilityOverrideDto] }) @IsOptional() @IsArray() @ArrayMaxSize(366) @ValidateNested({ each: true }) @Type(() => AvailabilityOverrideDto) overrides?: AvailabilityOverrideDto[];
+    @ApiProperty({ example: 'Working hours', description: 'Schedule name.' }) @IsString() @MinLength(1) @MaxLength(80) name: string;
+    @ApiProperty({ example: 'Europe/Athens', description: 'IANA time zone the windows are in.' }) @IsString() @MaxLength(64) timezone: string;
+    @ApiPropertyOptional({ description: 'Make this your default schedule. Your first schedule is the default automatically.' }) @IsOptional() @IsBoolean() is_default?: boolean;
+    @ApiPropertyOptional({ description: 'Stored with the schedule (default `true`); free/busy and booking slots do not apply it yet.' }) @IsOptional() @IsBoolean() honor_holidays?: boolean;
+    @ApiPropertyOptional({ description: 'Stored with the schedule (default `true`); free/busy and booking slots do not apply it yet.' }) @IsOptional() @IsBoolean() honor_leave?: boolean;
+    @ApiProperty({ type: [AvailabilityRuleDto], description: 'Weekly working windows, up to 70. Windows on the same day must not overlap.' }) @IsArray() @ArrayMaxSize(70) @ValidateNested({ each: true }) @Type(() => AvailabilityRuleDto) rules: AvailabilityRuleDto[];
+    @ApiPropertyOptional({ type: [AvailabilityOverrideDto], description: 'Date-specific changes, up to 366.' }) @IsOptional() @IsArray() @ArrayMaxSize(366) @ValidateNested({ each: true }) @Type(() => AvailabilityOverrideDto) overrides?: AvailabilityOverrideDto[];
 }
 
 export class UpdateAvailabilityScheduleDto extends PartialType(CreateAvailabilityScheduleDto) { }
 
 export class CreateResourceDto {
-    @ApiProperty({ example: 'Aegean room' }) @IsString() @MinLength(1) @MaxLength(120) name: string;
-    @ApiPropertyOptional({ enum: CalendarResourceKind }) @IsOptional() @IsEnum(CalendarResourceKind) kind?: CalendarResourceKind;
-    @ApiPropertyOptional({ example: 'ATH-1' }) @IsOptional() @IsString() @MaxLength(30) code?: string;
-    @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(1000) description?: string;
-    @ApiPropertyOptional() @IsOptional() @IsInt() @Min(1) @Max(10000) capacity?: number;
-    @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(200) location?: string;
-    @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(20) color?: string;
-    @ApiPropertyOptional() @IsOptional() @IsBoolean() requires_approval?: boolean;
-    @ApiPropertyOptional({ nullable: true }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID() branch_id?: string | null;
+    @ApiProperty({ example: 'Aegean room', description: 'Resource name.' }) @IsString() @MinLength(1) @MaxLength(120) name: string;
+    @ApiPropertyOptional({ enum: CalendarResourceKind, description: 'Kind of resource. Default `ROOM`.' }) @IsOptional() @IsEnum(CalendarResourceKind) kind?: CalendarResourceKind;
+    @ApiPropertyOptional({ example: 'ATH-1', description: 'Short code, unique in your organization.' }) @IsOptional() @IsString() @MaxLength(30) code?: string;
+    @ApiPropertyOptional({ description: 'Details such as equipment in the room.' }) @IsOptional() @IsString() @MaxLength(1000) description?: string;
+    @ApiPropertyOptional({ description: 'Number of people it holds.' }) @IsOptional() @IsInt() @Min(1) @Max(10000) capacity?: number;
+    @ApiPropertyOptional({ description: 'Where to find it.' }) @IsOptional() @IsString() @MaxLength(200) location?: string;
+    @ApiPropertyOptional({ description: 'Color token: `info`, `success`, `warning`, `danger`, `violet` or `neutral`.' }) @IsOptional() @IsString() @MaxLength(20) color?: string;
+    @ApiPropertyOptional({ description: 'Bookings start as requests that a resource manager approves or declines. Default `false`.' }) @IsOptional() @IsBoolean() requires_approval?: boolean;
+    @ApiPropertyOptional({ nullable: true, description: 'Branch the resource belongs to. `null` clears it.' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID() branch_id?: string | null;
 }
 
 export class UpdateResourceDto extends PartialType(CreateResourceDto) { }
@@ -49,21 +49,21 @@ export class UpdateResourceDto extends PartialType(CreateResourceDto) { }
 const csvUuids = z.preprocess((v) => (typeof v === 'string' ? v.split(',').filter(Boolean) : v), z.array(z.string().uuid()).min(1).max(30));
 
 export const FreeBusyQuerySchema = z.object({
-    membership_ids: csvUuids,
-    from: z.string().datetime({ offset: true }),
-    to: z.string().datetime({ offset: true }),
+    membership_ids: csvUuids.meta({ description: 'Comma-separated membership IDs, 1 to 30.' }),
+    from: z.string().datetime({ offset: true }).meta({ description: 'Start of the range (ISO 8601 with offset), inclusive.', example: '2027-01-11T00:00:00Z' }),
+    to: z.string().datetime({ offset: true }).meta({ description: 'End of the range (ISO 8601 with offset), exclusive. At most 62 days after `from`.', example: '2027-01-16T00:00:00Z' }),
 });
 export type FreeBusyQuery = z.infer<typeof FreeBusyQuerySchema>;
 
 export const SuggestQuerySchema = FreeBusyQuerySchema.extend({
-    duration: z.coerce.number().int().min(5).max(480).optional().default(30),
-    limit: z.coerce.number().int().min(1).max(50).optional().default(10),
+    duration: z.coerce.number().int().min(5).max(480).optional().default(30).meta({ description: 'Meeting length in minutes, 5 to 480. Default 30.' }),
+    limit: z.coerce.number().int().min(1).max(50).optional().default(10).meta({ description: 'Maximum number of slots to return, 1 to 50. Default 10.' }),
 });
 export type SuggestQuery = z.infer<typeof SuggestQuerySchema>;
 
 export const ResourceQuerySchema = z.object({
-    kind: z.nativeEnum(CalendarResourceKind).optional(),
-    search: z.string().trim().max(120).optional(),
-    archived: z.preprocess((v) => v === 'true' || v === true, z.boolean()).optional(),
+    kind: z.nativeEnum(CalendarResourceKind).optional().meta({ description: 'Only resources of this kind.' }),
+    search: z.string().trim().max(120).optional().meta({ description: 'Text to find in the name or location.' }),
+    archived: z.preprocess((v) => v === 'true' || v === true, z.boolean()).optional().meta({ description: '`true` lists archived resources instead of active ones. Default `false`.' }),
 });
 export type ResourceQuery = z.infer<typeof ResourceQuerySchema>;

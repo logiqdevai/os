@@ -8,12 +8,12 @@ import { BaseListQuerySchema, boolish } from '@/shared/utils/pagination/paginati
 export const POLL_MAX_OPTIONS = 20;
 
 export class PollOptionInputDto {
-    @ApiProperty({ required: false, description: 'Existing option id (omit for a new option)' })
+    @ApiProperty({ required: false, description: 'ID of an existing option to keep or rename (UUID), on update. Omit for a new option.' })
     @IsOptional()
     @IsUUID()
     id?: string;
 
-    @ApiProperty({ example: 'Thursday 10:00' })
+    @ApiProperty({ example: 'Thursday 10:00', description: 'Option label (1 to 200 characters). Labels must be unique within the poll, ignoring case.' })
     @IsString()
     @MinLength(1)
     @MaxLength(200)
@@ -21,19 +21,19 @@ export class PollOptionInputDto {
 }
 
 export class CreatePollDto {
-    @ApiProperty({ example: 'When should we hold the team offsite?' })
+    @ApiProperty({ example: 'When should we hold the team offsite?', description: 'The poll question (1 to 300 characters).' })
     @IsString()
     @MinLength(1)
     @MaxLength(300)
     question: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Optional context shown under the question (up to 2,000 characters).' })
     @IsOptional()
     @IsString()
     @MaxLength(2000)
     description?: string;
 
-    @ApiProperty({ type: [PollOptionInputDto], description: `2–${POLL_MAX_OPTIONS} options, in display order` })
+    @ApiProperty({ type: [PollOptionInputDto], description: `2 to ${POLL_MAX_OPTIONS} options, in display order. On update, replaces the whole list.` })
     @IsArray()
     @ArrayMinSize(2)
     @ArrayMaxSize(POLL_MAX_OPTIONS)
@@ -41,44 +41,44 @@ export class CreatePollDto {
     @Type(() => PollOptionInputDto)
     options: PollOptionInputDto[];
 
-    @ApiProperty({ required: false, description: 'Voters may pick more than one option' })
+    @ApiProperty({ required: false, description: 'Voters may pick more than one option. Defaults to `false`. Locked after the first vote.' })
     @IsOptional()
     @IsBoolean()
     allow_multiple?: boolean;
 
-    @ApiProperty({ required: false, description: 'Most options a voter may pick when allow_multiple (empty = no limit)' })
+    @ApiProperty({ required: false, description: 'Most options a voter may pick when `allow_multiple` is `true` (2 to 20, at most the number of options). Omit or `null` for no limit.' })
     @IsOptional()
     @IsInt()
     @Min(2)
     @Max(POLL_MAX_OPTIONS)
     max_choices?: number | null;
 
-    @ApiProperty({ required: false, description: 'Hide voter names from everyone (locked after the first vote)' })
+    @ApiProperty({ required: false, description: 'Hide voter names from everyone, including exports. Defaults to `false`. Locked after the first vote.' })
     @IsOptional()
     @IsBoolean()
     is_anonymous?: boolean;
 
-    @ApiProperty({ required: false, enum: WikiPollResultsVisibility, description: 'ALWAYS (default), AFTER_VOTE or AFTER_CLOSE' })
+    @ApiProperty({ required: false, enum: WikiPollResultsVisibility, description: 'Who sees the counts while the poll is open: `ALWAYS` (default), `AFTER_VOTE` (once they voted) or `AFTER_CLOSE` (only after it closes). The owner and `docs.polls.update` holders always see them.' })
     @IsOptional()
     @IsEnum(WikiPollResultsVisibility)
     results_visibility?: WikiPollResultsVisibility;
 
-    @ApiProperty({ required: false, description: 'Voters may change or take back their vote while the poll is open (default true)' })
+    @ApiProperty({ required: false, description: 'Voters may change or take back their vote while the poll is open. Defaults to `true`.' })
     @IsOptional()
     @IsBoolean()
     allow_vote_change?: boolean;
 
-    @ApiProperty({ required: false, description: 'Closes by itself at this time' })
+    @ApiProperty({ required: false, example: '2027-01-15T17:00:00Z', description: 'The poll closes by itself at this time (ISO 8601 date-time, must be in the future). `null` removes the closing time.' })
     @IsOptional()
     @IsDateString()
     closes_at?: string | null;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'ID of the Docs space the poll belongs to (UUID), or `null` for none.' })
     @IsOptional()
     @IsUUID()
     space_id?: string | null;
 
-    @ApiProperty({ required: false, description: 'Messaging channel the poll is created from (the composer sends it); kept for reference' })
+    @ApiProperty({ required: false, description: 'ID of the messaging channel the poll is created from (UUID), kept for reference. Create only.' })
     @IsOptional()
     @IsUUID()
     created_in_channel_id?: string;
@@ -87,7 +87,7 @@ export class CreatePollDto {
 export class UpdatePollDto extends PartialType(OmitType(CreatePollDto, ['created_in_channel_id'] as const)) { }
 
 export class VotePollDto {
-    @ApiProperty({ type: [String], description: 'Option ids. One for a single-choice poll; an empty list takes the vote back (when vote changes are allowed).' })
+    @ApiProperty({ type: [String], description: 'IDs of the chosen options (UUIDs). Exactly one for a single-choice poll; an empty list takes your vote back (when vote changes are allowed).' })
     @IsArray()
     @ArrayMaxSize(POLL_MAX_OPTIONS)
     @IsUUID('all', { each: true })
@@ -95,11 +95,11 @@ export class VotePollDto {
 }
 
 export const PollQuerySchema = BaseListQuerySchema.extend({
-    status: z.enum(['OPEN', 'CLOSED']).optional(),
-    space_id: z.string().uuid().optional(),
+    status: z.enum(['OPEN', 'CLOSED']).optional().describe('`OPEN`: still accepting votes. `CLOSED`: closed by hand or past `closes_at`.'),
+    space_id: z.string().uuid().optional().describe('Only polls in this space (UUID).'),
     /** Polls I created. */
-    mine: boolish,
-    archived: boolish,
+    mine: boolish.describe('`true` lists only polls you created.'),
+    archived: boolish.describe('`true` lists archived polls only. By default archived polls are excluded.'),
 });
 export type PollQuery = z.infer<typeof PollQuerySchema>;
 

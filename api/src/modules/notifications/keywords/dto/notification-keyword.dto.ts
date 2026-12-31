@@ -6,8 +6,8 @@ import { z } from 'zod';
 export class CreateNotificationKeywordDto {
     @ApiProperty({ example: 'invoice', description: 'Word or phrase (2–60 characters)' }) @IsString() @MinLength(2) @MaxLength(60) keyword: string;
     @ApiPropertyOptional({ default: true, description: 'Match only whole words ("plan" does not match "planning")' }) @IsOptional() @IsBoolean() match_whole_word?: boolean;
-    @ApiPropertyOptional({ default: false }) @IsOptional() @IsBoolean() case_sensitive?: boolean;
-    @ApiPropertyOptional({ default: true }) @IsOptional() @IsBoolean() is_enabled?: boolean;
+    @ApiPropertyOptional({ default: false, description: 'Match upper and lower case exactly.' }) @IsOptional() @IsBoolean() case_sensitive?: boolean;
+    @ApiPropertyOptional({ default: true, description: '`false` turns the keyword off until you turn it on again.' }) @IsOptional() @IsBoolean() is_enabled?: boolean;
     @ApiPropertyOptional({ nullable: true, description: 'Pause matching until this time ("disable temporarily"); null resumes' })
     @IsOptional() @ValidateIf((_, v) => v !== null) @IsDateString() disabled_until?: string | null;
 }

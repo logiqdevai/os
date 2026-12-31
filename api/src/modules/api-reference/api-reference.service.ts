@@ -14,11 +14,11 @@ import { ConfigService } from '@nestjs/config';
  */
 
 type Schema = Record<string, any>;
-type Doc = { info: { title: string; version: string; description?: string }; paths: Record<string, Record<string, any>>; components: { schemas?: Record<string, Schema>; parameters?: Record<string, Schema>; securitySchemes?: Record<string, Schema> } };
+type Doc = { info: { title: string; version: string; description?: string }; tags?: { name: string; description?: string }[]; 'x-sections'?: Record<string, string>; paths: Record<string, Record<string, any>>; components: { schemas?: Record<string, Schema>; parameters?: Record<string, Schema>; securitySchemes?: Record<string, Schema> } };
 
 export interface ApiReferenceNavOperation { slug: string; method: string; path: string; summary: string; deprecated: boolean }
-export interface ApiReferenceNavTag { name: string; slug: string; title: string; operations: ApiReferenceNavOperation[] }
-export interface ApiReferenceNavSection { title: string; slug: string; tags: ApiReferenceNavTag[] }
+export interface ApiReferenceNavTag { name: string; slug: string; title: string; description?: string; operations: ApiReferenceNavOperation[] }
+export interface ApiReferenceNavSection { title: string; slug: string; description?: string; tags: ApiReferenceNavTag[] }
 export interface ApiReferenceNav { title: string; version: string; base_url: string; app_url: string; operation_count: number; sections: ApiReferenceNavSection[] }
 
 export interface ApiReferenceField { name: string; in?: string; required: boolean; description?: string; schema: Schema }
@@ -27,6 +27,8 @@ export interface ApiReferenceOperation {
     slug: string; tag: { name: string; slug: string; title: string }; section: { title: string; slug: string };
     method: string; path: string; summary: string; description?: string; deprecated: boolean; operation_id: string;
     auth: { required: boolean; schemes: string[] };
+    /** Permission keys the caller needs: `all` of them, `any` one, or `member` (any member of the organization). */
+    permissions?: { mode: 'all' | 'any' | 'member'; keys: string[] };
     parameters: { path: ApiReferenceField[]; query: ApiReferenceField[]; header: ApiReferenceField[] };
     request_body?: { required: boolean; content_type: string; schema: Schema; example?: unknown };
     responses: ApiReferenceResponse[];
@@ -70,6 +72,8 @@ export class ApiReferenceService {
         const doc = this.spec();
         const sections = new Map<string, ApiReferenceNavSection>();
         const tags = new Map<string, ApiReferenceNavTag>();
+        const tagText = new Map((doc.tags ?? []).map((t) => [t.name, t.description]));
+        const sectionText = doc['x-sections'] ?? {};
         const pending: { tag: ApiReferenceNavTag; section: ApiReferenceNavSection; op: Schema; method: string; path: string; handler: string; controller: string }[] = [];
         for (const [path, item] of Object.entries(doc.paths)) {
             for (const method of HTTP_METHODS) {
@@ -79,10 +83,10 @@ export class ApiReferenceService {
                 const [sectionTitle, ...rest] = tagName.split(' · ');
                 const sectionSlug = slugify(sectionTitle);
                 let section = sections.get(sectionSlug);
-                if (!section) sections.set(sectionSlug, (section = { title: sectionTitle, slug: sectionSlug, tags: [] }));
+                if (!section) sections.set(sectionSlug, (section = { title: sectionTitle, slug: sectionSlug, description: sectionText[sectionTitle], tags: [] }));
                 let tag = tags.get(tagName);
                 if (!tag) {
-                    tag = { name: tagName, slug: slugify(tagName), title: rest.join(' · ') || sectionTitle, operations: [] };
+                    tag = { name: tagName, slug: slugify(tagName), title: rest.join(' · ') || sectionTitle, description: tagText.get(tagName), operations: [] };
                     tags.set(tagName, tag);
                     section.tags.push(tag);
                 }
@@ -125,6 +129,7 @@ export class ApiReferenceService {
             slug, tag: { name: tag.name, slug: tag.slug, title: tag.title }, section: { title: section.title, slug: section.slug },
             method: nav.method, path: nav.path, summary: nav.summary, description: op.description || undefined, deprecated: nav.deprecated, operation_id: op.operationId,
             auth: { required: !!op.security?.length, schemes: (op.security ?? []).flatMap((s: Schema) => Object.keys(s)) },
+            permissions: op['x-permissions'],
             parameters: {
                 path: params.filter((p: Schema) => p.in === 'path').map(field),
                 query: params.filter((p: Schema) => p.in === 'query').map(field),
@@ -177,31 +182,38 @@ export class ApiReferenceService {
         return out;
     }
 
-    /** A plausible example value for a schema (shown next to code samples and in the Markdown). */
-    example(schema: Schema, depth: number): unknown {
+    /** A plausible example value for a schema (shown next to code samples and in the Markdown); `name` is the field name. */
+    example(schema: Schema, depth: number, name = ''): unknown {
         if (!schema || depth > 6) return undefined;
         if (schema.example !== undefined) return schema.example;
         if (schema.default !== undefined) return schema.default;
         if (schema.enum?.length) return schema.enum[0];
-        if (schema.oneOf?.length || schema.anyOf?.length) return this.example((schema.oneOf ?? schema.anyOf)[0], depth + 1);
-        if (schema.allOf?.length) return Object.assign({}, ...schema.allOf.map((s: Schema) => this.example(s, depth + 1)));
+        if (schema.oneOf?.length || schema.anyOf?.length) {
+            const options: Schema[] = schema.oneOf ?? schema.anyOf;
+            return this.example(options.find((o) => o.type !== 'null') ?? options[0], depth + 1, name);
+        }
+        if (schema.allOf?.length) return Object.assign({}, ...schema.allOf.map((s: Schema) => this.example(s, depth + 1, name)));
         switch (schema.type) {
             case 'string':
-                return ({ 'date-time': '2026-01-15T09:30:00.000Z', date: '2026-01-15', uuid: '3f2b8c1e-7a4d-4e9b-9c2a-5d6e7f8a9b0c', email: 'ada@example.com', uri: 'https://example.com', binary: '<binary>', decimal: '120.00', int64: '1' } as Record<string, string>)[schema.format] ?? 'string';
+                return exampleString(schema, name);
             case 'integer':
             case 'number':
-                return schema.minimum ?? 1;
+                return exampleNumber(schema, name);
             case 'boolean':
-                return true;
+                return !/^(is_)?(deleted|archived|disabled|blocked|locked|revoked)/.test(name);
             case 'array': {
-                const item = this.example(schema.items ?? {}, depth + 1);
+                const item = this.example(schema.items ?? {}, depth + 1, singular(name));
                 return item === undefined ? [] : [item];
             }
             default: {
                 if (schema['x-circular']) return {};
                 const props = Object.entries<Schema>(schema.properties ?? {});
-                if (!props.length) return schema.additionalProperties && typeof schema.additionalProperties === 'object' ? { key: this.example(schema.additionalProperties, depth + 1) } : {};
-                return Object.fromEntries(props.map(([k, s]) => [k, this.example(s, depth + 1)]));
+                if (!props.length) {
+                    const extra = schema.additionalProperties;
+                    // A free-form object ({} or untyped values) gets no invented keys; a typed map shows one entry.
+                    return extra && typeof extra === 'object' && Object.keys(extra).length ? { [name ? `${singular(name)}_key` : 'key']: this.example(extra, depth + 1) } : {};
+                }
+                return Object.fromEntries(props.map(([k, s]) => [k, this.example(s, depth + 1, k)]));
             }
         }
     }
@@ -241,9 +253,10 @@ export class ApiReferenceService {
         const nav = this.nav();
         const parts = [`# ${nav.title} — API reference`, '', `> REST API of Logiqdev OS: ${nav.operation_count} endpoints. Each endpoint has a Markdown page (the links below); ${this.appUrl}/api-reference/llms-full.txt has all of them in one file.`, '', this.intro(), ''];
         for (const s of nav.sections) {
-            parts.push(`## ${s.title}`, '');
+            parts.push(`## ${s.title}`, '', ...(s.description ? [s.description, ''] : []));
             for (const t of s.tags) {
                 parts.push(`### ${t.title} ([all ${t.title} endpoints](${this.llmsUrl(t.slug)}))`);
+                if (t.description) parts.push('', firstSentence(t.description), '');
                 for (const o of t.operations) parts.push(`- [${o.summary}](${this.llmsUrl(t.slug, o.slug)}): \`${o.method} ${o.path}\``);
                 parts.push('');
             }
@@ -265,7 +278,7 @@ export class ApiReferenceService {
     tagMarkdown(tagSlug: string): string {
         const tag = this.nav().sections.flatMap((s) => s.tags).find((t) => t.slug === tagSlug);
         if (!tag) throw new NotFoundException({ message: 'API reference section not found', code: 'api_reference_tag_not_found' });
-        const parts = [`# ${tag.name} — API reference`, '', `Page: ${this.pageUrl(tag.slug)} · Whole API: ${this.llmsUrl()}`, `Base URL: ${this.apiUrl}`, ''];
+        const parts = [`# ${tag.name} — API reference`, '', ...(tag.description ? [tag.description, ''] : []), `Page: ${this.pageUrl(tag.slug)} · Whole API: ${this.llmsUrl()}`, `Base URL: ${this.apiUrl}`, ''];
         for (const o of tag.operations) parts.push(this.operationMarkdown(this.operation(tag.slug, o.slug), 2), '');
         return parts.join('\n');
     }
@@ -281,6 +294,8 @@ export class ApiReferenceService {
         const out = [`${h(0)} ${op.summary}`, '', `\`${op.method} ${op.path}\`${op.deprecated ? ' (deprecated)' : ''} · ${op.tag.name}`, ''];
         if (op.description) out.push(op.description, '');
         out.push(op.auth.required ? 'Authentication: `Authorization: Bearer <API key or access token>` (or `X-Api-Key`).' : 'Authentication: none (public).', '');
+        const perms = permissionText(op.permissions);
+        if (perms) out.push(`Permissions: ${perms}`, '');
         const table = (title: string, fields: ApiReferenceField[]) => {
             if (!fields.length) return;
             out.push(`${h(1)} ${title}`, '', '| Name | Type | Required | Description |', '| -- | -- | -- | -- |');
@@ -363,3 +378,96 @@ function curl(op: ApiReferenceOperation): string {
     } else if (op.request_body?.content_type === 'multipart/form-data') lines.push('  -F "file=@./file.pdf"');
     return lines.join(' \\\n');
 }
+
+// ------------------------------------------------------------------------------------------- example values
+
+/** A stable, different-looking UUID per field name (so examples do not repeat one id everywhere). */
+function exampleUuid(name: string): string {
+    let h = 2166136261;
+    for (const c of name || 'id') h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    const hex = (n: number) => (n >>> 0).toString(16).padStart(8, '0');
+    const a = hex(h), b = hex(Math.imul(h, 2654435761)), c = hex(Math.imul(h ^ 0x5bd1e995, 40503));
+    return `${a}-${b.slice(0, 4)}-4${b.slice(5, 8)}-a${c.slice(1, 4)}-${(c + b).slice(0, 12)}`;
+}
+
+const singular = (name: string) => name.replace(/ies$/, 'y').replace(/s$/, '');
+
+/** Realistic string examples by format, then by field name. */
+function exampleString(schema: Schema, name: string): string {
+    const n = name.toLowerCase();
+    switch (schema.format) {
+        case 'uuid': return exampleUuid(n);
+        case 'date-time': return '2026-03-12T09:30:00.000Z';
+        case 'date': return n.includes('end') || n.includes('due') ? '2026-03-31' : '2026-03-01';
+        case 'time': return '09:30';
+        case 'email': return 'maria.lopez@example.com';
+        case 'uri':
+        case 'url': return n.includes('image') || n.includes('photo') || n.includes('logo') || n.includes('avatar') ? 'https://cdn.example.com/files/logo.png' : 'https://acme.example.com';
+        case 'binary': return '<binary>';
+        case 'ipv4': return '203.0.113.10';
+        case 'decimal': return '1250.00';
+    }
+    if (n === 'id' || n.endsWith('_id') || n.endsWith('_uuid')) return exampleUuid(n);
+    if (n.endsWith('_at') || n === 'timestamp') return '2026-03-12T09:30:00.000Z';
+    if (n.endsWith('_date') || n === 'date' || n.endsWith('_on')) return n.includes('end') || n.includes('due') ? '2026-03-31' : '2026-03-01';
+    if (n.endsWith('_time')) return '09:30';
+    const byName: [RegExp, string][] = [
+        [/^job_?title$|^position$/, 'Account Manager'], [/^department$/, 'Marketing'], [/^industry$/, 'Software'], [/linkedin/, 'https://www.linkedin.com/in/maria-lopez'],
+        [/^first_?name$/, 'Maria'], [/^last_?name$/, 'Lopez'], [/(full|display|contact|person|user|member|employee|owner)_?name$/, 'Maria Lopez'],
+        [/(company|organization|organisation|customer|client|account|legal|vendor|supplier)_?name$/, 'Acme Ltd'],
+        [/email/, 'maria.lopez@example.com'], [/(phone|mobile|fax)/, '+44 20 7946 0123'],
+        [/(website|homepage|domain_url)/, 'https://acme.example.com'], [/url$/, 'https://acme.example.com/resource'], [/^domain$/, 'acme.example.com'],
+        [/currency/, 'EUR'], [/^(country|country_code)$/, 'GB'], [/(timezone|time_zone|tz)$/, 'Europe/London'], [/^(language|locale|lang)$/, 'en'],
+        [/colou?r$/, '#4f46e5'], [/(^|_)(amount|total|subtotal|price|cost|balance|tax|discount|rate|fee|budget|value|paid|due)(_|$)/, '1250.00'],
+        [/(^|_)(percent|percentage)$/, '20.00'], [/(^|_)ip(_address)?$/, '203.0.113.10'], [/user_?agent/, 'Mozilla/5.0'],
+        [/^(number|.*_number|reference|ref)$/, 'DOC-0042'], [/^(code|.*_code)$/, 'ABC-001'], [/slug$/, 'website-redesign'], [/^key$|_key$/, 'customer_tier'],
+        [/(token|secret)/, 'tok_9f8e7d6c5b4a'], [/(password)/, 'correct-horse-battery-staple'], [/(mime|content_type)/, 'application/pdf'],
+        [/(file_?name|filename)/, 'proposal.pdf'], [/(^|_)(title|subject|headline)$/, 'Website redesign'], [/(^|_)name$/, 'Website redesign'],
+        [/(description|summary|notes?|body|content|message|comment|text|reason|instructions)$/, 'Kick-off call agreed the scope and the first milestone.'],
+        [/(street|address_line|line1)/, '221B Baker Street'], [/city$/, 'London'], [/(postal|post|zip)_?code$/, 'NW1 6XE'], [/(^|_)(state|region|county)$/, 'Greater London'],
+        [/search|query|^q$/, 'acme'], [/(order_by|sort)/, 'created_at'], [/^(vat|tax)_?(id|number)$/, 'GB123456789'], [/iban/, 'GB33BUKB20201555555555'],
+        [/(cron|schedule)$/, '0 9 * * 1'], [/(icon|emoji)$/, 'briefcase'], [/(role|type|kind|category|source|channel|status|stage|priority)$/, 'default'],
+    ];
+    for (const [re, value] of byName) if (re.test(n)) return value;
+    if (schema.minLength && schema.minLength > 8) return 'x'.repeat(schema.minLength);
+    return 'string';
+}
+
+function exampleNumber(schema: Schema, name: string): number {
+    const n = name.toLowerCase();
+    const min = typeof schema.minimum === 'number' ? schema.minimum : undefined;
+    const max = typeof schema.maximum === 'number' ? schema.maximum : undefined;
+    const pick = (v: number) => Math.min(max ?? v, Math.max(min ?? v, v));
+    if (n === 'page') return 1;
+    if (n === 'limit' || n === 'per_page' || n === 'page_size') return pick(25);
+    if (/(total_pages)/.test(n)) return 4;
+    if (/(total|count)$/.test(n)) return pick(87);
+    if (/(minutes)$/.test(n)) return pick(90);
+    if (/(hours)$/.test(n)) return pick(7.5);
+    if (/(seconds)$/.test(n)) return pick(3600);
+    if (/(days)$/.test(n)) return pick(14);
+    if (/(percent|percentage|progress)$/.test(n)) return pick(40);
+    if (/(amount|total|price|cost|balance|rate|budget|value)$/.test(n)) return pick(1250);
+    if (/(position|order|sort_order|index|rank)$/.test(n)) return pick(0);
+    if (/(year)$/.test(n)) return 2026;
+    if (/(quantity|qty)$/.test(n)) return pick(2);
+    if (/(size|bytes)$/.test(n)) return 248320;
+    if (/(version)$/.test(n)) return pick(3);
+    return pick(schema.type === 'integer' ? 3 : 1.5);
+}
+
+/** "`crm.contacts.read`", "one of `a`, `b`", "any member of the organization". */
+function permissionText(p: ApiReferenceOperation['permissions']): string {
+    if (!p) return '';
+    if (p.mode === 'member') return 'any member of the organization';
+    const keys = p.keys.map((k) => `\`${k}\``);
+    return p.mode === 'any' && keys.length > 1 ? `one of ${keys.join(', ')}` : keys.join(' and ');
+}
+
+/** The first sentence of a Markdown paragraph (for one-line summaries in llms.txt). */
+function firstSentence(text: string): string {
+    const para = text.split(/\n\s*\n/)[0].replace(/\s+/g, ' ').trim();
+    const m = para.match(/^.+?[.!?](?=\s|$)/);
+    return m ? m[0] : para;
+}
+

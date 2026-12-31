@@ -161,6 +161,29 @@ function convertUnion(type, depth, stack) {
   return withNull({ oneOf: unique });
 }
 
+/** The documentation comment of a property, following mapped/derived symbols back to their declaration. */
+function docOf(prop) {
+  let text = ts.displayPartsToString(prop.getDocumentationComment(checker)).trim();
+  if (!text && prop.links?.syntheticOrigin) text = ts.displayPartsToString(prop.links.syntheticOrigin.getDocumentationComment(checker)).trim();
+  if (!text) {
+    const target = prop.links?.target ?? prop.target;
+    if (target && target !== prop) text = ts.displayPartsToString(target.getDocumentationComment(checker)).trim();
+  }
+  return text ? cleanDoc(text) : undefined;
+}
+
+/** Public text from a schema comment: drops internal feature-spec references ("01 §127 —", "(01 §64)"). */
+function cleanDoc(text) {
+  let t = text.replace(/\s+/g, ' ').trim();
+  t = t.replace(/\s*\([^()]*§[^()]*\)/g, '');
+  t = t.replace(/^(?:\d{2}\s*)?§\s*[\d–\-, §]+(?:\s*[—:-]\s*|\s+)/, '');
+  t = t.replace(/\b\d{2}\s*§\s*\d+(?:\s*[–-]\s*\d+)?(?:\s*,\s*§?\s*\d+)*\s*[—:-]?\s*/g, '');
+  t = t.replace(/§\s*\d+(?:[–-]\d+)?/g, '').replace(/\s+([.,;:])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+  t = t.replace(/^[—:;,.\-\s]+/, '');
+  if (!/[a-z]{3}/i.test(t)) return undefined;
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 function convertObject(type, depth, stack) {
   const properties = {};
   const required = [];
@@ -174,6 +197,10 @@ function convertObject(type, depth, stack) {
     schema ??= {};
     let key = prop.name;
     if (MEDIA_KEYS[key]) { key = MEDIA_KEYS[key]; schema = { type: 'string', format: 'uri', nullable: true }; }
+    // Field documentation (`///` comments in schema.prisma, JSDoc on interfaces) becomes the description, on scalar fields only:
+    // object schemas are hoisted into components by their JSON, and a per-field text would split identical shapes.
+    const doc = docOf(prop);
+    if (doc && !schema.$ref && schema.type !== 'object' && !schema.properties && !(schema.type === 'array' && schema.items?.properties)) schema = { ...schema, description: doc };
     properties[key] = schema;
     const optional = (prop.flags & ts.SymbolFlags.Optional) || (pt.isUnion() && pt.types.some((t) => t.flags & F.Undefined));
     if (!optional) required.push(key);

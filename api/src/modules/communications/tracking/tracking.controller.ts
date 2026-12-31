@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Headers, HttpCode, Logger, NotFoundException, Param, Post, Query, Req, Res, UnauthorizedException } from '@nestjs/common';
-import { ApiExcludeController, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiExcludeController, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { CommBounceType, CommDeliveryEventType, CommProviderKind, IntegrationProvider } from 'generated/prisma';
 import { validateRequest } from 'twilio';
@@ -60,7 +60,11 @@ export class TrackingController {
         private readonly topics: TopicsService,
     ) { }
 
-    @ApiOperation({ summary: 'Email open tracking pixel (public, returns a GIF)' })
+    @ApiOperation({
+        summary: 'Track an email open',
+        description: 'Public, unauthenticated endpoint embedded in tracked emails as a 1x1 GIF. Records an `OPENED` delivery event for the message and always returns the image, even for unknown IDs. Responses are never cached.',
+    })
+    @ApiParam({ name: 'messageId', description: 'ID of the message that was opened (UUID).' })
     @Get('t/o/:messageId')
     async open(@Param('messageId') messageId: string, @Req() req: Request, @Res() res: Response) {
         if (/^[0-9a-f-]{36}$/i.test(messageId)) {
@@ -70,7 +74,12 @@ export class TrackingController {
         res.end(PIXEL);
     }
 
-    @ApiOperation({ summary: 'Tracked link redirect (public, records the click)' })
+    @ApiOperation({
+        summary: 'Follow a tracked link',
+        description: 'Public, unauthenticated redirect used by tracked links. Records a `CLICKED` delivery event for the message in `m` and updates the link click counters, then redirects (`302`) to the original URL. Unknown tokens get an HTML "link not found" page with status `404`.',
+    })
+    @ApiParam({ name: 'token', description: 'Token of the tracked link.' })
+    @ApiQuery({ name: 'm', required: false, description: 'ID of the message the link was clicked in (UUID). Without it the redirect works but no click is recorded.', schema: { type: 'string' } })
     @Get('t/c/:token')
     async click(@Param('token') token: string, @Query('m') messageId: string | undefined, @Req() req: Request, @Res() res: Response) {
         const link = await this.prisma.commTrackedLink.findUnique({ where: { token } });
@@ -97,7 +106,11 @@ export class TrackingController {
         return this.prisma.commMessage.findUnique({ where: { unsubscribe_token: token }, select: { id: true, to_address: true, channel: true, unsubscribed_at: true, organization: { select: { display_name: true } } } });
     }
 
-    @ApiOperation({ summary: 'Unsubscribe page (public, returns HTML)' })
+    @ApiOperation({
+        summary: 'Show the unsubscribe page',
+        description: 'Public, unauthenticated HTML page linked from the footer of campaign emails. Shows a confirmation button, or a confirmation that the address is already unsubscribed, and a link to the preference center. Unknown tokens get an "expired link" page with status `404`.',
+    })
+    @ApiParam({ name: 'token', description: 'Unsubscribe token of the message the recipient received.' })
     @Get('u/:token')
     async unsubscribePage(@Param('token') token: string, @Res() res: Response) {
         const target = await this.unsubscribeTarget(token);
@@ -113,7 +126,11 @@ export class TrackingController {
         res.type('html').send(page('Unsubscribe', `<h1>Unsubscribe from ${org}?</h1><p>${target.to_address.replace(/</g, '&lt;')} will stop receiving marketing messages. Service messages (invoices, contracts) still arrive.</p><form method="post"><button type="submit">Unsubscribe</button></form><p><a href="../p/${encodeURIComponent(token)}">Choose which emails you get instead</a></p>`));
     }
 
-    @ApiOperation({ summary: 'Unsubscribe the recipient, including one-click (public, returns HTML)' })
+    @ApiOperation({
+        summary: 'Unsubscribe a recipient',
+        description: 'Public, unauthenticated endpoint used by the unsubscribe page and by RFC 8058 one-click unsubscribe (`List-Unsubscribe-Post`). Records an `UNSUBSCRIBED` event, which suppresses the address for marketing, and returns an HTML confirmation. Answers `404` `unsubscribe_token_invalid` for an unknown token.',
+    })
+    @ApiParam({ name: 'token', description: 'Unsubscribe token of the message the recipient received.' })
     @Post('u/:token')
     @HttpCode(200)
     async unsubscribe(@Param('token') token: string, @Res() res: Response) {
@@ -124,7 +141,12 @@ export class TrackingController {
     }
 
     /** Public preference center (11 "Customer Communication"): choose topics, or unsubscribe from everything. */
-    @ApiOperation({ summary: 'Email or SMS preference center page (public, returns HTML)' })
+    @ApiOperation({
+        summary: 'Show the preference center',
+        description: 'Public, unauthenticated HTML page where a recipient picks the topics they want, or unsubscribes from everything. Topic choices are available when the message was sent to a CRM contact. Unknown tokens get an "expired link" page with status `404`.',
+    })
+    @ApiParam({ name: 'token', description: 'Unsubscribe token of any message the recipient received.' })
+    @ApiQuery({ name: 'saved', required: false, description: 'Set to `1` to show the "preferences saved" notice.', schema: { type: 'string' } })
     @Get('p/:token')
     async preferencesPage(@Param('token') token: string, @Query('saved') saved: string | undefined, @Res() res: Response) {
         const view = await this.topics.preferenceCenter(token);
@@ -143,7 +165,11 @@ export class TrackingController {
 <div class="row">${topics ? '<button type="submit" name="action" value="save">Save preferences</button>' : ''}<button type="submit" name="action" value="unsubscribe_all">Unsubscribe from all</button></div></form>`));
     }
 
-    @ApiOperation({ summary: 'Save topic preferences or unsubscribe from all (public, redirects or returns JSON)' })
+    @ApiOperation({
+        summary: 'Save preference center choices',
+        description: 'Public, unauthenticated form target of the preference center. Send the chosen topic IDs in `topic` (or `topic_ids`); topics not sent are unsubscribed. `action=unsubscribe_all` (or `unsubscribe_all: true`) unsubscribes the address from all marketing. Choosing a topic again lifts an earlier global unsubscribe. Redirects (`303`) back to the page, or returns the result as JSON when the body has `json: true`. Answers `404` `preference_token_invalid` for an unknown token and `400` `preference_no_contact` when topics are sent for an address without a CRM contact.',
+    })
+    @ApiParam({ name: 'token', description: 'Unsubscribe token of any message the recipient received.' })
     @Post('p/:token')
     @HttpCode(200)
     async savePreferences(@Param('token') token: string, @Body() body: Record<string, unknown>, @Res() res: Response) {
@@ -170,7 +196,11 @@ export class TrackingController {
     }
 
     /** Resend delivery webhooks (svix-signed with the connection's webhook signing secret). */
-    @ApiOperation({ summary: 'Resend delivery webhook receiver (public, verified by signature)' })
+    @ApiOperation({
+        summary: 'Receive Resend delivery events',
+        description: 'Webhook receiver for Resend delivery events (delivered, delayed, opened, clicked, bounced, complained, failed). Configure its URL in Resend with the signing secret saved on the Resend connection; requests are verified with the Svix signature headers. Bounces and complaints update the suppression list. Answers `401` `webhook_secret_missing` or `webhook_signature_invalid`, and `404` for an unknown connection token. Events for unknown messages are acknowledged with `ignored: true`.',
+    })
+    @ApiParam({ name: 'token', description: 'Webhook token of the Resend integration connection.' })
     @Post('webhooks/resend/:token')
     @HttpCode(200)
     async resendWebhook(@Param('token') token: string, @Req() req: Request & { rawBody?: Buffer }, @Headers() headers: Record<string, string>, @Body() body: Record<string, unknown>) {
@@ -211,7 +241,11 @@ export class TrackingController {
     }
 
     /** Twilio status callbacks (X-Twilio-Signature validated with the connection's auth token). */
-    @ApiOperation({ summary: 'Twilio status callback receiver (public, verified by signature)' })
+    @ApiOperation({
+        summary: 'Receive Twilio status callbacks',
+        description: 'Status callback receiver for Twilio SMS (delivered, undelivered, failed, read). Requests are verified with the `X-Twilio-Signature` header and the auth token of the Twilio connection. Answers `401` `webhook_secret_missing` or `webhook_signature_invalid`, and `404` for an unknown connection token. Unknown statuses or messages are acknowledged without changes.',
+    })
+    @ApiParam({ name: 'token', description: 'Webhook token of the Twilio integration connection.' })
     @Post('webhooks/twilio/:token')
     @HttpCode(200)
     async twilioWebhook(@Param('token') token: string, @Headers('x-twilio-signature') signature: string | undefined, @Req() req: Request, @Body() body: Record<string, string>) {

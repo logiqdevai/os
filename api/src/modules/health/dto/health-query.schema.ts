@@ -5,11 +5,13 @@ export const HealthQuerySchema = z
         postgres: z
             .string()
             .optional()
-            .transform((value) => value === 'true' || value === '1'),
+            .transform((value) => value === 'true' || value === '1')
+            .describe('Set to `true` or `1` to check the Postgres database instead of the API process.'),
         redis: z
             .string()
             .optional()
-            .transform((value) => value === 'true' || value === '1'),
+            .transform((value) => value === 'true' || value === '1')
+            .describe('Set to `true` or `1` to check Redis instead of the API process.'),
     })
     .superRefine((data, context) => {
         if (data.postgres && data.redis) {

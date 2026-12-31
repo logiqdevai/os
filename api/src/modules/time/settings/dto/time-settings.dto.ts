@@ -4,63 +4,63 @@ import { TimeNonBillableCategory, TimeRoundingMode, TimesheetApproverPolicy, Tim
 import { z } from 'zod';
 
 export class UpdateTimeSettingsDto {
-    @ApiProperty({ enum: TimesheetPeriodType, required: false }) @IsOptional() @IsEnum(TimesheetPeriodType) period_type?: TimesheetPeriodType;
-    @ApiProperty({ required: false, description: '0 = Sunday … 6 = Saturday (null = Monday)' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(0) @Max(6) week_start?: number | null;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() require_approval?: boolean;
-    @ApiProperty({ enum: TimesheetApproverPolicy, required: false }) @IsOptional() @IsEnum(TimesheetApproverPolicy) approver_policy?: TimesheetApproverPolicy;
-    @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID() default_approver_membership_id?: string | null;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() lock_on_approval?: boolean;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() allow_self_approval?: boolean;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() default_billable?: boolean;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() require_billable_override_reason?: boolean;
-    @ApiProperty({ required: false }) @IsOptional() @IsInt() @Min(1) @Max(60) rounding_increment_minutes?: number;
-    @ApiProperty({ enum: TimeRoundingMode, required: false }) @IsOptional() @IsEnum(TimeRoundingMode) rounding_mode?: TimeRoundingMode;
-    @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(1) @Max(480) min_entry_minutes?: number | null;
-    @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsNumber() @Min(1) @Max(24) max_hours_per_day?: number | null;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() allow_overlapping_entries?: boolean;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() allow_future_entries?: boolean;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() require_project?: boolean;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() require_task_or_ticket?: boolean;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() require_description?: boolean;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() require_activity_type?: boolean;
-    @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(0) @Max(365) edit_window_days?: number | null;
-    @ApiProperty({ required: false, description: 'YYYY-MM-DD — entries before this date are locked' }) @IsOptional() @ValidateIf((_, v) => v !== null) @Matches(/^\d{4}-\d{2}-\d{2}$/) locked_before_date?: string | null;
-    @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(1) @Max(240) idle_timeout_minutes?: number | null;
-    @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(1) @Max(48) timer_auto_stop_hours?: number | null;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() calendar_capture_enabled?: boolean;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() ai_suggestions_enabled?: boolean;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() attendance_prefill_enabled?: boolean;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() missing_time_reminder_enabled?: boolean;
-    @ApiProperty({ required: false, type: [Number] }) @IsOptional() @IsArray() @IsInt({ each: true }) missing_time_reminder_days?: number[];
-    @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @Matches(/^\d{2}:\d{2}$/) missing_time_reminder_time?: string | null;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() submission_reminder_enabled?: boolean;
-    @ApiProperty({ required: false }) @IsOptional() @IsInt() @Min(0) @Max(14) submission_reminder_offset_days?: number;
-    @ApiProperty({ required: false }) @IsOptional() @IsNumber() @Min(1) @Max(80) default_expected_hours_per_week?: number;
-    @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsNumber() @Min(0) @Max(100) utilization_target_percent?: number | null;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() utilization_billable_only?: boolean;
-    @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @Matches(/^[A-Z]{3}$/) reporting_currency?: string | null;
+    @ApiProperty({ description: 'Timesheet period. Timesheets are currently built per week (`WEEKLY`); the other values are stored for future use.', enum: TimesheetPeriodType, required: false }) @IsOptional() @IsEnum(TimesheetPeriodType) period_type?: TimesheetPeriodType;
+    @ApiProperty({ description: 'First day of the week for timesheets and the week grid: 0 = Sunday … 6 = Saturday. `null` means Monday.', required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(0) @Max(6) week_start?: number | null;
+    @ApiProperty({ description: 'When `true`, submitted timesheets wait for an approver. When `false`, submitting approves them at once.', required: false }) @IsOptional() @IsBoolean() require_approval?: boolean;
+    @ApiProperty({ description: 'Who approves timesheets: `PROJECT_OWNER` (owners of the projects in the week), `TEAM_LEAD` (leads of the member\'s teams), `MANAGER` (the member\'s manager) or `SPECIFIC_MEMBER` (`default_approver_membership_id`). Project-level approvers are always added.', enum: TimesheetApproverPolicy, required: false }) @IsOptional() @IsEnum(TimesheetApproverPolicy) approver_policy?: TimesheetApproverPolicy;
+    @ApiProperty({ description: 'Approver used for `SPECIFIC_MEMBER`, and as a fallback when the policy finds nobody. `null` to clear.', required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID() default_approver_membership_id?: string | null;
+    @ApiProperty({ description: 'When `true`, approving a timesheet or entry also locks it; only `time.entries.unlock` can reopen it.', required: false }) @IsOptional() @IsBoolean() lock_on_approval?: boolean;
+    @ApiProperty({ description: 'When `true`, approvers may approve or reject their own time.', required: false }) @IsOptional() @IsBoolean() allow_self_approval?: boolean;
+    @ApiProperty({ description: 'Organization-wide billable default for time on a project or ticket. Project and activity type defaults override it; internal time is always non-billable by default.', required: false }) @IsOptional() @IsBoolean() default_billable?: boolean;
+    @ApiProperty({ description: 'When `true`, manual entries whose billability differs from the default need a `billable_override_reason`.', required: false }) @IsOptional() @IsBoolean() require_billable_override_reason?: boolean;
+    @ApiProperty({ description: 'Round durations to this many minutes (1–60). `1` disables rounding.', required: false }) @IsOptional() @IsInt() @Min(1) @Max(60) rounding_increment_minutes?: number;
+    @ApiProperty({ description: 'How durations are rounded to the increment: `NONE`, `NEAREST`, `UP` or `DOWN`. Rounded durations never go below one increment.', enum: TimeRoundingMode, required: false }) @IsOptional() @IsEnum(TimeRoundingMode) rounding_mode?: TimeRoundingMode;
+    @ApiProperty({ description: 'Shortest allowed entry in minutes (after rounding). `null` for no minimum.', required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(1) @Max(480) min_entry_minutes?: number | null;
+    @ApiProperty({ description: 'Most hours a member can log on one day across all entries (1–24). `null` for no limit.', required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsNumber() @Min(1) @Max(24) max_hours_per_day?: number | null;
+    @ApiProperty({ description: 'When `false`, entries with start and end times cannot overlap other timed entries of the same member on that day.', required: false }) @IsOptional() @IsBoolean() allow_overlapping_entries?: boolean;
+    @ApiProperty({ description: 'When `false`, time cannot be logged for days after today.', required: false }) @IsOptional() @IsBoolean() allow_future_entries?: boolean;
+    @ApiProperty({ description: 'When `true`, every entry needs a project.', required: false }) @IsOptional() @IsBoolean() require_project?: boolean;
+    @ApiProperty({ description: 'When `true`, entries on a project need a task or a ticket.', required: false }) @IsOptional() @IsBoolean() require_task_or_ticket?: boolean;
+    @ApiProperty({ description: 'When `true`, every entry needs a description.', required: false }) @IsOptional() @IsBoolean() require_description?: boolean;
+    @ApiProperty({ description: 'When `true`, every entry needs an activity type.', required: false }) @IsOptional() @IsBoolean() require_activity_type?: boolean;
+    @ApiProperty({ description: 'Entries dated more than this many days ago can no longer be created or changed, except by holders of `time.entries.update_team`. `null` for no window.', required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(0) @Max(365) edit_window_days?: number | null;
+    @ApiProperty({ description: 'Lock date (`YYYY-MM-DD`): no time before this day can be created or changed. `null` removes the lock.', required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @Matches(/^\d{4}-\d{2}-\d{2}$/) locked_before_date?: string | null;
+    @ApiProperty({ description: 'Minutes without activity after which a running timer is considered idle (1–240). `null` to turn off.', required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(1) @Max(240) idle_timeout_minutes?: number | null;
+    @ApiProperty({ description: 'Hours after which a running timer is stopped automatically (1–48). `null` to turn off.', required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(1) @Max(48) timer_auto_stop_hours?: number | null;
+    @ApiProperty({ description: 'Organization setting for capturing time from calendar events. Stored for clients; the suggestions endpoints do not check it.', required: false }) @IsOptional() @IsBoolean() calendar_capture_enabled?: boolean;
+    @ApiProperty({ description: 'Organization setting for AI time suggestions. Stored for clients; the suggestions endpoints do not check it.', required: false }) @IsOptional() @IsBoolean() ai_suggestions_enabled?: boolean;
+    @ApiProperty({ description: 'Prefill timesheets from attendance records.', required: false }) @IsOptional() @IsBoolean() attendance_prefill_enabled?: boolean;
+    @ApiProperty({ description: 'Remind members who have not logged time.', required: false }) @IsOptional() @IsBoolean() missing_time_reminder_enabled?: boolean;
+    @ApiProperty({ description: 'Days of the week (1–7) on which the missing-time reminder is sent.', required: false, type: [Number] }) @IsOptional() @IsArray() @IsInt({ each: true }) missing_time_reminder_days?: number[];
+    @ApiProperty({ description: 'Local time of day (`HH:mm`) for reminders. `null` to clear.', required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @Matches(/^\d{2}:\d{2}$/) missing_time_reminder_time?: string | null;
+    @ApiProperty({ description: 'Remind members to submit their timesheet.', required: false }) @IsOptional() @IsBoolean() submission_reminder_enabled?: boolean;
+    @ApiProperty({ description: 'Days after the period ends that the submission reminder is sent (0–14).', required: false }) @IsOptional() @IsInt() @Min(0) @Max(14) submission_reminder_offset_days?: number;
+    @ApiProperty({ description: 'Expected hours per week for members without a weekly capacity on their employee record (1–80). Used for timesheets and utilization.', required: false }) @IsOptional() @IsNumber() @Min(1) @Max(80) default_expected_hours_per_week?: number;
+    @ApiProperty({ description: 'Target utilization in percent (0–100), shown in the utilization report. `null` for none.', required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsNumber() @Min(0) @Max(100) utilization_target_percent?: number | null;
+    @ApiProperty({ description: 'When `true`, utilization counts only billable time; otherwise all logged time except leave.', required: false }) @IsOptional() @IsBoolean() utilization_billable_only?: boolean;
+    @ApiProperty({ description: 'Currency for reports (ISO 4217). `null` to clear.', required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @Matches(/^[A-Z]{3}$/) reporting_currency?: string | null;
 }
 
 export class CreateActivityTypeDto {
-    @ApiProperty({ example: 'Code review' }) @IsString() @MinLength(1) @MaxLength(80) name: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(500) description?: string;
-    @ApiProperty({ required: false, example: 'blue' }) @IsOptional() @IsString() @MaxLength(20) color?: string;
-    @ApiProperty({ required: false, description: 'null = inherit from project / organization' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsBoolean() default_billable?: boolean | null;
-    @ApiProperty({ enum: TimeNonBillableCategory, required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsEnum(TimeNonBillableCategory) default_non_billable_category?: TimeNonBillableCategory | null;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() is_default?: boolean;
-    @ApiProperty({ required: false }) @IsOptional() @IsInt() sort_order?: number;
+    @ApiProperty({ example: 'Code review', description: 'Name of the activity type (1–80 characters). Must be unique in the organization.' }) @IsString() @MinLength(1) @MaxLength(80) name: string;
+    @ApiProperty({ required: false, description: 'What the activity covers, up to 500 characters.' }) @IsOptional() @IsString() @MaxLength(500) description?: string;
+    @ApiProperty({ required: false, example: 'blue', description: 'Colour name used in the app, such as `blue`, `violet`, `amber`, `green`, `red` or `gray`.' }) @IsOptional() @IsString() @MaxLength(20) color?: string;
+    @ApiProperty({ required: false, description: 'Billable default for time with this activity; it wins over the project and organization defaults. `null` inherits from the project, then the organization.' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsBoolean() default_billable?: boolean | null;
+    @ApiProperty({ enum: TimeNonBillableCategory, required: false, description: 'Category given to non-billable time with this activity when the entry does not set one.' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsEnum(TimeNonBillableCategory) default_non_billable_category?: TimeNonBillableCategory | null;
+    @ApiProperty({ required: false, description: 'Mark as the organization\'s default activity type. Only one type is the default; setting it clears the others.' }) @IsOptional() @IsBoolean() is_default?: boolean;
+    @ApiProperty({ required: false, description: 'Position in lists; lower numbers come first.' }) @IsOptional() @IsInt() sort_order?: number;
 }
 export class UpdateActivityTypeDto extends PartialType(CreateActivityTypeDto) { }
 
 export class UpdateProjectTimeSettingsDto {
-    @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsBoolean() default_billable?: boolean | null;
-    @ApiProperty({ enum: TimeNonBillableCategory, required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsEnum(TimeNonBillableCategory) default_non_billable_category?: TimeNonBillableCategory | null;
-    @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID() default_activity_type_id?: string | null;
-    @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID() approver_membership_id?: string | null;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() time_tracking_enabled?: boolean;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() members_only?: boolean;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() require_task?: boolean;
-    @ApiProperty({ required: false }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(1) @Max(500) hours_alert_percent?: number | null;
+    @ApiProperty({ required: false, description: 'Billable default for time on this project, overriding the organization default. `null` inherits the organization default.' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsBoolean() default_billable?: boolean | null;
+    @ApiProperty({ enum: TimeNonBillableCategory, required: false, description: 'Category given to non-billable time on this project when neither the entry nor its activity type sets one.' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsEnum(TimeNonBillableCategory) default_non_billable_category?: TimeNonBillableCategory | null;
+    @ApiProperty({ required: false, description: 'Activity type suggested for new time on this project. `null` to clear.' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID() default_activity_type_id?: string | null;
+    @ApiProperty({ required: false, description: 'Member added as an approver for timesheets that contain time on this project. `null` to clear.' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID() approver_membership_id?: string | null;
+    @ApiProperty({ required: false, description: '`false` blocks new time on the project and hides it from the project picker.' }) @IsOptional() @IsBoolean() time_tracking_enabled?: boolean;
+    @ApiProperty({ required: false, description: '`true` lets only the project owner and active project members log time on it.' }) @IsOptional() @IsBoolean() members_only?: boolean;
+    @ApiProperty({ required: false, description: '`true` requires a task or ticket on every entry for this project.' }) @IsOptional() @IsBoolean() require_task?: boolean;
+    @ApiProperty({ required: false, description: 'Alert threshold as a percentage of the project\'s hour budget (1–500). `null` for no alert.' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(1) @Max(500) hours_alert_percent?: number | null;
 }
 
 export const UpdateTimeSettingsSchema = z.object({

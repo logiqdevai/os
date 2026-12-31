@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Markdown } from "@/components/ui/markdown";
 import type { ApiField, ApiSchema } from "@/features/api-reference/interfaces/api-reference.interfaces";
 import { typeLabel } from "./schema-type-label";
 
@@ -42,7 +43,7 @@ function FieldRow({ name, schema, required, description, depth }: { name: string
                 )}
                 {extra.length > 0 && <span className="text-[12px] text-muted-foreground">{extra.join(" · ")}</span>}
             </div>
-            {text && <p className="mt-1 text-[13.5px] leading-relaxed text-muted-foreground">{text}</p>}
+            {text && <Markdown source={text} className="mt-1 space-y-1.5 text-[13.5px] text-muted-foreground" />}
             {!!schema.enum?.length && (
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                     <span className="text-[12px] text-muted-foreground">Allowed values:</span>
@@ -80,7 +81,7 @@ export function SchemaProperties({ schema, depth = 0 }: { schema: ApiSchema; dep
         return (
             <p className="py-3 text-[13.5px] text-muted-foreground">
                 <span className="font-mono text-[12.5px] text-foreground">{typeLabel(schema)}</span>
-                {schema.description ? ` — ${schema.description}` : ""}
+                {schema.description ? ` — ${schema.description.replace(/`/g, "")}` : ""}
             </p>
         );
     }

@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Headers, Param, ParseUUIDPipe, Patch, Post, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiProperty, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiParam, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { ArrayMaxSize, IsArray, IsEnum, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateIf } from 'class-validator';
 import { FONT_FAMILY_IDS, MONO_FONT_FAMILY_IDS } from '../services/account-appearance.service';
 import type { Response } from 'express';
@@ -14,21 +14,21 @@ import { AccountAppearanceService } from '../services/account-appearance.service
 import { AccountPreferencesService, NAV_FAVORITES_MAX, APP_FAVORITES_MAX } from '../services/account-preferences.service';
 
 class UpdateAppearanceDto {
-    @ApiProperty({ enum: AppColorMode, required: false }) @IsOptional() @IsEnum(AppColorMode) color_mode?: AppColorMode;
-    @ApiProperty({ enum: AppTheme, required: false }) @IsOptional() @IsEnum(AppTheme) theme?: AppTheme;
+    @ApiProperty({ enum: AppColorMode, required: false, description: 'Light, dark, or follow the operating system (`SYSTEM`, the default).' }) @IsOptional() @IsEnum(AppColorMode) color_mode?: AppColorMode;
+    @ApiProperty({ enum: AppTheme, required: false, description: 'Color theme of the app in this organization.' }) @IsOptional() @IsEnum(AppTheme) theme?: AppTheme;
     /** #rrggbb custom primary color; null resets to the theme color. */
-    @ApiProperty({ required: false, nullable: true, example: '#0891b2' }) @IsOptional() @ValidateIf((_, v) => v !== null) @Matches(/^#[0-9a-fA-F]{6}$/, { message: 'Use a hex color like #0891b2' }) primary_color?: string | null;
+    @ApiProperty({ required: false, nullable: true, example: '#0891b2', description: 'Custom primary color as `#rrggbb` (stored lowercase). Send `null` to go back to the theme color.' }) @IsOptional() @ValidateIf((_, v) => v !== null) @Matches(/^#[0-9a-fA-F]{6}$/, { message: 'Use a hex color like #0891b2' }) primary_color?: string | null;
 }
 
 class UpdatePreferencesDto {
     /** Ordered in-app paths of sidebar favorites; replaces the whole list. */
-    @ApiProperty({ required: false, type: [String], example: ['/crm/deals', '/tasks/my'] })
+    @ApiProperty({ required: false, type: [String], example: ['/crm/deals', '/tasks/my'], description: 'Ordered in-app paths pinned as sidebar favorites, each starting with `/` (up to 50, 200 characters each). Replaces the whole list; duplicates are removed.' })
     @IsOptional() @IsArray() @ArrayMaxSize(NAV_FAVORITES_MAX) @IsString({ each: true }) @MaxLength(200, { each: true })
     @Matches(/^\/[^\s]*$/, { each: true, message: 'Each favorite must be an in-app path starting with /' })
     nav_favorites?: string[];
 
     /** Ordered app ids of the main rail's favorites (e.g. "crm", "tasks"); replaces the whole list. */
-    @ApiProperty({ required: false, type: [String], example: ['crm', 'tasks'] })
+    @ApiProperty({ required: false, type: [String], example: ['crm', 'tasks'], description: 'Ordered app ids pinned to the Favorites group of the main app rail, such as `crm` or `tasks` (up to 30). Replaces the whole list; duplicates are removed.' })
     @IsOptional() @IsArray() @ArrayMaxSize(APP_FAVORITES_MAX) @IsString({ each: true }) @Matches(/^[a-z][a-z0-9-]{0,39}$/, { each: true, message: 'Each favorite app must be an app id like "crm"' })
     app_favorites?: string[];
 }
@@ -37,7 +37,7 @@ class UpdatePreferencesDto {
  * Own account: profile photo, preferences and per-organization appearance (01 §127). Self-service only — a user can never
  * change another user's photo or appearance, so these are scoped to the signed-in user instead of a permission key.
  */
-@ApiTags('Authentication')
+@ApiTags('Authentication · Account')
 @Controller('auth')
 @UseGuards(JwtGuard)
 export class AccountController {
@@ -51,21 +51,43 @@ export class AccountController {
     @ApiBearerAuth()
     @ApiConsumes('multipart/form-data')
     @UseInterceptors(FileInterceptor('file', { limits: { fileSize: PROFILE_PHOTO_MAX_BYTES, files: 1 } }))
-    @ApiOperation({ summary: 'Upload or replace own profile photo (PNG, JPG, GIF or WebP, max 5 MB)' })
+    @ApiBody({ description: 'Multipart form with one image in the `file` field.', schema: { type: 'object', required: ['file'], properties: { file: { type: 'string', format: 'binary', description: 'PNG, JPG, GIF or WebP image, at most 5 MB.' } } } })
+    @ApiOperation({
+        summary: 'Upload your profile photo',
+        description: [
+            "Uploads a profile photo for the signed-in user, replacing the current one. Send `multipart/form-data` with the image in the `file` field.",
+            '',
+            'The file type is checked against its content, not the declared MIME type: PNG, JPG, GIF and WebP are accepted, SVG is not. The response contains `profile_photo_url`, a public, versioned URL that works without a token. Replacing a photo deletes the old file, so its URL stops working. An audit event (`user.photo_added` or `user.photo_changed`) is recorded.',
+            '',
+            '**Errors.** `400` `file_required` when no file is sent, `file_too_large` above 5 MB, `unsupported_file_type` for any other format.',
+        ].join('\n'),
+    })
     uploadPhoto(@CurrentUser('id') userId: string, @UploadedFile() file: IncomingFile) {
         return this.photos.upload(userId, file);
     }
 
     @Delete('me/photo')
     @ApiBearerAuth()
-    @ApiOperation({ summary: 'Remove own profile photo' })
+    @ApiOperation({
+        summary: 'Remove your profile photo',
+        description: 'Deletes the signed-in user\'s profile photo and returns `{ "profile_photo_url": null }`. The old photo URL stops working and `user.photo_removed` is audited. Calling it when no photo is set succeeds and changes nothing.',
+    })
     removePhoto(@CurrentUser('id') userId: string) {
         return this.photos.remove(userId);
     }
 
     @Get('photos/:userId/:photoId')
     @Public()
-    @ApiOperation({ summary: 'Public profile photo by versioned id (replaced or removed photos return 404)' })
+    @ApiParam({ name: 'userId', description: 'ID of the user (UUID).' })
+    @ApiParam({ name: 'photoId', description: 'Version id of the photo (UUID), taken from `profile_photo_url`.' })
+    @ApiOperation({
+        summary: 'Get a profile photo',
+        description: [
+            'Streams a user\'s current profile photo as an image. No authentication is needed, so the URL can be used directly in `<img>` tags and emails; you normally get it as `profile_photo_url` rather than building it.',
+            '',
+            'The URL is versioned: responses are cacheable for a year (`immutable`), and once the photo is replaced or removed the old URL answers `404` `photo_not_found`.',
+        ].join('\n'),
+    })
     async photo(@Param('userId', ParseUUIDPipe) userId: string, @Param('photoId', ParseUUIDPipe) photoId: string, @Res() res: Response) {
         const { stream, mime } = await this.photos.stream(userId, photoId);
         res.setHeader('Content-Type', mime);
@@ -77,28 +99,44 @@ export class AccountController {
 
     @Get('me/appearance')
     @ApiBearerAuth()
-    @ApiOperation({ summary: 'Own appearance (color mode, theme, primary color) in the active organization' })
+    @ApiOperation({
+        summary: 'Get your appearance settings',
+        description: 'Returns the signed-in user\'s appearance in the organization named by the `x-organization-id` header: `color_mode`, `theme`, `primary_color`, `font_family`, `mono_font_family` and `font_size`. Appearance is kept per organization, so each workspace can look different. Values never set fall back to the defaults (`SYSTEM`, `DEFAULT`, no custom color, Inter, JetBrains Mono, 14). Without the header the defaults are returned with `organization_id: null`.',
+    })
     getAppearance(@CurrentUser('id') userId: string, @Headers('x-organization-id') orgId?: string) {
         return this.appearance.get(userId, orgId || null);
     }
 
     @Patch('me/appearance')
     @ApiBearerAuth()
-    @ApiOperation({ summary: 'Update own appearance in the active organization (x-organization-id)' })
+    @ApiOperation({
+        summary: 'Update your appearance settings',
+        description: [
+            'Changes the signed-in user\'s appearance in the organization named by the `x-organization-id` header. Only the fields you send change; the response is the full, updated appearance.',
+            '',
+            'Any active member or customer portal user of the organization can set their own appearance. **Errors.** `403` `organization_required` without the header, `403` `not_a_member` when you do not belong to that organization.',
+        ].join('\n'),
+    })
     updateAppearance(@CurrentUser('id') userId: string, @Body() dto: UpdateAppearanceDto, @Headers('x-organization-id') orgId?: string) {
         return this.appearance.update(userId, orgId || null, dto);
     }
 
     @Get('me/preferences')
     @ApiBearerAuth()
-    @ApiOperation({ summary: 'Own preferences (sidebar favorites); the same object is in the session as `preferences`' })
+    @ApiOperation({
+        summary: 'Get your preferences',
+        description: 'Returns the signed-in user\'s personal preferences: `nav_favorites` (pinned in-app paths) and `app_favorites` (pinned app ids), both empty arrays by default. Preferences belong to the user, not an organization, and follow them across devices. The same object is included as `preferences` in the session bootstrap.',
+    })
     getPreferences(@CurrentUser('id') userId: string) {
         return this.preferences.get(userId);
     }
 
     @Patch('me/preferences')
     @ApiBearerAuth()
-    @ApiOperation({ summary: 'Update own preferences (sidebar favorites: ordered list of in-app paths, replaces the list)' })
+    @ApiOperation({
+        summary: 'Update your preferences',
+        description: 'Replaces the lists you send (`nav_favorites`, `app_favorites`) in the order given; omitted lists stay unchanged. Values are trimmed and duplicates removed. Returns the updated preferences.',
+    })
     updatePreferences(@CurrentUser('id') userId: string, @Body() dto: UpdatePreferencesDto) {
         return this.preferences.update(userId, dto);
     }

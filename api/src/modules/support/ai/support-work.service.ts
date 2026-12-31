@@ -44,22 +44,22 @@ const DetectSchema = DraftSchema.extend({
 
 /** Ticket or task fields from the manual dialog, or from an accepted / automatic AI proposal. */
 export const CreateWorkItemSchema = z.object({
-    kind: z.enum(['TICKET', 'TASK']),
+    kind: z.enum(['TICKET', 'TASK']).describe('What to create: a support `TICKET` or a `TASK`.'),
     /** The message it is created from (the AI reads it with the messages around it; kept in the audit trail). */
-    message_id: z.string().uuid(),
-    title: z.string().trim().min(1).max(300),
-    description: z.string().max(50000).optional(),
-    priority: z.enum(['LOW', 'NORMAL', 'HIGH', 'URGENT']).optional(),
+    message_id: z.string().uuid().describe('Message of this conversation the item is created from (ID). Kept in the audit trail.'),
+    title: z.string().trim().min(1).max(300).describe('Ticket subject or task title.'),
+    description: z.string().max(50000).optional().describe('Description, in Markdown.'),
+    priority: z.enum(['LOW', 'NORMAL', 'HIGH', 'URGENT']).optional().describe('Priority. Default: `NORMAL` (`MEDIUM` for tasks).'),
     /** Ticket only. */
-    ticket_type: z.nativeEnum(TicketType).optional(),
-    project_id: z.string().uuid().nullable().optional(),
+    ticket_type: z.nativeEnum(TicketType).optional().describe('Tickets only: the ticket type. Default: `QUESTION`.'),
+    project_id: z.string().uuid().nullable().optional().describe('Project (ID). Omitted: the project of the inbox. `null`: no project.'),
     /** Task: team (task key + workflow). Ticket: handling team. */
-    team_id: z.string().uuid().nullable().optional(),
-    assignee_membership_id: z.string().uuid().nullable().optional(),
+    team_id: z.string().uuid().nullable().optional().describe('Tasks: team that gives the task key and workflow. Tickets: handling team. Omitted: the default team. `null`: no team.'),
+    assignee_membership_id: z.string().uuid().nullable().optional().describe('Member to assign (membership ID).'),
 });
 export type CreateWorkItemInput = z.infer<typeof CreateWorkItemSchema>;
 
-export const DraftWorkItemSchema = z.object({ kind: z.enum(['TICKET', 'TASK']), message_id: z.string().uuid() });
+export const DraftWorkItemSchema = z.object({ kind: z.enum(['TICKET', 'TASK']).describe('What to draft: a support `TICKET` or a `TASK`.'), message_id: z.string().uuid().describe('Message of this conversation to draft from (ID). Must not be a system message.') });
 
 type ThreadMessage = { id: string; kind: string; body: string; author_name: string | null; created_at: Date; author: { user: { display_name: string | null } | null } | null };
 

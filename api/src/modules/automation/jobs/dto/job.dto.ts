@@ -5,80 +5,80 @@ import { z } from 'zod';
 import { BaseListQuerySchema } from '@/shared/utils/pagination/pagination.utils';
 
 export class CreateJobDto {
-    @ApiProperty({ example: 'weekly-pipeline-report' }) @Matches(/^[a-z0-9][a-z0-9_.-]{2,80}$/, { message: 'key: lowercase letters, digits, dot, dash or underscore' })
+    @ApiProperty({ example: 'weekly-pipeline-report', description: 'Stable identifier, unique in the organization: 3–81 lowercase letters, digits, dots, dashes or underscores, starting with a letter or digit. Cannot be changed later.' }) @Matches(/^[a-z0-9][a-z0-9_.-]{2,80}$/, { message: 'key: lowercase letters, digits, dot, dash or underscore' })
     key: string;
 
-    @ApiProperty({ example: 'Weekly pipeline report' }) @IsString() @MinLength(1) @MaxLength(160)
+    @ApiProperty({ example: 'Weekly pipeline report', description: 'Display name of the job.' }) @IsString() @MinLength(1) @MaxLength(160)
     name: string;
 
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(1000)
+    @ApiProperty({ required: false, description: 'What the job does, for the people who maintain it.' }) @IsOptional() @IsString() @MaxLength(1000)
     description?: string;
 
-    @ApiProperty({ enum: ScheduledJobKind }) @IsEnum(ScheduledJobKind)
+    @ApiProperty({ enum: ScheduledJobKind, description: '`CRON` runs on a cron expression, `INTERVAL` every `interval_seconds`, `ONCE` a single time at `run_at`.' }) @IsEnum(ScheduledJobKind)
     kind: ScheduledJobKind;
 
-    @ApiProperty({ required: false, example: '0 9 * * 1' }) @IsOptional() @IsString() @MaxLength(120)
+    @ApiProperty({ required: false, example: '0 9 * * 1', description: 'Cron expression, required for `CRON`. Evaluated in `timezone`.' }) @IsOptional() @IsString() @MaxLength(120)
     cron_expression?: string;
 
-    @ApiProperty({ required: false }) @IsOptional() @IsInt() @Min(30) @Max(31 * 86400)
+    @ApiProperty({ required: false, example: 3600, description: 'Seconds between runs, required for `INTERVAL` (30 to 2,678,400).' }) @IsOptional() @IsInt() @Min(30) @Max(31 * 86400)
     interval_seconds?: number;
 
-    @ApiProperty({ required: false }) @IsOptional() @IsDateString()
+    @ApiProperty({ required: false, example: '2027-01-15T09:00:00Z', description: 'Run time for `ONCE` (ISO 8601). Must be in the future.' }) @IsOptional() @IsDateString()
     run_at?: string;
 
-    @ApiProperty({ required: false, default: 'UTC' }) @IsOptional() @IsString() @MaxLength(60)
+    @ApiProperty({ required: false, default: 'UTC', example: 'Europe/Athens', description: 'IANA time zone used to evaluate the cron expression.' }) @IsOptional() @IsString() @MaxLength(60)
     timezone?: string;
 
-    @ApiProperty({ example: 'automation.event.publish', description: 'A registered handler that allows user-created jobs' }) @IsString() @MaxLength(120)
+    @ApiProperty({ example: 'automation.event.publish', description: 'Key of a registered handler that allows user-created jobs (see the job handlers list).' }) @IsString() @MaxLength(120)
     handler: string;
 
-    @ApiProperty({ required: false, example: { event_key: 'schedule.weekly_report' } }) @IsOptional() @IsObject()
+    @ApiProperty({ required: false, example: { event_key: 'schedule.weekly_report' }, description: 'JSON object passed to the handler on every run.' }) @IsOptional() @IsObject()
     payload?: Record<string, unknown>;
 
-    @ApiProperty({ required: false, nullable: true }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID()
+    @ApiProperty({ required: false, nullable: true, description: 'Branch the job belongs to (UUID). Members with branch-scoped access only see jobs of their branches and jobs without a branch.' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID()
     branch_id?: string | null;
 
-    @ApiProperty({ required: false, default: 3 }) @IsOptional() @IsInt() @Min(0) @Max(10)
+    @ApiProperty({ required: false, default: 3, description: 'Retries after a failed or timed-out run (0–10).' }) @IsOptional() @IsInt() @Min(0) @Max(10)
     max_retries?: number;
 
-    @ApiProperty({ required: false, default: 60 }) @IsOptional() @IsInt() @Min(5) @Max(86400)
+    @ApiProperty({ required: false, default: 60, description: 'Delay before the first retry in seconds (5–86400); it doubles with each attempt, up to 6 hours.' }) @IsOptional() @IsInt() @Min(5) @Max(86400)
     retry_backoff_seconds?: number;
 
-    @ApiProperty({ required: false, nullable: true }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(5) @Max(86400)
+    @ApiProperty({ required: false, nullable: true, description: 'Seconds after which a run is stopped and marked `TIMED_OUT` (5–86400). Defaults to 600.' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(5) @Max(86400)
     timeout_seconds?: number | null;
 
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean()
+    @ApiProperty({ required: false, default: false, description: 'Allow a new run to start while the previous one is still running. When `false`, the new run is recorded as `SKIPPED`.' }) @IsOptional() @IsBoolean()
     allow_overlap?: boolean;
 
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean()
+    @ApiProperty({ required: false, default: false, description: 'Intended to run ticks missed during downtime. Stored with the job but not acted on yet: missed ticks are currently skipped.' }) @IsOptional() @IsBoolean()
     catch_up_missed?: boolean;
 }
 
 export class UpdateJobDto extends PartialType(CreateJobDto) { }
 
 export class PreviewScheduleDto {
-    @ApiProperty({ enum: ScheduledJobKind }) @IsEnum(ScheduledJobKind)
+    @ApiProperty({ enum: ScheduledJobKind, description: 'Schedule type to preview.' }) @IsEnum(ScheduledJobKind)
     kind: ScheduledJobKind;
 
-    @ApiProperty({ required: false }) @IsOptional() @IsString()
+    @ApiProperty({ required: false, example: '0 9 * * 1', description: 'Cron expression, required for `CRON`.' }) @IsOptional() @IsString()
     cron_expression?: string;
 
-    @ApiProperty({ required: false }) @IsOptional() @IsInt()
+    @ApiProperty({ required: false, example: 3600, description: 'Seconds between runs, required for `INTERVAL` (at least 30).' }) @IsOptional() @IsInt()
     interval_seconds?: number;
 
-    @ApiProperty({ required: false }) @IsOptional() @IsDateString()
+    @ApiProperty({ required: false, example: '2027-01-15T09:00:00Z', description: 'Run time for `ONCE` (ISO 8601, in the future).' }) @IsOptional() @IsDateString()
     run_at?: string;
 
-    @ApiProperty({ required: false }) @IsOptional() @IsString()
+    @ApiProperty({ required: false, example: 'Europe/Athens', description: 'IANA time zone for the cron expression. Defaults to `UTC`.' }) @IsOptional() @IsString()
     timezone?: string;
 }
 
 export const JobQuerySchema = BaseListQuerySchema.extend({
-    status: z.nativeEnum(ScheduledJobStatus).optional(),
-    module: z.nativeEnum(ModuleKey).optional(),
-    kind: z.nativeEnum(ScheduledJobKind).optional(),
+    status: z.nativeEnum(ScheduledJobStatus).optional().describe('Only jobs in this status. `COMPLETED` is a one-off job that has run; `DISABLED` jobs no longer run.'),
+    module: z.nativeEnum(ModuleKey).optional().describe('Only jobs of this module.'),
+    kind: z.nativeEnum(ScheduledJobKind).optional().describe('Only jobs with this schedule type.'),
 });
 export type JobQuery = z.infer<typeof JobQuerySchema>;
 
-export const JobRunQuerySchema = BaseListQuerySchema.extend({ status: z.nativeEnum(ScheduledJobRunStatus).optional() });
+export const JobRunQuerySchema = BaseListQuerySchema.extend({ status: z.nativeEnum(ScheduledJobRunStatus).optional().describe('Only runs with this outcome.') });
 export type JobRunQuery = z.infer<typeof JobRunQuerySchema>;

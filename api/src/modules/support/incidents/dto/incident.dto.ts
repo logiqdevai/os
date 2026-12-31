@@ -5,62 +5,62 @@ import { z } from 'zod';
 import { BaseListQuerySchema } from '@/shared/utils/pagination/pagination.utils';
 
 export const IncidentQuerySchema = BaseListQuerySchema.extend({
-    status: z.nativeEnum(SupportIncidentStatus).optional(),
-    severity: z.nativeEnum(SupportIncidentSeverity).optional(),
+    status: z.nativeEnum(SupportIncidentStatus).optional().describe('Only incidents in this status.'),
+    severity: z.nativeEnum(SupportIncidentSeverity).optional().describe('Only incidents with this severity.'),
 });
 export type IncidentQuery = z.infer<typeof IncidentQuerySchema>;
 
 export class CreateIncidentDto {
-    @ApiProperty({ example: 'Checkout errors for EU customers' })
+    @ApiProperty({ example: 'Checkout errors for EU customers', description: 'Short title of the problem.' })
     @IsString()
     @MinLength(1)
     @MaxLength(200)
     title: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Details of the problem and its impact.' })
     @IsOptional()
     @IsString()
     @MaxLength(10000)
     description?: string;
 
-    @ApiProperty({ required: false, enum: SupportIncidentSeverity })
+    @ApiProperty({ required: false, enum: SupportIncidentSeverity, description: 'Customer impact: `MINOR`, `MAJOR` or `CRITICAL`. Default: `MINOR`.' })
     @IsOptional()
     @IsEnum(SupportIncidentSeverity)
     severity?: SupportIncidentSeverity;
 
-    @ApiProperty({ required: false, type: [String] })
+    @ApiProperty({ required: false, type: [String], description: 'Names of the affected services or features. Replaces the list.', example: ['Checkout', 'Payments API'] })
     @IsOptional()
     @IsArray()
     @IsString({ each: true })
     affected_services?: string[];
 
-    @ApiProperty({ required: false, type: [String] })
+    @ApiProperty({ required: false, type: [String], description: 'Tickets to link to the incident (IDs, up to 500). On update they are added to the existing ones.' })
     @IsOptional()
     @IsArray()
     @ArrayMaxSize(500)
     @IsUUID('all', { each: true })
     ticket_ids?: string[];
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Member who owns the incident (membership ID). Default: you.' })
     @IsOptional()
     @IsUUID()
     owner_membership_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Project the incident affects (ID).' })
     @IsOptional()
     @IsUUID()
     project_id?: string;
 }
 
 export class UpdateIncidentDto extends PartialType(CreateIncidentDto) {
-    @ApiProperty({ required: false, enum: SupportIncidentStatus })
+    @ApiProperty({ required: false, enum: SupportIncidentStatus, description: '`CONFIRMED`, `DISMISSED` or `RESOLVED` (sets `resolved_at`). `DETECTED` marks a suspected incident that is not confirmed yet.' })
     @IsOptional()
     @IsEnum(SupportIncidentStatus)
     status?: SupportIncidentStatus;
 }
 
 export class IncidentTicketsDto {
-    @ApiProperty({ type: [String] })
+    @ApiProperty({ type: [String], description: 'Tickets to link to the incident (IDs, up to 500).' })
     @IsArray()
     @ArrayMaxSize(500)
     @IsUUID('all', { each: true })
@@ -68,17 +68,17 @@ export class IncidentTicketsDto {
 }
 
 export class IncidentUpdateDto {
-    @ApiProperty({ enum: SupportIncidentUpdateStatus })
+    @ApiProperty({ enum: SupportIncidentUpdateStatus, description: 'Stage of the incident: `INVESTIGATING`, `IDENTIFIED`, `MONITORING` or `RESOLVED`. `RESOLVED` also resolves the incident.' })
     @IsEnum(SupportIncidentUpdateStatus)
     status: SupportIncidentUpdateStatus;
 
-    @ApiProperty()
+    @ApiProperty({ description: 'Text of the update.' })
     @IsString()
     @MinLength(1)
     @MaxLength(10000)
     body: string;
 
-    @ApiProperty({ required: false, description: 'Shown in the customer portal (needs support.incidents.publish)' })
+    @ApiProperty({ required: false, description: 'Publish the update to customers in the portal. Needs `support.incidents.publish`. Default: `false` (internal).' })
     @IsOptional()
     @IsBoolean()
     customer_visible?: boolean;

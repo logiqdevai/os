@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { INestApplication } from '@nestjs/common';
 import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
@@ -6,6 +6,7 @@ import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum';
 import { ModulesContainer } from '@nestjs/core';
 import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import { z } from 'zod';
+import { PERMISSIONS_METADATA, PermissionRequirement, PUBLIC_METADATA } from '@/shared/authorization/decorators/require-permission.decorator';
 import pluginMetadata from './plugin-metadata';
 
 /**
@@ -18,9 +19,14 @@ import pluginMetadata from './plugin-metadata';
  *   class-validator decorators). The SWC build cannot run the plugin inline.
  * - assets/openapi/responses.json: success-response schemas derived from each handler's return type.
  * - Zod schemas of parameters validated by Zod pipes (queries and bodies), read from route metadata at runtime.
+ * - Route metadata: the permission keys of @RequirePermission / @RequireAnyPermission / @RequireOrgMember (`x-permissions`),
+ *   and @Public() (no security requirement).
+ * - assets/openapi/tags/*.json: the overview of each tag (`tags[].description`) and section (`x-sections`); a section is
+ *   the part of a tag name before " · ".
  */
 
 // src/assets/openapi in development; the build copies assets to dist/src/assets (or dist/assets).
+const ASSETS_DIR = [join(__dirname, '..', 'assets', 'openapi'), join(__dirname, '..', 'src', 'assets', 'openapi'), join(process.cwd(), 'src', 'assets', 'openapi')].find((d) => existsSync(join(d, 'tags')));
 const RESPONSES_FILE = [join(__dirname, '..', 'assets', 'openapi', 'responses.json'), join(__dirname, '..', 'src', 'assets', 'openapi', 'responses.json'), join(process.cwd(), 'src', 'assets', 'openapi', 'responses.json')].find((f) => existsSync(f));
 type GeneratedResponses = { operations: Record<string, { schema?: Record<string, unknown>; binary?: boolean; empty?: boolean }>; schemas: Record<string, unknown> };
 type Operation = Record<string, any>;
@@ -49,7 +55,9 @@ export async function createOpenApiDocument(app: INestApplication): Promise<Open
     const document = SwaggerModule.createDocument(app, config);
     applyZodSchemas(app, document);
     applyResponseSchemas(document);
-    applyAuthentication(document);
+    const publicOps = applyAccess(app, document);
+    applyAuthentication(document, publicOps);
+    applyTags(document);
     return document;
 }
 
@@ -81,40 +89,88 @@ function* operations(document: OpenAPIObject): Generator<Operation> {
  * document their Zod schemas. Any pipe that keeps its Zod schema in a `schema` field counts.
  */
 function applyZodSchemas(app: INestApplication, document: OpenAPIObject) {
+    for (const { metatype, methodName, op } of handlers(app, document)) {
+        const args: Record<string, { index: number; data?: unknown; pipes?: unknown[] }> = Reflect.getMetadata(ROUTE_ARGS_METADATA, metatype, methodName) ?? {};
+        for (const [key, arg] of Object.entries(args)) {
+            const paramtype = Number(key.split(':')[0]);
+            const zodSchema = arg.pipes?.map(zodSchemaOf).find(Boolean);
+            if (!zodSchema) continue;
+            const schema = hoistDefinitions(document, op.operationId, toJsonSchema(zodSchema));
+            if (!schema) continue;
+            const name = typeof arg.data === 'string' ? arg.data : undefined;
+            if (paramtype === RouteParamtypes.BODY) {
+                op.requestBody = { required: true, content: { 'application/json': { schema: name ? { type: 'object', properties: { [name]: schema }, required: [name] } : schema } } };
+            } else if (paramtype === RouteParamtypes.QUERY || paramtype === RouteParamtypes.PARAM) {
+                const location = paramtype === RouteParamtypes.QUERY ? 'query' : 'path';
+                const params = name ? [{ name, schema, required: location === 'path' || isRequired(schema) }] : objectParams(schema);
+                const replaced = new Set(params.map((p) => p.name));
+                // Keep the descriptions of @ApiParam / @ApiQuery when the Zod schema has none.
+                const previous = new Map<string, string>((op.parameters ?? []).filter((p: Operation) => p.in === location && p.description).map((p: Operation) => [p.name, p.description]));
+                // The explorer documents an untyped @Query() object as a parameter named after nothing useful: drop it.
+                op.parameters = (op.parameters ?? []).filter((p: Operation) => !(p.in === location && (replaced.has(p.name) || (!name && p.schema?.type === 'object'))));
+                for (const p of params) {
+                    const { description: own, ...rest } = p.schema as Record<string, unknown>;
+                    const description = own ?? previous.get(p.name);
+                    op.parameters.push({ name: p.name, in: location, required: location === 'path' ? true : p.required, ...(description ? { description } : {}), schema: rest });
+                }
+            }
+        }
+    }
+}
+
+/** Every route handler of the app with its OpenAPI operation (operationId `Controller_method`). */
+function* handlers(app: INestApplication, document: OpenAPIObject): Generator<{ metatype: Function; methodName: string; op: Operation }> {
     const byId = new Map<string, Operation>();
     for (const op of operations(document)) if (op.operationId) byId.set(op.operationId, op);
-
     for (const module of app.get(ModulesContainer).values()) {
         for (const { metatype } of module.controllers.values()) {
             if (typeof metatype !== 'function') continue;
             for (const methodName of Object.getOwnPropertyNames(metatype.prototype)) {
                 const op = byId.get(`${metatype.name}_${methodName}`);
-                if (!op) continue;
-                const args: Record<string, { index: number; data?: unknown; pipes?: unknown[] }> = Reflect.getMetadata(ROUTE_ARGS_METADATA, metatype, methodName) ?? {};
-                for (const [key, arg] of Object.entries(args)) {
-                    const paramtype = Number(key.split(':')[0]);
-                    const zodSchema = arg.pipes?.map(zodSchemaOf).find(Boolean);
-                    if (!zodSchema) continue;
-                    const schema = hoistDefinitions(document, op.operationId, toJsonSchema(zodSchema));
-                    if (!schema) continue;
-                    const name = typeof arg.data === 'string' ? arg.data : undefined;
-                    if (paramtype === RouteParamtypes.BODY) {
-                        op.requestBody = { required: true, content: { 'application/json': { schema: name ? { type: 'object', properties: { [name]: schema }, required: [name] } : schema } } };
-                    } else if (paramtype === RouteParamtypes.QUERY || paramtype === RouteParamtypes.PARAM) {
-                        const location = paramtype === RouteParamtypes.QUERY ? 'query' : 'path';
-                        const params = name ? [{ name, schema, required: location === 'path' || isRequired(schema) }] : objectParams(schema);
-                        const replaced = new Set(params.map((p) => p.name));
-                        // The explorer documents an untyped @Query() object as a parameter named after nothing useful: drop it.
-                        op.parameters = (op.parameters ?? []).filter((p: Operation) => !(p.in === location && (replaced.has(p.name) || (!name && p.schema?.type === 'object'))));
-                        for (const p of params) {
-                            const { description, ...rest } = p.schema as Record<string, unknown>;
-                            op.parameters.push({ name: p.name, in: location, required: location === 'path' ? true : p.required, ...(description ? { description } : {}), schema: rest });
-                        }
-                    }
-                }
+                if (op) yield { metatype, methodName, op };
             }
         }
     }
+}
+
+/**
+ * `x-permissions` from @RequirePermission / @RequireAnyPermission / @RequireOrgMember (handler first, then controller), and
+ * no security requirement for @Public() handlers. Returns the public operations.
+ */
+function applyAccess(app: INestApplication, document: OpenAPIObject): Set<Operation> {
+    const publicOps = new Set<Operation>();
+    for (const { metatype, methodName, op } of handlers(app, document)) {
+        const handler = (metatype.prototype as Record<string, unknown>)[methodName] as object;
+        const isPublic = Reflect.getMetadata(PUBLIC_METADATA, handler) ?? Reflect.getMetadata(PUBLIC_METADATA, metatype);
+        if (isPublic) {
+            publicOps.add(op);
+            op.security = [];
+            continue;
+        }
+        const requirement: PermissionRequirement | undefined = Reflect.getMetadata(PERMISSIONS_METADATA, handler) ?? Reflect.getMetadata(PERMISSIONS_METADATA, metatype);
+        if (requirement) op['x-permissions'] = { mode: requirement.mode, keys: [...requirement.keys] };
+    }
+    return publicOps;
+}
+
+type TagFile = { sections?: Record<string, string>; tags?: Record<string, string> };
+
+/** Tag overviews (`tags`) and section overviews (`x-sections`) from assets/openapi/tags/*.json, for the tags operations use. */
+function applyTags(document: OpenAPIObject) {
+    const tagText: Record<string, string> = {};
+    const sectionText: Record<string, string> = {};
+    if (ASSETS_DIR) {
+        for (const file of readdirSync(join(ASSETS_DIR, 'tags')).filter((f) => f.endsWith('.json')).sort()) {
+            const data = JSON.parse(readFileSync(join(ASSETS_DIR, 'tags', file), 'utf8')) as TagFile;
+            for (const [name, text] of Object.entries(data.tags ?? {})) tagText[name] ??= text;
+            for (const [name, text] of Object.entries(data.sections ?? {})) sectionText[name] ??= text;
+        }
+    }
+    const used = new Set<string>();
+    for (const op of operations(document)) for (const tag of op.tags ?? []) used.add(tag);
+    document.tags = [...used].sort().map((name) => ({ name, ...(tagText[name] ? { description: tagText[name] } : {}) }));
+    const sections = [...new Set([...used].map((t) => t.split(' · ')[0]))].sort();
+    (document as OpenAPIObject & { 'x-sections'?: Record<string, string> })['x-sections'] = Object.fromEntries(sections.filter((s) => sectionText[s]).map((s) => [s, sectionText[s]]));
 }
 
 function zodSchemaOf(pipe: unknown): z.ZodType | undefined {
@@ -199,7 +255,34 @@ function isGeneric(content: Record<string, { schema?: Record<string, any> }>) {
 }
 
 /** Operations behind bearer auth also accept X-Api-Key, and take the optional X-Organization-Id header. */
-function applyAuthentication(document: OpenAPIObject) {
+/** Headers read with @Headers('name') that have no @ApiHeader: what they carry. */
+const KNOWN_HEADERS: Record<string, string> = {
+    'user-agent': 'Sent automatically by HTTP clients; stored with the record to help recognise the device.',
+    'x-widget-token': 'Conversation token returned when the visitor started the conversation; the only credential for that conversation.',
+};
+
+/**
+ * One parameter per header: @Headers('x-name') adds a lowercase copy of a header an @ApiHeader already documents, so merge them
+ * case-insensitively (keeping the documented one). X-Organization-Id uses the shared parameter; known headers get their text.
+ */
+function tidyHeaders(op: Operation) {
+    if (!op.parameters?.length) return;
+    const kept = new Map<string, Operation>();
+    const others: Operation[] = [];
+    for (const p of op.parameters as Operation[]) {
+        if (p.in !== 'header' || !p.name) { others.push(p); continue; }
+        const key = String(p.name).toLowerCase();
+        if (key === 'x-organization-id') { kept.set(key, { $ref: ORG_PARAM_REF }); continue; }
+        const existing = kept.get(key);
+        if (!existing || (!existing.description && p.description)) kept.set(key, p);
+    }
+    for (const [key, p] of kept) if (!p.$ref && !p.description && KNOWN_HEADERS[key]) p.description = KNOWN_HEADERS[key];
+    const seenRefs = new Set<string>();
+    op.parameters = [...others, ...kept.values()].filter((p: Operation) => !p.$ref || (!seenRefs.has(p.$ref) && seenRefs.add(p.$ref)));
+}
+
+/** Shared X-Organization-Id header and the API-key alternative on every authenticated operation (not on public ones). */
+function applyAuthentication(document: OpenAPIObject, publicOps: Set<Operation>) {
     document.components ??= {};
     document.components.parameters = {
         ...document.components.parameters,
@@ -209,8 +292,9 @@ function applyAuthentication(document: OpenAPIObject) {
         },
     };
     for (const op of operations(document)) {
+        tidyHeaders(op);
         const security: Record<string, string[]>[] | undefined = op.security;
-        if (!security?.some((s) => 'bearer' in s)) continue;
+        if (publicOps.has(op) || !security?.some((s) => 'bearer' in s)) continue;
         if (!security.some((s) => 'api-key' in s)) security.push({ 'api-key': [] });
         op.parameters ??= [];
         if (!op.parameters.some((p: Operation) => p.$ref === ORG_PARAM_REF || (p.in === 'header' && p.name?.toLowerCase() === 'x-organization-id'))) op.parameters.push({ $ref: ORG_PARAM_REF });

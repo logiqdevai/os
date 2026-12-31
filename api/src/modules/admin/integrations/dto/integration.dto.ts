@@ -5,55 +5,55 @@ import { z } from 'zod';
 import { BaseListQuerySchema } from '@/shared/utils/pagination/pagination.utils';
 
 export class CreateIntegrationDto {
-    @ApiProperty({ enum: IntegrationProvider })
+    @ApiProperty({ enum: IntegrationProvider, description: 'Provider to connect. Its category (AI, email, SMS, payments, design) follows from the provider.', example: 'OPENAI' })
     @IsEnum(IntegrationProvider)
     provider: IntegrationProvider;
 
-    @ApiProperty({ example: 'OpenAI production' })
+    @ApiProperty({ description: 'Display name, 2 to 80 characters, unique among the connections that are not disconnected.', example: 'OpenAI production' })
     @IsString()
     @MinLength(2)
     @MaxLength(80)
     name: string;
 
-    @ApiProperty({ enum: IntegrationMode, required: false })
+    @ApiProperty({ enum: IntegrationMode, required: false, description: 'LIVE or TEST credentials. Only used by providers with a test mode; defaults to LIVE and is always LIVE for other providers.' })
     @IsOptional()
     @IsEnum(IntegrationMode)
     mode?: IntegrationMode;
 
-    @ApiProperty({ description: 'Secret fields of the provider (write-only, stored encrypted)', example: { api_key: 'sk-…' } })
+    @ApiProperty({ description: 'Secret fields of the provider, keyed by field key (see the providers list). Write-only and stored encrypted; every required field must be present and unknown keys are ignored.', example: { api_key: 'sk-…' } })
     @IsObject()
     secrets: Record<string, string>;
 
-    @ApiProperty({ required: false, description: 'Non-secret settings of the provider' })
+    @ApiProperty({ required: false, description: 'Non-secret settings of the provider, keyed by field key (see the providers list). Values are checked against the allowed options and formats; unknown keys are ignored.', example: { from_address: 'Agency <hello@agency.com>' } })
     @IsOptional()
     @IsObject()
     config?: Record<string, string>;
 
-    @ApiProperty({ required: false, description: 'Restrict to one branch' })
+    @ApiProperty({ required: false, description: 'Restrict the connection to one branch (UUID). Omit to make it available to the whole organization.' })
     @IsOptional()
     @IsUUID()
     branch_id?: string;
 
-    @ApiProperty({ required: false, description: 'Make it the default connection of its category' })
+    @ApiProperty({ required: false, description: 'Make it the default connection of its category and mode. A connection also becomes the default when there is none yet.' })
     @IsOptional()
     @IsBoolean()
     make_default?: boolean;
 }
 
 export class UpdateIntegrationDto {
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'New display name, 2 to 80 characters, unique within the organization.' })
     @IsOptional()
     @IsString()
     @MinLength(2)
     @MaxLength(80)
     name?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Configuration keys to change; merged into the stored configuration. The result must still contain every required field.' })
     @IsOptional()
     @IsObject()
     config?: Record<string, string>;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Branch to restrict the connection to (UUID), or null to make it available to the whole organization.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsUUID()
@@ -62,7 +62,7 @@ export class UpdateIntegrationDto {
 
 export class UpdateUsageLimitsDto {
     @ApiProperty({
-        description: 'Every limit of the provider (GET /integrations/providers → usageLimits). A number sets it, null or a missing key removes it.',
+        description: 'The full set of limits, keyed by limit key from the provider\'s usageLimits in the providers list. A number above 0 sets a limit (USD values are rounded to cents); null or a missing key removes it.',
         example: { monthly_spend_limit_usd: 50 },
     })
     @IsObject()
@@ -70,15 +70,15 @@ export class UpdateUsageLimitsDto {
 }
 
 export class ReplaceSecretsDto {
-    @ApiProperty({ description: 'New secret values (only the fields being replaced)' })
+    @ApiProperty({ description: 'New secret values keyed by field key. Send only the fields you replace; the others keep their stored values.' })
     @IsObject()
     secrets: Record<string, string>;
 }
 
 export const IntegrationQuerySchema = BaseListQuerySchema.extend({
-    category: z.nativeEnum(IntegrationCategory).optional(),
-    provider: z.nativeEnum(IntegrationProvider).optional(),
-    status: z.nativeEnum(IntegrationStatus).optional(),
-    include_disconnected: z.preprocess((v) => v === 'true', z.boolean()).optional(),
+    category: z.nativeEnum(IntegrationCategory).optional().describe('Only connections of this category.'),
+    provider: z.nativeEnum(IntegrationProvider).optional().describe('Only connections of this provider.'),
+    status: z.nativeEnum(IntegrationStatus).optional().describe('Only connections with this status. Filtering by DISCONNECTED shows disconnected connections.'),
+    include_disconnected: z.preprocess((v) => v === 'true', z.boolean()).optional().describe('true to include disconnected connections. By default they are hidden unless status is given.'),
 });
 export type IntegrationQuery = z.infer<typeof IntegrationQuerySchema>;

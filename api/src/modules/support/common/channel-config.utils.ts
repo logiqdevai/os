@@ -17,13 +17,13 @@ export type ChannelAiMode = (typeof CHANNEL_AI_MODES)[number];
 
 export const ChannelAiConfigSchema = z.object({
     /** OFF · SUGGEST (draft for an agent to review) · AUTO_REPLY (answer the customer when grounded and confident). */
-    mode: z.enum(CHANNEL_AI_MODES).default('OFF'),
+    mode: z.enum(CHANNEL_AI_MODES).default('OFF').describe('`OFF`: no AI answers. `SUGGEST`: the AI drafts a reply for an agent to review. `AUTO_REPLY`: the AI answers the customer when grounded and confident enough. Default: `OFF`.'),
     /** Minimum model confidence (0.5–0.99) for an automatic reply; below it the draft goes to an agent. */
-    min_confidence: z.number().min(0.5).max(0.99).default(0.75),
+    min_confidence: z.number().min(0.5).max(0.99).default(0.75).describe('Minimum confidence (0.5 to 0.99) for an automatic reply; below it the draft goes to an agent. Default: 0.75.'),
     /** Hand over to a human after this many AI answers in one session. */
-    max_turns: z.number().int().min(1).max(10).default(3),
+    max_turns: z.number().int().min(1).max(10).default(3).describe('Number of AI answers in one session (1 to 10) before the conversation is handed to a person. Default: 3.'),
     /** Extra phrases that make the AI hand over at once (in addition to "human", "agent", …). */
-    handover_phrases: z.array(z.string().trim().min(2).max(60)).max(20).default([]),
+    handover_phrases: z.array(z.string().trim().min(2).max(60)).max(20).default([]).meta({ description: 'Extra phrases (up to 20) that make the AI hand over to a person at once, in addition to built-in ones such as "human" and "agent".', example: ['talk to sales'] }),
 });
 export type ChannelAiConfig = z.infer<typeof ChannelAiConfigSchema>;
 
@@ -32,13 +32,13 @@ export const WORK_DETECTION_MODES = ['OFF', 'SUGGEST', 'AUTO'] as const;
 export type WorkDetectionMode = (typeof WORK_DETECTION_MODES)[number];
 
 export const WorkDetectionSchema = z.object({
-    mode: z.enum(WORK_DETECTION_MODES).default('OFF'),
+    mode: z.enum(WORK_DETECTION_MODES).default('OFF').describe('`OFF`: no automatic detection. `SUGGEST`: the AI proposes and a person accepts, edits or rejects. `AUTO`: the AI creates the ticket or task. Default: `OFF`.'),
     /** What the AI may propose / create from a customer message. */
-    kinds: z.array(z.enum(['TICKET', 'TASK'])).min(1).max(2).default(['TICKET', 'TASK']),
+    kinds: z.array(z.enum(['TICKET', 'TASK'])).min(1).max(2).default(['TICKET', 'TASK']).describe('What the AI may propose or create from a customer message. Default: both.'),
     /** Minimum detection confidence (0.5–0.99). Below it nothing is proposed. */
-    min_confidence: z.number().min(0.5).max(0.99).default(0.7),
+    min_confidence: z.number().min(0.5).max(0.99).default(0.7).describe('Minimum detection confidence (0.5 to 0.99); below it nothing is proposed. Default: 0.7.'),
     /** Team of the tasks it creates (gives the task key and workflow); null = no team. */
-    task_team_id: z.string().uuid().nullable().default(null),
+    task_team_id: z.string().uuid().nullable().default(null).describe('Team of the tasks it creates, which gives the task key and workflow (ID). `null` for no team.'),
 });
 export type WorkDetectionConfig = z.infer<typeof WorkDetectionSchema>;
 
@@ -49,15 +49,15 @@ export const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as con
 
 export const OfficeHoursSchema = z.object({
     /** Off = the chat is always "online". */
-    enabled: z.boolean().default(false),
+    enabled: z.boolean().default(false).describe('Turn office hours on. When `false` the chat is always online. Default: `false`.'),
     /** Use Organization.business_hours / working_days / default_timezone (Admin → Organization). */
-    use_organization_hours: z.boolean().default(true),
+    use_organization_hours: z.boolean().default(true).describe('Use the organization business hours, working days and time zone instead of `days`. Default: `true`.'),
     /** IANA time zone for custom hours (null = organization default). */
-    timezone: z.string().trim().max(64).nullable().optional(),
+    timezone: z.string().trim().max(64).nullable().optional().meta({ description: 'IANA time zone for the hours. `null` or omitted: the organization default.', example: 'Europe/Athens' }),
     /** Custom hours per weekday; a missing / null day is closed. */
-    days: z.object({ mon: DayWindow, tue: DayWindow, wed: DayWindow, thu: DayWindow, fri: DayWindow, sat: DayWindow, sun: DayWindow }).optional(),
+    days: z.object({ mon: DayWindow, tue: DayWindow, wed: DayWindow, thu: DayWindow, fri: DayWindow, sat: DayWindow, sun: DayWindow }).optional().meta({ description: 'Custom hours per weekday as `{ start, end }` in 24-hour `HH:MM`; a missing or `null` day is closed. Used when `use_organization_hours` is `false`.', example: { mon: { start: '09:00', end: '17:00' }, sat: null } }),
     /** Shown to visitors outside office hours above the "we'll reply by email" form. */
-    offline_message: z.string().trim().max(500).nullable().optional(),
+    offline_message: z.string().trim().max(500).nullable().optional().describe('Text shown to visitors outside office hours, above the form to leave an email for a reply.'),
 });
 export type OfficeHoursConfig = z.infer<typeof OfficeHoursSchema>;
 
@@ -82,8 +82,8 @@ export function readOfficeHours(config: unknown): OfficeHoursConfig {
 /** Widget page rules (13 §5): where the bubble shows by default. Paths match location.pathname (or `#/…` hash routes); `*` matches anything. */
 export const PAGE_RULE_MODES = ['all', 'only', 'except'] as const;
 export const PageRulesSchema = z.object({
-    mode: z.enum(PAGE_RULE_MODES).default('all'),
-    paths: z.array(z.string().trim().min(1).max(200).regex(/^[/#*]/, 'Start each path with / (or #/ for hash routes)')).max(50).default([]),
+    mode: z.enum(PAGE_RULE_MODES).default('all').describe('`all`: show on every page. `only`: show only on the listed paths. `except`: show everywhere but the listed paths. Default: `all`.'),
+    paths: z.array(z.string().trim().min(1).max(200).regex(/^[/#*]/, 'Start each path with / (or #/ for hash routes)')).max(50).default([]).meta({ description: 'Up to 50 page paths. Each starts with `/`, or `#/` for hash routes; `*` matches anything.', example: ['/pricing', '/app/*'] }),
 });
 export type PageRules = z.infer<typeof PageRulesSchema>;
 

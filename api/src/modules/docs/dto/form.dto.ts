@@ -37,66 +37,66 @@ export const FieldsSchema = z.array(FormFieldSchema).max(100).superRefine((field
 export type FormField = z.infer<typeof FormFieldSchema>;
 
 export class CreateFormDto {
-    @ApiProperty({ example: 'Equipment request' })
+    @ApiProperty({ example: 'Equipment request', description: 'Form name (1 to 160 characters). The slug is generated from it on create.' })
     @IsString()
     @MinLength(1)
     @MaxLength(160)
     name: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Introduction shown to respondents above the questions (up to 2,000 characters).' })
     @IsOptional()
     @IsString()
     @MaxLength(2000)
     description?: string;
 
-    @ApiProperty({ enum: CustomFormKind, required: false })
+    @ApiProperty({ enum: CustomFormKind, required: false, description: 'What the form is for, used for filtering. `CUSTOM` for anything else.' })
     @IsOptional()
     @IsEnum(CustomFormKind)
     kind?: CustomFormKind;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'ID of the Docs space the form belongs to (UUID).' })
     @IsOptional()
     @IsUUID()
     space_id?: string;
 
-    @ApiProperty({ required: false, description: 'Array of fields: { key, type, label, description?, required, visible?, options?, scale? }. Layout types: SECTION (heading), PAGE_BREAK (starts the next step of a multi-step form; label = step title), DIVIDER (separator line).' })
+    @ApiProperty({ required: false, description: 'Up to 100 fields, in display order. Each field: `key` (unique snake_case, used as the answer key), `type`, `label`, optional `description`, `required` (default `false`), `visible` (default `true`; hidden fields are not shown or stored), `options` (`[{ value, label }]`, required for `SINGLE_CHOICE` and `MULTI_CHOICE`), `scale` (`{ min, max, min_label, max_label }` for `SCALE`), `accept` and `max_files` (for `FILE_UPLOAD`). Layout types carry no answer: `SECTION` (heading), `PAGE_BREAK` (starts the next step; its label is the step title) and `DIVIDER`.', example: [{ key: 'laptop_model', type: 'SINGLE_CHOICE', label: 'Laptop model', required: true, options: [{ value: 'mbp14', label: 'MacBook Pro 14' }, { value: 'xps13', label: 'Dell XPS 13' }] }, { key: 'reason', type: 'LONG_TEXT', label: 'Why do you need it?' }] })
     @IsOptional()
     @IsArray()
     fields_schema?: unknown[];
 
-    @ApiProperty({ required: false, description: 'Anonymous forms never store respondent ids. Anonymous + published also enables the public link.' })
+    @ApiProperty({ required: false, description: 'Anonymous forms never store who responded, and their responses need `docs.forms.anonymous_responses.read` to view. A published anonymous form is also available on the public link. Locked after the first response.' })
     @IsOptional()
     @IsBoolean()
     is_anonymous?: boolean;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Let a member respond more than once. When `false`, a second response answers `409` `form_already_submitted` (named forms only).' })
     @IsOptional()
     @IsBoolean()
     allow_multiple_submissions?: boolean;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'New responses start as `UNDER_REVIEW` instead of `SUBMITTED`, to be reviewed.' })
     @IsOptional()
     @IsBoolean()
     requires_review?: boolean;
 
-    @ApiProperty({ required: false, type: [String] })
+    @ApiProperty({ required: false, type: [String], description: 'Membership IDs allowed to review responses (UUIDs). When empty, anyone with review permission can review.' })
     @IsOptional()
     @IsArray()
     @IsUUID('all', { each: true })
     reviewer_membership_ids?: string[];
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Message shown to respondents after they submit (up to 1,000 characters).' })
     @IsOptional()
     @IsString()
     @MaxLength(1000)
     confirmation_message?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, example: '2027-01-10T08:00:00Z', description: 'The form accepts responses from this time (ISO 8601 date-time).' })
     @IsOptional()
     @IsDateString()
     opens_at?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, example: '2027-01-31T17:00:00Z', description: 'The form stops accepting responses at this time (ISO 8601 date-time).' })
     @IsOptional()
     @IsDateString()
     closes_at?: string;
@@ -105,7 +105,7 @@ export class CreateFormDto {
 export class UpdateFormDto extends PartialType(CreateFormDto) { }
 
 export class PublishFormDto {
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Note stored on the new version (up to 500 characters).' })
     @IsOptional()
     @IsString()
     @MaxLength(500)
@@ -113,21 +113,21 @@ export class PublishFormDto {
 }
 
 export class CreateAssignmentDto {
-    @ApiProperty({ enum: FormAssignmentTargetType })
+    @ApiProperty({ enum: FormAssignmentTargetType, description: 'Who to assign the form to: one member (`MEMBERSHIP`), a `TEAM`, a `DEPARTMENT`, a `BRANCH` or every active member (`ORGANIZATION`).' })
     @IsEnum(FormAssignmentTargetType)
     target_type: FormAssignmentTargetType;
 
-    @ApiProperty({ required: false, description: 'Membership / team / department / branch id (omit for ORGANIZATION)' })
+    @ApiProperty({ required: false, description: 'ID of the member, team, department or branch (UUID). Required unless `target_type` is `ORGANIZATION`.' })
     @IsOptional()
     @IsUUID()
     target_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, example: '2027-01-20T17:00:00Z', description: 'When the recipients should respond by (ISO 8601 date-time).' })
     @IsOptional()
     @IsDateString()
     due_at?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Message shown to recipients with the assignment (up to 1,000 characters).' })
     @IsOptional()
     @IsString()
     @MaxLength(1000)
@@ -135,17 +135,17 @@ export class CreateAssignmentDto {
 }
 
 export class SubmitFormDto {
-    @ApiProperty({ description: '{ [field_key]: value }' })
+    @ApiProperty({ description: 'Answers keyed by field `key`. Values by field type: text, email, date (`YYYY-MM-DD`) and signature as strings; number and scale as numbers; checkbox as a boolean; single choice as an option `value`; multi choice and file upload as arrays (option values or document IDs). Maximum 64 KB.', example: { laptop_model: 'mbp14', reason: 'My current laptop is five years old.' } })
     @IsObject()
     answers: Record<string, unknown>;
 }
 
 export class ReviewSubmissionDto {
-    @ApiProperty({ enum: [FormSubmissionStatus.UNDER_REVIEW, FormSubmissionStatus.REVIEWED, FormSubmissionStatus.REJECTED] })
+    @ApiProperty({ enum: [FormSubmissionStatus.UNDER_REVIEW, FormSubmissionStatus.REVIEWED, FormSubmissionStatus.REJECTED], description: 'New review status of the response.' })
     @IsEnum(FormSubmissionStatus)
     status: FormSubmissionStatus;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Reviewer notes (up to 2,000 characters).' })
     @IsOptional()
     @IsString()
     @MaxLength(2000)
@@ -153,15 +153,15 @@ export class ReviewSubmissionDto {
 }
 
 export const FormQuerySchema = BaseListQuerySchema.extend({
-    kind: z.nativeEnum(CustomFormKind).optional(),
-    status: z.nativeEnum(CustomFormStatus).optional(),
-    space_id: z.string().uuid().optional(),
-    archived: boolish,
+    kind: z.nativeEnum(CustomFormKind).optional().describe('Only forms of this kind.'),
+    status: z.nativeEnum(CustomFormStatus).optional().describe('Only forms in this status. Ignored when `archived=true`.'),
+    space_id: z.string().uuid().optional().describe('Only forms in this space (UUID).'),
+    archived: boolish.describe('`true` lists archived forms only. By default archived forms are excluded.'),
 });
 export type FormQuery = z.infer<typeof FormQuerySchema>;
 
 export const SubmissionQuerySchema = BaseListQuerySchema.extend({
-    status: z.nativeEnum(FormSubmissionStatus).optional(),
+    status: z.nativeEnum(FormSubmissionStatus).optional().describe('Only responses in this status. By default every status except `DRAFT`.'),
 });
 export type SubmissionQuery = z.infer<typeof SubmissionQuerySchema>;
 

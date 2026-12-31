@@ -1,5 +1,5 @@
 import { Controller, ForbiddenException, Get, Req, Res, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiHeader, ApiOperation, ApiProduces, ApiQuery, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
@@ -25,7 +25,7 @@ function lastEventId(req: Request): string | null {
     return raw && /^\d{1,20}-\d{1,10}$/.test(raw) ? raw : null;
 }
 
-@ApiTags('Realtime')
+@ApiTags('Platform · Realtime')
 @ApiBearerAuth()
 @Controller('realtime')
 @UseGuards(JwtGuard, PermissionsGuard)
@@ -34,7 +34,21 @@ export class RealtimeController {
 
     @Get('stream')
     @RequireOrgMember()
-    @ApiOperation({ summary: 'Live event stream (text/event-stream) for the signed-in member: messages, presence, calls, notifications…' })
+    @ApiProduces('text/event-stream')
+    @ApiHeader({ name: 'Last-Event-ID', required: false, description: 'Id of the last event you received, to resume a dropped stream. Format `<digits>-<digits>`; other values are ignored.' })
+    @ApiQuery({ name: 'last_event_id', required: false, description: 'Same as the `Last-Event-ID` header, for clients that cannot set it. The header wins when both are sent.', schema: { type: 'string' } })
+    @ApiOperation({
+        summary: 'Open the live event stream',
+        description: [
+            'Opens a Server-Sent Events stream of live updates for you in the current organization: new messages, presence, calls, notifications and other events published to you, your organization or the conversations and rooms you belong to. Open one stream per browser tab or client; it is plain HTTP, so it works through proxies and load balancers.',
+            '',
+            "**Wire format.** Each event is `event: <module>.<event>` with a JSON `data` line, plus an `id:` line for events that can be replayed. A `: ping` comment is sent every 20 seconds, and `retry: 3000` asks the client to reconnect after 3 seconds.",
+            '',
+            '**Resuming.** Send the last id you received in `Last-Event-ID` (or `last_event_id`) and missed events are replayed while they are still kept. The first event is always `realtime.ready` with `connection_id`, `membership_id` and `replayed`: when `replayed` is false, events may have been missed and you should reload the data on screen.',
+            '',
+            '`403` `realtime_member_required` when the caller is not an organization member.',
+        ].join('\n'),
+    })
     async stream(@CurrentOrg() ctx: OrgContext, @Req() req: Request, @Res() res: Response) {
         if (!ctx.membership_id) throw new ForbiddenException({ message: 'Live updates are for organization members', code: 'realtime_member_required' });
         res.status(200);

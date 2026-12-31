@@ -4,24 +4,24 @@ import { SupportCsatScale } from 'generated/prisma';
 import { z } from 'zod';
 
 export class UpdateSupportSettingsDto {
-    @ApiProperty({ required: false, example: 'SUP', description: '2–6 uppercase letters' })
+    @ApiProperty({ required: false, example: 'SUP', description: 'Prefix of ticket references such as `SUP-1042`: 2 to 6 uppercase letters. Applies to new tickets.' })
     @IsOptional()
     @Matches(/^[A-Z]{2,6}$/, { message: 'ticket_prefix must be 2–6 uppercase letters' })
     ticket_prefix?: string;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'SLA policy used when nothing more specific applies (ID). Also becomes the default policy.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsUUID()
     default_sla_policy_id?: string | null;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Inbox for new tickets and conversations without one (ID). Also becomes the default inbox.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsUUID()
     default_inbox_id?: string | null;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Close resolved tickets automatically after this many days (1 to 365); `null` turns auto-close off.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsInt()
@@ -29,7 +29,7 @@ export class UpdateSupportSettingsDto {
     @Max(365)
     auto_close_after_days?: number | null;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Hours without activity after which a ticket counts as inactive (1 to 8760). Stored, but not applied by the API yet.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsInt()
@@ -37,7 +37,7 @@ export class UpdateSupportSettingsDto {
     @Max(8760)
     inactivity_after_hours?: number | null;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Days after resolution during which a customer reply reopens a ticket (1 to 365). Stored, but not applied by the API yet.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsInt()
@@ -45,38 +45,38 @@ export class UpdateSupportSettingsDto {
     @Max(365)
     reopen_window_days?: number | null;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Request a CSAT rating when a ticket or conversation is resolved.' })
     @IsOptional()
     @IsBoolean()
     csat_enabled?: boolean;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Minutes to wait after resolution before the CSAT survey is sent (0 to 10080). Rating links expire 14 days after that.' })
     @IsOptional()
     @IsInt()
     @Min(0)
     @Max(10080)
     csat_delay_minutes?: number;
 
-    @ApiProperty({ required: false, enum: SupportCsatScale })
+    @ApiProperty({ required: false, enum: SupportCsatScale, description: '`STARS_5`: ratings 1 to 5. `THUMBS`: 1 (down) or 5 (up).' })
     @IsOptional()
     @IsEnum(SupportCsatScale)
     csat_scale?: SupportCsatScale;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Question on the rating page; `null` uses "How would you rate the support you received?".' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsString()
     @MaxLength(300)
     csat_question?: string | null;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Text shown after a rating is submitted; `null` uses "Thank you for your feedback.".' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsString()
     @MaxLength(300)
     csat_thank_you?: string | null;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Ratings at or below this value (1 to 5) publish `support.csat.low_rating` instead of `support.csat.submitted`, so automations can follow up. `null` turns it off.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsInt()
@@ -91,31 +91,31 @@ export class UpdateSupportSettingsDto {
     @MaxLength(20000)
     default_signature?: string | null;
 
-    @ApiProperty({ required: false, nullable: true, description: 'Ticket priority → task priority' })
+    @ApiProperty({ required: false, nullable: true, description: 'Task priority to use for each ticket priority when a ticket is converted to a task; `null` uses the built-in mapping (`NORMAL` → `MEDIUM`, others unchanged).', example: { LOW: 'LOW', NORMAL: 'MEDIUM', HIGH: 'HIGH', URGENT: 'URGENT' } })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsObject()
     task_priority_mapping?: Record<string, string> | null;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Task type given to tasks created from tickets (ID).' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsUUID()
     default_task_type_id?: string | null;
 
     // --- AI (support.ai.configure) -------------------------------------------------
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Organization-wide AI agent switch, reported by the AI status endpoint. The AI agent itself is turned on per channel.' })
     @IsOptional()
     @IsBoolean()
     ai_agent_enabled?: boolean;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Preferred AI model name. Stored, but not applied by the API yet.' })
     @IsOptional()
     @IsString()
     @MaxLength(80)
     ai_model?: string;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Confidence (0 to 1) above which AI classification is applied automatically. Stored, but not applied by the API yet.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsNumber()
@@ -123,17 +123,17 @@ export class UpdateSupportSettingsDto {
     @Max(1)
     ai_auto_classify_threshold?: number | null;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Whether AI replies need a person to approve them; reported by the AI status endpoint.' })
     @IsOptional()
     @IsBoolean()
     ai_require_reply_approval?: boolean;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Whether AI-created tasks need approval. Stored, but not applied by the API yet.' })
     @IsOptional()
     @IsBoolean()
     ai_require_task_approval?: boolean;
 
-    @ApiProperty({ required: false, type: [String] })
+    @ApiProperty({ required: false, type: [String], description: 'Phrases that make the AI agent hand a conversation to a person on every channel, in addition to each channel handover phrases.', example: ['cancel my contract', 'lawyer'] })
     @IsOptional()
     @IsArray()
     @IsString({ each: true })

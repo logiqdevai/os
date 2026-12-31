@@ -13,19 +13,19 @@ const domainField = z
     .refine((v) => DOMAIN.test(v), 'Enter a domain like agency.com (no protocol or path)');
 
 export const CreateDomainSchema = z.object({
-    domain: domainField,
-    allow_discovery: z.boolean().optional(),
-    auto_provision: z.boolean().optional(),
+    domain: domainField.meta({ description: 'The email domain to add. A protocol, path, leading `@` or trailing dot is stripped and the value is lowercased.', example: 'agency.com' }),
+    allow_discovery: z.boolean().optional().describe('Whether people with an email address on this domain may discover the organization. Defaults to `false`.'),
+    auto_provision: z.boolean().optional().describe('Whether people signing in with SSO on this domain get a membership automatically (just-in-time), when the SSO connection also has auto-provisioning on. Defaults to `false`.'),
 });
 export type CreateDomainInput = z.infer<typeof CreateDomainSchema>;
 
 export const UpdateDomainSchema = z.object({
-    allow_discovery: z.boolean().optional(),
-    auto_provision: z.boolean().optional(),
+    allow_discovery: z.boolean().optional().describe('Whether people with an email address on this domain may discover the organization.'),
+    auto_provision: z.boolean().optional().describe('Whether people signing in with SSO on this domain get a membership automatically, when the SSO connection also has auto-provisioning on. Requires a verified domain to turn on.'),
 }).strict();
 export type UpdateDomainInput = z.infer<typeof UpdateDomainSchema>;
 
 export const DomainQuerySchema = BaseListQuerySchema.extend({
-    status: z.nativeEnum(DomainVerificationStatus).optional(),
+    status: z.nativeEnum(DomainVerificationStatus).optional().describe('Only domains with this verification status: `PENDING`, `VERIFIED`, `FAILED` or `REVOKED`.'),
 });
 export type DomainQuery = z.infer<typeof DomainQuerySchema>;

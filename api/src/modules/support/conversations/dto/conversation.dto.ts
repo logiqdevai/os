@@ -10,78 +10,78 @@ const PHONE_MESSAGE = 'Enter a phone number like +1 555 010 2000';
 export const CONVERSATION_VIEWS = ['all', 'mine', 'unassigned', 'mentions', 'participating'] as const;
 
 export const ConversationQuerySchema = BaseListQuerySchema.extend({
-    view: z.enum(CONVERSATION_VIEWS).optional().default('all'),
-    status: csv(z.nativeEnum(SupportConversationStatus)),
-    inbox_id: z.string().uuid().optional(),
-    channel_type: z.nativeEnum(SupportChannelType).optional(),
-    priority: z.nativeEnum(TicketPriority).optional(),
-    assignee_membership_id: z.string().uuid().optional(),
-    company_id: z.string().uuid().optional(),
-    contact_id: z.string().uuid().optional(),
-    team_id: z.string().uuid().optional(),
+    view: z.enum(CONVERSATION_VIEWS).optional().default('all').describe('Inbox view. `all`: every conversation you can see. `mine`: assigned to you. `unassigned`: no assignee. `mentions`: an internal note mentions you. `participating`: you are a participant. Default: `all`.'),
+    status: csv(z.nativeEnum(SupportConversationStatus)).meta({ description: 'Only conversations in one of these statuses. Comma-separated.', example: 'OPEN,PENDING' }),
+    inbox_id: z.string().uuid().optional().describe('Only conversations in this support inbox.'),
+    channel_type: z.nativeEnum(SupportChannelType).optional().describe('Only conversations on this kind of channel.'),
+    priority: z.nativeEnum(TicketPriority).optional().describe('Only conversations with this priority.'),
+    assignee_membership_id: z.string().uuid().optional().describe('Only conversations assigned to this member (membership ID).'),
+    company_id: z.string().uuid().optional().describe('Only conversations of this customer (CRM company ID).'),
+    contact_id: z.string().uuid().optional().describe('Only conversations with this CRM contact.'),
+    team_id: z.string().uuid().optional().describe('Only conversations assigned to this team.'),
 });
 export type ConversationQuery = z.infer<typeof ConversationQuerySchema>;
 
 export class CreateConversationDto {
-    @ApiProperty({ required: false, description: 'The connected channel the conversation came through (e.g. your API channel). Sets channel_type and the inbox from the channel.' })
+    @ApiProperty({ required: false, description: 'Connected support channel the conversation belongs to (ID), for example your API channel. Sets `channel_type` and the default inbox from the channel. The channel must be active.' })
     @IsOptional()
     @IsUUID()
     channel_id?: string;
 
-    @ApiProperty({ enum: SupportChannelType, example: 'EMAIL', required: false, description: 'Required without channel_id' })
+    @ApiProperty({ enum: SupportChannelType, example: 'EMAIL', required: false, description: 'Kind of channel. Required when `channel_id` is not sent; must match the channel type when it is.' })
     @ValidateIf((o: CreateConversationDto) => !o.channel_id)
     @IsEnum(SupportChannelType)
     channel_type?: SupportChannelType;
 
-    @ApiProperty({ required: false, description: 'Defaults to the channel inbox, then to the default inbox' })
+    @ApiProperty({ required: false, description: 'Support inbox (ID). Default: the channel inbox, then the default inbox from the support settings.' })
     @IsOptional()
     @IsUUID()
     inbox_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Conversation subject.' })
     @IsOptional()
     @IsString()
     @MaxLength(300)
     subject?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'CRM contact the conversation is with (ID). Fills in the company, customer name, email and phone when they are not sent.' })
     @IsOptional()
     @IsUUID()
     contact_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Customer (CRM company ID).' })
     @IsOptional()
     @IsUUID()
     company_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Display name of the customer.' })
     @IsOptional()
     @IsString()
     @MaxLength(200)
     customer_name?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Email address of the customer; stored in lowercase. Needed for email replies.', example: 'ana@example.com' })
     @IsOptional()
     @IsEmail()
     customer_email?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Phone number of the customer.', example: '+1 555 010 2000' })
     @IsOptional()
     @Matches(PHONE_PATTERN, { message: PHONE_MESSAGE })
     customer_phone?: string;
 
-    @ApiProperty({ required: false, enum: TicketPriority })
+    @ApiProperty({ required: false, enum: TicketPriority, description: 'Priority. Default: `NORMAL`.' })
     @IsOptional()
     @IsEnum(TicketPriority)
     priority?: TicketPriority;
 
-    @ApiProperty({ description: 'First message (markdown)' })
+    @ApiProperty({ description: 'Text of the first message, in Markdown.' })
     @IsString()
     @MinLength(1)
     @MaxLength(50000)
     body: string;
 
-    @ApiProperty({ required: false, enum: ['AGENT', 'CUSTOMER'], description: 'AGENT = outbound message to the customer; CUSTOMER = log an inbound message (phone, walk-in)' })
+    @ApiProperty({ required: false, enum: ['AGENT', 'CUSTOMER'], description: '`AGENT` (default): an outbound message from you to the customer. `CUSTOMER`: record an inbound message that reached you another way, such as a phone call or a visit.' })
     @IsOptional()
     @IsIn(['AGENT', 'CUSTOMER'])
     first_message_kind?: 'AGENT' | 'CUSTOMER';
@@ -89,18 +89,18 @@ export class CreateConversationDto {
 
 /** A phone call logged on an existing conversation (13 §1). */
 export class LogCallDto {
-    @ApiProperty({ enum: SupportCallDirection, description: 'INBOUND = the customer called; OUTBOUND = you called the customer' })
+    @ApiProperty({ enum: SupportCallDirection, description: '`INBOUND`: the customer called you. `OUTBOUND`: you called the customer.' })
     @IsEnum(SupportCallDirection)
     direction: SupportCallDirection;
 
-    @ApiProperty({ required: false, description: 'Call length in seconds' })
+    @ApiProperty({ required: false, description: 'Call length in seconds, up to 86400.', example: 420 })
     @IsOptional()
     @IsInt()
     @Min(0)
     @Max(86_400)
     duration_seconds?: number;
 
-    @ApiProperty({ description: 'What was discussed (markdown). Kept in the conversation; never sent to the customer.' })
+    @ApiProperty({ description: 'What was discussed, in Markdown. Kept in the conversation; never sent to the customer.' })
     @IsString()
     @MinLength(1)
     @MaxLength(20000)
@@ -109,38 +109,38 @@ export class LogCallDto {
 
 /** A phone call that starts a new conversation on a PHONE channel (13 §1). */
 export class LogCallConversationDto extends LogCallDto {
-    @ApiProperty({ description: 'The PHONE channel the call came in on' })
+    @ApiProperty({ description: 'The active `PHONE` channel the call belongs to (ID).' })
     @IsUUID()
     channel_id: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Conversation subject.' })
     @IsOptional()
     @IsString()
     @MaxLength(300)
     subject?: string;
 
-    @ApiProperty({ required: false, description: 'CRM contact who called; fills name, email and phone' })
+    @ApiProperty({ required: false, description: 'CRM contact on the call (ID). Fills in the company, name, email and phone when they are not sent.' })
     @IsOptional()
     @IsUUID()
     contact_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Display name of the caller.' })
     @IsOptional()
     @IsString()
     @MaxLength(200)
     customer_name?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Email address of the caller; enables email replies on the conversation.', example: 'ana@example.com' })
     @IsOptional()
     @IsEmail()
     customer_email?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Phone number of the caller.', example: '+1 555 010 2000' })
     @IsOptional()
     @Matches(PHONE_PATTERN, { message: PHONE_MESSAGE })
     customer_phone?: string;
 
-    @ApiProperty({ required: false, enum: TicketPriority })
+    @ApiProperty({ required: false, enum: TicketPriority, description: 'Priority. Default: `NORMAL`.' })
     @IsOptional()
     @IsEnum(TicketPriority)
     priority?: TicketPriority;
@@ -148,41 +148,41 @@ export class LogCallConversationDto extends LogCallDto {
 
 @ApiSchema({ name: 'SupportPostMessageDto' })
 export class PostMessageDto {
-    @ApiProperty({ enum: ['AGENT', 'INTERNAL_NOTE'], description: 'AGENT = public reply to the customer; INTERNAL_NOTE = private note (never shown to customers)' })
+    @ApiProperty({ enum: ['AGENT', 'INTERNAL_NOTE'], description: '`AGENT`: public reply to the customer. `INTERNAL_NOTE`: private note, never shown to customers.' })
     @IsIn(['AGENT', 'INTERNAL_NOTE'])
     kind: 'AGENT' | 'INTERNAL_NOTE';
 
-    @ApiProperty()
+    @ApiProperty({ description: 'Message text, in Markdown.' })
     @IsString()
     @MinLength(1)
     @MaxLength(50000)
     body: string;
 
-    @ApiProperty({ required: false, type: [String], description: 'Membership ids @mentioned (internal notes)' })
+    @ApiProperty({ required: false, type: [String], description: 'Membership IDs of members to mention (internal notes only, up to 50). Inactive members are ignored.' })
     @IsOptional()
     @IsArray()
     @ArrayMaxSize(50)
     @IsUUID('all', { each: true })
     mentions?: string[];
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Canned response the message was based on (ID). Its usage count goes up.' })
     @IsOptional()
     @IsUUID()
     canned_response_id?: string;
 
-    @ApiProperty({ required: false, enum: ['OPEN', 'PENDING', 'RESOLVED'], description: 'Send and set the conversation status' })
+    @ApiProperty({ required: false, enum: ['OPEN', 'PENDING', 'RESOLVED'], description: 'Also set the conversation status after posting. `RESOLVED` needs `support.conversations.close`.' })
     @IsOptional()
     @IsIn(['OPEN', 'PENDING', 'RESOLVED'])
     then_status?: 'OPEN' | 'PENDING' | 'RESOLVED';
 }
 
 export class AssignConversationDto {
-    @ApiProperty({ nullable: true, description: 'null = unassign' })
+    @ApiProperty({ nullable: true, description: 'Member to assign (membership ID of an active member), or `null` to unassign.' })
     @ValidateIf((_, v) => v !== null)
     @IsUUID()
     assignee_membership_id: string | null;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Team to assign (ID), or `null` to clear it. Leave out to keep the current team.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsUUID()
@@ -190,47 +190,47 @@ export class AssignConversationDto {
 }
 
 export class SnoozeConversationDto {
-    @ApiProperty({ example: '2026-11-12T09:00:00Z' })
+    @ApiProperty({ example: '2026-11-12T09:00:00Z', description: 'When the conversation reopens (ISO 8601). Must be in the future.' })
     @IsDateString()
     until: string;
 }
 
 export class UpdateConversationDto {
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Conversation subject.' })
     @IsOptional()
     @IsString()
     @MaxLength(300)
     subject?: string;
 
-    @ApiProperty({ required: false, enum: TicketPriority })
+    @ApiProperty({ required: false, enum: TicketPriority, description: 'Priority.' })
     @IsOptional()
     @IsEnum(TicketPriority)
     priority?: TicketPriority;
 
-    @ApiProperty({ required: false, description: 'Transfer to another inbox' })
+    @ApiProperty({ required: false, description: 'Transfer the conversation to this active inbox (ID).' })
     @IsOptional()
     @IsUUID()
     inbox_id?: string;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Team (ID), or `null` to clear it.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsUUID()
     team_id?: string | null;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Customer (CRM company ID), or `null` to clear it.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsUUID()
     company_id?: string | null;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'CRM contact (ID), or `null` to clear it.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsUUID()
     contact_id?: string | null;
 
-    @ApiProperty({ required: false, type: [String], description: 'EMAIL: people copied (Cc) on agent replies. Replaces the list; [] removes everyone.' })
+    @ApiProperty({ required: false, type: [String], description: 'Email conversations: addresses copied (Cc) on agent replies, up to 20. Replaces the list; `[]` removes everyone.' })
     @IsOptional()
     @IsArray()
     @ArrayMaxSize(20)
@@ -251,18 +251,18 @@ export const UpdateConversationSchema = z.object({
 });
 
 export class AddParticipantDto {
-    @ApiProperty()
+    @ApiProperty({ description: 'Member to add (membership ID of an active member).' })
     @IsUUID()
     membership_id: string;
 
-    @ApiProperty({ required: false, enum: SupportParticipantRole })
+    @ApiProperty({ required: false, enum: SupportParticipantRole, description: 'Role on the conversation. Default: `COLLABORATOR`.' })
     @IsOptional()
     @IsEnum(SupportParticipantRole)
     role?: SupportParticipantRole;
 }
 
 export class MergeConversationDto {
-    @ApiProperty()
+    @ApiProperty({ description: 'Conversation to merge into (ID). It receives all messages of the merged conversation.' })
     @IsUUID()
     into_conversation_id: string;
 }

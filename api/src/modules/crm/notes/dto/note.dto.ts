@@ -6,24 +6,24 @@ export const NOTE_ENTITY_TYPES = ['CRM_COMPANY', 'CRM_CONTACT', 'CRM_LEAD', 'CRM
 export type NoteEntityType = (typeof NOTE_ENTITY_TYPES)[number];
 
 export class CreateNoteDto {
-    @ApiProperty({ enum: NOTE_ENTITY_TYPES }) @IsIn(NOTE_ENTITY_TYPES) entity_type: NoteEntityType;
-    @ApiProperty() @IsUUID() entity_id: string;
-    @ApiProperty({ description: 'Markdown body' }) @IsString() @MinLength(1) @MaxLength(20000) body: string;
-    @ApiProperty({ required: false, description: 'Visible only to the author and holders of crm.notes.private.read' }) @IsOptional() @IsBoolean() is_private?: boolean;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() pinned?: boolean;
-    @ApiProperty({ required: false, type: [String], description: 'Mentioned membership ids (notified)' }) @IsOptional() @IsArray() @IsUUID('4', { each: true }) mentions?: string[];
+    @ApiProperty({ enum: NOTE_ENTITY_TYPES, description: 'Type of the record the note is on.' }) @IsIn(NOTE_ENTITY_TYPES) entity_type: NoteEntityType;
+    @ApiProperty({ description: 'ID of the company, contact, lead or deal.' }) @IsUUID() entity_id: string;
+    @ApiProperty({ description: 'Note text in Markdown, up to 20,000 characters.' }) @IsString() @MinLength(1) @MaxLength(20000) body: string;
+    @ApiProperty({ required: false, description: 'When `true`, only the author and holders of `crm.notes.private.read` can see the note. Private notes do not appear in the activity feed. Default `false`.' }) @IsOptional() @IsBoolean() is_private?: boolean;
+    @ApiProperty({ required: false, description: 'Pinned notes are listed first. Default `false`.' }) @IsOptional() @IsBoolean() pinned?: boolean;
+    @ApiProperty({ required: false, type: [String], description: 'Membership IDs of teammates mentioned in the note; they are notified.' }) @IsOptional() @IsArray() @IsUUID('4', { each: true }) mentions?: string[];
 }
 
 export class UpdateNoteDto {
-    @ApiProperty({ required: false }) @IsOptional() @IsString() @MinLength(1) @MaxLength(20000) body?: string;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() is_private?: boolean;
-    @ApiProperty({ required: false }) @IsOptional() @IsBoolean() pinned?: boolean;
-    @ApiProperty({ required: false, type: [String] }) @IsOptional() @IsArray() @IsUUID('4', { each: true }) mentions?: string[];
+    @ApiProperty({ required: false, description: 'New note text in Markdown. The previous text is kept in the edit history.' }) @IsOptional() @IsString() @MinLength(1) @MaxLength(20000) body?: string;
+    @ApiProperty({ required: false, description: 'Make the note private (`true`) or visible to everyone who can see the record (`false`).' }) @IsOptional() @IsBoolean() is_private?: boolean;
+    @ApiProperty({ required: false, description: 'Pin or unpin the note.' }) @IsOptional() @IsBoolean() pinned?: boolean;
+    @ApiProperty({ required: false, type: [String], description: 'Full list of mentioned membership IDs. Only newly added mentions are notified.' }) @IsOptional() @IsArray() @IsUUID('4', { each: true }) mentions?: string[];
 }
 
 export const NoteQuerySchema = z.object({
-    entity_type: z.enum(NOTE_ENTITY_TYPES),
-    entity_id: z.string().uuid(),
+    entity_type: z.enum(NOTE_ENTITY_TYPES).describe('Type of the record whose notes to list.'),
+    entity_id: z.string().uuid().describe('ID of the company, contact, lead or deal.'),
 });
 export type NoteQuery = z.infer<typeof NoteQuerySchema>;
 

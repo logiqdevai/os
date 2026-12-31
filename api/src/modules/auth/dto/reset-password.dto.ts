@@ -3,7 +3,7 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export class ResetPasswordDto {
     @ApiProperty({
-        description: 'Password reset token from email link',
+        description: 'Password reset token from the link in the reset email.',
         example: 'a1b2c3d4e5f6...',
     })
     @IsString()
@@ -12,7 +12,7 @@ export class ResetPasswordDto {
     token: string;
 
     @ApiProperty({
-        description: 'New password (minimum 6 characters)',
+        description: "New password (6–128 characters). It must also meet the password rules of the user's organizations, which may require more.",
         example: 'newpassword123',
         minLength: 6,
     })

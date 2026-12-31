@@ -19,7 +19,20 @@ export class CrmBulkController {
 
     @Post()
     @RequireAnyPermission(...ANY)
-    @ApiOperation({ summary: 'Run one action on up to 200 records; each record is checked for permission and scope (partial success)' })
+    @ApiOperation({
+        summary: 'Run a bulk action',
+        description: [
+            'Applies one action to up to 200 companies, contacts, leads or deals at once, for example assigning an owner, tagging, changing a lead status or deal stage, or archiving.',
+            '',
+            'Each record goes through the same rules as a single edit: permission, scope, validation, audit events and webhooks apply per record, and records outside your scope fail as not found. Partial success is normal: the response is `{ requested, succeeded, failed }`, where `succeeded` lists IDs and `failed` lists `{ id, reason }`.',
+            '',
+            'Supported actions per type: companies `assign`, `add_tag`, `remove_tag`, `set_lifecycle`, `set_type`, `archive`, `restore`; contacts the same without `set_type`; leads `assign`, tags, `set_status`, `archive`, `restore`; deals `assign`, tags, `set_stage`, `archive`, `restore`.',
+            '',
+            'A summary audit event `crm.records.bulk_updated` is recorded, and the event of the same name is published when at least one record changed.',
+            '',
+            '**Errors.** `400` `bulk_action_unsupported` for an action the type does not support; `400` `bulk_param_required` (with `field`) when the action is missing its parameter; `403` `permission_denied` when you lack the permission the action needs (`crm.<resource>.assign`, `.update`, `.archive` or `crm.deals.change_stage`).',
+        ].join('\n'),
+    })
     run(@CurrentOrg() ctx: OrgContext, @Body(ZBody(BulkActionSchema)) dto: BulkActionInput) {
         return this.bulk.run(ctx, dto);
     }

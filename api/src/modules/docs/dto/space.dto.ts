@@ -6,97 +6,97 @@ import { z } from 'zod';
 import { BaseListQuerySchema, boolish } from '@/shared/utils/pagination/pagination.utils';
 
 export class SpaceMemberInputDto {
-    @ApiProperty({ enum: WikiPrincipalType, required: false, description: 'Defaults to MEMBERSHIP' })
+    @ApiProperty({ enum: WikiPrincipalType, required: false, description: 'Who gets access: `MEMBERSHIP` (default), `TEAM`, `DEPARTMENT`, `BRANCH` or `ROLE`.' })
     @IsOptional()
     @IsEnum(WikiPrincipalType)
     principal_type?: WikiPrincipalType;
 
-    @ApiProperty({ description: 'Membership, team, branch, role or department id' })
+    @ApiProperty({ description: 'ID of the member, team, department, branch or role (UUID).' })
     @IsUUID()
     principal_id: string;
 
-    @ApiProperty({ enum: WikiPermissionLevel, required: false })
+    @ApiProperty({ enum: WikiPermissionLevel, required: false, description: 'Access level: `VIEW` (default), `COMMENT`, `EDIT` or `MANAGE`.' })
     @IsOptional()
     @IsEnum(WikiPermissionLevel)
     level?: WikiPermissionLevel;
 }
 
 export class CreateSpaceDto {
-    @ApiProperty({ example: 'Engineering handbook' })
+    @ApiProperty({ example: 'Engineering handbook', description: 'Name of the space (1 to 120 characters). The slug is generated from it on create.' })
     @IsString()
     @MinLength(1)
     @MaxLength(120)
     name: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Short description of what the space contains (up to 2,000 characters).' })
     @IsOptional()
     @IsString()
     @MaxLength(2000)
     description?: string;
 
-    @ApiProperty({ required: false, example: '📘' })
+    @ApiProperty({ required: false, example: '📘', description: 'Space icon, usually a single emoji (up to 16 characters).' })
     @IsOptional()
     @IsString()
     @MaxLength(16)
     icon?: string;
 
-    @ApiProperty({ required: false, example: 'blue' })
+    @ApiProperty({ required: false, example: 'blue', description: 'Accent color name or hex value (up to 24 characters).' })
     @IsOptional()
     @IsString()
     @MaxLength(24)
     color?: string;
 
-    @ApiProperty({ enum: WikiSpaceKind, required: false })
+    @ApiProperty({ enum: WikiSpaceKind, required: false, description: 'What the space is organised around: `DEPARTMENT`, `TEAM`, `BRANCH`, `PROJECT` or `TOPIC`.' })
     @IsOptional()
     @IsEnum(WikiSpaceKind)
     kind?: WikiSpaceKind;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'ID of the team the space belongs to (UUID). Members whose docs scope is limited to teams see spaces of their teams.' })
     @IsOptional()
     @IsUUID()
     team_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'ID of the branch the space belongs to (UUID). Used for branch-scoped docs access.' })
     @IsOptional()
     @IsUUID()
     branch_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'ID of the department the space belongs to (UUID); a department is a team of kind department.' })
     @IsOptional()
     @IsUUID()
     department_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'ID of the project the space belongs to (UUID), for example a project help center.' })
     @IsOptional()
     @IsUUID()
     project_id?: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Membership ID of the space owner (UUID). Defaults to you on create. The owner always has manage access.' })
     @IsOptional()
     @IsUUID()
     owner_membership_id?: string;
 
-    @ApiProperty({ enum: WikiVisibility, required: false })
+    @ApiProperty({ enum: WikiVisibility, required: false, description: 'Visibility given to new pages that have no parent and no explicit visibility. `ORGANIZATION` makes them readable to everyone who can read the space.' })
     @IsOptional()
     @IsEnum(WikiVisibility)
     default_visibility?: WikiVisibility;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'When `true`, only the owner and the members of the space can see it and its pages, whatever the page visibility.' })
     @IsOptional()
     @IsBoolean()
     is_private?: boolean;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Allow pages of this space to be exposed to customers (portal and help center).' })
     @IsOptional()
     @IsBoolean()
     allow_customer_visible?: boolean;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Position of the space in space lists (ascending).' })
     @IsOptional()
     @IsInt()
     sort_order?: number;
 
-    @ApiProperty({ required: false, type: [SpaceMemberInputDto] })
+    @ApiProperty({ required: false, type: [SpaceMemberInputDto], description: 'Initial access entries, used on create only (ignored on update).' })
     @IsOptional()
     @IsArray()
     @ValidateNested({ each: true })
@@ -123,8 +123,8 @@ export const CreateSpaceSchema = z.object({
 });
 
 export const SpaceQuerySchema = BaseListQuerySchema.extend({
-    kind: z.nativeEnum(WikiSpaceKind).optional(),
-    archived: boolish,
+    kind: z.nativeEnum(WikiSpaceKind).optional().describe('Only spaces of this kind.'),
+    archived: boolish.describe('`true` lists archived spaces only. By default archived spaces are excluded.'),
 });
 export type SpaceQuery = z.infer<typeof SpaceQuerySchema>;
 

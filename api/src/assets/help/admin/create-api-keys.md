@@ -31,7 +31,9 @@ In [API keys](/admin/api-keys), open the key's actions:
 - **Revoke** stops the key for good. This cannot be undone.
 
 ## Find the API reference
-The [API reference](/api-reference) lists every endpoint with its parameters, request body, response fields and ready-to-copy examples in cURL, JavaScript, Python and PHP. It is public, so you can share its links with developers who have no account.
+The [API reference](/api-reference) lists every endpoint with its parameters, request body, response fields and ready-to-copy examples in cURL, JavaScript, Python and PHP. It is public, so you can share its links with developers who have no account. On the **API keys** page, click **API reference** at the top to open it in a new tab.
+
+Each endpoint page shows the permission it needs, so you know which role or key scopes a script requires before you create the key.
 
 - Press **Ctrl K** (or click **Search endpoints**) to jump to an endpoint by name or path.
 - On the introduction page, click the **openapi.json** card to download the OpenAPI document and import it into Postman, Insomnia or a client generator.

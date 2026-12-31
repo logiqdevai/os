@@ -16,7 +16,16 @@ export class SupportAnalyticsController {
 
     @Get('overview')
     @RequirePermission('support.analytics.read')
-    @ApiOperation({ summary: 'Volume, first response, resolution, SLA compliance, CSAT, backlog and breakdowns (scope-limited)' })
+    @ApiOperation({
+        summary: 'Get support analytics',
+        description: [
+            'Returns support performance for a period, by default the last 30 days: ticket and conversation volume, first response and resolution times (average and median, in minutes), SLA compliance per metric, CSAT, open backlog by priority, a daily created-versus-resolved series and breakdowns by source, priority and category.',
+            '',
+            'Tickets are counted by creation date for volume and first response, by resolution date for resolution times, and SLA timers by completion date. Merged tickets are excluded. Up to 20,000 rows per measure are read.',
+            '',
+            '**Scope.** Ticket figures cover only the tickets your scope on `support.analytics.read` includes. With organization-wide scope (`org_wide: true`) the response also has `agents`: the top 20 agents by resolved tickets, with assigned count and median first response.',
+        ].join('\n'),
+    })
     overview(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(AnalyticsQuerySchema)) q: AnalyticsQuery) {
         return this.analytics.overview(ctx, q);
     }

@@ -3,49 +3,49 @@ import { IsArray, IsBoolean, IsEmail, IsEnum, IsInt, IsObject, IsOptional, IsStr
 import { SupportAgentAvailability, SupportChannelType, SupportRoutingStrategy } from 'generated/prisma';
 
 export class CreateInboxDto {
-    @ApiProperty({ example: 'Web support' })
+    @ApiProperty({ example: 'Web support', description: 'Inbox name. The slug is generated from it.' })
     @IsString()
     @MinLength(1)
     @MaxLength(120)
     name: string;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'What the inbox is for.' })
     @IsOptional()
     @IsString()
     @MaxLength(1000)
     description?: string;
 
-    @ApiProperty({ required: false, example: 'info' })
+    @ApiProperty({ required: false, example: 'info', description: 'Color token used to tag the inbox, such as `info`, `success`, `warning` or `neutral`.' })
     @IsOptional()
     @IsString()
     @MaxLength(30)
     color?: string;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Team that works this inbox (ID). New tickets without a team take it, and members of the team see its conversations and tickets.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsUUID()
     team_id?: string | null;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Branch the inbox belongs to (ID). New tickets take it, and members scoped to the branch see its work.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsUUID()
     branch_id?: string | null;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Member who gets new tickets of this inbox when no assignee is given (membership ID).' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsUUID()
     default_assignee_membership_id?: string | null;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'SLA policy for tickets of this inbox when neither the request nor the category sets one (ID).' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsUUID()
     default_sla_policy_id?: string | null;
 
-    @ApiProperty({ required: false, enum: SupportRoutingStrategy })
+    @ApiProperty({ required: false, enum: SupportRoutingStrategy, description: 'How new work in the inbox is assigned: `MANUAL`, `ROUND_ROBIN`, `LOAD_BALANCED` or `SKILL_BASED`. Automation rules can override it.' })
     @IsOptional()
     @IsEnum(SupportRoutingStrategy)
     routing_strategy?: SupportRoutingStrategy;
@@ -57,7 +57,7 @@ export class CreateInboxDto {
     @MaxLength(20000)
     signature?: string | null;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Text of an automatic acknowledgement for this inbox; `null` for none. Currently stored only: no reply is sent from it.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsString()
@@ -75,54 +75,54 @@ export class UpdateInboxDto extends PartialType(CreateInboxDto) { }
 
 @ApiSchema({ name: 'SupportCreateChannelDto' })
 export class CreateChannelDto {
-    @ApiProperty()
+    @ApiProperty({ description: 'Inbox the channel delivers to (ID).' })
     @IsUUID()
     inbox_id: string;
 
-    @ApiProperty({ enum: SupportChannelType })
+    @ApiProperty({ enum: SupportChannelType, description: 'Kind of channel. Cannot be changed after creation.' })
     @IsEnum(SupportChannelType)
     type: SupportChannelType;
 
-    @ApiProperty({ example: 'Support email' })
+    @ApiProperty({ example: 'Support email', description: 'Channel name shown to agents.' })
     @IsString()
     @MinLength(1)
     @MaxLength(120)
     name: string;
 
-    @ApiProperty({ required: false, description: 'EMAIL: inbound address' })
+    @ApiProperty({ required: false, description: 'Email channels (required): the support address customers write to; stored in lowercase and unique across connected channels.', example: 'support@example.com' })
     @IsOptional()
     @IsEmail()
     email_address?: string;
 
-    @ApiProperty({ required: false, type: [String], description: 'WIDGET / LIVE_CHAT: allowed https origins' })
+    @ApiProperty({ required: false, type: [String], description: 'Widget and live chat channels: sites allowed to embed the widget, as `https://host` origins (`http` only for localhost).', example: ['https://app.example.com'] })
     @IsOptional()
     @IsArray()
     @Matches(/^(https:\/\/[^\s/]+|http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?)$/, { each: true, message: 'Each origin must look like https://example.com (http is only accepted for localhost)' })
     allowed_origins?: string[];
 
-    @ApiProperty({ required: false, nullable: true, description: 'FORM (required): the Docs form whose responses open conversations; needs docs.forms.read.' })
+    @ApiProperty({ required: false, nullable: true, description: 'Form channels (required): the Docs form whose responses open conversations (ID). Needs `docs.forms.read`.' })
     @IsOptional()
     @IsUUID()
     form_id?: string | null;
 
-    @ApiProperty({ required: false, nullable: true, description: 'PHONE: the support number customers call (shown when logging a call)' })
+    @ApiProperty({ required: false, nullable: true, description: 'Phone channels: the support number customers call, shown when logging a call.', example: '+1 555 010 2000' })
     @IsOptional()
     @IsString()
     @MaxLength(40)
     @Matches(/^\+?[0-9 ()./-]{3,40}$/, { message: 'Enter a phone number like +1 555 010 2000' })
     phone_number?: string | null;
 
-    @ApiProperty({ required: false, description: 'Widget colours, welcome text, form fields. The `ai` and `office_hours` keys are kept; change them with PUT /support/channels/:id/ai-agent and /office-hours.' })
+    @ApiProperty({ required: false, description: 'Free-form widget settings such as colors, welcome text and form fields. The `ai`, `office_hours`, `page_rules` and `work_detection` keys are ignored here and kept; set them with their dedicated endpoints.' })
     @IsOptional()
     @IsObject()
     config?: Record<string, unknown>;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Whether the channel accepts new messages. Default: `true`.' })
     @IsOptional()
     @IsBoolean()
     is_active?: boolean;
 
-    @ApiProperty({ required: false })
+    @ApiProperty({ required: false, description: 'Whether resolved conversations on this channel request a CSAT rating (when CSAT is enabled in the support settings). Default: `true`.' })
     @IsOptional()
     @IsBoolean()
     csat_enabled?: boolean;
@@ -132,12 +132,12 @@ export class CreateChannelDto {
 export class UpdateChannelDto extends PartialType(CreateChannelDto) { }
 
 export class UpdateAgentProfileDto {
-    @ApiProperty({ required: false, enum: SupportAgentAvailability })
+    @ApiProperty({ required: false, enum: SupportAgentAvailability, description: 'Presence used by routing: `ONLINE`, `AWAY` or `OFFLINE`.' })
     @IsOptional()
     @IsEnum(SupportAgentAvailability)
     availability?: SupportAgentAvailability;
 
-    @ApiProperty({ required: false, nullable: true })
+    @ApiProperty({ required: false, nullable: true, description: 'Maximum open conversations routing may give this agent (1 to 500); `null` for no limit.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsInt()
@@ -145,13 +145,13 @@ export class UpdateAgentProfileDto {
     @Max(500)
     max_open_conversations?: number | null;
 
-    @ApiProperty({ required: false, type: [String] })
+    @ApiProperty({ required: false, type: [String], description: 'Skills used by skill-based routing. Replaces the list.', example: ['billing', 'api'] })
     @IsOptional()
     @IsArray()
     @IsString({ each: true })
     skills?: string[];
 
-    @ApiProperty({ required: false, type: [String] })
+    @ApiProperty({ required: false, type: [String], description: 'Languages the agent answers in. Replaces the list.', example: ['en', 'el'] })
     @IsOptional()
     @IsArray()
     @IsString({ each: true })

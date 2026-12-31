@@ -4,26 +4,26 @@ import { RecordEntityType } from 'generated/prisma';
 import { z } from 'zod';
 
 export class CreateTagDto {
-    @ApiProperty({ example: 'Enterprise' }) @IsString() @MinLength(1) @MaxLength(60) name: string;
-    @ApiProperty({ required: false, description: 'Semantic tone: neutral|info|success|warning|danger|violet' }) @IsOptional() @IsString() @MaxLength(20) color?: string;
-    @ApiProperty({ required: false, enum: RecordEntityType, isArray: true, description: 'Restrict to entity types (empty = any)' })
+    @ApiProperty({ example: 'Enterprise', description: 'Tag name (1–60 characters). Must be unique in the organization, compared by its slug.' }) @IsString() @MinLength(1) @MaxLength(60) name: string;
+    @ApiProperty({ required: false, description: 'Color tone: `neutral` (default), `info`, `success`, `warning`, `danger` or `violet`.', example: 'info' }) @IsOptional() @IsString() @MaxLength(20) color?: string;
+    @ApiProperty({ required: false, enum: RecordEntityType, isArray: true, description: 'Record types the tag can be applied to, for example `["CRM_DEAL"]`. Empty or omitted means any type.' })
     @IsOptional() @IsArray() @IsEnum(RecordEntityType, { each: true }) entity_types?: RecordEntityType[];
 }
 
 export class UpdateTagDto extends PartialType(CreateTagDto) { }
 
 export class MergeTagDto {
-    @ApiProperty({ description: 'Tag that survives; this tag is deleted after its records move' }) @IsUUID() into_id: string;
+    @ApiProperty({ description: 'ID of the tag that remains. Every record tagged with the merged tag gets this tag, then the merged tag is deleted.' }) @IsUUID() into_id: string;
 }
 
 export class SetTaggingsDto {
-    @ApiProperty({ enum: RecordEntityType }) @IsEnum(RecordEntityType) entity_type: RecordEntityType;
-    @ApiProperty() @IsUUID() entity_id: string;
-    @ApiProperty({ type: [String], description: 'The full tag set of the record' }) @IsArray() @IsUUID('4', { each: true }) tag_ids: string[];
+    @ApiProperty({ enum: RecordEntityType, description: 'Type of the record. Supported: `CRM_COMPANY`, `CRM_CONTACT`, `CRM_LEAD`, `CRM_DEAL` and `PROJECT`.' }) @IsEnum(RecordEntityType) entity_type: RecordEntityType;
+    @ApiProperty({ description: 'ID of the record.' }) @IsUUID() entity_id: string;
+    @ApiProperty({ type: [String], description: 'The complete set of tag IDs the record should have. Tags not listed are removed; send an empty array to clear all tags.' }) @IsArray() @IsUUID('4', { each: true }) tag_ids: string[];
 }
 
 export const TagQuerySchema = z.object({
-    entity_type: z.nativeEnum(RecordEntityType).optional(),
-    search: z.string().trim().optional(),
+    entity_type: z.nativeEnum(RecordEntityType).optional().describe('Only tags usable on this record type (tags restricted to it plus unrestricted tags).'),
+    search: z.string().trim().optional().describe('Case-insensitive match on the tag name.'),
 });
 export type TagQuery = z.infer<typeof TagQuerySchema>;

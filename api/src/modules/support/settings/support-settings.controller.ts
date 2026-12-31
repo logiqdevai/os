@@ -16,14 +16,24 @@ export class SupportSettingsController {
 
     @Get()
     @RequireAnyPermission('support.settings.manage', 'support.ai.configure', 'support.tickets.read', 'support.conversations.read')
-    @ApiOperation({ summary: 'Support settings (created with defaults on first read)' })
+    @ApiOperation({
+        summary: 'Get support settings',
+        description: 'Returns the organization-wide support settings: ticket reference prefix, default inbox and SLA policy, auto-close, CSAT survey options, default email signature, ticket-to-task priority mapping and AI options. `ai_provider_connected` tells whether the organization has an active AI connection. The first call creates the settings with defaults, together with the default statuses, inbox and SLA policy.',
+    })
     get(@CurrentOrg() ctx: OrgContext) {
         return this.settings.get(ctx);
     }
 
     @Patch()
     @RequireAnyPermission('support.settings.manage', 'support.ai.configure')
-    @ApiOperation({ summary: 'Update support settings (AI fields need support.ai.configure)' })
+    @ApiOperation({
+        summary: 'Update support settings',
+        description: [
+            'Updates the fields you send and returns the settings. AI fields (`ai_agent_enabled`, `ai_model`, `ai_auto_classify_threshold`, `ai_require_reply_approval`, `ai_require_task_approval`, `ai_escalation_intents`) need `support.ai.configure`; all other fields need `support.settings.manage` (`403` `permission_denied`).',
+            '',
+            'Setting `default_inbox_id` or `default_sla_policy_id` also makes that inbox or policy the default one. A new `ticket_prefix` applies to tickets created afterwards. Records an audit event and publishes `support.settings.updated`. Answers `404` `inbox_not_found` or `sla_policy_not_found` for unknown or archived defaults.',
+        ].join('\n'),
+    })
     update(@CurrentOrg() ctx: OrgContext, @Body() dto: UpdateSupportSettingsDto) {
         return this.settings.update(ctx, dto);
     }

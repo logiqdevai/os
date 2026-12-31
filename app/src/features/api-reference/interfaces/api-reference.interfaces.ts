@@ -26,8 +26,8 @@ export interface ApiSchema {
 }
 
 export interface ApiNavOperation { slug: string; method: string; path: string; summary: string; deprecated: boolean }
-export interface ApiNavTag { name: string; slug: string; title: string; operations: ApiNavOperation[] }
-export interface ApiNavSection { title: string; slug: string; tags: ApiNavTag[] }
+export interface ApiNavTag { name: string; slug: string; title: string; description?: string; operations: ApiNavOperation[] }
+export interface ApiNavSection { title: string; slug: string; description?: string; tags: ApiNavTag[] }
 export interface ApiReferenceNav { title: string; version: string; base_url: string; app_url: string; operation_count: number; sections: ApiNavSection[] }
 
 export interface ApiField { name: string; in?: string; required: boolean; description?: string; schema: ApiSchema }
@@ -45,6 +45,8 @@ export interface ApiOperation {
     deprecated: boolean;
     operation_id: string;
     auth: { required: boolean; schemes: string[] };
+    /** Permission keys the caller needs: `all` of them, `any` one, or `member` (any member of the organization). */
+    permissions?: { mode: "all" | "any" | "member"; keys: string[] };
     parameters: { path: ApiField[]; query: ApiField[]; header: ApiField[] };
     request_body?: { required: boolean; content_type: string; schema: ApiSchema; example?: unknown };
     responses: ApiResponse[];
