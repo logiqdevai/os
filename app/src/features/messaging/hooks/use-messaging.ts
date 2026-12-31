@@ -2,7 +2,7 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import { restore, snapshot } from "@/lib/query/optimistic";
 import { STALE } from "@/lib/query/stale";
 import * as service from "../services/messaging.services";
-import type { Message, MessagePage, MyChannel, ReactionGroup, ReplaceAttachment, ThreadResponse, UploadedAttachment } from "../interfaces/messaging.interfaces";
+import type { Message, MessagePage, MessageSearchParams, MyChannel, ReactionGroup, ReplaceAttachment, ThreadResponse, UploadedAttachment } from "../interfaces/messaging.interfaces";
 
 export const MESSAGING_KEY = ["messaging"] as const;
 export const messagingKeys = {
@@ -58,8 +58,9 @@ export const useDraft = (channelId: string | undefined, threadRootId?: string) =
 export const useThreadsInbox = () => useQuery({ queryKey: messagingKeys.threads, queryFn: service.getThreadsInbox });
 export const useMentions = () => useQuery({ queryKey: messagingKeys.mentions, queryFn: service.getMentions });
 export const useSavedMessages = () => useQuery({ queryKey: messagingKeys.saved, queryFn: service.getSaved });
-export const useMessageSearch = (params: { q: string; channel_id?: string }) =>
-    useQuery({ queryKey: messagingKeys.search(params), queryFn: () => service.searchMessages(params), enabled: params.q.trim().length >= 2, placeholderData: keepPreviousData });
+/** 12 §30 — message search; `enabled` false until there is text (2+ characters) or a filter. */
+export const useMessageSearch = (params: MessageSearchParams, enabled = true) =>
+    useQuery({ queryKey: messagingKeys.search(params as Record<string, unknown>), queryFn: () => service.searchMessages(params), enabled, placeholderData: keepPreviousData, staleTime: 15_000 });
 export const useDirectory = () => useQuery({ queryKey: messagingKeys.directory, queryFn: () => service.getDirectory(), staleTime: STALE.config });
 /** Snapshot of who is online. The realtime stream pushes every change and refetches this on (re)connect, so it is polled only while disconnected. */
 export const useOnlinePresence = (live = false) => useQuery({ queryKey: messagingKeys.presence, queryFn: service.getOnlinePresence, staleTime: 15_000, refetchInterval: live ? false : 30_000 });

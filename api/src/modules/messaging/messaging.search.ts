@@ -38,7 +38,7 @@ export class MessagingSearch implements OnModuleInit {
                 snippet_fields: ['body_plain'],
                 scope: (ctx) => ({ channel: this.access.readableWhere(ctx) }),
                 order_by: { created_at: 'desc' },
-                route: (r) => (r.parent_message_id ? `/messages/c/${r.channel_id}?thread=${r.parent_message_id}` : `/messages/c/${r.channel_id}`),
+                route: (r) => (r.parent_message_id ? `/messages/c/${r.channel_id}?thread=${r.parent_message_id}&message=${r.id}` : `/messages/c/${r.channel_id}?message=${r.id}`),
             },
             {
                 type: 'channel', module: M, label: 'Channel', plural: 'Channels', permissions: ['messaging.channels.read'], weight: 1,

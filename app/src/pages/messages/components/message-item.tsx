@@ -37,10 +37,12 @@ interface MessageItemProps {
     onOpenThread?: (rootId: string) => void;
     inThread?: boolean;
     canPost: boolean;
+    /** 12 §30 — the message a search result or link jumped to: flashes once. */
+    focused?: boolean;
 }
 
 /** One message: grouped header, body, reactions, thread summary and a hover toolbar (react, reply, edit, delete, pin, save). */
-export function MessageItem({ message: m, compact, onOpenThread, inThread, canPost }: MessageItemProps) {
+export function MessageItem({ message: m, compact, onOpenThread, inThread, canPost, focused }: MessageItemProps) {
     const qc = useQueryClient();
     const { myMembershipId, presenceOf } = useMessaging();
     const { can } = usePermissions();
@@ -203,7 +205,7 @@ export function MessageItem({ message: m, compact, onOpenThread, inThread, canPo
         <div
             ref={rowRef}
             data-message-id={m.id}
-            className={cn("group relative flex gap-2.5 px-5 hover:bg-accent/40", compact ? "py-px" : "pt-2 pb-px", m.pinned_at && "bg-warning-soft/40")}
+            className={cn("group relative flex gap-2.5 px-5 hover:bg-accent/40", compact ? "py-px" : "pt-2 pb-px", m.pinned_at && "bg-warning-soft/40", focused && "msg-jump-target")}
         >
             <div className="w-9 shrink-0">
                 {compact ? (

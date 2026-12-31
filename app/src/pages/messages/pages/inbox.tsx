@@ -16,7 +16,7 @@ import { useListParams } from "@/hooks/use-list-params";
 import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { formatDateTime, formatNumber, formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useBrowseChannels, useJoinChannel, useMyArchivedChannels, useMarkMentionsRead, useMentions, useMessageSearch, useSavedMessages, useSetSaved, useThreadsInbox, useScheduledMessages, useRescheduleMessage, useCancelScheduled } from "@/features/messaging/hooks/use-messaging";
+import { useBrowseChannels, useJoinChannel, useMyArchivedChannels, useMarkMentionsRead, useMentions, useSavedMessages, useSetSaved, useThreadsInbox, useScheduledMessages, useRescheduleMessage, useCancelScheduled } from "@/features/messaging/hooks/use-messaging";
 import type { ChannelSummary, MessageWithChannel } from "@/features/messaging/interfaces/messaging.interfaces";
 import { ChannelArchivedFilterOptions } from "@/config/constants/dropdowns/messaging/messaging.options";
 import { MessageContent, MessagePreviewText } from "../components/encryption/encrypted-content";
@@ -135,30 +135,6 @@ export function SavedPage() {
                         </Button>
                     </div>
                 ))
-            )}
-        </InboxShell>
-    );
-}
-
-/** /messages/search — full-text search in conversations you can read. @api GET /messaging/search?q= */
-export function SearchPage() {
-    const [q, setQ] = useState("");
-    const [debounced, setDebounced] = useState("");
-    const search = useMessageSearch({ q: debounced });
-    return (
-        <InboxShell title="Search messages" icon={Search}>
-            <form className="sticky top-0 z-10 border-b border-border bg-background p-3" onSubmit={(e) => { e.preventDefault(); setDebounced(q); }}>
-                <div className="relative">
-                    <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input autoFocus value={q} onChange={(e) => { setQ(e.target.value); if (e.target.value.trim().length >= 2) setDebounced(e.target.value); }} placeholder="Search messages…" className="pl-8" aria-label="Search messages" />
-                </div>
-            </form>
-            {debounced.trim().length < 2 ? (
-                <EmptyState icon={Search} title="Search your conversations" description="Type at least two characters. Only channels and DMs you can read are searched." />
-            ) : search.isPending ? <ListSkeleton /> : search.error ? <ErrorState error={search.error} onRetry={() => search.refetch()} /> : search.data.data.length === 0 ? (
-                <EmptyState icon={Search} title="No results" description={`Nothing matches “${debounced}”.`} />
-            ) : (
-                search.data.data.map((m) => <MessageCard key={m.id} message={m} />)
             )}
         </InboxShell>
     );

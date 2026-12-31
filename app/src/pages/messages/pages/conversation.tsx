@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Archive, ArchiveRestore, ChevronLeft, LockKeyhole, LockOpen, FolderKanban, Hash, Info, Lock, LogOut, MoreHorizontal, Star, Trash2, Users, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -29,9 +29,11 @@ import { PersonAvatar } from "../components/person-avatar";
 import { ActiveCallBar, StartHuddleButton } from "../components/call-bar";
 import { MessagesPaths } from "../messages-paths";
 import { useE2EE } from "../components/encryption/e2ee-context";
+import { ConversationSearch } from "../components/search/conversation-search";
+import { toast } from "@/hooks/use-toast";
 
 /**
- * /messages/c/:channelId(?thread=<rootId>) — one conversation: header, messages with day separators, composer, thread panel.
+ * /messages/c/:channelId(?thread=<rootId>)(&message=<id>) — one conversation (scrolled to `message` when given: search results, links): header, messages with day separators, composer, thread panel.
  * @perm messaging.messages.read · post messaging.messages.post · pin messaging.messages.pin · members messaging.channel_members.manage
  * Tabs (`?tab=`): Messages · Files (GET /:id/files) · Pins (GET /:id/pins).
  * @api GET /messaging/channels/:id · GET /:id/messages?before= · POST /:id/messages · POST /:id/read · realtime stream
@@ -40,6 +42,8 @@ export default function ConversationPage() {
     const { channelId } = useParams();
     const [sp, setSp] = useSearchParams();
     const threadId = sp.get("thread") ?? undefined;
+    /** 12 §30 — the message to scroll to: in the thread when `thread` is set, otherwise in the channel. */
+    const focusId = sp.get("message") ?? undefined;
     const navigate = useNavigate();
     const isMobile = useIsMobile();
     const { can } = usePermissions();
@@ -86,6 +90,20 @@ export default function ConversationPage() {
     useEffect(() => {
         if (channelId && usesKeys && e2eeStatus === "ready") void syncChannel(channelId).catch(() => undefined);
     }, [channelId, usesKeys, e2eeStatus, syncChannel]);
+
+    // 12 §30 — jump to a message: load older pages until it is there (then MessageList scrolls to it).
+    const { hasNextPage, isFetchingNextPage, fetchNextPage, isPending: messagesPending } = messages;
+    const missingNotified = useRef<string | null>(null);
+    const channelFocus = focusId && !threadId ? focusId : undefined;
+    const focusLoaded = !!channelFocus && list.some((m) => m.id === channelFocus);
+    useEffect(() => {
+        if (!channelFocus || focusLoaded || messagesPending || isFetchingNextPage) return;
+        if (hasNextPage) void fetchNextPage();
+        else if (missingNotified.current !== channelFocus) {
+            missingNotified.current = channelFocus;
+            toast({ title: "Message not found", description: "It may have been deleted, or you can no longer see it.", variant: "destructive" });
+        }
+    }, [channelFocus, focusLoaded, messagesPending, isFetchingNextPage, hasNextPage, fetchNextPage]);
 
     useEffect(() => {
         if (!channelId || !lastId || !c?.is_member || lastId.startsWith("tmp-")) return;
@@ -162,6 +180,7 @@ export default function ConversationPage() {
                         <Star className={cn(c.is_favorite && "fill-current text-warning")} />
                     </Button>
                 )}
+                <ConversationSearch channel={c} messages={list} myMembershipId={myMembershipId} />
                 {c.is_member && <StartHuddleButton channelId={c.id} disabled={archived} />}
                 <Button variant="ghost" size="sm" onClick={() => setMembersOpen(true)} aria-label="Members"><Users /> <span className="tabular">{c.member_count}</span></Button>
                 <DropdownMenu>
@@ -218,6 +237,7 @@ export default function ConversationPage() {
                     loadingMore={messages.isFetchingNextPage}
                     onLoadMore={() => messages.fetchNextPage()}
                     header={intro}
+                    focusId={channelFocus}
                 />
             )}
 
@@ -247,14 +267,14 @@ export default function ConversationPage() {
             {conversation}
             {threadId && !isMobile && (
                 <aside className="hidden w-[380px] shrink-0 border-l border-border md:block xl:w-[420px]">
-                    <ThreadPanel rootId={threadId} channelLabel={isDm ? c.label : `#${c.name}`} canPost={canPost} onClose={closeThread} />
+                    <ThreadPanel rootId={threadId} channelLabel={isDm ? c.label : `#${c.name}`} canPost={canPost} onClose={closeThread} focusId={focusId} />
                 </aside>
             )}
             {isMobile && (
                 <Sheet open={!!threadId} onOpenChange={(o) => !o && closeThread()}>
                     <SheetContent side="right" className="w-full p-0 sm:max-w-full">
                         <SheetTitle className="sr-only">Thread</SheetTitle>
-                        {threadId && <ThreadPanel rootId={threadId} channelLabel={isDm ? c.label : `#${c.name}`} canPost={canPost} onClose={closeThread} />}
+                        {threadId && <ThreadPanel rootId={threadId} channelLabel={isDm ? c.label : `#${c.name}`} canPost={canPost} onClose={closeThread} focusId={focusId} />}
                     </SheetContent>
                 </Sheet>
             )}

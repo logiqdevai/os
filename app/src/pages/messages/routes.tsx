@@ -8,8 +8,9 @@ import { ChannelSidebar } from "./components/channel-sidebar";
 import { OngoingCallStrip } from "./components/call-bar";
 import { CreateChannelDialog, NewDmDialog } from "./components/messaging-dialogs";
 import ConversationPage, { ConversationNotSelected } from "./pages/conversation";
-import { BrowseChannelsPage, MentionsPage, SavedPage, ScheduledPage, SearchPage, ThreadsInboxPage } from "./pages/inbox";
+import { BrowseChannelsPage, MentionsPage, SavedPage, ScheduledPage, ThreadsInboxPage } from "./pages/inbox";
 import { MessagesPaths } from "./messages-paths";
+import SearchPage from "./pages/search";
 
 const CallsPage = lazy(() => import("./pages/calls"));
 const AdminOverviewPage = lazy(() => import("./pages/admin/overview"));

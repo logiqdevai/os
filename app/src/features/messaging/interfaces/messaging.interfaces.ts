@@ -219,6 +219,33 @@ export interface MessageWithChannel extends Message {
     channel: { id: string; name: string | null; kind: ChannelKind; slug: string | null };
 }
 
+/** 12 §30 — what a found message must have. */
+export type MessageSearchHas = "link" | "file" | "reaction" | "pin" | "record";
+
+/** 12 §30 — GET /messaging/search parameters (lists are sent comma-separated). */
+export interface MessageSearchParams {
+    q?: string;
+    channel_ids?: string[];
+    from?: string[];
+    mentions?: string[];
+    conversation_type?: "channels" | "dms";
+    has?: MessageSearchHas[];
+    threads_only?: boolean;
+    saved?: boolean;
+    /** ISO 8601, inclusive. */
+    after?: string;
+    /** ISO 8601, exclusive. */
+    before?: string;
+    sort?: "newest" | "oldest";
+    page?: number;
+    limit?: number;
+}
+
+export interface MessageSearchResult extends Paginated<MessageWithChannel> {
+    /** Words and phrases to highlight in the results. */
+    terms: string[];
+}
+
 export interface MessagePage {
     data: Message[];
     has_more: boolean;

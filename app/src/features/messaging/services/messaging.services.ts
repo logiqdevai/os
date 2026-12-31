@@ -1,7 +1,7 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
 import type {
-    BrowseChannel, ChannelDetail, ChannelFile, ChannelMemberRow, CreateChannelDto, DirectoryMember, Draft, ForwardMessageDto, MentionItem, Message, MessagePage, MessageWithChannel, MyChannel,
+    BrowseChannel, ChannelDetail, ChannelFile, ChannelMemberRow, CreateChannelDto, DirectoryMember, Draft, ForwardMessageDto, MentionItem, Message, MessagePage, MessageSearchParams, MessageSearchResult, MessageWithChannel, MyChannel,
     Paginated, PostMessageDto, Presence, ReactionGroup, ReplaceAttachment, SavedItem, ThreadInboxItem, ThreadResponse, UpdateChannelDto, ChannelSources,
     ChannelEncryptionState, EncryptedContent, EnvelopeOut, KeyVerification, MyEncryptionKeys, PublicKey,
     CreateMessageWorkItemDto, MessageWorkDraft, MessageWorkItem, MessageWorkKind,
@@ -88,7 +88,11 @@ export const createKeyEpoch = async ({ channelId, ...body }: { channelId: string
 export const addKeyEnvelopes = async ({ channelId, envelopes }: { channelId: string; envelopes: (EnvelopeOut & { epoch: number })[] }): Promise<{ added: number }> =>
     (await axiosInstance.post(R().channels.key_envelopes(channelId), { envelopes })).data;
 
-export const searchMessages = async (params: { q: string; channel_id?: string }): Promise<{ data: MessageWithChannel[] }> => (await axiosInstance.get(R().search, { params })).data;
+export const searchMessages = async (params: MessageSearchParams): Promise<MessageSearchResult> => {
+    const list = (v?: string[]) => (v?.length ? v.join(",") : undefined);
+    const query = { ...params, q: params.q || undefined, channel_ids: list(params.channel_ids), from: list(params.from), mentions: list(params.mentions), has: list(params.has), threads_only: params.threads_only || undefined, saved: params.saved || undefined };
+    return (await axiosInstance.get(R().search, { params: query })).data;
+};
 export const getThreadsInbox = async (): Promise<{ data: ThreadInboxItem[] }> => (await axiosInstance.get(R().threads)).data;
 export const getMentions = async (): Promise<{ data: MentionItem[] }> => (await axiosInstance.get(R().mentions)).data;
 export const markMentionsRead = async () => (await axiosInstance.post(R().mentions_read)).data;

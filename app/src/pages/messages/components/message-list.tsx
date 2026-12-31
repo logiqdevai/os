@@ -24,6 +24,8 @@ interface MessageListProps {
     onLoadMore?: () => void;
     header?: ReactNode;
     empty?: ReactNode;
+    /** 12 §30 — scroll to this message once it is loaded and flash it (search results, links to a message). */
+    focusId?: string;
 }
 
 /** Messages split into calendar days (oldest first), each with its index in the full list. */
@@ -38,7 +40,7 @@ function days<T extends { created_at: string }>(messages: T[]) {
 }
 
 /** Scrollable message list: day separators, author grouping, sticks to the bottom for new messages, loads older on scroll-up. */
-export function MessageList({ messages, canPost, onOpenThread, inThread, hasMore, loadingMore, onLoadMore, header, empty }: MessageListProps) {
+export function MessageList({ messages, canPost, onOpenThread, inThread, hasMore, loadingMore, onLoadMore, header, empty, focusId }: MessageListProps) {
     const ref = useRef<HTMLDivElement>(null);
     const atBottom = useRef(true);
     const prevHeight = useRef(0);
@@ -63,6 +65,20 @@ export function MessageList({ messages, canPost, onOpenThread, inThread, hasMore
         const el = ref.current;
         if (el) el.scrollTop = el.scrollHeight;
     }, []);
+
+    // Jump to the focused message once it is on screen (runs after the layout effect above, so it wins).
+    const focusedOnce = useRef<string | undefined>(undefined);
+    const focusLoaded = !!focusId && messages.some((m) => m.id === focusId);
+    useEffect(() => {
+        const el = ref.current;
+        if (!el || !focusId || !focusLoaded || focusedOnce.current === focusId) return;
+        const row = el.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(focusId)}"]`);
+        if (!row) return;
+        focusedOnce.current = focusId;
+        row.scrollIntoView({ block: "center" });
+        atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+        prevHeight.current = el.scrollHeight;
+    }, [focusId, focusLoaded]);
 
     const onScroll = () => {
         const el = ref.current;
@@ -100,7 +116,7 @@ export function MessageList({ messages, canPost, onOpenThread, inThread, hasMore
                             !newDay && !!prev && prev.kind !== "SYSTEM" && m.kind !== "SYSTEM" && !prev.deleted_at &&
                             prev.author?.membership_id === m.author?.membership_id && prev.author?.user_id === m.author?.user_id &&
                             parseISO(m.created_at).getTime() - parseISO(prev.created_at).getTime() < GROUP_MS && (inThread || prev.reply_count === 0);
-                        return <MessageItem key={m.client_message_id ?? m.id} message={m} compact={compact} onOpenThread={onOpenThread} inThread={inThread} canPost={canPost} />;
+                        return <MessageItem key={m.client_message_id ?? m.id} message={m} compact={compact} onOpenThread={onOpenThread} inThread={inThread} canPost={canPost} focused={m.id === focusId} />;
                     })}
                 </section>
             ))}

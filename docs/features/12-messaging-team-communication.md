@@ -1102,20 +1102,24 @@ Encrypted content (§56) is not indexed. Inside an open encrypted conversation, 
 
 ### Search filters
 
-* Sender
-* Channel
-* Conversation
-* Date
-* Message type
-* Has attachment
-* Has link
-* Has reaction
-* Mentioned user
-* Record type
-* Keyword
-* Exact phrase
+* Sender (`from`)
+* Channel / conversation (`channel_ids`)
+* Channels only or DMs only (`conversation_type`)
+* Date range (`after`, `before`)
+* Has attachment, has link, has reaction, pinned, has shared record (`has`)
+* Mentioned user (`mentions`; "Includes me" = the caller)
+* Threads only (`threads_only`), saved by me (`saved`)
+* Keyword (every word, substring, also in file names), exact phrase (`"…"`), exclusion (`-word`)
+* Sort: newest or oldest first; paginated with the total count
 
-Selecting a result should open the conversation at the exact message.
+### Search UX (Slack-style)
+
+* **Search page** (`/messages/search`): text box with filter chips (From, In, Includes me, Has a link, Threads only, date, More, sort, Reset). Every filter is in the URL. Results highlight the matched terms.
+* **Typed modifiers**: `from:@name`, `in:#channel`, `in:dms`, `mentions:@name`, `has:link|file|reaction|pin|record`, `is:thread|saved|pinned`, `before:` / `after:` / `on:` (YYYY-MM-DD), `during:today|yesterday|week|month`. Resolved in the browser into the structured filters; unknown values stay in the text.
+* **Per-conversation search**: a search button in the conversation header (and Ctrl/⌘+F) opens a box scoped to the conversation (`in:` tag, removable), quick filters (From me, Includes me, Has a link, Threads only), a live preview of matches, and Enter for all results on the search page. In encrypted conversations the box also searches the messages already loaded and decrypted on the device.
+* API and MCP (`messaging_messages_search`) take the same structured filters.
+
+Selecting a result opens the conversation at the exact message (`/messages/c/:id?message=<id>`, or `?thread=<root>&message=<id>` for replies): older pages load until the message is there, then it is scrolled into view and highlighted. Global search results (§31) link the same way.
 
 ---
 

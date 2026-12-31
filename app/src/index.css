@@ -1094,5 +1094,9 @@ html.dark[data-theme="dracula"] {
 
 /* 12 §11 — self-destructing messages: the placeholder fades in after the message breaks apart (utils/message-explosion.ts). */
 .msg-after-boom { animation: msg-after-boom 0.35s ease-out both; }
+/* 12 §30 — message search: matches highlighted with the CSS Custom Highlight API (no DOM changes), and the message a result jumped to. */
+::highlight(msg-search) { background-color: var(--warning-soft); color: inherit; text-decoration: underline; text-decoration-color: var(--warning); text-underline-offset: 2px; }
+@keyframes msg-jump-flash { 0%, 40% { background-color: var(--warning-soft); box-shadow: inset 3px 0 0 var(--warning); } 100% { background-color: transparent; box-shadow: inset 3px 0 0 transparent; } }
+.msg-jump-target { animation: msg-jump-flash 2.4s ease-out 1; }
 @keyframes msg-after-boom { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .msg-after-boom { animation: none !important; } }

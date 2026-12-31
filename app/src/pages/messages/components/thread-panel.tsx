@@ -15,7 +15,7 @@ import { TypingIndicator } from "./typing-indicator";
  * Thread side panel (desktop) / full-height sheet body (mobile): root message, replies, reply composer, follow toggle.
  * @api GET /messaging/messages/:id/thread · POST /messaging/channels/:id/messages {parent_message_id} · PUT/DELETE /messaging/messages/:id/follow
  */
-export function ThreadPanel({ rootId, channelLabel, canPost, onClose }: { rootId: string; channelLabel: string; canPost: boolean; onClose: () => void }) {
+export function ThreadPanel({ rootId, channelLabel, canPost, onClose, focusId }: { rootId: string; channelLabel: string; canPost: boolean; onClose: () => void; /** 12 §30 — reply to scroll to and flash. */ focusId?: string }) {
     const thread = useThread(rootId);
     const follow = useSetThreadFollow();
     const markRead = useMarkThreadRead();
@@ -58,9 +58,10 @@ export function ThreadPanel({ rootId, channelLabel, canPost, onClose }: { rootId
                         messages={thread.data.replies}
                         canPost={canPost}
                         inThread
+                        focusId={focusId}
                         header={
                             <div className="border-b border-border-soft pb-2">
-                                <MessageItem message={root} inThread canPost={canPost} />
+                                <MessageItem message={root} inThread canPost={canPost} focused={focusId === root.id} />
                                 <div className="px-4 pt-1 text-xs text-muted-foreground">{root.reply_count} {root.reply_count === 1 ? "reply" : "replies"}</div>
                             </div>
                         }

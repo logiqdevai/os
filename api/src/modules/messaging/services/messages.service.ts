@@ -7,6 +7,8 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { EditMessageDto, ReplaceAttachmentDto, ForwardMessageDto, MarkReadDto, MAX_EXPIRE_SECONDS, MIN_EXPIRE_SECONDS, PostMessageDto, RescheduleMessageDto, SaveDraftDto, SaveMessageDto, SetMessageExpiryDto } from '../dto/message.dto';
 import { InboxQuery, MessageListQuery, SearchMessagesQuery } from '../dto/messaging-query.schema';
 import { parseBody, preview } from '../utils/message-format.utils';
+import { parseSearchText } from '../utils/message-search.utils';
+import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { ACTIVE_MEMBER, ChannelWithMe, DM_KINDS, MEMBERSHIP_PERSON_SELECT, MessagingAccessService, USER_PUBLIC_SELECT, personName } from './messaging-access.service';
 import { MessagingRealtimeService } from './messaging-realtime.service';
 import { attachmentKind } from '../utils/attachment-kind.utils';
@@ -191,25 +193,66 @@ export class MessagesService {
         return (await this.withSaved(ctx, [m]))[0];
     }
 
+    /**
+     * 12 §30 — message search: words, "phrases" and -exclusions in the text or file names, plus filters (in, from,
+     * mentions, conversation type, has, threads, saved, date range). Paginated, with the total and the terms to highlight.
+     */
     async search(ctx: OrgContext, query: SearchMessagesQuery) {
-        const rows = await this.prisma.message.findMany({
-            where: {
-                organization_id: ctx.organization_id,
-                deleted_at: null,
-                kind: { not: MessageKind.SYSTEM },
-                status: { notIn: UNSENT_STATUSES },
-                ...(query.channel_id && { channel_id: query.channel_id }),
-                channel: this.access.readableWhere(ctx),
-                // 12 §56 — encrypted messages are never indexed or searched on the server.
-                is_encrypted: false,
-                body_plain: { contains: query.q, mode: 'insensitive' },
-            },
-            include: { ...MESSAGE_INCLUDE, channel: { select: { id: true, name: true, kind: true, slug: true } } },
-            orderBy: { created_at: 'desc' },
-            take: query.limit,
+        const text = parseSearchText(query.q);
+        const filtered = !!(query.channel_ids?.length || query.from?.length || query.mentions?.length || query.conversation_type || query.has?.length || query.threads_only || query.saved || query.after || query.before);
+        if (!filtered && query.q.replace(/["-]/g, '').trim().length < 2) {
+            throw new BadRequestException({ message: 'Type at least two characters or choose a filter', code: 'search_empty' });
+        }
+        if (query.saved && !ctx.membership_id) return { ...paginate([], 0, query), terms: text.include };
+
+        const contains = (t: string): Prisma.MessageWhereInput => ({
+            OR: [
+                { body_plain: { contains: t, mode: 'insensitive' } },
+                { attachments: { some: { is_encrypted: false, file_name: { contains: t, mode: 'insensitive' } } } },
+            ],
         });
+        const has = new Set(query.has ?? []);
+        const and: Prisma.MessageWhereInput[] = [
+            ...text.include.map(contains),
+            ...text.exclude.map((t): Prisma.MessageWhereInput => ({ NOT: contains(t) })),
+        ];
+        if (query.threads_only) and.push({ OR: [{ parent_message_id: { not: null } }, { reply_count: { gt: 0 } }] });
+
+        const where: Prisma.MessageWhereInput = {
+            organization_id: ctx.organization_id,
+            deleted_at: null,
+            kind: { not: MessageKind.SYSTEM },
+            status: { notIn: UNSENT_STATUSES },
+            // 12 §56 — encrypted messages are never indexed or searched on the server.
+            is_encrypted: false,
+            channel: {
+                ...this.access.readableWhere(ctx),
+                ...(query.conversation_type && { kind: query.conversation_type === 'dms' ? { in: DM_KINDS } : { notIn: DM_KINDS } }),
+            },
+            ...(query.channel_ids?.length && { channel_id: { in: query.channel_ids } }),
+            ...(query.from?.length && { author_membership_id: { in: query.from } }),
+            ...(query.mentions?.length && { mentions: { some: { kind: MessageMentionKind.MEMBER, membership_id: { in: query.mentions } } } }),
+            ...(query.saved && { saved_by: { some: { membership_id: ctx.membership_id! } } }),
+            ...((query.after || query.before) && { created_at: { ...(query.after && { gte: query.after }), ...(query.before && { lt: query.before }) } }),
+            ...(has.has('link') && { has_links: true }),
+            ...(has.has('file') && { has_attachments: true }),
+            ...(has.has('record') && { has_record_shares: true }),
+            ...(has.has('reaction') && { reaction_count: { gt: 0 } }),
+            ...(has.has('pin') && { pinned_at: { not: null } }),
+            ...(and.length && { AND: and }),
+        };
+        const direction = query.sort === 'oldest' ? 'asc' : 'desc';
+        const [rows, total] = await Promise.all([
+            this.prisma.message.findMany({
+                where,
+                include: { ...MESSAGE_INCLUDE, channel: { select: { id: true, name: true, kind: true, slug: true } } },
+                orderBy: [{ created_at: direction }, { id: direction }],
+                ...skipTake(query),
+            }),
+            this.prisma.message.count({ where }),
+        ]);
         const serialized = await this.withSaved(ctx, rows);
-        return { data: serialized.map((m, i) => ({ ...m, channel: rows[i].channel })) };
+        return { ...paginate(serialized.map((m, i) => ({ ...m, channel: rows[i].channel })), total, query), terms: text.include };
     }
 
     // ------------------------------------------------------------------------------------------------

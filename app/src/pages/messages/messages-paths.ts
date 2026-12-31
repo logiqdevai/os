@@ -3,6 +3,9 @@ export const MessagesPaths = {
     root: "/messages",
     channel: (id: string) => `/messages/c/${id}`,
     thread: (channelId: string, rootId: string) => `/messages/c/${channelId}?thread=${rootId}`,
+    /** 12 §30 — open a conversation (or a thread) scrolled to one message. */
+    message: (channelId: string, messageId: string, threadRootId?: string | null) =>
+        threadRootId ? `/messages/c/${channelId}?thread=${threadRootId}&message=${messageId}` : `/messages/c/${channelId}?message=${messageId}`,
     threads: "/messages/threads",
     mentions: "/messages/mentions",
     saved: "/messages/saved",
