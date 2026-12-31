@@ -55,7 +55,7 @@ export class ConversationsController {
     @RequirePermission('support.conversations.read')
     @ApiOperation({
         summary: 'Get conversation view counts',
-        description: 'Returns badge counts for the inbox views within your visibility scope: `all`, `mine`, `unassigned` and `mentions` count open and pending conversations (merged ones excluded); `snoozed` counts snoozed conversations.',
+        description: 'Returns badge counts for the inbox views within your visibility scope: `all`, `mine`, `unassigned` and `mentions` count open and pending conversations (merged ones excluded); `snoozed` counts snoozed conversations; `unread` counts the open and pending ones where the customer wrote after you last read them.',
     })
     counts(@CurrentOrg() ctx: OrgContext) {
         return this.conversations.counts(ctx);

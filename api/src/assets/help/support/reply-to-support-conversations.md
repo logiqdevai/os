@@ -18,7 +18,7 @@ The support inbox collects every customer conversation from your channels: email
 1. Open [Inbox](/support).
 2. Pick a view at the top of the list: **Assigned to me**, **Unassigned**, **Mentions** or **All conversations**. Each view shows how many conversations it holds. The inbox opens on **Unassigned** when conversations are waiting there for someone to pick them up, otherwise on **Assigned to me**.
 3. Use the status tabs (**Open**, **Snoozed**, **Resolved**, **All**) and the **Search conversations…** box to narrow the list.
-4. Click a conversation to open it. Unread conversations have a blue dot.
+4. Click a conversation to open it. Unread conversations have a blue dot. The red badge on **Support** in the rail counts the open and pending conversations you have not read yet.
 
 ## Reply or add a note
 1. In the composer at the bottom, keep **Reply** selected to answer the customer, or switch to **Internal note** for a message only your team sees.

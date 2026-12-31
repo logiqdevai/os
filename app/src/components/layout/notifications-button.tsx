@@ -7,6 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
 import { Can } from "@/components/access/can";
 import { cn } from "@/lib/utils";
+import { CountBadge } from "@/components/ui/count-badge";
 import {
     useMarkNotificationsSeen, useNotificationAction, useNotificationCounts, useNotifications, useOpenNotification, useReadAllNotifications, useUpdateNotification,
 } from "@/features/notifications/hooks/use-notifications";
@@ -54,11 +55,7 @@ export function NotificationsButton({ active }: { active?: boolean }) {
                     <PopoverTrigger asChild>
                         <Button variant="ghost" size="icon" aria-label={label} className={cn("relative", (active || open) && "bg-accent text-accent-foreground")}>
                             <Bell />
-                            {unreadCount > 0 && (
-                                <span aria-hidden className="pointer-events-none absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-semibold leading-none tabular-nums text-white shadow-sm ring-2 ring-[var(--shell-bar)]">
-                                    {unreadCount > 99 ? "99+" : unreadCount}
-                                </span>
-                            )}
+                            <CountBadge count={unreadCount} ringClassName="ring-[var(--shell-bar)]" />
                         </Button>
                     </PopoverTrigger>
                 </TooltipTrigger>

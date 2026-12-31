@@ -10,7 +10,7 @@ related: [set-notification-preferences, turn-on-browser-push, use-your-home-page
 Mentions, assignments, approvals, reminders and other updates from every app arrive in one inbox.
 
 ## Quick look from the bell
-1. Click the bell in the top bar. A red badge shows how many notifications you have not seen.
+1. Click the bell in the top bar. A red badge shows how many unread notifications you have (**99+** above 99).
 2. Click a notification to open the record it is about.
 3. Click **Mark all read** to clear the badge, or **View all** to open the full inbox.
 

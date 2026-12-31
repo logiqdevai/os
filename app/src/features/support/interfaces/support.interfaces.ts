@@ -135,6 +135,8 @@ export interface ConversationCounts {
     unassigned: number;
     mentions: number;
     snoozed: number;
+    /** Open / pending conversations where the customer wrote after you last read them. */
+    unread: number;
 }
 
 export interface PostMessageDto {

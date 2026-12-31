@@ -139,8 +139,11 @@ export class ConversationsService {
         return paginate(data, total, query);
     }
 
-    /** Badge counts for the inbox views (open + pending only). */
-    async counts(ctx: OrgContext) {
+    /**
+     * Badge counts for the inbox views (open + pending only). `unread` counts the open and pending conversations where the
+     * customer wrote after you last read them (the list's `unread` flag); the app rail shows it on the Support icon.
+     */
+    async counts(ctx: OrgContext): Promise<{ all: number; mine: number; unassigned: number; mentions: number; snoozed: number; unread: number }> {
         const base: Prisma.SupportConversationWhereInput = { AND: [{ organization_id: ctx.organization_id, merged_into_conversation_id: null, status: { in: ['OPEN', 'PENDING'] } }, conversationScopeWhere(ctx, READ)] };
         const count = (extra: Prisma.SupportConversationWhereInput) => this.prisma.supportConversation.count({ where: { AND: [base, extra] } });
         const [all, mine, unassigned, mentions, snoozed] = await Promise.all([
@@ -150,7 +153,19 @@ export class ConversationsService {
             count(this.viewWhere(ctx, 'mentions')),
             this.prisma.supportConversation.count({ where: { AND: [{ organization_id: ctx.organization_id, status: 'SNOOZED' }, conversationScopeWhere(ctx, READ)] } }),
         ]);
-        return { all, mine, unassigned, mentions, snoozed };
+        return { all, mine, unassigned, mentions, snoozed, unread: await this.unreadCount(ctx, base) };
+    }
+
+    /** Open / pending conversations with a customer message newer than your last read (no read yet counts as unread). */
+    private async unreadCount(ctx: OrgContext, base: Prisma.SupportConversationWhereInput) {
+        const rows = await this.prisma.supportConversation.findMany({
+            where: { AND: [base, { last_customer_message_at: { not: null } }] },
+            select: { last_customer_message_at: true, participants: ctx.membership_id ? { where: { membership_id: ctx.membership_id }, select: { last_read_at: true } } : false },
+        });
+        return rows.filter((c) => {
+            const lastRead = (c.participants as { last_read_at: Date | null }[] | undefined)?.[0]?.last_read_at ?? null;
+            return !lastRead || lastRead < (c.last_customer_message_at as Date);
+        }).length;
     }
 
     async findOne(ctx: OrgContext, id: string) {

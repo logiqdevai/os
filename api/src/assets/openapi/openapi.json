@@ -165025,7 +165025,7 @@
     },
     "/support/conversations/counts": {
       "get": {
-        "description": "Returns badge counts for the inbox views within your visibility scope: `all`, `mine`, `unassigned` and `mentions` count open and pending conversations (merged ones excluded); `snoozed` counts snoozed conversations.",
+        "description": "Returns badge counts for the inbox views within your visibility scope: `all`, `mine`, `unassigned` and `mentions` count open and pending conversations (merged ones excluded); `snoozed` counts snoozed conversations; `unread` counts the open and pending ones where the customer wrote after you last read them.",
         "operationId": "ConversationsController_counts",
         "parameters": [
           {
@@ -165054,6 +165054,9 @@
                     },
                     "snoozed": {
                       "type": "number"
+                    },
+                    "unread": {
+                      "type": "number"
                     }
                   },
                   "required": [
@@ -165061,7 +165064,8 @@
                     "mine",
                     "unassigned",
                     "mentions",
-                    "snoozed"
+                    "snoozed",
+                    "unread"
                   ]
                 }
               }

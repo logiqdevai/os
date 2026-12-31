@@ -6,6 +6,8 @@ import { AppFavoriteButton, ContextPanelNav } from "./context-panel";
 import { useVisibleApps } from "./use-visible-apps";
 import { useAppHref } from "./use-last-app-path";
 import { BrandMark } from "./brand-mark";
+import { useAppBadges } from "./use-app-badges";
+import { CountBadge } from "@/components/ui/count-badge";
 
 /**
  * Navigation sheet for tablets and phones: the app grid (phones, where the rail is hidden)
@@ -15,6 +17,7 @@ export function MobileNav({ open, onOpenChange, app }: { open: boolean; onOpenCh
     const { visible } = useVisibleApps();
     const close = () => onOpenChange(false);
     const appHref = useAppHref();
+    const badges = useAppBadges();
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent side="left" className="flex w-[300px] max-w-[85vw] flex-col gap-0 bg-sidebar p-0">
@@ -30,12 +33,16 @@ export function MobileNav({ open, onOpenChange, app }: { open: boolean; onOpenCh
                                 key={a.id}
                                 to={appHref(a)}
                                 onClick={close}
+                                aria-label={badges[a.id] ? `${a.label} (${badges[a.id]} unread)` : undefined}
                                 className={cn(
                                     "flex flex-col items-center gap-1 rounded-md px-1 py-2 text-[11px] text-muted-foreground hover:bg-border-soft hover:text-foreground [&_svg]:size-[18px]",
                                     app?.id === a.id && "bg-sidebar-accent text-sidebar-accent-foreground"
                                 )}
                             >
-                                <a.icon />
+                                <span className="relative">
+                                    <a.icon />
+                                    <CountBadge count={badges[a.id] ?? 0} ringClassName="ring-sidebar" className="-right-2.5 -top-2" />
+                                </span>
                                 <span className="w-full truncate text-center">{a.label}</span>
                             </NavLink>
                         ))}

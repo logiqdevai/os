@@ -9,6 +9,8 @@ import { useAppFavorites } from "./use-app-favorites";
 import { useAppHref } from "./use-last-app-path";
 import { UserMenu } from "./user-menu";
 import { BrandMark } from "./brand-mark";
+import { useAppBadges } from "./use-app-badges";
+import { CountBadge } from "@/components/ui/count-badge";
 
 /** Width of the rail at rest and when it is expanded on hover. */
 const RAIL_W = "w-[72px]";
@@ -18,12 +20,13 @@ const RAIL_EXPANDED_W = "w-[248px]";
  * One app of the rail: the 36px icon tile (always in the same place) and, when the rail is expanded, the app's name next
  * to it. The whole row is the link, so the name is clickable too.
  */
-function RailButton({ to, label, active, expanded, children }: { to: string; label: string; active?: boolean; expanded: boolean; children: React.ReactNode }) {
+function RailButton({ to, label, active, expanded, badge = 0, children }: { to: string; label: string; active?: boolean; expanded: boolean; badge?: number; children: React.ReactNode }) {
+    const name = badge > 0 ? `${label} (${badge} unread)` : label;
     return (
         <NavLink
             to={to}
-            aria-label={label}
-            title={expanded ? undefined : label}
+            aria-label={name}
+            title={expanded ? undefined : name}
             className={cn(
                 "group/rail flex h-9 w-full flex-none items-center gap-3 rounded-[10px] text-rail-foreground outline-none transition-colors focus-visible:ring-1 focus-visible:ring-white/50",
                 expanded && "hover:bg-rail-hover hover:text-white",
@@ -39,6 +42,7 @@ function RailButton({ to, label, active, expanded, children }: { to: string; lab
                 )}
             >
                 {children}
+                <CountBadge count={badge} ringClassName="ring-rail" className="-right-1.5 -top-1.5" />
             </span>
             <span className={cn("truncate pr-3 text-sm font-medium transition-opacity duration-150", expanded ? "opacity-100" : "opacity-0")}>{label}</span>
         </NavLink>
@@ -64,6 +68,7 @@ export function Rail() {
     const apps = visible.filter((a) => !a.hidden && a.id !== "notifications");
     const favorites = useAppFavorites();
     const appHref = useAppHref();
+    const badges = useAppBadges();
     const favs = favorites.favorites.filter((a) => a.id !== "notifications");
     const drag = useDragReorder({ ids: favs.map((a) => a.id), onReorder: favorites.reorder });
 
@@ -142,7 +147,7 @@ export function Rail() {
                                         {...drag.itemProps(app.id)}
                                         className={cn("rounded-[10px]", drag.overId === app.id && drag.draggingId !== app.id && "ring-1 ring-white/60", drag.draggingId === app.id && "opacity-50")}
                                     >
-                                        <RailButton to={appHref(app)} label={app.label} active={active?.id === app.id} expanded={expanded}>
+                                        <RailButton to={appHref(app)} label={app.label} active={active?.id === app.id} expanded={expanded} badge={badges[app.id]}>
                                             <app.icon />
                                         </RailButton>
                                     </div>
@@ -154,7 +159,7 @@ export function Rail() {
                     {apps.map((app) => (
                         <Fragment key={app.id}>
                             {app.separatorBefore && <RailSeparator expanded={expanded} />}
-                            <RailButton to={appHref(app)} label={app.label} active={active?.id === app.id && !favorites.isFavorite(app.id)} expanded={expanded}>
+                            <RailButton to={appHref(app)} label={app.label} active={active?.id === app.id && !favorites.isFavorite(app.id)} expanded={expanded} badge={badges[app.id]}>
                                 <app.icon />
                             </RailButton>
                         </Fragment>
