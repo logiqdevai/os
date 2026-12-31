@@ -6,7 +6,10 @@ import { IntegrationProvider, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { decryptJson } from '@/shared/utils/crypto/secret-box.utils';
 import { ANTHROPIC_DEFAULT_MODEL, OPENAI_DEFAULT_MODEL } from '@/shared/constants/integration-providers';
-import { costMicros, OrgAiTokenUsage, PricedAiProvider } from '../utils/org-ai-pricing';
+import { AiTokenUsage, modelPrices } from '../pricing/model-pricing.service';
+
+/** Providers whose usage is priced (models.dev provider ids, plus TypeSafe's local rate card). */
+export type PricedAiProvider = 'openai' | 'anthropic' | 'typesafe';
 import { anthropicClient } from '../utils/anthropic.utils';
 import { integrationUsageEvents, monthToDateUsage } from '../../integration-usage.utils';
 
@@ -148,8 +151,8 @@ export class OrgAiService {
      * A priced call then checks the 80% / 100% spend-limit alerts in the background. Returns the estimated cost in micro-USD
      * (null for models without a known price).
      */
-    async recordUsage(conn: { id: string; provider: PricedAiProvider; organization_id: string }, model: string, usage: OrgAiTokenUsage | null, failed = false): Promise<number | null> {
-        const cost = usage ? costMicros(conn.provider, model, usage) : null;
+    async recordUsage(conn: { id: string; provider: PricedAiProvider; organization_id: string }, model: string, usage: AiTokenUsage | null, failed = false): Promise<number | null> {
+        const cost = usage ? modelPrices.costMicros(conn.provider, model, usage) : null;
         const tokens = usage ? usage.input_tokens + (usage.cache_write_tokens ?? 0) + (usage.cache_read_tokens ?? 0) + usage.output_tokens : 0;
         const now = new Date();
         const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
@@ -184,7 +187,7 @@ export class OrgAiService {
         const meta = { id: conn.id, provider: conn.provider, organization_id: organizationId };
         try {
             let text: string;
-            let usage: OrgAiTokenUsage;
+            let usage: AiTokenUsage;
             if (conn.provider === 'anthropic') {
                 const response = await anthropicClient(conn.apiKey).messages.create({
                     model: conn.model,

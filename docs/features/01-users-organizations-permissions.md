@@ -3947,7 +3947,7 @@ The domain row keeps what is specific to the domain. **Credentials are never sto
 
 **Webhooks.** A provider that calls back gets a public, unguessable `webhook_token` and a callback URL `/webhooks/integrations/:token`. The token resolves the organization and the signing secret without exposing internal ids. Events are verified with the stored signing secret, deduplicated (08 `ProviderWebhookEvent`) and handed to the owning module.
 
-**Usage.** The integration layer records daily usage per connection (requests, failures, provider units such as tokens or messages, estimated cost) for the usage view and for guardrails. Modules never write usage themselves.
+**Usage.** The integration layer records daily usage per connection (requests, failures, provider units such as tokens or messages, estimated cost) for the usage view and for guardrails. Modules never write usage themselves. AI costs are estimated from live model prices: `ModelPricingService` (`api/src/integrations/ai/pricing/`) downloads the open catalog at models.dev every 6 hours, keeps the last good copy in Redis (`ai:model-prices:v1`, shared by every API instance and kept through restarts and outages) and prices each request with the model's own input, output, cache-read and cache-write rates and its long-prompt tier. Providers models.dev does not list (TypeSafe) have a local rate card; a model without a known price is counted in tokens with no cost.
 
 ---
 

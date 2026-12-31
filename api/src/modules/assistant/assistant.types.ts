@@ -1,5 +1,5 @@
 import type { OrgAiProvider } from '@/integrations/ai/services/org-ai.service';
-import type { OrgAiTokenUsage } from '@/integrations/ai/utils/org-ai-pricing';
+import type { AiTokenUsage } from '@/integrations/ai/pricing/model-pricing.service';
 
 /** Text the model wrote. */
 export interface AssistantTextPart {
@@ -70,7 +70,7 @@ export interface ModelTurnResult {
     stop: 'end' | 'tool_use' | 'max_tokens' | 'refusal' | 'failed';
     /** Shown to the member when the turn could not finish normally. */
     stop_message?: string;
-    usage: OrgAiTokenUsage;
+    usage: AiTokenUsage;
 }
 
 export interface ModelTurnCallbacks {

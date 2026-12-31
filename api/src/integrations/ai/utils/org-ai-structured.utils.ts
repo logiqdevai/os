@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AI_NOT_CONFIGURED_MESSAGE, AI_SPEND_LIMIT_MESSAGE, describeAiError, openAiModel, withCheapModel, OrgAiConnection, OrgAiProvider, OrgAiService, lookupOrgAiConnection, AI_KEY_UNREADABLE_MESSAGE } from '../services/org-ai.service';
 import { anthropicClient } from './anthropic.utils';
-import { OrgAiTokenUsage } from './org-ai-pricing';
+import { AiTokenUsage } from '../pricing/model-pricing.service';
 
 const logger = new Logger('OrgAiStructured');
 
@@ -60,7 +60,7 @@ async function anthropicObject(conn: OrgAiConnection, options: ObjectOptions) {
         messages: [{ role: 'user', content: anthropicContent(options) }],
         output_config: { format: zodOutputFormat(options.schema as never), effort: 'medium' },
     });
-    const usage: OrgAiTokenUsage = {
+    const usage: AiTokenUsage = {
         input_tokens: message.usage.input_tokens,
         output_tokens: message.usage.output_tokens,
         cache_write_tokens: message.usage.cache_creation_input_tokens ?? 0,
@@ -88,7 +88,7 @@ async function openAiObject(conn: OrgAiConnection, options: ObjectOptions) {
         // and the result is validated against the zod schema anyway.
         providerOptions: { openai: { strictJsonSchema: false } },
     });
-    return { object, usage: { input_tokens: usage?.inputTokens ?? 0, output_tokens: usage?.outputTokens ?? 0 } as OrgAiTokenUsage };
+    return { object, usage: { input_tokens: usage?.inputTokens ?? 0, output_tokens: usage?.outputTokens ?? 0 } as AiTokenUsage };
 }
 
 /**

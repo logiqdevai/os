@@ -39,7 +39,7 @@ Everyone who can manage integrations gets a notification in their inbox, and by 
 
 Each alert is sent once per connection per month. Changing the limit starts the alerts again, so you are told when the new limit is close. Click the notification to open the integration. To turn the email off, change **AI spend limit alert** in your [notification preferences](/notifications/preferences).
 
-Spend is estimated from the tokens used and the provider's list prices, so your provider's bill may differ slightly. Other providers (email, SMS, payments) have no usage limits.
+Spend is estimated from the tokens used and the provider's current list prices, which are updated automatically several times a day (including cached-prompt and long-prompt rates). Your provider's bill may still differ slightly, for example because of discounts or taxes. Other providers (email, SMS, payments) have no usage limits.
 
 ## Check usage
 **Usage (30 days)** shows requests, failures and units (tokens for AI) per day, and the estimated cost for AI providers. **Status** shows when it was last verified and last used.
