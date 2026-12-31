@@ -103,13 +103,13 @@ one notification per person per event (strongest reason wins, in this order):
 | -- | -- | -- |
 | `mentioned_membership_ids: string[]` | MENTION | "X mentioned you in <label>" |
 | `approver_membership_ids: string[]` | APPROVAL (shows under "Waiting on you") | "X requested your approval: <label>" |
-| `assignee_membership_id` / `assignee_membership_ids` | ASSIGNMENT | "X assigned <label> to you" |
-| `owner_membership_id` | ASSIGNMENT | same |
+| `assignee_membership_id` / `assignee_membership_ids` | ASSIGNMENT on assigning events (key ends in `.created`, `.assigned`, `.reassigned`, `.owner_changed`, `.reviewer_changed`, `.handed_over`, `.started`, `.member.added`); STATUS_CHANGE on any other event | "X assigned <label> to you" / "X <activity.summary>" |
+| `owner_membership_id` | same as assignees | same |
 | `attendee_membership_ids: string[]` | INVITATION | "X invited you to <label>" |
 | `watcher_membership_ids: string[]` | STATUS_CHANGE | `activity.summary` |
 | `recipient_membership_ids: string[]` | `notification_category` ?? GENERAL | `activity.summary` |
 
-Optional: `link` (in-app path opened on click, e.g. `/tasks/WEB-142`), `notification_title`, `notification_body`, `notification_priority` (LOW/NORMAL/IMPORTANT/CRITICAL),
+Optional: `notify: false` (publish without notifying anyone, e.g. a deal stage change that `crm.deal.won` already announces), `link` (in-app path opened on click, e.g. `/tasks/WEB-142`), `notification_title`, `notification_body`, `notification_priority` (LOW/NORMAL/IMPORTANT/CRITICAL),
 `entity_label` (else `activity.entity_label`), `project_id` / `company_id`. Pass `entity_type` + `entity_id` on the event so record mutes work.
 Or call `NotificationsService.notify(ctx, { recipient_membership_ids, event_key, module, title, body, link, category, priority, requires_action, actions, entity_type, entity_id, entity_label, idempotency_key })`
 (import `NotificationsModule`). Event types register themselves in the catalog on first use. Never put PRIVATE content in `activity` (the org feed shows it).

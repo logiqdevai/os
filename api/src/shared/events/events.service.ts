@@ -47,6 +47,7 @@ export interface PublishedEvent extends PublishEventInput {
     id: string;
     organization_id: string;
     actor_membership_id: string | null;
+    actor_type: OrgContext['actor_type'];
 }
 
 /** 20 §2 — event source per request channel: the web app is the module itself; REST and MCP stay apart. */
@@ -123,7 +124,7 @@ export class EventsService {
                         },
                     });
                 }
-                const published: PublishedEvent = { ...input, id: event.id, organization_id: ctx.organization_id, actor_membership_id: ctx.membership_id };
+                const published: PublishedEvent = { ...input, id: event.id, organization_id: ctx.organization_id, actor_membership_id: ctx.membership_id, actor_type: ctx.actor_type };
                 this.bus.emit('event', published);
             } catch (error) {
                 this.logger.warn(`event ${input.event_key} not published: ${(error as Error).message}`);

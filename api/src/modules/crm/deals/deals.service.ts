@@ -314,7 +314,9 @@ export class CrmDealsService {
         };
         if (moved) {
             this.events.publish(ctx, {
-                event_key: 'crm.deal.stage_changed', module: ModuleKey.CRM, entity_type: RecordEntityType.CRM_DEAL, entity_id: id, payload,
+                // Closing moves are announced by crm.deal.won / crm.deal.lost below; don't notify twice.
+                event_key: 'crm.deal.stage_changed', module: ModuleKey.CRM, entity_type: RecordEntityType.CRM_DEAL, entity_id: id,
+                payload: status !== before.status && status !== 'OPEN' ? { ...payload, notify: false } : payload,
                 activity: { summary: `moved deal ${deal.name} to ${stage.name}`, entity_label: deal.name, company_id: deal.company_id, branch_id: deal.branch_id },
             });
         }

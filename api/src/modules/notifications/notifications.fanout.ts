@@ -8,14 +8,17 @@ import { displayName, memberUserSelect } from './utils/system-context';
 
 /**
  * Event-bus fan-out (14 §2): turns module events into in-app notifications. PAYLOAD CONTRACT (documented in PROGRESS.md):
- *   assignee_membership_id | assignee_membership_ids   → ASSIGNMENT  ("X assigned <label> to you")
- *   owner_membership_id                                → ASSIGNMENT  (send only when ownership is newly given)
+ *   assignee_membership_id | assignee_membership_ids   → ASSIGNMENT  ("X assigned <label> to you") on events that assign
+ *   owner_membership_id                                  (ASSIGNING_EVENT: created, assigned, owner_changed …); on any
+ *                                                        other event they are told what happened: STATUS_CHANGE,
+ *                                                        titled "<actor> <activity.summary>".
  *   mentioned_membership_ids                           → MENTION
  *   approver_membership_ids                            → APPROVAL    (requires_action: shows in "Waiting on you")
  *   attendee_membership_ids                            → INVITATION
  *   watcher_membership_ids                             → STATUS_CHANGE
  *   recipient_membership_ids                           → notification_category ?? GENERAL
  * Optional: link (in-app path), notification_title, notification_body, notification_priority, entity_label, project_id, company_id.
+ * `notify: false` publishes the event without notifying anyone (e.g. a stage change that another event already announces).
  * One notification per person per event: the strongest reason wins (order above, mention first). The actor is never notified.
  */
 const RULES: { field: string[]; category: NotificationCategory; reason: string; requires_action?: boolean }[] = [
@@ -27,6 +30,10 @@ const RULES: { field: string[]; category: NotificationCategory; reason: string; 
     { field: ['watcher_membership_ids'], category: NotificationCategory.STATUS_CHANGE, reason: 'watcher' },
     { field: ['recipient_membership_ids'], category: NotificationCategory.GENERAL, reason: 'recipient' },
 ];
+
+/** Events that give someone a record: only here do owner / assignee fields mean "assigned to you". */
+const ASSIGNING_EVENT = /\.(created|assigned|reassigned|owner_changed|reviewer_changed|handed_over|started|member\.added)$/;
+const ASSIGNING_FIELDS = new Set(['assignee_membership_ids', 'assignee_membership_id', 'owner_membership_id']);
 
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && !!x) : typeof v === 'string' && v ? [v] : []);
@@ -56,12 +63,16 @@ export class NotificationsFanout implements OnModuleInit, OnModuleDestroy {
         // Notifications' own events (read receipts, announcements) fan out explicitly, never through the bus.
         if (event.module === ModuleKey.NOTIFICATIONS) return;
         const p = (event.payload ?? {}) as Record<string, unknown>;
+        if (p.notify === false) return;
+        const assigns = ASSIGNING_EVENT.test(event.event_key);
 
         const picked = new Map<string, NotifyRecipient>();
         for (const rule of RULES) {
             const category = rule.reason === 'recipient' && str(p.notification_category) && (NotificationCategory as Record<string, string>)[p.notification_category as string]
                 ? (p.notification_category as NotificationCategory)
-                : rule.category;
+                // Owners and assignees of a record that changed hear what happened, not "assigned to you".
+                : !assigns && rule.field.some((f) => ASSIGNING_FIELDS.has(f)) ? NotificationCategory.STATUS_CHANGE
+                    : rule.category;
             for (const id of rule.field.flatMap((f) => ids(p[f]))) {
                 if (!picked.has(id)) picked.set(id, { membership_id: id, category, audience_reason: rule.reason, requires_action: rule.requires_action });
             }
@@ -76,7 +87,9 @@ export class NotificationsFanout implements OnModuleInit, OnModuleDestroy {
         const who = actor ? displayName(actor.user) : 'Someone';
         const override = str(p.notification_title);
         const summary = str(event.activity?.summary);
-        const recipients = [...picked.values()].map((r) => ({ ...r, title: override ?? this.defaultTitle(r.category, who, label) ?? summary ?? undefined }));
+        // "Anna Meyer moved deal X to Won"; without a member actor (system, customer, automation) just "Moved deal X to Won".
+        const happened = summary ? (actor ? `${who} ${summary}` : summary.charAt(0).toUpperCase() + summary.slice(1)) : label ? `${label} was updated` : null;
+        const recipients = [...picked.values()].map((r) => ({ ...r, title: override ?? this.defaultTitle(r.category, who, label) ?? happened ?? undefined }));
         const fallbackTitle = override ?? summary ?? (label ? `${label} was updated` : 'You have a new notification');
         const priority = str(p.notification_priority) && (NotificationPriority as Record<string, string>)[p.notification_priority as string] ? (p.notification_priority as NotificationPriority) : undefined;
 

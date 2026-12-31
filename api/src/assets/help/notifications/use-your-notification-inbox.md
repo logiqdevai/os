@@ -32,5 +32,6 @@ Search, or filter by module or category (for example **Mentions**, **Assigned to
 
 ## Good to know
 - Notifications marked **Required** come from your organization and cannot be turned off.
+- **Assigned to me** only holds records someone gave you, such as a new task or a deal you now own. Changes to records you already own or work on, like a deal moving stage or a customer viewing your proposal, arrive as status updates that say what happened.
 - Opening a record checks your access again. If you no longer have access, the notification stays readable in the inbox.
 - To choose what reaches you, see [Set your notification preferences](/guide/notifications/set-notification-preferences).

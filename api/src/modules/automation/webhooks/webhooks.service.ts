@@ -327,7 +327,7 @@ export class WebhooksService {
         });
         await this.prisma.automationInboundWebhook.update({ where: { id: hook.id }, data: { received_count: { increment: 1 }, last_received_at: new Date() } });
         if (!event) return { accepted: true, duplicate: true };
-        const published: PublishedEvent = { id: event.id, organization_id: hook.organization_id, actor_membership_id: null, event_key: event.event_key, module: ModuleKey.AUTOMATION, entity_kind: 'inbound_webhook', entity_id: hook.id, payload: { body: payload } };
+        const published: PublishedEvent = { id: event.id, organization_id: hook.organization_id, actor_membership_id: null, actor_type: 'SYSTEM', event_key: event.event_key, module: ModuleKey.AUTOMATION, entity_kind: 'inbound_webhook', entity_id: hook.id, payload: { body: payload } };
         this.events.bus.emit('event', published);
         return { accepted: true, event_id: event.id };
     }
