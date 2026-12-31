@@ -5,6 +5,16 @@ import { AssistantHistoryItem, AssistantPart, ModelTurnCallbacks, ModelTurnReque
 
 const MAX_OUTPUT_TOKENS = 16_000;
 
+/**
+ * JSON schema without `propertyNames` (Zod records emit it): OpenAI does not support it, and the AI SDK would drop it
+ * anyway while logging a warning for every tool on every turn. The tool's own Zod schema still checks the keys.
+ */
+function openAiSchema(schema: unknown): unknown {
+    if (Array.isArray(schema)) return schema.map(openAiSchema);
+    if (!schema || typeof schema !== 'object') return schema;
+    return Object.fromEntries(Object.entries(schema as Record<string, unknown>).filter(([k]) => k !== 'propertyNames').map(([k, v]) => [k, openAiSchema(v)]));
+}
+
 /** History → AI SDK messages. OpenAI needs no provider-specific replay, so every turn is rebuilt from the neutral parts. */
 function toModelMessages(history: AssistantHistoryItem[]): ModelMessage[] {
     const out: ModelMessage[] = [];
@@ -38,7 +48,7 @@ function toModelMessages(history: AssistantHistoryItem[]): ModelMessage[] {
 export async function runOpenAiTurn(req: ModelTurnRequest, cb: ModelTurnCallbacks): Promise<ModelTurnResult> {
     const openai = createOpenAI({ apiKey: req.apiKey, baseURL: req.openai?.baseUrl, organization: req.openai?.organization, project: req.openai?.project });
     // No `execute`: the AI SDK returns the tool calls instead of running them, so writes can wait for the member's approval.
-    const tools: ToolSet = Object.fromEntries(req.tools.map((t) => [t.name, tool({ description: t.description, inputSchema: jsonSchema(t.input_schema as never) })]));
+    const tools: ToolSet = Object.fromEntries(req.tools.map((t) => [t.name, tool({ description: t.description, inputSchema: jsonSchema(openAiSchema(t.input_schema) as never) })]));
     let failure: unknown = null;
     const result = streamText({
         model: openai(req.model),
