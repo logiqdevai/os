@@ -106,6 +106,7 @@ export class SupportAiService {
             system: `You are a helpful, concise customer support agent for a software agency. Write the next reply to the customer. ${language} Never reveal internal notes. Use the knowledge base when relevant. Do not invent facts; ask a clarifying question when needed.${project ? ` This conversation comes from the customer's project "${project.code ? `${project.name} (${project.code})` : project.name}"${project.company ? ` for the client ${project.company.name}` : ''}; answer about this project.` : ''}`,
             prompt: `Conversation:\n${transcript}\n\nKnowledge base:\n${kb || '(none)'}\n\nWrite the agent's next reply.`,
             maxTokens: 500,
+            track: { feature: 'support.reply_suggestion', ctx, record: { type: 'support_conversation', id: conversationId } },
         });
         if (res.available === false) return { available: false, reason: res.reason, message: res.message, suggestion: null, articles };
         const suggestion = await this.prisma.supportAiSuggestion.create({
@@ -134,6 +135,7 @@ export class SupportAiService {
             system: 'Summarize this support conversation for a colleague in 3–5 short bullet points: the problem, what was tried, current state and next step.',
             prompt: transcript,
             maxTokens: 300,
+            track: { feature: 'support.summarize', ctx, record: { type: 'support_conversation', id: conversationId } },
         });
         if (res.available === false) return { available: false, reason: res.reason, message: res.message, summary: conv.ai_summary };
         await this.prisma.supportConversation.update({ where: { id: conversationId }, data: { ai_summary: res.text, ai_summary_at: new Date() } });

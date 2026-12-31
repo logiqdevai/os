@@ -1,3 +1,4 @@
+import { AiCallTrack } from '@/integrations/ai/ai-usage-tracking';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ModuleKey, Prisma, ProposalSectionType, ProposalVersionStatus, RecordEntityType } from 'generated/prisma';
 import { createHash, randomUUID } from 'crypto';
@@ -222,7 +223,8 @@ export class ProposalAiService {
         // 1st call: first sections + line items + assumptions. Then the remaining parts in parallel, each with a digest
         // of the first part so the whole document reads as one.
         const prompts = [task(parts[0], true)];
-        const firstRes = await generateOrgAiObject(this.prisma, ctx.organization_id, { schema: FirstOutputSchema, system, prompt: prompts[0], maxTokens: MAX_TOKENS_PER_CALL });
+        const track: AiCallTrack = { feature: 'proposals.generate', ctx, record: { type: 'proposal', id: proposalId } };
+        const firstRes = await generateOrgAiObject(this.prisma, ctx.organization_id, { schema: FirstOutputSchema, system, prompt: prompts[0], maxTokens: MAX_TOKENS_PER_CALL, track });
         let failure: { reason: 'ai_not_configured' | 'ai_provider_error' | 'ai_spend_limit_reached'; message: string } | null = firstRes.available === false ? { reason: firstRes.reason, message: firstRes.message } : null;
         const drafted: z.infer<typeof DraftSectionSchema>[] = [];
         const assumptions: string[] = [];
@@ -241,7 +243,7 @@ export class ProposalAiService {
             const rest = await Promise.all(parts.slice(1).map((types) => {
                 const prompt = task(types, false, digest);
                 prompts.push(prompt);
-                return generateOrgAiObject(this.prisma, ctx.organization_id, { schema: NextOutputSchema, system, prompt, maxTokens: MAX_TOKENS_PER_CALL });
+                return generateOrgAiObject(this.prisma, ctx.organization_id, { schema: NextOutputSchema, system, prompt, maxTokens: MAX_TOKENS_PER_CALL, track });
             }));
             for (const r of rest) {
                 if (r.available === false) { failure = { reason: r.reason, message: r.message }; break; }

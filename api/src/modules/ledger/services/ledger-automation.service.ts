@@ -288,6 +288,7 @@ export class LedgerAutomationService {
         ].join('\n\n');
         const result = await generateOrgAiObject(this.prisma, organizationId, {
             schema: AiCategorySchema, cheap: true, maxTokens: 4000, prompt,
+            track: { feature: 'ledger.categorize' },
             system: 'You are a careful bookkeeper. You only use category ids from the list you are given.',
         });
         if (result.available === false) {

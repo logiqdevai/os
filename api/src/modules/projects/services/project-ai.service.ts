@@ -57,6 +57,7 @@ export class ProjectAiService {
             ].join(' '),
             prompt: `Project: ${project.name}\nPeriod: ${facts.period.start} to ${facts.period.end}\nSuggested health from rules: ${facts.suggested_health}\n\nFacts (JSON):\n${JSON.stringify(facts.prompt_facts, null, 1)}`,
             maxTokens: 1200,
+            track: { feature: 'projects.status_update', ctx, record: { type: 'project', id: projectId } },
         });
         if (result.available === false) {
             return { available: false as const, reason: result.reason, message: result.message, facts: facts.summary, fallback };

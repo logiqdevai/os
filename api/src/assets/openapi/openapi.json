@@ -3648,12 +3648,12 @@
                     "type": {
                       "type": "string",
                       "enum": [
+                        "TEXT",
                         "OTHER",
                         "ARCHIVE",
                         "DOCUMENT",
                         "PDF",
                         "CODE",
-                        "TEXT",
                         "LOGO",
                         "BANNER",
                         "IMAGE",
@@ -3944,8 +3944,8 @@
                               "kind": {
                                 "type": "string",
                                 "enum": [
-                                  "PDF",
                                   "TEXT",
+                                  "PDF",
                                   "IMAGE",
                                   "VIDEO",
                                   "AUDIO",
@@ -5078,8 +5078,8 @@
                             "kind": {
                               "type": "string",
                               "enum": [
-                                "PDF",
                                 "TEXT",
+                                "PDF",
                                 "IMAGE",
                                 "VIDEO",
                                 "AUDIO",
@@ -5786,8 +5786,8 @@
                         "kind": {
                           "type": "string",
                           "enum": [
-                            "PDF",
                             "TEXT",
+                            "PDF",
                             "IMAGE",
                             "VIDEO",
                             "AUDIO",
@@ -5832,8 +5832,8 @@
                         "kind": {
                           "type": "string",
                           "enum": [
-                            "PDF",
                             "TEXT",
+                            "PDF",
                             "IMAGE",
                             "VIDEO",
                             "AUDIO",
@@ -11439,13 +11439,13 @@
                           "is_default": {
                             "type": "boolean"
                           },
+                          "structure": {
+                            "description": "Folder tree: [{ name, customer_visible, category_slug, children: [...] }]."
+                          },
                           "project_type_id": {
                             "type": "string",
                             "nullable": true,
                             "description": "Project type this template applies to; null for customer / employee / organization templates."
-                          },
-                          "structure": {
-                            "description": "Folder tree: [{ name, customer_visible, category_slug, children: [...] }]."
                           }
                         },
                         "required": [
@@ -11461,8 +11461,8 @@
                           "archived_at",
                           "target",
                           "is_default",
-                          "project_type_id",
-                          "structure"
+                          "structure",
+                          "project_type_id"
                         ]
                       }
                     },
@@ -12858,6 +12858,333 @@
         "tags": [
           "Admin · Organizations"
         ]
+      }
+    },
+    "/invitations": {
+      "get": {
+        "description": "Lists invitations to join the organization as a member, newest first by default (`order_by`: `created_at`, `expires_at`, `email`). `search` matches the invited email address.\n\nA `PENDING` invitation whose expiry date has passed is returned, and filtered, as `EXPIRED`: `status=PENDING` returns only invitations that can still be accepted. Each item includes the role, scope, branch, team, modules, the inviter, `send_count`, `last_sent_at` and, once accepted, the resulting `membership_id`. Invitation links are never returned here.",
+        "operationId": "InvitationsController_findAll",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Page number, starting at 1.",
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Number of items per page (1–200).",
+            "schema": {
+              "default": 25,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Free-text search; matches the main text fields of the resource (such as name, title, number or email), case-insensitive.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "order_by",
+            "in": "query",
+            "required": false,
+            "description": "Field to sort by, such as `created_at` or `name`. Unknown fields fall back to the default order.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "order_direction",
+            "in": "query",
+            "required": false,
+            "description": "Sort direction: `asc` (oldest / A first) or `desc` (newest / Z first).",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Only invitations with this status. PENDING returns only unexpired invitations; EXPIRED also includes pending invitations past their expiry date.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "ACCEPTED",
+                "EXPIRED",
+                "CANCELLED",
+                "REJECTED"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/OrganizationId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/InvitationSummary"
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "number"
+                        },
+                        "page": {
+                          "type": "number"
+                        },
+                        "limit": {
+                          "type": "number"
+                        },
+                        "total_pages": {
+                          "type": "number"
+                        },
+                        "has_next": {
+                          "type": "boolean"
+                        },
+                        "has_prev": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "total_pages",
+                        "has_next",
+                        "has_prev"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "pagination"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "List member invitations",
+        "tags": [
+          "Admin · Invitations"
+        ],
+        "x-permissions": {
+          "mode": "any",
+          "keys": [
+            "users.members.read",
+            "users.members.invite"
+          ]
+        }
+      },
+      "post": {
+        "description": "Invites up to 50 email addresses in one call. Each new invitation gets a one-time link, valid for `expires_in_days` (default 7), and is emailed through the organization's own email connection. Acceptance assigns the optional role at the given scope, branch, team and modules.\n\nThe response has one entry per unique address in `results`, with `status`:\n\n- `invited`: a new invitation was created. When the email could not be sent, `email_sent` is `false` and the entry carries `invite_url` (shown only this once) and `email_error`, so you can share the link yourself.\n- `already_member`: the person is already an active or suspended member; nothing is sent.\n- `already_invited`: a pending invitation exists; its `invitation_id` is returned and nothing is sent.\n\nInviting `EXTERNAL_COLLABORATOR` or `GUEST` types also requires `users.external_collaborators.manage`. The role must be published, not a portal role, and grant nothing you do not hold yourself. Each invitation records an `invitation.sent` audit event and emits `users.invitation.sent`.\n\n**Errors.** `403` `invitation_policy_admins_only` when the security policy limits invitations to holders of `users.members.manage`; `400` `invitation_domain_not_allowed` (with `emails`) for internal members outside the allowed domains; `403` `privilege_escalation`; `400` `role_not_published`, `role_not_assignable`, `scope_required`, `invalid_valid_until`; `404` `role_not_found`, `scope_not_found`.",
+        "operationId": "InvitationsController_create",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrganizationId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInvitationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/InvitationSendResult"
+                      }
+                    }
+                  },
+                  "required": [
+                    "results"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Invite people",
+        "tags": [
+          "Admin · Invitations"
+        ],
+        "x-permissions": {
+          "mode": "all",
+          "keys": [
+            "users.members.invite"
+          ]
+        }
+      }
+    },
+    "/invitations/{id}/resend": {
+      "post": {
+        "description": "Sends a pending or expired invitation again with a new link. The previous link stops working, the invitation is `PENDING` and `send_count` increases.\n\n**Expiry.** Resending keeps the current expiry. To extend it, send `expires_in_days` (1 to 30): the new link then expires that many days from now. An invitation that has already expired needs `expires_in_days` (`409` `invitation_expired` without it). The email states the real expiry date.\n\nReturns a single result like the invite endpoint: when the email could not be sent, `email_sent` is `false` and the response includes `invite_url` (shown only this once) and `email_error`. Records an `invitation.sent` audit event and emits `users.invitation.sent`.\n\n`409` `invitation_not_pending` for accepted, cancelled or rejected invitations; `409` `invitation_expired` (see above); `404` `invitation_not_found`.",
+        "operationId": "InvitationsController_resend",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "ID of the invitation (UUID).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/OrganizationId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendInvitationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationSendResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Resend an invitation",
+        "tags": [
+          "Admin · Invitations"
+        ],
+        "x-permissions": {
+          "mode": "all",
+          "keys": [
+            "users.members.invite"
+          ]
+        }
+      }
+    },
+    "/invitations/{id}/cancel": {
+      "post": {
+        "description": "Cancels a pending or expired invitation so its link can no longer be used, and returns the updated invitation with status `CANCELLED`.\n\nRecords an `invitation.cancelled` audit event and emits `users.invitation.cancelled`. `409` `invitation_not_pending` for accepted, cancelled or rejected invitations; `404` `invitation_not_found`.",
+        "operationId": "InvitationsController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "ID of the invitation (UUID).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/OrganizationId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationSummary"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Cancel an invitation",
+        "tags": [
+          "Admin · Invitations"
+        ],
+        "x-permissions": {
+          "mode": "all",
+          "keys": [
+            "users.members.invite"
+          ]
+        }
       }
     },
     "/health": {
@@ -16494,333 +16821,6 @@
           "mode": "all",
           "keys": [
             "users.members.manage"
-          ]
-        }
-      }
-    },
-    "/invitations": {
-      "get": {
-        "description": "Lists invitations to join the organization as a member, newest first by default (`order_by`: `created_at`, `expires_at`, `email`). `search` matches the invited email address.\n\nA `PENDING` invitation whose expiry date has passed is returned, and filtered, as `EXPIRED`: `status=PENDING` returns only invitations that can still be accepted. Each item includes the role, scope, branch, team, modules, the inviter, `send_count`, `last_sent_at` and, once accepted, the resulting `membership_id`. Invitation links are never returned here.",
-        "operationId": "InvitationsController_findAll",
-        "parameters": [
-          {
-            "name": "page",
-            "in": "query",
-            "required": false,
-            "description": "Page number, starting at 1.",
-            "schema": {
-              "default": 1,
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 9007199254740991
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "description": "Number of items per page (1–200).",
-            "schema": {
-              "default": 25,
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 200
-            }
-          },
-          {
-            "name": "search",
-            "in": "query",
-            "required": false,
-            "description": "Free-text search; matches the main text fields of the resource (such as name, title, number or email), case-insensitive.",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "order_by",
-            "in": "query",
-            "required": false,
-            "description": "Field to sort by, such as `created_at` or `name`. Unknown fields fall back to the default order.",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "order_direction",
-            "in": "query",
-            "required": false,
-            "description": "Sort direction: `asc` (oldest / A first) or `desc` (newest / Z first).",
-            "schema": {
-              "default": "desc",
-              "type": "string",
-              "enum": [
-                "asc",
-                "desc"
-              ]
-            }
-          },
-          {
-            "name": "status",
-            "in": "query",
-            "required": false,
-            "description": "Only invitations with this status. PENDING returns only unexpired invitations; EXPIRED also includes pending invitations past their expiry date.",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "PENDING",
-                "ACCEPTED",
-                "EXPIRED",
-                "CANCELLED",
-                "REJECTED"
-              ]
-            }
-          },
-          {
-            "$ref": "#/components/parameters/OrganizationId"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/InvitationSummary"
-                      }
-                    },
-                    "pagination": {
-                      "type": "object",
-                      "properties": {
-                        "total": {
-                          "type": "number"
-                        },
-                        "page": {
-                          "type": "number"
-                        },
-                        "limit": {
-                          "type": "number"
-                        },
-                        "total_pages": {
-                          "type": "number"
-                        },
-                        "has_next": {
-                          "type": "boolean"
-                        },
-                        "has_prev": {
-                          "type": "boolean"
-                        }
-                      },
-                      "required": [
-                        "total",
-                        "page",
-                        "limit",
-                        "total_pages",
-                        "has_next",
-                        "has_prev"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "data",
-                    "pagination"
-                  ]
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          },
-          {
-            "api-key": []
-          }
-        ],
-        "summary": "List member invitations",
-        "tags": [
-          "Admin · Invitations"
-        ],
-        "x-permissions": {
-          "mode": "any",
-          "keys": [
-            "users.members.read",
-            "users.members.invite"
-          ]
-        }
-      },
-      "post": {
-        "description": "Invites up to 50 email addresses in one call. Each new invitation gets a one-time link, valid for `expires_in_days` (default 7), and is emailed through the organization's own email connection. Acceptance assigns the optional role at the given scope, branch, team and modules.\n\nThe response has one entry per unique address in `results`, with `status`:\n\n- `invited`: a new invitation was created. When the email could not be sent, `email_sent` is `false` and the entry carries `invite_url` (shown only this once) and `email_error`, so you can share the link yourself.\n- `already_member`: the person is already an active or suspended member; nothing is sent.\n- `already_invited`: a pending invitation exists; its `invitation_id` is returned and nothing is sent.\n\nInviting `EXTERNAL_COLLABORATOR` or `GUEST` types also requires `users.external_collaborators.manage`. The role must be published, not a portal role, and grant nothing you do not hold yourself. Each invitation records an `invitation.sent` audit event and emits `users.invitation.sent`.\n\n**Errors.** `403` `invitation_policy_admins_only` when the security policy limits invitations to holders of `users.members.manage`; `400` `invitation_domain_not_allowed` (with `emails`) for internal members outside the allowed domains; `403` `privilege_escalation`; `400` `role_not_published`, `role_not_assignable`, `scope_required`, `invalid_valid_until`; `404` `role_not_found`, `scope_not_found`.",
-        "operationId": "InvitationsController_create",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/OrganizationId"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateInvitationDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "results": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/InvitationSendResult"
-                      }
-                    }
-                  },
-                  "required": [
-                    "results"
-                  ]
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          },
-          {
-            "api-key": []
-          }
-        ],
-        "summary": "Invite people",
-        "tags": [
-          "Admin · Invitations"
-        ],
-        "x-permissions": {
-          "mode": "all",
-          "keys": [
-            "users.members.invite"
-          ]
-        }
-      }
-    },
-    "/invitations/{id}/resend": {
-      "post": {
-        "description": "Sends a pending or expired invitation again with a new link. The previous link stops working, the invitation is `PENDING` and `send_count` increases.\n\n**Expiry.** Resending keeps the current expiry. To extend it, send `expires_in_days` (1 to 30): the new link then expires that many days from now. An invitation that has already expired needs `expires_in_days` (`409` `invitation_expired` without it). The email states the real expiry date.\n\nReturns a single result like the invite endpoint: when the email could not be sent, `email_sent` is `false` and the response includes `invite_url` (shown only this once) and `email_error`. Records an `invitation.sent` audit event and emits `users.invitation.sent`.\n\n`409` `invitation_not_pending` for accepted, cancelled or rejected invitations; `409` `invitation_expired` (see above); `404` `invitation_not_found`.",
-        "operationId": "InvitationsController_resend",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "description": "ID of the invitation (UUID).",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "$ref": "#/components/parameters/OrganizationId"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ResendInvitationDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvitationSendResult"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          },
-          {
-            "api-key": []
-          }
-        ],
-        "summary": "Resend an invitation",
-        "tags": [
-          "Admin · Invitations"
-        ],
-        "x-permissions": {
-          "mode": "all",
-          "keys": [
-            "users.members.invite"
-          ]
-        }
-      }
-    },
-    "/invitations/{id}/cancel": {
-      "post": {
-        "description": "Cancels a pending or expired invitation so its link can no longer be used, and returns the updated invitation with status `CANCELLED`.\n\nRecords an `invitation.cancelled` audit event and emits `users.invitation.cancelled`. `409` `invitation_not_pending` for accepted, cancelled or rejected invitations; `404` `invitation_not_found`.",
-        "operationId": "InvitationsController_cancel",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "description": "ID of the invitation (UUID).",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "$ref": "#/components/parameters/OrganizationId"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvitationSummary"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          },
-          {
-            "api-key": []
-          }
-        ],
-        "summary": "Cancel an invitation",
-        "tags": [
-          "Admin · Invitations"
-        ],
-        "x-permissions": {
-          "mode": "all",
-          "keys": [
-            "users.members.invite"
           ]
         }
       }
@@ -22617,6 +22617,511 @@
         }
       }
     },
+    "/ai-usage/overview": {
+      "get": {
+        "description": "Statistics of every AI call made on the organization's own provider keys (OpenAI, Anthropic, TypeSafe) in a period (default: the last 30 days): totals (calls, failures, calls blocked by the spend limit, tokens, estimated cost in USD, latency, members) and the same totals for the previous period of equal length.\n\nAlso returns a time series (hourly for periods up to 2 days, otherwise daily, in `tz`) with a per-feature split, and breakdowns by feature, app, model, channel, operation and actor (members, service accounts, API keys, background work), a weekday × hour heatmap, the latency distribution, the records that used the most AI, the most frequent errors, and each AI connection's monthly spend limit, month-to-date spend and month-end projection.\n\nFilter by `feature`, `module`, `channel`, `membership_id`, `provider` and `model`. Costs are estimates from public model prices; calls to models without a known price count as calls without cost. Prompts and outputs are never stored.",
+        "operationId": "AiUsageController_overview",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Start of the period (ISO 8601, inclusive). Default: 30 days before `to`.",
+            "schema": {
+              "example": "2026-12-01T00:00:00Z"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "End of the period (ISO 8601, exclusive). Default: now.",
+            "schema": {
+              "example": "2027-01-01T00:00:00Z"
+            }
+          },
+          {
+            "name": "feature",
+            "in": "query",
+            "required": false,
+            "description": "Only calls of this AI feature (key from `features` in the overview, e.g. `proposals.generate`).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "assistant.chat",
+                "automation.ai_step",
+                "automation.ai_agent",
+                "boards.diagram",
+                "boards.wireframe",
+                "boards.stickies",
+                "boards.summarize",
+                "boards.ask",
+                "communications.generate",
+                "contracts.review",
+                "contracts.extract_obligations",
+                "docs.index",
+                "docs.ask",
+                "ledger.categorize",
+                "ledger.invoice_extract",
+                "messaging.draft_work_item",
+                "projects.status_update",
+                "proposals.generate",
+                "support.agent_answer",
+                "support.agent_suggestion",
+                "support.reply_suggestion",
+                "support.summarize",
+                "support.draft_work_item",
+                "support.work_detection",
+                "tasks.release_notes"
+              ]
+            }
+          },
+          {
+            "name": "module",
+            "in": "query",
+            "required": false,
+            "description": "Only calls of features of this app; `PLATFORM` = the in-app AI assistant.",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "CRM",
+                    "PROPOSALS",
+                    "CONTRACTS",
+                    "PROJECTS",
+                    "TASKS",
+                    "CUSTOMER_PORTAL",
+                    "FINANCE",
+                    "INCOME_EXPENSE",
+                    "EMPLOYEES",
+                    "COMMUNICATION",
+                    "MESSAGING",
+                    "SUPPORT",
+                    "NOTIFICATIONS",
+                    "BUSINESS_DOCS",
+                    "DOCUMENTS",
+                    "TIME_TRACKING",
+                    "CALENDAR",
+                    "AUTOMATION",
+                    "ADMINISTRATION",
+                    "BOARDS"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "PLATFORM"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "description": "Only calls made through this channel: `UI` (the app), `API`, `MCP` (external agents), `ASSISTANT` (tools the in-app assistant ran), `AUTOMATION` or `SYSTEM` (background work).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "UI",
+                "API",
+                "MCP",
+                "ASSISTANT",
+                "AUTOMATION",
+                "SYSTEM"
+              ]
+            }
+          },
+          {
+            "name": "membership_id",
+            "in": "query",
+            "required": false,
+            "description": "Only calls made for this member (membership id).",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "description": "Only calls to this provider: `OPENAI`, `ANTHROPIC` or `TYPESAFE`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "OPENAI",
+                "ANTHROPIC",
+                "TYPESAFE",
+                "RESEND",
+                "SENDGRID",
+                "SMTP",
+                "TWILIO",
+                "STRIPE",
+                "VIVA_WALLET",
+                "FIGMA"
+              ]
+            }
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "required": false,
+            "description": "Only calls to this exact model id.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "description": "IANA time zone for the daily / hourly buckets and the weekday × hour heatmap. Default: UTC.",
+            "schema": {
+              "example": "Europe/Athens",
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          {
+            "$ref": "#/components/parameters/OrganizationId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiUsageOverview"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "AI usage overview",
+        "tags": [
+          "Admin · AI usage"
+        ],
+        "x-permissions": {
+          "mode": "all",
+          "keys": [
+            "organizations.ai_usage.read"
+          ]
+        }
+      }
+    },
+    "/ai-usage/events": {
+      "get": {
+        "description": "Returns a page of AI calls, newest first (sort by `created_at`, `cost_micros`, `latency_ms`, `input_tokens` or `output_tokens`). Each call has its feature, app, operation, outcome (`SUCCEEDED`, `FAILED`, `BLOCKED`) and error, provider and model, channel, the member / service account / API key it was made for, the MCP tool and automation run that made it, the record it was about (with its title), tokens (input, output, cache reads and writes), estimated cost in USD and latency.\n\nSame filters as the overview, plus `status`, `operation` and `record_type` / `record_id`; `search` matches the model, feature, MCP tool and error message.",
+        "operationId": "AiUsageController_events",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Page number, starting at 1.",
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Number of items per page (1–200).",
+            "schema": {
+              "default": 25,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Free-text search; matches the main text fields of the resource (such as name, title, number or email), case-insensitive.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "order_by",
+            "in": "query",
+            "required": false,
+            "description": "Field to sort by, such as `created_at` or `name`. Unknown fields fall back to the default order.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "order_direction",
+            "in": "query",
+            "required": false,
+            "description": "Sort direction: `asc` (oldest / A first) or `desc` (newest / Z first).",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Start of the period (ISO 8601, inclusive). Default: 30 days before `to`.",
+            "schema": {
+              "example": "2026-12-01T00:00:00Z"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "End of the period (ISO 8601, exclusive). Default: now.",
+            "schema": {
+              "example": "2027-01-01T00:00:00Z"
+            }
+          },
+          {
+            "name": "feature",
+            "in": "query",
+            "required": false,
+            "description": "Only calls of this AI feature (key from `features` in the overview, e.g. `proposals.generate`).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "assistant.chat",
+                "automation.ai_step",
+                "automation.ai_agent",
+                "boards.diagram",
+                "boards.wireframe",
+                "boards.stickies",
+                "boards.summarize",
+                "boards.ask",
+                "communications.generate",
+                "contracts.review",
+                "contracts.extract_obligations",
+                "docs.index",
+                "docs.ask",
+                "ledger.categorize",
+                "ledger.invoice_extract",
+                "messaging.draft_work_item",
+                "projects.status_update",
+                "proposals.generate",
+                "support.agent_answer",
+                "support.agent_suggestion",
+                "support.reply_suggestion",
+                "support.summarize",
+                "support.draft_work_item",
+                "support.work_detection",
+                "tasks.release_notes"
+              ]
+            }
+          },
+          {
+            "name": "module",
+            "in": "query",
+            "required": false,
+            "description": "Only calls of features of this app; `PLATFORM` = the in-app AI assistant.",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "CRM",
+                    "PROPOSALS",
+                    "CONTRACTS",
+                    "PROJECTS",
+                    "TASKS",
+                    "CUSTOMER_PORTAL",
+                    "FINANCE",
+                    "INCOME_EXPENSE",
+                    "EMPLOYEES",
+                    "COMMUNICATION",
+                    "MESSAGING",
+                    "SUPPORT",
+                    "NOTIFICATIONS",
+                    "BUSINESS_DOCS",
+                    "DOCUMENTS",
+                    "TIME_TRACKING",
+                    "CALENDAR",
+                    "AUTOMATION",
+                    "ADMINISTRATION",
+                    "BOARDS"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "PLATFORM"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "description": "Only calls made through this channel: `UI` (the app), `API`, `MCP` (external agents), `ASSISTANT` (tools the in-app assistant ran), `AUTOMATION` or `SYSTEM` (background work).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "UI",
+                "API",
+                "MCP",
+                "ASSISTANT",
+                "AUTOMATION",
+                "SYSTEM"
+              ]
+            }
+          },
+          {
+            "name": "membership_id",
+            "in": "query",
+            "required": false,
+            "description": "Only calls made for this member (membership id).",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "description": "Only calls to this provider: `OPENAI`, `ANTHROPIC` or `TYPESAFE`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "OPENAI",
+                "ANTHROPIC",
+                "TYPESAFE",
+                "RESEND",
+                "SENDGRID",
+                "SMTP",
+                "TWILIO",
+                "STRIPE",
+                "VIVA_WALLET",
+                "FIGMA"
+              ]
+            }
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "required": false,
+            "description": "Only calls to this exact model id.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Only calls with this outcome: `SUCCEEDED`, `FAILED` (provider error) or `BLOCKED` (monthly spend limit reached).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SUCCEEDED",
+                "FAILED",
+                "BLOCKED"
+              ]
+            }
+          },
+          {
+            "name": "operation",
+            "in": "query",
+            "required": false,
+            "description": "Only calls of this kind: `TEXT`, `OBJECT` (structured output), `EMBEDDING`, `AGENT_TURN` or `JUDGE`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TEXT",
+                "OBJECT",
+                "EMBEDDING",
+                "AGENT_TURN",
+                "JUDGE"
+              ]
+            }
+          },
+          {
+            "name": "record_type",
+            "in": "query",
+            "required": false,
+            "description": "Only calls about records of this type (e.g. `proposal`); combine with `record_id` for one record.",
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "record_id",
+            "in": "query",
+            "required": false,
+            "description": "Only calls about this record (with `record_type`).",
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          {
+            "$ref": "#/components/parameters/OrganizationId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiUsageEventList"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "List AI calls",
+        "tags": [
+          "Admin · AI usage"
+        ],
+        "x-permissions": {
+          "mode": "all",
+          "keys": [
+            "organizations.ai_usage.read"
+          ]
+        }
+      }
+    },
     "/mcp-connections/server": {
       "get": {
         "description": "Returns what an MCP client needs to connect to this organization: `mcp_url`, the OAuth protected resource and authorization server metadata URLs, `issuer`, the OAuth `scopes`, the access token lifetime in seconds and the refresh token lifetime in days.\n\n`tools` lists the MCP tools your AI agents would see, given your permissions and enabled modules, with `permission`, `module`, `sensitive`, `read_only` and the effective `mode` (`ALLOW` or `ASK`). Tools set to Never, by the organization policy or by you, are left out.",
@@ -25024,21 +25529,6 @@
                             ],
                             "nullable": true
                           },
-                          "expires_at": {
-                            "type": "string",
-                            "format": "date-time",
-                            "nullable": true
-                          },
-                          "category": {
-                            "type": "string",
-                            "enum": [
-                              "AI",
-                              "EMAIL",
-                              "SMS",
-                              "PAYMENTS",
-                              "DESIGN"
-                            ]
-                          },
                           "provider": {
                             "type": "string",
                             "enum": [
@@ -25052,6 +25542,21 @@
                               "STRIPE",
                               "VIVA_WALLET",
                               "FIGMA"
+                            ]
+                          },
+                          "expires_at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "category": {
+                            "type": "string",
+                            "enum": [
+                              "AI",
+                              "EMAIL",
+                              "SMS",
+                              "PAYMENTS",
+                              "DESIGN"
                             ]
                           },
                           "credential_source": {
@@ -25113,9 +25618,9 @@
                           "created_by",
                           "branch_id",
                           "branch",
+                          "provider",
                           "expires_at",
                           "category",
-                          "provider",
                           "credential_source",
                           "secret_hints",
                           "config",
@@ -25705,21 +26210,6 @@
                       ],
                       "nullable": true
                     },
-                    "expires_at": {
-                      "type": "string",
-                      "format": "date-time",
-                      "nullable": true
-                    },
-                    "category": {
-                      "type": "string",
-                      "enum": [
-                        "AI",
-                        "EMAIL",
-                        "SMS",
-                        "PAYMENTS",
-                        "DESIGN"
-                      ]
-                    },
                     "provider": {
                       "type": "string",
                       "enum": [
@@ -25733,6 +26223,21 @@
                         "STRIPE",
                         "VIVA_WALLET",
                         "FIGMA"
+                      ]
+                    },
+                    "expires_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "category": {
+                      "type": "string",
+                      "enum": [
+                        "AI",
+                        "EMAIL",
+                        "SMS",
+                        "PAYMENTS",
+                        "DESIGN"
                       ]
                     },
                     "credential_source": {
@@ -25797,9 +26302,9 @@
                     "created_by",
                     "branch_id",
                     "branch",
+                    "provider",
                     "expires_at",
                     "category",
-                    "provider",
                     "credential_source",
                     "secret_hints",
                     "config",
@@ -38799,9 +39304,9 @@
                               "EXPIRED",
                               "CANCELLED",
                               "PENDING",
+                              "QUEUED",
                               "SKIPPED",
                               "SENT",
-                              "QUEUED",
                               "DELIVERED",
                               "DIGESTED"
                             ]
@@ -38809,6 +39314,10 @@
                           "created_at": {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          "provider": {
+                            "type": "string",
+                            "nullable": true
                           },
                           "notification": {
                             "type": "object",
@@ -38871,10 +39380,6 @@
                               "event_key",
                               "recipient_membership"
                             ]
-                          },
-                          "provider": {
-                            "type": "string",
-                            "nullable": true
                           },
                           "max_attempts": {
                             "type": "number"
@@ -38949,8 +39454,8 @@
                           "channel",
                           "status",
                           "created_at",
-                          "notification",
                           "provider",
+                          "notification",
                           "max_attempts",
                           "delivered_at",
                           "sent_at",
@@ -41760,8 +42265,8 @@
                                   "DRAFT",
                                   "CANCELLED",
                                   "SCHEDULED",
-                                  "SENT",
                                   "QUEUED",
+                                  "SENT",
                                   "SENDING",
                                   "DELIVERED",
                                   "BOUNCED"
@@ -41823,8 +42328,8 @@
                             "enum": [
                               "FAILED",
                               "PENDING",
-                              "SENT",
                               "QUEUED",
+                              "SENT",
                               "DELIVERED",
                               "BOUNCED",
                               "OPENED",
@@ -42549,9 +43054,9 @@
                               "DRAFT",
                               "CANCELLED",
                               "SCHEDULED",
+                              "QUEUED",
                               "INVALID",
                               "SENT",
-                              "QUEUED",
                               "SENDING",
                               "DELIVERED",
                               "BOUNCED"
@@ -47837,8 +48342,8 @@
                               "DRAFT",
                               "CANCELLED",
                               "SCHEDULED",
-                              "SENT",
                               "QUEUED",
+                              "SENT",
                               "SENDING",
                               "DELIVERED",
                               "BOUNCED"
@@ -50382,6 +50887,10 @@
                         "type": "string",
                         "format": "date-time"
                       },
+                      "model": {
+                        "type": "string",
+                        "nullable": true
+                      },
                       "task": {
                         "type": "string",
                         "enum": [
@@ -50400,10 +50909,6 @@
                           "EXECUTIVE_SUMMARY"
                         ]
                       },
-                      "model": {
-                        "type": "string",
-                        "nullable": true
-                      },
                       "prompt": {
                         "type": "string",
                         "nullable": true
@@ -50418,8 +50923,8 @@
                       "id",
                       "channel",
                       "created_at",
-                      "task",
                       "model",
+                      "task",
                       "prompt",
                       "accepted"
                     ]
@@ -50685,8 +51190,8 @@
                                   "DRAFT",
                                   "CANCELLED",
                                   "SCHEDULED",
-                                  "SENT",
                                   "QUEUED",
+                                  "SENT",
                                   "SENDING",
                                   "DELIVERED",
                                   "BOUNCED"
@@ -50965,8 +51470,8 @@
                               "DRAFT",
                               "CANCELLED",
                               "SCHEDULED",
-                              "SENT",
                               "QUEUED",
+                              "SENT",
                               "SENDING",
                               "DELIVERED",
                               "BOUNCED"
@@ -64815,8 +65320,8 @@
                         "enum": [
                           "FAILED",
                           "COMPLETED",
-                          "RUNNING",
-                          "QUEUED"
+                          "QUEUED",
+                          "RUNNING"
                         ]
                       },
                       "created_at": {
@@ -77202,16 +77707,16 @@
                             "type": "string",
                             "format": "date-time"
                           },
+                          "structure": {},
                           "version_number": {
                             "type": "number"
-                          },
-                          "structure": {}
+                          }
                         },
                         "required": [
                           "id",
                           "created_at",
-                          "version_number",
-                          "structure"
+                          "structure",
+                          "version_number"
                         ],
                         "nullable": true
                       },
@@ -77507,6 +78012,7 @@
                       "type": "string",
                       "nullable": true
                     },
+                    "structure": {},
                     "template_id": {
                       "type": "string"
                     },
@@ -77516,17 +78022,16 @@
                     },
                     "version_number": {
                       "type": "number"
-                    },
-                    "structure": {}
+                    }
                   },
                   "required": [
                     "id",
                     "created_at",
                     "created_by_user_id",
+                    "structure",
                     "template_id",
                     "change_summary",
-                    "version_number",
-                    "structure"
+                    "version_number"
                   ]
                 }
               }
@@ -77690,9 +78195,9 @@
                           "health": {
                             "type": "string",
                             "enum": [
+                              "BLOCKED",
                               "HEALTHY",
                               "AT_RISK",
-                              "BLOCKED",
                               "CRITICAL",
                               "UNKNOWN"
                             ]
@@ -77891,9 +78396,9 @@
                         "health": {
                           "type": "string",
                           "enum": [
+                            "BLOCKED",
                             "HEALTHY",
                             "AT_RISK",
-                            "BLOCKED",
                             "CRITICAL",
                             "UNKNOWN"
                           ]
@@ -78552,9 +79057,9 @@
                           "health": {
                             "type": "string",
                             "enum": [
+                              "BLOCKED",
                               "HEALTHY",
                               "AT_RISK",
-                              "BLOCKED",
                               "CRITICAL",
                               "UNKNOWN"
                             ]
@@ -78959,9 +79464,9 @@
                       "health": {
                         "type": "string",
                         "enum": [
+                          "BLOCKED",
                           "HEALTHY",
                           "AT_RISK",
-                          "BLOCKED",
                           "CRITICAL",
                           "UNKNOWN"
                         ]
@@ -79148,9 +79653,9 @@
                       "health": {
                         "type": "string",
                         "enum": [
+                          "BLOCKED",
                           "HEALTHY",
                           "AT_RISK",
-                          "BLOCKED",
                           "CRITICAL",
                           "UNKNOWN"
                         ]
@@ -79348,9 +79853,9 @@
                           "health": {
                             "type": "string",
                             "enum": [
+                              "BLOCKED",
                               "HEALTHY",
                               "AT_RISK",
-                              "BLOCKED",
                               "CRITICAL",
                               "UNKNOWN"
                             ]
@@ -81462,9 +81967,9 @@
                             "health": {
                               "type": "string",
                               "enum": [
+                                "BLOCKED",
                                 "HEALTHY",
                                 "AT_RISK",
-                                "BLOCKED",
                                 "CRITICAL",
                                 "UNKNOWN"
                               ],
@@ -96941,8 +97446,8 @@
                               "FAILED",
                               "CANCELLED",
                               "PENDING",
-                              "AWAITING_APPROVAL",
                               "RUNNING",
+                              "AWAITING_APPROVAL",
                               "WAITING",
                               "RETRY_SCHEDULED",
                               "DEAD_LETTERED",
@@ -98656,8 +99161,8 @@
                         "FAILED",
                         "CANCELLED",
                         "PENDING",
-                        "AWAITING_APPROVAL",
                         "RUNNING",
+                        "AWAITING_APPROVAL",
                         "WAITING",
                         "RETRY_SCHEDULED",
                         "DEAD_LETTERED",
@@ -99564,8 +100069,8 @@
                               "FAILED",
                               "CANCELLED",
                               "PENDING",
-                              "AWAITING_APPROVAL",
                               "RUNNING",
+                              "AWAITING_APPROVAL",
                               "WAITING",
                               "RETRY_SCHEDULED",
                               "DEAD_LETTERED",
@@ -100093,8 +100598,8 @@
                               "FAILED",
                               "CANCELLED",
                               "PENDING",
-                              "AWAITING_APPROVAL",
                               "RUNNING",
+                              "AWAITING_APPROVAL",
                               "WAITING",
                               "SKIPPED"
                             ]
@@ -100366,8 +100871,8 @@
                               "FAILED",
                               "CANCELLED",
                               "PENDING",
-                              "AWAITING_APPROVAL",
                               "RUNNING",
+                              "AWAITING_APPROVAL",
                               "WAITING",
                               "RETRY_SCHEDULED",
                               "DEAD_LETTERED",
@@ -100428,8 +100933,8 @@
                         "FAILED",
                         "CANCELLED",
                         "PENDING",
-                        "AWAITING_APPROVAL",
                         "RUNNING",
+                        "AWAITING_APPROVAL",
                         "WAITING",
                         "RETRY_SCHEDULED",
                         "DEAD_LETTERED",
@@ -101242,8 +101747,8 @@
                                   "FAILED",
                                   "CANCELLED",
                                   "PENDING",
-                                  "AWAITING_APPROVAL",
                                   "RUNNING",
+                                  "AWAITING_APPROVAL",
                                   "WAITING",
                                   "RETRY_SCHEDULED",
                                   "DEAD_LETTERED",
@@ -102294,8 +102799,8 @@
                               "FAILED",
                               "CANCELLED",
                               "PENDING",
-                              "AWAITING_APPROVAL",
                               "RUNNING",
+                              "AWAITING_APPROVAL",
                               "WAITING",
                               "RETRY_SCHEDULED",
                               "DEAD_LETTERED",
@@ -106107,8 +106612,8 @@
                               "FAILED",
                               "CANCELLED",
                               "PENDING",
-                              "AWAITING_APPROVAL",
                               "RUNNING",
+                              "AWAITING_APPROVAL",
                               "WAITING",
                               "RETRY_SCHEDULED",
                               "DEAD_LETTERED",
@@ -106162,8 +106667,8 @@
                                   "FAILED",
                                   "CANCELLED",
                                   "PENDING",
-                                  "AWAITING_APPROVAL",
                                   "RUNNING",
+                                  "AWAITING_APPROVAL",
                                   "WAITING",
                                   "RETRY_SCHEDULED",
                                   "DEAD_LETTERED",
@@ -119634,9 +120139,9 @@
                         "enum": [
                           "USER",
                           "TEAM",
+                          "TEXT",
                           "EMAIL",
                           "PERCENTAGE",
-                          "TEXT",
                           "CONTACT",
                           "LONG_TEXT",
                           "NUMBER",
@@ -120460,9 +120965,9 @@
                       "enum": [
                         "USER",
                         "TEAM",
+                        "TEXT",
                         "EMAIL",
                         "PERCENTAGE",
-                        "TEXT",
                         "CONTACT",
                         "LONG_TEXT",
                         "NUMBER",
@@ -135615,14 +136120,6 @@
                         ],
                         "nullable": true
                       },
-                      "integration_connection": {
-                        "$ref": "#/components/schemas/IntegrationConnectionSummary"
-                      },
-                      "last_checked_at": {
-                        "type": "string",
-                        "format": "date-time",
-                        "nullable": true
-                      },
                       "provider": {
                         "type": "string",
                         "enum": [
@@ -135631,6 +136128,14 @@
                           "VIVA_WALLET",
                           "BANK"
                         ]
+                      },
+                      "integration_connection": {
+                        "$ref": "#/components/schemas/IntegrationConnectionSummary"
+                      },
+                      "last_checked_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
                       },
                       "config": {},
                       "capabilities": {},
@@ -135717,9 +136222,9 @@
                       "display_name",
                       "branch_id",
                       "branch",
+                      "provider",
                       "integration_connection",
                       "last_checked_at",
-                      "provider",
                       "config",
                       "capabilities",
                       "is_default",
@@ -139090,6 +139595,9 @@
                             "type": "string",
                             "nullable": true
                           },
+                          "record_id": {
+                            "type": "string"
+                          },
                           "document_id": {
                             "type": "string",
                             "description": "17 Document; id only."
@@ -139097,9 +139605,6 @@
                           "added_by_membership_id": {
                             "type": "string",
                             "nullable": true
-                          },
-                          "record_id": {
-                            "type": "string"
                           },
                           "is_original": {
                             "type": "boolean",
@@ -139137,9 +139642,9 @@
                           "created_at",
                           "kind",
                           "title",
+                          "record_id",
                           "document_id",
                           "added_by_membership_id",
-                          "record_id",
                           "is_original",
                           "document"
                         ]
@@ -139484,6 +139989,9 @@
                           "currency": {
                             "type": "string"
                           },
+                          "record_id": {
+                            "type": "string"
+                          },
                           "reference": {
                             "type": "string",
                             "nullable": true,
@@ -139512,9 +140020,6 @@
                             "nullable": true,
                             "description": "17 Document — payment confirmation; id only."
                           },
-                          "record_id": {
-                            "type": "string"
-                          },
                           "settled_on": {
                             "type": "string",
                             "format": "date-time"
@@ -139536,13 +140041,13 @@
                           "kind",
                           "updated_at",
                           "currency",
+                          "record_id",
                           "reference",
                           "amount",
                           "notes",
                           "payment_method_id",
                           "payment_id",
                           "document_id",
-                          "record_id",
                           "settled_on",
                           "refund_id",
                           "recorded_by_membership_id"
@@ -149929,6 +150434,10 @@
                           "title": {
                             "type": "string"
                           },
+                          "record_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
                           "expires_at": {
                             "type": "string",
                             "format": "date-time",
@@ -149961,10 +150470,6 @@
                             "type": "string",
                             "format": "decimal",
                             "nullable": true
-                          },
-                          "record_id": {
-                            "type": "string",
-                            "nullable": true
                           }
                         },
                         "required": [
@@ -149977,14 +150482,14 @@
                           "kind",
                           "updated_at",
                           "title",
+                          "record_id",
                           "expires_at",
                           "resolved_at",
                           "body",
                           "period_id",
                           "resolved_by_membership_id",
                           "severity",
-                          "confidence",
-                          "record_id"
+                          "confidence"
                         ]
                       }
                     },
@@ -150181,6 +150686,10 @@
                     "title": {
                       "type": "string"
                     },
+                    "record_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
                     "expires_at": {
                       "type": "string",
                       "format": "date-time",
@@ -150213,10 +150722,6 @@
                       "type": "string",
                       "format": "decimal",
                       "nullable": true
-                    },
-                    "record_id": {
-                      "type": "string",
-                      "nullable": true
                     }
                   },
                   "required": [
@@ -150228,14 +150733,14 @@
                     "kind",
                     "updated_at",
                     "title",
+                    "record_id",
                     "expires_at",
                     "resolved_at",
                     "body",
                     "period_id",
                     "resolved_by_membership_id",
                     "severity",
-                    "confidence",
-                    "record_id"
+                    "confidence"
                   ]
                 }
               }
@@ -150519,6 +151024,14 @@
                             "type": "string",
                             "nullable": true
                           },
+                          "record_type": {
+                            "type": "string",
+                            "enum": [
+                              "INCOME",
+                              "EXPENSE"
+                            ],
+                            "description": "Expected record type; defaults to EXPENSE for supplier invoices, INCOME for external income documents."
+                          },
                           "processed_at": {
                             "type": "string",
                             "format": "date-time",
@@ -150548,14 +151061,6 @@
                             "type": "string",
                             "format": "decimal",
                             "nullable": true
-                          },
-                          "record_type": {
-                            "type": "string",
-                            "enum": [
-                              "INCOME",
-                              "EXPENSE"
-                            ],
-                            "description": "Expected record type; defaults to EXPENSE for supplier invoices, INCOME for external income documents."
                           },
                           "document_id": {
                             "type": "string",
@@ -150666,13 +151171,13 @@
                           "updated_at",
                           "description",
                           "currency",
+                          "record_type",
                           "processed_at",
                           "net_amount",
                           "gross_amount",
                           "due_date",
                           "vat_percent",
                           "vat_amount",
-                          "record_type",
                           "document_id",
                           "confidence",
                           "reviewed_by_membership_id",
@@ -156986,12 +157491,12 @@
                     "group_by": {
                       "type": "string",
                       "enum": [
+                        "day",
                         "member",
                         "project",
                         "task",
                         "ticket",
                         "customer",
-                        "day",
                         "activity"
                       ]
                     },
@@ -175049,6 +175554,9 @@
                       "organization_id": {
                         "type": "string"
                       },
+                      "model": {
+                        "type": "string"
+                      },
                       "usage": {
                         "description": "Token / cost accounting { input_tokens, output_tokens, cost }."
                       },
@@ -175060,9 +175568,6 @@
                       "started_at": {
                         "type": "string",
                         "format": "date-time"
-                      },
-                      "model": {
-                        "type": "string"
                       },
                       "conversation_id": {
                         "type": "string"
@@ -175106,10 +175611,10 @@
                       "handover_label",
                       "id",
                       "organization_id",
+                      "model",
                       "usage",
                       "ended_at",
                       "started_at",
-                      "model",
                       "conversation_id",
                       "ticket_id",
                       "collected_data",
@@ -175840,13 +176345,13 @@
                             "format": "date-time",
                             "nullable": true
                           },
+                          "model": {
+                            "type": "string"
+                          },
                           "expires_at": {
                             "type": "string",
                             "format": "date-time",
                             "nullable": true
-                          },
-                          "model": {
-                            "type": "string"
                           },
                           "conversation_id": {
                             "type": "string",
@@ -175902,8 +176407,8 @@
                           "kind",
                           "updated_at",
                           "applied_at",
-                          "expires_at",
                           "model",
+                          "expires_at",
                           "conversation_id",
                           "payload",
                           "ticket_id",
@@ -176129,13 +176634,13 @@
                           "format": "date-time",
                           "nullable": true
                         },
+                        "model": {
+                          "type": "string"
+                        },
                         "expires_at": {
                           "type": "string",
                           "format": "date-time",
                           "nullable": true
-                        },
-                        "model": {
-                          "type": "string"
                         },
                         "conversation_id": {
                           "type": "string",
@@ -176190,8 +176695,8 @@
                         "kind",
                         "updated_at",
                         "applied_at",
-                        "expires_at",
                         "model",
+                        "expires_at",
                         "conversation_id",
                         "payload",
                         "ticket_id",
@@ -176267,13 +176772,13 @@
                           "format": "date-time",
                           "nullable": true
                         },
+                        "model": {
+                          "type": "string"
+                        },
                         "expires_at": {
                           "type": "string",
                           "format": "date-time",
                           "nullable": true
-                        },
-                        "model": {
-                          "type": "string"
                         },
                         "conversation_id": {
                           "type": "string",
@@ -176327,8 +176832,8 @@
                         "kind",
                         "updated_at",
                         "applied_at",
-                        "expires_at",
                         "model",
+                        "expires_at",
                         "conversation_id",
                         "payload",
                         "ticket_id",
@@ -176459,13 +176964,13 @@
                       "format": "date-time",
                       "nullable": true
                     },
+                    "model": {
+                      "type": "string"
+                    },
                     "expires_at": {
                       "type": "string",
                       "format": "date-time",
                       "nullable": true
-                    },
-                    "model": {
-                      "type": "string"
                     },
                     "conversation_id": {
                       "type": "string",
@@ -176518,8 +177023,8 @@
                     "kind",
                     "updated_at",
                     "applied_at",
-                    "expires_at",
                     "model",
+                    "expires_at",
                     "conversation_id",
                     "payload",
                     "ticket_id",
@@ -176752,8 +177257,8 @@
                     "position": {
                       "type": "string",
                       "enum": [
-                        "right",
-                        "left"
+                        "left",
+                        "right"
                       ]
                     },
                     "require_email": {
@@ -180336,8 +180841,8 @@
                             "type": "string",
                             "enum": [
                               "FAILED",
-                              "SENT",
                               "QUEUED",
+                              "SENT",
                               "DELIVERED"
                             ]
                           },
@@ -181738,8 +182243,8 @@
                             "type": "string",
                             "enum": [
                               "FAILED",
-                              "SENT",
                               "QUEUED",
+                              "SENT",
                               "DELIVERED"
                             ]
                           },
@@ -214758,9 +215263,9 @@
                     "health": {
                       "type": "string",
                       "enum": [
+                        "BLOCKED",
                         "HEALTHY",
                         "AT_RISK",
-                        "BLOCKED",
                         "CRITICAL",
                         "UNKNOWN"
                       ]
@@ -214939,9 +215444,9 @@
                           "health": {
                             "type": "string",
                             "enum": [
+                              "BLOCKED",
                               "HEALTHY",
                               "AT_RISK",
-                              "BLOCKED",
                               "CRITICAL",
                               "UNKNOWN"
                             ],
@@ -233443,8 +233948,8 @@
                         "enum": [
                           "FAILED",
                           "COMPLETED",
-                          "RUNNING",
-                          "QUEUED"
+                          "QUEUED",
+                          "RUNNING"
                         ]
                       },
                       "created_at": {
@@ -240015,6 +240520,9 @@
   },
   "tags": [
     {
+      "name": "Admin · AI usage"
+    },
+    {
       "name": "Admin · API keys",
       "description": "API keys authenticate scripts and integrations against the REST API and MCP server. A key belongs to a member or a service account and never exceeds its owner's permissions: `scopes` (permission keys or `prefix.*` globs), a scope target, `allowed_ip_ranges` and `expires_at` can only narrow it. The plain secret (prefix `lqk_`) is returned once, on create or rotate; afterwards only `key_prefix` identifies the key. Rotating issues a replacement and revokes the old key immediately; revoked keys stay listed for history."
     },
@@ -242227,6 +242735,126 @@
           }
         }
       },
+      "CreateInvitationDto": {
+        "type": "object",
+        "properties": {
+          "emails": {
+            "minItems": 1,
+            "maxItems": 50,
+            "example": [
+              "ana@agency.com"
+            ],
+            "description": "Email addresses to invite, 1 to 50. Addresses are lowercased and duplicates are ignored.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "email"
+            }
+          },
+          "type": {
+            "enum": [
+              "INTERNAL",
+              "EXTERNAL_COLLABORATOR",
+              "GUEST"
+            ],
+            "type": "string",
+            "description": "Kind of membership created on acceptance. Defaults to INTERNAL; EXTERNAL_COLLABORATOR and GUEST also require users.external_collaborators.manage."
+          },
+          "role_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Role (UUID) assigned on acceptance. Must be a published, non-portal role that grants nothing you do not hold. Omit to invite without a role."
+          },
+          "scope_type": {
+            "enum": [
+              "ORGANIZATION",
+              "BRANCH",
+              "BRANCH_HIERARCHY",
+              "TEAM",
+              "PROJECT",
+              "RESOURCE",
+              "CUSTOMER"
+            ],
+            "type": "string",
+            "description": "Where the role applies. Defaults to ORGANIZATION; any other scope needs scope_id. Ignored when role_id is omitted."
+          },
+          "scope_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "ID of the branch, team, project or customer company the role is scoped to. Required when scope_type is not ORGANIZATION."
+          },
+          "branch_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Branch (UUID) the new member joins. Also selects the branch email connection used to send the invitation."
+          },
+          "team_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Team (UUID) the new member joins."
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "CRM",
+                "PROPOSALS",
+                "CONTRACTS",
+                "PROJECTS",
+                "TASKS",
+                "CUSTOMER_PORTAL",
+                "FINANCE",
+                "INCOME_EXPENSE",
+                "EMPLOYEES",
+                "COMMUNICATION",
+                "MESSAGING",
+                "SUPPORT",
+                "NOTIFICATIONS",
+                "BUSINESS_DOCS",
+                "DOCUMENTS",
+                "TIME_TRACKING",
+                "CALENDAR",
+                "AUTOMATION",
+                "ADMINISTRATION",
+                "BOARDS"
+              ]
+            },
+            "description": "Modules (apps) the new member gets access to."
+          },
+          "valid_until": {
+            "type": "string",
+            "description": "ISO 8601 date-time at which the access granted by this invitation ends. Must be in the future.",
+            "example": "2027-06-30T00:00:00Z"
+          },
+          "expires_in_days": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 30,
+            "default": 7,
+            "description": "Days until the invitation link expires, 1 to 30."
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Personal note included in the invitation email, up to 1000 characters."
+          }
+        },
+        "required": [
+          "emails"
+        ]
+      },
+      "ResendInvitationDto": {
+        "type": "object",
+        "properties": {
+          "expires_in_days": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 30,
+            "description": "Extend the link: it expires this many days from now (1 to 30). Omit to keep the current expiry. Required for an invitation that has already expired."
+          }
+        }
+      },
       "CreateTeamDto": {
         "type": "object",
         "properties": {
@@ -242448,126 +243076,6 @@
         "required": [
           "enabled"
         ]
-      },
-      "CreateInvitationDto": {
-        "type": "object",
-        "properties": {
-          "emails": {
-            "minItems": 1,
-            "maxItems": 50,
-            "example": [
-              "ana@agency.com"
-            ],
-            "description": "Email addresses to invite, 1 to 50. Addresses are lowercased and duplicates are ignored.",
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "email"
-            }
-          },
-          "type": {
-            "enum": [
-              "INTERNAL",
-              "EXTERNAL_COLLABORATOR",
-              "GUEST"
-            ],
-            "type": "string",
-            "description": "Kind of membership created on acceptance. Defaults to INTERNAL; EXTERNAL_COLLABORATOR and GUEST also require users.external_collaborators.manage."
-          },
-          "role_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Role (UUID) assigned on acceptance. Must be a published, non-portal role that grants nothing you do not hold. Omit to invite without a role."
-          },
-          "scope_type": {
-            "enum": [
-              "ORGANIZATION",
-              "BRANCH",
-              "BRANCH_HIERARCHY",
-              "TEAM",
-              "PROJECT",
-              "RESOURCE",
-              "CUSTOMER"
-            ],
-            "type": "string",
-            "description": "Where the role applies. Defaults to ORGANIZATION; any other scope needs scope_id. Ignored when role_id is omitted."
-          },
-          "scope_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "ID of the branch, team, project or customer company the role is scoped to. Required when scope_type is not ORGANIZATION."
-          },
-          "branch_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Branch (UUID) the new member joins. Also selects the branch email connection used to send the invitation."
-          },
-          "team_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Team (UUID) the new member joins."
-          },
-          "modules": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "CRM",
-                "PROPOSALS",
-                "CONTRACTS",
-                "PROJECTS",
-                "TASKS",
-                "CUSTOMER_PORTAL",
-                "FINANCE",
-                "INCOME_EXPENSE",
-                "EMPLOYEES",
-                "COMMUNICATION",
-                "MESSAGING",
-                "SUPPORT",
-                "NOTIFICATIONS",
-                "BUSINESS_DOCS",
-                "DOCUMENTS",
-                "TIME_TRACKING",
-                "CALENDAR",
-                "AUTOMATION",
-                "ADMINISTRATION",
-                "BOARDS"
-              ]
-            },
-            "description": "Modules (apps) the new member gets access to."
-          },
-          "valid_until": {
-            "type": "string",
-            "description": "ISO 8601 date-time at which the access granted by this invitation ends. Must be in the future.",
-            "example": "2027-06-30T00:00:00Z"
-          },
-          "expires_in_days": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 30,
-            "default": 7,
-            "description": "Days until the invitation link expires, 1 to 30."
-          },
-          "message": {
-            "type": "string",
-            "maxLength": 1000,
-            "description": "Personal note included in the invitation email, up to 1000 characters."
-          }
-        },
-        "required": [
-          "emails"
-        ]
-      },
-      "ResendInvitationDto": {
-        "type": "object",
-        "properties": {
-          "expires_in_days": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 30,
-            "description": "Extend the link: it expires this many days from now (1 to 30). Omit to keep the current expiry. Required for an invitation that has already expired."
-          }
-        }
       },
       "CreateBranchDto": {
         "type": "object",
@@ -268563,6 +269071,1083 @@
           "font_size"
         ]
       },
+      "AiUsageActorRow": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "api_key",
+              "service_account",
+              "member",
+              "system"
+            ],
+            "description": "`member` (a person), `service_account`, `api_key` or `system` (background work without a person)."
+          },
+          "membership_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "person": {
+            "$ref": "#/components/schemas/UserSummary2"
+          },
+          "service_account": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "nullable": true
+          },
+          "api_key": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "key_prefix": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "key_prefix"
+            ],
+            "nullable": true
+          },
+          "calls": {
+            "type": "number"
+          },
+          "tokens": {
+            "type": "number"
+          },
+          "cost_usd": {
+            "type": "number"
+          },
+          "top_feature": {
+            "type": "string",
+            "nullable": true,
+            "description": "Feature this actor used most (by calls)."
+          },
+          "last_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "membership_id",
+          "person",
+          "service_account",
+          "api_key",
+          "calls",
+          "tokens",
+          "cost_usd",
+          "top_feature",
+          "last_at"
+        ]
+      },
+      "AiUsageChannelRow": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "AUTOMATION",
+              "UI",
+              "API",
+              "MCP",
+              "ASSISTANT",
+              "SYSTEM"
+            ]
+          },
+          "calls": {
+            "type": "number"
+          },
+          "cost_usd": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "channel",
+          "calls",
+          "cost_usd"
+        ]
+      },
+      "AiUsageErrorRow": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SUCCEEDED",
+              "FAILED",
+              "BLOCKED"
+            ]
+          },
+          "feature": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "last_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "status",
+          "feature",
+          "count",
+          "last_at"
+        ]
+      },
+      "AiUsageEventList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiUsageEventRow"
+            }
+          },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "number"
+              },
+              "page": {
+                "type": "number"
+              },
+              "limit": {
+                "type": "number"
+              },
+              "total_pages": {
+                "type": "number"
+              },
+              "has_next": {
+                "type": "boolean"
+              },
+              "has_prev": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "total",
+              "page",
+              "limit",
+              "total_pages",
+              "has_next",
+              "has_prev"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "pagination"
+        ]
+      },
+      "AiUsageEventRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "feature": {
+            "type": "string"
+          },
+          "feature_label": {
+            "type": "string"
+          },
+          "module": {
+            "type": "string",
+            "enum": [
+              "CRM",
+              "PROPOSALS",
+              "CONTRACTS",
+              "PROJECTS",
+              "TASKS",
+              "CUSTOMER_PORTAL",
+              "FINANCE",
+              "INCOME_EXPENSE",
+              "EMPLOYEES",
+              "COMMUNICATION",
+              "MESSAGING",
+              "SUPPORT",
+              "NOTIFICATIONS",
+              "BUSINESS_DOCS",
+              "DOCUMENTS",
+              "TIME_TRACKING",
+              "CALENDAR",
+              "AUTOMATION",
+              "ADMINISTRATION",
+              "BOARDS"
+            ],
+            "nullable": true
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "OBJECT",
+              "EMBEDDING",
+              "AGENT_TURN",
+              "JUDGE"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SUCCEEDED",
+              "FAILED",
+              "BLOCKED"
+            ]
+          },
+          "error_message": {
+            "type": "string",
+            "nullable": true
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "OPENAI",
+              "ANTHROPIC",
+              "TYPESAFE",
+              "RESEND",
+              "SENDGRID",
+              "SMTP",
+              "TWILIO",
+              "STRIPE",
+              "VIVA_WALLET",
+              "FIGMA"
+            ]
+          },
+          "model": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "AUTOMATION",
+              "UI",
+              "API",
+              "MCP",
+              "ASSISTANT",
+              "SYSTEM"
+            ]
+          },
+          "actor_type": {
+            "type": "string",
+            "enum": [
+              "SYSTEM",
+              "USER",
+              "SERVICE_ACCOUNT",
+              "PLATFORM_ADMIN"
+            ]
+          },
+          "actor_member": {
+            "$ref": "#/components/schemas/UserSummary2"
+          },
+          "actor_membership_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "service_account": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "nullable": true
+          },
+          "api_key": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "key_prefix": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "key_prefix"
+            ],
+            "nullable": true
+          },
+          "mcp_tool": {
+            "type": "string",
+            "nullable": true
+          },
+          "api_call_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "automation_run_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "record": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiUsageRecordRef"
+              }
+            ],
+            "nullable": true
+          },
+          "connection": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "nullable": true
+          },
+          "input_tokens": {
+            "type": "number"
+          },
+          "output_tokens": {
+            "type": "number"
+          },
+          "cache_read_tokens": {
+            "type": "number"
+          },
+          "cache_write_tokens": {
+            "type": "number"
+          },
+          "cost_usd": {
+            "type": "number",
+            "nullable": true
+          },
+          "latency_ms": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "feature",
+          "feature_label",
+          "module",
+          "operation",
+          "status",
+          "error_message",
+          "provider",
+          "model",
+          "channel",
+          "actor_type",
+          "actor_member",
+          "actor_membership_id",
+          "service_account",
+          "api_key",
+          "mcp_tool",
+          "api_call_id",
+          "automation_run_id",
+          "record",
+          "connection",
+          "input_tokens",
+          "output_tokens",
+          "cache_read_tokens",
+          "cache_write_tokens",
+          "cost_usd",
+          "latency_ms"
+        ]
+      },
+      "AiUsageFeatureRow": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "module": {
+            "type": "string",
+            "enum": [
+              "CRM",
+              "PROPOSALS",
+              "CONTRACTS",
+              "PROJECTS",
+              "TASKS",
+              "CUSTOMER_PORTAL",
+              "FINANCE",
+              "INCOME_EXPENSE",
+              "EMPLOYEES",
+              "COMMUNICATION",
+              "MESSAGING",
+              "SUPPORT",
+              "NOTIFICATIONS",
+              "BUSINESS_DOCS",
+              "DOCUMENTS",
+              "TIME_TRACKING",
+              "CALENDAR",
+              "AUTOMATION",
+              "ADMINISTRATION",
+              "BOARDS"
+            ],
+            "nullable": true
+          },
+          "calls": {
+            "type": "number"
+          },
+          "failed": {
+            "type": "number"
+          },
+          "blocked": {
+            "type": "number"
+          },
+          "tokens": {
+            "type": "number"
+          },
+          "cost_usd": {
+            "type": "number"
+          },
+          "avg_latency_ms": {
+            "type": "number",
+            "nullable": true
+          },
+          "p95_latency_ms": {
+            "type": "number",
+            "nullable": true
+          },
+          "members": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "feature",
+          "label",
+          "description",
+          "module",
+          "calls",
+          "failed",
+          "blocked",
+          "tokens",
+          "cost_usd",
+          "avg_latency_ms",
+          "p95_latency_ms",
+          "members"
+        ]
+      },
+      "AiUsageModelRow": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "OPENAI",
+              "ANTHROPIC",
+              "TYPESAFE",
+              "RESEND",
+              "SENDGRID",
+              "SMTP",
+              "TWILIO",
+              "STRIPE",
+              "VIVA_WALLET",
+              "FIGMA"
+            ]
+          },
+          "model": {
+            "type": "string"
+          },
+          "calls": {
+            "type": "number"
+          },
+          "failed": {
+            "type": "number"
+          },
+          "input_tokens": {
+            "type": "number"
+          },
+          "output_tokens": {
+            "type": "number"
+          },
+          "cache_read_tokens": {
+            "type": "number"
+          },
+          "cost_usd": {
+            "type": "number"
+          },
+          "avg_latency_ms": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "provider",
+          "model",
+          "calls",
+          "failed",
+          "input_tokens",
+          "output_tokens",
+          "cache_read_tokens",
+          "cost_usd",
+          "avg_latency_ms"
+        ]
+      },
+      "AiUsageOverview": {
+        "type": "object",
+        "properties": {
+          "range": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "tz": {
+                "type": "string"
+              },
+              "bucket": {
+                "type": "string",
+                "enum": [
+                  "hour",
+                  "day"
+                ]
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "tz",
+              "bucket"
+            ]
+          },
+          "totals": {
+            "$ref": "#/components/schemas/AiUsageTotals"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/AiUsageTotals"
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiUsageSeriesPoint"
+            }
+          },
+          "series_features": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Keys in `series[].features`, biggest first; `other` last when present."
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiUsageFeatureRow"
+            }
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "module": {
+                  "type": "string",
+                  "enum": [
+                    "CRM",
+                    "PROPOSALS",
+                    "CONTRACTS",
+                    "PROJECTS",
+                    "TASKS",
+                    "CUSTOMER_PORTAL",
+                    "FINANCE",
+                    "INCOME_EXPENSE",
+                    "EMPLOYEES",
+                    "COMMUNICATION",
+                    "MESSAGING",
+                    "SUPPORT",
+                    "NOTIFICATIONS",
+                    "BUSINESS_DOCS",
+                    "DOCUMENTS",
+                    "TIME_TRACKING",
+                    "CALENDAR",
+                    "AUTOMATION",
+                    "ADMINISTRATION",
+                    "BOARDS"
+                  ],
+                  "nullable": true
+                },
+                "calls": {
+                  "type": "number"
+                },
+                "cost_usd": {
+                  "type": "number"
+                },
+                "tokens": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "module",
+                "calls",
+                "cost_usd",
+                "tokens"
+              ]
+            }
+          },
+          "models": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiUsageModelRow"
+            }
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiUsageChannelRow"
+            }
+          },
+          "actors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiUsageActorRow"
+            }
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "operation": {
+                  "type": "string",
+                  "enum": [
+                    "TEXT",
+                    "OBJECT",
+                    "EMBEDDING",
+                    "AGENT_TURN",
+                    "JUDGE"
+                  ]
+                },
+                "calls": {
+                  "type": "number"
+                },
+                "cost_usd": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "operation",
+                "calls",
+                "cost_usd"
+              ]
+            }
+          },
+          "heatmap": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "dow": {
+                  "type": "number"
+                },
+                "hour": {
+                  "type": "number"
+                },
+                "calls": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "dow",
+                "hour",
+                "calls"
+              ]
+            }
+          },
+          "latency": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "le_ms": {
+                  "type": "number",
+                  "nullable": true
+                },
+                "calls": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "le_ms",
+                "calls"
+              ]
+            }
+          },
+          "top_records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiUsageTopRecord"
+            }
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiUsageErrorRow"
+            }
+          },
+          "spend_limits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiUsageSpendLimit"
+            }
+          },
+          "catalog": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "feature": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "module": {
+                  "type": "string",
+                  "enum": [
+                    "CRM",
+                    "PROPOSALS",
+                    "CONTRACTS",
+                    "PROJECTS",
+                    "TASKS",
+                    "CUSTOMER_PORTAL",
+                    "FINANCE",
+                    "INCOME_EXPENSE",
+                    "EMPLOYEES",
+                    "COMMUNICATION",
+                    "MESSAGING",
+                    "SUPPORT",
+                    "NOTIFICATIONS",
+                    "BUSINESS_DOCS",
+                    "DOCUMENTS",
+                    "TIME_TRACKING",
+                    "CALENDAR",
+                    "AUTOMATION",
+                    "ADMINISTRATION",
+                    "BOARDS"
+                  ],
+                  "nullable": true
+                }
+              },
+              "required": [
+                "feature",
+                "label",
+                "description",
+                "module"
+              ]
+            }
+          },
+          "first_call_at": {
+            "type": "string",
+            "nullable": true,
+            "description": "Date of the oldest recorded call of the organization (null = none yet)."
+          }
+        },
+        "required": [
+          "range",
+          "totals",
+          "previous",
+          "series",
+          "series_features",
+          "features",
+          "modules",
+          "models",
+          "channels",
+          "actors",
+          "operations",
+          "heatmap",
+          "latency",
+          "top_records",
+          "errors",
+          "spend_limits",
+          "catalog",
+          "first_call_at"
+        ]
+      },
+      "AiUsageRecordRef": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "description": "Title of the record when it still exists (null when deleted or not readable here)."
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "label"
+        ]
+      },
+      "AiUsageSeriesPoint": {
+        "type": "object",
+        "properties": {
+          "bucket": {
+            "type": "string",
+            "description": "Start of the bucket in the requested time zone: `YYYY-MM-DDTHH:mm` (hours) or `YYYY-MM-DDT00:00` (days)."
+          },
+          "calls": {
+            "type": "number"
+          },
+          "failed": {
+            "type": "number"
+          },
+          "blocked": {
+            "type": "number"
+          },
+          "cost_usd": {
+            "type": "number"
+          },
+          "tokens": {
+            "type": "number"
+          },
+          "features": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "calls": {
+                  "type": "number"
+                },
+                "cost_usd": {
+                  "type": "number"
+                },
+                "tokens": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "calls",
+                "cost_usd",
+                "tokens"
+              ]
+            }
+          }
+        },
+        "required": [
+          "bucket",
+          "calls",
+          "failed",
+          "blocked",
+          "cost_usd",
+          "tokens",
+          "features"
+        ]
+      },
+      "AiUsageSpendLimit": {
+        "type": "object",
+        "properties": {
+          "connection_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "OPENAI",
+              "ANTHROPIC",
+              "TYPESAFE",
+              "RESEND",
+              "SENDGRID",
+              "SMTP",
+              "TWILIO",
+              "STRIPE",
+              "VIVA_WALLET",
+              "FIGMA"
+            ]
+          },
+          "is_default": {
+            "type": "boolean"
+          },
+          "monthly_limit_usd": {
+            "type": "number",
+            "nullable": true,
+            "description": "Monthly spend limit in USD (null = no limit)."
+          },
+          "month_to_date_usd": {
+            "type": "number",
+            "description": "This calendar month (UTC) so far, from the connection's daily usage (what the limit reads)."
+          },
+          "month_to_date_requests": {
+            "type": "number"
+          },
+          "projected_month_usd": {
+            "type": "number",
+            "description": "Month-to-date spend extrapolated to the end of the month at the current daily rate."
+          }
+        },
+        "required": [
+          "connection_id",
+          "name",
+          "provider",
+          "is_default",
+          "monthly_limit_usd",
+          "month_to_date_usd",
+          "month_to_date_requests",
+          "projected_month_usd"
+        ]
+      },
+      "AiUsageTopRecord": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "type": "string"
+          },
+          "calls": {
+            "type": "number"
+          },
+          "tokens": {
+            "type": "number"
+          },
+          "cost_usd": {
+            "type": "number"
+          },
+          "type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "description": "Title of the record when it still exists (null when deleted or not readable here)."
+          }
+        },
+        "required": [
+          "feature",
+          "calls",
+          "tokens",
+          "cost_usd",
+          "type",
+          "id",
+          "label"
+        ]
+      },
+      "AiUsageTotals": {
+        "type": "object",
+        "properties": {
+          "calls": {
+            "type": "number"
+          },
+          "succeeded": {
+            "type": "number"
+          },
+          "failed": {
+            "type": "number"
+          },
+          "blocked": {
+            "type": "number"
+          },
+          "input_tokens": {
+            "type": "number"
+          },
+          "output_tokens": {
+            "type": "number"
+          },
+          "cache_read_tokens": {
+            "type": "number"
+          },
+          "cache_write_tokens": {
+            "type": "number"
+          },
+          "cost_usd": {
+            "type": "number",
+            "description": "Estimated cost in USD of the calls with a known model price."
+          },
+          "priced_calls": {
+            "type": "number",
+            "description": "Calls whose model price is known (the rest add no cost)."
+          },
+          "avg_latency_ms": {
+            "type": "number",
+            "nullable": true
+          },
+          "p95_latency_ms": {
+            "type": "number",
+            "nullable": true
+          },
+          "members": {
+            "type": "number",
+            "description": "Distinct members who made calls."
+          }
+        },
+        "required": [
+          "calls",
+          "succeeded",
+          "failed",
+          "blocked",
+          "input_tokens",
+          "output_tokens",
+          "cache_read_tokens",
+          "cache_write_tokens",
+          "cost_usd",
+          "priced_calls",
+          "avg_latency_ms",
+          "p95_latency_ms",
+          "members"
+        ]
+      },
       "AnalyticsOverviewProviders": {
         "type": "object",
         "properties": {
@@ -271586,8 +273171,8 @@
               "FAILED",
               "CANCELLED",
               "PENDING",
-              "AWAITING_APPROVAL",
               "RUNNING",
+              "AWAITING_APPROVAL",
               "WAITING",
               "RETRY_SCHEDULED",
               "DEAD_LETTERED",
@@ -271703,8 +273288,8 @@
               "FAILED",
               "CANCELLED",
               "PENDING",
-              "AWAITING_APPROVAL",
               "RUNNING",
+              "AWAITING_APPROVAL",
               "WAITING",
               "RETRY_SCHEDULED",
               "DEAD_LETTERED",
@@ -272423,14 +274008,6 @@
             ],
             "nullable": true
           },
-          "integration_connection": {
-            "$ref": "#/components/schemas/IntegrationConnectionSummary"
-          },
-          "last_checked_at": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
           "provider": {
             "type": "string",
             "enum": [
@@ -272439,6 +274016,14 @@
               "VIVA_WALLET",
               "BANK"
             ]
+          },
+          "integration_connection": {
+            "$ref": "#/components/schemas/IntegrationConnectionSummary"
+          },
+          "last_checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           },
           "config": {},
           "capabilities": {},
@@ -272524,9 +274109,9 @@
           "display_name",
           "branch_id",
           "branch",
+          "provider",
           "integration_connection",
           "last_checked_at",
-          "provider",
           "config",
           "capabilities",
           "is_default",
@@ -279412,8 +280997,8 @@
             "type": "string",
             "enum": [
               "FAILED",
-              "SENT",
               "QUEUED",
+              "SENT",
               "READ",
               "DELIVERED",
               "BOUNCED",
@@ -279427,14 +281012,6 @@
           },
           "id": {
             "type": "string"
-          },
-          "reason": {
-            "type": "string",
-            "nullable": true
-          },
-          "url": {
-            "type": "string",
-            "nullable": true
           },
           "provider": {
             "type": "string",
@@ -279450,6 +281027,14 @@
               "VONAGE",
               "MESSAGEBIRD"
             ],
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
             "nullable": true
           },
           "occurred_at": {
@@ -279468,9 +281053,9 @@
         "required": [
           "type",
           "id",
+          "provider",
           "reason",
           "url",
-          "provider",
           "occurred_at",
           "bounce_type"
         ]
@@ -279638,8 +281223,8 @@
             "enum": [
               "FAILED",
               "PENDING",
-              "SENT",
               "QUEUED",
+              "SENT",
               "DELIVERED",
               "BOUNCED",
               "OPENED",
@@ -279935,8 +281520,8 @@
               "DRAFT",
               "CANCELLED",
               "SCHEDULED",
-              "SENT",
               "QUEUED",
+              "SENT",
               "SENDING",
               "DELIVERED",
               "BOUNCED"
@@ -279985,6 +281570,22 @@
             "format": "date-time",
             "nullable": true
           },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "RESEND",
+              "SENDGRID",
+              "SMTP",
+              "TWILIO",
+              "CUSTOM",
+              "POSTMARK",
+              "MAILGUN",
+              "AWS_SES",
+              "VONAGE",
+              "MESSAGEBIRD"
+            ],
+            "nullable": true
+          },
           "owner_membership_id": {
             "type": "string",
             "nullable": true
@@ -280029,22 +281630,6 @@
             ],
             "nullable": true,
             "description": "11 \"Communication History\" — topic of the message; copied from the template, or set directly for template-less sends so history can be filtered by topic."
-          },
-          "provider": {
-            "type": "string",
-            "enum": [
-              "RESEND",
-              "SENDGRID",
-              "SMTP",
-              "TWILIO",
-              "CUSTOM",
-              "POSTMARK",
-              "MAILGUN",
-              "AWS_SES",
-              "VONAGE",
-              "MESSAGEBIRD"
-            ],
-            "nullable": true
           },
           "last_error": {
             "type": "string",
@@ -280419,10 +282004,10 @@
           "language",
           "branch_id",
           "archived_at",
+          "provider",
           "owner_membership_id",
           "from_address",
           "category",
-          "provider",
           "last_error",
           "cost_currency",
           "source",
@@ -290529,9 +292114,9 @@
             "enum": [
               "USER",
               "TEAM",
+              "TEXT",
               "EMAIL",
               "PERCENTAGE",
-              "TEXT",
               "CONTACT",
               "LONG_TEXT",
               "NUMBER",
@@ -292882,12 +294467,12 @@
           "type": {
             "type": "string",
             "enum": [
+              "TEXT",
               "OTHER",
               "ARCHIVE",
               "DOCUMENT",
               "PDF",
               "CODE",
-              "TEXT",
               "LOGO",
               "BANNER",
               "IMAGE",
@@ -293395,12 +294980,12 @@
           "type": {
             "type": "string",
             "enum": [
+              "TEXT",
               "OTHER",
               "ARCHIVE",
               "DOCUMENT",
               "PDF",
               "CODE",
-              "TEXT",
               "LOGO",
               "BANNER",
               "IMAGE",
@@ -294094,9 +295679,9 @@
           "health": {
             "type": "string",
             "enum": [
+              "BLOCKED",
               "HEALTHY",
               "AT_RISK",
-              "BLOCKED",
               "CRITICAL",
               "UNKNOWN"
             ]
@@ -297837,6 +299422,15 @@
             "type": "string",
             "nullable": true
           },
+          "record_type": {
+            "type": "string",
+            "enum": [
+              "INCOME",
+              "EXPENSE"
+            ],
+            "nullable": true,
+            "description": "LEDGER_RECORD rules only: INCOME or EXPENSE; null = both."
+          },
           "enabled": {
             "type": "boolean"
           },
@@ -297856,15 +299450,6 @@
           },
           "steps": {
             "description": "Ordered steps: [{ step, name, approver: { membership_id | role_id | team_id } }]."
-          },
-          "record_type": {
-            "type": "string",
-            "enum": [
-              "INCOME",
-              "EXPENSE"
-            ],
-            "nullable": true,
-            "description": "LEDGER_RECORD rules only: INCOME or EXPENSE; null = both."
           },
           "min_amount": {
             "type": "string",
@@ -297889,11 +299474,11 @@
           "updated_at",
           "branch_id",
           "currency",
+          "record_type",
           "enabled",
           "priority",
           "entity_type",
           "steps",
-          "record_type",
           "min_amount",
           "max_amount",
           "require_distinct_user"
@@ -298742,13 +300327,13 @@
           "is_default": {
             "type": "boolean"
           },
+          "structure": {
+            "description": "Folder tree: [{ name, customer_visible, category_slug, children: [...] }]."
+          },
           "project_type_id": {
             "type": "string",
             "nullable": true,
             "description": "Project type this template applies to; null for customer / employee / organization templates."
-          },
-          "structure": {
-            "description": "Folder tree: [{ name, customer_visible, category_slug, children: [...] }]."
           }
         },
         "required": [
@@ -298761,8 +300346,8 @@
           "archived_at",
           "target",
           "is_default",
-          "project_type_id",
-          "structure"
+          "structure",
+          "project_type_id"
         ]
       },
       "FormAssignmentSummary": {
@@ -300257,21 +301842,6 @@
             ],
             "nullable": true
           },
-          "expires_at": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "category": {
-            "type": "string",
-            "enum": [
-              "AI",
-              "EMAIL",
-              "SMS",
-              "PAYMENTS",
-              "DESIGN"
-            ]
-          },
           "provider": {
             "type": "string",
             "enum": [
@@ -300285,6 +301855,21 @@
               "STRIPE",
               "VIVA_WALLET",
               "FIGMA"
+            ]
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "AI",
+              "EMAIL",
+              "SMS",
+              "PAYMENTS",
+              "DESIGN"
             ]
           },
           "credential_source": {
@@ -300348,9 +301933,9 @@
           "created_by",
           "branch_id",
           "branch",
+          "provider",
           "expires_at",
           "category",
-          "provider",
           "credential_source",
           "secret_hints",
           "config",
@@ -304354,6 +305939,9 @@
             "type": "string",
             "nullable": true
           },
+          "record_id": {
+            "type": "string"
+          },
           "document_id": {
             "type": "string",
             "description": "17 Document; id only."
@@ -304361,9 +305949,6 @@
           "added_by_membership_id": {
             "type": "string",
             "nullable": true
-          },
-          "record_id": {
-            "type": "string"
           },
           "is_original": {
             "type": "boolean",
@@ -304375,9 +305960,9 @@
           "created_at",
           "kind",
           "title",
+          "record_id",
           "document_id",
           "added_by_membership_id",
-          "record_id",
           "is_original"
         ]
       },
@@ -304844,6 +306429,14 @@
             "type": "string",
             "nullable": true
           },
+          "record_type": {
+            "type": "string",
+            "enum": [
+              "INCOME",
+              "EXPENSE"
+            ],
+            "description": "Expected record type; defaults to EXPENSE for supplier invoices, INCOME for external income documents."
+          },
           "processed_at": {
             "type": "string",
             "format": "date-time",
@@ -304873,14 +306466,6 @@
             "type": "string",
             "format": "decimal",
             "nullable": true
-          },
-          "record_type": {
-            "type": "string",
-            "enum": [
-              "INCOME",
-              "EXPENSE"
-            ],
-            "description": "Expected record type; defaults to EXPENSE for supplier invoices, INCOME for external income documents."
           },
           "document_id": {
             "type": "string",
@@ -305000,13 +306585,13 @@
           "updated_at",
           "description",
           "currency",
+          "record_type",
           "processed_at",
           "net_amount",
           "gross_amount",
           "due_date",
           "vat_percent",
           "vat_amount",
-          "record_type",
           "document_id",
           "confidence",
           "reviewed_by_membership_id",
@@ -308671,6 +310256,11 @@
             "type": "string",
             "nullable": true
           },
+          "provider": {
+            "type": "string",
+            "nullable": true,
+            "description": "Provider: internal | google_meet | zoom | teams | custom."
+          },
           "ended_at": {
             "type": "string",
             "format": "date-time",
@@ -308679,11 +310269,6 @@
           "started_at": {
             "type": "string",
             "format": "date-time"
-          },
-          "provider": {
-            "type": "string",
-            "nullable": true,
-            "description": "Provider: internal | google_meet | zoom | teams | custom."
           },
           "channel_id": {
             "type": "string"
@@ -308739,9 +310324,9 @@
           "kind",
           "updated_at",
           "title",
+          "provider",
           "ended_at",
           "started_at",
-          "provider",
           "channel_id",
           "calendar_event_id",
           "external_ref",
@@ -309321,9 +310906,9 @@
               "EXPIRED",
               "CANCELLED",
               "PENDING",
+              "QUEUED",
               "SKIPPED",
               "SENT",
-              "QUEUED",
               "DELIVERED",
               "DIGESTED"
             ]
@@ -309343,15 +310928,15 @@
             "type": "string",
             "nullable": true
           },
-          "expires_at": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
           "provider": {
             "type": "string",
             "nullable": true,
             "description": "Provider name (resend, twilio, fcm, apns, web-push, slack) and its message id / raw response."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           },
           "template_id": {
             "type": "string",
@@ -309473,8 +311058,8 @@
           "organization_id",
           "updated_at",
           "locale",
-          "expires_at",
           "provider",
+          "expires_at",
           "template_id",
           "max_attempts",
           "delivered_at",
@@ -314492,9 +316077,9 @@
           "health": {
             "type": "string",
             "enum": [
+              "BLOCKED",
               "HEALTHY",
               "AT_RISK",
-              "BLOCKED",
               "CRITICAL",
               "UNKNOWN"
             ]
@@ -316460,9 +318045,9 @@
           "health": {
             "type": "string",
             "enum": [
+              "BLOCKED",
               "HEALTHY",
               "AT_RISK",
-              "BLOCKED",
               "CRITICAL",
               "UNKNOWN"
             ]
@@ -316985,9 +318570,9 @@
           "health": {
             "type": "string",
             "enum": [
+              "BLOCKED",
               "HEALTHY",
               "AT_RISK",
-              "BLOCKED",
               "CRITICAL",
               "UNKNOWN"
             ],
@@ -317064,9 +318649,9 @@
           "health": {
             "type": "string",
             "enum": [
+              "BLOCKED",
               "HEALTHY",
               "AT_RISK",
-              "BLOCKED",
               "CRITICAL",
               "UNKNOWN"
             ]
@@ -317241,9 +318826,9 @@
           "health": {
             "type": "string",
             "enum": [
+              "BLOCKED",
               "HEALTHY",
               "AT_RISK",
-              "BLOCKED",
               "CRITICAL",
               "UNKNOWN"
             ]
@@ -317662,6 +319247,7 @@
             "type": "string",
             "nullable": true
           },
+          "structure": {},
           "template_id": {
             "type": "string"
           },
@@ -317671,17 +319257,16 @@
           },
           "version_number": {
             "type": "number"
-          },
-          "structure": {}
+          }
         },
         "required": [
           "id",
           "created_at",
           "created_by_user_id",
+          "structure",
           "template_id",
           "change_summary",
-          "version_number",
-          "structure"
+          "version_number"
         ],
         "nullable": true
       },
@@ -322587,8 +324172,8 @@
               "FAILED",
               "CANCELLED",
               "PENDING",
-              "AWAITING_APPROVAL",
               "RUNNING",
+              "AWAITING_APPROVAL",
               "WAITING",
               "RETRY_SCHEDULED",
               "DEAD_LETTERED",

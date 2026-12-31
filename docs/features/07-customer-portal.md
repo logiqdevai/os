@@ -2,6 +2,8 @@
 
 > Linear: [LOG-103](https://linear.app/logiqdev/issue/LOG-103/customer-portal) · Status: Backlog
 
+> **Pricing (proposal, 2026-12-31):** portal users are never billed seats; Free allows 2 active clients, Starter and above unlimited; the portal on the agency's own domain and white label are plan features: [Pricing plans and billing features](https://claude.ai/artifact/6iVCtoaZDAPkRNYat2SFUt).
+
 > **Canonical for:** the customer-facing surface of the Agency OS: what a Customer Portal user can see and do, portal navigation, dashboard, customer-visible fields and actions, portal branding, portal-specific AI and the embedded widget. The portal **does not own** identity, projects, tasks, tickets, documents, invoices or conversations. Each section below names the owning module.
 >
 > **Depends on:** [01](./01-users-organizations-permissions.md) §79 (LOG-406) for Customer Portal Users, customer roles, permissions and authentication · [02 CRM](./02-crm-sales-management.md) (LOG-404) for the Customer (Company) and Contacts · [03 Proposals](./03-proposal-quotation-generator.md) (LOG-303) · [04 Contracts](./04-contracts.md) (LOG-349) · [05 Projects](./05-project-management.md) (LOG-405) · [06 Tasks](./06-task-management.md) (LOG-102) · [08 Finance](./08-financial-management-stripe-integration.md) (LOG-104) · [12 Messaging](./12-messaging-team-communication.md) (LOG-313) · [13 Support](./13-customer-support-communication-hub.md) (LOG-342) · [14 Notifications](./14-notifications-activity-center.md) (LOG-403) · [17 Documents](./17-documents-file-management.md) (LOG-407) · [19 Calendar](./19-calendar.md) (LOG-409).
@@ -22,9 +24,9 @@
 
 | Model | Table | Schema line | Purpose |
 | -- | -- | -- | -- |
-| `CustomerPortalSettings` | `customer_portal_settings` | [L7786](../../api/prisma/schema.prisma#L7786) | 07 §14, §18 — portal branding, white-label and feature toggles per organization. |
-| `CustomerPortalClientSettings` | `customer_portal_client_settings` | [L7812](../../api/prisma/schema.prisma#L7812) | 07 §2, §14 — per-client (CRM Company) portal switch and overrides on top of CustomerPortalSettings. No row = the organization defaults apply. null columns in… |
-| `CustomerPortalProfileChangeRequest` | `customer_portal_profile_change_requests` | [L7853](../../api/prisma/schema.prisma#L7853) | 07 §2 — a customer portal user edits company information, contact details or billing details; the write goes to the CRM Company/Contact (02) or the BillingPr… |
+| `CustomerPortalSettings` | `customer_portal_settings` | [L7858](../../api/prisma/schema.prisma#L7858) | 07 §14, §18 — portal branding, white-label and feature toggles per organization. |
+| `CustomerPortalClientSettings` | `customer_portal_client_settings` | [L7884](../../api/prisma/schema.prisma#L7884) | 07 §2, §14 — per-client (CRM Company) portal switch and overrides on top of CustomerPortalSettings. No row = the organization defaults apply. null columns in… |
+| `CustomerPortalProfileChangeRequest` | `customer_portal_profile_change_requests` | [L7925](../../api/prisma/schema.prisma#L7925) | 07 §2 — a customer portal user edits company information, contact details or billing details; the write goes to the CRM Company/Contact (02) or the BillingPr… |
 
 **Owned enums (2):** `PortalProfileChangeStatus`, `PortalProfileChangeTarget`
 
@@ -45,20 +47,20 @@
 
 Columns in other modules that point at this module by plain string id or JSON (no Prisma relation). Keep them consistent when changing this module.
 
-- `OrganizationDomain.dns_check` ([01](./01-users-organizations-permissions.md), [L1042](../../api/prisma/schema.prisma#L1042)) — 07 §14 — last DNS check per record, e.g. { txt: { ok, expected, found }, cname: { ok, expected, found } }.
-- `Invitation.customer_id` ([01](./01-users-organizations-permissions.md), [L2200](../../api/prisma/schema.prisma#L2200)) — 01 §79, 07 §2 — CRM Company (02) the invitee joins as a Customer Portal user; set instead of branch_id/team_id.
-- `Invitation.last_sent_at` ([01](./01-users-organizations-permissions.md), [L2200](../../api/prisma/schema.prisma#L2200)) — 01 §66, 07 §2 — reminder tracking: last time the invitation email was (re)sent and how many times in total.
-- `ProjectDeliverable.acceptance_record` ([05](./05-project-management.md), [L6694](../../api/prisma/schema.prisma#L6694)) — Customer acceptance evidence: portal user id, contact id, comment (07 §7).
-- `ProjectDeliverable.approval_mode` ([05](./05-project-management.md), [L6694](../../api/prisma/schema.prisma#L6694)) — 07 §7 — ANY_ONE: one required approver is enough; ALL: every required ProjectDeliverableApprover must approve. No approvers = any portal user with portal.del…
-- `Task.customer_visible` ([06](./06-task-management.md), [L7450](../../api/prisma/schema.prisma#L7450)) — Visible in the Customer Portal (05 §60, 07 §4).
-- `Release.notes` ([06](./06-task-management.md), [L7722](../../api/prisma/schema.prisma#L7722)) — Release notes (markdown), publishable to the portal (07) and knowledge base (13 §6).
-- `Invoice.hosted_invoice_url` ([08](./08-financial-management-stripe-integration.md), [L8274](../../api/prisma/schema.prisma#L8274)) — Payment page for the customer: the provider's hosted page or the portal (07) pay link.
-- `WikiPage.customer_visible` ([15](./15-notion-business-docs.md), [L18023](../../api/prisma/schema.prisma#L18023)) — 15 §4 — exposed through the Customer Portal (07) / help center (13 §6). Audited (15 §9).
-- `DocumentSettings.portal_upload_enabled` ([17](./17-documents-file-management.md), [L19145](../../api/prisma/schema.prisma#L19145)) — 17 §5 — Customer Portal uploads into permitted folders, projects, tickets, conversations (07 §9).
-- `Folder.customer_visible` ([17](./17-documents-file-management.md), [L19275](../../api/prisma/schema.prisma#L19275)) — Visible in the Customer Portal (07 §9); customers may upload here when portal_upload_allowed.
-- `Document.uploaded_via_portal` ([17](./17-documents-file-management.md), [L19350](../../api/prisma/schema.prisma#L19350)) — 17 §5 — uploaded through the Customer Portal (07 §9).
-- `Document.customer_visible` ([17](./17-documents-file-management.md), [L19350](../../api/prisma/schema.prisma#L19350)) — Visible in the Customer Portal documents section (07 §9) in addition to explicit shares.
-- `DocumentApprover.portal_user_id` ([17](./17-documents-file-management.md), [L19824](../../api/prisma/schema.prisma#L19824)) — Customer Portal user (07 §7).
+- `OrganizationDomain.dns_check` ([01](./01-users-organizations-permissions.md), [L1043](../../api/prisma/schema.prisma#L1043)) — 07 §14 — last DNS check per record, e.g. { txt: { ok, expected, found }, cname: { ok, expected, found } }.
+- `Invitation.customer_id` ([01](./01-users-organizations-permissions.md), [L2272](../../api/prisma/schema.prisma#L2272)) — 01 §79, 07 §2 — CRM Company (02) the invitee joins as a Customer Portal user; set instead of branch_id/team_id.
+- `Invitation.last_sent_at` ([01](./01-users-organizations-permissions.md), [L2272](../../api/prisma/schema.prisma#L2272)) — 01 §66, 07 §2 — reminder tracking: last time the invitation email was (re)sent and how many times in total.
+- `ProjectDeliverable.acceptance_record` ([05](./05-project-management.md), [L6766](../../api/prisma/schema.prisma#L6766)) — Customer acceptance evidence: portal user id, contact id, comment (07 §7).
+- `ProjectDeliverable.approval_mode` ([05](./05-project-management.md), [L6766](../../api/prisma/schema.prisma#L6766)) — 07 §7 — ANY_ONE: one required approver is enough; ALL: every required ProjectDeliverableApprover must approve. No approvers = any portal user with portal.del…
+- `Task.customer_visible` ([06](./06-task-management.md), [L7522](../../api/prisma/schema.prisma#L7522)) — Visible in the Customer Portal (05 §60, 07 §4).
+- `Release.notes` ([06](./06-task-management.md), [L7794](../../api/prisma/schema.prisma#L7794)) — Release notes (markdown), publishable to the portal (07) and knowledge base (13 §6).
+- `Invoice.hosted_invoice_url` ([08](./08-financial-management-stripe-integration.md), [L8346](../../api/prisma/schema.prisma#L8346)) — Payment page for the customer: the provider's hosted page or the portal (07) pay link.
+- `WikiPage.customer_visible` ([15](./15-notion-business-docs.md), [L18095](../../api/prisma/schema.prisma#L18095)) — 15 §4 — exposed through the Customer Portal (07) / help center (13 §6). Audited (15 §9).
+- `DocumentSettings.portal_upload_enabled` ([17](./17-documents-file-management.md), [L19217](../../api/prisma/schema.prisma#L19217)) — 17 §5 — Customer Portal uploads into permitted folders, projects, tickets, conversations (07 §9).
+- `Folder.customer_visible` ([17](./17-documents-file-management.md), [L19347](../../api/prisma/schema.prisma#L19347)) — Visible in the Customer Portal (07 §9); customers may upload here when portal_upload_allowed.
+- `Document.uploaded_via_portal` ([17](./17-documents-file-management.md), [L19422](../../api/prisma/schema.prisma#L19422)) — 17 §5 — uploaded through the Customer Portal (07 §9).
+- `Document.customer_visible` ([17](./17-documents-file-management.md), [L19422](../../api/prisma/schema.prisma#L19422)) — Visible in the Customer Portal documents section (07 §9) in addition to explicit shares.
+- `DocumentApprover.portal_user_id` ([17](./17-documents-file-management.md), [L19896](../../api/prisma/schema.prisma#L19896)) — Customer Portal user (07 §7).
 
 <!-- schema-refs:end -->
 
@@ -116,7 +118,7 @@ A record appears in the portal only when its owning module marks it customer-vis
 ## 2. Identity, Access & Customer Roles
 
 <!-- schema-section:start -->
-> **Schema:** `CustomerPortalClientSettings` ([customer_portal_client_settings](../../api/prisma/schema.prisma#L7812)) · `CustomerPortalProfileChangeRequest` ([customer_portal_profile_change_requests](../../api/prisma/schema.prisma#L7853)) · `CustomerPortalSettings` ([customer_portal_settings](../../api/prisma/schema.prisma#L7786)): `profile_changes_require_approval` · enum `PortalProfileChangeStatus` ([L7835](../../api/prisma/schema.prisma#L7835)) · enum `PortalProfileChangeTarget` ([L7844](../../api/prisma/schema.prisma#L7844)) — other modules: `CustomerPortalMembershipProject` ([customer_portal_membership_projects](../../api/prisma/schema.prisma#L2791)) ([01](./01-users-organizations-permissions.md)) · `Invitation` ([invitations](../../api/prisma/schema.prisma#L2200)): `customer_id`, `last_sent_at` ([01](./01-users-organizations-permissions.md))
+> **Schema:** `CustomerPortalClientSettings` ([customer_portal_client_settings](../../api/prisma/schema.prisma#L7884)) · `CustomerPortalProfileChangeRequest` ([customer_portal_profile_change_requests](../../api/prisma/schema.prisma#L7925)) · `CustomerPortalSettings` ([customer_portal_settings](../../api/prisma/schema.prisma#L7858)): `profile_changes_require_approval` · enum `PortalProfileChangeStatus` ([L7907](../../api/prisma/schema.prisma#L7907)) · enum `PortalProfileChangeTarget` ([L7916](../../api/prisma/schema.prisma#L7916)) — other modules: `CustomerPortalMembershipProject` ([customer_portal_membership_projects](../../api/prisma/schema.prisma#L2863)) ([01](./01-users-organizations-permissions.md)) · `Invitation` ([invitations](../../api/prisma/schema.prisma#L2272)): `customer_id`, `last_sent_at` ([01](./01-users-organizations-permissions.md))
 <!-- schema-section:end -->
 
 > Defined by → [01](./01-users-organizations-permissions.md) §79 · Linear LOG-406.
@@ -151,7 +153,7 @@ Personalized dashboard showing:
 ## 4. Projects
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `CustomerPortalMembershipProject` ([customer_portal_membership_projects](../../api/prisma/schema.prisma#L2791)) ([01](./01-users-organizations-permissions.md)) · `DocumentApproval` ([document_approvals](../../api/prisma/schema.prisma#L19787)) ([17](./17-documents-file-management.md)) · `ProjectStatusUpdate` ([project_status_updates](../../api/prisma/schema.prisma#L6884)) ([05](./05-project-management.md)) · `ProjectStatusUpdateComment` ([project_status_update_comments](../../api/prisma/schema.prisma#L7255)) ([05](./05-project-management.md)) · `Task` ([tasks](../../api/prisma/schema.prisma#L7450)): `customer_visible` ([06](./06-task-management.md))
+> **Schema:** other modules: `CustomerPortalMembershipProject` ([customer_portal_membership_projects](../../api/prisma/schema.prisma#L2863)) ([01](./01-users-organizations-permissions.md)) · `DocumentApproval` ([document_approvals](../../api/prisma/schema.prisma#L19859)) ([17](./17-documents-file-management.md)) · `ProjectStatusUpdate` ([project_status_updates](../../api/prisma/schema.prisma#L6956)) ([05](./05-project-management.md)) · `ProjectStatusUpdateComment` ([project_status_update_comments](../../api/prisma/schema.prisma#L7327)) ([05](./05-project-management.md)) · `Task` ([tasks](../../api/prisma/schema.prisma#L7522)): `customer_visible` ([06](./06-task-management.md))
 <!-- schema-section:end -->
 
 > Defined by → [05 Project Management](./05-project-management.md) §60 · Linear LOG-405.
@@ -194,7 +196,7 @@ The portal exposes the customer channel of each project (12 §27) as the project
 ## 7. Deliverables & Approvals
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `DocumentApproval` ([document_approvals](../../api/prisma/schema.prisma#L19787)) ([17](./17-documents-file-management.md)) · `DocumentApprover` ([document_approvers](../../api/prisma/schema.prisma#L19824)): `portal_user_id` ([17](./17-documents-file-management.md)) · `ProjectDeliverable` ([project_deliverables](../../api/prisma/schema.prisma#L6694)): `acceptance_record` ([05](./05-project-management.md)) · `ProjectDeliverableApprover` ([project_deliverable_approvers](../../api/prisma/schema.prisma#L7234)) ([05](./05-project-management.md)) · `ProjectDeliverableReview` ([project_deliverable_reviews](../../api/prisma/schema.prisma#L7209)) ([05](./05-project-management.md)) · enum `DeliverableApprovalMode` ([L6688](../../api/prisma/schema.prisma#L6688)) ([05](./05-project-management.md)) · enum `DeliverableStatus` ([L6113](../../api/prisma/schema.prisma#L6113)) ([05](./05-project-management.md)) · enum `DocumentApproverKind` ([L19054](../../api/prisma/schema.prisma#L19054)) ([17](./17-documents-file-management.md))
+> **Schema:** other modules: `DocumentApproval` ([document_approvals](../../api/prisma/schema.prisma#L19859)) ([17](./17-documents-file-management.md)) · `DocumentApprover` ([document_approvers](../../api/prisma/schema.prisma#L19896)): `portal_user_id` ([17](./17-documents-file-management.md)) · `ProjectDeliverable` ([project_deliverables](../../api/prisma/schema.prisma#L6766)): `acceptance_record` ([05](./05-project-management.md)) · `ProjectDeliverableApprover` ([project_deliverable_approvers](../../api/prisma/schema.prisma#L7306)) ([05](./05-project-management.md)) · `ProjectDeliverableReview` ([project_deliverable_reviews](../../api/prisma/schema.prisma#L7281)) ([05](./05-project-management.md)) · enum `DeliverableApprovalMode` ([L6760](../../api/prisma/schema.prisma#L6760)) ([05](./05-project-management.md)) · enum `DeliverableStatus` ([L6185](../../api/prisma/schema.prisma#L6185)) ([05](./05-project-management.md)) · enum `DocumentApproverKind` ([L19126](../../api/prisma/schema.prisma#L19126)) ([17](./17-documents-file-management.md))
 <!-- schema-section:end -->
 
 > Defined by → [05 Projects](./05-project-management.md) §18, §46–47 and [17 Documents](./17-documents-file-management.md) §10.
@@ -216,7 +218,7 @@ Customers can view, download, comment on, accept, reject, request changes to and
 ## 9. Documents
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `Document` ([documents](../../api/prisma/schema.prisma#L19350)): `customer_visible`, `uploaded_via_portal` ([17](./17-documents-file-management.md)) · `DocumentSettings` ([document_settings](../../api/prisma/schema.prisma#L19145)): `portal_upload_enabled` ([17](./17-documents-file-management.md)) · `Folder` ([folders](../../api/prisma/schema.prisma#L19275)): `customer_visible` ([17](./17-documents-file-management.md))
+> **Schema:** other modules: `Document` ([documents](../../api/prisma/schema.prisma#L19422)): `customer_visible`, `uploaded_via_portal` ([17](./17-documents-file-management.md)) · `DocumentSettings` ([document_settings](../../api/prisma/schema.prisma#L19217)): `portal_upload_enabled` ([17](./17-documents-file-management.md)) · `Folder` ([folders](../../api/prisma/schema.prisma#L19347)): `customer_visible` ([17](./17-documents-file-management.md))
 <!-- schema-section:end -->
 
 > Defined by → [17 Documents & File Management](./17-documents-file-management.md) · Linear LOG-407.
@@ -236,7 +238,7 @@ The portal surfaces: invoices and status, online payment, payment history and re
 ## 11. Calendar
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `BookingLink` ([booking_links](../../api/prisma/schema.prisma#L21604)) ([19](./19-calendar.md)) · enum `CalendarEventVisibility` ([L20937](../../api/prisma/schema.prisma#L20937)) ([19](./19-calendar.md))
+> **Schema:** other modules: `BookingLink` ([booking_links](../../api/prisma/schema.prisma#L21676)) ([19](./19-calendar.md)) · enum `CalendarEventVisibility` ([L21009](../../api/prisma/schema.prisma#L21009)) ([19](./19-calendar.md))
 <!-- schema-section:end -->
 
 > Defined by → [19 Calendar](./19-calendar.md) §8.
@@ -264,7 +266,7 @@ Global portal search across projects, messages, documents, tasks, requests, deli
 ## 14. Branding & White-Label
 
 <!-- schema-section:start -->
-> **Schema:** `CustomerPortalClientSettings` ([customer_portal_client_settings](../../api/prisma/schema.prisma#L7812)) · `CustomerPortalSettings` ([customer_portal_settings](../../api/prisma/schema.prisma#L7786)) — other modules: `OrganizationDomain` ([organization_domains](../../api/prisma/schema.prisma#L1042)): `dns_check` ([01](./01-users-organizations-permissions.md)) · enum `DomainTlsStatus` ([L1003](../../api/prisma/schema.prisma#L1003)) ([01](./01-users-organizations-permissions.md))
+> **Schema:** `CustomerPortalClientSettings` ([customer_portal_client_settings](../../api/prisma/schema.prisma#L7884)) · `CustomerPortalSettings` ([customer_portal_settings](../../api/prisma/schema.prisma#L7858)) — other modules: `OrganizationDomain` ([organization_domains](../../api/prisma/schema.prisma#L1043)): `dns_check` ([01](./01-users-organizations-permissions.md)) · enum `DomainTlsStatus` ([L1004](../../api/prisma/schema.prisma#L1004)) ([01](./01-users-organizations-permissions.md))
 <!-- schema-section:end -->
 
 > Defined by → [01](./01-users-organizations-permissions.md) §15.
@@ -294,7 +296,7 @@ AI never reveals internal-only data; it queries through the same permission laye
 ## 16. Permissions
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `Permission` ([permissions](../../api/prisma/schema.prisma#L1818)) ([01](./01-users-organizations-permissions.md))
+> **Schema:** other modules: `Permission` ([permissions](../../api/prisma/schema.prisma#L1819)) ([01](./01-users-organizations-permissions.md))
 <!-- schema-section:end -->
 
 Customer permissions are catalog entries under the `portal.*` namespace (01 §46), for example `portal.projects.read`, `portal.deliverables.approve`, `portal.invoices.pay`, `portal.contracts.sign`, `portal.users.manage`. Customer roles bundle them (01 §79).
@@ -304,7 +306,7 @@ Customer permissions are catalog entries under the `portal.*` namespace (01 §46
 ## 17. Audit
 
 <!-- schema-section:start -->
-> **Schema:** other modules: `AuditEvent` ([audit_events](../../api/prisma/schema.prisma#L2821)) ([01](./01-users-organizations-permissions.md))
+> **Schema:** other modules: `AuditEvent` ([audit_events](../../api/prisma/schema.prisma#L2893)) ([01](./01-users-organizations-permissions.md))
 <!-- schema-section:end -->
 
 Audit login, approvals, signatures, payments, document downloads of sensitive categories and user management actions by customer users.
@@ -312,7 +314,7 @@ Audit login, approvals, signatures, payments, document downloads of sensitive ca
 ## 18. API
 
 <!-- schema-section:start -->
-> **Schema:** `CustomerPortalSettings` ([customer_portal_settings](../../api/prisma/schema.prisma#L7786))
+> **Schema:** `CustomerPortalSettings` ([customer_portal_settings](../../api/prisma/schema.prisma#L7858))
 <!-- schema-section:end -->
 
 The portal uses the same APIs as the internal application with the Customer Portal identity. An embeddable widget (support chat and request form) is provided for customer websites and apps (13 §5).

@@ -6,6 +6,7 @@ export const AccessChannelFormOptions: DropdownOption<AccessChannel>[] = [
     { id: "UI", label: "App" },
     { id: "API", label: "API" },
     { id: "MCP", label: "MCP" },
+    { id: "ASSISTANT", label: "AI assistant" },
     { id: "AUTOMATION", label: "Automation" },
     { id: "SYSTEM", label: "System" },
 ];

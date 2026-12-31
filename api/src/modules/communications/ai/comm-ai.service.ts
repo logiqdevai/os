@@ -117,7 +117,7 @@ export class CommAiService {
         if (dto.campaign_id && !(await this.prisma.campaign.findFirst({ where: { id: dto.campaign_id, organization_id: ctx.organization_id }, select: { id: true } }))) throw notFound('Campaign', 'campaign_not_found');
         if (dto.template_id && !(await this.prisma.commTemplate.findFirst({ where: { id: dto.template_id, organization_id: ctx.organization_id }, select: { id: true } }))) throw notFound('Template', 'template_not_found');
         const input = { subject: dto.subject ?? null, body: dto.body ? dto.body.slice(0, 20_000) : null, tone: dto.tone ?? null, language: dto.language ?? null, campaign_id: dto.campaign_id ?? null };
-        const res = await this.ai.generateText(ctx.organization_id, { system: SYSTEM, prompt: this.brief(dto), maxTokens: dto.task === CommAiTaskKind.WRITE_EMAIL ? 1500 : 700 });
+        const res = await this.ai.generateText(ctx.organization_id, { system: SYSTEM, prompt: this.brief(dto), maxTokens: dto.task === CommAiTaskKind.WRITE_EMAIL ? 1500 : 700, track: { feature: 'communications.generate', ctx, record: dto.campaign_id ? { type: 'campaign', id: dto.campaign_id } : dto.template_id ? { type: 'comm_template', id: dto.template_id } : null } });
         if (res.available === false) {
             return { available: false as const, reason: res.reason, message: res.reason === 'ai_not_configured' ? 'Connect OpenAI or Anthropic in Admin → Integrations to use the writing assistant. Your organization uses its own key.' : res.message };
         }

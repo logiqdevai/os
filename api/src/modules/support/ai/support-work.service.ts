@@ -1,3 +1,4 @@
+import { AiCallTrack } from '@/integrations/ai/ai-usage-tracking';
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ModuleKey, Prisma, RecordEntityType, SupportAiSuggestionKind, TicketPriority, TicketType } from 'generated/prisma';
@@ -183,6 +184,7 @@ export class SupportWorkService implements OnModuleInit, OnModuleDestroy {
         const res = await generateOrgAiObject(this.prisma, ctx.organization_id, {
             schema: DraftSchema,
             model: await supportAiModel(this.prisma, ctx.organization_id),
+            track: { feature: 'support.draft_work_item', ctx, record: { type: 'support_conversation', id: conversationId } },
             system: SYSTEM(input.kind, conv.organization.display_name, projectName),
             prompt: `Conversation subject: ${conv.subject ?? '(none)'}\n\n${threadText(messages, focus.id)}`,
             maxTokens: 1500,
@@ -321,10 +323,11 @@ export class SupportWorkService implements OnModuleInit, OnModuleDestroy {
         const { messages } = await this.window(conversationId, last.id, false);
         const thread = threadText(messages, last.id);
         const project = conv.inbox?.project ? `"${conv.inbox.project.name}"${conv.inbox.project.company ? ` (client ${conv.inbox.project.company.name})` : ''}` : null;
-        const found = await this.classify(organizationId, thread, kinds, conv.organization.display_name, project);
+        const track: AiCallTrack = { feature: 'support.work_detection', record: { type: 'support_conversation', id: conversationId } };
+        const found = await this.classify(organizationId, thread, kinds, conv.organization.display_name, project, track);
         if (!found || found.kind === 'NONE' || found.confidence < cfg.min_confidence || !kinds.includes(found.kind)) return;
 
-        const draft = found.draft ?? (await this.cheapDraft(organizationId, found.kind, thread, conv.subject, conv.organization.display_name, project)) ?? {
+        const draft = found.draft ?? (await this.cheapDraft(organizationId, found.kind, thread, conv.subject, conv.organization.display_name, project, track)) ?? {
             title: fallbackTitle(conv.subject, last.body), description: last.body, priority: found.priority, ticket_type: 'QUESTION' as TicketType, model: null,
         };
         await this.propose(organizationId, conversationId, last.id, cfg, found, { ...draft, priority: found.priority ?? draft.priority });
@@ -334,7 +337,7 @@ export class SupportWorkService implements OnModuleInit, OnModuleDestroy {
      * Is the message a ticket, a task or neither? TypeSafe Jev when connected (choice + priority score in one cheap call); else the
      * text AI's low-cost model, which also drafts title and description in the same call.
      */
-    private async classify(organizationId: string, thread: string, kinds: WorkKind[], org: string, project: string | null): Promise<{ kind: WorkKind | 'NONE'; confidence: number; priority: TicketPriority; detector: 'TYPESAFE' | 'TEXT_AI'; model: string; reason: string | null; draft: { title: string; description: string; priority: TicketPriority; ticket_type: TicketType; model: string } | null } | null> {
+    private async classify(organizationId: string, thread: string, kinds: WorkKind[], org: string, project: string | null, track: AiCallTrack): Promise<{ kind: WorkKind | 'NONE'; confidence: number; priority: TicketPriority; detector: 'TYPESAFE' | 'TEXT_AI'; model: string; reason: string | null; draft: { title: string; description: string; priority: TicketPriority; ticket_type: TicketType; model: string } | null } | null> {
         const options: Record<string, string> = {};
         if (kinds.includes('TICKET')) options.ticket = 'A problem, bug, outage, error or account / billing issue the support team must track until it is solved.';
         if (kinds.includes('TASK')) options.task = 'A request for concrete work by the delivery team: a change, new feature, content to add or update, or something to build or configure.';
@@ -343,7 +346,7 @@ export class SupportWorkService implements OnModuleInit, OnModuleDestroy {
             work: { type: 'choice', instructions: 'What should the support team do with the message marked ">>> THIS MESSAGE <<<" (read the earlier messages for context)?', criteria: options },
             priority: { type: 'score', instructions: 'How urgent the request in the marked message is', criteria: ['Low: can wait', 'Normal', 'High: affects their work', 'Urgent: they are blocked or something is down'] },
         };
-        const ts = await typesafeJudge(this.prisma, organizationId, { state: thread, questions });
+        const ts = await typesafeJudge(this.prisma, organizationId, { state: thread, questions, track });
         if ("answers" in ts) {
             const work = ts.answers.work;
             const prio = ts.answers.priority;
@@ -356,6 +359,7 @@ export class SupportWorkService implements OnModuleInit, OnModuleDestroy {
         const res = await generateOrgAiObject(this.prisma, organizationId, {
             schema: DetectSchema,
             cheap: true,
+            track,
             system: [
                 SYSTEM(kinds.length === 1 ? kinds[0] : 'TICKET', org, project),
                 `First decide what the marked customer message needs: ${kinds.includes('TICKET') ? `TICKET (${options.ticket}) ` : ''}${kinds.includes('TASK') ? `TASK (${options.task}) ` : ''}NONE (${options.none}).`,
@@ -373,8 +377,8 @@ export class SupportWorkService implements OnModuleInit, OnModuleDestroy {
     }
 
     /** Title and description after a TypeSafe detection, on the text AI's low-cost model (null without a text AI). */
-    private async cheapDraft(organizationId: string, kind: WorkKind, thread: string, subject: string | null, org: string, project: string | null) {
-        const res = await generateOrgAiObject(this.prisma, organizationId, { schema: DraftSchema, cheap: true, system: SYSTEM(kind, org, project), prompt: `Conversation subject: ${subject ?? '(none)'}\n\n${thread}`, maxTokens: 1500 });
+    private async cheapDraft(organizationId: string, kind: WorkKind, thread: string, subject: string | null, org: string, project: string | null, track: AiCallTrack) {
+        const res = await generateOrgAiObject(this.prisma, organizationId, { schema: DraftSchema, cheap: true, system: SYSTEM(kind, org, project), prompt: `Conversation subject: ${subject ?? '(none)'}\n\n${thread}`, maxTokens: 1500, track });
         return "object" in res ? { ...res.object, model: res.model } : null;
     }
 

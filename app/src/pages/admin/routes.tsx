@@ -18,14 +18,15 @@ const ApiKeysPage = lazy(() => import("./pages/api-keys"));
 const ServiceAccountsPage = lazy(() => import("./pages/service-accounts"));
 const ServiceAccountDetailPage = lazy(() => import("./pages/service-account-detail"));
 const ApiActivityPage = lazy(() => import("./pages/api-activity"));
+const AiUsagePage = lazy(() => import("./pages/ai-usage"));
 const McpPage = lazy(() => import("./pages/mcp"));
 const McpToolPermissionsPage = lazy(() => import("./pages/mcp-tool-permissions"));
 const AuditPage = lazy(() => import("./pages/audit"));
 const IntegrationsPage = lazy(() => import("./pages/integrations"));
 const IntegrationDetailPage = lazy(() => import("./pages/integration-detail"));
 const ProfilePage = lazy(() => import("./pages/profile"));
-const BrandingPage = lazy(() => import("./pages/branding"));
 const OrganizationsPage = lazy(() => import("./pages/organizations"));
+const BrandingPage = lazy(() => import("./pages/branding"));
 const SessionsPage = lazy(() => import("./pages/sessions"));
 const SecurityPolicyPage = lazy(() => import("./pages/security"));
 const DomainsPage = lazy(() => import("./pages/domains"));
@@ -65,15 +66,16 @@ export default function AdminRoutes() {
             <Route path="webhooks" element={gate(["automation.webhooks.read"], <WebhooksPage />)} />
             <Route path="webhooks/:id" element={gate(["automation.webhooks.read"], <WebhookDetailPage />)} />
             <Route path="api-activity" element={gate(["organizations.api_activity.read"], <ApiActivityPage />)} />
+            <Route path="ai-usage" element={gate(["organizations.ai_usage.read"], <AiUsagePage />)} />
             <Route path="mcp" element={gate(["organizations.mcp_connections.read"], <McpPage />)} />
             <Route path="mcp/tool-permissions" element={gate(["organizations.mcp_tools.manage"], <McpToolPermissionsPage />)} />
             <Route path="audit" element={gate(["organizations.audit.read"], <AuditPage />)} />
             <Route path="integrations" element={gate(["organizations.integrations.read"], <IntegrationsPage />)} />
             <Route path="integrations/:id" element={gate(["organizations.integrations.read"], <IntegrationDetailPage />)} />
-            <Route path="profile" element={gate(["organizations.settings.manage"], <ProfilePage />)} />
-            <Route path="branding" element={gate(["organizations.branding.manage"], <BrandingPage />)} />
             {/* Every member sees their own organizations; removing and copying are checked per organization by the API. */}
             <Route path="organizations" element={<OrganizationsPage />} />
+            <Route path="profile" element={gate(["organizations.settings.manage"], <ProfilePage />)} />
+            <Route path="branding" element={gate(["organizations.branding.manage"], <BrandingPage />)} />
             <Route path="sessions" element={gate(["users.sessions.read"], <SessionsPage />)} />
             <Route path="security" element={gate(["organizations.security.manage"], <SecurityPolicyPage />)} />
             <Route path="domains" element={gate(["organizations.domains.manage"], <DomainsPage />)} />

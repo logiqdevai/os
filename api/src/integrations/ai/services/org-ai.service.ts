@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { createOpenAI } from '@ai-sdk/openai';
 import { embedMany, generateText } from 'ai';
 import Anthropic from '@anthropic-ai/sdk';
-import { IntegrationProvider, Prisma } from 'generated/prisma';
+import { AiOperation, AiUsageStatus, IntegrationProvider, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { decryptJson } from '@/shared/utils/crypto/secret-box.utils';
 import { ANTHROPIC_DEFAULT_MODEL, ANTHROPIC_STRONG_MODEL, OPENAI_DEFAULT_MODEL, OPENAI_STRONG_MODEL } from '@/shared/constants/integration-providers';
@@ -12,6 +12,8 @@ import { AiTokenUsage, modelPrices } from '../pricing/model-pricing.service';
 export type PricedAiProvider = 'openai' | 'anthropic' | 'typesafe';
 import { anthropicClient } from '../utils/anthropic.utils';
 import { integrationUsageEvents, monthToDateUsage } from '../../integration-usage.utils';
+import { AI_FEATURES } from '../ai-features';
+import { aiCallActor, AiCallOutcome, AiCallTrack } from '../ai-usage-tracking';
 
 export type OrgAiProvider = 'openai' | 'anthropic';
 
@@ -48,6 +50,7 @@ export const AI_KEY_UNREADABLE_MESSAGE = 'The saved AI key cannot be read on thi
 export const AI_SPEND_LIMIT_MESSAGE = 'The monthly AI spend limit of this connection is reached. An admin can raise it in Admin → Integrations.';
 
 const PROVIDER_KEY: Record<string, OrgAiProvider> = { OPENAI: 'openai', ANTHROPIC: 'anthropic' };
+const PROVIDER_ENUM: Record<PricedAiProvider, IntegrationProvider> = { openai: IntegrationProvider.OPENAI, anthropic: IntegrationProvider.ANTHROPIC, typesafe: IntegrationProvider.TYPESAFE };
 
 /**
  * Resolve the organization's AI connection: the DEFAULT connection of the AI category (any provider), else the oldest
@@ -118,7 +121,8 @@ export function openAiModel(conn: OrgAiConnection, model = conn.model) {
  * generation runs on the organization's DEFAULT AI connection (OpenAI or Anthropic); embeddings need an OpenAI connection.
  * Every call degrades gracefully: without a connection, when the monthly spend limit is reached, or when the provider
  * fails, it returns `available: false` with a reason instead of throwing, so callers can fall back. Usage (requests,
- * tokens, estimated cost) is added to IntegrationUsageDaily; provider errors are written to the connection's `last_error`.
+ * tokens, estimated cost) is added to IntegrationUsageDaily and every call (blocked ones included) leaves an AiUsageEvent
+ * naming its feature, actor and record (Admin → AI usage); provider errors are written to the connection's `last_error`.
  */
 @Injectable()
 export class OrgAiService {
@@ -150,12 +154,42 @@ export class OrgAiService {
     }
 
     /**
-     * Add one request to the connection's daily usage (tokens and estimated cost by model) and mark the connection used.
-     * A priced call then checks the 80% / 100% spend-limit alerts in the background. Returns the estimated cost in micro-USD
-     * (null for models without a known price).
+     * Record one AI call: an AiUsageEvent (feature, actor, channel, record, tokens, cost, latency, outcome) and, unless the
+     * call was BLOCKED before reaching the provider, one request on the connection's daily rollup (tokens and estimated
+     * cost by model, read by the spend limit) plus `last_used_at`. A priced call then checks the 80% / 100% spend-limit
+     * alerts in the background. Returns the estimated cost in micro-USD (null for models without a known price).
      */
-    async recordUsage(conn: { id: string; provider: PricedAiProvider; organization_id: string }, model: string, usage: AiTokenUsage | null, failed = false): Promise<number | null> {
+    async recordUsage(conn: { id: string; provider: PricedAiProvider; organization_id: string }, model: string, usage: AiTokenUsage | null, outcome: AiCallOutcome): Promise<number | null> {
+        const status = outcome.status ?? AiUsageStatus.SUCCEEDED;
+        const failed = status !== AiUsageStatus.SUCCEEDED;
         const cost = usage ? modelPrices.costMicros(conn.provider, model, usage) : null;
+        try {
+            await this.prisma.aiUsageEvent.create({
+                data: {
+                    organization_id: conn.organization_id,
+                    integration_connection_id: conn.id,
+                    provider: PROVIDER_ENUM[conn.provider],
+                    model,
+                    feature: outcome.track.feature,
+                    module: AI_FEATURES[outcome.track.feature].module,
+                    operation: outcome.operation,
+                    status,
+                    error_message: outcome.error_message?.slice(0, 500) ?? null,
+                    ...aiCallActor(outcome.track.ctx),
+                    record_type: outcome.track.record?.type ?? null,
+                    record_id: outcome.track.record?.id ?? null,
+                    input_tokens: usage?.input_tokens ?? 0,
+                    output_tokens: usage?.output_tokens ?? 0,
+                    cache_read_tokens: usage?.cache_read_tokens ?? 0,
+                    cache_write_tokens: usage?.cache_write_tokens ?? 0,
+                    cost_micros: cost === null ? null : BigInt(cost),
+                    latency_ms: outcome.latency_ms ?? null,
+                },
+            });
+        } catch (error) {
+            this.logger.warn(`Could not record the AI usage event: ${(error as Error).message}`);
+        }
+        if (status === AiUsageStatus.BLOCKED) return null;
         const tokens = usage ? usage.input_tokens + (usage.cache_write_tokens ?? 0) + (usage.cache_read_tokens ?? 0) + usage.output_tokens : 0;
         const now = new Date();
         const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
@@ -182,15 +216,23 @@ export class OrgAiService {
         return cost;
     }
 
+    /** Record a call refused because the connection's monthly spend limit is reached (AiUsageEvent BLOCKED only). */
+    async recordBlocked(conn: { id: string; provider: PricedAiProvider; organization_id: string }, model: string, track: AiCallTrack, operation: AiOperation, message = AI_SPEND_LIMIT_MESSAGE) {
+        await this.recordUsage(conn, model, null, { track, operation, status: AiUsageStatus.BLOCKED, error_message: message });
+    }
+
     /** `model`: a model of the connection's provider to use instead of its default (a module's preferred model, e.g. SupportSettings.ai_model). */
-    async generateText(organizationId: string, options: { system: string; prompt: string; maxTokens?: number; model?: string | null }): Promise<OrgAiTextResult> {
+    async generateText(organizationId: string, options: { system: string; prompt: string; maxTokens?: number; model?: string | null; track: AiCallTrack }): Promise<OrgAiTextResult> {
         const found = await lookupOrgAiConnection(this.prisma, organizationId);
         const missing = found.missing;
         const conn = found.conn && options.model ? { ...found.conn, model: options.model } : found.conn;
         if (!conn) return missing === 'unreadable' ? { available: false, reason: 'ai_provider_error', message: AI_KEY_UNREADABLE_MESSAGE } : { available: false, reason: 'ai_not_configured', message: AI_NOT_CONFIGURED_MESSAGE };
-        if (await this.spendLimitReached(conn)) return { available: false, reason: 'ai_spend_limit_reached', message: AI_SPEND_LIMIT_MESSAGE };
-        const started = Date.now();
         const meta = { id: conn.id, provider: conn.provider, organization_id: organizationId };
+        if (await this.spendLimitReached(conn)) {
+            await this.recordBlocked(meta, conn.model, options.track, AiOperation.TEXT);
+            return { available: false, reason: 'ai_spend_limit_reached', message: AI_SPEND_LIMIT_MESSAGE };
+        }
+        const started = Date.now();
         try {
             let text: string;
             let usage: AiTokenUsage;
@@ -210,26 +252,36 @@ export class OrgAiService {
                 text = result.text;
                 usage = { input_tokens: result.usage?.inputTokens ?? 0, output_tokens: result.usage?.outputTokens ?? 0 };
             }
-            const cost = await this.recordUsage(meta, conn.model, usage);
-            return { available: true, text, model: conn.model, provider: conn.provider, input_tokens: usage.input_tokens, output_tokens: usage.output_tokens, cost: cost === null ? null : cost / 1_000_000, latency_ms: Date.now() - started };
+            const latency = Date.now() - started;
+            const cost = await this.recordUsage(meta, conn.model, usage, { track: options.track, operation: AiOperation.TEXT, latency_ms: latency });
+            return { available: true, text, model: conn.model, provider: conn.provider, input_tokens: usage.input_tokens, output_tokens: usage.output_tokens, cost: cost === null ? null : cost / 1_000_000, latency_ms: latency };
         } catch (error) {
-            await this.recordUsage(meta, conn.model, null, true);
+            await this.recordUsage(meta, conn.model, null, { track: options.track, operation: AiOperation.TEXT, status: AiUsageStatus.FAILED, latency_ms: Date.now() - started, error_message: describeAiError(error) });
             return this.providerError(conn.id, error);
         }
     }
 
-    async embed(organizationId: string, texts: string[]): Promise<OrgAiEmbedResult> {
+    /** Embeddings on the OpenAI connection. Usage is recorded like text calls (operation EMBEDDING), spend limit included. */
+    async embed(organizationId: string, texts: string[], track: AiCallTrack): Promise<OrgAiEmbedResult> {
         const conn = await this.embeddingConnection(organizationId);
         if (!conn) {
             const { missing } = await lookupOrgAiConnection(this.prisma, organizationId, { provider: IntegrationProvider.OPENAI });
             return missing === 'unreadable' ? { available: false, reason: 'ai_provider_error', message: AI_KEY_UNREADABLE_MESSAGE } : { available: false, reason: 'ai_not_configured', message: AI_EMBEDDINGS_NOT_CONFIGURED_MESSAGE };
         }
         if (!texts.length) return { available: true, vectors: [], model: conn.embedding_model, input_tokens: 0 };
+        const meta = { id: conn.id, provider: conn.provider, organization_id: organizationId };
+        if (await this.spendLimitReached(conn)) {
+            await this.recordBlocked(meta, conn.embedding_model, track, AiOperation.EMBEDDING);
+            return { available: false, reason: 'ai_spend_limit_reached', message: AI_SPEND_LIMIT_MESSAGE };
+        }
+        const started = Date.now();
         try {
             const openai = createOpenAI({ apiKey: conn.apiKey, baseURL: conn.baseUrl, organization: conn.openaiOrganization, project: conn.openaiProject });
             const { embeddings, usage } = await embedMany({ model: openai.embedding(conn.embedding_model), values: texts });
+            await this.recordUsage(meta, conn.embedding_model, { input_tokens: usage?.tokens ?? 0, output_tokens: 0 }, { track, operation: AiOperation.EMBEDDING, latency_ms: Date.now() - started });
             return { available: true, vectors: embeddings, model: conn.embedding_model, input_tokens: usage?.tokens ?? null };
         } catch (error) {
+            await this.recordUsage(meta, conn.embedding_model, null, { track, operation: AiOperation.EMBEDDING, status: AiUsageStatus.FAILED, latency_ms: Date.now() - started, error_message: describeAiError(error) });
             return this.providerError(conn.id, error);
         }
     }

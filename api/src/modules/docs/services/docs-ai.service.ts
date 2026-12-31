@@ -130,7 +130,7 @@ export class DocsAiService implements OnModuleInit, OnModuleDestroy {
         let model: string | null = null;
         let embedError: string | null = null;
         if (toEmbed.length) {
-            const res = await this.ai.embed(organizationId, toEmbed.map((c) => c.content_text));
+            const res = await this.ai.embed(organizationId, toEmbed.map((c) => c.content_text), { feature: 'docs.index', record: { type: 'wiki_page', id: pageId } });
             if (res.available) {
                 vectors = new Map(toEmbed.map((c, i) => [c.chunk_index, res.vectors[i]]));
                 model = res.model;
@@ -218,7 +218,7 @@ export class DocsAiService implements OnModuleInit, OnModuleDestroy {
         let scored: { id: string; page_id: string; heading_path: string | null; content_text: string; score: number }[] = [];
 
         if (conn) {
-            const qv = await this.ai.embed(ctx.organization_id, [question]);
+            const qv = await this.ai.embed(ctx.organization_id, [question], { feature: 'docs.ask', ctx });
             if (qv.available) {
                 const candidates = await this.prisma.wikiAiIndexEntry.findMany({
                     where: { organization_id: ctx.organization_id, source_type: WikiAiSourceType.WIKI_PAGE, embedding_model: qv.model, page: readable },
@@ -273,6 +273,7 @@ export class DocsAiService implements OnModuleInit, OnModuleDestroy {
             const res = await this.ai.generateText(ctx.organization_id, {
                 system: 'You answer questions for employees using only the company wiki excerpts provided. Cite the excerpts you used with their numbers in square brackets, e.g. [1] or [2][3]. If the excerpts do not contain the answer, say so plainly and suggest who or which page might help. Answer in the language of the question. Be concise.',
                 prompt: `Question: ${question}\n\nWiki excerpts:\n${context}`,
+                track: { feature: 'docs.ask', ctx },
                 maxTokens: 600,
             });
             if (res.available) {

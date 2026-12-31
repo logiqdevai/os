@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { AssistantMessage, AssistantMessageStatus, IntegrationProvider, Prisma } from 'generated/prisma';
+import { AiOperation, AiUsageStatus, AssistantMessage, AssistantMessageStatus, IntegrationProvider, Prisma } from 'generated/prisma';
+import { AiCallTrack } from '@/integrations/ai/ai-usage-tracking';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
@@ -192,8 +193,10 @@ export class AssistantService {
         // Smart routing: the default (cheap) model unless the request turns out to be hard; see assistant-model-router.
         const routing = conn.strong_model !== conn.model;
         let model = conn.model;
+        const track: AiCallTrack = { feature: 'assistant.chat', ctx, record: { type: 'assistant_conversation', id: conversationId } };
         for (let step = 0; step < MAX_STEPS; step++) {
             if (await this.ai.spendLimitReached(conn)) {
+                await this.ai.recordBlocked({ id: conn.id, provider: conn.provider, organization_id: ctx.organization_id }, model, track, AiOperation.AGENT_TURN);
                 emit({ event: 'error', data: { message: AI_SPEND_LIMIT_MESSAGE, code: 'ai_spend_limit_reached' } });
                 emit({ event: 'done', data: { status: 'failed' } });
                 return;
@@ -209,6 +212,7 @@ export class AssistantService {
             emit({ event: 'message.created', data: { message: serializeMessage(message) } });
 
             let result: ModelTurnResult;
+            const started = Date.now();
             try {
                 const run = conn.provider === 'anthropic' ? runAnthropicTurn : runOpenAiTurn;
                 result = await run(
@@ -223,7 +227,7 @@ export class AssistantService {
                 const text = stopped ? 'Stopped.' : describeAiError(error);
                 if (!stopped) {
                     this.logger.warn(`Assistant turn failed: ${text}`);
-                    await this.ai.recordUsage({ id: conn.id, provider: conn.provider, organization_id: ctx.organization_id }, model, null, true);
+                    await this.ai.recordUsage({ id: conn.id, provider: conn.provider, organization_id: ctx.organization_id }, model, null, { track, operation: AiOperation.AGENT_TURN, status: AiUsageStatus.FAILED, latency_ms: Date.now() - started, error_message: text });
                     await this.ai.providerError(conn.id, error);
                 }
                 message = await this.prisma.assistantMessage.update({ where: { id: message.id }, data: { status: 'FAILED', error: text } });
@@ -233,7 +237,7 @@ export class AssistantService {
                 return;
             }
 
-            const cost = await this.ai.recordUsage({ id: conn.id, provider: conn.provider, organization_id: ctx.organization_id }, model, result.usage);
+            const cost = await this.ai.recordUsage({ id: conn.id, provider: conn.provider, organization_id: ctx.organization_id }, model, result.usage, { track, operation: AiOperation.AGENT_TURN, latency_ms: Date.now() - started });
             // cost_micros starts null (NULL + x stays NULL in SQL): the first priced turn sets it, later ones add to it.
             const costSoFar = cost === null ? null : (await this.prisma.assistantConversation.findUnique({ where: { id: conversationId }, select: { cost_micros: true } }))?.cost_micros ?? null;
             await this.prisma.assistantConversation.update({

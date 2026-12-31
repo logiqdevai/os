@@ -2,6 +2,8 @@
 
 > Linear: not created yet · Status: Backlog (spec only, decided with the user 2026-12-29)
 
+> **Pricing (proposal, 2026-12-31):** self-serve imports are in every plan; assisted migration by Logiqdev staff is a one-off service, included in Enterprise: [Pricing plans and billing features](https://claude.ai/artifact/6iVCtoaZDAPkRNYat2SFUt).
+
 > **Canonical for:** moving an organization's existing data from other SaaS tools into the OS: connecting a source app through Composio, scanning it, choosing what to bring, mapping people and fields, a dry run, the background import, the import report, re-running for changes (delta) before switching over, undoing an import, disconnecting, and **optional ongoing sync (one way or both ways) for chosen items** such as selected Slack channels or chats (§18). All of it runs as BullMQ background jobs with a "working in the background" notice and a notification when done (§9). First sources: **Slack → Messaging (12)**, **Linear → Projects & Tasks (05, 06)**, **Notion → Business Docs (15)**. It also lists the next sources Composio supports that match our modules (§12).
 >
 > **Boundaries:**

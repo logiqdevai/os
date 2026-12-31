@@ -195,7 +195,7 @@ export class SupportAiAgentService implements OnModuleInit, OnModuleDestroy {
         }
 
         this.typing(conversationId, true);
-        const res = await this.ai.generateText(organizationId, { model: await supportAiModel(this.prisma, organizationId), system: systemPrompt(conv.organization.display_name, project), prompt: userPrompt(thread, articles), maxTokens: 700 });
+        const res = await this.ai.generateText(organizationId, { model: await supportAiModel(this.prisma, organizationId), system: systemPrompt(conv.organization.display_name, project), prompt: userPrompt(thread, articles), maxTokens: 700, track: { feature: 'support.agent_answer', record: { type: 'support_conversation', id: conversationId } } });
         if (res.available === false) {
             await this.fail(ctx, conversationId, session.id, res.reason, res.message);
             return;
@@ -272,7 +272,7 @@ export class SupportAiAgentService implements OnModuleInit, OnModuleDestroy {
         if (dup) return;
         const project = conv.inbox?.project ?? null;
         const articles = await this.groundingArticles(conv.organization_id, conv.organization.slug, `${conv.subject ?? ''} ${last.body}`, project?.id ?? null);
-        const res = await this.ai.generateText(conv.organization_id, { model: await supportAiModel(this.prisma, conv.organization_id), system: systemPrompt(conv.organization.display_name, project), prompt: userPrompt(thread, articles), maxTokens: 700 });
+        const res = await this.ai.generateText(conv.organization_id, { model: await supportAiModel(this.prisma, conv.organization_id), system: systemPrompt(conv.organization.display_name, project), prompt: userPrompt(thread, articles), maxTokens: 700, track: { feature: 'support.agent_suggestion', ctx, record: { type: 'support_conversation', id: conv.id } } });
         if (res.available === false) {
             await this.fail(ctx, conv.id, null, res.reason, res.message);
             return;

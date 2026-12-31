@@ -4,7 +4,7 @@ summary: Test a connection, make it the default, replace its key, limit it to a 
 order: 50
 keywords: [integration, connection, test connection, rotate key, replace key, default provider, disconnect, disable, usage, verification failed, error, spend limit, budget, cap, ai cost, usage limit, spend alert, 80%, limit reached email]
 permissions: [organizations.integrations.read, organizations.integrations.manage]
-related: [connect-an-ai-provider, connect-email, connect-sms, connect-payment-providers, set-notification-preferences]
+related: [connect-an-ai-provider, track-ai-usage-and-spend, connect-email, connect-sms, connect-payment-providers, set-notification-preferences]
 ---
 
 Each connected provider has its own page with its status, settings and usage. Open it from [Integrations](/admin/integrations) by clicking the connection under **Connected**.

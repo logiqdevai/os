@@ -1,6 +1,7 @@
+import { AiCallTrack } from '@/integrations/ai/ai-usage-tracking';
 import { HttpException, Injectable, Logger } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
-import { AutomationApprovalDecision, AutomationRule, AutomationRunMode, ModuleKey, Prisma, WebhookDeliveryStatus } from 'generated/prisma';
+import { AiOperation, AiUsageStatus, AutomationApprovalDecision, AutomationRule, AutomationRunMode, ModuleKey, Prisma, WebhookDeliveryStatus } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { McpRegistry, isReadOnlyTool } from '@/core/mcp/mcp.registry';
 import { McpToolPermissionsService } from '@/core/mcp/mcp-tool-permissions.service';
@@ -333,7 +334,7 @@ export class BlockExecutorService {
             DRAFT: 'You draft business text (emails, messages, notes) for a human to review before anything is sent. Match the language of the input. Return only the draft text.',
         };
         const prompt = `${instructions ? `Instructions: ${instructions}\n\n` : ''}Input:\n${text}`;
-        const result = await this.ai.generateText(orgId, { system: systems[op], prompt, maxTokens: op === 'CLASSIFY' ? 200 : 800 });
+        const result = await this.ai.generateText(orgId, { system: systems[op], prompt, maxTokens: op === 'CLASSIFY' ? 200 : 800, track: { feature: 'automation.ai_step', ctx: b.ctx, record: b.run ? { type: 'automation_rule', id: b.run.rule.id } : null } });
 
         const base = { organization_id: orgId, kind: op, prompt_template: instructions || null, input: { text: text.slice(0, 4000), labels, fields } as Prisma.InputJsonValue };
         if (result.available === false) {
@@ -393,9 +394,15 @@ export class BlockExecutorService {
         let inputTokens = 0;
         let outputTokens = 0;
         const started = Date.now();
+        const track: AiCallTrack = { feature: 'automation.ai_agent', ctx: b.ctx, record: b.run ? { type: 'automation_rule', id: b.run.rule.id } : null };
+        const usageConn = { id: conn.id, provider: conn.provider, organization_id: b.ctx.organization_id };
         for (let step = 0; step <= maxSteps; step++) {
-            if (await this.ai.spendLimitReached(conn)) throw new ActionError('ai_spend_limit_reached', 'The AI spend limit of the organization is reached');
+            if (await this.ai.spendLimitReached(conn)) {
+                await this.ai.recordBlocked(usageConn, conn.model, track, AiOperation.AGENT_TURN);
+                throw new ActionError('ai_spend_limit_reached', 'The AI spend limit of the organization is reached');
+            }
             let turn: ModelTurnResult;
+            const turnStarted = Date.now();
             try {
                 const run = conn.provider === 'anthropic' ? runAnthropicTurn : runOpenAiTurn;
                 turn = await run(
@@ -403,10 +410,10 @@ export class BlockExecutorService {
                     { onText: () => undefined, onReset: () => undefined },
                 );
             } catch (error) {
-                await this.ai.recordUsage({ id: conn.id, provider: conn.provider, organization_id: b.ctx.organization_id }, conn.model, null, true);
+                await this.ai.recordUsage(usageConn, conn.model, null, { track, operation: AiOperation.AGENT_TURN, status: AiUsageStatus.FAILED, latency_ms: Date.now() - turnStarted, error_message: describeAiError(error) });
                 throw new ActionError('ai_provider_error', describeAiError(error), true);
             }
-            await this.ai.recordUsage({ id: conn.id, provider: conn.provider, organization_id: b.ctx.organization_id }, conn.model, turn.usage);
+            await this.ai.recordUsage(usageConn, conn.model, turn.usage, { track, operation: AiOperation.AGENT_TURN, latency_ms: Date.now() - turnStarted });
             inputTokens += turn.usage.input_tokens;
             outputTokens += turn.usage.output_tokens;
             const parts = turn.parts;

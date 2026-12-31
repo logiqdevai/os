@@ -17,5 +17,7 @@ export const PUBLIC_ROUTES: { path: string; Component: LazyExoticComponent<Compo
     { path: "/api-reference/*", Component: lazy(() => import("@/pages/api-reference/routes")) },
     // Hidden page (no nav link, noindex): the market apps Logiqdev OS replaces.
     { path: "/replacements", Component: lazy(() => import("@/pages/replacements")) },
+    // Hidden page (no nav link, noindex): the proposed plans, limits and add-ons.
+    { path: "/pricing", Component: lazy(() => import("@/pages/pricing")) },
     { path: "/portal/*", Component: lazy(() => import("@/pages/portal/routes")) },
 ];

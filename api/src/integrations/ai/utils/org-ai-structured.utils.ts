@@ -6,6 +6,8 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AI_NOT_CONFIGURED_MESSAGE, AI_SPEND_LIMIT_MESSAGE, describeAiError, openAiModel, withCheapModel, OrgAiConnection, OrgAiProvider, OrgAiService, lookupOrgAiConnection, AI_KEY_UNREADABLE_MESSAGE } from '../services/org-ai.service';
 import { anthropicClient } from './anthropic.utils';
 import { AiTokenUsage } from '../pricing/model-pricing.service';
+import { AiOperation, AiUsageStatus } from 'generated/prisma';
+import { AiCallTrack } from '../ai-usage-tracking';
 
 const logger = new Logger('OrgAiStructured');
 
@@ -101,15 +103,18 @@ async function openAiObject(conn: OrgAiConnection, options: ObjectOptions) {
 export async function generateOrgAiObject<S extends z.ZodTypeAny>(
     prisma: PrismaService,
     organizationId: string,
-    options: { schema: S; system: string; prompt: string; maxTokens?: number; files?: OrgAiFile[]; /** Use the provider's low-cost model instead of the connection's default. */ cheap?: boolean; /** A model of the connection's provider to use instead of its default (a module's preferred model); ignored with `cheap`. */ model?: string | null },
+    options: { schema: S; system: string; prompt: string; maxTokens?: number; files?: OrgAiFile[]; /** Use the provider's low-cost model instead of the connection's default. */ cheap?: boolean; /** A model of the connection's provider to use instead of its default (a module's preferred model); ignored with `cheap`. */ model?: string | null; /** Feature, person and record of the call (AiUsageEvent). */ track: AiCallTrack },
 ): Promise<OrgAiObjectResult<z.infer<S>>> {
     const found = await lookupOrgAiConnection(prisma, organizationId);
     const missing = found.missing;
     let conn = found.conn && options.cheap ? withCheapModel(found.conn) : found.conn && options.model ? { ...found.conn, model: options.model } : found.conn;
     if (!conn) return missing === 'unreadable' ? { available: false, reason: 'ai_provider_error', message: AI_KEY_UNREADABLE_MESSAGE } : { available: false, reason: 'ai_not_configured', message: ORG_AI_NOT_CONFIGURED };
     const ai = new OrgAiService(prisma);
-    if (await ai.spendLimitReached(conn)) return { available: false, reason: 'ai_spend_limit_reached', message: AI_SPEND_LIMIT_MESSAGE };
     const meta = { id: conn.id, provider: conn.provider, organization_id: organizationId };
+    if (await ai.spendLimitReached(conn)) {
+        await ai.recordBlocked(meta, conn.model, options.track, AiOperation.OBJECT);
+        return { available: false, reason: 'ai_spend_limit_reached', message: AI_SPEND_LIMIT_MESSAGE };
+    }
     const started = Date.now();
     try {
         const call = (c: typeof conn) => (c.provider === 'anthropic' ? anthropicObject(c, options) : openAiObject(c, options));
@@ -125,7 +130,8 @@ export async function generateOrgAiObject<S extends z.ZodTypeAny>(
             result = await call(own);
         }
         const { object, usage } = result;
-        const micros = await ai.recordUsage(meta, conn.model, usage);
+        const latency = Date.now() - started;
+        const micros = await ai.recordUsage(meta, conn.model, usage, { track: options.track, operation: AiOperation.OBJECT, latency_ms: latency });
         return {
             available: true,
             object: object as z.infer<S>,
@@ -135,14 +141,14 @@ export async function generateOrgAiObject<S extends z.ZodTypeAny>(
             input_tokens: usage.input_tokens,
             output_tokens: usage.output_tokens,
             cost: micros === null ? null : micros / 1_000_000,
-            latency_ms: Date.now() - started,
+            latency_ms: latency,
         };
     } catch (error) {
         const message = describeAiError(error).slice(0, 500);
         // Schema mismatches carry the model's raw text and the validation issues; log them (never the prompt or key).
         const detail = error as { text?: string; cause?: { message?: string } };
         logger.warn(`AI call failed: ${message}${detail?.cause?.message ? ` | cause: ${String(detail.cause.message).slice(-900)}` : ''}${detail?.text ? ` | output: ${String(detail.text).slice(0, 400)}` : ''}`);
-        await ai.recordUsage(meta, conn.model, null, true);
+        await ai.recordUsage(meta, conn.model, null, { track: options.track, operation: AiOperation.OBJECT, status: AiUsageStatus.FAILED, latency_ms: Date.now() - started, error_message: message });
         await prisma.integrationConnection.update({ where: { id: conn.id }, data: { last_error: message } }).catch(() => undefined);
         return { available: false, reason: 'ai_provider_error', message: `The AI provider returned an error: ${message}` };
     }

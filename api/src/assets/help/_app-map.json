@@ -2015,7 +2015,8 @@
         "portal.users.read",
         "portal.users.manage",
         "automation.webhooks.read",
-        "organizations.mcp_tools.manage"
+        "organizations.mcp_tools.manage",
+        "organizations.ai_usage.read"
       ],
       "newAction": {
         "label": "Invite member",
@@ -2210,6 +2211,14 @@
           ]
         },
         {
+          "section": "Developers",
+          "label": "AI usage",
+          "to": "/admin/ai-usage",
+          "permissions": [
+            "organizations.ai_usage.read"
+          ]
+        },
+        {
           "section": "Organization",
           "label": "Organizations",
           "to": "/admin/organizations",
@@ -2255,6 +2264,7 @@
     "/admin/access-reviews",
     "/admin/access-reviews/:id",
     "/admin/access-reviews/new",
+    "/admin/ai-usage",
     "/admin/api-activity",
     "/admin/api-keys",
     "/admin/audit",
@@ -2603,6 +2613,7 @@
     "/guide/:category/:slug",
     "/help/:orgSlug/articles/:slug",
     "/p/:token",
+    "/pricing",
     "/print/invoices/:id",
     "/replacements",
     "/share/:token",

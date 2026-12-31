@@ -22,6 +22,7 @@ export const ModuleKeyOptions: DropdownOption<ModuleKey>[] = [
     { id: "CALENDAR", label: "Calendar" },
     { id: "AUTOMATION", label: "Automation" },
     { id: "ADMINISTRATION", label: "Administration" },
+    { id: "BOARDS", label: "Boards" },
 ];
 
 export const ModuleKeyFilterOptions: DropdownOption<ModuleKey | "all">[] = [{ id: "all", label: "All modules" }, ...ModuleKeyOptions];

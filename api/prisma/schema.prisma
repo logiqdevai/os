@@ -680,6 +680,7 @@ model Organization {
   access_reviews          AccessReview[]
   integration_connections IntegrationConnection[]
   integration_usage       IntegrationUsageDaily[]
+  ai_usage_events         AiUsageEvent[]
   delegations             Delegation[]
   customer_memberships    CustomerPortalMembership[]
   audit_events            AuditEvent[]
@@ -1153,7 +1154,6 @@ model OrganizationStarterDataRun {
   @@map("organization_starter_data_runs")
 }
 
-/// 01 §56 — which products are enabled for the organization.
 /// Why a person deleted their account (01 §127). Several reasons can be picked; OTHER comes with free text.
 enum AccountDeletionReason {
   NOT_USING_ANYMORE
@@ -1219,6 +1219,7 @@ enum OrganizationCopyStatus {
   FAILED
 }
 
+/// 01 §56 — which products are enabled for the organization.
 model OrganizationModule {
   id                      String    @id @default(uuid())
   organization_id         String
@@ -2191,6 +2192,77 @@ model IntegrationUsageDaily {
   @@unique([integration_connection_id, date])
   @@index([organization_id, date])
   @@map("integration_usage_daily")
+}
+
+/// 01 §157 — outcome of one AI call. BLOCKED: refused before reaching the provider (monthly spend limit reached).
+enum AiUsageStatus {
+  SUCCEEDED
+  FAILED
+  BLOCKED
+}
+
+/// 01 §157 — kind of AI call: plain text, structured object (JSON schema), embeddings, one turn of a tool-using agent
+/// (the in-app assistant, automation AI agents) or a typed judgement (TypeSafe).
+enum AiOperation {
+  TEXT
+  OBJECT
+  EMBEDDING
+  AGENT_TURN
+  JUDGE
+}
+
+/// 01 §157 — one AI call made on the organization's own provider keys (BYOK): who made it, through which channel, for
+/// which feature and record, and what it cost. Feeds Admin → AI usage. Written only by the shared AI layer
+/// (OrgAiService.recordUsage), next to the IntegrationUsageDaily rollup that the spend limit reads. Never holds prompts,
+/// outputs or keys.
+model AiUsageEvent {
+  id                        String              @id @default(uuid())
+  organization_id           String
+  /// IntegrationConnection used; plain id so the history survives a disconnected connection.
+  integration_connection_id String?
+  provider                  IntegrationProvider
+  model                     String
+  /// Feature key from the AI feature catalog (api/src/integrations/ai/ai-features.ts), e.g. `proposals.generate`.
+  feature                   String
+  /// App the feature belongs to; null for platform features (the in-app AI assistant).
+  module                    ModuleKey?
+  operation                 AiOperation
+  status                    AiUsageStatus       @default(SUCCEEDED)
+  /// Short, key-free provider error (FAILED) or the reason it was refused (BLOCKED).
+  error_message             String?
+  channel                   AccessChannel       @default(SYSTEM)
+  actor_type                AuditActorType      @default(SYSTEM)
+  /// Member the call was made for (plain id); null for background work and service accounts.
+  actor_membership_id       String?
+  api_key_id                String?
+  service_account_id        String?
+  /// McpOAuthGrant when an OAuth-connected MCP client made the call; plain id.
+  oauth_grant_id            String?
+  /// MCP tool (or in-app assistant tool) that ran the AI feature, and its ApiCall id.
+  mcp_tool                  String?
+  api_call_id               String?
+  /// AutomationRun when an automation step made the call; plain id.
+  automation_run_id         String?
+  /// Record the call was about (e.g. `proposal` + id), for the link in the activity list.
+  record_type               String?
+  record_id                 String?
+  /// Input tokens without cache reads / writes, which are counted separately.
+  input_tokens              Int                 @default(0)
+  output_tokens             Int                 @default(0)
+  cache_read_tokens         Int                 @default(0)
+  cache_write_tokens        Int                 @default(0)
+  /// Estimated cost in millionths of USD; null when the model's price is unknown.
+  cost_micros               BigInt?
+  latency_ms                Int?
+  created_at                DateTime            @default(now())
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+
+  @@index([organization_id, created_at])
+  @@index([organization_id, feature, created_at])
+  @@index([organization_id, actor_membership_id, created_at])
+  @@index([organization_id, status, created_at])
+  @@map("ai_usage_events")
 }
 
 // =====================================================================

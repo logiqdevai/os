@@ -2,7 +2,9 @@ import { Logger } from '@nestjs/common';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { decryptJson } from '@/shared/utils/crypto/secret-box.utils';
 import { TYPESAFE_DEFAULT_MODEL } from '@/shared/constants/integration-providers';
+import { AiOperation, AiUsageStatus } from 'generated/prisma';
 import { OrgAiService } from '../services/org-ai.service';
+import { AiCallTrack } from '../ai-usage-tracking';
 
 const logger = new Logger('TypeSafe');
 const BASE_URL = 'https://api.typesafe.ai';
@@ -76,16 +78,18 @@ function describe(status: number, body: unknown): string {
  * monthly spend limit or on errors it returns `available: false`. Retries once on 429 / 529 / network errors. Usage
  * (requests, input tokens, cost) is added to the connection's IntegrationUsageDaily; failures set its last_error.
  */
-export async function typesafeJudge(prisma: PrismaService, organizationId: string, input: { state: string | Record<string, unknown> | unknown[]; questions: Record<string, TypesafeQuestion> }): Promise<TypesafeResult> {
+export async function typesafeJudge(prisma: PrismaService, organizationId: string, input: { state: string | Record<string, unknown> | unknown[]; questions: Record<string, TypesafeQuestion>; track: AiCallTrack }): Promise<TypesafeResult> {
     const { conn, missing } = await lookupTypesafe(prisma, organizationId);
     if (!conn) return missing === 'unreadable'
         ? { available: false, reason: 'unreadable', message: 'The saved TypeSafe key cannot be read on this server. Enter it again in Admin → Integrations.' }
         : { available: false, reason: 'not_configured', message: 'No TypeSafe connection.' };
     const ai = new OrgAiService(prisma);
-    if (await ai.spendLimitReached(conn)) {
-        return { available: false, reason: 'spend_limit', message: 'The monthly spend limit of the TypeSafe connection is reached.' };
-    }
     const meta = { id: conn.id, provider: 'typesafe' as const, organization_id: organizationId };
+    if (await ai.spendLimitReached(conn)) {
+        const message = 'The monthly spend limit of the TypeSafe connection is reached.';
+        await ai.recordBlocked(meta, conn.model, input.track, AiOperation.JUDGE, message);
+        return { available: false, reason: 'spend_limit', message };
+    }
     const started = Date.now();
     let lastError = 'TypeSafe did not answer.';
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -99,7 +103,7 @@ export async function typesafeJudge(prisma: PrismaService, organizationId: strin
             const body = (await res.json().catch(() => null)) as { model?: string; answers?: Record<string, TypesafeAnswer>; usage?: { input_tokens?: number } } | null;
             if (res.ok && body?.answers) {
                 const inputTokens = body.usage?.input_tokens ?? 0;
-                await ai.recordUsage(meta, conn.model, { input_tokens: inputTokens, output_tokens: 0 });
+                await ai.recordUsage(meta, conn.model, { input_tokens: inputTokens, output_tokens: 0 }, { track: input.track, operation: AiOperation.JUDGE, latency_ms: Date.now() - started });
                 return { available: true, answers: body.answers, model: body.model ?? conn.model, input_tokens: inputTokens, latency_ms: Date.now() - started };
             }
             lastError = describe(res.status, body);
@@ -111,7 +115,7 @@ export async function typesafeJudge(prisma: PrismaService, organizationId: strin
         }
     }
     logger.warn(lastError);
-    await ai.recordUsage(meta, conn.model, null, true);
+    await ai.recordUsage(meta, conn.model, null, { track: input.track, operation: AiOperation.JUDGE, status: AiUsageStatus.FAILED, latency_ms: Date.now() - started, error_message: lastError });
     await prisma.integrationConnection.update({ where: { id: conn.id }, data: { last_error: lastError, last_error_at: new Date() } }).catch(() => undefined);
     return { available: false, reason: 'provider_error', message: lastError };
 }

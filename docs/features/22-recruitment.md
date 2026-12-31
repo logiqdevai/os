@@ -259,6 +259,8 @@ The screening setup is a tab on the job, visible only to the hiring team. It is 
 
 ### 6.4 Cost and limits
 
+> **Pricing (proposal, 2026-12-31):** Recruitment is sold as a paid add-on app: [Pricing plans and billing features](https://claude.ai/artifact/6iVCtoaZDAPkRNYat2SFUt).
+
 * All AI calls use the organization's AI connection (01 §159). Usage goes to `IntegrationUsageDaily`, and the connection's monthly limit is enforced. Without a connection, the screening tab says "Connect an AI provider in Admin > Integrations", and the rest of recruitment works.
 * **Estimate:** one CV analysis is about 8k input tokens and 1.5k output tokens. With Claude Haiku 5.5 ($0.10 / $0.50 per million tokens, per third-party listings checked 2026-12-29) that is **about $0.002 per candidate, or about $2 per 1,000 candidates**. Scanned CVs through vision cost more. Stronger models cost about 10–50× more. Confirm prices on the provider's page before quoting them.
 * A per-job cap on analyses per day (default 500) protects against spam floods.

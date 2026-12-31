@@ -1,8 +1,8 @@
-import { Bot, Code2, Monitor, Workflow, Cog } from "lucide-react";
+import { Bot, Code2, Monitor, Sparkles, Workflow, Cog } from "lucide-react";
 import type { AccessChannel, ChannelInfo } from "@/interfaces/access-channel/access-channel.interface";
 import { cn } from "@/lib/utils";
 
-const ICONS: Record<AccessChannel, typeof Monitor> = { UI: Monitor, API: Code2, MCP: Bot, AUTOMATION: Workflow, SYSTEM: Cog };
+export const CHANNEL_ICONS: Record<AccessChannel, typeof Monitor> = { UI: Monitor, API: Code2, MCP: Bot, ASSISTANT: Sparkles, AUTOMATION: Workflow, SYSTEM: Cog };
 
 /** "via API", "via MCP (Claude Code)", "via automation". Null for changes made in the app (the default). */
 export function channelText(info: ChannelInfo): string | null {
@@ -11,6 +11,8 @@ export function channelText(info: ChannelInfo): string | null {
             return info.api_key ? `via API (${info.api_key.name})` : "via API";
         case "MCP":
             return info.mcp_client_name ? `via MCP (${info.mcp_client_name})` : "via MCP";
+        case "ASSISTANT":
+            return "via AI assistant";
         case "AUTOMATION":
             return "via automation";
         default:
@@ -31,7 +33,7 @@ export function ChannelBadge({ info, showApp = false, className }: { info: Chann
     const channel = info.channel ?? "SYSTEM";
     const text = channelText(info) ?? (showApp ? (channel === "UI" ? "App" : "System") : null);
     if (!text) return null;
-    const Icon = ICONS[channel];
+    const Icon = CHANNEL_ICONS[channel];
     return (
         <span className={cn("inline-flex min-w-0 items-center gap-1 text-xs text-muted-foreground", className)} title={text}>
             <Icon className="size-3 flex-none" aria-hidden />

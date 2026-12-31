@@ -4,7 +4,7 @@ summary: Connect your organization's own OpenAI or Anthropic account so AI featu
 order: 10
 keywords: [openai, anthropic, typesafe, jev, classifier, claude, chatgpt, gpt, api key, ai key, llm, model, ai settings, enable ai, default model]
 permissions: [organizations.integrations.read, organizations.integrations.manage]
-related: [manage-an-integration, set-up-the-ai-assistant, ask-the-ai-assistant, set-up-your-workspace, create-tickets-and-tasks-from-messages]
+related: [manage-an-integration, track-ai-usage-and-spend, set-up-the-ai-assistant, ask-the-ai-assistant, set-up-your-workspace, create-tickets-and-tasks-from-messages]
 ---
 
 AI features in Logiqdev OS, such as drafting, classification, automation AI steps and the AI assistant, use your organization's own AI account. You bring your own key, so usage is billed by OpenAI or Anthropic directly to you.

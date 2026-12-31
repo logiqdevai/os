@@ -170,6 +170,7 @@ export class MessageWorkService {
             system: SYSTEM(input.kind, channel.organization.display_name, where, project),
             prompt: threadText(messages, message.id),
             maxTokens: 1500,
+            track: { feature: 'messaging.draft_work_item', ctx, record: { type: 'channel', id: channel.id } },
         });
         await this.audit.record(ctx, 'message.work_item_drafted', { resource_type: 'message', resource_id: message.id, outcome: res.available ? 'SUCCESS' : 'FAILURE', metadata: { kind: input.kind, channel_id: channel.id, model: res.available ? res.model : null } });
         const text = message.body_plain ?? message.body;

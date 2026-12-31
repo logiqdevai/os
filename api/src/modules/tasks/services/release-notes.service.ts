@@ -54,6 +54,7 @@ export class ReleaseNotesService {
             ].join(' '),
             prompt: `Release: ${release.name}${release.version ? ` ${release.version}` : ''}\nTasks (JSON):\n${JSON.stringify(items, null, 1)}`,
             maxTokens: 1500,
+            track: { feature: 'tasks.release_notes', ctx, record: { type: 'release', id } },
         });
         if (result.available === false) return { available: false as const, reason: result.reason, message: result.message, fallback, task_count: items.length };
         const notes = result.text.replace(/^```(?:markdown|md)?\s*/i, '').replace(/```\s*$/, '').trim();

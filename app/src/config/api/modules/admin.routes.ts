@@ -90,6 +90,11 @@ export const AdminApiRoutes = {
         policy: "/mcp-tool-policy",
         policyItem: (tool: string) => `/mcp-tool-policy/${tool}`,
     },
+    /** Admin → AI usage (organizations.ai_usage.read). */
+    aiUsage: {
+        overview: "/ai-usage/overview",
+        events: "/ai-usage/events",
+    },
     apiActivity: {
         list: "/api-activity",
         confirm: (id: string) => `/api-activity/${id}/confirm`,

@@ -334,7 +334,7 @@ export class LedgerImportsService {
             categoryList ? `Pick suggested_category_id from these ${row.record_type === LedgerRecordType.INCOME ? 'income' : 'expense'} categories (id: name), or null if none fits:\n${categoryList}` : 'There are no categories; return null for suggested_category_id.',
         ].join('\n\n');
 
-        const result = await generateOrgAiObject(this.prisma, org, { schema: ExtractionSchema, system: SYSTEM, prompt, maxTokens: 6000, files: [{ data: file.buffer, mediaType, filename: row.file_name ?? undefined }] });
+        const result = await generateOrgAiObject(this.prisma, org, { schema: ExtractionSchema, system: SYSTEM, prompt, maxTokens: 6000, files: [{ data: file.buffer, mediaType, filename: row.file_name ?? undefined }], track: { feature: 'ledger.invoice_extract', ctx, record: { type: 'invoice_import', id: row.id } } });
         if (result.available === false) return this.fail(ctx, row.id, result.message, null);
         const provider = `${result.provider}:${result.model}`;
         const x = result.object as Extraction;

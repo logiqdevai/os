@@ -1,3 +1,4 @@
+import { AiCallTrack } from '@/integrations/ai/ai-usage-tracking';
 import { BadGatewayException, BadRequestException, ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
@@ -21,7 +22,8 @@ const NOT_CONNECTED = 'No AI provider is connected. Connect OpenAI or Anthropic 
 const MAX_BOARD_TEXT = 40_000;
 const STICKY_COLORS = ['yellow', 'blue', 'green', 'pink', 'orange', 'purple', 'gray'] as const;
 
-type Usage = { model: string | null; input_tokens: number; output_tokens: number; cost: number | null; attempts: number };
+/** Totals of one board AI action; `track` names its AI feature, person and board (AiUsageEvent). */
+type Usage = { model: string | null; input_tokens: number; output_tokens: number; cost: number | null; attempts: number; track: AiCallTrack };
 
 const StickiesOut = z.object({
     title: z.string().min(1).max(120).describe('Short topic of the brainstorm'),
@@ -159,7 +161,7 @@ export class BoardAiService {
     /** Structured answer (zod schema); one more try when the model's JSON does not match the schema. */
     private async object<S extends z.ZodTypeAny>(ctx: OrgContext, usage: Usage, schema: S, system: string, prompt: string, maxTokens = 6000): Promise<z.infer<S>> {
         for (let attempt = 0; ; attempt++) {
-            const res = await generateOrgAiObject(this.prisma, ctx.organization_id, { schema, system, prompt, maxTokens });
+            const res = await generateOrgAiObject(this.prisma, ctx.organization_id, { schema, system, prompt, maxTokens, track: usage.track });
             usage.attempts++;
             if (res.available === false) {
                 if (attempt === 0 && res.reason === 'ai_provider_error' && /no object generated|schema|parse/i.test(res.message)) continue;
@@ -178,7 +180,7 @@ export class BoardAiService {
      * escaping long code in a JSON string is where small models fail most.
      */
     private async code(ctx: OrgContext, usage: Usage, system: string, prompt: string, maxTokens: number): Promise<{ title: string; code: string }> {
-        const res = await this.ai.generateText(ctx.organization_id, { system, prompt, maxTokens });
+        const res = await this.ai.generateText(ctx.organization_id, { system, prompt, maxTokens, track: usage.track });
         usage.attempts++;
         if (res.available === false) this.unavailable(res.reason, res.message);
         usage.model = res.model;
@@ -292,7 +294,8 @@ export class BoardAiService {
     async generate(ctx: OrgContext, id: string, dto: AiGenerateDto) {
         const { board, caps } = await this.editor(ctx, id);
         const userName = await this.userName(ctx);
-        const usage: Usage = { model: null, input_tokens: 0, output_tokens: 0, cost: null, attempts: 0 };
+        const feature = dto.kind === 'diagram' ? 'boards.diagram' : dto.kind === 'wireframe' ? 'boards.wireframe' : 'boards.stickies';
+        const usage: Usage = { model: null, input_tokens: 0, output_tokens: 0, cost: null, attempts: 0, track: { feature, ctx, record: { type: 'board', id: board.id } } };
         const material = dto.source_text?.trim() ? `\n\nMaterial to generate from:\n"""\n${dto.source_text.trim()}\n"""` : '';
         const request = `Request: ${dto.prompt}${material}`;
 
@@ -406,7 +409,7 @@ export class BoardAiService {
             if (text.length + line.length > MAX_BOARD_TEXT) break;
             text += line;
         }
-        const usage: Usage = { model: null, input_tokens: 0, output_tokens: 0, cost: null, attempts: 0 };
+        const usage: Usage = { model: null, input_tokens: 0, output_tokens: 0, cost: null, attempts: 0, track: { feature: 'boards.summarize', ctx, record: { type: 'board', id: board.id } } };
         const result = await this.object(ctx, usage, SummaryOut, SUMMARY_SYSTEM, `Board: ${board.title}\n\nNotes (one per line, id in brackets):\n${text}`, 6000);
         const known = new Set(notes.map((n) => n.id));
         const themes = result.themes.map((t) => ({ title: t.title, summary: t.summary, sticky_ids: [...new Set(t.sticky_ids.filter((sid) => known.has(sid)))] }));
@@ -497,6 +500,7 @@ export class BoardAiService {
             system: ASK_SYSTEM,
             prompt: `Board: "${board.title}" (${board.kind.toLowerCase()})${dto.page ? `\nThe person is looking at page ${dto.page}.` : ''}\n\nOutline:\n${outline || '(empty board)'}\n\nQuestion: ${dto.question}`,
             maxTokens: 1500,
+            track: { feature: 'boards.ask', ctx, record: { type: 'board', id: board.id } },
         });
         if (res.available === false) this.unavailable(res.reason, res.message);
         await this.audit.record(ctx, 'board.ai_asked', {

@@ -10,6 +10,7 @@ import { OrganizationsModule } from './organizations/organizations.module';
 import { ApiKeysModule } from './api-keys/api-keys.module';
 import { ServiceAccountsModule } from './service-accounts/service-accounts.module';
 import { ApiActivityModule } from './api-activity/api-activity.module';
+import { AiUsageModule } from './ai-usage/ai-usage.module';
 import { McpConnectionsModule } from './mcp-connections/mcp-connections.module';
 import { AuditLogModule } from './audit/audit-log.module';
 import { IntegrationsModule } from './integrations/integrations.module';
@@ -34,10 +35,11 @@ import { RetentionModule } from './retention/retention.module';
         RolesModule,
         PermissionsModule,
         OrganizationModule,
-        ApiKeysModule,
         OrganizationsModule,
+        ApiKeysModule,
         ServiceAccountsModule,
         ApiActivityModule,
+        AiUsageModule,
         McpConnectionsModule,
         AuditLogModule,
         IntegrationsModule,

@@ -1,5 +1,5 @@
-/** Channel a change came from (API `AccessChannel`): the web app, the REST API, an MCP client, an automation or the platform. */
-export type AccessChannel = "UI" | "API" | "MCP" | "AUTOMATION" | "SYSTEM";
+/** Channel a change came from (API `AccessChannel`): the web app, the REST API, an MCP client, the in-app AI assistant, an automation or the platform. */
+export type AccessChannel = "UI" | "API" | "MCP" | "ASSISTANT" | "AUTOMATION" | "SYSTEM";
 
 /** Who and how, as stored on audit and activity rows. */
 export interface ChannelInfo {
