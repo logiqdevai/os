@@ -8,7 +8,7 @@
   "scripts": {
     "postinstall": "prisma generate",
     "build": "nest build",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "node ../scripts/heavy-lock.mjs api-typecheck -- node --max-old-space-size=11264 node_modules/typescript/bin/tsc --noEmit -p tsconfig.json",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "migrate": "dotenv run -f .env.staging -- npx prisma migrate dev --name new-migration && dotenv run -f .env.staging -- npx prisma generate && dotenv run -f .env.staging -- npx prisma migrate deploy && dotenv run -f .env.staging -- nest start --watch",
     "migrate:local": "dotenv run -f .env.local -- npx prisma migrate dev --name new-migration && npx prisma generate",
@@ -34,8 +34,8 @@
     "debug:dev": "npx dotenv run -f .env.development -- node --inspect-brk -r tsconfig-paths/register -r ts-node/register ./node_modules/@nestjs/cli/bin/nest.js start --watch",
     "help:check": "node scripts/help/check-help.mjs",
     "help:app-map": "node scripts/help/sync-app-map.mjs",
-    "openapi:plugin": "node --max-old-space-size=12288 scripts/openapi/plugin-metadata.mjs",
-    "openapi:responses": "node --max-old-space-size=12288 scripts/openapi/response-schemas.mjs",
+    "openapi:plugin": "node ../scripts/heavy-lock.mjs openapi-plugin -- node --max-old-space-size=12288 scripts/openapi/plugin-metadata.mjs",
+    "openapi:responses": "node ../scripts/heavy-lock.mjs openapi-responses -- node --max-old-space-size=12288 scripts/openapi/response-schemas.mjs",
     "openapi:export": "nest build && node dist/openapi/export.js",
     "openapi:generate": "npm run openapi:plugin && npm run openapi:responses && npm run openapi:export",
     "openapi:check": "nest build && node dist/openapi/export.js --check"

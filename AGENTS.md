@@ -38,11 +38,21 @@ The REST API reference (`/api`, `/api-json`, the committed `api/src/assets/opena
 - Service methods that handlers return never return `any`: their types are the documented responses. No `r: any` shape helpers, no bare `let x;`, explicit result types for untyped engines/SDKs.
 - Bodies and queries go through a Zod pipe or a class-validator DTO (documented automatically); anything else needs `@ApiBody`. Two DTO classes with one name need `@ApiSchema({ name: '<Module><Name>' })` on one of them.
 - After adding, removing or changing an endpoint, a DTO, a Zod schema or what a handler returns, run `npm run openapi:generate` in `api/` (slow: it type-checks the whole program) and commit `src/assets/openapi/openapi.json`, `src/assets/openapi/responses.json` and `src/openapi/plugin-metadata.ts`. When only decorators changed, `npm run openapi:export` is enough.
-- Finish with `npm run openapi:check`: it fails on a missing summary or tag, a duplicate schema name or a stale `openapi.json`. `node --max-old-space-size=12288 scripts/openapi/response-schemas.mjs --verbose` lists handlers still returning `any`.
+- Finish with `npm run openapi:check`: it fails on a missing summary or tag, a duplicate schema name or a stale `openapi.json`. `npm run openapi:responses -- --verbose` lists handlers still returning `any`.
+
+## Shared machine — one server, one heavy job at a time (every agent)
+
+Several agents often work in this repo at once on one PC. Each private server or whole-program type-check takes RAM, and together they freeze the machine. Follow these rules:
+
+- **Type-checks and OpenAPI generation run only through the lock.** Use `npm run typecheck` in `api/` or `app/`, and `npm run openapi:generate` in `api/`. They wait for each other through `scripts/heavy-lock.mjs`. Never run `tsc`, `npx tsc` or the `scripts/openapi/*.mjs` generators directly, and never start two at once yourself. While waiting it prints `[heavy-lock] waiting for …`: wait, don't work around it.
+- **One shared API and one shared app server.** Before starting either, check the ports (`netstat -ano | grep -E ":(3000|5173) .*LISTEN"`). If one is listening, use it: API `http://localhost:3000`, app `http://localhost:5173`. Start one only when nothing listens: API `bash api/scripts/dev-forever.sh` (rebuilds when `src/` is quiet, so it picks up everyone's changes), app `cd app && npm run dev`. Never start a second API or app on another port, and never run an API from a private build.
+- **Never build into the repo.** No private `dist` copies or `.something-build/` folders. Every file inside them shows as a changed file to everyone.
+- **Clean up.** Stop every process you started (servers, watchers, background commands) before you finish. If the shared server was already running when you came, leave it running.
+- If another agent's half-written code breaks the shared build or the type-check, wait or work on something else. Don't start a private copy to get around it. Tell the user if it blocks you.
 
 ## Local development
 
-For local API work, use `.env.staging` (`npm run start:staging` in `api/`), not `.env.local` — `.env.local` has empty/placeholder integration keys (e.g. `RESEND_API_KEY`), so flows like email sending fail locally with it. `.env.staging` has working keys.
+For local API work, use `.env.staging` (the shared API from `bash api/scripts/dev-forever.sh`, see "Shared machine" above), not `.env.local` — `.env.local` has empty/placeholder integration keys (e.g. `RESEND_API_KEY`), so flows like email sending fail locally with it. `.env.staging` has working keys.
 
 ## Schema changes — always migrate staging, then test (`api/prisma/**`)
 
@@ -52,7 +62,7 @@ When a feature changes `api/prisma/schema.prisma`, apply the change to the **sta
 2. Check what is pending: `npx dotenv run -q -f .env.staging -- npx prisma migrate status`. If it lists migrations that are not part of your change (another session's work in progress), stop and ask before deploying, because `migrate deploy` applies all of them.
 3. Apply: `npx dotenv run -q -f .env.staging -- npx prisma migrate deploy`.
 4. If the change touches the permission catalog, role templates or other seeded data (`api/prisma/seed/**`), run `npx dotenv run -q -f .env.staging -- npx prisma db seed` (idempotent). Then run `INCR authz:v:<organizationId>` for every organization in the shared Redis (`REDIS_URL` in `.env.staging`), or browsers keep the old permission sets for up to 5 minutes.
-5. Test the feature end to end against staging: a local API on `.env.staging` (`npm run start:staging`, or a build on a free port), the app pointed at it, and a click-through in the browser with a test account (see `PROGRESS.md`).
+5. Test the feature end to end against staging: the shared API on `.env.staging` and the shared app (see "Shared machine" above; start them only if they are not running), and a click-through in the browser with a test account (see `PROGRESS.md`).
 
 Staging is also the database of the live site (os.logiqdev.com). Migrations still go to staging right away (development stage, see below). When a migration drops or renames something the deployed code still reads, say so in your reply, because the live site breaks until that code is pushed. Pushing still needs the user's go-ahead.
 

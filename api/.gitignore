@@ -47,3 +47,7 @@ lerna-debug.log*
 .dev-stamp
 /.dev-run-a
 /.dev-run-b
+
+# Private builds (never build into the repo; see AGENTS.md "Shared machine")
+/.dist-*/
+/.*-build/

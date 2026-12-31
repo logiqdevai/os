@@ -13,9 +13,9 @@ Missing functionality may be added to DB, API and UI.
 | -- | -- | -- |
 | API | `cd api && npm run start:staging` | SWC watch build (fast). Port 3000. Swagger at `/api`. Uses `.env.staging` (remote Postgres + Redis). If the port is stuck after a crash, kill the process that owns :3000. |
 | API (many agents editing) | `bash api/scripts/dev-forever.sh` | `nest --watch` never settles while many files change on Windows. This loop rebuilds once `src/` is quiet for 6s, restarts the API, and revives it if it dies. Currently used by the coordinator. |
-| API typecheck | `bash scripts/typecheck.sh api` (app: `bash scripts/typecheck.sh app`) | Serialized with a lock: run ONLY through this script, never plain tsc, so parallel agents don't exhaust RAM. SWC does not typecheck; run this before you finish (takes ~1–2 min). |
+| API typecheck | `cd api && npm run typecheck` | Serialized with `scripts/heavy-lock.mjs` (one heavy job at a time on the machine, with `openapi:generate` and the app typecheck): run ONLY this, never plain tsc. SWC does not typecheck; run this before you finish (~1–2 min, longer when queued). See AGENTS.md "Shared machine". |
 | App | `cd app && npm run dev` | Vite on 5173, `VITE_API_URL=http://localhost:3000` in `app/.env`. |
-| App typecheck | `cd app && npx tsc -b` | |
+| App typecheck | `cd app && npm run typecheck` | Same lock as the API typecheck. |
 | Migrate | `cd api && npx dotenv run -f .env.staging -- npx prisma migrate dev --name <name>` | Then `npx prisma generate` and `node docs/scripts/sync-feature-schema-refs.mjs`. |
 | Seed | `cd api && npx dotenv run -f .env.staging -- npx prisma db seed` | Idempotent. Slow over the remote link (~5–10 min). |
 
