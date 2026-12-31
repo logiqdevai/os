@@ -161,27 +161,7 @@ export class BlockRegistryService {
         }
         const blocks = BLOCK_CATALOG
             .filter((b) => ctx.effective.modules.includes(b.module) && (!query.module || b.module === query.module) && matches(b.key, b.name, b.description))
-            .map((b): [string, Record<string, unknown>] => {
-                const tool = b.executor.type === 'mcp' ? this.mcp.get(b.executor.tool) : undefined;
-                const required = [b.required_permission, tool?.permission].filter(Boolean) as string[];
-                return [b.key, {
-                    name: b.name,
-                    description: b.description,
-                    ports: typeof b.ports === 'function' ? 'case:<case key> for each case, and default' : b.ports,
-                    inputs: b.fields.map((f) => ({
-                        key: f.key,
-                        type: f.type === 'select' && f.options?.length ? `one of ${f.options.map((o) => o.id).join(', ')}` : f.type,
-                        ...(f.required ? { required: true } : {}),
-                        ...(f.default !== undefined ? { default: f.default } : {}),
-                        ...(f.record ? { record: f.record } : {}),
-                        ...(f.show_when ? { only_when: `${f.show_when.key} is ${f.show_when.values.join(' or ')}` } : {}),
-                        ...(f.help ? { help: f.help } : {}),
-                    })),
-                    ...(b.output_example ? { output: Object.keys(b.output_example) } : {}),
-                    ...(required.length && !required.every((p) => ctx.can(p)) ? { can_use: false } : {}),
-                    ...(b.is_destructive || b.is_customer_facing || tool?.sensitive ? { destructive: true } : {}),
-                }];
-            });
+            .map((b): [string, Record<string, unknown>] => [b.key, this.agentBlock(ctx, b)]);
         return {
             how_to: 'Node type = a key of blocks. Put the values in node.inputs under the input keys (not the labels shown in the builder), shaped as input_types says. Templates: {{event.payload.x}}, {{event.entity_id}}, {{steps.<node id>.output.<key>}}, {{item}} in loops, filters {{x | name:arg}}. Edges leave a block from one of its ports (source_port). Any MCP tool is also a block: section "tools".',
             input_types: FIELD_VALUE_SHAPES,
@@ -192,6 +172,44 @@ export class BlockRegistryService {
             }),
             filters: Object.keys(TEMPLATE_FILTERS),
         };
+    }
+
+    /** One built-in or curated block as agents read it: ports, input keys, value types, defaults. */
+    private agentBlock(ctx: OrgContext, b: BlockDefinition): Record<string, unknown> {
+        const tool = b.executor.type === 'mcp' ? this.mcp.get(b.executor.tool) : undefined;
+        const required = [b.required_permission, tool?.permission].filter(Boolean) as string[];
+        return {
+            name: b.name,
+            description: b.description,
+            ports: typeof b.ports === 'function' ? 'case:<case key> for each case, and default' : b.ports,
+            inputs: b.fields.map((f) => ({
+                key: f.key,
+                type: f.type === 'select' && f.options?.length ? `one of ${f.options.map((o) => o.id).join(', ')}` : f.type,
+                ...(f.required ? { required: true } : {}),
+                ...(f.default !== undefined ? { default: f.default } : {}),
+                ...(f.record ? { record: f.record } : {}),
+                ...(f.show_when ? { only_when: `${f.show_when.key} is ${f.show_when.values.join(' or ')}` } : {}),
+                ...(f.help ? { help: f.help } : {}),
+            })),
+            ...(b.output_example ? { output: Object.keys(b.output_example) } : {}),
+            ...(required.length && !required.every((p) => ctx.can(p)) ? { can_use: false } : {}),
+            ...(b.is_destructive || b.is_customer_facing || tool?.sensitive ? { destructive: true } : {}),
+        };
+    }
+
+    /**
+     * Inputs of one block for agents (automation_blocks_tool_get): a built-in or curated block type (human.task), or an
+     * MCP tool as a block (tool.<name>, or the bare tool name) with its JSON schema.
+     */
+    blockDetail(ctx: OrgContext, name: string) {
+        const key = name.trim();
+        const builtin = BLOCK_BY_KEY.get(key);
+        if (builtin) return { type: builtin.key, ...this.agentBlock(ctx, builtin), input_types: FIELD_VALUE_SHAPES };
+        const toolName = key.startsWith(TOOL_BLOCK_PREFIX) ? key.slice(TOOL_BLOCK_PREFIX.length) : key;
+        if (!this.mcp.get(toolName)) {
+            throw new NotFoundException({ message: `No block "${key}". Built-in block types: ${BLOCK_CATALOG.map((b) => b.key).join(', ')}. MCP tools are blocks as tool.<name> (automation_catalog_read with section "tools").`, code: 'block_not_found' });
+        }
+        return this.toolDetail(ctx, toolName);
     }
 
     /** One tool block with its input schema and field hints (record / member pickers guessed from field names). */
