@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
@@ -6,7 +6,7 @@ import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
 import { RolesService } from './roles.service';
-import { CreateRoleDto, PublishRoleDto, RoleQuery, RoleQuerySchema, UpdateRoleDto } from './dto/role.dto';
+import { CreateRoleDto, DeleteRoleInput, DeleteRoleSchema, PublishRoleDto, RoleQuery, RoleQuerySchema, UpdateRoleDto } from './dto/role.dto';
 
 @ApiTags('Admin · Roles')
 @ApiBearerAuth()
@@ -133,5 +133,39 @@ export class RolesController {
     })
     deprecate(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.roles.deprecate(ctx, id);
+    }
+
+    @Get(':id/usage')
+    @RequirePermission('users.roles.read')
+    @ApiParam({ name: 'id', description: 'ID of one of the organization\'s custom roles (UUID).' })
+    @ApiOperation({
+        summary: 'See who uses a role before deleting it',
+        description: [
+            'Lists the active assignments of a custom role in this organization: each member (with `user`) or service account holding it, its scope (`scope_type`, `scope_id`, and `scope_label` with the branch, team, project or customer name), `valid_until` and `from_sso` (granted by an SSO group mapping).',
+            '',
+            'Also counts the `pending_invitations` that offer the role, the `sso_group_mappings` that grant it (deleted with the role) and the `customer_portal_members` on it. Use it to build the decisions for `DELETE /roles/:id`. `403` `role_template_read_only` for system roles.',
+        ].join('\n'),
+    })
+    usage(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
+        return this.roles.usage(ctx, id);
+    }
+
+    @Delete(':id')
+    @RequirePermission('users.roles.manage')
+    @ApiParam({ name: 'id', description: 'ID of one of the organization\'s custom roles (UUID).' })
+    @ApiOperation({
+        summary: 'Delete a custom role',
+        description: [
+            'Deletes a custom role (draft, published or deprecated) with its permissions, versions and SSO group mappings. System roles cannot be deleted (`403` `role_template_read_only`).',
+            '',
+            '**People who hold it.** Send one decision per active assignment (see `GET /roles/:id/usage`) in `assignments`: a `role_id` that replaces it at the same scope and end date, or `null` to remove the role from that member or service account. Answers `409` `role_in_use` (with the undecided `assignment_ids`) when any is missing. Replacement roles must be published and assignable, may not be the deleted role and may grant nothing you do not hold; moving people needs `users.roles.assign`. `409` `last_owner` when the organization would be left without an owner.',
+            '',
+            '**Invitations.** When pending invitations offer the role, `invitation_role_id` is required: the role they offer instead, or `null` to cancel them (`409` `role_in_use_invitations`). Roles used by customer portal members cannot be deleted (`409` `role_in_use_portal`).',
+            '',
+            'Returns how many assignments were `moved` or `removed` and how many invitations were moved or cancelled. Permission changes apply immediately. Records a `role.deleted` audit event and emits `users.role.deleted`.',
+        ].join('\n'),
+    })
+    remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(DeleteRoleSchema)) dto: DeleteRoleInput) {
+        return this.roles.remove(ctx, id, dto);
     }
 }

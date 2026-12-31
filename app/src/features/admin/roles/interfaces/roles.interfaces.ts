@@ -1,5 +1,6 @@
 import type { ModuleKey } from "@/config/apps/app.types";
 import type { ScopeType } from "@/config/constants/dropdowns/admin/scope-type-form.options";
+import type { AvatarPerson } from "@/components/ui/member-avatar";
 
 export type RoleType = "SYSTEM" | "ORGANIZATION" | "BRANCH" | "TEAM" | "PROJECT" | "CUSTOMER_PORTAL";
 export type RoleStatus = "DRAFT" | "PUBLISHED" | "DEPRECATED";
@@ -76,3 +77,31 @@ export interface CreateRoleDto {
     permissions?: RolePermissionInput[];
 }
 export type UpdateRoleDto = Partial<Omit<CreateRoleDto, "template_role_id">>;
+
+/** GET /roles/:id/usage — who holds a custom role before it is deleted. */
+export interface RoleUsageAssignment {
+    id: string;
+    scope_type: ScopeType;
+    scope_id: string | null;
+    scope_label: string | null;
+    valid_until: string | null;
+    from_sso: boolean;
+    membership: { id: string; status: string; user: AvatarPerson & { email?: string | null } } | null;
+    service_account: { id: string; name: string } | null;
+}
+
+export interface RoleUsage {
+    role: { id: string; name: string; type: RoleType; status: RoleStatus };
+    assignments: RoleUsageAssignment[];
+    pending_invitations: number;
+    sso_group_mappings: number;
+    customer_portal_members: number;
+}
+
+/** DELETE /roles/:id — a decision for every holder: a replacement role, or null to remove it. */
+export interface DeleteRoleDto {
+    assignments: { assignment_id: string; role_id: string | null }[];
+    invitation_role_id?: string | null;
+}
+
+export interface DeleteRoleResult { success: true; moved: number; removed: number; invitations_moved: number; invitations_cancelled: number }

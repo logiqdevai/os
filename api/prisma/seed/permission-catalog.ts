@@ -611,7 +611,7 @@ const DESCRIPTIONS: Record<string, string> = {
   'users.sessions.read': "See members' active sign-in sessions and devices.",
   'users.sessions.revoke': "Sign members out by revoking their sessions.",
   'users.roles.read': 'See roles and the permissions they include.',
-  'users.roles.manage': 'Create, edit, publish and deprecate roles, and adjust system roles.',
+  'users.roles.manage': 'Create, edit, publish, deprecate and delete roles, and adjust system roles.',
   'users.roles.assign': 'Give roles to members and service accounts, and remove them.',
   'users.permissions.read': "See the permission catalog and anyone's effective permissions.",
   'users.permissions.grant': 'Allow or deny single permissions for a member, on top of their roles.',

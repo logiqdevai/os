@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Archive, Copy, Info, Rocket, RotateCcw } from "lucide-react";
+import { Archive, Copy, Info, Rocket, RotateCcw, Trash2 } from "lucide-react";
 import { Page, PageHeader, Section } from "@/components/ui/page";
 import { ErrorState, PageSkeleton } from "@/components/ui/states";
 import { Badge } from "@/components/ui/badge";
@@ -28,13 +28,14 @@ import { RoleStatusBadge } from "../../components/status-badges";
 import { CreateRoleDialog } from "../roles/components/create-role-dialog";
 import { PermissionMatrix } from "./components/permission-matrix";
 import { RoleVersionDialog } from "./components/role-version-dialog";
+import { DeleteRoleDialog } from "./components/delete-role-dialog";
 
 /**
  * Role detail / editor — /admin/roles/:id
- * @perm VIEW users.roles.read · edit / publish / deprecate / reset users.roles.manage
+ * @perm VIEW users.roles.read · edit / publish / deprecate / delete / reset users.roles.manage (moving holders on delete: users.roles.assign)
  * System roles: only their permissions can change, for this organization, effective at once (PATCH /roles/:id, reset with
  * POST /roles/:id/reset · MCP users_roles_update / users_roles_reset · audit role.template_customized / role.template_reset).
- * @api GET /roles/:id · PATCH /roles/:id · POST /roles/:id/publish · POST /roles/:id/deprecate
+ * @api GET /roles/:id · PATCH /roles/:id · POST /roles/:id/publish · POST /roles/:id/deprecate · GET /roles/:id/usage · DELETE /roles/:id
  */
 export default function RoleDetailPage() {
     const { id } = useParams();
@@ -49,6 +50,7 @@ export default function RoleDetailPage() {
     const [publishOpen, setPublishOpen] = useState(false);
     const [note, setNote] = useState("");
     const [deprecating, setDeprecating] = useState(false);
+    const [deleting, setDeleting] = useState(false);
     const [cloneOpen, setCloneOpen] = useState(false);
     const [viewVersion, setViewVersion] = useState<number | null>(null);
     const form = useForm<RoleDetailsFormValues>({ resolver: zodResolver(roleDetailsSchema), defaultValues: { name: "", description: "", default_scope: "ORGANIZATION" } });
@@ -103,6 +105,7 @@ export default function RoleDetailPage() {
                                 {r.is_customized && <Button variant="outline" onClick={() => setResetting(true)} disabled={unsaved}><RotateCcw /> Reset to default</Button>}
                             </>
                         )}
+                        {canManage && !r.is_template && <Button variant="outline" className="text-danger hover:text-danger" onClick={() => setDeleting(true)} disabled={unsaved}><Trash2 /> Delete</Button>}
                         {!readOnly && (
                             <>
                                 <SaveStatus state={permsAutosave.status === "idle" || detailsAutosave.status === "error" ? detailsAutosave : permsAutosave} />
@@ -124,7 +127,7 @@ export default function RoleDetailPage() {
                 </AlertDescription></Alert>
             )}
             {r.status === "DRAFT" && !r.is_template && <Alert className="mb-4"><Info className="size-4" /><AlertDescription>This role is a draft: it grants nothing until you publish it. Changes save automatically.</AlertDescription></Alert>}
-            {r.status === "DEPRECATED" && <Alert className="mb-4"><Info className="size-4" /><AlertDescription>Deprecated: people who hold it keep it, but it cannot be assigned again.</AlertDescription></Alert>}
+            {r.status === "DEPRECATED" && <Alert className="mb-4"><Info className="size-4" /><AlertDescription>Deprecated: people who hold it keep it, but it cannot be assigned again. Delete it to move them to another role.</AlertDescription></Alert>}
 
             <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
                 <div className="space-y-6">
@@ -183,6 +186,7 @@ export default function RoleDetailPage() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            {!r.is_template && <DeleteRoleDialog roleId={r.id} roleName={r.name} open={deleting} onOpenChange={setDeleting} />}
             <ConfirmationDialog
                 isOpen={deprecating}
                 onClose={() => setDeprecating(false)}

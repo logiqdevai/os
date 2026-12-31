@@ -96,3 +96,12 @@ export const UpdateRoleSchema = z.object({
     default_scope: z.nativeEnum(ScopeType).optional(),
     permissions: z.array(z.object({ key: z.string(), effect: z.nativeEnum(PermissionEffect).optional() })).optional(),
 });
+
+export const DeleteRoleSchema = z.object({
+    assignments: z.array(z.object({
+        assignment_id: z.string().uuid().describe('Active assignment of the role being deleted (from `GET /roles/:id/usage`).'),
+        role_id: z.string().uuid().nullable().describe('Role that replaces it, at the same scope and end date; `null` removes the role from that member or service account without a replacement.'),
+    })).max(1000).default([]).describe('One decision for every active assignment of the role. "Change for all" sends the same `role_id` for each.'),
+    invitation_role_id: z.string().uuid().nullable().optional().describe('Required when pending invitations offer this role: the role they offer instead, or `null` to cancel them.'),
+});
+export type DeleteRoleInput = z.infer<typeof DeleteRoleSchema>;

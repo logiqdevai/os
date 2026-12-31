@@ -63,3 +63,24 @@ export const useDeprecateRole = () => {
     const invalidate = useInvalidate();
     return useMutation({ mutationFn: service.deprecateRole, meta: { errorTitle: "Could not deprecate role" }, onSettled: invalidate });
 };
+
+/** Who holds a custom role (for the delete dialog); always fresh when the dialog opens. */
+export const useRoleUsage = (id: string | undefined, enabled = true) =>
+    useQuery({ queryKey: [...KEY, "detail", id, "usage"], queryFn: () => service.getRoleUsage(id as string), enabled: !!id && enabled, staleTime: 0 });
+
+/** Delete a custom role, moving or removing everyone who holds it. Errors are shown in the dialog. */
+export const useDeleteRole = () => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: service.deleteRole,
+        meta: { errorToast: false },
+        // The deleted role's page is still mounted until the dialog navigates away, so its queries are left out of the refresh
+        // (refetching them would 404); unused, they expire from the cache.
+        onSettled: (_r, _e, v) => {
+            qc.invalidateQueries({ queryKey: KEY, predicate: (q) => q.queryKey[3] !== v.id });
+            qc.invalidateQueries({ queryKey: ["admin", "members"] });
+            qc.invalidateQueries({ queryKey: ["admin", "invitations"] });
+            qc.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
+        },
+    });
+};

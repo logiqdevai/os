@@ -2,9 +2,9 @@
 title: Create a custom role
 summary: Build your own role from a template or from scratch, choose its permissions and publish it.
 order: 35
-keywords: [custom role, new role, permissions, role editor, clone role, edit role, system role, reset role, deprecate role, access level]
+keywords: [custom role, new role, permissions, role editor, clone role, edit role, system role, reset role, deprecate role, delete role, remove role, replace role, access level]
 permissions: [users.roles.read, users.roles.manage]
-mcp_tools: [users_roles_create, users_roles_update, users_roles_publish, users_roles_reset, users_roles_get, users_roles_version_get]
+mcp_tools: [users_roles_create, users_roles_update, users_roles_publish, users_roles_reset, users_roles_get, users_roles_version_get, users_roles_usage, users_roles_delete]
 related: [assign-roles-to-a-member, check-someones-access, add-a-permission-exception]
 ---
 
@@ -34,7 +34,21 @@ A draft grants nothing until you publish it. Draft changes save automatically.
 - To keep the original and make your own variant, use **Clone** (or **Clone as a custom role** in the list).
 
 ## Retire a role
-Click **Deprecate**. People who hold it keep it, but it can no longer be assigned. Remove it from members to take the access away.
+- **Deprecate** keeps the role for the people who hold it, but it can no longer be assigned.
+- **Delete** removes a custom role for good. System roles can't be deleted.
+
+To delete a role:
+1. Open the role and click **Delete**.
+2. If people hold it, the dialog lists each member and service account with where the role applies. Choose what they get instead:
+   - **Same for everyone**: pick one role for all of them.
+   - **Choose for each**: pick a role per person.
+   - Pick **No role (remove it)** to take it away without giving another one.
+
+   Each person keeps the same scope and end date with the new role.
+3. If pending invitations offer the role, pick the role they offer instead, or **Cancel the invitations**.
+4. Click **Delete role**.
+
+Deleting needs permission to manage roles. Moving people to another role also needs permission to assign roles, and you can only pick roles that grant nothing you don't have yourself. SSO group mappings that grant the role are deleted with it. A role used by customer portal members can't be deleted until they have another role. The organization always keeps at least one owner.
 
 ## Good to know
 - The [Permission catalog](/admin/permissions) lists every permission the product checks, with a description. Organizations cannot add new keys.

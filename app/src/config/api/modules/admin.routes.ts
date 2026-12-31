@@ -40,6 +40,7 @@ export const AdminApiRoutes = {
         detail: (id: string) => `/roles/${id}`,
         publish: (id: string) => `/roles/${id}/publish`,
         deprecate: (id: string) => `/roles/${id}/deprecate`,
+        usage: (id: string) => `/roles/${id}/usage`,
         version: (id: string, version: number) => `/roles/${id}/versions/${version}`,
         reset: (id: string) => `/roles/${id}/reset`,
     },

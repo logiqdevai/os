@@ -7,8 +7,8 @@ import { AuthorizationService } from '@/shared/authorization/authorization.servi
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { slugify } from '@/modules/auth/services/organization-setup.service';
-import { AdminAccessService } from '../shared/admin-access.service';
-import { CreateRoleDto, RolePermissionInput, RoleQuery, UpdateRoleDto } from './dto/role.dto';
+import { AdminAccessService, OWNER_PERMISSION, USER_SELECT } from '../shared/admin-access.service';
+import { CreateRoleDto, DeleteRoleInput, RolePermissionInput, RoleQuery, UpdateRoleDto } from './dto/role.dto';
 
 const MODULE = ModuleKey.ADMINISTRATION;
 const CUSTOM_TYPES: RoleType[] = [RoleType.ORGANIZATION, RoleType.BRANCH, RoleType.TEAM, RoleType.PROJECT];
@@ -211,6 +211,138 @@ export class RolesService {
         await this.audit.record(ctx, 'role.deprecated', { resource_type: 'role', resource_id: id, metadata: { name: role.name } });
         this.events.publish(ctx, { event_key: 'users.role.deprecated', module: MODULE, entity_kind: 'role', entity_id: id, payload: { name: role.name } });
         return this.findOne(ctx, id);
+    }
+
+    /** Assignments of a role that still grant something (not revoked, not ended), in this organization. */
+    private liveAssignmentsWhere(ctx: OrgContext, roleId: string): Prisma.RoleAssignmentWhereInput {
+        return { role_id: roleId, revoked_at: null, OR: [{ valid_until: null }, { valid_until: { gt: new Date() } }], AND: [this.assignmentCountWhere(ctx)] };
+    }
+
+    /**
+     * What deleting a custom role would touch (01 §110): the members and service accounts holding it (with their scope), pending
+     * invitations offering it, SSO group mappings granting it and customer portal members on it.
+     */
+    async usage(ctx: OrgContext, id: string) {
+        const role = await this.ownRole(ctx, id);
+        const [assignments, invitations, ssoGroupMappings, portalMembers] = await Promise.all([
+            this.prisma.roleAssignment.findMany({
+                where: this.liveAssignmentsWhere(ctx, id),
+                orderBy: { created_at: 'asc' },
+                select: {
+                    id: true, scope_type: true, scope_id: true, valid_until: true, sso_configuration_id: true,
+                    membership: { select: { id: true, status: true, user: { select: USER_SELECT } } },
+                    service_account: { select: { id: true, name: true } },
+                },
+            }),
+            this.prisma.invitation.count({ where: { organization_id: ctx.organization_id, role_id: id, status: 'PENDING' } }),
+            this.prisma.ssoGroupMapping.count({ where: { role_id: id } }),
+            this.prisma.customerPortalMembership.count({ where: { organization_id: ctx.organization_id, role_id: id } }),
+        ]);
+        const labels = await this.scopeLabels(ctx, assignments);
+        return {
+            role: { id: role.id, name: role.name, type: role.type, status: role.status },
+            assignments: assignments.map((a) => ({
+                id: a.id,
+                scope_type: a.scope_type,
+                scope_id: a.scope_id,
+                scope_label: a.scope_id ? labels.get(a.scope_id) ?? null : null,
+                valid_until: a.valid_until,
+                from_sso: !!a.sso_configuration_id,
+                membership: a.membership,
+                service_account: a.service_account,
+            })),
+            pending_invitations: invitations,
+            sso_group_mappings: ssoGroupMappings,
+            customer_portal_members: portalMembers,
+        };
+    }
+
+    /** Names of the branches, teams, projects and customers assignments are scoped to. */
+    private async scopeLabels(ctx: OrgContext, rows: { scope_type: ScopeType; scope_id: string | null }[]) {
+        const ids = (types: ScopeType[]) => [...new Set(rows.filter((r) => r.scope_id && types.includes(r.scope_type)).map((r) => r.scope_id!))];
+        const org = ctx.organization_id;
+        const [branches, teams, projects, customers] = await Promise.all([
+            this.prisma.branch.findMany({ where: { organization_id: org, id: { in: ids([ScopeType.BRANCH, ScopeType.BRANCH_HIERARCHY]) } }, select: { id: true, name: true } }),
+            this.prisma.team.findMany({ where: { organization_id: org, id: { in: ids([ScopeType.TEAM]) } }, select: { id: true, name: true } }),
+            this.prisma.project.findMany({ where: { organization_id: org, id: { in: ids([ScopeType.PROJECT]) } }, select: { id: true, name: true } }),
+            this.prisma.crmCompany.findMany({ where: { organization_id: org, id: { in: ids([ScopeType.CUSTOMER]) } }, select: { id: true, name: true } }),
+        ]);
+        return new Map([...branches, ...teams, ...projects, ...customers].map((x) => [x.id, x.name]));
+    }
+
+    /**
+     * Delete a custom role (01 §110). Everyone who holds it gets the replacement chosen for them (same scope and end date) or
+     * loses it (`role_id: null`); pending invitations move to `invitation_role_id` or are cancelled. Every live assignment needs
+     * a decision, so nobody silently loses access. The role, its versions, permissions and SSO group mappings are deleted.
+     */
+    async remove(ctx: OrgContext, id: string, dto: DeleteRoleInput) {
+        const role = await this.ownRole(ctx, id);
+        const [live, invitations, portalMembers] = await Promise.all([
+            this.prisma.roleAssignment.findMany({ where: this.liveAssignmentsWhere(ctx, id), select: { id: true, membership_id: true, service_account_id: true, scope_type: true, scope_id: true, valid_until: true, reason: true } }),
+            this.prisma.invitation.count({ where: { organization_id: ctx.organization_id, role_id: id, status: 'PENDING' } }),
+            this.prisma.customerPortalMembership.count({ where: { organization_id: ctx.organization_id, role_id: id } }),
+        ]);
+        if (portalMembers > 0) throw new ConflictException({ message: `${portalMembers} customer portal members use this role. Give them another role first.`, code: 'role_in_use_portal', count: portalMembers });
+
+        const decisions = new Map(dto.assignments.map((d) => [d.assignment_id, d.role_id]));
+        const unknown = dto.assignments.filter((d) => !live.some((a) => a.id === d.assignment_id)).map((d) => d.assignment_id);
+        if (unknown.length) throw new BadRequestException({ message: 'Some assignments are not active assignments of this role', code: 'role_assignment_not_found', assignment_ids: unknown });
+        const missing = live.filter((a) => !decisions.has(a.id)).map((a) => a.id);
+        if (missing.length) throw new ConflictException({ message: `${live.length} members or service accounts hold this role. Choose a new role for each, or remove it from them.`, code: 'role_in_use', assignment_ids: missing });
+        if (invitations > 0 && dto.invitation_role_id === undefined) {
+            throw new ConflictException({ message: `${invitations} pending invitations offer this role. Pick the role they offer instead, or cancel them.`, code: 'role_in_use_invitations', count: invitations });
+        }
+
+        // Replacement roles: published, assignable and not wider than the caller (privilege escalation rule).
+        const targets = [...new Set([...decisions.values(), dto.invitation_role_id].filter((v): v is string => !!v))];
+        if (targets.includes(id)) throw new BadRequestException({ message: 'Pick a different role than the one being deleted', code: 'role_replacement_same' });
+        if (targets.length && !ctx.can('users.roles.assign')) throw new ForbiddenException({ message: 'Moving members to another role needs users.roles.assign', code: 'permission_denied', permissions: ['users.roles.assign'] });
+        const replacement = new Map(await Promise.all(targets.map(async (t) => [t, await this.access.assertAssignableRole(ctx, t)] as const)));
+
+        // Never leave the organization without an owner.
+        const full = await this.access.findRole(ctx, id);
+        if (this.access.grantsOwnership(full)) {
+            const owners = await this.access.ownerMembershipIds(ctx.organization_id);
+            const losing = new Set(live.filter((a) => a.membership_id && a.scope_type === ScopeType.ORGANIZATION && !(decisions.get(a.id) && this.access.grantsOwnership(replacement.get(decisions.get(a.id)!)!))).map((a) => a.membership_id!));
+            const stillOwners = await Promise.all(owners.map(async (m) => {
+                if (!losing.has(m)) return true;
+                const other = await this.prisma.roleAssignment.count({ where: { membership_id: m, role_id: { not: id }, scope_type: ScopeType.ORGANIZATION, revoked_at: null, role: { permissions: { some: { effect: 'ALLOW', permission: { key: OWNER_PERMISSION } } } } } });
+                return other > 0;
+            }));
+            if (!stillOwners.some(Boolean)) throw new ConflictException({ message: 'The organization needs at least one owner. Make someone else an owner first.', code: 'last_owner' });
+        }
+
+        let moved = 0;
+        let removed = 0;
+        await this.prisma.$transaction(async (tx) => {
+            for (const a of live) {
+                const target = decisions.get(a.id) ?? null;
+                if (!target) { removed++; continue; }
+                const holder = a.membership_id ? { membership_id: a.membership_id } : { service_account_id: a.service_account_id };
+                const exists = await tx.roleAssignment.findFirst({ where: { ...holder, role_id: target, scope_type: a.scope_type, scope_id: a.scope_id, revoked_at: null }, select: { id: true } });
+                if (!exists) {
+                    await tx.roleAssignment.create({ data: { ...holder, role_id: target, scope_type: a.scope_type, scope_id: a.scope_id, valid_until: a.valid_until, reason: a.reason ?? `Replaces deleted role ${role.name}`, granted_by_user_id: ctx.user_id } });
+                }
+                moved++;
+            }
+            if (invitations > 0) {
+                await tx.invitation.updateMany({
+                    where: { organization_id: ctx.organization_id, role_id: id, status: 'PENDING' },
+                    data: dto.invitation_role_id ? { role_id: dto.invitation_role_id } : { status: 'CANCELLED' },
+                });
+            }
+            // Cascades: permissions, versions, template overrides, SSO group mappings and the (old) assignments.
+            await tx.role.delete({ where: { id } });
+        });
+        await this.authorization.invalidate(ctx.organization_id);
+        const metadata = {
+            name: role.name, moved, removed,
+            replacements: [...replacement.values()].map((r) => ({ id: r.id, name: r.name })),
+            invitations: invitations ? { count: invitations, action: dto.invitation_role_id ? 'moved' : 'cancelled', role_id: dto.invitation_role_id ?? null } : null,
+        };
+        await this.audit.record(ctx, 'role.deleted', { resource_type: 'role', resource_id: id, metadata: { ...metadata, sensitive: true } });
+        this.events.publish(ctx, { event_key: 'users.role.deleted', module: MODULE, entity_kind: 'role', entity_id: id, payload: metadata });
+        return { success: true as const, moved, removed, invitations_moved: dto.invitation_role_id ? invitations : 0, invitations_cancelled: dto.invitation_role_id ? 0 : invitations };
     }
 
     /**
