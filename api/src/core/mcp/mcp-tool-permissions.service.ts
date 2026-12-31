@@ -28,6 +28,16 @@ export interface EffectiveToolMode {
     member_mode: McpToolMode | null;
 }
 
+/** One write tool as the permission lists show it. */
+export interface McpToolDescription {
+    name: string;
+    title: string;
+    description: string;
+    module: string;
+    permission: string;
+    sensitive: boolean;
+}
+
 /** First sentence of a tool description (card title / list label). */
 export function mcpToolTitle(tool: McpTool) {
     const first = tool.description.split(/(?<=\.)\s/)[0].replace(/\.$/, '');
@@ -140,6 +150,39 @@ export class McpToolPermissionsService {
         return this.setMine(ctx, toolName, 'ASK');
     }
 
+    /**
+     * Bulk: one mode for many tools at once (all tools, or one module). A tool that cannot take the mode (Always allow on a
+     * sensitive tool or one the organization locked) gets the loosest mode it may have instead, so "allow all" never fails
+     * on a single locked tool. Unknown and read-only names are refused as a whole.
+     */
+    async setMineBulk(ctx: OrgContext, toolNames: string[], mode: McpToolMode): Promise<{ items: (McpToolDescription & EffectiveToolMode)[]; changed: number; limited: number }> {
+        const membership_id = this.requireMember(ctx);
+        const available = new Map(this.registry.listFor(ctx).map((t) => [t.name, t] as const));
+        const tools = [...new Set(toolNames)].map((n) => this.writeTool(n, available.get(n)));
+        const modes = await this.modes(ctx, true);
+        let changed = 0;
+        let limited = 0;
+        const changes: { tool: string; old: McpToolMode | null; next: McpToolMode | null }[] = [];
+        await this.prisma.$transaction(async (tx) => {
+            for (const tool of tools) {
+                const eff = this.effective(tool, modes);
+                const target = strictest(mode, eff.max);
+                if (target !== mode) limited++;
+                const next = target === 'ASK' ? null : target;
+                const old = modes.mine.get(tool.name) ?? null;
+                if (old === next) continue;
+                const where = { organization_id_membership_id_tool_name: { organization_id: ctx.organization_id, membership_id, tool_name: tool.name } };
+                if (next === null) await tx.mcpToolPermission.delete({ where });
+                else await tx.mcpToolPermission.upsert({ where, create: { organization_id: ctx.organization_id, membership_id, tool_name: tool.name, mode: next }, update: { mode: next } });
+                changes.push({ tool: tool.name, old, next });
+                changed++;
+            }
+        });
+        for (const c of changes) await this.changed(ctx, 'member', c.tool, c.old, c.next, null);
+        const after = await this.modes(ctx, true);
+        return { items: tools.map((t) => ({ ...this.describe(t), ...this.effective(t, after) })), changed, limited };
+    }
+
     // --- Organization level (policy) -----------------------------------------------------------------------------------
 
     /** Every write tool of the organization's enabled modules with its policy and how many members set it to Always allow. */
@@ -187,6 +230,34 @@ export class McpToolPermissionsService {
         return { ...this.describe(tool), org_mode: null, updated_at: null };
     }
 
+    /** Bulk: one policy for many tools at once (all tools, or one module); `null` = members choose. */
+    async setPolicyBulk(ctx: OrgContext, toolNames: string[], mode: 'ASK' | 'BLOCK' | null): Promise<{ changed: number }> {
+        const tools = [...new Set(toolNames)].map((n) => {
+            const tool = this.writeTool(n, this.registry.get(n));
+            if (!ctx.effective.modules.includes(tool.module)) throw new NotFoundException({ message: `Tool "${n}" belongs to a module your organization has not enabled`, code: 'mcp_tool_not_found' });
+            return tool;
+        });
+        const names = tools.map((t) => t.name);
+        const before = new Map((await this.prisma.mcpToolPolicy.findMany({ where: { organization_id: ctx.organization_id, tool_name: { in: names } } })).map((p) => [p.tool_name, p] as const));
+        const changes = names.filter((n) => (before.get(n)?.mode ?? null) !== mode);
+        if (!changes.length) return { changed: 0 };
+        await this.prisma.$transaction(async (tx) => {
+            if (mode === null) {
+                await tx.mcpToolPolicy.deleteMany({ where: { organization_id: ctx.organization_id, tool_name: { in: changes } } });
+                return;
+            }
+            for (const tool_name of changes) {
+                await tx.mcpToolPolicy.upsert({
+                    where: { organization_id_tool_name: { organization_id: ctx.organization_id, tool_name } },
+                    create: { organization_id: ctx.organization_id, tool_name, mode, updated_by_membership_id: ctx.membership_id },
+                    update: { mode, updated_by_membership_id: ctx.membership_id },
+                });
+            }
+        });
+        for (const n of changes) await this.changed(ctx, 'organization', n, before.get(n)?.mode ?? null, mode, before.get(n)?.id ?? null);
+        return { changed: changes.length };
+    }
+
     // --- Helpers -------------------------------------------------------------------------------------------------------
 
     private requireMember(ctx: OrgContext) {
@@ -200,7 +271,7 @@ export class McpToolPermissionsService {
         return tool;
     }
 
-    private describe(t: McpTool) {
+    private describe(t: McpTool): McpToolDescription {
         return { name: t.name, title: mcpToolTitle(t), description: t.description, module: t.module, permission: t.permission, sensitive: !!t.sensitive };
     }
 

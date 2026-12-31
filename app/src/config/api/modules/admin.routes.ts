@@ -78,10 +78,10 @@ export const AdminApiRoutes = {
     },
     /** MCP tool permissions, every AI agent (REST only, never MCP tools). */
     mcpToolPermissions: {
-        /** Member level, all my agents (any member): GET list · PUT/DELETE one tool. */
+        /** Member level, all my agents (any member): GET list · PUT many (bulk) · PUT/DELETE one tool. */
         mine: "/mcp-tool-permissions",
         mineItem: (tool: string) => `/mcp-tool-permissions/${tool}`,
-        /** Organization policy (organizations.mcp_tools.manage): GET list · PUT/DELETE one tool. */
+        /** Organization policy (organizations.mcp_tools.manage): GET list · PUT many (bulk) · PUT/DELETE one tool. */
         policy: "/mcp-tool-policy",
         policyItem: (tool: string) => `/mcp-tool-policy/${tool}`,
     },

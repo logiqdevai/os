@@ -6,11 +6,13 @@ import { Button } from "@/components/ui/button";
 import { TableToolbar } from "@/components/ui/data-table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
-import { McpToolGroups } from "@/components/mcp/mcp-tool-groups";
+import { McpToolGroups, commonValue } from "@/components/mcp/mcp-tool-groups";
+import { ToolModeToggle } from "@/components/mcp/tool-mode-toggle";
+import { toast } from "@/hooks/use-toast";
 import { usePermission } from "@/hooks/use-permission";
-import { useMcpToolPolicy, useSetMcpToolPolicy } from "@/features/admin/mcp-tool-permissions/hooks/use-mcp-tool-permissions";
+import { useMcpToolPolicy, useSetMcpToolPolicy, useSetMcpToolPolicyBulk } from "@/features/admin/mcp-tool-permissions/hooks/use-mcp-tool-permissions";
 import type { McpToolPolicy } from "@/features/admin/mcp-tool-permissions/interfaces/mcp-tool-permissions.interfaces";
-import { McpToolPolicyFilterOptions, McpToolPolicyOptions } from "@/config/constants/dropdowns/admin/mcp-tool-mode.options";
+import { McpToolPolicyChoices, McpToolPolicyFilterOptions } from "@/config/constants/dropdowns/admin/mcp-tool-mode.options";
 
 type PolicyValue = "MEMBERS" | "ASK" | "BLOCK";
 const valueOf = (t: McpToolPolicy): PolicyValue => t.org_mode ?? "MEMBERS";
@@ -22,10 +24,11 @@ const valueOf = (t: McpToolPolicy): PolicyValue => t.org_mode ?? "MEMBERS";
  * their own agents; service accounts and API keys ask only for sensitive tools), Always ask (members cannot pick Always
  * allow; service account / API key calls wait in Agent & API activity) or Never (hidden from every agent and refused;
  * automation "Run any tool" steps fail too). The effective mode is the strictest of the policy and the member's choice;
- * sensitive actions always ask. Deliberately not available through MCP, so AI agents cannot widen their own permissions.
+ * sensitive actions always ask. One icon toggle per tool (like Claude's connector settings), with bulk toggles for all
+ * listed tools and per module. Deliberately not available through MCP, so AI agents cannot widen their own permissions.
  * @route /admin/mcp/tool-permissions
  * @perm VIEW + CHANGE organizations.mcp_tools.manage · activity link organizations.api_activity.read
- * @api GET /mcp-tool-policy · PUT /mcp-tool-policy/:tool { mode: ASK | BLOCK } · DELETE /mcp-tool-policy/:tool
+ * @api GET /mcp-tool-policy · PUT /mcp-tool-policy/:tool { mode: ASK | BLOCK } · DELETE /mcp-tool-policy/:tool · PUT /mcp-tool-policy { tools, mode | null } (bulk)
  * @mcp none (REST only, on purpose)
  * @data McpToolPolicy (org policy), McpToolPermission (members_allowing = members with Always allow)
  * @audit mcp_tool_permission.changed (level organization, tool, old_mode, new_mode)
@@ -35,6 +38,11 @@ export default function McpToolPermissionsPage() {
     const canSeeActivity = usePermission("organizations.api_activity.read");
     const policy = useMcpToolPolicy();
     const set = useSetMcpToolPolicy();
+    const bulk = useSetMcpToolPolicyBulk();
+    const setMany = (tools: McpToolPolicy[], to: PolicyValue, label: string) =>
+        bulk.mutate({ tools: tools.map((t) => t.name), mode: to === "MEMBERS" ? null : to }, {
+            onSuccess: (r) => toast({ title: `${label[0].toUpperCase()}${label.slice(1)}: ${McpToolPolicyChoices.find((c) => c.id === to)?.label}`, description: `${r.changed} ${r.changed === 1 ? "action" : "actions"} changed.` }),
+        });
     const [search, setSearch] = useState("");
     const [filter, setFilter] = useState<"all" | PolicyValue>("all");
     const items = policy.data?.items ?? [];
@@ -77,14 +85,22 @@ export default function McpToolPermissionsPage() {
                         </span>
                     )}
                     renderControl={(t) => (
-                        <Select
+                        <ToolModeToggle
+                            label={`Policy for ${t.title}`}
                             value={valueOf(t)}
-                            disabled={set.isPending && set.variables?.tool === t.name}
-                            onValueChange={(v) => set.mutate({ tool: t.name, mode: v === "MEMBERS" ? null : (v as "ASK" | "BLOCK") })}
-                        >
-                            <SelectTrigger className="h-8 w-full sm:w-44" aria-label={`Policy for ${t.title}`}><SelectValue /></SelectTrigger>
-                            <SelectContent>{McpToolPolicyOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
-                        </Select>
+                            disabled={bulk.isPending || (set.isPending && set.variables?.tool === t.name)}
+                            onChange={(v) => set.mutate({ tool: t.name, mode: v === "MEMBERS" ? null : v })}
+                            choices={McpToolPolicyChoices}
+                        />
+                    )}
+                    renderBulk={(tools, scope) => (
+                        <ToolModeToggle
+                            label={`Policy for ${scope.label}`}
+                            value={commonValue(tools, valueOf)}
+                            disabled={bulk.isPending}
+                            onChange={(v) => setMany(tools, v, scope.label)}
+                            choices={McpToolPolicyChoices.map((c) => ({ ...c, label: `${c.label} — ${scope.all ? "every listed action" : `all ${scope.label} actions`}` }))}
+                        />
                     )}
                 />
             )}

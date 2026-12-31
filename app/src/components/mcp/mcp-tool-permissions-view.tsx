@@ -5,10 +5,12 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
 import { cn } from "@/lib/utils";
-import { useMyMcpToolPermissions, useSetMyMcpToolPermission } from "@/features/admin/mcp-tool-permissions/hooks/use-mcp-tool-permissions";
+import { toast } from "@/hooks/use-toast";
+import { useMyMcpToolPermissions, useSetMyMcpToolPermission, useSetMyMcpToolPermissionsBulk } from "@/features/admin/mcp-tool-permissions/hooks/use-mcp-tool-permissions";
 import type { McpToolMode, McpToolPermission } from "@/features/admin/mcp-tool-permissions/interfaces/mcp-tool-permissions.interfaces";
-import { McpToolModeFilterOptions, McpToolModeOptions } from "@/config/constants/dropdowns/admin/mcp-tool-mode.options";
-import { McpToolGroups } from "./mcp-tool-groups";
+import { McpToolModeChoices, McpToolModeFilterOptions } from "@/config/constants/dropdowns/admin/mcp-tool-mode.options";
+import { McpToolGroups, commonValue } from "./mcp-tool-groups";
+import { ToolModeToggle } from "./tool-mode-toggle";
 
 const RANK: Record<McpToolMode, number> = { ALLOW: 0, ASK: 1, BLOCK: 2 };
 
@@ -25,13 +27,21 @@ const LOCK_REASON: Record<NonNullable<McpToolPermission["locked_by"]>, string> =
  * sensitive tool rules out are disabled and the row shows why (lock). Read-only tools always run and are not listed.
  * Shown in the assistant panel (settings icon) and on Settings → MCP clients / Admin → MCP (tab "Tool permissions").
  * @perm any organization member (self-service) · policy link organizations.mcp_tools.manage
- * @api GET /mcp-tool-permissions · PUT /mcp-tool-permissions/:tool { mode } (REST only — never an MCP tool)
+ * @api GET /mcp-tool-permissions · PUT /mcp-tool-permissions/:tool { mode } · PUT /mcp-tool-permissions { tools, mode } (bulk) (REST only — never an MCP tool)
  * @audit mcp_tool_permission.changed (level member)
  * @states loading · error · no tools · no match
  */
 export function McpToolPermissionsView({ canManagePolicy, compact }: { canManagePolicy: boolean; compact?: boolean }) {
     const list = useMyMcpToolPermissions();
     const set = useSetMyMcpToolPermission();
+    const bulk = useSetMyMcpToolPermissionsBulk();
+    const setMany = (tools: McpToolPermission[], to: McpToolMode, label: string) =>
+        bulk.mutate({ tools: tools.map((t) => t.name), mode: to }, {
+            onSuccess: (r) => toast({
+                title: `${label[0].toUpperCase()}${label.slice(1)}: ${McpToolModeChoices.find((c) => c.id === to)?.label}`,
+                description: r.limited ? `${r.limited} ${r.limited === 1 ? "action is" : "actions are"} sensitive or locked by your organization and kept the strictest mode they need.` : undefined,
+            }),
+        });
     const [search, setSearch] = useState("");
     const [mode, setMode] = useState<"all" | McpToolMode>("all");
     const items = list.data?.items ?? [];
@@ -68,18 +78,28 @@ export function McpToolPermissionsView({ canManagePolicy, compact }: { canManage
                         <span className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground"><Lock className="size-3" /> {LOCK_REASON[t.locked_by]}</span>
                     )}
                     renderControl={(t) => (
-                        <Select
-                            value={t.mode}
-                            disabled={t.max === "BLOCK" || (set.isPending && set.variables?.tool === t.name)}
-                            onValueChange={(v) => set.mutate({ tool: t.name, mode: v as McpToolMode })}
-                        >
-                            <SelectTrigger className="h-8 w-full sm:w-36" aria-label={`Permission for ${t.title}`}><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                                {McpToolModeOptions.map((o) => (
-                                    <SelectItem key={o.id} value={o.id} disabled={RANK[o.id] < RANK[t.max]}>{o.label}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                        <div className="flex items-center gap-2">
+                            {t.member_mode === null && !t.locked_by && <span className="hidden text-[11.5px] text-muted-foreground sm:inline">Uses default</span>}
+                            <ToolModeToggle
+                                label={`Permission for ${t.title}`}
+                                value={t.mode}
+                                disabled={bulk.isPending || (set.isPending && set.variables?.tool === t.name)}
+                                onChange={(v) => set.mutate({ tool: t.name, mode: v })}
+                                choices={McpToolModeChoices.map((c) => ({
+                                    ...c,
+                                    disabledReason: RANK[c.id] < RANK[t.max] ? (t.locked_by ? LOCK_REASON[t.locked_by] : "Not available") : undefined,
+                                }))}
+                            />
+                        </div>
+                    )}
+                    renderBulk={(tools, scope) => (
+                        <ToolModeToggle
+                            label={`Permission for ${scope.label}`}
+                            value={commonValue(tools, (t) => t.mode)}
+                            disabled={bulk.isPending}
+                            onChange={(v) => setMany(tools, v, scope.label)}
+                            choices={McpToolModeChoices.map((c) => ({ ...c, label: `${c.label} — ${scope.all ? "every listed action" : `all ${scope.label} actions`}` }))}
+                        />
                     )}
                 />
             )}

@@ -21,11 +21,28 @@ export const useSetMyMcpToolPermission = () => {
     });
 };
 
+export const useSetMyMcpToolPermissionsBulk = () => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: s.setMyMcpToolPermissionsBulk,
+        meta: { errorTitle: "Could not change the permissions" },
+        onSuccess: () => invalidateMcpToolPermissions(qc),
+    });
+};
+
 export const useMcpToolPolicy = () => useQuery({ queryKey: POLICY, queryFn: s.getMcpToolPolicy });
 export const useSetMcpToolPolicy = () => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: s.setMcpToolPolicy,
+        meta: { errorTitle: "Could not change the policy" },
+        onSuccess: () => invalidateMcpToolPermissions(qc),
+    });
+};
+export const useSetMcpToolPolicyBulk = () => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: s.setMcpToolPolicyBulk,
         meta: { errorTitle: "Could not change the policy" },
         onSuccess: () => invalidateMcpToolPermissions(qc),
     });
