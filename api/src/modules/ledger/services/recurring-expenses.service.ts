@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { LedgerRecordSource, LedgerRecordType, ModuleKey, Prisma, RecurringExpense, RecurringExpenseStatus } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
@@ -80,7 +80,7 @@ export class RecurringExpensesService {
 
     async update(ctx: OrgContext, id: string, dto: UpdateRecurringExpenseDto) {
         const before = await this.findOne(ctx, id);
-        await this.assertRefs(ctx, dto);
+        await this.assertRefs(ctx, dto, before);
         const merged: CreateRecurringExpenseDto = {
             name: dto.name ?? before.name,
             expected_net_amount: dto.expected_net_amount ?? before.expected_net_amount.toString(),
@@ -232,7 +232,7 @@ export class RecurringExpensesService {
         };
     }
 
-    private async assertRefs(ctx: OrgContext, dto: UpdateRecurringExpenseDto) {
+    private async assertRefs(ctx: OrgContext, dto: UpdateRecurringExpenseDto, before?: Pick<RecurringExpense, 'category_id' | 'subcategory_id'>) {
         const org = ctx.organization_id;
         const checks: [string | null | undefined, () => Promise<unknown>, string][] = [
             [dto.category_id, () => this.prisma.ledgerCategory.findFirst({ where: { id: dto.category_id!, organization_id: org, kind: 'EXPENSE' } }), 'Expense category'],
@@ -244,6 +244,15 @@ export class RecurringExpensesService {
         ];
         for (const [id, find, label] of checks) {
             if (id && !(await find())) throw new NotFoundException({ message: `${label} not found`, code: 'reference_not_found' });
+        }
+        // Same rule as the expenses it generates (ledger records): the subcategory must be a child of the category.
+        const categoryId = dto.category_id !== undefined ? dto.category_id : before?.category_id;
+        const subcategoryId = dto.subcategory_id !== undefined ? dto.subcategory_id : before?.subcategory_id;
+        if (subcategoryId && categoryId) {
+            const sub = await this.prisma.ledgerCategory.findFirst({ where: { id: subcategoryId, organization_id: org }, select: { parent_category_id: true } });
+            if (sub && sub.parent_category_id !== categoryId) {
+                throw new BadRequestException({ message: 'Subcategory does not belong to the category', code: 'subcategory_mismatch' });
+            }
         }
     }
 }
