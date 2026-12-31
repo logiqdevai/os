@@ -20,10 +20,13 @@ import { SsoSignInService } from './sso/sso-sign-in.service';
 import { SsoEnforcementService } from './sso/sso-enforcement.service';
 import { SsoLogoutService } from './sso/sso-logout.service';
 import { SsoAccessSyncService } from './sso/sso-access-sync.service';
+import { OrganizationsModule } from '../admin/organizations/organizations.module';
+import { AccountDeletionService } from './services/account-deletion.service';
+import { AdminAccessService } from '../admin/shared/admin-access.service';
 
 @Module({
-  imports: [PrismaModule, CreateJwtServiceModule, ResendModule, SecurityPolicyModule, MfaModule, FilesModule],
-  providers: [EmailAuthService, ProfilePhotoService, AccountAppearanceService, AccountPreferencesService, PasswordService, OrganizationSetupService, SsoEnforcementService, SsoSignInService, SsoLogoutService, SsoAccessSyncService, Logger],
+  imports: [PrismaModule, CreateJwtServiceModule, ResendModule, SecurityPolicyModule, MfaModule, FilesModule, OrganizationsModule],
+  providers: [EmailAuthService, ProfilePhotoService, AccountAppearanceService, AccountPreferencesService, PasswordService, OrganizationSetupService, SsoEnforcementService, SsoSignInService, SsoLogoutService, SsoAccessSyncService, AccountDeletionService, AdminAccessService, Logger],
   controllers: [EmailAuthController, AccountController, PasswordController, MfaController, SsoAuthController],
   exports: [OrganizationSetupService, EmailAuthService, SsoAccessSyncService],
 })

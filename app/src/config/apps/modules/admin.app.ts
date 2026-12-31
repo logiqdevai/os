@@ -1,4 +1,4 @@
-import { Activity, Archive, Bot, BriefcaseBusiness, Building, Building2, ClipboardCheck, FileClock, FlaskConical, Forward, Globe, KeyRound, KeySquare, Layers, LayoutDashboard, List, LockKeyhole, Mail, MonitorSmartphone, Palette, Plug, Shield, ShieldCheck, Sparkles, Users, UsersRound, Webhook } from "lucide-react";
+import { Activity, Archive, ArrowRightLeft, Bot, BriefcaseBusiness, Building, Building2, ClipboardCheck, FileClock, FlaskConical, Forward, Globe, KeyRound, KeySquare, Layers, LayoutDashboard, List, LockKeyhole, Mail, MonitorSmartphone, Palette, Plug, Shield, ShieldCheck, Sparkles, Users, UsersRound, Webhook } from "lucide-react";
 import type { AppDefinition } from "../app.types";
 
 /** Admin (module 01). Every key below exists in api/prisma/seed/permission-catalog.ts. */
@@ -49,6 +49,7 @@ export const adminApp: AppDefinition = {
             { label: "Agent & API activity", to: "/admin/api-activity", icon: Activity, permissions: ["organizations.api_activity.read"] },
         ] },
         { label: "Organization", items: [
+            { label: "Organizations", to: "/admin/organizations", icon: ArrowRightLeft },
             { label: "Profile", to: "/admin/profile", icon: Building, permissions: ["organizations.settings.manage"] },
             { label: "Branding", to: "/admin/branding", icon: Palette, permissions: ["organizations.branding.manage"] },
             { label: "Data retention", to: "/admin/retention", icon: Archive, permissions: ["organizations.retention.manage"] },

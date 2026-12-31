@@ -10,6 +10,7 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { RegisterEmailDto } from '../dto/register-email.dto';
 import { LoginEmailDto } from '../dto/login-email.dto';
 import { OrganizationSetupService, validTimezone } from './organization-setup.service';
+import { CopySourceInput, OrganizationCopyService } from '../../admin/organizations/copy/organization-copy.service';
 import { SecurityPolicyService } from '../../admin/security/security-policy.service';
 import { MfaRequirementService } from '@/shared/authorization/mfa-requirement.service';
 import { MFA_CHALLENGE_TTL_SECONDS, MfaFactorInput, MfaService } from '../mfa/mfa.service';
@@ -59,6 +60,7 @@ export class EmailAuthService {
         private readonly starterData: StarterDataService,
         private readonly ssoEnforcement: SsoEnforcementService,
         private readonly ssoLogout: SsoLogoutService,
+        private readonly copies: OrganizationCopyService,
     ) { }
 
     async registerWithEmail(dto: RegisterEmailDto, meta: ClientMeta) {
@@ -310,14 +312,17 @@ export class EmailAuthService {
         return this.me(userId, organizationId);
     }
 
-    async createOrganization(userId: string, dto: { name: string; timezone?: string; country?: string }) {
+    async createOrganization(userId: string, dto: { name: string; timezone?: string; country?: string; copy_from?: CopySourceInput }) {
+        // 01 §149 — checked before anything is created, so a refused copy creates no organization.
+        const copyFrom = dto.copy_from ? await this.copies.prepare(userId, dto.copy_from) : null;
         const { organization } = await this.prisma.$transaction(async (tx) => {
             const result = await this.organizations.createOrganization(tx, { name: dto.name.trim(), owner_user_id: userId, timezone: dto.timezone, country: dto.country });
             await tx.user.update({ where: { id: userId }, data: { default_organization_id: result.organization.id } });
             return result;
         });
         await this.starterData.apply(organization.id);
-        await this.audit.record(null, 'organization.created', { resource_type: 'organization', resource_id: organization.id });
+        await this.audit.record(null, 'organization.created', { resource_type: 'organization', resource_id: organization.id, metadata: { organization_id: organization.id, ...(copyFrom && { copied_from_organization_id: copyFrom.organization_id, categories: copyFrom.categories }) } });
+        if (copyFrom) await this.copies.enqueue(organization.id, userId, copyFrom);
         return this.me(userId, organization.id);
     }
 

@@ -39,6 +39,7 @@ export const ApiRoutes = {
         me: "/auth/me",
         password: "/auth/me/password",
         photo: "/auth/me/photo",
+        deletion: "/auth/me/deletion",
         appearance: "/auth/me/appearance",
         preferences: "/auth/me/preferences",
         logout: "/auth/logout",

@@ -57,6 +57,10 @@ export const AdminApiRoutes = {
         modules: "/organization/modules",
         module: (module: string) => `/organization/modules/${module}`,
     },
+    /** 01 §25–26, §103, §149 — the signed-in user's organizations (no organization header needed). */
+    organizations: {
+        mine: "/organizations",
+    },
     apiKeys: {
         list: "/api-keys",
         detail: (id: string) => `/api-keys/${id}`,

@@ -146,6 +146,8 @@ export interface SignUpDto {
 export interface CreateOrganizationDto {
     name: string;
     country?: string;
+    /** 01 §149 — copy the chosen categories of an existing organization (in the background). */
+    copy_from?: { organization_id: string; categories: string[] };
 }
 
 export interface InvitationPreview {
@@ -182,4 +184,31 @@ export interface UpdateProfileDto {
     locale?: string;
     language?: string;
     phone?: string | null;
+}
+
+/** Why a person deletes their account (01 §127); several can be picked, `OTHER` comes with free text. */
+export type AccountDeletionReason =
+    | "NOT_USING_ANYMORE"
+    | "MISSING_FEATURES"
+    | "TOO_EXPENSIVE"
+    | "TOO_HARD_TO_USE"
+    | "SWITCHING_TO_ANOTHER_TOOL"
+    | "PRIVACY_CONCERNS"
+    | "DUPLICATE_ACCOUNT"
+    | "BUSINESS_CLOSED"
+    | "OTHER";
+
+/** GET /auth/me/deletion: what deleting the account does to each organization. */
+export interface AccountDeletionPreview {
+    email: string;
+    requires_password: boolean;
+    can_delete: boolean;
+    organizations: { id: string; display_name: string; outcome: "removed" | "left" | "blocked"; other_members: number }[];
+}
+
+export interface DeleteAccountDto {
+    reasons: AccountDeletionReason[];
+    other_reason?: string | null;
+    password?: string | null;
+    confirm_email: string;
 }

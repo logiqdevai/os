@@ -3,7 +3,7 @@ import { ApiRoutes } from "@/config/api/routes";
 import type { Appearance } from "@/hooks/use-theme";
 import { countryTimezone, getBrowserTimezone } from "@/lib/timezone";
 import type { SsoDiscovery, SsoExchangeResult } from "../interfaces/session.interfaces";
-import type { AuthResponse, InvitationPreview, MfaFactorDto, MfaStatus, MfaVerifyDto, Session, SignInDto, UserPreferences, SignInResult, SignUpDto, CreateOrganizationDto, TotpSetup, UpdateProfileDto, UserSessionRow } from "../interfaces/session.interfaces";
+import type { AuthResponse, InvitationPreview, MfaFactorDto, MfaStatus, MfaVerifyDto, Session, SignInDto, UserPreferences, SignInResult, SignUpDto, CreateOrganizationDto, TotpSetup, AccountDeletionPreview, DeleteAccountDto, UpdateProfileDto, UserSessionRow } from "../interfaces/session.interfaces";
 
 export const signIn = async (dto: SignInDto): Promise<SignInResult> => (await axiosInstance.post(ApiRoutes.auth.login, dto)).data;
 export const discoverSso = async (dto: { email: string; next?: string | null }): Promise<SsoDiscovery> => (await axiosInstance.post(ApiRoutes.auth.sso.discover, { email: dto.email, ...(dto.next && { next: dto.next }) })).data;
@@ -27,6 +27,8 @@ export const uploadProfilePhoto = async (file: File): Promise<{ profile_photo_ur
     form.append("file", file);
     return (await axiosInstance.post(ApiRoutes.auth.photo, form, { headers: { "Content-Type": "multipart/form-data" } })).data;
 };
+export const getAccountDeletionPreview = async (): Promise<AccountDeletionPreview> => (await axiosInstance.get(ApiRoutes.auth.deletion)).data;
+export const deleteAccount = async (dto: DeleteAccountDto): Promise<{ deleted: true; organizations_removed: number; organizations_left: number }> => (await axiosInstance.delete(ApiRoutes.auth.me, { data: dto })).data;
 export const removeProfilePhoto = async (): Promise<{ profile_photo_url: null }> => (await axiosInstance.delete(ApiRoutes.auth.photo)).data;
 /** `organization_id` is the session's active organization; sent explicitly because the stored switcher choice can be empty (the API then falls back to the default organization). */
 export const updateAppearance = async ({ organization_id, ...dto }: Partial<Appearance> & { organization_id?: string | null }): Promise<Session["appearance"]> =>

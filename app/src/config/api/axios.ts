@@ -19,7 +19,8 @@ axiosInstance.interceptors.request.use((config) => {
     const auth = getAuthStoreState();
     if (auth.access_token && isLoggedIn(auth)) {
         config.headers.Authorization = `Bearer ${auth.access_token}`;
-        if (auth.organization_id) config.headers["X-Organization-Id"] = auth.organization_id;
+        // A request may name another organization itself (removing one from the Organizations page).
+        if (auth.organization_id && !config.headers["X-Organization-Id"]) config.headers["X-Organization-Id"] = auth.organization_id;
         // Background requests do not reset the idle timeout (01 §73).
         config.headers["X-Client-Active"] = isUserActive() ? "1" : "0";
     }

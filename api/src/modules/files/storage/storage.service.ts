@@ -37,4 +37,9 @@ export class StorageService {
     delete(key: string): Promise<void> {
         return this.driver.delete(key);
     }
+
+    /** Deletes every object under a folder prefix (ends with "/"). Returns how many objects there were. */
+    deletePrefix(prefix: string): Promise<number> {
+        return this.driver.deletePrefix(prefix);
+    }
 }

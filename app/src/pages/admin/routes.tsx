@@ -25,6 +25,7 @@ const IntegrationsPage = lazy(() => import("./pages/integrations"));
 const IntegrationDetailPage = lazy(() => import("./pages/integration-detail"));
 const ProfilePage = lazy(() => import("./pages/profile"));
 const BrandingPage = lazy(() => import("./pages/branding"));
+const OrganizationsPage = lazy(() => import("./pages/organizations"));
 const SessionsPage = lazy(() => import("./pages/sessions"));
 const SecurityPolicyPage = lazy(() => import("./pages/security"));
 const DomainsPage = lazy(() => import("./pages/domains"));
@@ -71,6 +72,8 @@ export default function AdminRoutes() {
             <Route path="integrations/:id" element={gate(["organizations.integrations.read"], <IntegrationDetailPage />)} />
             <Route path="profile" element={gate(["organizations.settings.manage"], <ProfilePage />)} />
             <Route path="branding" element={gate(["organizations.branding.manage"], <BrandingPage />)} />
+            {/* Every member sees their own organizations; removing and copying are checked per organization by the API. */}
+            <Route path="organizations" element={<OrganizationsPage />} />
             <Route path="sessions" element={gate(["users.sessions.read"], <SessionsPage />)} />
             <Route path="security" element={gate(["organizations.security.manage"], <SecurityPolicyPage />)} />
             <Route path="domains" element={gate(["organizations.domains.manage"], <DomainsPage />)} />

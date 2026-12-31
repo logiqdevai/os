@@ -3,7 +3,7 @@ title: Set up your profile
 summary: Add your photo, name, timezone, mobile phone and number format.
 order: 50
 keywords: [profile, avatar, photo, picture, name, display name, timezone, phone, mobile, locale, language, my account]
-related: [change-theme-and-appearance, change-your-password, turn-on-two-step-verification, set-notification-preferences]
+related: [change-theme-and-appearance, change-your-password, turn-on-two-step-verification, set-notification-preferences, delete-your-account]
 ---
 
 Your profile is how colleagues and clients see you. It belongs to your account, so it is the same in every organization you belong to.

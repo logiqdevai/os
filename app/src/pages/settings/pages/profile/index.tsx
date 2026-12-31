@@ -17,6 +17,7 @@ import { useFormAutosave } from "@/hooks/use-autosave";
 import { SaveStatus } from "@/components/ui/save-status";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { initials } from "@/lib/format";
+import { DeleteAccountSection } from "./components/delete-account";
 
 const AUTO = "__auto";
 
@@ -49,29 +50,32 @@ export default function ProfileSettingsPage() {
     if (!session) return <PageSkeleton />;
 
     return (
-        <Section title="Profile" description="How you appear to colleagues and clients. Changes save automatically." actions={<SaveStatus state={autosave} />}>
-            <Form {...form}>
-                <form onSubmit={(e) => { e.preventDefault(); autosave.flush(); }} className="space-y-4 rounded-lg border border-border bg-card p-4">
-                    <ProfilePhoto
-                        photoUrl={session.user.profile_photo_url}
-                        name={preview.display_name || `${preview.first_name ?? ""} ${preview.last_name ?? ""}`.trim() || session.user.email}
-                        email={session.user.email}
-                    />
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        <FormField control={form.control} name="first_name" render={({ field }) => (<FormItem><FormLabel>First name</FormLabel><FormControl><Input autoComplete="given-name" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                        <FormField control={form.control} name="last_name" render={({ field }) => (<FormItem><FormLabel>Last name</FormLabel><FormControl><Input autoComplete="family-name" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                        <FormField control={form.control} name="display_name" render={({ field }) => (<FormItem><FormLabel>Display name</FormLabel><FormControl><Input {...field} /></FormControl><FormDescription>Defaults to your full name.</FormDescription><FormMessage /></FormItem>)} />
-                        <FormField control={form.control} name="timezone" render={({ field }) => (
-                            <FormItem><FormLabel>Timezone</FormLabel>
-                                <FormControl><TimezoneSelect value={field.value} onChange={field.onChange} emptyLabel="Organization default" emptyValue={AUTO} /></FormControl>
-                            </FormItem>
-                        )} />
-                        <FormField control={form.control} name="phone" render={({ field }) => (<FormItem><FormLabel>Mobile phone</FormLabel><FormControl><Input type="tel" inputMode="tel" autoComplete="tel" placeholder="+306912345678" {...field} /></FormControl><FormDescription>For SMS notifications you turn on in Notifications → Preferences.</FormDescription><FormMessage /></FormItem>)} />
-                        <FormField control={form.control} name="locale" render={({ field }) => (<FormItem><FormLabel>Locale</FormLabel><FormControl><LanguageSelect regional value={field.value} onChange={field.onChange} emptyLabel="Browser default" /></FormControl><FormDescription>Number and date formatting.</FormDescription><FormMessage /></FormItem>)} />
-                    </div>
-                </form>
-            </Form>
-        </Section>
+        <div className="space-y-8">
+            <Section title="Profile" description="How you appear to colleagues and clients. Changes save automatically." actions={<SaveStatus state={autosave} />}>
+                <Form {...form}>
+                    <form onSubmit={(e) => { e.preventDefault(); autosave.flush(); }} className="space-y-4 rounded-lg border border-border bg-card p-4">
+                        <ProfilePhoto
+                            photoUrl={session.user.profile_photo_url}
+                            name={preview.display_name || `${preview.first_name ?? ""} ${preview.last_name ?? ""}`.trim() || session.user.email}
+                            email={session.user.email}
+                        />
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <FormField control={form.control} name="first_name" render={({ field }) => (<FormItem><FormLabel>First name</FormLabel><FormControl><Input autoComplete="given-name" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                            <FormField control={form.control} name="last_name" render={({ field }) => (<FormItem><FormLabel>Last name</FormLabel><FormControl><Input autoComplete="family-name" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                            <FormField control={form.control} name="display_name" render={({ field }) => (<FormItem><FormLabel>Display name</FormLabel><FormControl><Input {...field} /></FormControl><FormDescription>Defaults to your full name.</FormDescription><FormMessage /></FormItem>)} />
+                            <FormField control={form.control} name="timezone" render={({ field }) => (
+                                <FormItem><FormLabel>Timezone</FormLabel>
+                                    <FormControl><TimezoneSelect value={field.value} onChange={field.onChange} emptyLabel="Organization default" emptyValue={AUTO} /></FormControl>
+                                </FormItem>
+                            )} />
+                            <FormField control={form.control} name="phone" render={({ field }) => (<FormItem><FormLabel>Mobile phone</FormLabel><FormControl><Input type="tel" inputMode="tel" autoComplete="tel" placeholder="+306912345678" {...field} /></FormControl><FormDescription>For SMS notifications you turn on in Notifications → Preferences.</FormDescription><FormMessage /></FormItem>)} />
+                            <FormField control={form.control} name="locale" render={({ field }) => (<FormItem><FormLabel>Locale</FormLabel><FormControl><LanguageSelect regional value={field.value} onChange={field.onChange} emptyLabel="Browser default" /></FormControl><FormDescription>Number and date formatting.</FormDescription><FormMessage /></FormItem>)} />
+                        </div>
+                    </form>
+                </Form>
+            </Section>
+            <DeleteAccountSection />
+        </div>
     );
 }
 

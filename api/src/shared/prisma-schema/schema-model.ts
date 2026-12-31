@@ -1,5 +1,5 @@
 /**
- * Minimal schema.prisma reader used by the demo seed. Prisma 7's runtime `Prisma.dmmf` omits isRequired /
+ * Minimal schema.prisma reader used by the demo seed and the organization copy (01 §149). Prisma 7's runtime `Prisma.dmmf` omits isRequired /
  * hasDefaultValue / relation fields, so the seed reads the schema text itself and exposes a DMMF-like shape.
  */
 import { readFileSync } from 'fs';

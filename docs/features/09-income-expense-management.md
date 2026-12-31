@@ -25,35 +25,35 @@
 | Model | Table | Schema line | Purpose |
 | -- | -- | -- | -- |
 | **Configuration** | | | |
-| `LedgerSettings` | `ledger_settings` | [L9238](../../api/prisma/schema.prisma#L9238) | 09 "VAT Management", "Automation", "Audit Trail" — per-organization ledger settings: VAT defaults, approval thresholds (separation of duties, 01), sync and A… |
-| `LedgerCategory` | `ledger_categories` | [L9275](../../api/prisma/schema.prisma#L9275) | 09 "Financial Categories" — income/expense categories and subcategories (parent_category_id), configurable by administrators. `system_key` marks seeded defau… |
-| `LedgerPaymentMethod` | `ledger_payment_methods` | [L9322](../../api/prisma/schema.prisma#L9322) | 09 "Financial Categories" — custom payment methods (bank account X, cash, company card, Stripe, Viva Wallet …), classified by the platform PaymentMethodType … |
-| `LedgerSupplierProfile` | `ledger_supplier_profiles` | [L9359](../../api/prisma/schema.prisma#L9359) | 09 "Expense Management", "Automation" (auto-categorizing known suppliers) — ledger defaults for a supplier. Suppliers ARE CRM companies of type VENDOR (02 §2… |
+| `LedgerSettings` | `ledger_settings` | [L9308](../../api/prisma/schema.prisma#L9308) | 09 "VAT Management", "Automation", "Audit Trail" — per-organization ledger settings: VAT defaults, approval thresholds (separation of duties, 01), sync and A… |
+| `LedgerCategory` | `ledger_categories` | [L9345](../../api/prisma/schema.prisma#L9345) | 09 "Financial Categories" — income/expense categories and subcategories (parent_category_id), configurable by administrators. `system_key` marks seeded defau… |
+| `LedgerPaymentMethod` | `ledger_payment_methods` | [L9392](../../api/prisma/schema.prisma#L9392) | 09 "Financial Categories" — custom payment methods (bank account X, cash, company card, Stripe, Viva Wallet …), classified by the platform PaymentMethodType … |
+| `LedgerSupplierProfile` | `ledger_supplier_profiles` | [L9429](../../api/prisma/schema.prisma#L9429) | 09 "Expense Management", "Automation" (auto-categorizing known suppliers) — ledger defaults for a supplier. Suppliers ARE CRM companies of type VENDOR (02 §2… |
 | **Ledger records** | | | |
-| `LedgerRecord` | `ledger_records` | [L9395](../../api/prisma/schema.prisma#L9395) | 09 "Income & Expense Management", "Financial Records", "Income Management", "Expense Management", "Search & Filtering" — the standardized income/expense reco… |
-| `LedgerSettlement` | `ledger_settlements` | [L9532](../../api/prisma/schema.prisma#L9532) | 09 "Payment & Settlement Tracking" — one payment/refund/write-off against a record; multiple settlements per record are allowed. For income synced from 08, s… |
-| `LedgerAttachment` | `ledger_attachments` | [L9568](../../api/prisma/schema.prisma#L9568) | 09 "Attachments & Documentation" — supporting documents of a record. Files are Documents (17); the original uploaded supplier invoice is flagged is_original … |
+| `LedgerRecord` | `ledger_records` | [L9465](../../api/prisma/schema.prisma#L9465) | 09 "Income & Expense Management", "Financial Records", "Income Management", "Expense Management", "Search & Filtering" — the standardized income/expense reco… |
+| `LedgerSettlement` | `ledger_settlements` | [L9602](../../api/prisma/schema.prisma#L9602) | 09 "Payment & Settlement Tracking" — one payment/refund/write-off against a record; multiple settlements per record are allowed. For income synced from 08, s… |
+| `LedgerAttachment` | `ledger_attachments` | [L9638](../../api/prisma/schema.prisma#L9638) | 09 "Attachments & Documentation" — supporting documents of a record. Files are Documents (17); the original uploaded supplier invoice is flagged is_original … |
 | **Supplier invoice intake (AI/OCR)** | | | |
-| `LedgerInvoiceImport` | `ledger_invoice_imports` | [L9592](../../api/prisma/schema.prisma#L9592) | 09 "Invoice Upload & Automatic Processing" — an uploaded supplier invoice / receipt and its AI/OCR extraction. Extracted values are editable during review; o… |
-| `LedgerInvoiceImportLine` | `ledger_invoice_import_lines` | [L9664](../../api/prisma/schema.prisma#L9664) | 09 "Invoice Upload & Automatic Processing" — extracted line items (quantities, unit prices), editable in review. |
+| `LedgerInvoiceImport` | `ledger_invoice_imports` | [L9662](../../api/prisma/schema.prisma#L9662) | 09 "Invoice Upload & Automatic Processing" — an uploaded supplier invoice / receipt and its AI/OCR extraction. Extracted values are editable during review; o… |
+| `LedgerInvoiceImportLine` | `ledger_invoice_import_lines` | [L9734](../../api/prisma/schema.prisma#L9734) | 09 "Invoice Upload & Automatic Processing" — extracted line items (quantities, unit prices), editable in review. |
 | **Recurring expenses** | | | |
-| `RecurringExpense` | `recurring_expenses` | [L9687](../../api/prisma/schema.prisma#L9687) | 09 "Recurring Expenses" — template that generates expense records on a schedule (run by 20). Generated records stay individually editable; editing the templa… |
+| `RecurringExpense` | `recurring_expenses` | [L9757](../../api/prisma/schema.prisma#L9757) | 09 "Recurring Expenses" — template that generates expense records on a schedule (run by 20). Generated records stay individually editable; editing the templa… |
 | **Payroll & employee costs** | | | |
-| `PayrollSchedule` | `payroll_schedules` | [L9762](../../api/prisma/schema.prisma#L9762) | 09 "Employee Payments & Payroll Expenses" — recurring monthly employee payment template (base payment and employer costs), so the same expense is not recreat… |
-| `PayrollEntry` | `payroll_entries` | [L9809](../../api/prisma/schema.prisma#L9809) | 09 "Employee Payments & Payroll Expenses" — one employee payment / employee cost for an accounting period. Posting creates the linked expense LedgerRecord (s… |
+| `PayrollSchedule` | `payroll_schedules` | [L9832](../../api/prisma/schema.prisma#L9832) | 09 "Employee Payments & Payroll Expenses" — recurring monthly employee payment template (base payment and employer costs), so the same expense is not recreat… |
+| `PayrollEntry` | `payroll_entries` | [L9879](../../api/prisma/schema.prisma#L9879) | 09 "Employee Payments & Payroll Expenses" — one employee payment / employee cost for an accounting period. Posting creates the linked expense LedgerRecord (s… |
 | **Periods, reports and profitability** | | | |
-| `FinancialPeriod` | `financial_periods` | [L9873](../../api/prisma/schema.prisma#L9873) | 09 "Financial Periods" — accounting periods (month/quarter/year/custom) that records and payroll entries post to. Closing a period freezes its summaries; loc… |
-| `FinancialPeriodSummary` | `financial_period_summaries` | [L9909](../../api/prisma/schema.prisma#L9909) | 09 "Financial Dashboard", "Profit & Loss", "VAT Management" (reporting), "Automation" (monthly financial summaries) — stored totals for a period, per basis (… |
-| `LedgerProfitabilitySnapshot` | `ledger_profitability_snapshots` | [L9967](../../api/prisma/schema.prisma#L9967) | 09 "Project Profitability" — stored profitability per project or customer and period. Employee cost comes from approved time entries and cost-rate snapshots … |
+| `FinancialPeriod` | `financial_periods` | [L9943](../../api/prisma/schema.prisma#L9943) | 09 "Financial Periods" — accounting periods (month/quarter/year/custom) that records and payroll entries post to. Closing a period freezes its summaries; loc… |
+| `FinancialPeriodSummary` | `financial_period_summaries` | [L9979](../../api/prisma/schema.prisma#L9979) | 09 "Financial Dashboard", "Profit & Loss", "VAT Management" (reporting), "Automation" (monthly financial summaries) — stored totals for a period, per basis (… |
+| `LedgerProfitabilitySnapshot` | `ledger_profitability_snapshots` | [L10037](../../api/prisma/schema.prisma#L10037) | 09 "Project Profitability" — stored profitability per project or customer and period. Employee cost comes from approved time entries and cost-rate snapshots … |
 | **AI insights** | | | |
-| `LedgerInsight` | `ledger_insights` | [L10009](../../api/prisma/schema.prisma#L10009) | 09 "AI Financial Assistant" — stored AI findings surfaced to administrators: unusual/unusually high expenses, suspected duplicates, missing records, category… |
+| `LedgerInsight` | `ledger_insights` | [L10079](../../api/prisma/schema.prisma#L10079) | 09 "AI Financial Assistant" — stored AI findings surfaced to administrators: unusual/unusually high expenses, suspected duplicates, missing records, category… |
 | **Cash position, budgets, VAT returns and expense claims (09)** | | | |
-| `LedgerBalanceSnapshot` | `ledger_balance_snapshots` | [L10073](../../api/prisma/schema.prisma#L10073) | 09 "Financial Dashboard" — balance of a bank account / cash box (a LedgerPaymentMethod with track_balance) confirmed at a date (bank statement, manual count)… |
-| `LedgerBudget` | `ledger_budgets` | [L10097](../../api/prisma/schema.prisma#L10097) | 09 "Financial Dashboard" — a planned budget for a fiscal year, by category, project or department. Actuals are computed from LedgerRecord on the chosen basis… |
-| `LedgerBudgetLine` | `ledger_budget_lines` | [L10127](../../api/prisma/schema.prisma#L10127) | 09 "Financial Dashboard" — planned amount of one budget subject (category, project or department) for one month of the fiscal year (1-12, counted from Ledger… |
-| `VatReturn` | `vat_returns` | [L10153](../../api/prisma/schema.prisma#L10153) | 09 "VAT Management" — the VAT return of one period and basis: totals frozen when filed, the filing reference and proof. Totals come from FinancialPeriodSumma… |
-| `ExpenseClaim` | `expense_claims` | [L10185](../../api/prisma/schema.prisma#L10185) | 09 "Employee Payments & Payroll Expenses" — an employee's expense claim: receipts submitted for reimbursement, approved by a manager (FinanceApproval, entity… |
-| `ExpenseClaimLine` | `expense_claim_lines` | [L10222](../../api/prisma/schema.prisma#L10222) | 09 "Employee Payments & Payroll Expenses" — one receipt line of an expense claim. |
+| `LedgerBalanceSnapshot` | `ledger_balance_snapshots` | [L10143](../../api/prisma/schema.prisma#L10143) | 09 "Financial Dashboard" — balance of a bank account / cash box (a LedgerPaymentMethod with track_balance) confirmed at a date (bank statement, manual count)… |
+| `LedgerBudget` | `ledger_budgets` | [L10167](../../api/prisma/schema.prisma#L10167) | 09 "Financial Dashboard" — a planned budget for a fiscal year, by category, project or department. Actuals are computed from LedgerRecord on the chosen basis… |
+| `LedgerBudgetLine` | `ledger_budget_lines` | [L10197](../../api/prisma/schema.prisma#L10197) | 09 "Financial Dashboard" — planned amount of one budget subject (category, project or department) for one month of the fiscal year (1-12, counted from Ledger… |
+| `VatReturn` | `vat_returns` | [L10223](../../api/prisma/schema.prisma#L10223) | 09 "VAT Management" — the VAT return of one period and basis: totals frozen when filed, the filing reference and proof. Totals come from FinancialPeriodSumma… |
+| `ExpenseClaim` | `expense_claims` | [L10255](../../api/prisma/schema.prisma#L10255) | 09 "Employee Payments & Payroll Expenses" — an employee's expense claim: receipts submitted for reimbursement, approved by a manager (FinanceApproval, entity… |
+| `ExpenseClaimLine` | `expense_claim_lines` | [L10292](../../api/prisma/schema.prisma#L10292) | 09 "Employee Payments & Payroll Expenses" — one receipt line of an expense claim. |
 
 **Owned enums (23):** `LedgerRecordType`, `LedgerRecordStatus`, `LedgerRecordSource`, `LedgerPaymentStatus`, `LedgerVatTreatment`, `LedgerSettlementKind`, `LedgerAttachmentKind`, `LedgerCategoryKind`, `LedgerPlLine`, `LedgerImportStatus`, `RecurringExpenseStatus`, `PayrollEntryKind`, `PayrollEntryStatus`, `FinancialPeriodType`, `FinancialPeriodStatus`, `LedgerReportBasis`, `LedgerProfitabilityScope`, `LedgerInsightKind`, `LedgerInsightStatus`, `LedgerBudgetScope`, `LedgerBudgetStatus`, `VatReturnStatus`, `ExpenseClaimStatus`
 
@@ -127,7 +127,7 @@ Definition of done for each resource of this module: permission keys in the cata
 ## Income & Expense Management
 
 <!-- schema-section:start -->
-> **Schema:** `LedgerRecord` ([ledger_records](../../api/prisma/schema.prisma#L9395))
+> **Schema:** `LedgerRecord` ([ledger_records](../../api/prisma/schema.prisma#L9465))
 <!-- schema-section:end -->
 
 Develop a comprehensive **Income & Expense Management** module for maintaining a detailed and scalable financial record of the agency's business activity. The system should support both automatically generated financial records from uploaded invoices and fully manual financial entries, while providing a unified view of all income, expenses, VAT, payroll, recurring costs, and other financial obligations.
@@ -139,7 +139,7 @@ The module should be designed to work alongside the existing payment provider an
 ## Financial Records
 
 <!-- schema-section:start -->
-> **Schema:** `LedgerRecord` ([ledger_records](../../api/prisma/schema.prisma#L9395)) · enum `LedgerRecordStatus` ([L9069](../../api/prisma/schema.prisma#L9069)) · enum `LedgerRecordType` ([L9059](../../api/prisma/schema.prisma#L9059))
+> **Schema:** `LedgerRecord` ([ledger_records](../../api/prisma/schema.prisma#L9465)) · enum `LedgerRecordStatus` ([L9139](../../api/prisma/schema.prisma#L9139)) · enum `LedgerRecordType` ([L9129](../../api/prisma/schema.prisma#L9129))
 <!-- schema-section:end -->
 
 Every financial transaction should be represented as a standardized financial record with detailed information including:
@@ -177,7 +177,7 @@ The system should automatically calculate VAT amounts and gross/net values based
 ## Income Management
 
 <!-- schema-section:start -->
-> **Schema:** `LedgerRecord` ([ledger_records](../../api/prisma/schema.prisma#L9395)) · enum `LedgerRecordSource` ([L9078](../../api/prisma/schema.prisma#L9078))
+> **Schema:** `LedgerRecord` ([ledger_records](../../api/prisma/schema.prisma#L9465)) · enum `LedgerRecordSource` ([L9148](../../api/prisma/schema.prisma#L9148))
 <!-- schema-section:end -->
 
 Support detailed tracking of all agency income, including:
@@ -211,7 +211,7 @@ The system should distinguish between invoiced income and actually received inco
 ## Expense Management
 
 <!-- schema-section:start -->
-> **Schema:** `LedgerRecord` ([ledger_records](../../api/prisma/schema.prisma#L9395)) · `LedgerSupplierProfile` ([ledger_supplier_profiles](../../api/prisma/schema.prisma#L9359))
+> **Schema:** `LedgerRecord` ([ledger_records](../../api/prisma/schema.prisma#L9465)) · `LedgerSupplierProfile` ([ledger_supplier_profiles](../../api/prisma/schema.prisma#L9429))
 <!-- schema-section:end -->
 
 Support detailed recording of all business expenses, including expenses originating from supplier invoices as well as expenses that do not have an invoice.
@@ -252,7 +252,7 @@ Users should be able to create custom expense categories and subcategories witho
 ## Invoice Upload & Automatic Processing
 
 <!-- schema-section:start -->
-> **Schema:** `LedgerAttachment` ([ledger_attachments](../../api/prisma/schema.prisma#L9568)): `is_original` · `LedgerInvoiceImport` ([ledger_invoice_imports](../../api/prisma/schema.prisma#L9592)) · `LedgerInvoiceImportLine` ([ledger_invoice_import_lines](../../api/prisma/schema.prisma#L9664)) · enum `LedgerImportStatus` ([L9146](../../api/prisma/schema.prisma#L9146))
+> **Schema:** `LedgerAttachment` ([ledger_attachments](../../api/prisma/schema.prisma#L9638)): `is_original` · `LedgerInvoiceImport` ([ledger_invoice_imports](../../api/prisma/schema.prisma#L9662)) · `LedgerInvoiceImportLine` ([ledger_invoice_import_lines](../../api/prisma/schema.prisma#L9734)) · enum `LedgerImportStatus` ([L9216](../../api/prisma/schema.prisma#L9216))
 <!-- schema-section:end -->
 
 Allow administrators to upload supplier invoices, receipts and other external financial documents into the system. Files are stored by [17 Documents](./17-documents-file-management.md); this module runs the extraction and creates the ledger record. Customer invoices issued by 08 are linked automatically and are not uploaded.
@@ -286,7 +286,7 @@ The system should avoid creating duplicate records when the same invoice is uplo
 ## Manual Financial Entries
 
 <!-- schema-section:start -->
-> **Schema:** `LedgerRecord` ([ledger_records](../../api/prisma/schema.prisma#L9395)): `is_manual` · enum `LedgerRecordSource` ([L9078](../../api/prisma/schema.prisma#L9078))
+> **Schema:** `LedgerRecord` ([ledger_records](../../api/prisma/schema.prisma#L9465)): `is_manual` · enum `LedgerRecordSource` ([L9148](../../api/prisma/schema.prisma#L9148))
 <!-- schema-section:end -->
 
 Users should be able to manually create financial records without uploading an invoice.
@@ -311,7 +311,7 @@ Manual entries should be clearly identified as manually created while maintainin
 ## Recurring Expenses
 
 <!-- schema-section:start -->
-> **Schema:** `RecurringExpense` ([recurring_expenses](../../api/prisma/schema.prisma#L9687)) · enum `RecurringExpenseStatus` ([L9157](../../api/prisma/schema.prisma#L9157))
+> **Schema:** `RecurringExpense` ([recurring_expenses](../../api/prisma/schema.prisma#L9757)) · enum `RecurringExpenseStatus` ([L9227](../../api/prisma/schema.prisma#L9227))
 <!-- schema-section:end -->
 
 Support recurring financial obligations that automatically generate expense records according to a defined schedule.
@@ -351,7 +351,7 @@ Recurring records should remain editable individually without modifying the unde
 ## Employee Payments & Payroll Expenses
 
 <!-- schema-section:start -->
-> **Schema:** `ExpenseClaim` ([expense_claims](../../api/prisma/schema.prisma#L10185)) · `ExpenseClaimLine` ([expense_claim_lines](../../api/prisma/schema.prisma#L10222)) · `PayrollEntry` ([payroll_entries](../../api/prisma/schema.prisma#L9809)) · `PayrollSchedule` ([payroll_schedules](../../api/prisma/schema.prisma#L9762)) · enum `ExpenseClaimStatus` ([L10063](../../api/prisma/schema.prisma#L10063)) · enum `PayrollEntryKind` ([L9165](../../api/prisma/schema.prisma#L9165)) · enum `PayrollEntryStatus` ([L9179](../../api/prisma/schema.prisma#L9179))
+> **Schema:** `ExpenseClaim` ([expense_claims](../../api/prisma/schema.prisma#L10255)) · `ExpenseClaimLine` ([expense_claim_lines](../../api/prisma/schema.prisma#L10292)) · `PayrollEntry` ([payroll_entries](../../api/prisma/schema.prisma#L9879)) · `PayrollSchedule` ([payroll_schedules](../../api/prisma/schema.prisma#L9832)) · enum `ExpenseClaimStatus` ([L10133](../../api/prisma/schema.prisma#L10133)) · enum `PayrollEntryKind` ([L9235](../../api/prisma/schema.prisma#L9235)) · enum `PayrollEntryStatus` ([L9249](../../api/prisma/schema.prisma#L9249))
 <!-- schema-section:end -->
 
 > **Expense claims.** Any member submits an `ExpenseClaim` with `ExpenseClaimLine` receipts; the claim belongs to their membership (`membership_id`) and links their employee profile (`employee_id`) only when they have one. A manager approves it (`finance.expense_claims.approve`, via `FinanceApproval`, never their own); for employees this creates the REIMBURSEMENT `PayrollEntry` (`payroll_entry_id`), for members without a profile paying the claim posts the expense directly. Members use `finance.expense_claims.create_own` / `read_own`.
@@ -386,7 +386,7 @@ Payroll records should be treated as expenses and automatically included in fina
 ## Financial Categories
 
 <!-- schema-section:start -->
-> **Schema:** `LedgerCategory` ([ledger_categories](../../api/prisma/schema.prisma#L9275)) · `LedgerPaymentMethod` ([ledger_payment_methods](../../api/prisma/schema.prisma#L9322)) · enum `LedgerCategoryKind` ([L9128](../../api/prisma/schema.prisma#L9128))
+> **Schema:** `LedgerCategory` ([ledger_categories](../../api/prisma/schema.prisma#L9345)) · `LedgerPaymentMethod` ([ledger_payment_methods](../../api/prisma/schema.prisma#L9392)) · enum `LedgerCategoryKind` ([L9198](../../api/prisma/schema.prisma#L9198))
 <!-- schema-section:end -->
 
 Provide a flexible categorization system for organizing financial activity.
@@ -432,7 +432,7 @@ Categories should be configurable by administrators.
 ## VAT Management
 
 <!-- schema-section:start -->
-> **Schema:** `FinancialPeriodSummary` ([financial_period_summaries](../../api/prisma/schema.prisma#L9909)): `vat_breakdown` · `LedgerCategory` ([ledger_categories](../../api/prisma/schema.prisma#L9275)): `default_tax_rate_id` · `LedgerSettings` ([ledger_settings](../../api/prisma/schema.prisma#L9238)): `default_income_tax_rate_id` · `VatReturn` ([vat_returns](../../api/prisma/schema.prisma#L10153)) · enum `LedgerVatTreatment` ([L9100](../../api/prisma/schema.prisma#L9100)) · enum `VatReturnStatus` ([L10056](../../api/prisma/schema.prisma#L10056))
+> **Schema:** `FinancialPeriodSummary` ([financial_period_summaries](../../api/prisma/schema.prisma#L9979)): `vat_breakdown` · `LedgerCategory` ([ledger_categories](../../api/prisma/schema.prisma#L9345)): `default_tax_rate_id` · `LedgerSettings` ([ledger_settings](../../api/prisma/schema.prisma#L9308)): `default_income_tax_rate_id` · `VatReturn` ([vat_returns](../../api/prisma/schema.prisma#L10223)) · enum `LedgerVatTreatment` ([L9170](../../api/prisma/schema.prisma#L9170)) · enum `VatReturnStatus` ([L10126](../../api/prisma/schema.prisma#L10126))
 <!-- schema-section:end -->
 
 > **VAT returns.** A `VatReturn` freezes the totals of a closed period and basis and records the filing (`status` DRAFT, FILED, PAID, `authority_reference`, proof `document_id`); managed with `finance.vat.manage`.
@@ -465,7 +465,7 @@ Provide VAT reporting that allows administrators to understand:
 ## Payment & Settlement Tracking
 
 <!-- schema-section:start -->
-> **Schema:** `LedgerSettlement` ([ledger_settlements](../../api/prisma/schema.prisma#L9532)) · enum `LedgerPaymentStatus` ([L9090](../../api/prisma/schema.prisma#L9090)) · enum `LedgerSettlementKind` ([L9110](../../api/prisma/schema.prisma#L9110))
+> **Schema:** `LedgerSettlement` ([ledger_settlements](../../api/prisma/schema.prisma#L9602)) · enum `LedgerPaymentStatus` ([L9160](../../api/prisma/schema.prisma#L9160)) · enum `LedgerSettlementKind` ([L9180](../../api/prisma/schema.prisma#L9180))
 <!-- schema-section:end -->
 
 Each financial record should support payment status tracking such as:
@@ -493,7 +493,7 @@ Support multiple payments against a single financial record when necessary.
 ## Financial Periods
 
 <!-- schema-section:start -->
-> **Schema:** `FinancialPeriod` ([financial_periods](../../api/prisma/schema.prisma#L9873)) · `LedgerRecord` ([ledger_records](../../api/prisma/schema.prisma#L9395)) · `LedgerSettings` ([ledger_settings](../../api/prisma/schema.prisma#L9238)): `fiscal_year_start_month` · enum `FinancialPeriodStatus` ([L9197](../../api/prisma/schema.prisma#L9197)) · enum `FinancialPeriodType` ([L9187](../../api/prisma/schema.prisma#L9187))
+> **Schema:** `FinancialPeriod` ([financial_periods](../../api/prisma/schema.prisma#L9943)) · `LedgerRecord` ([ledger_records](../../api/prisma/schema.prisma#L9465)) · `LedgerSettings` ([ledger_settings](../../api/prisma/schema.prisma#L9308)): `fiscal_year_start_month` · enum `FinancialPeriodStatus` ([L9267](../../api/prisma/schema.prisma#L9267)) · enum `FinancialPeriodType` ([L9257](../../api/prisma/schema.prisma#L9257))
 <!-- schema-section:end -->
 
 Support financial reporting by:
@@ -512,7 +512,7 @@ Financial records should remain historically consistent even when categories, su
 ## Financial Dashboard
 
 <!-- schema-section:start -->
-> **Schema:** `FinancialPeriodSummary` ([financial_period_summaries](../../api/prisma/schema.prisma#L9909)) · `LedgerBalanceSnapshot` ([ledger_balance_snapshots](../../api/prisma/schema.prisma#L10073)) · `LedgerBudget` ([ledger_budgets](../../api/prisma/schema.prisma#L10097)) · `LedgerBudgetLine` ([ledger_budget_lines](../../api/prisma/schema.prisma#L10127)) · `LedgerCategory` ([ledger_categories](../../api/prisma/schema.prisma#L9275)): `is_operating` · `LedgerPaymentMethod` ([ledger_payment_methods](../../api/prisma/schema.prisma#L9322)): `track_balance` · enum `LedgerBudgetScope` ([L10043](../../api/prisma/schema.prisma#L10043)) · enum `LedgerReportBasis` ([L9204](../../api/prisma/schema.prisma#L9204)) — other modules: `FinanceReportSchedule` ([finance_report_schedules](../../api/prisma/schema.prisma#L9012)) ([08](./08-financial-management-stripe-integration.md))
+> **Schema:** `FinancialPeriodSummary` ([financial_period_summaries](../../api/prisma/schema.prisma#L9979)) · `LedgerBalanceSnapshot` ([ledger_balance_snapshots](../../api/prisma/schema.prisma#L10143)) · `LedgerBudget` ([ledger_budgets](../../api/prisma/schema.prisma#L10167)) · `LedgerBudgetLine` ([ledger_budget_lines](../../api/prisma/schema.prisma#L10197)) · `LedgerCategory` ([ledger_categories](../../api/prisma/schema.prisma#L9345)): `is_operating` · `LedgerPaymentMethod` ([ledger_payment_methods](../../api/prisma/schema.prisma#L9392)): `track_balance` · enum `LedgerBudgetScope` ([L10113](../../api/prisma/schema.prisma#L10113)) · enum `LedgerReportBasis` ([L9274](../../api/prisma/schema.prisma#L9274)) — other modules: `FinanceReportSchedule` ([finance_report_schedules](../../api/prisma/schema.prisma#L9082)) ([08](./08-financial-management-stripe-integration.md))
 <!-- schema-section:end -->
 
 > **Cash position, budgets and report delivery.** Bank accounts and cash boxes are `LedgerPaymentMethod` rows with `track_balance`, `opening_balance` and `opening_date`; `LedgerBalanceSnapshot` stores balances confirmed from a statement. A `LedgerBudget` with `LedgerBudgetLine` rows plans a fiscal year by category, project or department (actuals computed from `LedgerRecord`, alerts as `LedgerInsight` BUDGET_ALERT at `warn_percent`); keys `finance.budgets.read` / `finance.budgets.manage`. E-mailed reports use the 08 `FinanceReportSchedule`.
@@ -550,7 +550,7 @@ where applicable.
 ## Profit & Loss
 
 <!-- schema-section:start -->
-> **Schema:** `FinancialPeriodSummary` ([financial_period_summaries](../../api/prisma/schema.prisma#L9909)): `pl_lines` · enum `LedgerPlLine` ([L9134](../../api/prisma/schema.prisma#L9134))
+> **Schema:** `FinancialPeriodSummary` ([financial_period_summaries](../../api/prisma/schema.prisma#L9979)): `pl_lines` · enum `LedgerPlLine` ([L9204](../../api/prisma/schema.prisma#L9204))
 <!-- schema-section:end -->
 
 Provide an automatically generated profit and loss overview based on recorded financial activity.
@@ -582,7 +582,7 @@ Allow filtering by:
 ## Project Profitability
 
 <!-- schema-section:start -->
-> **Schema:** `LedgerProfitabilitySnapshot` ([ledger_profitability_snapshots](../../api/prisma/schema.prisma#L9967)) · enum `LedgerProfitabilityScope` ([L9210](../../api/prisma/schema.prisma#L9210))
+> **Schema:** `LedgerProfitabilitySnapshot` ([ledger_profitability_snapshots](../../api/prisma/schema.prisma#L10037)) · enum `LedgerProfitabilityScope` ([L9280](../../api/prisma/schema.prisma#L9280))
 <!-- schema-section:end -->
 
 Connect income and expenses with projects to calculate project-level profitability. Employee cost per project comes from approved time entries and cost rate snapshots in [18 Time Tracking](./18-time-tracking.md) §7. Results are surfaced in 05 §63 and 02 §19; this module owns the calculation.
@@ -606,7 +606,7 @@ This should allow management to understand which projects and customers are actu
 ## Search & Filtering
 
 <!-- schema-section:start -->
-> **Schema:** `LedgerRecord` ([ledger_records](../../api/prisma/schema.prisma#L9395))
+> **Schema:** `LedgerRecord` ([ledger_records](../../api/prisma/schema.prisma#L9465))
 <!-- schema-section:end -->
 
 Provide powerful filtering and search across all financial records.
@@ -634,7 +634,7 @@ Allow filtering by:
 ## Attachments & Documentation
 
 <!-- schema-section:start -->
-> **Schema:** `LedgerAttachment` ([ledger_attachments](../../api/prisma/schema.prisma#L9568)) · enum `LedgerAttachmentKind` ([L9118](../../api/prisma/schema.prisma#L9118))
+> **Schema:** `LedgerAttachment` ([ledger_attachments](../../api/prisma/schema.prisma#L9638)) · enum `LedgerAttachmentKind` ([L9188](../../api/prisma/schema.prisma#L9188))
 <!-- schema-section:end -->
 
 > Storage defined by → [17 Documents & File Management](./17-documents-file-management.md) · Linear LOG-407.
@@ -655,7 +655,7 @@ Maintain the original uploaded document alongside the financial record for futur
 ## Audit Trail
 
 <!-- schema-section:start -->
-> **Schema:** `LedgerSettings` ([ledger_settings](../../api/prisma/schema.prisma#L9238)): `approval_threshold_amount` · enum `LedgerRecordStatus` ([L9069](../../api/prisma/schema.prisma#L9069)) — other modules: `AuditEvent` ([audit_events](../../api/prisma/schema.prisma#L2751)) ([01](./01-users-organizations-permissions.md)) · `FinanceApproval` ([finance_approvals](../../api/prisma/schema.prisma#L8978)) ([08](./08-financial-management-stripe-integration.md)) · `FinanceApprovalRule` ([finance_approval_rules](../../api/prisma/schema.prisma#L8945)) ([08](./08-financial-management-stripe-integration.md)) · enum `FinanceApprovalEntityType` ([L8806](../../api/prisma/schema.prisma#L8806)) ([08](./08-financial-management-stripe-integration.md))
+> **Schema:** `LedgerSettings` ([ledger_settings](../../api/prisma/schema.prisma#L9308)): `approval_threshold_amount` · enum `LedgerRecordStatus` ([L9139](../../api/prisma/schema.prisma#L9139)) — other modules: `AuditEvent` ([audit_events](../../api/prisma/schema.prisma#L2821)) ([01](./01-users-organizations-permissions.md)) · `FinanceApproval` ([finance_approvals](../../api/prisma/schema.prisma#L9048)) ([08](./08-financial-management-stripe-integration.md)) · `FinanceApprovalRule` ([finance_approval_rules](../../api/prisma/schema.prisma#L9015)) ([08](./08-financial-management-stripe-integration.md)) · enum `FinanceApprovalEntityType` ([L8876](../../api/prisma/schema.prisma#L8876)) ([08](./08-financial-management-stripe-integration.md))
 <!-- schema-section:end -->
 
 > **Approval policy.** Multi-step approval of ledger records uses the shared `FinanceApprovalRule` (`entity_type` LEDGER_RECORD, `record_type`, amount band, ordered steps) and `FinanceApproval` rows, managed with `finance.approval_rules.manage`; `LedgerSettings.approval_threshold_amount` remains the default when no rule matches.
@@ -681,7 +681,7 @@ Financial records should not be silently deleted. Where deletion is permitted, t
 ## Automation
 
 <!-- schema-section:start -->
-> **Schema:** `LedgerInvoiceImport` ([ledger_invoice_imports](../../api/prisma/schema.prisma#L9592)) · `LedgerSettings` ([ledger_settings](../../api/prisma/schema.prisma#L9238)): `auto_sync_invoices` · `LedgerSupplierProfile` ([ledger_supplier_profiles](../../api/prisma/schema.prisma#L9359)) · enum `LedgerRecordSource` ([L9078](../../api/prisma/schema.prisma#L9078))
+> **Schema:** `LedgerInvoiceImport` ([ledger_invoice_imports](../../api/prisma/schema.prisma#L9662)) · `LedgerSettings` ([ledger_settings](../../api/prisma/schema.prisma#L9308)): `auto_sync_invoices` · `LedgerSupplierProfile` ([ledger_supplier_profiles](../../api/prisma/schema.prisma#L9429)) · enum `LedgerRecordSource` ([L9148](../../api/prisma/schema.prisma#L9148))
 <!-- schema-section:end -->
 
 > Engine defined by → [20 Automation Engine](./20-automation-engine.md) · Linear LOG-410. Reminders delivered by → [14](./14-notifications-activity-center.md).
@@ -705,7 +705,7 @@ This module registers these jobs and rules with the engine:
 ## AI Financial Assistant
 
 <!-- schema-section:start -->
-> **Schema:** `FinancialPeriodSummary` ([financial_period_summaries](../../api/prisma/schema.prisma#L9909)): `ai_summary` · `LedgerInsight` ([ledger_insights](../../api/prisma/schema.prisma#L10009)) · `LedgerRecord` ([ledger_records](../../api/prisma/schema.prisma#L9395)): `ai_suggestions` · `LedgerSettings` ([ledger_settings](../../api/prisma/schema.prisma#L9238)): `ai_enabled` · enum `LedgerInsightKind` ([L9216](../../api/prisma/schema.prisma#L9216))
+> **Schema:** `FinancialPeriodSummary` ([financial_period_summaries](../../api/prisma/schema.prisma#L9979)): `ai_summary` · `LedgerInsight` ([ledger_insights](../../api/prisma/schema.prisma#L10079)) · `LedgerRecord` ([ledger_records](../../api/prisma/schema.prisma#L9465)): `ai_suggestions` · `LedgerSettings` ([ledger_settings](../../api/prisma/schema.prisma#L9308)): `ai_enabled` · enum `LedgerInsightKind` ([L9286](../../api/prisma/schema.prisma#L9286))
 <!-- schema-section:end -->
 
 Integrate AI into the financial management system to assist with financial administration and analysis.

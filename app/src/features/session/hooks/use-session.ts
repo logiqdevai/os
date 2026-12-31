@@ -6,6 +6,7 @@ import { isLoggedIn, useAuthStore } from "@/stores/auth";
 import * as service from "../services/session.services";
 import { useEntityRemove } from "@/lib/query/optimistic";
 import { STALE } from "@/lib/query/stale";
+import { toast } from "@/hooks/use-toast";
 import { getBrowserTimezone, getReportedTimezone, setOrganizationTimezone } from "@/lib/timezone";
 import { isMfaChallenge, type AuthResponse, type Session, type SignInResult } from "../interfaces/session.interfaces";
 
@@ -251,3 +252,24 @@ export function useRefreshMfa() {
 export const useConfirmTotpSetup = () => useMutation({ mutationFn: service.confirmTotpSetup, meta: INLINE });
 export const useRegenerateRecoveryCodes = () => useMfaMutation(service.regenerateRecoveryCodes);
 export const useDisableMfa = () => useMfaMutation(service.disableMfa);
+
+/** What deleting the signed-in account does to each organization (01 §127). Loaded when the delete dialog opens. */
+export function useAccountDeletionPreview(enabled: boolean) {
+    return useQuery({ queryKey: ["account-deletion-preview"], queryFn: service.getAccountDeletionPreview, enabled, staleTime: 0 });
+}
+
+/** Deletes the signed-in account, then signs out on this device and goes to sign-in. */
+export function useDeleteAccount() {
+    const clear = useAuthStore((s) => s.clear);
+    const navigate = useNavigate();
+    return useMutation({
+        mutationFn: service.deleteAccount,
+        meta: { errorTitle: "Could not delete your account" },
+        onSuccess: () => {
+            void clearAllUnlockedKeys();
+            clear();
+            toast({ title: "Your account is deleted", description: "Thank you for using Logiqdev OS." });
+            navigate("/auth/sign-in", { replace: true });
+        },
+    });
+}

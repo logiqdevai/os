@@ -136,9 +136,11 @@ export class CredentialsService {
                 id: true, organization_id: true, membership_id: true, service_account_id: true, scopes: true,
                 revoked_at: true, expires_at: true, allowed_ip_ranges: true,
                 membership: { select: { user_id: true, status: true } },
+                organization: { select: { deleted_at: true } },
             },
         });
-        if (!key || key.revoked_at || (key.expires_at && key.expires_at < new Date())) {
+        // A key of a removed organization (01 §103) stops working with it.
+        if (!key || key.revoked_at || key.organization.deleted_at || (key.expires_at && key.expires_at < new Date())) {
             throw new UnauthorizedException({ message: 'Invalid or expired API key', code: 'invalid_api_key' });
         }
         if (key.allowed_ip_ranges.length && ip && !key.allowed_ip_ranges.some((range) => ipMatches(ip, range))) {

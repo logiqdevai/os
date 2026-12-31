@@ -9,5 +9,6 @@ import { AdminAccessService } from '../shared/admin-access.service';
     imports: [OrgMailModule],
     controllers: [InvitationsController],
     providers: [InvitationsService, InvitationsMcp, AdminAccessService],
+    exports: [InvitationsService],
 })
 export class InvitationsModule { }

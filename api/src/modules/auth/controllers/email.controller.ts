@@ -1,6 +1,8 @@
 import { Body, Controller, Delete, Get, Headers, HttpCode, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { IsOptional, IsString, Matches, MaxLength, MinLength, ValidateIf } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength, ValidateIf, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
+import { COPY_CATEGORY_KEYS, type CopyCategoryKey } from '../../admin/organizations/copy/organization-copy.categories';
 import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { EmailAuthService } from '../services/email.service';
 import { RegisterEmailDto } from '../dto/register-email.dto';
@@ -13,12 +15,21 @@ class TokenDto {
     @ApiProperty({ description: 'Invitation token from the invitation link.' }) @IsString() token: string;
 }
 
+class CopyFromOrganizationDto {
+    @ApiProperty({ description: 'ID of the existing organization to copy from (UUID). You must be an active member holding `organizations.organization.copy` there.' }) @IsUUID() organization_id: string;
+    @ApiProperty({ enum: COPY_CATEGORY_KEYS, isArray: true, example: ['settings', 'structure', 'roles'], description: 'What to copy. Each category also needs its read access in the source organization; `GET /organizations` lists the categories you may copy (`copy_categories`).' })
+    @IsArray() @ArrayMinSize(1) @ArrayMaxSize(COPY_CATEGORY_KEYS.length) @IsIn(COPY_CATEGORY_KEYS, { each: true }) categories: CopyCategoryKey[];
+}
+
 class CreateOrganizationDto {
     @ApiProperty({ example: 'Logiqdev', description: 'Display name of the new organization (2–120 characters).' }) @IsString() @MinLength(2) @MaxLength(120) name: string;
     /** Browser IANA timezone; becomes the organization's default timezone. */
     @ApiProperty({ required: false, example: 'Europe/Athens', description: "IANA timezone; becomes the organization's default timezone." }) @IsOptional() @IsString() @MaxLength(64) timezone?: string;
     /** ISO 3166-1 alpha-2; seeds the organization's tax rates. */
     @ApiProperty({ required: false, example: 'GR', description: "Country as an ISO 3166-1 alpha-2 code; seeds the organization's tax rates." }) @IsOptional() @Matches(/^[A-Za-z]{2}$/, { message: 'Use a two-letter country code' }) country?: string;
+    /** 01 §149 — start from an existing organization. */
+    @ApiProperty({ required: false, type: CopyFromOrganizationDto, description: 'Start from an existing organization: the chosen categories are copied into the new one in the background.' })
+    @IsOptional() @ValidateNested() @Type(() => CopyFromOrganizationDto) copy_from?: CopyFromOrganizationDto;
 }
 
 class ProfileFieldsDto {
@@ -180,7 +191,13 @@ export class EmailAuthController {
     @ApiBearerAuth()
     @ApiOperation({
         summary: 'Create an organization',
-        description: 'Creates a new organization owned by the signed-in user, seeds its starter data (and tax rates for `country`), makes it the user\'s default and returns the session bootstrap for it. Audited as `organization.created`.',
+        description: [
+            'Creates a new organization owned by the signed-in user, seeds its starter data (and tax rates for `country`), makes it the user\'s default and returns the session bootstrap for it. Audited as `organization.created`.',
+            '',
+            'With `copy_from`, the new organization starts from an existing one (01 §149): the chosen `categories` (`settings`, `structure`, `roles`, `members`, `crm`, `projects`, `templates`, `docs`, `automation`) are copied in the background. Follow it with `GET /organizations` (`copy.status`, then `copy.result`). Members are invited again; automation rules arrive disabled; financial records, time entries, messages, tickets, files, audit history, integrations and credentials are never copied. The copy is audited as `organization.copied` in both organizations.',
+            '',
+            '**Errors.** `404` `organization_not_found` when you are not an active member of the source; `403` `copy_not_allowed` without `organizations.organization.copy` there; `403` `copy_category_not_allowed` for a category you cannot read (listed in `categories`). Nothing is created when the request is refused.',
+        ].join('\n'),
     })
     createOrganization(@CurrentUser('id') userId: string, @Body() dto: CreateOrganizationDto) {
         return this.authService.createOrganization(userId, dto);

@@ -16,7 +16,7 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { randomBytes, randomUUID } from 'crypto';
 import { PrismaClient } from '../../src/generated/prisma';
-import { readSchema } from './schema-model';
+import { readSchema } from '../../src/shared/prisma-schema/schema-model';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')).map(([k, v]) => [k, v ?? 'true']));
 const EMAIL = args.email ?? 'anna.zoi@yahoo.com';

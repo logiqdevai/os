@@ -33,6 +33,14 @@ export class LocalDiskStorageDriver extends StorageDriver {
         return createReadStream(full);
     }
 
+    async deletePrefix(prefix: string): Promise<number> {
+        if (!prefix.endsWith('/')) throw new Error('A prefix to delete must end with "/"');
+        const dir = this.pathOf(prefix.slice(0, -1));
+        const files = await fs.readdir(dir, { recursive: true, withFileTypes: true }).catch(() => []);
+        await fs.rm(dir, { recursive: true, force: true });
+        return files.filter((f) => f.isFile()).length;
+    }
+
     async delete(key: string): Promise<void> {
         try {
             await fs.unlink(this.pathOf(key));

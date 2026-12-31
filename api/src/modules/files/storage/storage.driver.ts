@@ -15,4 +15,6 @@ export abstract class StorageDriver {
     abstract put(key: string, body: Buffer, contentType: string): Promise<StoredObject>;
     abstract getStream(key: string): Promise<Readable>;
     abstract delete(key: string): Promise<void>;
+    /** Deletes every object under a folder prefix (ends with "/"), e.g. all files of a removed organization. Returns how many. */
+    abstract deletePrefix(prefix: string): Promise<number>;
 }

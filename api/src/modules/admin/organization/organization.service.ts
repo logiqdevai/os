@@ -7,6 +7,7 @@ import { AuthorizationService } from '@/shared/authorization/authorization.servi
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { StarterDataService } from '@/shared/starter-data/starter-data.service';
 import { UpdateBrandingDto, UpdateOrganizationDto } from './dto/organization.dto';
+import { OrganizationRemovalService } from '../organizations/removal/organization-removal.service';
 
 const MODULE = ModuleKey.ADMINISTRATION;
 /** Modules that can never be switched off (the admin area itself). */
@@ -27,6 +28,7 @@ export class OrganizationService {
         private readonly events: EventsService,
         private readonly authorization: AuthorizationService,
         private readonly starterData: StarterDataService,
+        private readonly removal: OrganizationRemovalService,
     ) { }
 
     async get(ctx: OrgContext) {
@@ -76,6 +78,25 @@ export class OrganizationService {
         await this.audit.record(ctx, 'organization.updated', { resource_type: 'organization', resource_id: ctx.organization_id, metadata: { section: 'branding', before: current, after: next } });
         this.events.publish(ctx, { event_key: 'organizations.branding.updated', module: MODULE, entity_kind: 'organization', entity_id: ctx.organization_id, payload: next });
         return this.get(ctx);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Removal (01 §103)
+    // ---------------------------------------------------------------------------------------------
+
+    /**
+     * Removes the organization for every member at once: it leaves every member's organization list, sessions, API keys
+     * and MCP connections stop reaching it, and its data is no longer readable. Its stored files are deleted in the
+     * background (OrganizationRemovalService). The caller must keep at least one other organization.
+     */
+    async remove(ctx: OrgContext) {
+        if (ctx.user_id) {
+            const others = await this.prisma.membership.count({
+                where: { user_id: ctx.user_id, status: MembershipStatus.ACTIVE, organization_id: { not: ctx.organization_id }, organization: { deleted_at: null } },
+            });
+            if (!others) throw new BadRequestException({ message: 'This is your only organization. Create or join another one before removing it.', code: 'last_organization' });
+        }
+        return this.removal.remove(ctx);
     }
 
     // ---------------------------------------------------------------------------------------------

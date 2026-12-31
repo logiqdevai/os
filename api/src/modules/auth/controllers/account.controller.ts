@@ -1,10 +1,11 @@
 import { Body, Controller, Delete, Get, Headers, Param, ParseUUIDPipe, Patch, Post, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiParam, ApiProperty, ApiTags } from '@nestjs/swagger';
-import { ArrayMaxSize, IsArray, IsEnum, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateIf } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsEmail, IsEnum, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateIf } from 'class-validator';
 import { APPEARANCE_FONT_SIZE, FONT_FAMILY_IDS, MONO_FONT_FAMILY_IDS } from '../services/account-appearance.service';
 import type { Response } from 'express';
-import { AppColorMode, AppTheme } from 'generated/prisma';
+import { AccountDeletionReason, AppColorMode, AppTheme } from 'generated/prisma';
+import { AccountDeletionService } from '../services/account-deletion.service';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { CurrentUser } from '@/shared/decorators/current-user.decorator';
 import { Public } from '@/shared/authorization/decorators/require-permission.decorator';
@@ -21,6 +22,24 @@ class UpdateAppearanceDto {
     @ApiProperty({ required: false, enum: FONT_FAMILY_IDS, example: 'inter', description: 'Interface font. Default `inter`.' }) @IsOptional() @IsIn(FONT_FAMILY_IDS) font_family?: string;
     @ApiProperty({ required: false, enum: MONO_FONT_FAMILY_IDS, example: 'jetbrains-mono', description: 'Monospace font for code and numbers. Default `jetbrains-mono`.' }) @IsOptional() @IsIn(MONO_FONT_FAMILY_IDS) mono_font_family?: string;
     @ApiProperty({ required: false, minimum: APPEARANCE_FONT_SIZE.min, maximum: APPEARANCE_FONT_SIZE.max, example: 14, description: `Base font size in pixels, ${APPEARANCE_FONT_SIZE.min}–${APPEARANCE_FONT_SIZE.max}. Default 14.` }) @IsOptional() @IsInt() @Min(APPEARANCE_FONT_SIZE.min) @Max(APPEARANCE_FONT_SIZE.max) font_size?: number;
+}
+
+class DeleteAccountDto {
+    @ApiProperty({ enum: AccountDeletionReason, isArray: true, example: ['NOT_USING_ANYMORE', 'OTHER'], description: 'Why you are leaving: one or more reasons. With `OTHER`, also send `other_reason`.' })
+    @IsArray() @ArrayMinSize(1, { message: 'Pick at least one reason' }) @ArrayMaxSize(9) @IsEnum(AccountDeletionReason, { each: true })
+    reasons!: AccountDeletionReason[];
+
+    @ApiProperty({ required: false, nullable: true, maxLength: 1000, example: 'We merged with another company.', description: 'Free text of the `OTHER` reason (required with it).' })
+    @IsOptional() @IsString() @MaxLength(1000)
+    other_reason?: string | null;
+
+    @ApiProperty({ required: false, nullable: true, description: 'Your current password. Required when the account has one (accounts that only sign in with SSO have none).' })
+    @IsOptional() @IsString() @MaxLength(200)
+    password?: string | null;
+
+    @ApiProperty({ example: 'ana@example.com', description: 'Your email address, typed again to confirm.' })
+    @IsEmail()
+    confirm_email!: string;
 }
 
 class UpdatePreferencesDto {
@@ -48,6 +67,7 @@ export class AccountController {
         private readonly photos: ProfilePhotoService,
         private readonly appearance: AccountAppearanceService,
         private readonly preferences: AccountPreferencesService,
+        private readonly deletion: AccountDeletionService,
     ) { }
 
     @Post('me/photo')
@@ -77,6 +97,26 @@ export class AccountController {
     })
     removePhoto(@CurrentUser('id') userId: string) {
         return this.photos.remove(userId);
+    }
+
+    @Get('me/deletion')
+    @ApiBearerAuth()
+    @ApiOperation({
+        summary: 'Preview deleting your account',
+        description: 'What deleting the signed-in account does to each of your organizations: `removed` (you are its only member: it is removed with its data and stored files), `left` (you leave it, your work stays as "Deleted user") or `blocked` (you are its only owner and others remain: make someone else an owner or remove it first). `requires_password` tells whether the delete call needs your password.',
+    })
+    deletionPreview(@CurrentUser('id') userId: string) {
+        return this.deletion.preview(userId);
+    }
+
+    @Delete('me')
+    @ApiBearerAuth()
+    @ApiOperation({
+        summary: 'Delete your account',
+        description: 'Permanently deletes the signed-in account. Send one or more `reasons` (with `OTHER`, also `other_reason`), `confirm_email` and, when the account has a password, `password`. Organizations where you are the only member are removed with their stored files; in the others your membership ends and your work stays as "Deleted user". Your sign-in methods, sessions, devices, settings and photo are deleted and every session stops working. Fails with `sole_owner` (409) while you are the only owner of an organization with other members. Audited as `user.account_deleted`. Cannot be undone.',
+    })
+    deleteAccount(@CurrentUser('id') userId: string, @Body() dto: DeleteAccountDto) {
+        return this.deletion.delete(userId, dto);
     }
 
     @Get('photos/:userId/:photoId')

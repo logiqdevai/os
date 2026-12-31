@@ -406,6 +406,49 @@
         "tags": [
           "Authentication · Sign-in and session"
         ]
+      },
+      "delete": {
+        "description": "Permanently deletes the signed-in account. Send one or more `reasons` (with `OTHER`, also `other_reason`), `confirm_email` and, when the account has a password, `password`. Organizations where you are the only member are removed with their stored files; in the others your membership ends and your work stays as \"Deleted user\". Your sign-in methods, sessions, devices, settings and photo are deleted and every session stops working. Fails with `sole_owner` (409) while you are the only owner of an organization with other members. Audited as `user.account_deleted`. Cannot be undone.",
+        "operationId": "AccountController_deleteAccount",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrganizationId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDeleted"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Delete your account",
+        "tags": [
+          "Authentication · Account"
+        ]
       }
     },
     "/auth/me/password": {
@@ -511,7 +554,7 @@
     },
     "/auth/organizations": {
       "post": {
-        "description": "Creates a new organization owned by the signed-in user, seeds its starter data (and tax rates for `country`), makes it the user's default and returns the session bootstrap for it. Audited as `organization.created`.",
+        "description": "Creates a new organization owned by the signed-in user, seeds its starter data (and tax rates for `country`), makes it the user's default and returns the session bootstrap for it. Audited as `organization.created`.\n\nWith `copy_from`, the new organization starts from an existing one (01 §149): the chosen `categories` (`settings`, `structure`, `roles`, `members`, `crm`, `projects`, `templates`, `docs`, `automation`) are copied in the background. Follow it with `GET /organizations` (`copy.status`, then `copy.result`). Members are invited again; automation rules arrive disabled; financial records, time entries, messages, tickets, files, audit history, integrations and credentials are never copied. The copy is audited as `organization.copied` in both organizations.\n\n**Errors.** `404` `organization_not_found` when you are not an active member of the source; `403` `copy_not_allowed` without `organizations.organization.copy` there; `403` `copy_category_not_allowed` for a category you cannot read (listed in `categories`). Nothing is created when the request is refused.",
         "operationId": "EmailAuthController_createOrganization",
         "parameters": [
           {
@@ -835,6 +878,41 @@
           }
         ],
         "summary": "Remove your profile photo",
+        "tags": [
+          "Authentication · Account"
+        ]
+      }
+    },
+    "/auth/me/deletion": {
+      "get": {
+        "description": "What deleting the signed-in account does to each of your organizations: `removed` (you are its only member: it is removed with its data and stored files), `left` (you leave it, your work stays as \"Deleted user\") or `blocked` (you are its only owner and others remain: make someone else an owner or remove it first). `requires_password` tells whether the delete call needs your password.",
+        "operationId": "AccountController_deletionPreview",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrganizationId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDeletionPreview"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Preview deleting your account",
         "tags": [
           "Authentication · Account"
         ]
@@ -12744,6 +12822,44 @@
         }
       }
     },
+    "/organizations": {
+      "get": {
+        "description": "Lists every organization the signed-in user is an active member of, oldest membership first. Each entry has the name, status, logos, the user's organization-wide `roles`, `active_members` and `is_default` (where new sessions open).\n\nIt also says what the user may do with it: `can_delete` (holds `organizations.organization.delete` and is a member of at least one other organization, since the last one cannot be removed), `can_copy` and `copy_categories` (holds `organizations.organization.copy`; the categories they can copy into a new organization). `copy` is the latest copy into this organization the user started, with its `status` (`QUEUED`, `RUNNING`, `COMPLETED`, `FAILED`) and `result`: what was copied per category.\n\nTo switch, call `POST /auth/switch-organization/:organizationId`; to remove the active organization, `DELETE /organization`; to create one (optionally from an existing one), `POST /auth/organizations`.",
+        "operationId": "OrganizationsController_mine",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrganizationId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MyOrganization"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "List your organizations",
+        "tags": [
+          "Admin · Organizations"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "description": "Reports whether the API is up. Public, no authentication needed, so it suits load balancers and uptime monitors.\n\nWithout parameters it answers `200` with `service: \"api\"`, `status: \"ok\"`, a `timestamp` and `uptime_ms` since the process started. Pass `postgres=true` or `redis=true` (one at a time) to check that dependency instead: the response gives its `status` (`ok`, `down` or `not_configured`), the check time in `ms` and an optional `message`.\n\n**Errors.** `503` when the requested dependency is `down`; `400` when both `postgres` and `redis` are set.",
@@ -19902,6 +20018,45 @@
           "mode": "all",
           "keys": [
             "organizations.settings.manage"
+          ]
+        }
+      },
+      "delete": {
+        "description": "Removes the organization you are working in (the `x-organization-id` header), for every member at once. It disappears from everyone's organization list; sessions, API keys and MCP connections stop reaching it, and members whose default it was open their next session in another organization.\n\nThe organization is marked `PENDING_DELETION` and its stored files (documents, imports, exports, logos) are deleted from storage by a background job within minutes. Its database rows stay hidden until `deletion_scheduled_at` (30 days). This cannot be undone: export anything you need first.\n\nOnly holders of `organizations.organization.delete` (the Owner role) can do it; it cannot be delegated. Records an `organization.deletion_requested` audit event and emits `organizations.organization.deletion_requested`.\n\n**Errors.** `400` `last_organization` when it is your only organization: create or join another one first.",
+        "operationId": "OrganizationController_remove",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrganizationId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationRemoved"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Remove the organization",
+        "tags": [
+          "Admin · Organization"
+        ],
+        "x-permissions": {
+          "mode": "all",
+          "keys": [
+            "organizations.organization.delete"
           ]
         }
       }
@@ -239912,6 +240067,9 @@
       "description": "The organization is the tenant every other resource belongs to. Its profile holds legal and display names, contact details, address, tax identifiers and regional defaults (currency, time zone, language, date format, week start) used across documents and modules. Branding (colors, footer, logos) applies to customer-facing documents, emails and optionally the customer portal; logos are served from public, versioned URLs. Modules can be switched on or off for the whole organization: a disabled module's permissions are removed from everyone until it is enabled again, and `ADMINISTRATION` can never be disabled."
     },
     {
+      "name": "Admin · Organizations"
+    },
+    {
       "name": "Admin · Overview",
       "description": "A single aggregate endpoint for an administration dashboard. Each block (members, invitations, structure, roles, modules, developer access, recent sensitive events) is filled only when you hold the permission for its data and is `null` otherwise, so one call works for every admin role."
     },
@@ -240773,6 +240931,42 @@
           "new_password"
         ]
       },
+      "CopyFromOrganizationDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "description": "ID of the existing organization to copy from (UUID). You must be an active member holding `organizations.organization.copy` there."
+          },
+          "categories": {
+            "type": "array",
+            "example": [
+              "settings",
+              "structure",
+              "roles"
+            ],
+            "description": "What to copy. Each category also needs its read access in the source organization; `GET /organizations` lists the categories you may copy (`copy_categories`).",
+            "items": {
+              "type": "string",
+              "enum": [
+                "settings",
+                "structure",
+                "roles",
+                "members",
+                "crm",
+                "projects",
+                "templates",
+                "docs",
+                "automation"
+              ]
+            }
+          }
+        },
+        "required": [
+          "organization_id",
+          "categories"
+        ]
+      },
       "CreateOrganizationDto": {
         "type": "object",
         "properties": {
@@ -240790,10 +240984,66 @@
             "type": "string",
             "example": "GR",
             "description": "Country as an ISO 3166-1 alpha-2 code; seeds the organization's tax rates."
+          },
+          "copy_from": {
+            "description": "Start from an existing organization: the chosen categories are copied into the new one in the background.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CopyFromOrganizationDto"
+              }
+            ]
           }
         },
         "required": [
           "name"
+        ]
+      },
+      "DeleteAccountDto": {
+        "type": "object",
+        "properties": {
+          "reasons": {
+            "type": "array",
+            "example": [
+              "NOT_USING_ANYMORE",
+              "OTHER"
+            ],
+            "description": "Why you are leaving: one or more reasons. With `OTHER`, also send `other_reason`.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "NOT_USING_ANYMORE",
+                "MISSING_FEATURES",
+                "TOO_EXPENSIVE",
+                "TOO_HARD_TO_USE",
+                "SWITCHING_TO_ANOTHER_TOOL",
+                "PRIVACY_CONCERNS",
+                "DUPLICATE_ACCOUNT",
+                "BUSINESS_CLOSED",
+                "OTHER"
+              ]
+            }
+          },
+          "other_reason": {
+            "type": "object",
+            "nullable": true,
+            "maxLength": 1000,
+            "example": "We merged with another company.",
+            "description": "Free text of the `OTHER` reason (required with it)."
+          },
+          "password": {
+            "type": "object",
+            "nullable": true,
+            "description": "Your current password. Required when the account has one (accounts that only sign in with SSO have none)."
+          },
+          "confirm_email": {
+            "type": "string",
+            "example": "ana@example.com",
+            "description": "Your email address, typed again to confirm."
+          }
+        },
+        "required": [
+          "reasons",
+          "confirm_email"
         ]
       },
       "UpdateAppearanceDto": {
@@ -268141,6 +268391,83 @@
           "applied_at"
         ]
       },
+      "AccountDeleted": {
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "boolean"
+          },
+          "organizations_removed": {
+            "type": "number"
+          },
+          "organizations_left": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "deleted",
+          "organizations_removed",
+          "organizations_left"
+        ]
+      },
+      "AccountDeletionOrganization": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "blocked",
+              "removed",
+              "left"
+            ],
+            "description": "`removed`: you are its only member, it is removed with its data and files. `left`: you leave it, its data stays. `blocked`: you are its only owner and others remain."
+          },
+          "other_members": {
+            "type": "number",
+            "description": "Other active members (0 when it is removed)."
+          }
+        },
+        "required": [
+          "id",
+          "display_name",
+          "outcome",
+          "other_members"
+        ]
+      },
+      "AccountDeletionPreview": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "requires_password": {
+            "type": "boolean",
+            "description": "The account has a password: deleting asks for it. Accounts that only sign in with SSO confirm with their email."
+          },
+          "organizations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountDeletionOrganization"
+            }
+          },
+          "can_delete": {
+            "type": "boolean",
+            "description": "True when no organization blocks the deletion."
+          }
+        },
+        "required": [
+          "email",
+          "requires_password",
+          "organizations",
+          "can_delete"
+        ]
+      },
       "AccountGetAppearance": {
         "type": "object",
         "properties": {
@@ -285278,6 +285605,125 @@
           "role",
           "conversation_id",
           "last_read_at"
+        ]
+      },
+      "CopyCategorySummary": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "automation",
+              "settings",
+              "roles",
+              "projects",
+              "members",
+              "structure",
+              "crm",
+              "templates",
+              "docs"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "records": {
+            "type": "number",
+            "description": "Records copied (new ones plus defaults of the new organization that took the copied values)."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CopySummaryItem"
+            }
+          }
+        },
+        "required": [
+          "category",
+          "label",
+          "records",
+          "items"
+        ]
+      },
+      "CopyJobView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "source_organization_id": {
+            "type": "string"
+          },
+          "source_organization_name": {
+            "type": "string"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "FAILED",
+              "COMPLETED",
+              "QUEUED",
+              "RUNNING"
+            ]
+          },
+          "result": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CopyCategorySummary"
+            },
+            "nullable": true
+          },
+          "error": {
+            "type": "string",
+            "nullable": true
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "source_organization_id",
+          "source_organization_name",
+          "categories",
+          "status",
+          "result",
+          "error",
+          "started_at",
+          "finished_at",
+          "created_at"
+        ]
+      },
+      "CopySummaryItem": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "label",
+          "count"
         ]
       },
       "CouponSummary": {
@@ -308308,6 +308754,122 @@
           "participant_count"
         ]
       },
+      "MyOrganization": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "legal_name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED",
+              "SETUP",
+              "READ_ONLY",
+              "ARCHIVED",
+              "PENDING_DELETION",
+              "DELETED"
+            ]
+          },
+          "logo_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "logo_dark_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "membership_id": {
+            "type": "string"
+          },
+          "job_title": {
+            "type": "string",
+            "nullable": true
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Names of the user's organization-wide roles."
+          },
+          "active_members": {
+            "type": "number"
+          },
+          "is_default": {
+            "type": "boolean",
+            "description": "The user's default organization (where new sessions open)."
+          },
+          "can_delete": {
+            "type": "boolean",
+            "description": "Holds `organizations.organization.delete` here and has another organization to keep (the last one cannot be removed)."
+          },
+          "can_copy": {
+            "type": "boolean",
+            "description": "Holds `organizations.organization.copy` here: a new organization can start from this one."
+          },
+          "copy_categories": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "automation",
+                "settings",
+                "roles",
+                "projects",
+                "members",
+                "structure",
+                "crm",
+                "templates",
+                "docs"
+              ]
+            },
+            "description": "Categories the user may copy from here; empty unless `can_copy`."
+          },
+          "copy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CopyJobView"
+              }
+            ],
+            "nullable": true,
+            "description": "The latest copy into this organization the user started, when it was created from another one."
+          }
+        },
+        "required": [
+          "id",
+          "display_name",
+          "legal_name",
+          "slug",
+          "status",
+          "logo_url",
+          "logo_dark_url",
+          "created_at",
+          "membership_id",
+          "job_title",
+          "roles",
+          "active_members",
+          "is_default",
+          "can_delete",
+          "can_copy",
+          "copy_categories",
+          "copy"
+        ]
+      },
       "NotificationDeliveryRuleSummary": {
         "type": "object",
         "properties": {
@@ -310713,6 +311275,40 @@
           "open",
           "next_open_at",
           "timezone"
+        ]
+      },
+      "OrganizationRemoved": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED",
+              "SETUP",
+              "READ_ONLY",
+              "ARCHIVED",
+              "PENDING_DELETION",
+              "DELETED"
+            ]
+          },
+          "deleted_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deletion_scheduled_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "deleted_at",
+          "deletion_scheduled_at"
         ]
       },
       "OrganizationSummary": {

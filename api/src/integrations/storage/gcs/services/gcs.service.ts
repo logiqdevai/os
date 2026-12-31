@@ -37,6 +37,11 @@ export class GcsService {
         }
     }
 
+    /** Deletes every object under a folder prefix (ends with "/"); returns how many there were. */
+    public deletePrefix(prefix: string): Promise<number> {
+        return this.gcsAdapter.deletePrefix(prefix);
+    }
+
     public async listImages(request?: ListImagesRequest): Promise<ListImagesResponse> {
         try {
             return await this.gcsAdapter.listImages(request);

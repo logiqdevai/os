@@ -37,6 +37,10 @@ export class GcsStorageDriver extends StorageDriver {
         }
     }
 
+    async deletePrefix(prefix: string): Promise<number> {
+        return this.gcs.deletePrefix(prefix);
+    }
+
     async delete(key: string): Promise<void> {
         try {
             await this.gcs.deleteImage({ filename: key });

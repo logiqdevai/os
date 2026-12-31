@@ -97,6 +97,15 @@ export class GcsAdapter {
         }
     }
 
+    /** Deletes every object whose name starts with `prefix` (a folder and everything below it). Returns how many there were. */
+    public async deletePrefix(prefix: string): Promise<number> {
+        if (!prefix.endsWith('/')) throw new Error('A prefix to delete must end with "/"');
+        const bucket = this.gcsConfig.getStorageClient().bucket(this.gcsConfig.getBucketName());
+        const [files] = await bucket.getFiles({ prefix });
+        if (files.length) await bucket.deleteFiles({ prefix, force: true });
+        return files.length;
+    }
+
     public async listImages(request?: ListImagesRequest): Promise<ListImagesResponse> {
         try {
             const storage = this.gcsConfig.getStorageClient();

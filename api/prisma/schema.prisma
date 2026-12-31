@@ -443,6 +443,8 @@ model User {
   known_devices                  UserDevice[]
   /// 12 §56 — end-to-end encryption key sets (one per organization).
   messaging_user_keys            MessagingUserKey[]
+  /// 01 §149 — organizations this user created from an existing one.
+  organization_copy_jobs         OrganizationCopyJob[]
 
   @@index([email])
   @@index([phone])
@@ -657,6 +659,9 @@ model Organization {
   domains                 OrganizationDomain[]
   modules                 OrganizationModule[]
   starter_data_runs       OrganizationStarterDataRun[]
+  /// 01 §149 — copies into this organization (it was created from another one) and copies made from it.
+  copy_jobs               OrganizationCopyJob[]        @relation("OrganizationCopyTarget")
+  copies_made             OrganizationCopyJob[]        @relation("OrganizationCopySource")
   branches                Branch[]
   teams                   Team[]
   memberships             Membership[]
@@ -1149,6 +1154,71 @@ model OrganizationStarterDataRun {
 }
 
 /// 01 §56 — which products are enabled for the organization.
+/// Why a person deleted their account (01 §127). Several reasons can be picked; OTHER comes with free text.
+enum AccountDeletionReason {
+  NOT_USING_ANYMORE
+  MISSING_FEATURES
+  TOO_EXPENSIVE
+  TOO_HARD_TO_USE
+  SWITCHING_TO_ANOTHER_TOOL
+  PRIVACY_CONCERNS
+  DUPLICATE_ACCOUNT
+  BUSINESS_CLOSED
+  OTHER
+}
+
+/// Anonymous feedback left when a person deletes their account: no link to the (anonymized) user, kept for product insight.
+model AccountDeletionFeedback {
+  id                    String                  @id @default(uuid())
+  reasons               AccountDeletionReason[]
+  /// Free text of the "Other" reason.
+  other_reason          String?
+  /// Organizations removed with the account because the person was their only member.
+  organizations_removed Int                     @default(0)
+  /// Organizations the person left (membership deactivated).
+  organizations_left    Int                     @default(0)
+  created_at            DateTime                @default(now())
+
+  @@index([created_at])
+  @@map("account_deletion_feedback")
+}
+
+/// 01 §149 — creating an organization from an existing one. The new organization is created first; this background job
+/// then copies the chosen categories from the source. `result` lists what was copied per category; financial records,
+/// time, messages, tickets, files, audit history, integrations and credentials are never copied.
+model OrganizationCopyJob {
+  id                     String                    @id @default(uuid())
+  /// The new organization the data is copied into.
+  organization_id        String
+  source_organization_id String
+  created_by_user_id     String
+  /// Category keys, e.g. `settings`, `structure`, `roles`, `members`, `crm`, `projects`, `templates`, `docs`, `automation`.
+  categories             String[]
+  status                 OrganizationCopyStatus    @default(QUEUED)
+  /// Per category: `{ category, records, items: [{ label, count }] }`, plus invitations sent for `members`.
+  result                 Json?
+  error                  String?
+  started_at             DateTime?
+  finished_at            DateTime?
+  created_at             DateTime                  @default(now())
+  updated_at             DateTime                  @updatedAt
+
+  organization        Organization @relation("OrganizationCopyTarget", fields: [organization_id], references: [id], onDelete: Cascade)
+  source_organization Organization @relation("OrganizationCopySource", fields: [source_organization_id], references: [id], onDelete: Cascade)
+  created_by          User         @relation(fields: [created_by_user_id], references: [id], onDelete: Cascade)
+
+  @@index([organization_id, created_at])
+  @@index([source_organization_id])
+  @@map("organization_copy_jobs")
+}
+
+enum OrganizationCopyStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
 model OrganizationModule {
   id                      String    @id @default(uuid())
   organization_id         String

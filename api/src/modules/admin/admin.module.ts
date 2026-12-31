@@ -6,6 +6,7 @@ import { BranchesModule } from './branches/branches.module';
 import { RolesModule } from './roles/roles.module';
 import { PermissionsModule } from './permissions/permissions.module';
 import { OrganizationModule } from './organization/organization.module';
+import { OrganizationsModule } from './organizations/organizations.module';
 import { ApiKeysModule } from './api-keys/api-keys.module';
 import { ServiceAccountsModule } from './service-accounts/service-accounts.module';
 import { ApiActivityModule } from './api-activity/api-activity.module';
@@ -34,6 +35,7 @@ import { RetentionModule } from './retention/retention.module';
         PermissionsModule,
         OrganizationModule,
         ApiKeysModule,
+        OrganizationsModule,
         ServiceAccountsModule,
         ApiActivityModule,
         McpConnectionsModule,

@@ -37,6 +37,8 @@ const CATALOG_ENTRIES: PermissionSeed[] = [
   { key: 'organizations.integrations.manage', module: ModuleKey.ADMINISTRATION, resource: 'integrations', action: 'manage', is_sensitive: true },
   { key: 'organizations.modules.manage', module: ModuleKey.ADMINISTRATION, resource: 'modules', action: 'manage', is_sensitive: true },
   { key: 'organizations.organization.delete', module: ModuleKey.ADMINISTRATION, resource: 'organization', action: 'delete', is_sensitive: true },
+  // 01 §149: start a new organization from this one, copying the chosen categories (each also needs its own read key).
+  { key: 'organizations.organization.copy', module: ModuleKey.ADMINISTRATION, resource: 'organization', action: 'copy', is_sensitive: true },
   { key: 'organizations.domains.manage', module: ModuleKey.ADMINISTRATION, resource: 'domains', action: 'manage', is_sensitive: true },
   { key: 'organizations.sso.manage', module: ModuleKey.ADMINISTRATION, resource: 'sso', action: 'manage', is_sensitive: true },
   { key: 'organizations.api_keys.manage', module: ModuleKey.ADMINISTRATION, resource: 'api_keys', action: 'manage', is_sensitive: true },
@@ -586,7 +588,8 @@ const DESCRIPTIONS: Record<string, string> = {
   'organizations.integrations.read': 'See connected integrations, their status and usage (never their secrets).',
   'organizations.integrations.manage': 'Connect, rotate, disable and disconnect integrations and choose defaults.',
   'organizations.modules.manage': 'Turn product modules on or off for the whole organization.',
-  'organizations.organization.delete': 'Request deletion of the whole organization and all its data.',
+  'organizations.organization.delete': 'Remove the whole organization for every member. Its data is no longer reachable.',
+  'organizations.organization.copy': 'Create a new organization from this one, copying settings, structure, roles, CRM, projects, templates, docs or automations.',
   'organizations.domains.manage': 'Add and verify email domains of the organization.',
   'organizations.sso.manage': 'Configure single sign-on (SAML / OIDC) and SCIM provisioning.',
   'organizations.api_keys.manage': 'Create, rotate and revoke API keys.',
