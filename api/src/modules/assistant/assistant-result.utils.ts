@@ -6,8 +6,11 @@
 
 /** Most characters of one tool result the model sees. */
 export const MAX_RESULT_CHARS = 20_000;
-/** Most items of one list kept in a result, tried in turn until it fits; the model is told how many more there are. */
-const LIST_CAPS = [25, 20, 15, 10, 5];
+/**
+ * Most items of one list kept in a result, tried in turn until it fits; the model is told how many more there are. A
+ * result that fits whole is never cut: reference lists (categories, fields, catalogs) often have no paging to fall back on.
+ */
+const LIST_CAPS = [Infinity, 100, 50, 25, 20, 15, 10, 5];
 /** Most characters of one string value (long bodies, descriptions, HTML). */
 const MAX_STRING_CHARS = 2_000;
 /** Keys that only matter to the browser (pictures) or that are the same on every record (the caller's organization). */

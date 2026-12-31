@@ -60,6 +60,9 @@ export function parseAssistantToolInput(name: string, input: unknown): { ok: tru
  * through McpService.callTool — the same permission check, tool-permission check, argument validation, audit trail and
  * ApiCall log as an MCP client, with channel ASSISTANT. The member's own modes always apply here (it is their agent).
  */
+/** Characters of tool entries (with input schemas) one find_tools result holds, below the result limit. */
+const FIND_TOOLS_BUDGET = 17_000;
+
 @Injectable()
 export class AssistantToolsService {
     private index: Bm25Index | null = null;
@@ -194,15 +197,23 @@ export class AssistantToolsService {
             }
         }
         const missing = (input.names ?? []).filter((n) => !byName.has(n));
+        // Whole tools only, as many as fit in one result: a schema cut in the middle is worse than none. The rest are
+        // named so the model can ask for them (find_tools with names).
+        const tools: Record<string, unknown>[] = [];
+        const more: { name: string; description: string }[] = [];
+        let size = 0;
+        for (const t of picked.slice(0, 10)) {
+            const entry = { name: t.name, description: t.description, changes_data: !isReadOnlyTool(t), needs_user_approval: mode(t) === 'ASK', sensitive: !!t.sensitive, input_schema: this.registry.jsonSchema(t) };
+            const length = JSON.stringify(entry).length;
+            if (tools.length && size + length > FIND_TOOLS_BUDGET) more.push({ name: t.name, description: t.description.slice(0, 200) });
+            else {
+                tools.push(entry);
+                size += length;
+            }
+        }
         return {
-            tools: picked.slice(0, 10).map((t) => ({
-                name: t.name,
-                description: t.description,
-                changes_data: !isReadOnlyTool(t),
-                needs_user_approval: mode(t) === 'ASK',
-                sensitive: !!t.sensitive,
-                input_schema: this.registry.jsonSchema(t),
-            })),
+            tools,
+            ...(more.length && { more_tools: more, more_tools_note: 'Their schemas did not fit in this result: call find_tools with names to get them.' }),
             ...(missing.length && { not_available: missing }),
             ...(!picked.length && { hint: 'No matching tool the user can use. Try other words, or explain the steps from the Guide instead.' }),
         };
