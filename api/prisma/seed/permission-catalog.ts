@@ -760,6 +760,29 @@ export const ROLE_TEMPLATES: RoleTemplateSeed[] = [
     permissions: ['finance.*', 'crm.companies.read', 'crm.contacts.read', 'crm.financials.read', 'contracts.contracts.read', 'contracts.confidential_terms.read', 'projects.finance.read', 'documents.documents.read', 'time.entries.read_all', 'organizations.billing.manage'],
   },
   {
+    slug: 'accountant', name: 'Accountant', type: RoleType.ORGANIZATION, default_scope: ScopeType.ORGANIZATION,
+    description: 'Reads invoices, payments, expenses, VAT and reports for bookkeeping. Changes nothing.',
+    modules: [ModuleKey.FINANCE, ModuleKey.INCOME_EXPENSE, ModuleKey.CRM, ModuleKey.DOCUMENTS],
+    permissions: [
+      'finance.invoices.read', 'finance.payments.read', 'finance.subscriptions.read', 'finance.catalog.read',
+      'finance.income.read', 'finance.expenses.read', 'finance.recurring_expenses.read', 'finance.expense_claims.read', 'finance.budgets.read',
+      'finance.vat.read', 'finance.profit_loss.read', 'finance.profitability.read', 'finance.reports.read', 'finance.dashboard.read',
+      'crm.companies.read', 'crm.contacts.read', 'documents.documents.read',
+    ],
+  },
+  {
+    slug: 'legal', name: 'Legal', type: RoleType.ORGANIZATION, default_scope: ScopeType.ORGANIZATION,
+    description: 'Owns contracts: templates, clauses, review, approval, signatures, renewals and termination. Reads proposals.',
+    modules: [ModuleKey.CONTRACTS, ModuleKey.PROPOSALS, ModuleKey.CRM, ModuleKey.DOCUMENTS, ModuleKey.BUSINESS_DOCS],
+    permissions: [
+      'contracts.*', '!contracts.contracts.delete', '!contracts.trash.manage',
+      'proposals.proposals.read', 'proposals.comments.internal.read',
+      'crm.companies.read', 'crm.contacts.read',
+      'documents.documents.read', 'documents.documents.create', 'documents.documents.update', 'documents.legal_hold.manage',
+      'docs.pages.read',
+    ],
+  },
+  {
     slug: 'support-agent', name: 'Support Agent', type: RoleType.ORGANIZATION, default_scope: ScopeType.ORGANIZATION,
     description: 'Handles support tickets and conversations.',
     modules: [ModuleKey.SUPPORT, ModuleKey.CRM, ModuleKey.TASKS, ModuleKey.MESSAGING, ModuleKey.DOCUMENTS, ModuleKey.BUSINESS_DOCS],
@@ -910,6 +933,9 @@ const ROLE_EXTRAS: Record<string, string[]> = {
     'communications.templates.read', 'support.tickets.convert_to_task', 'support.ai.use', 'support.inboxes.read',
   ],
   developer: ['tasks.releases.manage', ...BOARDS_DESIGNER],
+  // Read-only, often an outside firm: help and own notification settings, no staff self-service.
+  accountant: ['platform.help.read', 'platform.assistant.use', 'notifications.preferences.manage_own', 'boards.boards.read', 'boards.comments.create'],
+  legal: [...BOARDS_MEMBER, 'communications.messages.read', 'communications.templates.read'],
   employee: [...BOARDS_MEMBER],
   viewer: ['boards.boards.read', 'boards.comments.create', 'platform.help.read', 'platform.assistant.use', 'notifications.preferences.manage_own', 'employees.directory.read', 'calendar.availability.read', 'messaging.channels.read', 'messaging.messages.read', 'docs.pages.read', 'docs.polls.read'],
   // 21 §18 — guests reach boards only through explicit shares.
@@ -917,7 +943,7 @@ const ROLE_EXTRAS: Record<string, string[]> = {
 };
 
 // Roles that do not receive the standard internal self-service set.
-const NO_SELF_SERVICE = new Set(['owner', 'admin', 'viewer', 'external-collaborator']);
+const NO_SELF_SERVICE = new Set(['owner', 'admin', 'viewer', 'external-collaborator', 'accountant']);
 
 for (const template of ROLE_TEMPLATES) {
   if (template.type === RoleType.CUSTOMER_PORTAL) continue;

@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Copy, MoreHorizontal, Plus, Shield } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
+import { CollapsibleGroup } from "@/components/ui/collapsible-group";
+import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -14,16 +16,19 @@ import type { Role } from "@/features/admin/roles/interfaces/roles.interfaces";
 import { RoleSourceFilterOptions, RoleStatusFilterOptions, RoleTypeFormOptions } from "@/config/constants/dropdowns/admin/access-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { RoleStatusBadge } from "../../components/status-badges";
+import { groupRoles } from "@/config/constants/admin/role-groups";
 import { CreateRoleDialog } from "./components/create-role-dialog";
 
 /**
  * Roles — /admin/roles?source=&status=&q=
+ * Grouped by area (config/constants/admin/role-groups.ts): custom roles first, then system roles by job, then the client portal.
  * @perm VIEW users.roles.read · create / clone users.roles.manage
  * @api GET /roles · POST /roles
  */
 export default function RolesPage() {
-    const { params, setPage, search, setSearch, filters, setFilter } = useListParams({ limit: 50 });
-    const roles = useRoles({ ...params, order_by: "name", order_direction: "asc" });
+    const { params, search, setSearch, filters, setFilter } = useListParams({ limit: 200 });
+    const roles = useRoles({ ...params, page: 1, limit: 200, order_by: "name", order_direction: "asc" });
+    const groups = groupRoles(roles.data?.data ?? []);
     const canManage = usePermission("users.roles.manage");
     const [create, setCreate] = useState<{ open: boolean; templateId?: string }>({ open: false });
 
@@ -35,20 +40,21 @@ export default function RolesPage() {
                 <div className="min-w-0">
                     <div className="flex items-center gap-2">
                         <span className="truncate font-medium text-foreground">{r.name}</span>
-                        {r.is_template ? <Badge variant="secondary">System</Badge> : <Badge variant="info">Custom</Badge>}{r.is_customized && <Badge variant="warning">Customized</Badge>}
+                        {r.is_customized && <Badge variant="warning">Customized</Badge>}
                     </div>
                     {r.description && <div className="truncate text-xs text-muted-foreground">{r.description}</div>}
                 </div>
             ),
         },
-        { key: "type", header: "For", hideBelow: "md", cell: (r) => getDropdownOptionLabel(RoleTypeFormOptions, r.type) },
-        { key: "perms", header: "Permissions", hideBelow: "sm", className: "text-right tabular", headerClassName: "text-right", cell: (r) => r._count?.permissions ?? 0 },
-        { key: "members", header: "Assigned", hideBelow: "lg", className: "text-right tabular", headerClassName: "text-right", cell: (r) => r._count?.assignments ?? 0 },
-        { key: "status", header: "Status", cell: (r) => <RoleStatusBadge status={r.status} /> },
+        { key: "type", header: "For", hideBelow: "md", className: "w-36", headerClassName: "w-36", cell: (r) => getDropdownOptionLabel(RoleTypeFormOptions, r.type) },
+        { key: "perms", header: "Permissions", hideBelow: "sm", className: "w-28 text-right tabular", headerClassName: "w-28 text-right", cell: (r) => r._count?.permissions ?? 0 },
+        { key: "members", header: "Assigned", hideBelow: "lg", className: "w-28 text-right tabular", headerClassName: "w-28 text-right", cell: (r) => r._count?.assignments ?? 0 },
+        { key: "status", header: "Status", className: "w-32", headerClassName: "w-32", cell: (r) => <RoleStatusBadge status={r.status} /> },
         {
             key: "actions",
             header: <span className="sr-only">Actions</span>,
-            className: "w-10",
+            className: "w-12",
+            headerClassName: "w-12",
             cell: (r) =>
                 canManage && r.type !== "CUSTOMER_PORTAL" && (
                     <DropdownMenu>
@@ -78,18 +84,27 @@ export default function RolesPage() {
                     <SelectContent>{RoleStatusFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
             </TableToolbar>
-            <DataTable
-                columns={columns}
-                data={roles.data?.data}
-                rowKey={(r) => r.id}
-                loading={roles.isFetching}
-                error={roles.error}
-                onRetry={() => roles.refetch()}
-                pagination={roles.data?.pagination}
-                onPageChange={setPage}
-                rowHref={(r) => `/admin/roles/${r.id}`}
-                empty={{ icon: Shield, title: "No roles match", description: "Clear the filters to see every role." }}
-            />
+            {roles.isPending ? (
+                <ListSkeleton rows={8} />
+            ) : roles.error ? (
+                <ErrorState error={roles.error} onRetry={() => roles.refetch()} />
+            ) : groups.length === 0 ? (
+                <EmptyState card icon={Shield} title="No roles match" description="Clear the filters to see every role." />
+            ) : (
+                <div className="space-y-3">
+                    {groups.map(({ group, roles: list }) => (
+                        <CollapsibleGroup
+                            key={group.id}
+                            defaultOpen
+                            title={group.label}
+                            count={list.length}
+                            meta={<span className="truncate text-xs text-muted-foreground">{group.description}</span>}
+                        >
+                            <DataTable bare columns={columns} data={list} rowKey={(r) => r.id} rowHref={(r) => `/admin/roles/${r.id}`} />
+                        </CollapsibleGroup>
+                    ))}
+                </div>
+            )}
             <CreateRoleDialog open={create.open} templateId={create.templateId} onOpenChange={(o) => setCreate((c) => ({ ...c, open: o }))} />
         </Page>
     );

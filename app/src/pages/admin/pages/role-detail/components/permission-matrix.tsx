@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { Ban, Lock, Search } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,12 @@ import type { PermissionEffect } from "@/features/admin/roles/interfaces/roles.i
 import { ModuleKeyOptions } from "@/config/constants/dropdowns/admin/module-key.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { cn } from "@/lib/utils";
+
+/** "expense_claims" → "Expense claims". */
+const humanize = (s: string) => {
+    const t = s.replace(/[_.]/g, " ");
+    return t.charAt(0).toUpperCase() + t.slice(1);
+};
 
 interface PermissionMatrixProps {
     value: Map<string, PermissionEffect>;
@@ -42,7 +48,11 @@ export function PermissionMatrix({ value, onChange, readOnly, original }: Permis
             list.push(p);
             map.set(p.module, list);
         }
-        return [...map.entries()];
+        // Keys of one resource together, so each resource gets one sub-header.
+        const label = (m: string) => getDropdownOptionLabel(ModuleKeyOptions, m);
+        return [...map.entries()]
+            .map(([m, list]) => [m, list.sort((a, b) => a.resource.localeCompare(b.resource) || a.key.localeCompare(b.key))] as const)
+            .sort((a, b) => label(a[0]).localeCompare(label(b[0])));
     }, [catalog.data, search, onlySelected, value]);
 
     if (catalog.isPending) return <ListSkeleton rows={8} />;
@@ -91,11 +101,16 @@ export function PermissionMatrix({ value, onChange, readOnly, original }: Permis
                             <Checkbox checked={all ? true : selected > 0 ? "indeterminate" : false} disabled={!editable.length} onCheckedChange={(c) => setModule(perms, c === true)} aria-label={`Allow everything in ${module}`} />
                         )}
                     >
-                                {perms.map((p) => {
+                                {perms.map((p, i) => {
                                     const effect = value.get(p.key);
+                                    const newResource = i === 0 || perms[i - 1].resource !== p.resource;
                                     const isLocked = locked(p);
                                     return (
-                                        <div key={p.key} className={cn("flex items-center gap-2 px-3 py-1.5", effect === "DENY" && "bg-danger-soft/40")}>
+                                        <Fragment key={p.key}>
+                                        {newResource && (
+                                            <div className="bg-muted/50 px-3 py-1 text-xs font-medium text-foreground">{humanize(p.resource)}</div>
+                                        )}
+                                        <div className={cn("flex items-center gap-2 px-3 py-1.5", effect === "DENY" && "bg-danger-soft/40")}>
                                             <Checkbox checked={effect === "ALLOW"} disabled={isLocked || effect === "DENY"} onCheckedChange={(c) => set(p.key, c === true ? "ALLOW" : null)} aria-label={`Allow ${p.key}`} />
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex items-center gap-1.5">
@@ -119,6 +134,7 @@ export function PermissionMatrix({ value, onChange, readOnly, original }: Permis
                                                 )
                                             )}
                                         </div>
+                                        </Fragment>
                                     );
                                 })}
                     </CollapsibleGroup>

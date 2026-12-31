@@ -2810,11 +2810,12 @@ Examples:
 * Support Agent
 * Viewer
 * External Collaborator
-* **Accountant** (planned, 2026-12-29)
+* **Accountant**
+* **Legal**
 
 Organizations can clone and customize them.
 
-**Accountant role (planned).** The organization's accountant, internal or from an outside firm, signs in as a normal **Member** with this role and **views** what they need. There is no export package: they read in the app.
+**Accountant role.** The organization's accountant, internal or from an outside firm, signs in as a normal **Member** with this role and **views** what they need. There is no export package: they read in the app.
 * **Membership.** An outside accountant is invited as an `EXTERNAL_COLLABORATOR` membership with the Accountant role, so they do not count as staff and can be removed in one step. An in-house accountant is an INTERNAL member with the same role.
 * **Modules:** Finance (08) and Income & Expense (09), plus read-only access to the records those link to.
 * **Permissions (read-only):**
@@ -2822,14 +2823,23 @@ Organizations can clone and customize them.
   * **Ledger:** `finance.income.read`, `finance.expenses.read`, `finance.recurring_expenses.read`, `finance.expense_claims.read`, `finance.budgets.read`.
   * **Tax and reports:** `finance.vat.read`, `finance.profit_loss.read`, `finance.profitability.read`, `finance.reports.read`, `finance.dashboard.read`.
   * **Linked records:** `crm.companies.read` and `crm.contacts.read` (customers and suppliers), `documents.documents.read` (invoice and expense attachments).
-* **Optional switches** on the role, which the admin ticks when inviting:
+* **Not in the template** (add them on a clone of the role when needed):
   * **Payroll** (`finance.payroll.read`): off by default, because it shows individual pay.
   * **Exports** (`finance.reports.export`, `finance.income.export`, `finance.expenses.export`): off by default, sensitive.
   * **VAT filing** (`finance.vat.manage`): lets the accountant mark a VAT return as filed and attach the proof.
 * **No create, edit, approve, pay, refund or delete rights.** No access to CRM deals, projects, HR records, messaging or settings.
 * **Navigation.** The accountant lands on a Finance overview with: invoices (with Elorus legal number and MARK), payments, expenses with their supplier-invoice files, VAT returns, periods, and P&L.
 * **Audit.** Every reveal of a sensitive field is audited as usual. Admins can see the accountant's activity under the member's activity.
-* **Seed.** Add the `accountant` role template to `api/prisma/seed/permission-catalog.ts` with the keys above.
+* **Self-service.** The Accountant role does not get the staff self-service keys (leave, attendance, own time); it gets help, the assistant and its own notification settings.
+* **Seed.** `accountant` in `api/prisma/seed/permission-catalog.ts`.
+
+**Legal role.** In-house counsel or a contracts manager who owns the contract lifecycle.
+* **Modules:** Contracts (04), plus Proposals, CRM, Documents and Business Docs for reading context.
+* **Permissions:** every `contracts.*` key (templates, clauses, types, approval rules, AI review, versions, approve, amend, renew, terminate, signatures, obligations, confidential terms, export) **except** `contracts.contracts.delete` and `contracts.trash.manage`. Plus `proposals.proposals.read`, `proposals.comments.internal.read`, `crm.companies.read`, `crm.contacts.read`, `documents.documents.read` / `create` / `update`, `documents.legal_hold.manage` and `docs.pages.read`, and the standard staff self-service set.
+* **No finance, HR, CRM editing or settings.**
+* **Seed.** `legal` in `api/prisma/seed/permission-catalog.ts`.
+
+**Roles screen grouping.** `/admin/roles` groups roles by area (`app/src/config/constants/admin/role-groups.ts`): Custom roles, Administration (Owner, Admin, Branch Admin), Management and delivery (Manager, Project Manager, Developer), Sales and support (Sales Manager, Support Agent), Finance and legal (Finance Manager, Accountant, Legal), Everyone (Employee, Viewer), Guests (External Collaborator) and Client portal. `/admin/permissions` groups the catalog by module, then by resource.
 
 ---
 
