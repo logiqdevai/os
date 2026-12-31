@@ -2584,6 +2584,9 @@
     "/time/unbilled"
   ],
   "public_routes": [
+    "/api-reference",
+    "/api-reference/:tag",
+    "/api-reference/:tag/:slug",
     "/auth/sign-in",
     "/auth/sign-up",
     "/book/:orgSlug/:slug",

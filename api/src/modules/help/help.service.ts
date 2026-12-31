@@ -198,6 +198,8 @@ export class HelpService implements OnModuleInit {
             '',
             `App: ${this.appUrl} · Guide: ${this.appUrl}/guide · MCP server: ${this.apiUrl}/mcp (tools \`help_articles_search\` and \`help_articles_get\` read this Guide; the other tools act in the user's organization with their own permissions).`,
             '',
+            `REST API reference for developers: ${this.appUrl}/api-reference/llms.txt (every endpoint as Markdown; all of them in ${this.appUrl}/api-reference/llms-full.txt).`,
+            '',
         ];
         for (const c of this.categories()) {
             lines.push(`## ${c.title}`, '');

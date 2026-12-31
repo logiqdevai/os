@@ -6,6 +6,9 @@
     { "src": "/guide/llms-full\\.txt", "dest": "https://api.os.logiqdev.com/guide/llms-full.txt" },
     { "src": "/guide/([a-z0-9-]+)/llms\\.txt", "dest": "https://api.os.logiqdev.com/guide/$1/llms.txt" },
     { "src": "/guide/([a-z0-9-]+)/([a-z0-9-]+)/llms\\.txt", "dest": "https://api.os.logiqdev.com/guide/$1/$2/llms.txt" },
+    { "src": "/api-reference/llms(-full)?\\.txt", "dest": "https://api.os.logiqdev.com/api-reference/llms$1.txt" },
+    { "src": "/api-reference/([a-z0-9-]+)/llms\\.txt", "dest": "https://api.os.logiqdev.com/api-reference/$1/llms.txt" },
+    { "src": "/api-reference/([a-z0-9-]+)/([a-z0-9-]+)/llms\\.txt", "dest": "https://api.os.logiqdev.com/api-reference/$1/$2/llms.txt" },
     { "src": "/.*", "dest": "/index.html" }
   ]
 }

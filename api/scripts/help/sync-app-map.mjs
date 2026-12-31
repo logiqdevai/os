@@ -81,7 +81,7 @@ for (const m of read(join(APP_SRC, 'routes', 'public-routes.tsx')).matchAll(/\{\
     if (m[1].endsWith('/*')) continue;
     publicRoutes.push(m[1]);
 }
-for (const extra of ['/guide', '/guide/:category', '/guide/:category/:slug', '/auth/sign-in', '/auth/sign-up']) publicRoutes.push(extra);
+for (const extra of ['/guide', '/guide/:category', '/guide/:category/:slug', '/api-reference', '/api-reference/:tag', '/api-reference/:tag/:slug', '/auth/sign-in', '/auth/sign-up']) publicRoutes.push(extra);
 
 const map = {
     generated_by: 'api/scripts/help/sync-app-map.mjs — do not edit by hand',

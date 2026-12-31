@@ -2,7 +2,7 @@
 title: Create and manage API keys
 summary: Create a key for scripts and integrations that call the REST API, limit it with scopes and IP addresses, and rotate or revoke it.
 order: 96
-keywords: [api key, token, rest api, api reference, openapi, swagger, developer, integration key, zapier, script, rotate key, revoke key, bearer token]
+keywords: [api key, token, rest api, api reference, api docs, developer docs, openapi, swagger, llms.txt, curl, developer, integration key, zapier, script, rotate key, revoke key, bearer token]
 permissions: [organizations.api_keys.manage]
 mcp_tools: [organizations_api_keys_list, organizations_api_keys_revoke]
 related: [create-a-service-account, review-agent-and-api-activity, connect-claude-or-chatgpt]
@@ -31,7 +31,11 @@ In [API keys](/admin/api-keys), open the key's actions:
 - **Revoke** stops the key for good. This cannot be undone.
 
 ## Find the API reference
-The API reference lists every endpoint with its parameters, request body and response. The API server shows it at `/api`, and serves the same description as an OpenAPI file at `/api-json`, which you can import into Postman or a client generator. In production it is available only when your administrator has turned it on. In the reference, click **Authorize** and paste your key to try requests.
+The [API reference](/api-reference) lists every endpoint with its parameters, request body, response fields and ready-to-copy examples in cURL, JavaScript, Python and PHP. It is public, so you can share its links with developers who have no account.
+
+- Press **Ctrl K** (or click **Search endpoints**) to jump to an endpoint by name or path.
+- On the introduction page, click the **openapi.json** card to download the OpenAPI document and import it into Postman, Insomnia or a client generator.
+- For AI coding tools, add `/llms.txt` to the address of any reference page to get it as Markdown. `/api-reference/llms.txt` lists every endpoint and `/api-reference/llms-full.txt` has all of them in one file.
 
 ## Good to know
 - Every request made with a key appears in [Agent & API activity](/admin/api-activity).

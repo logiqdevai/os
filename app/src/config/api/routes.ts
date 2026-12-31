@@ -19,6 +19,7 @@ import { ExpensesApiRoutes } from "./modules/expenses.routes";
 import { SupportApiRoutes } from "./modules/support.routes";
 import { PortalApiRoutes } from "./modules/portal.routes";
 import { GuideApiRoutes } from "./modules/guide.routes";
+import { ApiReferenceApiRoutes } from "./modules/api-reference.routes";
 import { AssistantApiRoutes } from "./modules/assistant.routes";
 import { TrashApiRoutes } from "./modules/trash.routes";
 
@@ -87,6 +88,7 @@ export const ApiRoutes = {
     support: SupportApiRoutes,
     portal: PortalApiRoutes,
     guide: GuideApiRoutes,
+    apiReference: ApiReferenceApiRoutes,
     assistant: AssistantApiRoutes,
     trash: TrashApiRoutes,
 };

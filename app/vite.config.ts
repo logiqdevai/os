@@ -48,11 +48,13 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       open: true,
-      // Guide llms.txt files are served by the API; any Guide page URL + /llms.txt works on the app domain too
+      // Guide and API reference llms.txt files are served by the API; any of their page URLs + /llms.txt works on the app domain too
       // (vercel.json does the same in production).
       proxy: {
         '^/llms\\.txt$': { target: apiUrl, changeOrigin: true, rewrite: () => '/guide/llms.txt' },
         '^/guide/(.+/)?llms(-full)?\\.txt$': { target: apiUrl, changeOrigin: true },
+        // API reference: any /api-reference page URL + /llms.txt, and llms-full.txt (api/src/modules/api-reference).
+        '^/api-reference/(.+/)?llms(-full)?\\.txt$': { target: apiUrl, changeOrigin: true },
       },
     },
     resolve: {

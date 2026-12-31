@@ -19,6 +19,7 @@ import { CalendarModule } from './calendar/calendar.module';
 import { LedgerModule } from './ledger/ledger.module';
 import { BillingModule } from './billing/billing.module';
 import { HelpModule } from './help/help.module';
+import { ApiReferenceModule } from './api-reference/api-reference.module';
 import { AssistantModule } from './assistant/assistant.module';
 import { BoardsModule } from './boards/boards.module';
 import { TrashModule } from './trash/trash.module';
@@ -50,6 +51,7 @@ export const FEATURE_MODULES: any[] = [
     BillingModule,
     AutomationModule,
     HelpModule,
+    ApiReferenceModule,
     AssistantModule,
     BoardsModule,
     TrashModule,

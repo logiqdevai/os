@@ -203667,6 +203667,203 @@
         ]
       }
     },
+    "/api-reference/nav": {
+      "get": {
+        "operationId": "ApiReferenceController_nav",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiReferenceNav"
+                }
+              }
+            }
+          }
+        },
+        "summary": "API reference navigation: sections, tags and every endpoint (method, path, summary, slug) (public)",
+        "tags": [
+          "Public · API reference"
+        ]
+      }
+    },
+    "/api-reference/openapi.json": {
+      "get": {
+        "operationId": "ApiReferenceController_openapi",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Doc"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The OpenAPI 3.0 document of the REST API (public)",
+        "tags": [
+          "Public · API reference"
+        ]
+      }
+    },
+    "/api-reference/operations/{tag}/{slug}": {
+      "get": {
+        "operationId": "ApiReferenceController_operation",
+        "parameters": [
+          {
+            "name": "tag",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiReferenceOperation"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One endpoint: parameters, request body and responses with schemas resolved, examples, previous / next (public)",
+        "tags": [
+          "Public · API reference"
+        ]
+      }
+    },
+    "/api-reference/llms.txt": {
+      "get": {
+        "operationId": "ApiReferenceController_llms",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "llms.txt: the API introduction and every endpoint with a link to its Markdown (public)",
+        "tags": [
+          "Public · API reference"
+        ]
+      }
+    },
+    "/api-reference/llms-full.txt": {
+      "get": {
+        "operationId": "ApiReferenceController_llmsFull",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "llms-full.txt: every endpoint of the API as Markdown in one file (public)",
+        "tags": [
+          "Public · API reference"
+        ]
+      }
+    },
+    "/api-reference/{tag}/llms.txt": {
+      "get": {
+        "operationId": "ApiReferenceController_tagLlms",
+        "parameters": [
+          {
+            "name": "tag",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One tag's endpoints as Markdown, for AI agents (public)",
+        "tags": [
+          "Public · API reference"
+        ]
+      }
+    },
+    "/api-reference/{tag}/{slug}/llms.txt": {
+      "get": {
+        "operationId": "ApiReferenceController_endpointLlms",
+        "parameters": [
+          {
+            "name": "tag",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One endpoint as Markdown, for AI agents (public)",
+        "tags": [
+          "Public · API reference"
+        ]
+      }
+    },
     "/assistant/status": {
       "get": {
         "operationId": "AssistantController_status",
@@ -240787,6 +240984,357 @@
           "allowed_ip_ranges"
         ]
       },
+      "ApiReferenceField": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "in": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string"
+          },
+          "schema": {
+            "$ref": "#/components/schemas/Schema"
+          }
+        },
+        "required": [
+          "name",
+          "required",
+          "schema"
+        ]
+      },
+      "ApiReferenceNav": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "base_url": {
+            "type": "string"
+          },
+          "app_url": {
+            "type": "string"
+          },
+          "operation_count": {
+            "type": "number"
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiReferenceNavSection"
+            }
+          }
+        },
+        "required": [
+          "title",
+          "version",
+          "base_url",
+          "app_url",
+          "operation_count",
+          "sections"
+        ]
+      },
+      "ApiReferenceNavOperation": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "deprecated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "slug",
+          "method",
+          "path",
+          "summary",
+          "deprecated"
+        ]
+      },
+      "ApiReferenceNavSection": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiReferenceNavTag"
+            }
+          }
+        },
+        "required": [
+          "title",
+          "slug",
+          "tags"
+        ]
+      },
+      "ApiReferenceNavTag": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiReferenceNavOperation"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "slug",
+          "title",
+          "operations"
+        ]
+      },
+      "ApiReferenceOperation": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "slug": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "slug",
+              "title"
+            ]
+          },
+          "section": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "slug": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "slug"
+            ]
+          },
+          "method": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "deprecated": {
+            "type": "boolean"
+          },
+          "operation_id": {
+            "type": "string"
+          },
+          "auth": {
+            "type": "object",
+            "properties": {
+              "required": {
+                "type": "boolean"
+              },
+              "schemes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "required",
+              "schemes"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ApiReferenceField"
+                }
+              },
+              "query": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ApiReferenceField"
+                }
+              },
+              "header": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ApiReferenceField"
+                }
+              }
+            },
+            "required": [
+              "path",
+              "query",
+              "header"
+            ]
+          },
+          "request_body": {
+            "type": "object",
+            "properties": {
+              "required": {
+                "type": "boolean"
+              },
+              "content_type": {
+                "type": "string"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/Schema"
+              },
+              "example": {}
+            },
+            "required": [
+              "required",
+              "content_type",
+              "schema"
+            ]
+          },
+          "responses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiReferenceResponse"
+            }
+          },
+          "base_url": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "llms_url": {
+            "type": "string"
+          },
+          "previous": {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string"
+              },
+              "tag_slug": {
+                "type": "string"
+              },
+              "summary": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "slug",
+              "tag_slug",
+              "summary"
+            ]
+          },
+          "next": {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string"
+              },
+              "tag_slug": {
+                "type": "string"
+              },
+              "summary": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "slug",
+              "tag_slug",
+              "summary"
+            ]
+          }
+        },
+        "required": [
+          "slug",
+          "tag",
+          "section",
+          "method",
+          "path",
+          "summary",
+          "deprecated",
+          "operation_id",
+          "auth",
+          "parameters",
+          "responses",
+          "base_url",
+          "url",
+          "llms_url"
+        ]
+      },
+      "ApiReferenceResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "content_type": {
+            "type": "string"
+          },
+          "schema": {
+            "$ref": "#/components/schemas/Schema"
+          },
+          "example": {}
+        },
+        "required": [
+          "status",
+          "description"
+        ]
+      },
       "ApprovalPoliciesArchive": {
         "type": "object",
         "properties": {
@@ -261661,6 +262209,64 @@
         "required": [
           "op",
           "text"
+        ]
+      },
+      "Doc": {
+        "type": "object",
+        "properties": {
+          "info": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "version"
+            ]
+          },
+          "paths": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {}
+            }
+          },
+          "components": {
+            "type": "object",
+            "properties": {
+              "schemas": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/Schema"
+                }
+              },
+              "parameters": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/Schema"
+                }
+              },
+              "securitySchemes": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/Schema"
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "info",
+          "paths",
+          "components"
         ]
       },
       "DocsChecklistsCancel": {
@@ -291873,6 +292479,10 @@
           "last_run_status",
           "next_run_at"
         ]
+      },
+      "Schema": {
+        "type": "object",
+        "additionalProperties": {}
       },
       "ScimCreateGroup": {
         "type": "object",
