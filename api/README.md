@@ -47,7 +47,7 @@ $ npm run start:prod
 
 ## API reference (OpenAPI)
 
-Outside production the API serves Swagger UI at `/api` and the OpenAPI document at `/api-json`. In production they're on only with `SWAGGER_ENABLED=true`. The same document is committed as `openapi.json`.
+Outside production the API serves Swagger UI at `/api` and the OpenAPI document at `/api-json`. In production they're on only with `SWAGGER_ENABLED=true`. The same document is committed as `src/assets/openapi/openapi.json`; the app renders it at `/api-reference`.
 
 ```bash
 # regenerate everything after changing endpoints, DTOs or handler return types (type-checks the whole program: slow)

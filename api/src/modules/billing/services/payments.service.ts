@@ -1,7 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import {
-    CreditNoteStatus, FinanceApprovalEntityType, InvoiceStatus, ModuleKey, PaymentMethodType, PaymentProvider, PaymentStatus, Prisma, RefundStatus,
-} from 'generated/prisma';
+import { CreditNote, CreditNoteStatus, FinanceApprovalEntityType, InvoiceStatus, ModuleKey, PaymentMethodType, PaymentProvider, PaymentStatus, Prisma, RefundStatus } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
@@ -304,7 +302,7 @@ export class PaymentsService {
         const cn = await this.prisma.creditNote.findFirst({ where: { id, organization_id: ctx.organization_id } });
         if (!cn) throw new NotFoundException({ message: 'Credit note not found', code: 'credit_note_not_found' });
         if (cn.invoice_id) await this.invoices.getForWrite(ctx, cn.invoice_id, 'finance.credit_notes.manage');
-        let updated;
+        let updated: CreditNote;
         if (action === 'issue') {
             if (cn.status !== CreditNoteStatus.DRAFT) throw new ConflictException({ message: 'Only drafts can be issued', code: 'credit_note_not_draft' });
             updated = await this.prisma.$transaction(async (tx) => {

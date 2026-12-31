@@ -1,5 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { ModuleKey, Prisma } from 'generated/prisma';
+import { ModuleKey, Prisma, SupportConversation } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService, PublishedEvent } from '@/shared/events/events.service';
@@ -76,7 +76,7 @@ export class SupportFormIntakeService implements OnModuleInit, OnModuleDestroy {
         const body = this.answersText(fields, answers) || '(No answers)';
         const subject = `${sub.form.name}${name ? ` — ${name}` : ''}`.slice(0, 300);
 
-        let conv;
+        let conv: SupportConversation | null;
         try {
             conv = await this.prisma.$transaction(async (tx) => {
                 const c = await tx.supportConversation.create({

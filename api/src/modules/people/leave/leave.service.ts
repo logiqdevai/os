@@ -27,6 +27,8 @@ const requestInclude = {
     decided_by: { select: { id: true, user: { select: userSelect } } },
     approvals: { orderBy: { step: 'asc' as const }, include: { approver: { select: { id: true, user: { select: userSelect } } } } },
 } satisfies Prisma.LeaveRequestInclude;
+type LeaveRequestRow = Prisma.LeaveRequestGetPayload<{ include: typeof requestInclude }>;
+type LeaveBalanceAmounts = { entitled_days: Prisma.Decimal; accrued_days: Prisma.Decimal; carried_over_days: Prisma.Decimal; adjusted_days: Prisma.Decimal; used_days: Prisma.Decimal; pending_days: Prisma.Decimal };
 
 export interface PreviewDay { date: string; day_part: LeaveDayPart; days: number; hours: number }
 
@@ -389,7 +391,7 @@ export class LeaveService {
 
     // ================================================================ helpers
 
-    private shape(ctx: OrgContext, r: any) {
+    private shape<R extends LeaveRequestRow>(ctx: OrgContext, r: R) {
         return {
             ...r,
             employee: r.employee && { ...r.employee, name: personName(r.employee), photo_url: profilePhotoUrl(r.employee.membership?.user?.profile_photo_key) ?? null, is_me: this.access.isOwn(ctx, r.employee) },
@@ -544,11 +546,11 @@ export class LeaveService {
         return { row, policy, available: this.available(row) };
     }
 
-    private available(b: { entitled_days: Prisma.Decimal; accrued_days: Prisma.Decimal; carried_over_days: Prisma.Decimal; adjusted_days: Prisma.Decimal; used_days: Prisma.Decimal; pending_days: Prisma.Decimal }) {
+    private available(b: LeaveBalanceAmounts) {
         return round2(num(b.entitled_days) + num(b.accrued_days) + num(b.carried_over_days) + num(b.adjusted_days) - num(b.used_days) - num(b.pending_days));
     }
 
-    private balanceShape(b: any) {
+    private balanceShape<B extends LeaveBalanceAmounts>(b: B) {
         return { ...b, available_days: this.available(b) };
     }
 

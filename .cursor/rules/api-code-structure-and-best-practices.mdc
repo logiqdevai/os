@@ -121,7 +121,10 @@ All files use `kebab-case`.
 - Use `@CurrentUser()` to extract the authenticated user from the request
 - Use `@CurrentUser('field_name')` to extract a specific field from the user object
 - Decorate list endpoints with `@ApiQuery` and validate query params via `ZodValidationPipe`
-- Decorate all endpoints and response shapes with `@ApiTags`, `@ApiOperation`, `@ApiResponse` for Swagger
+- Every controller has `@ApiTags`; every handler has `@ApiOperation({ summary })` (short sentence, notable filters or side effects in parentheses). `npm run openapi:check` fails without them
+- Don't write `@ApiResponse` for normal JSON results: the success-response schema is generated from the handler's return type (`npm run openapi:responses`). Add `@ApiOkResponse` only when the type can't say it (files, streams, form posts)
+- Validate queries and bodies with a Zod pipe (`ZodValidationPipe`, `ZBody`, `AdminBody`) or a class-validator DTO: both are documented automatically. A body validated anywhere else needs `@ApiBody`
+- Two DTO classes with one name overwrite each other's schema: give one `@ApiSchema({ name: '<Module><Name>' })`
 - Use `@UseInterceptors(ClassSerializerInterceptor)` when DTO serialization is needed
 - Default HTTP methods: `POST` create, `GET` list/get, `PATCH` update, `DELETE` delete
 
@@ -160,6 +163,7 @@ export class FeatureController {
 - Use `setImmediate(async () => { ... })` for fire-and-forget side effects (emails, notifications) — wrap in `try/catch` internally
 - Delete sensitive fields (e.g., passwords) before returning data to the controller
 - Services do not call `res` or `req` — they are HTTP-agnostic
+- Public service methods never return `any`: the API reference documents responses from these types. Type shape helpers with the Prisma payload (`private shape<R extends Prisma.XGetPayload<{ include: typeof xInclude }>>(r: R)`), never `r: any`; annotate `let x;` (it is `any` here, not inferred); give results of untyped engines or SDKs an explicit return type. `node --max-old-space-size=12288 scripts/openapi/response-schemas.mjs --verbose` lists handlers still returning `any`
 
 ```ts
 @Injectable()
@@ -424,6 +428,8 @@ const ConfigModule = ConfigModule.forRoot({
 | Use Prisma-generated enums from `generated/prisma`   | Redeclare enums that Prisma already provides    |
 | Delete sensitive fields before returning data        | Return DB records with hashed passwords or keys |
 | Use `@ApiProperty` on all DTO fields                 | Leave Swagger decorators off DTO fields         |
+| Type every public service method's result            | Return `any` (shape helpers with `r: any`, bare `let x;`) |
+| Run `npm run openapi:generate` after endpoint changes | Commit endpoint changes with a stale `openapi.json` |
 
 ---
 

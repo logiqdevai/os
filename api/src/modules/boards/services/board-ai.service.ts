@@ -12,6 +12,7 @@ import { BoardDocumentService } from './board-document.service';
 import { memberName, membersById } from '../utils/boards.utils';
 import { AiAskDto, AiGenerateDto, AiLintDto, AiLintFixDto, AiSummarizeDto } from '../dto/board-ai.dto';
 import { jsxFromTree, parseDesignJsx } from '../utils/board-ai-jsx.utils';
+import type { LintFixResult } from '../engine/board-tool-results';
 
 /** Name prefix of every root layer AI adds (21 §14: "AI-generated" until a person edits or renames it). */
 export const AI_PREFIX = 'AI · ';
@@ -468,7 +469,7 @@ export class BoardAiService {
     }
 
     /** Apply lint fixes through the engine's lint_fix (EDITOR). */
-    async lintFix(ctx: OrgContext, id: string, dto: AiLintFixDto) {
+    async lintFix(ctx: OrgContext, id: string, dto: AiLintFixDto): Promise<LintFixResult & { page: string; result?: unknown }> {
         const { board, caps } = await this.editor(ctx, id);
         const userName = await this.userName(ctx);
         const result = await this.docs.edit(ctx, board, caps, async (s) => {
@@ -477,7 +478,7 @@ export class BoardAiService {
             const out = await this.tool(s, 'lint_fix', { ...(ids.length ? { ids } : {}), preset: dto.preset, ...(dto.rules?.length ? { rules: dto.rules } : {}), suggestions: dto.suggestions }, pageId);
             return { page: pageId, ...(out && typeof out === 'object' ? out : { result: out }) };
         }, { userName });
-        const applied = Array.isArray((result as any).applied) ? (result as any).applied.length : (result as any).applied ?? null;
+        const applied = Array.isArray(result.applied) ? result.applied.length : null;
         await this.audit.record(ctx, 'board.ai_lint_fixed', { resource_type: 'board', resource_id: board.id, metadata: { page: result.page, ids: dto.ids?.slice(0, 50) ?? null, rules: dto.rules ?? null, suggestions: dto.suggestions, applied } });
         return result;
     }

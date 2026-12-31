@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { ModuleKey } from 'generated/prisma';
+import { CrmLeadSource, CrmLeadStatus, CrmLifecycleStage, CrmLossReason, ModuleKey, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
@@ -9,12 +9,18 @@ import { MEMBER_SELECT } from '../common/crm.constants';
 import { CrmDefaultsService } from '../common/crm-defaults.service';
 import { CreateSettingItemDto, SettingKind, UpdateSettingItemDto } from './dto/setting.dto';
 
+type SharedColumns = keyof CrmLeadSource & keyof CrmLeadStatus & keyof CrmLifecycleStage & keyof CrmLossReason;
+/** One option of any kind: the columns every kind has, plus the flags only some kinds have (is_default, color, …). */
+export type CrmSettingItem = Pick<CrmLeadSource, SharedColumns> &
+    Partial<Omit<CrmLeadSource, SharedColumns>> & Partial<Omit<CrmLeadStatus, SharedColumns>> & Partial<Omit<CrmLifecycleStage, SharedColumns>> & Partial<Omit<CrmLossReason, SharedColumns>>;
+
+/** The four option tables behind one interface (their Prisma delegates differ only in the flag columns). */
 type Delegate = {
-    findMany: (args: any) => Promise<any[]>;
-    findFirst: (args: any) => Promise<any>;
-    create: (args: any) => Promise<any>;
-    update: (args: any) => Promise<any>;
-    updateMany: (args: any) => Promise<any>;
+    findMany: (args: object) => Promise<CrmSettingItem[]>;
+    findFirst: (args: object) => Promise<CrmSettingItem | null>;
+    create: (args: object) => Promise<CrmSettingItem>;
+    update: (args: object) => Promise<CrmSettingItem>;
+    updateMany: (args: object) => Promise<Prisma.BatchPayload>;
 };
 
 /** 02 §4, §5, §9, §17 — configurable lead sources, lead statuses, lifecycle stages and loss reasons. */
@@ -27,12 +33,12 @@ export class CrmSettingsService {
         private readonly defaults: CrmDefaultsService,
     ) { }
 
-    private delegate(kind: SettingKind): Delegate {
+    private delegate(kind: SettingKind, client: Prisma.TransactionClient = this.prisma): Delegate {
         switch (kind) {
-            case 'lead-sources': return this.prisma.crmLeadSource as unknown as Delegate;
-            case 'lead-statuses': return this.prisma.crmLeadStatus as unknown as Delegate;
-            case 'lifecycle-stages': return this.prisma.crmLifecycleStage as unknown as Delegate;
-            case 'loss-reasons': return this.prisma.crmLossReason as unknown as Delegate;
+            case 'lead-sources': return client.crmLeadSource as unknown as Delegate;
+            case 'lead-statuses': return client.crmLeadStatus as unknown as Delegate;
+            case 'lifecycle-stages': return client.crmLifecycleStage as unknown as Delegate;
+            case 'loss-reasons': return client.crmLossReason as unknown as Delegate;
         }
     }
 
@@ -73,8 +79,8 @@ export class CrmSettingsService {
         const slug = await this.uniqueSlug(d, ctx, dto.name);
         const last = await d.findFirst({ where: { organization_id: ctx.organization_id }, orderBy: { sort_order: 'desc' }, select: { sort_order: true } });
         const row = await this.prisma.$transaction(async (tx) => {
-            if (data.is_default) await (tx as any)[this.model(kind)].updateMany({ where: { organization_id: ctx.organization_id }, data: { is_default: false } });
-            const r = await (tx as any)[this.model(kind)].create({ data: { ...data, slug, organization_id: ctx.organization_id, sort_order: (last?.sort_order ?? -1) + 1 } });
+            if (data.is_default) await this.delegate(kind, tx).updateMany({ where: { organization_id: ctx.organization_id }, data: { is_default: false } });
+            const r = await this.delegate(kind, tx).create({ data: { ...data, slug, organization_id: ctx.organization_id, sort_order: (last?.sort_order ?? -1) + 1 } });
             await this.audit.record(ctx, 'crm.settings.changed', { resource_type: `crm_${kind}`, resource_id: r.id, metadata: { action: 'created', after: data } }, tx);
             return r;
         });
@@ -86,8 +92,8 @@ export class CrmSettingsService {
         const before = await this.get(ctx, kind, id);
         const data = this.fields(kind, dto);
         const row = await this.prisma.$transaction(async (tx) => {
-            if (data.is_default) await (tx as any)[this.model(kind)].updateMany({ where: { organization_id: ctx.organization_id, id: { not: id } }, data: { is_default: false } });
-            const r = await (tx as any)[this.model(kind)].update({ where: { id }, data });
+            if (data.is_default) await this.delegate(kind, tx).updateMany({ where: { organization_id: ctx.organization_id, id: { not: id } }, data: { is_default: false } });
+            const r = await this.delegate(kind, tx).update({ where: { id }, data });
             await this.audit.record(ctx, 'crm.settings.changed', { resource_type: `crm_${kind}`, resource_id: id, metadata: { action: 'updated', before: { name: before.name }, after: data } }, tx);
             return r;
         });

@@ -80978,7 +80978,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/CycleSummary"
                 }
               }
             }
@@ -81216,79 +81216,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "number": {
-                      "type": "number"
-                    },
-                    "name": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "id": {
-                      "type": "string"
-                    },
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ACTIVE",
-                        "COMPLETED",
-                        "CANCELLED",
-                        "PLANNED"
-                      ]
-                    },
-                    "created_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "organization_id": {
-                      "type": "string"
-                    },
-                    "updated_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "starts_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "completed_at": {
-                      "type": "string",
-                      "format": "date-time",
-                      "nullable": true
-                    },
-                    "ends_at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "team_id": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "project_id": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "goal": {
-                      "type": "string",
-                      "nullable": true
-                    }
-                  },
-                  "required": [
-                    "number",
-                    "name",
-                    "id",
-                    "status",
-                    "created_at",
-                    "organization_id",
-                    "updated_at",
-                    "starts_at",
-                    "completed_at",
-                    "ends_at",
-                    "team_id",
-                    "project_id",
-                    "goal"
-                  ]
+                  "$ref": "#/components/schemas/CycleSummary"
                 }
               }
             }
@@ -105909,7 +105837,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/CrmSettingItem"
                 }
               }
             }
@@ -106005,7 +105933,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/CrmSettingItem"
                 }
               }
             }
@@ -106047,7 +105975,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/CrmSettingItem"
                 }
               }
             }
@@ -106089,7 +106017,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/CrmSettingItem"
                 }
               }
             }
@@ -113861,7 +113789,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/PriceSummary"
                 }
               }
             }
@@ -118443,7 +118371,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/CreditNoteSummary2"
                 }
               }
             }
@@ -118571,7 +118499,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/CreditNoteSummary2"
                 }
               }
             }
@@ -179382,7 +179310,242 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LeaveBalances"
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "employee": {
+                            "$ref": "#/components/schemas/LeaveApproveEmployee"
+                          },
+                          "approvals": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/LeaveRequestApprovalSummary"
+                            }
+                          },
+                          "leave_type": {
+                            "$ref": "#/components/schemas/LeaveTypeSummary"
+                          },
+                          "covering_employee": {
+                            "$ref": "#/components/schemas/LeaveApproveCoveringEmployee"
+                          },
+                          "decided_by": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "user": {
+                                "$ref": "#/components/schemas/UserSummary"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "user"
+                            ],
+                            "nullable": true
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "REJECTED",
+                              "DRAFT",
+                              "CANCELLED",
+                              "PENDING",
+                              "APPROVED",
+                              "WITHDRAWN"
+                            ]
+                          },
+                          "automation_run_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "organization_id": {
+                            "type": "string"
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "decided_at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "reason": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "cancelled_at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "cancellation_reason": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "start_date": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "end_date": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "employee_id": {
+                            "type": "string"
+                          },
+                          "decided_by_membership_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "calendar_event_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "submitted_at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "decision_note": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "conflicts": {},
+                          "leave_type_id": {
+                            "type": "string"
+                          },
+                          "start_day_part": {
+                            "type": "string",
+                            "enum": [
+                              "FULL_DAY",
+                              "FIRST_HALF",
+                              "SECOND_HALF"
+                            ]
+                          },
+                          "end_day_part": {
+                            "type": "string",
+                            "enum": [
+                              "FULL_DAY",
+                              "FIRST_HALF",
+                              "SECOND_HALF"
+                            ]
+                          },
+                          "total_days": {
+                            "type": "string",
+                            "format": "decimal"
+                          },
+                          "total_hours": {
+                            "type": "string",
+                            "format": "decimal",
+                            "nullable": true
+                          },
+                          "attachment_document_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "covering_employee_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "current_approver_membership_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "has_conflicts": {
+                            "type": "boolean"
+                          },
+                          "policy_warnings": {},
+                          "can_decide": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "employee",
+                          "approvals",
+                          "leave_type",
+                          "covering_employee",
+                          "decided_by",
+                          "id",
+                          "status",
+                          "automation_run_id",
+                          "created_at",
+                          "organization_id",
+                          "updated_at",
+                          "decided_at",
+                          "reason",
+                          "cancelled_at",
+                          "cancellation_reason",
+                          "start_date",
+                          "end_date",
+                          "employee_id",
+                          "decided_by_membership_id",
+                          "calendar_event_id",
+                          "submitted_at",
+                          "decision_note",
+                          "conflicts",
+                          "leave_type_id",
+                          "start_day_part",
+                          "end_day_part",
+                          "total_days",
+                          "total_hours",
+                          "attachment_document_id",
+                          "covering_employee_id",
+                          "current_approver_membership_id",
+                          "has_conflicts",
+                          "policy_warnings",
+                          "can_decide"
+                        ]
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "number"
+                        },
+                        "page": {
+                          "type": "number"
+                        },
+                        "limit": {
+                          "type": "number"
+                        },
+                        "total_pages": {
+                          "type": "number"
+                        },
+                        "has_next": {
+                          "type": "boolean"
+                        },
+                        "has_prev": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "total_pages",
+                        "has_next",
+                        "has_prev"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "pagination"
+                  ]
                 }
               }
             }
@@ -179424,7 +179587,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/LeaveApprove"
                 }
               }
             }
@@ -179640,7 +179803,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/LeaveApprove"
                 }
               }
             }
@@ -179682,7 +179845,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/LeaveApprove"
                 }
               }
             }
@@ -179734,7 +179897,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/LeaveApprove"
                 }
               }
             }
@@ -179786,7 +179949,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/LeaveApprove"
                 }
               }
             }
@@ -179838,7 +180001,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/LeaveApprove"
                 }
               }
             }
@@ -180233,7 +180396,48 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LeaveBalances"
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {}
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "number"
+                        },
+                        "page": {
+                          "type": "number"
+                        },
+                        "limit": {
+                          "type": "number"
+                        },
+                        "total_pages": {
+                          "type": "number"
+                        },
+                        "has_next": {
+                          "type": "boolean"
+                        },
+                        "has_prev": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "total_pages",
+                        "has_next",
+                        "has_prev"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "pagination"
+                  ]
                 }
               }
             }
@@ -180277,61 +180481,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "properties": {
-                      "type": {
-                        "type": "string",
-                        "enum": [
-                          "EXPIRY",
-                          "ADJUSTMENT",
-                          "ACCRUAL",
-                          "USAGE",
-                          "REVERSAL",
-                          "CARRY_OVER"
-                        ]
-                      },
-                      "id": {
-                        "type": "string"
-                      },
-                      "created_at": {
-                        "type": "string",
-                        "format": "date-time"
-                      },
-                      "created_by_membership_id": {
-                        "type": "string",
-                        "nullable": true
-                      },
-                      "reason": {
-                        "type": "string",
-                        "nullable": true
-                      },
-                      "days": {
-                        "type": "string",
-                        "format": "decimal"
-                      },
-                      "leave_request_id": {
-                        "type": "string",
-                        "nullable": true
-                      },
-                      "leave_balance_id": {
-                        "type": "string"
-                      },
-                      "effective_on": {
-                        "type": "string",
-                        "format": "date-time"
-                      }
-                    },
-                    "required": [
-                      "type",
-                      "id",
-                      "created_at",
-                      "created_by_membership_id",
-                      "reason",
-                      "days",
-                      "leave_request_id",
-                      "leave_balance_id",
-                      "effective_on"
-                    ]
+                    "$ref": "#/components/schemas/LeaveBalanceTransactionSummary"
                   }
                 }
               }
@@ -180384,7 +180534,93 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "created_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "organization_id": {
+                      "type": "string"
+                    },
+                    "updated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "period_start": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "period_end": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "employee_id": {
+                      "type": "string"
+                    },
+                    "leave_type_id": {
+                      "type": "string"
+                    },
+                    "entitled_days": {
+                      "type": "string",
+                      "format": "decimal"
+                    },
+                    "accrued_days": {
+                      "type": "string",
+                      "format": "decimal"
+                    },
+                    "carried_over_days": {
+                      "type": "string",
+                      "format": "decimal"
+                    },
+                    "adjusted_days": {
+                      "type": "string",
+                      "format": "decimal"
+                    },
+                    "used_days": {
+                      "type": "string",
+                      "format": "decimal"
+                    },
+                    "pending_days": {
+                      "type": "string",
+                      "format": "decimal"
+                    },
+                    "carry_over_expires_on": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "last_accrued_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "available_days": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "created_at",
+                    "organization_id",
+                    "updated_at",
+                    "period_start",
+                    "period_end",
+                    "employee_id",
+                    "leave_type_id",
+                    "entitled_days",
+                    "accrued_days",
+                    "carried_over_days",
+                    "adjusted_days",
+                    "used_days",
+                    "pending_days",
+                    "carry_over_expires_on",
+                    "last_accrued_at",
+                    "available_days"
+                  ]
                 }
               }
             }
@@ -180614,7 +180850,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LeaveTypeSummary"
+                  "$ref": "#/components/schemas/LeaveTypeSummary2"
                 }
               }
             }
@@ -180666,7 +180902,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LeaveTypeSummary"
+                  "$ref": "#/components/schemas/LeaveTypeSummary2"
                 }
               }
             }
@@ -180708,7 +180944,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LeaveTypeSummary"
+                  "$ref": "#/components/schemas/LeaveTypeSummary2"
                 }
               }
             }
@@ -180750,7 +180986,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LeaveTypeSummary"
+                  "$ref": "#/components/schemas/LeaveTypeSummary2"
                 }
               }
             }
@@ -184574,7 +184810,266 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LeaveBalances"
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "employee": {
+                            "$ref": "#/components/schemas/PerformanceReviewEmployee"
+                          },
+                          "reviewer": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "user": {
+                                "$ref": "#/components/schemas/UserSummary"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "user"
+                            ],
+                            "nullable": true
+                          },
+                          "cycle": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "id"
+                            ],
+                            "nullable": true
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "PROJECT",
+                              "ANNUAL",
+                              "SEMI_ANNUAL",
+                              "QUARTERLY",
+                              "PROBATION",
+                              "ONE_ON_ONE",
+                              "AD_HOC"
+                            ]
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "DRAFT",
+                              "COMPLETED",
+                              "CANCELLED",
+                              "SUBMITTED",
+                              "SELF_ASSESSMENT",
+                              "MANAGER_ASSESSMENT",
+                              "ACKNOWLEDGED"
+                            ]
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "organization_id": {
+                            "type": "string"
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "completed_at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "reviewer_membership_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "title": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "created_by_user_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "period_start": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "period_end": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "due_date": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "employee_id": {
+                            "type": "string"
+                          },
+                          "cycle_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "summary": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "document_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "acknowledged_at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "self_assessment": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "self_submitted_at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "manager_assessment": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "manager_submitted_at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "ratings": {},
+                          "overall_rating": {
+                            "type": "string",
+                            "format": "decimal",
+                            "nullable": true
+                          },
+                          "rating_scale_max": {
+                            "type": "number"
+                          },
+                          "strengths": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "improvement_areas": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "employee_comment": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "next_review_date": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "meeting_event_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "is_mine": {
+                            "type": "boolean"
+                          },
+                          "is_reviewer": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "employee",
+                          "reviewer",
+                          "cycle",
+                          "type",
+                          "id",
+                          "status",
+                          "created_at",
+                          "organization_id",
+                          "updated_at",
+                          "completed_at",
+                          "reviewer_membership_id",
+                          "title",
+                          "created_by_user_id",
+                          "period_start",
+                          "period_end",
+                          "due_date",
+                          "employee_id",
+                          "cycle_id",
+                          "summary",
+                          "document_id",
+                          "acknowledged_at",
+                          "self_assessment",
+                          "self_submitted_at",
+                          "manager_assessment",
+                          "manager_submitted_at",
+                          "ratings",
+                          "overall_rating",
+                          "rating_scale_max",
+                          "strengths",
+                          "improvement_areas",
+                          "employee_comment",
+                          "next_review_date",
+                          "meeting_event_id",
+                          "is_mine",
+                          "is_reviewer"
+                        ]
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "number"
+                        },
+                        "page": {
+                          "type": "number"
+                        },
+                        "limit": {
+                          "type": "number"
+                        },
+                        "total_pages": {
+                          "type": "number"
+                        },
+                        "has_next": {
+                          "type": "boolean"
+                        },
+                        "has_prev": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "total_pages",
+                        "has_next",
+                        "has_prev"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "pagination"
+                  ]
                 }
               }
             }
@@ -184658,7 +185153,418 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "employee": {
+                      "$ref": "#/components/schemas/PerformanceReviewEmployee"
+                    },
+                    "reviewer": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "user": {
+                          "$ref": "#/components/schemas/UserSummary"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "user"
+                      ],
+                      "nullable": true
+                    },
+                    "cycle": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "PROJECT",
+                            "ANNUAL",
+                            "SEMI_ANNUAL",
+                            "QUARTERLY",
+                            "PROBATION",
+                            "ONE_ON_ONE",
+                            "AD_HOC"
+                          ]
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "ACTIVE",
+                            "COMPLETED",
+                            "CANCELLED",
+                            "PLANNED"
+                          ]
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "organization_id": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "created_by_user_id": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "template": {},
+                        "period_start": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "period_end": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "due_date": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "name",
+                        "id",
+                        "status",
+                        "created_at",
+                        "organization_id",
+                        "updated_at",
+                        "created_by_user_id",
+                        "template",
+                        "period_start",
+                        "period_end",
+                        "due_date"
+                      ],
+                      "nullable": true
+                    },
+                    "feedback": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "author": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "user": {
+                                "$ref": "#/components/schemas/UserSummary"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "user"
+                            ],
+                            "nullable": true
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "organization_id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "MANAGER_FEEDBACK",
+                              "EMPLOYEE_FEEDBACK",
+                              "PEER_FEEDBACK",
+                              "PERFORMANCE_NOTE",
+                              "ACHIEVEMENT",
+                              "RECOGNITION"
+                            ]
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "deleted_at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "review_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "title": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "project_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "visibility": {
+                            "type": "string",
+                            "enum": [
+                              "PUBLIC",
+                              "EMPLOYEE_VISIBLE",
+                              "MANAGERS_ONLY"
+                            ]
+                          },
+                          "author_membership_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "body": {
+                            "type": "string"
+                          },
+                          "employee_id": {
+                            "type": "string"
+                          },
+                          "edited_at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "is_anonymous": {
+                            "type": "boolean"
+                          },
+                          "occurred_on": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "rating": {
+                            "type": "string",
+                            "format": "decimal",
+                            "nullable": true
+                          },
+                          "goal_id": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "author",
+                          "id",
+                          "created_at",
+                          "organization_id",
+                          "kind",
+                          "updated_at",
+                          "deleted_at",
+                          "review_id",
+                          "title",
+                          "project_id",
+                          "visibility",
+                          "author_membership_id",
+                          "body",
+                          "employee_id",
+                          "edited_at",
+                          "is_anonymous",
+                          "occurred_on",
+                          "rating",
+                          "goal_id"
+                        ]
+                      }
+                    },
+                    "goals": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PerformanceGoalSummary"
+                      }
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "PROJECT",
+                        "ANNUAL",
+                        "SEMI_ANNUAL",
+                        "QUARTERLY",
+                        "PROBATION",
+                        "ONE_ON_ONE",
+                        "AD_HOC"
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "DRAFT",
+                        "COMPLETED",
+                        "CANCELLED",
+                        "SUBMITTED",
+                        "SELF_ASSESSMENT",
+                        "MANAGER_ASSESSMENT",
+                        "ACKNOWLEDGED"
+                      ]
+                    },
+                    "created_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "organization_id": {
+                      "type": "string"
+                    },
+                    "updated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "completed_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "reviewer_membership_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "title": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "created_by_user_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "period_start": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "period_end": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "due_date": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "employee_id": {
+                      "type": "string"
+                    },
+                    "cycle_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "summary": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "document_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "acknowledged_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "self_assessment": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "self_submitted_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "manager_assessment": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "manager_submitted_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "ratings": {},
+                    "overall_rating": {
+                      "type": "string",
+                      "format": "decimal",
+                      "nullable": true
+                    },
+                    "rating_scale_max": {
+                      "type": "number"
+                    },
+                    "strengths": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "improvement_areas": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "employee_comment": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "next_review_date": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "meeting_event_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "is_mine": {
+                      "type": "boolean"
+                    },
+                    "is_reviewer": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "employee",
+                    "reviewer",
+                    "cycle",
+                    "feedback",
+                    "goals",
+                    "type",
+                    "id",
+                    "status",
+                    "created_at",
+                    "organization_id",
+                    "updated_at",
+                    "completed_at",
+                    "reviewer_membership_id",
+                    "title",
+                    "created_by_user_id",
+                    "period_start",
+                    "period_end",
+                    "due_date",
+                    "employee_id",
+                    "cycle_id",
+                    "summary",
+                    "document_id",
+                    "acknowledged_at",
+                    "self_assessment",
+                    "self_submitted_at",
+                    "manager_assessment",
+                    "manager_submitted_at",
+                    "ratings",
+                    "overall_rating",
+                    "rating_scale_max",
+                    "strengths",
+                    "improvement_areas",
+                    "employee_comment",
+                    "next_review_date",
+                    "meeting_event_id",
+                    "is_mine",
+                    "is_reviewer"
+                  ]
                 }
               }
             }
@@ -188005,7 +188911,50 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LeaveBalances"
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PerformancePlansActivate"
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "number"
+                        },
+                        "page": {
+                          "type": "number"
+                        },
+                        "limit": {
+                          "type": "number"
+                        },
+                        "total_pages": {
+                          "type": "number"
+                        },
+                        "has_next": {
+                          "type": "boolean"
+                        },
+                        "has_prev": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "total_pages",
+                        "has_next",
+                        "has_prev"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "pagination"
+                  ]
                 }
               }
             }
@@ -188047,7 +188996,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/PerformancePlansActivate"
                 }
               }
             }
@@ -188089,7 +189038,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/PerformancePlansActivate"
                 }
               }
             }
@@ -188139,7 +189088,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/PerformancePlansActivate"
                 }
               }
             }
@@ -188181,7 +189130,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/PerformancePlansActivate"
                 }
               }
             }
@@ -188233,7 +189182,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/PerformancePlansActivate"
                 }
               }
             }
@@ -188285,7 +189234,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/PerformancePlansActivate"
                 }
               }
             }
@@ -188345,7 +189294,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/PerformancePlansActivate"
                 }
               }
             }
@@ -188479,59 +189428,7 @@
                         "type": "object",
                         "properties": {
                           "employee": {
-                            "type": "object",
-                            "properties": {
-                              "name": {
-                                "type": "string"
-                              },
-                              "id": {
-                                "type": "string"
-                              },
-                              "membership": {
-                                "type": "object",
-                                "properties": {
-                                  "user": {
-                                    "$ref": "#/components/schemas/UserSummary"
-                                  }
-                                },
-                                "required": [
-                                  "user"
-                                ]
-                              },
-                              "job_title": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "membership_id": {
-                                "type": "string"
-                              },
-                              "employee_number": {
-                                "type": "string"
-                              },
-                              "legal_first_name": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "legal_last_name": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "preferred_name": {
-                                "type": "string",
-                                "nullable": true
-                              }
-                            },
-                            "required": [
-                              "name",
-                              "id",
-                              "membership",
-                              "job_title",
-                              "membership_id",
-                              "employee_number",
-                              "legal_first_name",
-                              "legal_last_name",
-                              "preferred_name"
-                            ]
+                            "$ref": "#/components/schemas/PerformancePlansActivateEmployee"
                           },
                           "is_recipient": {
                             "type": "boolean"
@@ -204903,7 +205800,33 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "applied": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "nodeId": {
+                            "type": "string"
+                          },
+                          "fix": {}
+                        },
+                        "required": [
+                          "nodeId",
+                          "fix"
+                        ]
+                      }
+                    },
+                    "remaining": {},
+                    "page": {
+                      "type": "string"
+                    },
+                    "result": {}
+                  },
+                  "required": [
+                    "page"
+                  ]
                 }
               }
             }
@@ -211111,7 +212034,45 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/SerializedNode"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "pages": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "children": {
+                                "type": "array",
+                                "items": {
+                                  "$ref": "#/components/schemas/SerializedNode"
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "children"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "pages"
+                      ]
+                    }
+                  ],
+                  "nullable": true
                 }
               }
             }
@@ -211290,7 +212251,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/CreatePageResult"
                 }
               }
             }
@@ -211398,7 +212359,57 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/FindNodesResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/QueryNodesResult"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "nodes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "page_key": {
+                                "type": "string"
+                              },
+                              "node_id": {
+                                "type": "string"
+                              },
+                              "node_type": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "text": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "page_key",
+                              "node_id",
+                              "node_type",
+                              "name",
+                              "text"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "nodes"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/ToolError"
+                    }
+                  ]
                 }
               }
             }
@@ -211438,7 +212449,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/BoardNodeSummary"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "STICKY"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "type"
+                      ]
+                    }
+                  ]
                 }
               }
             }
@@ -211645,7 +212678,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/BoardNodeJson"
                 }
               }
             }
@@ -211916,7 +212949,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/BoardNodeSummary"
                 }
               }
             }
@@ -211988,7 +213021,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/ImportMermaidResult"
                 }
               }
             }
@@ -242827,6 +243860,45 @@
           "parent_id"
         ]
       },
+      "BoardNodeJson": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "name"
+        ],
+        "additionalProperties": {}
+      },
+      "BoardNodeSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type"
+        ]
+      },
       "BoardPluginSummary": {
         "type": "object",
         "properties": {
@@ -255015,6 +256087,21 @@
           "redemptions"
         ]
       },
+      "CreatePageResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
       "CreditNoteSummary": {
         "type": "object",
         "properties": {
@@ -255063,6 +256150,113 @@
           "currency",
           "reason",
           "total",
+          "issued_at"
+        ]
+      },
+      "CreditNoteSummary2": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "ISSUED",
+              "VOID",
+              "APPLIED"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "applied_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "currency": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_by_user_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "total": {
+            "type": "string",
+            "format": "decimal"
+          },
+          "tax_total": {
+            "type": "string",
+            "format": "decimal"
+          },
+          "invoice_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "pdf_document_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "billing_profile_id": {
+            "type": "string"
+          },
+          "provider_connection_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "subtotal": {
+            "type": "string",
+            "format": "decimal"
+          },
+          "voided_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lines": {},
+          "provider_credit_note_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "number",
+          "id",
+          "status",
+          "created_at",
+          "organization_id",
+          "applied_at",
+          "currency",
+          "reason",
+          "created_by_user_id",
+          "total",
+          "tax_total",
+          "invoice_id",
+          "pdf_document_id",
+          "billing_profile_id",
+          "provider_connection_id",
+          "subtotal",
+          "voided_at",
+          "lines",
+          "provider_credit_note_id",
           "issued_at"
         ]
       },
@@ -259135,6 +260329,72 @@
           "metric"
         ]
       },
+      "CrmSettingItem": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "archived_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "sort_order": {
+            "type": "number"
+          },
+          "is_default": {
+            "type": "boolean"
+          },
+          "color": {
+            "type": "string",
+            "nullable": true
+          },
+          "is_lost": {
+            "type": "boolean"
+          },
+          "is_converted": {
+            "type": "boolean"
+          },
+          "is_customer": {
+            "type": "boolean"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "applies_to": {
+            "type": "string",
+            "enum": [
+              "LEAD",
+              "BOTH",
+              "DEAL"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "id",
+          "created_at",
+          "organization_id",
+          "slug",
+          "archived_at",
+          "sort_order"
+        ]
+      },
       "CrmSettingsAll": {
         "type": "object",
         "properties": {
@@ -260149,6 +261409,81 @@
           "identifier",
           "labels",
           "assignees"
+        ]
+      },
+      "CycleSummary": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "COMPLETED",
+              "CANCELLED",
+              "PLANNED"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "team_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "project_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "goal": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "number",
+          "name",
+          "id",
+          "status",
+          "created_at",
+          "organization_id",
+          "updated_at",
+          "starts_at",
+          "completed_at",
+          "ends_at",
+          "team_id",
+          "project_id",
+          "goal"
         ]
       },
       "DelegationsCreate": {
@@ -266738,6 +268073,24 @@
           "is_final"
         ]
       },
+      "FindNodesResult": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoardNodeSummary"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "nodes"
+        ]
+      },
       "FoldersFindOne": {
         "type": "object",
         "properties": {
@@ -267770,6 +269123,34 @@
           "slug",
           "description",
           "icon"
+        ]
+      },
+      "ImportMermaidResult": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "nodes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "connectors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "ids",
+          "nodes",
+          "connectors"
         ]
       },
       "InboxesAutomation": {
@@ -271761,48 +273142,379 @@
           "seo"
         ]
       },
-      "LeaveBalances": {
+      "LeaveApprove": {
         "type": "object",
         "properties": {
-          "data": {
-            "type": "array",
-            "items": {}
+          "employee": {
+            "$ref": "#/components/schemas/LeaveApproveEmployee"
           },
-          "pagination": {
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LeaveRequestDaySummary"
+            }
+          },
+          "approvals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LeaveRequestApprovalSummary"
+            }
+          },
+          "leave_type": {
+            "$ref": "#/components/schemas/LeaveTypeSummary"
+          },
+          "covering_employee": {
+            "$ref": "#/components/schemas/LeaveApproveCoveringEmployee"
+          },
+          "decided_by": {
             "type": "object",
             "properties": {
-              "total": {
-                "type": "number"
+              "id": {
+                "type": "string"
               },
-              "page": {
-                "type": "number"
-              },
-              "limit": {
-                "type": "number"
-              },
-              "total_pages": {
-                "type": "number"
-              },
-              "has_next": {
-                "type": "boolean"
-              },
-              "has_prev": {
-                "type": "boolean"
+              "user": {
+                "$ref": "#/components/schemas/UserSummary"
               }
             },
             "required": [
-              "total",
-              "page",
-              "limit",
-              "total_pages",
-              "has_next",
-              "has_prev"
+              "id",
+              "user"
+            ],
+            "nullable": true
+          },
+          "balance_transactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LeaveBalanceTransactionSummary"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "REJECTED",
+              "DRAFT",
+              "CANCELLED",
+              "PENDING",
+              "APPROVED",
+              "WITHDRAWN"
             ]
+          },
+          "automation_run_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "cancelled_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "cancellation_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "employee_id": {
+            "type": "string"
+          },
+          "decided_by_membership_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "calendar_event_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "submitted_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "decision_note": {
+            "type": "string",
+            "nullable": true
+          },
+          "conflicts": {},
+          "leave_type_id": {
+            "type": "string"
+          },
+          "start_day_part": {
+            "type": "string",
+            "enum": [
+              "FULL_DAY",
+              "FIRST_HALF",
+              "SECOND_HALF"
+            ]
+          },
+          "end_day_part": {
+            "type": "string",
+            "enum": [
+              "FULL_DAY",
+              "FIRST_HALF",
+              "SECOND_HALF"
+            ]
+          },
+          "total_days": {
+            "type": "string",
+            "format": "decimal"
+          },
+          "total_hours": {
+            "type": "string",
+            "format": "decimal",
+            "nullable": true
+          },
+          "attachment_document_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "covering_employee_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "current_approver_membership_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "has_conflicts": {
+            "type": "boolean"
+          },
+          "policy_warnings": {},
+          "can_decide": {
+            "type": "boolean"
           }
         },
         "required": [
-          "data",
-          "pagination"
+          "employee",
+          "days",
+          "approvals",
+          "leave_type",
+          "covering_employee",
+          "decided_by",
+          "balance_transactions",
+          "id",
+          "status",
+          "automation_run_id",
+          "created_at",
+          "organization_id",
+          "updated_at",
+          "decided_at",
+          "reason",
+          "cancelled_at",
+          "cancellation_reason",
+          "start_date",
+          "end_date",
+          "employee_id",
+          "decided_by_membership_id",
+          "calendar_event_id",
+          "submitted_at",
+          "decision_note",
+          "conflicts",
+          "leave_type_id",
+          "start_day_part",
+          "end_day_part",
+          "total_days",
+          "total_hours",
+          "attachment_document_id",
+          "covering_employee_id",
+          "current_approver_membership_id",
+          "has_conflicts",
+          "policy_warnings",
+          "can_decide"
+        ]
+      },
+      "LeaveApproveCoveringEmployee": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "membership": {
+            "type": "object",
+            "properties": {
+              "user": {
+                "$ref": "#/components/schemas/UserSummary"
+              }
+            },
+            "required": [
+              "user"
+            ]
+          },
+          "preferred_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "membership",
+          "preferred_name",
+          "name"
+        ],
+        "nullable": true
+      },
+      "LeaveApproveEmployee": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "membership": {
+            "type": "object",
+            "properties": {
+              "user": {
+                "$ref": "#/components/schemas/UserSummary"
+              }
+            },
+            "required": [
+              "user"
+            ]
+          },
+          "membership_id": {
+            "type": "string"
+          },
+          "employee_number": {
+            "type": "string"
+          },
+          "legal_first_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "legal_last_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "preferred_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "department": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "id"
+            ],
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "photo_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "is_me": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "membership",
+          "membership_id",
+          "employee_number",
+          "legal_first_name",
+          "legal_last_name",
+          "preferred_name",
+          "department",
+          "name",
+          "photo_url",
+          "is_me"
+        ]
+      },
+      "LeaveBalanceTransactionSummary": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "EXPIRY",
+              "ADJUSTMENT",
+              "ACCRUAL",
+              "USAGE",
+              "REVERSAL",
+              "CARRY_OVER"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by_membership_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "days": {
+            "type": "string",
+            "format": "decimal"
+          },
+          "leave_request_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "leave_balance_id": {
+            "type": "string"
+          },
+          "effective_on": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "created_at",
+          "created_by_membership_id",
+          "reason",
+          "days",
+          "leave_request_id",
+          "leave_balance_id",
+          "effective_on"
         ]
       },
       "LeavePolicySummary": {
@@ -271965,7 +273677,152 @@
           "message"
         ]
       },
+      "LeaveRequestApprovalSummary": {
+        "type": "object",
+        "properties": {
+          "approver": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "user": {
+                "$ref": "#/components/schemas/UserSummary"
+              }
+            },
+            "required": [
+              "id",
+              "user"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "REJECTED",
+              "PENDING",
+              "SKIPPED",
+              "APPROVED"
+            ]
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "step": {
+            "type": "number"
+          },
+          "approver_membership_id": {
+            "type": "string"
+          },
+          "leave_request_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "approver",
+          "id",
+          "created_at",
+          "decision",
+          "decided_at",
+          "comment",
+          "step",
+          "approver_membership_id",
+          "leave_request_id"
+        ]
+      },
+      "LeaveRequestDaySummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "hours": {
+            "type": "string",
+            "format": "decimal",
+            "nullable": true
+          },
+          "leave_request_id": {
+            "type": "string"
+          },
+          "day_part": {
+            "type": "string",
+            "enum": [
+              "FULL_DAY",
+              "FIRST_HALF",
+              "SECOND_HALF"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "hours",
+          "leave_request_id",
+          "day_part"
+        ]
+      },
       "LeaveTypeSummary": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "OTHER",
+              "VACATION",
+              "PUBLIC_HOLIDAY",
+              "UNPAID",
+              "PERSONAL",
+              "SICK",
+              "MATERNITY",
+              "PATERNITY",
+              "PARENTAL",
+              "COMPANY_HOLIDAY",
+              "TIME_OFF"
+            ]
+          },
+          "color": {
+            "type": "string",
+            "nullable": true
+          },
+          "deducts_balance": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "id",
+          "code",
+          "category",
+          "color",
+          "deducts_balance"
+        ]
+      },
+      "LeaveTypeSummary2": {
         "type": "object",
         "properties": {
           "name": {
@@ -279833,6 +281690,272 @@
           "current_value"
         ]
       },
+      "PerformanceImprovementPlanItemSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "MET",
+              "NOT_MET"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "sort_order": {
+            "type": "number"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "plan_id": {
+            "type": "string"
+          },
+          "evaluated_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "created_at",
+          "description",
+          "title",
+          "note",
+          "sort_order",
+          "due_date",
+          "plan_id",
+          "evaluated_at"
+        ]
+      },
+      "PerformancePlansActivate": {
+        "type": "object",
+        "properties": {
+          "employee": {
+            "$ref": "#/components/schemas/PerformancePlansActivateEmployee"
+          },
+          "is_mine": {
+            "type": "boolean"
+          },
+          "met_count": {
+            "type": "number"
+          },
+          "check_in_due": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PerformanceImprovementPlanItemSummary"
+            }
+          },
+          "review": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "id",
+              "title"
+            ],
+            "nullable": true
+          },
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "DRAFT",
+              "CANCELLED",
+              "COMPLETED_SUCCESSFUL",
+              "COMPLETED_UNSUCCESSFUL"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "review_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_by_user_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "objectives": {
+            "type": "string",
+            "nullable": true
+          },
+          "closed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "employee_id": {
+            "type": "string"
+          },
+          "outcome_note": {
+            "type": "string",
+            "nullable": true
+          },
+          "document_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "check_in_frequency_days": {
+            "type": "number",
+            "nullable": true
+          },
+          "next_check_in_on": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "manager_membership_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "hr_membership_id": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "employee",
+          "is_mine",
+          "met_count",
+          "check_in_due",
+          "items",
+          "review",
+          "id",
+          "status",
+          "created_at",
+          "organization_id",
+          "updated_at",
+          "review_id",
+          "title",
+          "reason",
+          "created_by_user_id",
+          "objectives",
+          "closed_at",
+          "start_date",
+          "end_date",
+          "employee_id",
+          "outcome_note",
+          "document_id",
+          "check_in_frequency_days",
+          "next_check_in_on",
+          "manager_membership_id",
+          "hr_membership_id"
+        ]
+      },
+      "PerformancePlansActivateEmployee": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "membership": {
+            "type": "object",
+            "properties": {
+              "user": {
+                "$ref": "#/components/schemas/UserSummary"
+              }
+            },
+            "required": [
+              "user"
+            ]
+          },
+          "job_title": {
+            "type": "string",
+            "nullable": true
+          },
+          "membership_id": {
+            "type": "string"
+          },
+          "employee_number": {
+            "type": "string"
+          },
+          "legal_first_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "legal_last_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "preferred_name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name",
+          "id",
+          "membership",
+          "job_title",
+          "membership_id",
+          "employee_number",
+          "legal_first_name",
+          "legal_last_name",
+          "preferred_name"
+        ]
+      },
       "PerformanceReviewCycleSummary": {
         "type": "object",
         "properties": {
@@ -279940,6 +282063,66 @@
           "period_end"
         ],
         "nullable": true
+      },
+      "PerformanceReviewEmployee": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "membership": {
+            "type": "object",
+            "properties": {
+              "user": {
+                "$ref": "#/components/schemas/UserSummary"
+              }
+            },
+            "required": [
+              "user"
+            ]
+          },
+          "job_title": {
+            "type": "string",
+            "nullable": true
+          },
+          "membership_id": {
+            "type": "string"
+          },
+          "employee_number": {
+            "type": "string"
+          },
+          "legal_first_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "legal_last_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "preferred_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "manager_employee_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "membership",
+          "job_title",
+          "membership_id",
+          "employee_number",
+          "legal_first_name",
+          "legal_last_name",
+          "preferred_name",
+          "manager_employee_id",
+          "name"
+        ]
       },
       "PerformanceReviewSummary": {
         "type": "object",
@@ -287567,6 +289750,43 @@
           "signed_at"
         ]
       },
+      "QueryNodesResult": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "type"
+              ]
+            }
+          }
+        },
+        "required": [
+          "count",
+          "nodes"
+        ]
+      },
       "RecurrenceInput": {
         "type": "object",
         "properties": {
@@ -290841,6 +293061,46 @@
           "last_evaluated_at",
           "last_count"
         ]
+      },
+      "SerializedNode": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "children": {
+            "oneOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SerializedNode"
+                }
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type"
+        ],
+        "additionalProperties": {}
       },
       "ServiceAccountsCreate": {
         "type": "object",
@@ -299457,6 +301717,17 @@
           "rejection_comment",
           "submission_comment",
           "last_reminder_sent_at"
+        ]
+      },
+      "ToolError": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
         ]
       },
       "TopicsContact": {

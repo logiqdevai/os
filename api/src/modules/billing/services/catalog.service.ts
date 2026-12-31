@@ -1,5 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { ModuleKey, Prisma, PriceType } from 'generated/prisma';
+import { ModuleKey, Price, PriceType, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
@@ -93,7 +93,7 @@ export class CatalogService {
         if (!before) throw new NotFoundException({ message: 'Price not found', code: 'price_not_found' });
         const used = before._count.invoice_line_items + before._count.subscription_items > 0;
         const amountChanged = (dto.unit_amount !== undefined && !dec(dto.unit_amount).equals(before.unit_amount)) || (dto.currency && dto.currency !== before.currency);
-        let price;
+        let price: Price;
         if (used && amountChanged) {
             price = await this.prisma.$transaction(async (tx) => {
                 await tx.price.update({ where: { id: priceId }, data: { is_active: false } });

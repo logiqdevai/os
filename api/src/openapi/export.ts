@@ -1,8 +1,8 @@
 /**
- * Writes api/openapi.json, the static OpenAPI document of the REST API, without connecting to anything: the app is
+ * Writes src/assets/openapi/openapi.json, the static OpenAPI document of the REST API, without connecting to anything: the app is
  * created in preview mode (modules and controllers are scanned, no provider is instantiated).
  *
- *   node dist/openapi/export.js            write openapi.json
+ *   node dist/openapi/export.js            write src/assets/openapi/openapi.json
  *   node dist/openapi/export.js --check    fail when openapi.json is stale, an operation has no summary or tag, or two
  *                                          DTO classes share a schema name
  *
@@ -19,7 +19,8 @@ process.env.REDIS_URL ??= 'redis://localhost:6379';
 process.env.JWT_SECRET ??= 'openapi-export-placeholder-secret';
 process.env.SWAGGER_ENABLED = 'true';
 
-const OUT_FILE = join(__dirname, '..', '..', 'openapi.json');
+// In assets so builds ship it: the API reference module (modules/api-reference) serves it and its llms.txt files.
+const OUT_FILE = join(__dirname, '..', '..', 'src', 'assets', 'openapi', 'openapi.json');
 const HTTP_METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
 
 async function main() {

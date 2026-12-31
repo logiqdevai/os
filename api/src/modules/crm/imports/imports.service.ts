@@ -423,7 +423,7 @@ export class CrmImportsService {
         }
         if (existing && strategy.mode === 'skip') return { plan: 'skip', message: 'Matches an existing record', existing_id: existing.id };
         if (existing && !existing.writable) return { plan: 'error', message: 'Matches a record outside your access' };
-        let custom;
+        let custom: Awaited<ReturnType<CrmCustomFieldValuesService['prepare']>>;
         try {
             custom = await this.cf.prepare(ctx, entity as RecordEntityType, built.custom, { creating: !existing, coerce: true, definitions: lk.defs });
         } catch (e) {

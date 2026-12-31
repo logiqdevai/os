@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { CycleStatus, ModuleKey, Prisma, TaskStatusCategory } from 'generated/prisma';
+import { Cycle, CycleStatus, ModuleKey, Prisma, TaskStatusCategory } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
@@ -73,7 +73,7 @@ export class CyclesService {
         if (ends < starts) throw new BadRequestException({ message: 'The cycle must end after it starts', code: 'cycle_dates_invalid' });
         if (dto.team_id && !(await this.prisma.team.count({ where: { id: dto.team_id, organization_id: ctx.organization_id } }))) throw new BadRequestException({ message: 'Team not found', code: 'team_not_found' });
         if (dto.project_id && !(await this.prisma.project.count({ where: { id: dto.project_id, organization_id: ctx.organization_id } }))) throw new BadRequestException({ message: 'Project not found', code: 'project_not_found' });
-        let cycle;
+        let cycle: Cycle | undefined;
         for (let attempt = 0; attempt < 3 && !cycle; attempt++) {
             try {
                 cycle = await this.prisma.$transaction(async (tx) => {

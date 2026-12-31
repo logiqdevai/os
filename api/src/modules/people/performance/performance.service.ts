@@ -13,6 +13,8 @@ import {
 } from './performance.dto';
 
 const employeeSelect = { id: true, employee_number: true, preferred_name: true, legal_first_name: true, legal_last_name: true, membership_id: true, job_title: true, manager_employee_id: true, membership: { select: { user: { select: userSelect } } } } as const;
+/** A review with its employee; the detail view also includes the feedback (author names, visibility). */
+type ReviewRow = Prisma.PerformanceReviewGetPayload<{ include: { employee: { select: typeof employeeSelect } } }> & { feedback?: { visibility: string }[] };
 const MANAGER_FIELDS = ['manager_assessment', 'ratings', 'overall_rating', 'strengths', 'improvement_areas', 'summary', 'due_date', 'next_review_date', 'reviewer_membership_id'] as const;
 const EDITABLE: PerformanceReviewStatus[] = ['DRAFT', 'SELF_ASSESSMENT', 'MANAGER_ASSESSMENT', 'SUBMITTED'];
 
@@ -387,12 +389,12 @@ export class PerformanceService {
     }
 
     /** The employee sees the manager assessment only once the review is COMPLETED. */
-    private shapeReview(ctx: OrgContext, r: any) {
+    private shapeReview<R extends ReviewRow>(ctx: OrgContext, r: R) {
         const own = this.access.isOwn(ctx, r.employee);
         const hidden = own && !['COMPLETED', 'ACKNOWLEDGED'].includes(r.status);
         const out = { ...r, employee: { ...r.employee, name: personName(r.employee) }, is_mine: own, is_reviewer: r.reviewer_membership_id === ctx.membership_id };
-        if (hidden) for (const f of ['manager_assessment', 'ratings', 'overall_rating', 'strengths', 'improvement_areas', 'summary']) out[f] = null;
-        if (out.feedback && own) out.feedback = out.feedback.filter((f: any) => f.visibility !== 'MANAGERS_ONLY');
+        if (hidden) Object.assign(out, { manager_assessment: null, ratings: null, overall_rating: null, strengths: null, improvement_areas: null, summary: null });
+        if (out.feedback && own) out.feedback = out.feedback.filter((f) => f.visibility !== 'MANAGERS_ONLY') as R['feedback'];
         return out;
     }
 

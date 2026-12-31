@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as Y from 'yjs';
 import { drawExcalidraw, ExcalidrawImportReport, parseExcalidraw } from './excalidraw-import';
+import type { SerializedGraph, SerializedNode } from './board-tool-results';
 
 /**
  * 21 §3 — HeadlessBoardEngine: the only place in the API that touches `@open-pencil/*`. It runs OpenPencil's editor,
@@ -440,12 +441,12 @@ const NODE_FIELDS = [
 ];
 
 /** Plain JSON of a subtree (Figma-shaped fields), `depth` levels deep. */
-export function serializeGraph(graph: any, opts: { page?: string; node?: string; depth?: number }) {
+export function serializeGraph(graph: any, opts: { page?: string; node?: string; depth?: number }): SerializedGraph {
     const depth = Math.min(Math.max(opts.depth ?? 3, 0), 12);
-    const ser = (id: string, level: number): unknown => {
+    const ser = (id: string, level: number): SerializedNode | null => {
         const node = graph.getNode(id);
         if (!node) return null;
-        const out: Record<string, unknown> = {};
+        const out = { id: node.id, type: node.type } as SerializedNode;
         for (const f of NODE_FIELDS) if (node[f] !== undefined && node[f] !== null) out[f] = node[f];
         const children: string[] = node.childIds ?? [];
         if (children.length) out.children = level < depth ? children.map((c) => ser(c, level + 1)) : { count: children.length };

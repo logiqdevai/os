@@ -14,6 +14,7 @@ import {
 const employeeSelect = { id: true, employee_number: true, preferred_name: true, legal_first_name: true, legal_last_name: true, membership_id: true, job_title: true, membership: { select: { user: { select: userSelect } } } } as const;
 const memberSelect = { id: true, user: { select: userSelect } } as const;
 const OPEN_PIP: PerformanceImprovementPlanStatus[] = ['DRAFT', 'ACTIVE'];
+type PlanRow = Prisma.PerformanceImprovementPlanGetPayload<{ include: { employee: { select: typeof employeeSelect }; items: true; review: { select: { id: true; title: true } } } }>;
 
 /**
  * 10 "Performance Management" — improvement plans (PIP + measurable items), feedback requests (360 / peer feedback
@@ -340,13 +341,13 @@ export class PerformancePlansService {
         } satisfies Prisma.PerformanceImprovementPlanInclude;
     }
 
-    private shapePlan(ctx: OrgContext, p: any) {
+    private shapePlan(ctx: OrgContext, p: PlanRow) {
         const own = this.access.isOwn(ctx, p.employee);
         return {
             ...p,
             employee: { ...p.employee, name: personName(p.employee) },
             is_mine: own,
-            met_count: p.items.filter((i: any) => i.status === 'MET').length,
+            met_count: p.items.filter((i) => i.status === 'MET').length,
             check_in_due: p.status === 'ACTIVE' && !!p.next_check_in_on && p.next_check_in_on <= today(),
         };
     }

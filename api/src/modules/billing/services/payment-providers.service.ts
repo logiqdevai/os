@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomBytes } from 'crypto';
-import { InvoiceStatus, ModuleKey, PaymentLinkStatus, PaymentProvider, PaymentProviderConnectionStatus, Prisma, RefundStatus } from 'generated/prisma';
+import { InvoiceStatus, ModuleKey, PaymentLinkStatus, PaymentProvider, PaymentProviderConnectionStatus, Prisma, ProviderWebhookEvent, RefundStatus } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
@@ -10,7 +10,7 @@ import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { encryptJson, secretHint } from '@/shared/utils/crypto/secret-box.utils';
 import { dec, round2 } from '@/modules/finance-shared/money.utils';
 import { systemContext } from '@/modules/finance-shared/system-context.utils';
-import { fromMinor, toMinor } from '@/integrations/payments/payment-provider.adapter';
+import { fromMinor, NormalizedProviderEvent, toMinor } from '@/integrations/payments/payment-provider.adapter';
 import { ProviderGatewayService } from './provider-gateway.service';
 import { PaymentsService } from './payments.service';
 import { InvoicesService, OPEN_STATUSES } from './invoices.service';
@@ -261,14 +261,14 @@ export class PaymentProvidersService {
         if (!conn || !rawBody || !signature) throw new BadRequestException({ message: 'Unknown connection or missing signature', code: 'webhook_rejected' });
         const ctx = systemContext(conn.organization_id);
         const adapter = this.gateway.adapter(conn.provider);
-        let event;
+        let event: NormalizedProviderEvent;
         try {
             event = await adapter.parseWebhook(await this.gateway.credentials(conn), rawBody, signature);
         } catch (error) {
             await this.audit.record(ctx, 'finance.webhook.rejected', { resource_type: 'payment_provider_connection', resource_id: conn.id, outcome: 'DENIED', metadata: { reason: (error as Error).message } });
             throw error;
         }
-        let stored;
+        let stored: ProviderWebhookEvent;
         try {
             stored = await this.prisma.providerWebhookEvent.create({ data: { organization_id: conn.organization_id, provider_connection_id: conn.id, provider: conn.provider, provider_event_id: event.id, event_type: event.type, payload: event.raw as Prisma.InputJsonValue } });
         } catch (error) {

@@ -9,7 +9,7 @@ import { NotificationsService } from '@/modules/notifications/notifications.serv
 import { OrgAiService, describeAiError } from '@/integrations/ai/services/org-ai.service';
 import { runAnthropicTurn } from '@/modules/assistant/providers/anthropic.adapter';
 import { runOpenAiTurn } from '@/modules/assistant/providers/openai.adapter';
-import { AssistantHistoryItem, AssistantToolCallPart } from '@/modules/assistant/assistant.types';
+import { AssistantHistoryItem, AssistantToolCallPart, ModelTurnResult } from '@/modules/assistant/assistant.types';
 import { ResolvedBlock } from '../catalog/block-registry.service';
 import { AutomationSettingsService } from '../settings/automation-settings.service';
 import { WebhookDeliveryService } from '../webhooks/webhook-delivery.service';
@@ -395,7 +395,7 @@ export class BlockExecutorService {
         const started = Date.now();
         for (let step = 0; step <= maxSteps; step++) {
             if (await this.ai.spendLimitReached(conn)) throw new ActionError('ai_spend_limit_reached', 'The AI spend limit of the organization is reached');
-            let turn;
+            let turn: ModelTurnResult;
             try {
                 const run = conn.provider === 'anthropic' ? runAnthropicTurn : runOpenAiTurn;
                 turn = await run(

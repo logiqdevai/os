@@ -8,6 +8,7 @@ import { BoardsAccessService } from './boards-access.service';
 import { BoardDocumentService } from './board-document.service';
 import { BatchDto, CodeQuery, ConnectorDto, CreateNodeDto, DiagramDto, DocumentQuery, RenderDto, StickiesBulkDto, ToolCall, UpdateNodeDto } from '../dto/boards.dto';
 import { memberName, membersById } from '../utils/boards.utils';
+import { BoardNodeJson, BoardNodeSummary, CreatePageResult, FindNodesResult, ImportMermaidResult, QueryNodesResult, SerializedGraph, ToolError } from '../engine/board-tool-results';
 
 /** Text nodes inside a sticky / shape-with-text: the body (not the author line). */
 function bodyText(s: BoardSession, id: string): string | null {
@@ -47,7 +48,7 @@ export class BoardContentService {
         return memberName((await membersById(this.prisma, [ctx.membership_id])).get(ctx.membership_id));
     }
 
-    async document(ctx: OrgContext, id: string, q: DocumentQuery) {
+    async document(ctx: OrgContext, id: string, q: DocumentQuery): Promise<SerializedGraph> {
         const { board } = await this.viewer(ctx, id);
         return this.docs.read(board.id, (s) => serializeGraph(s.graph, q));
     }
@@ -58,7 +59,7 @@ export class BoardContentService {
         return { board_id: board.id, title: board.title, kind: board.kind, pages: desc.pages, node_count: desc.node_count, outline: desc.outline };
     }
 
-    async findNodes(ctx: OrgContext, id: string, q: { name?: string; type?: string; text?: string; selector?: string; limit?: number }) {
+    async findNodes(ctx: OrgContext, id: string, q: { name?: string; type?: string; text?: string; selector?: string; limit?: number }): Promise<FindNodesResult | QueryNodesResult | { nodes: ReturnType<typeof describeGraph>['entries'] } | ToolError> {
         const { board } = await this.viewer(ctx, id);
         return this.docs.read(board.id, async (s) => {
             if (q.selector) return s.run('query_nodes', { selector: q.selector, ...(q.limit ? { limit: q.limit } : {}) });
@@ -107,7 +108,7 @@ export class BoardContentService {
         if (color && /^#?[0-9a-f]{3,8}$/i.test(color)) await s.run('set_fill', { id: nodeId, color: color.startsWith('#') ? color : `#${color}` });
     }
 
-    async createNode(ctx: OrgContext, id: string, dto: CreateNodeDto) {
+    async createNode(ctx: OrgContext, id: string, dto: CreateNodeDto): Promise<BoardNodeSummary | { id: string; type: 'STICKY' }> {
         const { board, caps } = await this.access.get(ctx, id);
         const userName = await this.userName(ctx);
         return this.docs.edit(ctx, board, caps, async (s) => {
@@ -132,7 +133,7 @@ export class BoardContentService {
         }, { userName });
     }
 
-    async updateNode(ctx: OrgContext, id: string, nodeId: string, dto: UpdateNodeDto) {
+    async updateNode(ctx: OrgContext, id: string, nodeId: string, dto: UpdateNodeDto): Promise<BoardNodeJson> {
         const { board, caps } = await this.access.get(ctx, id);
         return this.docs.edit(ctx, board, caps, async (s) => {
             const node = s.graph.getNode(nodeId);
@@ -188,13 +189,13 @@ export class BoardContentService {
         }, { userName });
     }
 
-    async connector(ctx: OrgContext, id: string, dto: ConnectorDto) {
+    async connector(ctx: OrgContext, id: string, dto: ConnectorDto): Promise<BoardNodeSummary> {
         const { board, caps } = await this.access.get(ctx, id);
         return this.docs.edit(ctx, board, caps, (s) => s.run('create_connector', { start: { id: dto.from_id }, end: { id: dto.to_id }, ...(dto.label ? { label: dto.label } : {}) }));
     }
 
     /** Diagram-as-code (21 §6): a Mermaid flowchart becomes real shapes and connectors laid out without overlaps. */
-    async diagram(ctx: OrgContext, id: string, dto: DiagramDto) {
+    async diagram(ctx: OrgContext, id: string, dto: DiagramDto): Promise<ImportMermaidResult> {
         const { board, caps } = await this.access.get(ctx, id);
         const userName = await this.userName(ctx);
         try {
@@ -238,7 +239,7 @@ export class BoardContentService {
         });
     }
 
-    async createPage(ctx: OrgContext, id: string, name: string) {
+    async createPage(ctx: OrgContext, id: string, name: string): Promise<CreatePageResult> {
         const { board, caps } = await this.access.get(ctx, id);
         const page = await this.docs.edit(ctx, board, caps, (s) => s.run('create_page', { name }));
         this.docs.scheduleIndex(board.id, 300);

@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import {
     ModuleKey,
     Prisma,
+    Project,
     ProjectGateStatus,
     ProjectHealth,
     ProjectItemStatus,
@@ -292,7 +293,7 @@ export class ProjectsService {
         const structure = (template?.current_version?.structure ?? null) as TemplateStructure | null;
         const taskStatuses = structure?.tasks?.length ? await ensureTaskStatuses(this.prisma, ctx.organization_id, dto.team_id ?? null) : [];
 
-        let project;
+        let project: Project;
         try {
             project = await this.prisma.$transaction(async (tx) => {
                 const p = await tx.project.create({
@@ -443,7 +444,7 @@ export class ProjectsService {
             statusChange = { from: before.status?.name ?? null, to: next.name, category: next.category };
         }
 
-        let project;
+        let project: Project;
         try {
             project = await this.prisma.project.update({ where: { id }, data });
         } catch (error) {
