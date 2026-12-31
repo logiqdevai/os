@@ -1,3 +1,4 @@
+import { ProviderLogo } from "@/components/integrations/provider-logo";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Check, CircleAlert, Pause, Play, RefreshCw, Star, Unplug } from "lucide-react";
@@ -60,7 +61,8 @@ export default function IntegrationDetailPage() {
         <Page width="wide">
             <PageHeader
                 back={{ to: "/admin/integrations", label: "Integrations" }}
-                title={c.name}
+                title={<span className="flex items-center gap-3"><ProviderLogo provider={c.provider} size="lg" />{c.name}</span>}
+                documentTitle={c.name}
                 meta={<><IntegrationStatusBadge status={c.status} />{c.is_default && <Badge variant="violet"><Star className="size-3" /> Default</Badge>}</>}
                 description={`${spec?.label ?? c.provider} · ${getDropdownOptionLabel(IntegrationCategoryFormOptions, c.category)} · ${getDropdownOptionLabel(IntegrationModeFormOptions, c.mode)}`}
                 actions={canManage && !disconnected && (

@@ -1,3 +1,4 @@
+import { ProviderLogo } from "@/components/integrations/provider-logo";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Plug, Star } from "lucide-react";
@@ -48,6 +49,8 @@ export default function IntegrationsPage() {
                         {connections.data && rows.length === 0 && <EmptyState compact icon={Plug} title={category === "all" ? "Nothing connected yet" : `No ${getDropdownOptionLabel(IntegrationCategoryFormOptions, category)} provider connected`} description="Connect a provider below." />}
                         {rows.map((c) => (
                             <Link key={c.id} to={`/admin/integrations/${c.id}`} className="flex flex-col gap-2 px-4 py-3 hover:bg-border-soft sm:flex-row sm:items-center sm:justify-between">
+                                <div className="flex min-w-0 items-center gap-3">
+                                <ProviderLogo provider={c.provider} />
                                 <div className="min-w-0">
                                     <div className="flex flex-wrap items-center gap-2">
                                         <span className="font-medium text-foreground">{c.name}</span>
@@ -60,6 +63,7 @@ export default function IntegrationsPage() {
                                         {Object.values(c.secret_hints ?? {}).join(" · ") || "No key stored"}{c.branch ? ` · ${c.branch.name} only` : ""} · verified {c.last_verified_at ? formatRelative(c.last_verified_at) : "never"}
                                     </div>
                                     {c.status === "ERROR" && c.last_error && <div className="mt-0.5 truncate text-xs text-danger">{c.last_error}</div>}
+                                </div>
                                 </div>
                                 <IntegrationStatusBadge status={c.status} />
                             </Link>
@@ -76,7 +80,7 @@ export default function IntegrationsPage() {
                                 <div key={p.provider} className="flex flex-col justify-between gap-3 rounded-lg border border-border bg-card p-4">
                                     <div>
                                         <div className="flex items-center justify-between gap-2">
-                                            <span className="font-medium text-foreground">{p.label}</span>
+                                            <span className="flex min-w-0 items-center gap-2.5"><ProviderLogo provider={p.provider} /><span className="truncate font-medium text-foreground">{p.label}</span></span>
                                             <Badge>{getDropdownOptionLabel(IntegrationCategoryFormOptions, p.category)}</Badge>
                                         </div>
                                         <p className="mt-1 text-[13px] text-muted-foreground">{p.description}</p>

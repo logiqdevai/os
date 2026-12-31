@@ -1,3 +1,4 @@
+import { ProviderLogo } from "@/components/integrations/provider-logo";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ExternalLink } from "lucide-react";
@@ -75,7 +76,7 @@ export function ConnectIntegrationDialog({ spec, defaults = [], onClose }: { spe
                 {spec && (
                     <form onSubmit={submit} className="space-y-4">
                         <DialogHeader>
-                            <DialogTitle>Connect {spec.label}</DialogTitle>
+                            <DialogTitle className="flex items-center gap-2.5"><ProviderLogo provider={spec.provider} size="sm" />Connect {spec.label}</DialogTitle>
                             <DialogDescription>
                                 {spec.description} Your keys are encrypted and never shown again — only a short hint.
                                 {spec.docsUrl && <a href={spec.docsUrl} target="_blank" rel="noreferrer" className="ml-1 inline-flex items-center gap-0.5 text-foreground underline-offset-4 hover:underline">Get a key <ExternalLink className="size-3" /></a>}
