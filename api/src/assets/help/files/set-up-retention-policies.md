@@ -28,8 +28,16 @@ A retention policy keeps documents of a category or scope for a set time, then a
   To bring an archived policy back, pick **Archived** in the filter on [Retention policies](/files/retention) and click **Restore**. It comes back paused: turn **Active** on to apply it again.
 
 ## Good to know
-- A policy applies to new and existing documents that match.
-- Documents on legal hold are never archived or deleted by a policy.
-- Even with **Delete permanently**, each permanent deletion still needs a request and approval by a second person.
+- A policy applies to new and existing documents that match. Policies are applied once a day (early morning, server
+  time): documents whose period has ended are archived, moved to the trash, or handled as described below.
+- When several policies match a document, the most specific one counts: category and scope, then category, then scope,
+  then any. If two are equally specific, the one that keeps documents longer wins. A document's own policy (shown under
+  **Details**) always comes first.
+- **After the last change** counts from the newest file version, not from when someone last opened the file.
+- **After its record was closed** only takes effect once the module that owns the record sets the end date.
+- Documents on legal hold (their own or a folder's) are never archived or deleted by a policy. While an
+  organization-wide legal hold is on, policies only archive.
+- **Delete permanently** moves the document to the trash and creates a permanent deletion request. A person who can
+  approve deletions approves it under [Trash](/files/trash); until then the file can still be restored.
 - Policies marked **Required by** another module are set by that module and cannot be edited here.
 - A file's page shows its retention policy under **Details**.

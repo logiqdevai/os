@@ -67,6 +67,16 @@ export class CreateInvitationDto {
     message?: string;
 }
 
+/** POST /invitations/:id/resend — resending keeps the expiry; extending it is explicit. */
+export class ResendInvitationDto {
+    @ApiProperty({ required: false, minimum: 1, maximum: 30, description: 'Extend the link: it expires this many days from now (1 to 30). Omit to keep the current expiry. Required for an invitation that has already expired.' })
+    @IsOptional()
+    @IsInt()
+    @Min(1)
+    @Max(30)
+    expires_in_days?: number;
+}
+
 export const CreateInvitationSchema = z.object({
     emails: z.array(z.string().email()).min(1).max(50),
     type: z.nativeEnum(MembershipType).optional(),

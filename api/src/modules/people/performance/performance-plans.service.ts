@@ -6,7 +6,7 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { PeopleAccessService } from '../common/people-access.service';
-import { P, addDays, dates, defined, num, personName, toDay, today, userSelect } from '../common/people.utils';
+import { P, addDays, dates, defined, employeeSearch, num, personName, toDay, today, userSelect } from '../common/people.utils';
 import {
     CalibrateReviewDto, ClosePipDto, DeclineFeedbackRequestDto, FeedbackRequestDto, FeedbackRequestQuery, PipDto, PipItemDto, PipQuery, SubmitFeedbackRequestDto, UpdatePipDto, UpdatePipItemDto,
 } from './performance-plans.dto';
@@ -36,10 +36,12 @@ export class PerformancePlansService {
     async plans(ctx: OrgContext, query: PipQuery) {
         const where: Prisma.PerformanceImprovementPlanWhereInput = {
             organization_id: ctx.organization_id,
-            AND: [this.planVisibility(ctx)],
-            ...(query.employee_id && { employee_id: query.employee_id }),
-            ...(query.status?.length && { status: { in: query.status } }),
-            ...(query.search && { OR: [{ title: { contains: query.search, mode: 'insensitive' } }, { employee: { preferred_name: { contains: query.search, mode: 'insensitive' } } }] }),
+            AND: [
+                this.planVisibility(ctx),
+                ...(query.employee_id ? [{ employee_id: query.employee_id }] : []),
+                ...(query.status?.length ? [{ status: { in: query.status } }] : []),
+                ...(query.search ? [{ OR: [{ title: { contains: query.search, mode: 'insensitive' as const } }, { employee: employeeSearch(query.search) }] }] : []),
+            ],
         };
         const [items, total] = await Promise.all([
             this.prisma.performanceImprovementPlan.findMany({ where, ...skipTake(query), orderBy: [{ status: 'asc' }, { end_date: 'asc' }], include: this.planInclude() }),
@@ -81,9 +83,12 @@ export class PerformancePlansService {
         if (!OPEN_PIP.includes(before.status)) throw new ConflictException({ message: 'This plan is closed', code: 'pip_closed' });
         await this.assertMembers(ctx, [dto.manager_membership_id, dto.hr_membership_id]);
         const { items: _items, employee_id: _employee, ...fields } = dto;
+        // Validate the resulting range before saving (an omitted date keeps the stored one).
+        const start = fields.start_date ? toDay(fields.start_date) : before.start_date;
+        const end = fields.end_date ? toDay(fields.end_date) : before.end_date;
+        if (end < start) throw new BadRequestException({ message: 'The plan ends before it starts', code: 'invalid_range' });
         const data = dates(defined(fields), ['start_date', 'end_date', 'next_check_in_on']) as Prisma.PerformanceImprovementPlanUncheckedUpdateInput;
-        const row = await this.prisma.performanceImprovementPlan.update({ where: { id }, data });
-        if (row.end_date < row.start_date) throw new BadRequestException({ message: 'The plan ends before it starts', code: 'invalid_range' });
+        await this.prisma.performanceImprovementPlan.update({ where: { id }, data });
         await this.audit.record(ctx, 'performance_pip.updated', { resource_type: 'performance_improvement_plan', resource_id: id, metadata: { before: { title: before.title, end_date: before.end_date }, after: fields } });
         return this.plan(ctx, id);
     }

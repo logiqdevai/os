@@ -301,8 +301,11 @@ export class MessagingAdminService {
 
     private async assertChannels(ctx: OrgContext, ids: string[]) {
         const unique = [...new Set(ids)];
-        const n = await this.prisma.channel.count({ where: { id: { in: unique }, organization_id: ctx.organization_id, status: 'ACTIVE', kind: { notIn: [ChannelKind.DIRECT, ChannelKind.GROUP_DIRECT] } } });
-        if (n !== unique.length) throw new NotFoundException({ message: 'Channel not found (integrations post to active channels, not DMs)', code: 'channel_not_found' });
+        const rows = await this.prisma.channel.findMany({ where: { id: { in: unique }, organization_id: ctx.organization_id, status: 'ACTIVE', kind: { notIn: [ChannelKind.DIRECT, ChannelKind.GROUP_DIRECT] } }, select: { name: true, is_encrypted: true } });
+        if (rows.length !== unique.length) throw new NotFoundException({ message: 'Channel not found (integrations post to active channels, not DMs)', code: 'channel_not_found' });
+        // 12 §56 — an encrypted channel takes only messages encrypted by members' devices; an integration posts plain text.
+        const encrypted = rows.find((r) => r.is_encrypted);
+        if (encrypted) throw new BadRequestException({ message: `#${encrypted.name} is end-to-end encrypted: integrations cannot post there`, code: 'encrypted_conversation' });
     }
 
     async createIntegration(ctx: OrgContext, dto: IntegrationInput) {
@@ -396,8 +399,13 @@ export class MessagingAdminService {
         if (!channelId || (dto.channel_id && dto.channel_id !== row.default_channel_id && !row.allowed_channel_ids.includes(dto.channel_id))) {
             throw new ForbiddenException({ message: 'This integration may not post to that channel', code: 'integration_channel_denied' });
         }
-        const channel = await this.prisma.channel.findFirst({ where: { id: channelId, organization_id: row.organization_id, status: 'ACTIVE' }, select: { id: true } });
+        const channel = await this.prisma.channel.findFirst({ where: { id: channelId, organization_id: row.organization_id, status: 'ACTIVE' }, select: { id: true, is_encrypted: true } });
         if (!channel) throw new NotFoundException({ message: 'Channel not found or archived', code: 'channel_not_found' });
+        // The channel may have been encrypted after the integration was set up: plain text never goes into it.
+        if (channel.is_encrypted) {
+            await this.prisma.messagingIntegration.update({ where: { id: row.id }, data: { last_error: 'The channel is end-to-end encrypted', last_error_at: new Date() } });
+            throw new BadRequestException({ message: 'This channel is end-to-end encrypted: integrations cannot post there', code: 'encrypted_conversation' });
+        }
         if (dto.event_id) {
             const dup = await this.prisma.message.findFirst({ where: { integration_id: row.id, external_event_id: dto.event_id }, select: { id: true } });
             if (dup) return { id: dup.id, duplicate: true };

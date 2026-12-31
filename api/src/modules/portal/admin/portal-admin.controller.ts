@@ -26,6 +26,7 @@ import {
     UpdateClientSettingsDto,
     UpdatePortalSettingsDto,
     UpdatePortalUserDto,
+    ResendPortalInvitationDto,
 } from './dto/portal-admin.dto';
 
 const VIEW = ['portal.users.read', 'portal.users.manage', 'portal.settings.manage', 'portal.activity.read'];
@@ -228,10 +229,10 @@ export class PortalAdminController {
     @ApiParam({ name: 'id', description: 'ID of the portal invitation (UUID).' })
     @ApiOperation({
         summary: 'Resend a portal invitation',
-        description: 'Sends a pending or expired invitation again with a new link valid for 14 days; earlier links stop working. Returns the send result, including `invite_url` when the email could not be sent. `409` `invitation_not_pending` for accepted or cancelled invitations.',
+        description: 'Sends a pending or expired invitation again with a new link; earlier links stop working. Resending keeps the current expiry; to extend it, send `expires_in_days` (1–60, counted from now). An invitation that has already expired needs `expires_in_days` (`409` `invitation_expired` without it). The email states the real expiry date. Returns the send result, including `invite_url` when the email could not be sent. `409` `invitation_not_pending` for accepted or cancelled invitations.',
     })
-    resend(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
-        return this.admin.resend(ctx, id);
+    resend(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ResendPortalInvitationDto) {
+        return this.admin.resend(ctx, id, dto.expires_in_days);
     }
 
     @Post('invitations/:id/cancel')

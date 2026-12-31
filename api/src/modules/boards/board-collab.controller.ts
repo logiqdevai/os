@@ -122,7 +122,7 @@ export class BoardCollabController {
     @RequirePermission(BOARD_PERMS.read)
     @ApiOperation({
         summary: 'List organization libraries',
-        description: 'Returns the published, non-archived libraries of the organization, sorted by name: the source board, `latest_version`, `published_at`, the release `notes` and the assets of the latest version (`key`, `type`, `name`, `description`). Libraries whose board is in the trash are left out.',
+        description: 'Returns the published, non-archived libraries of the organization, sorted by name: the source board, `latest_version`, `published_at`, the release `notes` and the assets of the latest version (`key`, `type`, `name`, `description`). Libraries whose board is in the trash are left out. Full members see every published library; guests, external collaborators and service accounts see only the libraries of boards they can open.',
     })
     libraries(@CurrentOrg() ctx: OrgContext) {
         return this.collab.listLibraries(ctx);

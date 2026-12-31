@@ -40,8 +40,23 @@ export class SessionsService {
         };
     }
 
+    /** Live sessions of in-scope members that this organization has not already signed out. */
     private sessionWhere(ctx: OrgContext, key: string, memberId?: string): Prisma.UserSessionWhereInput {
-        return { revoked_at: null, expires_at: { gt: new Date() }, user: { memberships: { some: this.memberWhere(ctx, key, memberId) } } };
+        return {
+            revoked_at: null,
+            expires_at: { gt: new Date() },
+            NOT: { revoked_organization_ids: { has: ctx.organization_id } },
+            user: { memberships: { some: this.memberWhere(ctx, key, memberId) } },
+        };
+    }
+
+    /**
+     * Sessions belong to the user, not to one organization, so an administrator only signs them out of this
+     * organization: the session is refused here (401 `session_revoked`) and keeps working in the user's other organizations.
+     */
+    private async revokeHere(ctx: OrgContext, ids: string[]) {
+        await this.prisma.userSession.updateMany({ where: { id: { in: ids } }, data: { revoked_organization_ids: { push: ctx.organization_id } } });
+        ids.forEach((sid) => this.credentials.forgetSession(sid));
     }
 
     async findAll(ctx: OrgContext, query: SessionQuery, currentSessionId: string | null = null) {
@@ -96,8 +111,7 @@ export class SessionsService {
         if (currentSessionId && id === currentSessionId) {
             throw new BadRequestException({ message: 'Use “Sign out” to end your own current session', code: 'cannot_revoke_current_session' });
         }
-        await this.prisma.userSession.update({ where: { id }, data: { revoked_at: new Date(), revoked_reason: reason?.trim() || 'admin_revoked' } });
-        await this.credentials.markSessionRevoked(id);
+        await this.revokeHere(ctx, [id]);
         const membershipId = session.user.memberships[0]?.id ?? null;
         await this.audit.record(ctx, 'session.revoked', { resource_type: 'user_session', resource_id: id, metadata: { user_id: session.user_id, membership_id: membershipId, reason: reason ?? null } });
         this.events.publish(ctx, { event_key: 'users.session.revoked', module: ModuleKey.ADMINISTRATION, entity_kind: 'user_session', entity_id: id, payload: { membership_id: membershipId } });
@@ -110,8 +124,7 @@ export class SessionsService {
         const sessions = await this.prisma.userSession.findMany({ where, select: { id: true } });
         if (!sessions.length) return { revoked: 0 };
         const ids = sessions.map((s) => s.id);
-        await this.prisma.userSession.updateMany({ where: { id: { in: ids } }, data: { revoked_at: new Date(), revoked_reason: dto.reason?.trim() || 'admin_revoked_all' } });
-        await Promise.all(ids.map((sid) => this.credentials.markSessionRevoked(sid)));
+        await this.revokeHere(ctx, ids);
         await this.audit.record(ctx, 'session.revoked', { resource_type: 'user_session', metadata: { bulk: true, count: ids.length, membership_id: dto.member_id ?? null, reason: dto.reason ?? null } });
         this.events.publish(ctx, { event_key: 'users.session.revoked', module: ModuleKey.ADMINISTRATION, entity_kind: 'user_session', payload: { bulk: true, count: ids.length, membership_id: dto.member_id ?? null } });
         return { revoked: ids.length };

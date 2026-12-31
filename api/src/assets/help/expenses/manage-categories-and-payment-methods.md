@@ -35,6 +35,21 @@ Click **Archive** on a payment method to stop offering it. To bring it back, tur
 On the **Settings** tab, set **Default VAT on expenses**, **Default VAT on income**, **Fiscal year starts** and the
 **Approval threshold**. You need permission to manage ledger settings.
 
+## Automatic reminders, summaries and categories
+These run on their own and are all on by default. Members with permission to manage ledger settings can turn them off
+through the API (`PATCH /ledger/settings`).
+- **Billing sync**: finalized invoices become income records automatically (`auto_sync_invoices`); invoices of a
+  subscription follow their own switch (`auto_sync_subscriptions`) and show the source **Subscription**.
+- **Upcoming expenses**: members who can see expenses get a notification about unpaid expenses and recurring expenses
+  due in 7 days (`upcoming_expense_reminder_days`; `0` turns it off). Each member only hears about records they can see.
+- **Overdue records**: members who can see income or expenses are told when records in their access become overdue
+  (`overdue_check_enabled`).
+- **Monthly summary**: on the 1st of each month, members who can see the whole profit and loss get last month's
+  income, expenses, profit, VAT and open balances (`monthly_summary_enabled`).
+- **AI categories**: new expense records without a category are categorized with your organization's AI connection
+  (Admin → Integrations) every 10 minutes (`ai_auto_categorize`, needs `ai_enabled`). The category is set when the AI
+  is at least 60% sure; otherwise the suggestion is only stored on the record. Records in a closed period are left alone.
+
 ## Trash
 On the **Trash** tab, **Keep trashed items for** sets how long deleted draft records stay in the
 [Income & expenses trash](/expenses/trash) before they are deleted permanently. **Organization default** follows the

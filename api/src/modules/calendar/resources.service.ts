@@ -108,14 +108,8 @@ export class ResourcesService {
         const row = await this.prisma.calendarEventResource.findFirst({ where: { event_id: eventId, resource_id: resourceId, resource: { organization_id: ctx.organization_id } }, include: { event: true, resource: true } });
         if (!row) throw new NotFoundException({ message: 'Request not found', code: 'resource_request_not_found' });
         if (approve) {
-            const clash = await this.prisma.calendarEvent.findFirst({
-                where: {
-                    id: { not: eventId }, organization_id: ctx.organization_id, status: { not: CalendarEventStatus.CANCELLED },
-                    resources: { some: { resource_id: resourceId, status: CalendarResourceBookingStatus.APPROVED } },
-                    recurrence_rule: null, starts_at: { lt: row.event.ends_at }, ends_at: { gt: row.event.starts_at },
-                },
-                select: { title: true },
-            });
+            // Every occurrence of the event (and of recurring bookings already approved) counts, not only the first one.
+            const clash = await this.access.resourceClash(ctx.organization_id, [resourceId], { start: row.event.starts_at, end: row.event.ends_at, rule: row.event.recurrence_rule, tz: row.event.timezone, exdates: row.event.recurrence_exdates }, eventId);
             if (clash) throw new ConflictException({ message: `${row.resource.name} is already booked by “${clash.title}”`, code: 'resource_conflict' });
         }
         const updated = await this.prisma.calendarEventResource.update({

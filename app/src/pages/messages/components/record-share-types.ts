@@ -64,7 +64,7 @@ export const SHARE_TYPES: Record<ShareableRecordType, ShareType> = {
                 fields: fields([["Code", p.code], ["Customer", p.company?.name], ["Progress", `${p.progress_percent ?? 0}%`], ["Health", titleCase(p.health)], ["Target", day(p.target_completion)]]),
             };
         },
-        search: async (q) => (await getProjects(params(q))).data.map((p) => ({ id: p.id, title: p.name, subtitle: clean([p.code, p.company?.name]).join(" · ") })),
+        search: async (q) => (await getProjects({ ...params(q), include_closed: true })).data.map((p) => ({ id: p.id, title: p.name, subtitle: clean([p.code, p.company?.name]).join(" · ") })),
     },
     TASK: {
         label: "Task", plural: "Tasks", group: "Work", icon: SquareCheckBig, permission: "tasks.tasks.read", href: (id) => `/tasks/${id}`,

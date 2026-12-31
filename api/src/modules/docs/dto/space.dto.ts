@@ -1,4 +1,4 @@
-import { ApiProperty, PartialType } from '@nestjs/swagger';
+import { ApiProperty, OmitType, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsArray, IsBoolean, IsEnum, IsInt, IsOptional, IsString, IsUUID, MaxLength, MinLength, ValidateNested } from 'class-validator';
 import { WikiPermissionLevel, WikiPrincipalType, WikiSpaceKind, WikiVisibility } from 'generated/prisma';
@@ -96,7 +96,7 @@ export class CreateSpaceDto {
     @IsInt()
     sort_order?: number;
 
-    @ApiProperty({ required: false, type: [SpaceMemberInputDto], description: 'Initial access entries, used on create only (ignored on update).' })
+    @ApiProperty({ required: false, type: [SpaceMemberInputDto], description: 'Initial access entries. To change them later, use the space member endpoints.' })
     @IsOptional()
     @IsArray()
     @ValidateNested({ each: true })
@@ -104,7 +104,8 @@ export class CreateSpaceDto {
     members?: SpaceMemberInputDto[];
 }
 
-export class UpdateSpaceDto extends PartialType(CreateSpaceDto) { }
+/** Members are changed through the space member endpoints, so they are not part of an update. */
+export class UpdateSpaceDto extends PartialType(OmitType(CreateSpaceDto, ['members'] as const)) { }
 
 export const CreateSpaceSchema = z.object({
     name: z.string().min(1).max(120),

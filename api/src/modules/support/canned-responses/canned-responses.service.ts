@@ -7,6 +7,7 @@ import { TrashService } from '@/shared/trash/trash.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { MEMBER_SELECT, SUPPORT_PERMS } from '../common/support.constants';
+import { conversationScopeWhere, ticketScopeWhere } from '../common/support-scope.utils';
 import { CannedQuery, CreateCannedResponseDto, RenderCannedResponseDto, UpdateCannedResponseDto } from './dto/canned-response.dto';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
@@ -125,14 +126,21 @@ export class CannedResponsesService {
         let customerName: string | null = null;
         let reference: string | null = null;
         if (dto.ticket_id) {
-            const t = await this.prisma.ticket.findFirst({ where: { id: dto.ticket_id, organization_id: ctx.organization_id }, select: { reference: true, requester_name: true } });
-            reference = t?.reference ?? null;
-            customerName = t?.requester_name ?? null;
+            // Only a ticket the caller can read (same scope as GET /support/tickets/:id).
+            const t = await this.prisma.ticket.findFirst({ where: { AND: [{ id: dto.ticket_id, organization_id: ctx.organization_id }, ticketScopeWhere(ctx, SUPPORT_PERMS.ticketsRead)] }, select: { reference: true, requester_name: true } });
+            if (!t) throw new NotFoundException({ message: 'Ticket not found', code: 'ticket_not_found' });
+            reference = t.reference;
+            customerName = t.requester_name ?? null;
         }
         if (dto.conversation_id) {
-            const c = await this.prisma.supportConversation.findFirst({ where: { id: dto.conversation_id, organization_id: ctx.organization_id }, select: { customer_name: true, primary_tickets: { select: { reference: true }, take: 1 } } });
-            customerName = customerName ?? c?.customer_name ?? null;
-            reference = reference ?? c?.primary_tickets[0]?.reference ?? null;
+            // Only a conversation the caller can read (same scope as GET /support/conversations/:id).
+            const c = await this.prisma.supportConversation.findFirst({
+                where: { AND: [{ id: dto.conversation_id, organization_id: ctx.organization_id }, conversationScopeWhere(ctx, SUPPORT_PERMS.conversationsRead)] },
+                select: { customer_name: true, primary_tickets: { where: ticketScopeWhere(ctx, SUPPORT_PERMS.ticketsRead), select: { reference: true }, take: 1 } },
+            });
+            if (!c) throw new NotFoundException({ message: 'Conversation not found', code: 'conversation_not_found' });
+            customerName = customerName ?? c.customer_name ?? null;
+            reference = reference ?? c.primary_tickets[0]?.reference ?? null;
         }
         const u = agent?.user;
         const values: Record<string, string> = {

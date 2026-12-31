@@ -69,7 +69,7 @@ export default function RecordDetailPage() {
                             </>
                         )}
                         {canUpdate && r.status === "POSTED" && r.can_edit_amounts && Number(r.amount_remaining) > 0 && <Button variant="outline" onClick={() => setDialog("pay")}><CreditCard /> Record payment</Button>}
-                        {canUpdate && r.status !== "VOIDED" && r.source !== "INVOICE_SYNC" && r.status !== "DRAFT" && <Button variant="destructive" onClick={() => setDialog("void")}><XCircle /> Void</Button>}
+                        {canUpdate && r.status !== "VOIDED" && r.source !== "INVOICE_SYNC" && r.source !== "SUBSCRIPTION_SYNC" && r.status !== "DRAFT" && <Button variant="destructive" onClick={() => setDialog("void")}><XCircle /> Void</Button>}
                         {r.status === "DRAFT" && p.can(`${key}.delete`) && <Button variant="destructive" onClick={() => setDialog("delete")}><Trash2 /> Move to trash</Button>}
                     </>
                 }

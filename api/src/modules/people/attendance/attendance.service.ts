@@ -9,6 +9,7 @@ import { PeopleAccessService } from '../common/people-access.service';
 import { P, addDays, isoDay, personName, toDay, today, userSelect, weekStart } from '../common/people.utils';
 import { AttendanceBoardQuery, AttendanceQuery, BreakDto, ClockInDto, ClockOutDto, EditRecordDto, EditSessionDto, ManualAttendanceDto } from './attendance.dto';
 import { profilePhotoUrl } from '@/shared/media/media-urls';
+import { systemContext } from '@/modules/notifications/utils/system-context';
 
 const MIN = 60_000;
 const sessionsInclude = { sessions: { orderBy: { clock_in_at: 'asc' as const }, include: { breaks: { orderBy: { started_at: 'asc' as const } } } } };
@@ -84,6 +85,7 @@ export class AttendanceService {
             event_key: 'employees.attendance.clocked_out', module: ModuleKey.EMPLOYEES, entity_kind: 'attendance_record', entity_id: record.id,
             payload: { employee_id: me.id, owner_membership_id: me.membership_id, worked_minutes: record.worked_minutes, overtime_minutes: record.overtime_minutes },
         });
+        if (record.overtime_minutes > 0 && !record.overtime_approved) await this.requestOvertimeApproval(ctx, me, record);
         return this.me(ctx);
     }
 
@@ -153,7 +155,9 @@ export class AttendanceService {
         const rows = employees.map((e) => {
             const record = e.attendance_records[0] ?? null;
             const open = record?.sessions.find((s) => !s.clock_out_at);
-            const state = open ? (open.breaks.some((b) => !b.ended_at) ? 'ON_BREAK' : 'CLOCKED_IN') : record ? 'CLOCKED_OUT' : e.leave_requests.length ? 'ON_LEAVE' : 'NOT_IN';
+            // Records without sessions come from the missed-day job (ABSENT / ON_LEAVE / HOLIDAY): nobody clocked in.
+            const clocked = !!record?.sessions.length;
+            const state = open ? (open.breaks.some((b) => !b.ended_at) ? 'ON_BREAK' : 'CLOCKED_IN') : clocked ? 'CLOCKED_OUT' : e.leave_requests.length || record?.status === 'ON_LEAVE' ? 'ON_LEAVE' : 'NOT_IN';
             return {
                 employee: { id: e.id, name: personName(e), photo_url: profilePhotoUrl(e.membership.user.profile_photo_key), department: e.department, job_title: e.job_title },
                 state, record, leave: e.leave_requests[0]?.leave_type.name ?? null,
@@ -219,7 +223,77 @@ export class AttendanceService {
         return updated;
     }
 
+    // ------------------------------------------------------------ jobs
+
+    /**
+     * HR setting attendance_required: after a day ends, every employee of those organizations who was expected to work
+     * and has no attendance record gets one: ON_LEAVE (approved leave or employment status ON_LEAVE), HOLIDAY (a full
+     * holiday) or ABSENT. Each ABSENT day notifies the employee and their manager (`employees.attendance.absent`).
+     * Days without scheduled hours are skipped. Idempotent: existing records are never touched.
+     */
+    async markMissedDays(date: Date, organizationId?: string) {
+        const orgs = await this.prisma.employeeHrSettings.findMany({ where: { attendance_required: true, ...(organizationId && { organization_id: organizationId }) }, select: { organization_id: true } });
+        let absent = 0;
+        for (const { organization_id } of orgs) {
+            const employees = await this.prisma.employee.findMany({
+                where: {
+                    organization_id, archived_at: null, deleted_at: null, employment_status: { in: ['ACTIVE', 'ONBOARDING', 'ON_LEAVE', 'OFFBOARDING'] },
+                    AND: [{ OR: [{ hire_date: null }, { hire_date: { lte: date } }] }, { OR: [{ termination_date: null }, { termination_date: { gte: date } }] }],
+                    attendance_records: { none: { date } },
+                },
+                include: { manager: { select: { membership_id: true } }, membership: { select: { user: { select: userSelect } } } },
+            });
+            if (!employees.length) continue;
+            const onLeave = new Set((await this.prisma.leaveRequest.findMany({
+                where: { employee_id: { in: employees.map((e) => e.id) }, status: 'APPROVED', start_date: { lte: date }, end_date: { gte: date } },
+                select: { employee_id: true },
+            })).map((r) => r.employee_id));
+            const ctx = systemContext(organization_id);
+            for (const e of employees) {
+                const [day] = await this.access.calendar(e, date, date);
+                if (day.hours <= 0) continue;
+                const status = onLeave.has(e.id) || e.employment_status === 'ON_LEAVE' ? 'ON_LEAVE' : day.holiday && !day.holiday.half ? 'HOLIDAY' : 'ABSENT';
+                const scheduled = status === 'ABSENT' ? Math.round(day.hours * 60 * (day.holiday?.half ? 0.5 : 1)) : 0;
+                const record = await this.prisma.attendanceRecord.create({
+                    data: { organization_id, employee_id: e.id, date, status, work_location: e.work_location, scheduled_minutes: scheduled, note: status === 'ABSENT' ? 'No clock-in recorded' : null },
+                }).catch((error) => {
+                    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return null; // clocked in meanwhile
+                    throw error;
+                });
+                if (!record || status !== 'ABSENT') continue;
+                absent += 1;
+                this.events.publish(ctx, {
+                    event_key: 'employees.attendance.absent', module: ModuleKey.EMPLOYEES, entity_kind: 'attendance_record', entity_id: record.id,
+                    dedupe_key: `employees.attendance.absent:${e.id}:${isoDay(date)}`,
+                    payload: {
+                        employee_id: e.id, date: isoDay(date), scheduled_minutes: scheduled,
+                        recipient_membership_ids: [e.membership_id, ...(e.manager?.membership_id ? [e.manager.membership_id] : [])],
+                        notification_title: `No clock-in for ${personName(e)} on ${isoDay(date)}`,
+                        notification_body: 'Attendance is required on working days. The day is marked absent; HR can correct it.',
+                        link: '/people/attendance',
+                    },
+                });
+            }
+        }
+        return absent;
+    }
+
     // ------------------------------------------------------------ helpers
+
+    /** Overtime waiting for approval (HR setting overtime_requires_approval): the employee's manager is asked to approve it. */
+    private async requestOvertimeApproval(ctx: OrgContext, employee: Employee, record: { id: string; date: Date; overtime_minutes: number }) {
+        const manager = employee.manager_employee_id ? await this.prisma.employee.findUnique({ where: { id: employee.manager_employee_id }, select: { membership_id: true, employment_status: true } }) : null;
+        this.events.publish(ctx, {
+            event_key: 'employees.attendance.overtime_pending', module: ModuleKey.EMPLOYEES, entity_type: RecordEntityType.EMPLOYEE, entity_id: employee.id,
+            payload: {
+                employee_id: employee.id, attendance_record_id: record.id, date: isoDay(record.date), overtime_minutes: record.overtime_minutes,
+                approver_membership_ids: manager && manager.employment_status !== 'TERMINATED' ? [manager.membership_id] : [],
+                notification_title: `${personName(employee as any)} worked ${record.overtime_minutes} min of overtime on ${isoDay(record.date)}`,
+                notification_body: 'Overtime needs approval before it counts.',
+                link: '/people/attendance',
+            },
+        });
+    }
 
     private openSession(employeeId: string) {
         return this.prisma.attendanceSession.findFirst({ where: { clock_out_at: null, record: { employee_id: employeeId } }, orderBy: { clock_in_at: 'desc' }, include: { breaks: true } });
@@ -265,12 +339,20 @@ export class AttendanceService {
         worked = Math.max(0, Math.round(worked));
         const open = record.sessions.some((s) => !s.clock_out_at);
         const last = record.sessions.filter((s) => s.clock_out_at).map((s) => s.clock_out_at!.getTime()).sort().pop();
-        const overtime = Math.max(0, worked - record.scheduled_minutes - settings.overtime_threshold_minutes);
+        const overtime = record.scheduled_minutes ? Math.max(0, worked - record.scheduled_minutes - settings.overtime_threshold_minutes) : 0;
         const early = !open && record.scheduled_minutes && worked < record.scheduled_minutes ? record.scheduled_minutes - worked : 0;
+        // HR setting overtime_requires_approval: off → overtime counts as approved at once (no approver recorded);
+        // on → it waits for approval, and an approval covers the minutes it was given for (a change resets it).
+        const unapproved = { overtime_approved: false, overtime_approved_by_membership_id: null, overtime_approved_at: null };
+        const approval: Prisma.AttendanceRecordUncheckedUpdateInput =
+            !overtime ? unapproved
+                : !settings.overtime_requires_approval ? (record.overtime_approved ? {} : { overtime_approved: true, overtime_approved_by_membership_id: null, overtime_approved_at: new Date() })
+                    : record.overtime_approved && record.overtime_minutes !== overtime ? unapproved : {};
         return this.prisma.attendanceRecord.update({
             where: { id: recordId },
             data: {
-                worked_minutes: worked, break_minutes: Math.round(breaks), overtime_minutes: record.scheduled_minutes ? overtime : 0, early_leave_minutes: early,
+                ...approval,
+                worked_minutes: worked, break_minutes: Math.round(breaks), overtime_minutes: overtime, early_leave_minutes: early,
                 status: open ? 'CLOCKED_IN' : 'COMPLETED', last_clock_out_at: last ? new Date(last) : null,
                 first_clock_in_at: record.sessions[0]?.clock_in_at ?? record.first_clock_in_at,
                 ...extra,

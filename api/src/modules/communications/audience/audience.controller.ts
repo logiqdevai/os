@@ -344,7 +344,7 @@ export class ComplianceController {
         description: [
             "Records a contact's marketing consent on one channel, creating or replacing the record. Store proof in `evidence` (for example the form, IP address and consent text version) for compliance audits.",
             '',
-            "- `OPTED_IN` sets `consented_at` and lifts an active unsubscribe or consent-withdrawn suppression of the contact's address on that channel.",
+            "- `OPTED_IN` sets `consented_at` and lifts an active unsubscribe or consent-withdrawn suppression of the contact's address on that channel. With double opt-in on in the communication settings (the default), a contact who is not already opted in becomes `PENDING_DOUBLE_OPT_IN` instead and gets an email or SMS with a confirmation link (valid 7 days); the consent becomes `OPTED_IN` when they confirm. `PENDING_DOUBLE_OPT_IN` always sends the confirmation. Answers `400` `consent_no_address` when the contact has no address on that channel.",
             "- `OPTED_OUT` sets `withdrawn_at` and adds the contact's address to the suppression list with reason `CONSENT_WITHDRAWN`, so marketing stops immediately.",
             '',
             "`source` defaults to `MANUAL`. Omitted `notes` and `evidence` keep their previous values. The SMS address is the contact's mobile, or phone when no mobile is set.",

@@ -8,15 +8,17 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { DocumentsService } from './documents.service';
+import { DocumentsService, shareNeedsWatermark } from './documents.service';
 import { FileSettingsService } from './file-settings.service';
 import { CreateShareDto, ShareQuery, UpdateShareDto } from '../dto/shares.dto';
 import { signDownloadToken } from '../utils/download-token.utils';
+import { canWatermark } from '../utils/watermark.utils';
 import { MEMBER_SELECT } from '../utils/serialize.utils';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const SHARE_KEY = 'documents.documents.share';
 const LINK_TYPES: DocumentShareSubjectType[] = [DocumentShareSubjectType.PUBLIC_LINK, DocumentShareSubjectType.EXTERNAL_EMAIL];
+const CUSTOMER_FACING: DocumentShareSubjectType[] = [...LINK_TYPES, DocumentShareSubjectType.PORTAL_USER];
 
 const SHARE_INCLUDE = {
     document: { select: { id: true, title: true, filename: true, mimetype: true, is_sensitive: true } },
@@ -194,7 +196,8 @@ export class SharesService {
                 link_password_hash: dto.password ? await bcrypt.hash(dto.password, 10) : null,
                 permission: dto.permission ?? 'VIEW',
                 allow_download: dto.allow_download ?? true,
-                watermark: dto.watermark ?? false,
+                // Customer-facing shares (portal users, external people, public links) follow the organization default.
+                watermark: dto.watermark ?? (settings.watermark_customer_documents && CUSTOMER_FACING.includes(dto.subject_type)),
                 pinned_version_id: dto.pinned_version_id ?? null,
                 max_access_count: dto.max_access_count ?? null,
                 max_download_count: dto.max_download_count ?? null,
@@ -270,7 +273,7 @@ export class SharesService {
         const share = await this.prisma.documentShare.findUnique({
             where: { link_token_hash: hashLinkToken(token) },
             include: {
-                document: { select: { id: true, title: true, filename: true, mimetype: true, size: true, current_version_id: true, deleted_at: true, updated_at: true } },
+                document: { select: { id: true, title: true, filename: true, mimetype: true, size: true, current_version_id: true, deleted_at: true, updated_at: true, watermark_enabled: true } },
                 folder: { select: { id: true, name: true, deleted_at: true } },
                 organization: { select: { display_name: true, logo_key: true } },
             },
@@ -319,14 +322,18 @@ export class SharesService {
             ? [share.document]
             : await this.prisma.document.findMany({
                 where: { folder_id: share.folder_id, deleted_at: null, status: { not: 'ARCHIVED' } },
-                select: { id: true, title: true, filename: true, mimetype: true, size: true, current_version_id: true, deleted_at: true, updated_at: true },
+                select: { id: true, title: true, filename: true, mimetype: true, size: true, current_version_id: true, deleted_at: true, updated_at: true, watermark_enabled: true },
                 orderBy: { title: 'asc' },
                 take: 200,
             });
+        const pinned = share.document && share.pinned_version_id ? await this.prisma.documentVersion.findUnique({ where: { id: share.pinned_version_id }, select: { mimetype: true } }) : null;
         const files = docs
             .map((d) => {
                 const versionId = share.document && share.pinned_version_id ? share.pinned_version_id : d.current_version_id;
                 if (!versionId) return null;
+                // Watermarked shares serve PDFs and images as watermarked PDFs; other types cannot be served (17 §8).
+                const watermarked = shareNeedsWatermark({ watermark: share.watermark, document: d });
+                const servable = !watermarked || canWatermark(pinned?.mimetype ?? d.mimetype);
                 return {
                     id: d.id,
                     title: d.title ?? d.filename,
@@ -334,8 +341,10 @@ export class SharesService {
                     mimetype: d.mimetype,
                     size: d.size,
                     updated_at: d.updated_at,
-                    preview_path: sign(versionId, 'inline'),
-                    download_path: share.allow_download ? sign(versionId, 'attachment') : null,
+                    watermarked,
+                    watermark_unsupported: !servable,
+                    preview_path: servable ? sign(versionId, 'inline') : null,
+                    download_path: servable && share.allow_download ? sign(versionId, 'attachment') : null,
                 };
             })
             .filter(Boolean);

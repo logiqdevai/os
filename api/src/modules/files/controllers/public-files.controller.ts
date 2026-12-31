@@ -39,6 +39,8 @@ export class PublicFilesController {
             'Every request re-checks the file: `404` `download_link_invalid` for an expired or tampered token, and `404` `file_not_found` when the document is in the trash or the version is unavailable.',
             '',
             'Tokens issued through a share link also re-check the share: `404` `share_inactive` once it is revoked or expired, and for downloads `403` `share_download_disabled` or `403` `share_download_limit`. Each share download is counted and audited. HTML, SVG, XML and scripts are always served as downloads.',
+            '',
+            'When the share (or the document) requires a watermark, PDFs and PNG/JPEG images are served as a PDF stamped with the organization, the recipient and the date; other file types return `403` `share_watermark_unsupported`, and a file that cannot be read (for example an encrypted PDF) returns `409` `share_watermark_failed`.',
         ].join('\n'),
     })
     async download(@Param('token') token: string): Promise<StreamableFile> {
@@ -68,7 +70,7 @@ export class PublicFilesController {
         description: [
             'Opens a share link and returns the shared files with signed paths. Send `password` when the link requires one.',
             '',
-            'Each file has a `preview_path` (inline) and, when downloads are allowed, a `download_path`; both are relative to the API base URL and expire at `links_expire_at`. A shared document returns one file (its pinned version when the share pins one); a shared folder returns up to 200 active documents directly in that folder, sorted by title.',
+            'Each file has a `preview_path` (inline) and, when downloads are allowed, a `download_path`. With a watermarked share, `watermarked` is true and files that cannot be watermarked come back with `watermark_unsupported: true` and no paths; both are relative to the API base URL and expire at `links_expire_at`. A shared document returns one file (its pinned version when the share pins one); a shared folder returns up to 200 active documents directly in that folder, sorted by title.',
             '',
             'A successful open increases the open count and records a `document.share_opened` audit event. Wrong passwords return `401` `share_password_invalid` and are audited; after 10 wrong attempts per link or 50 per IP address within 15 minutes the API answers `429` `rate_limited`. The same `404`/`403` errors as Get a share link apply.',
         ].join('\n'),

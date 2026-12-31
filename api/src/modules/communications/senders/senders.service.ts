@@ -1,4 +1,6 @@
+import { resolveCname } from 'node:dns/promises';
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { CommChannel, CommSenderDomainStatus, CommSenderIdentityStatus, ModuleKey, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
@@ -16,7 +18,35 @@ export class SendersService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly providers: CommProviderService,
+        private readonly config: ConfigService,
     ) { }
+
+    /** Host of the API (API_URL): the target of a tracking domain CNAME. */
+    private get apiHost() {
+        try {
+            return new URL(this.config.get<string>('API_URL') ?? 'http://localhost:3000').hostname.toLowerCase();
+        } catch {
+            return 'localhost';
+        }
+    }
+
+    /** The CNAME record a tracking domain needs (shown with the domain's DNS records). */
+    private trackingRecord(trackingDomain: string, verified: boolean) {
+        return { record: 'TRACKING', type: 'CNAME', name: trackingDomain, value: this.apiHost, status: verified ? 'verified' : 'not_started' };
+    }
+
+    /**
+     * Whether the tracking domain is a CNAME of the API host. Tracked links and the open pixel switch to it once verified. The
+     * API's proxy must also serve HTTPS for that host (a certificate for the tracking domain).
+     */
+    private async trackingVerified(trackingDomain: string) {
+        try {
+            const targets = await resolveCname(trackingDomain);
+            return targets.some((t) => t.replace(/\.$/, '').toLowerCase() === this.apiHost);
+        } catch {
+            return false;
+        }
+    }
 
     // ------------------------------------------------------------------ domains
 
@@ -36,6 +66,7 @@ export class SendersService {
 
     async createDomain(ctx: OrgContext, dto: CreateSenderDomainDto) {
         const domain = dto.domain.trim().toLowerCase();
+        const trackingDomain = dto.tracking_domain?.trim().toLowerCase() || null;
         const provider = await this.providers.resolve(ctx.organization_id, CommChannel.EMAIL);
         let provider_domain_id: string | null = null;
         let dns_records: unknown[] = [
@@ -55,7 +86,14 @@ export class SendersService {
         }
         try {
             const row = await this.prisma.commSenderDomain.create({
-                data: { organization_id: ctx.organization_id, domain, tracking_domain: dto.tracking_domain ?? null, provider_domain_id, dns_records: dns_records as Prisma.InputJsonValue, failure_reason },
+                data: {
+                    organization_id: ctx.organization_id,
+                    domain,
+                    tracking_domain: trackingDomain,
+                    provider_domain_id,
+                    dns_records: [...dns_records, ...(trackingDomain ? [this.trackingRecord(trackingDomain, false)] : [])] as Prisma.InputJsonValue,
+                    failure_reason,
+                },
             });
             await this.audit.record(ctx, 'communications.sender_domain.created', { resource_type: 'comm_sender_domain', resource_id: row.id, metadata: { after: { domain } } });
             this.events.publish(ctx, { event_key: 'communications.sender_domain.created', module: ModuleKey.COMMUNICATION, entity_kind: 'comm_sender_domain', entity_id: row.id, payload: { domain } });
@@ -70,10 +108,17 @@ export class SendersService {
         const row = await this.domain(ctx, id);
         const provider = await this.providers.resolve(ctx.organization_id, CommChannel.EMAIL);
         const now = new Date();
+        // Tracking domain: checked with a DNS lookup on every verify, whatever the provider says about the sending domain.
+        const trackingOk = row.tracking_domain ? await this.trackingVerified(row.tracking_domain) : false;
+        const tracking: Prisma.CommSenderDomainUpdateInput = { tracking_domain_verified_at: trackingOk ? row.tracking_domain_verified_at ?? now : null };
+        const withTracking = (records: unknown[]) => [
+            ...records.filter((r) => (r as { record?: string }).record !== 'TRACKING'),
+            ...(row.tracking_domain ? [this.trackingRecord(row.tracking_domain, trackingOk)] : []),
+        ];
         if (!provider || !row.provider_domain_id) {
             const updated = await this.prisma.commSenderDomain.update({
                 where: { id },
-                data: { last_checked_at: now, failure_reason: provider ? 'Domain is not registered at the provider. Remove it and add it again.' : this.providers.noProviderReason(CommChannel.EMAIL) },
+                data: { ...tracking, dns_records: withTracking((row.dns_records as unknown[]) ?? []) as Prisma.InputJsonValue, last_checked_at: now, failure_reason: provider ? 'Domain is not registered at the provider. Remove it and add it again.' : this.providers.noProviderReason(CommChannel.EMAIL) },
             });
             return updated;
         }
@@ -85,7 +130,7 @@ export class SendersService {
             const ok = (kind: string) => records.filter((r) => r.record === kind).every((r) => r.status === 'verified') && records.some((r) => r.record === kind);
             data = {
                 status: verified ? CommSenderDomainStatus.VERIFIED : res.status === 'failed' ? CommSenderDomainStatus.FAILED : CommSenderDomainStatus.PENDING,
-                dns_records: [...records, ...((row.dns_records as unknown[]) ?? []).filter((r) => (r as { record?: string }).record === 'DMARC')] as Prisma.InputJsonValue,
+                dns_records: withTracking([...records, ...((row.dns_records as unknown[]) ?? []).filter((r) => (r as { record?: string }).record === 'DMARC')]) as Prisma.InputJsonValue,
                 spf_verified_at: ok('SPF') ? row.spf_verified_at ?? now : null,
                 dkim_verified_at: ok('DKIM') ? row.dkim_verified_at ?? now : null,
                 verified_at: verified ? row.verified_at ?? now : null,
@@ -95,7 +140,7 @@ export class SendersService {
         } catch (e) {
             data = { last_checked_at: now, failure_reason: e instanceof ProviderError ? e.message : 'Verification failed' };
         }
-        const updated = await this.prisma.commSenderDomain.update({ where: { id }, data });
+        const updated = await this.prisma.commSenderDomain.update({ where: { id }, data: { ...data, ...tracking } });
         if (updated.status === CommSenderDomainStatus.VERIFIED && row.status !== CommSenderDomainStatus.VERIFIED) {
             // Identities on a verified domain become usable.
             await this.prisma.commSenderIdentity.updateMany({
@@ -103,7 +148,7 @@ export class SendersService {
                 data: { status: CommSenderIdentityStatus.VERIFIED, verified_at: now, sender_domain_id: id, failure_reason: null },
             });
         }
-        await this.audit.record(ctx, 'communications.sender_domain.verified', { resource_type: 'comm_sender_domain', resource_id: id, metadata: { status: updated.status } });
+        await this.audit.record(ctx, 'communications.sender_domain.verified', { resource_type: 'comm_sender_domain', resource_id: id, metadata: { status: updated.status, tracking_domain_verified: row.tracking_domain ? trackingOk : null } });
         return updated;
     }
 
@@ -191,8 +236,11 @@ export class SendersService {
 
     async updateIdentity(ctx: OrgContext, id: string, dto: UpdateSenderIdentityDto) {
         const before = await this.identity(ctx, id);
-        const channel = dto.channel ?? before.channel;
+        // The channel is fixed at creation (like templates): an email address is no SMS sender id. Say so instead of ignoring it.
+        if (dto.channel && dto.channel !== before.channel) throw new BadRequestException({ message: 'The channel of a sender cannot change; add a new sender instead', code: 'sender_identity_channel_locked' });
+        const channel = before.channel;
         const checked = dto.address && dto.address !== before.address ? await this.checkAddress(ctx, channel, dto.address) : null;
+        if (dto.branch_id) await this.prisma.branch.findFirstOrThrow({ where: { id: dto.branch_id, organization_id: ctx.organization_id } }).catch(() => { throw notFound('Branch', 'branch_not_found'); });
         const row = await this.prisma.$transaction(async (tx) => {
             if (dto.is_default) await tx.commSenderIdentity.updateMany({ where: { organization_id: ctx.organization_id, channel, id: { not: id } }, data: { is_default: false } });
             return tx.commSenderIdentity.update({

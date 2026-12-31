@@ -40,4 +40,6 @@ Changes on this tab are saved as you edit.
 ## Good to know
 - The **Trash** tab sets **Keep trashed items for**: how long deleted campaigns, templates, segments and recipient lists stay in the [Campaigns trash](/campaigns/trash) before they are deleted permanently. It follows the organization default unless you pick a period. Changing it needs permission to manage the Campaigns trash. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
 - Removing a domain makes its senders unverified for new sends.
+- **Tracking domain**: a domain added through the API with a `tracking_domain` (for example `links.yourcompany.com`) also lists a `TRACKING` CNAME record that points at our API host. Once **Check DNS** finds it, tracked links and the open pixel in emails from that domain use it instead of our domain. Your administrator must also make sure the API serves HTTPS for that host.
+- More policy settings are available through the API and the AI assistant: **quiet hours** (campaign messages due inside them wait until they end), a **weekly cap** (campaign messages over it are skipped for that recipient) and **double opt-in** (on by default). Service messages such as invoices are never delayed or capped.
 - Campaigns that use a removed sender need another one before they can send.

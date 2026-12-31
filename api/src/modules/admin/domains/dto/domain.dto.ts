@@ -15,7 +15,7 @@ const domainField = z
 export const CreateDomainSchema = z.object({
     domain: domainField.meta({ description: 'The email domain to add. A protocol, path, leading `@` or trailing dot is stripped and the value is lowercased.', example: 'agency.com' }),
     allow_discovery: z.boolean().optional().describe('Whether people with an email address on this domain may discover the organization. Defaults to `false`.'),
-    auto_provision: z.boolean().optional().describe('Whether people signing in with SSO on this domain get a membership automatically (just-in-time), when the SSO connection also has auto-provisioning on. Defaults to `false`.'),
+    auto_provision: z.boolean().optional().describe('Whether people signing in with SSO on this domain get a membership automatically (just-in-time), when the SSO connection also has auto-provisioning on. A new domain is not verified yet, so only `false` is accepted here (`400` `domain_not_verified`); turn it on with an update after verification.'),
 });
 export type CreateDomainInput = z.infer<typeof CreateDomainSchema>;
 

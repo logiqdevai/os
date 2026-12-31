@@ -110,8 +110,10 @@ export class PortalActionsService {
             select: { id: true },
         });
         if (!doc) throw new NotFoundException({ message: 'Document not found', code: 'document_not_found' });
-        const url = await this.documents.issueRecordDownloadUrl(p.organization_id, doc.id, 'attachment');
-        await this.audit.record(p.actor, 'portal.document.downloaded', { resource_type: 'document', resource_id: doc.id, metadata: { portal_membership_id: p.portal_membership_id } });
+        // Customer-facing: watermarked (organization, portal user, date) when the organization or the document requires it.
+        const user = await this.prisma.user.findUnique({ where: { id: p.user_id }, select: { email: true } });
+        const url = await this.documents.issueRecordDownloadUrl(p.organization_id, doc.id, 'attachment', { recipient: user?.email ?? 'client portal' });
+        await this.audit.record(p.actor, 'portal.document.downloaded', { resource_type: 'document', resource_id: doc.id, metadata: { portal_membership_id: p.portal_membership_id, watermarked: url.watermarked } });
         return url;
     }
 

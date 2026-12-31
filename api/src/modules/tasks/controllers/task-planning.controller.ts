@@ -275,7 +275,7 @@ export class ReleasesController {
     @RequirePermission('tasks.tasks.read')
     @ApiOperation({
         summary: 'List releases',
-        description: 'Returns a paginated list of releases, ordered by target date (releases without one first), with their team, project, the five latest deployments and `progress` (`total` and `done` tasks). Filter by `team_id`, `project_id` and `status`; `search` matches the name and version.',
+        description: 'Returns a paginated list of releases, ordered by target date (releases without one first), with their team, project, the five latest deployments and `progress` (`total` and `done` tasks, counting only the tasks you can see). Filter by `team_id`, `project_id` and `status`; `search` matches the name and version.',
     })
     list(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(ReleaseQuerySchema)) q: ReleaseQuery) {
         return this.releases.list(ctx, q);

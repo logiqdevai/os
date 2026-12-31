@@ -196,7 +196,7 @@ export class BoardsController {
     @RequirePermission(P.read)
     @ApiOperation({
         summary: 'List my import and export jobs',
-        description: 'Returns your 50 most recent import and export jobs, newest first, each with `direction`, `format`, `status` (`QUEUED`, `RUNNING`, `COMPLETED` or `FAILED`), the board, the source or result Document, a `report` and any `error`.',
+        description: 'Returns your 50 most recent import and export jobs (a service account sees the jobs it started), newest first, each with `direction`, `format`, `status` (`QUEUED`, `RUNNING`, `COMPLETED` or `FAILED`), the board, the source or result Document, a `report` and any `error`.',
     })
     jobs(@CurrentOrg() ctx: OrgContext) {
         return this.transfer.jobs(ctx);
@@ -357,7 +357,7 @@ export class BoardsController {
         description: [
             'Gives a member, team, branch, project (its members) or service account a role on the board: `VIEWER` (default), `COMMENTER` or `EDITOR`, optionally until `expires_at`. Sharing again with the same principal updates the role and expiry of the existing share.',
             '',
-            'You can share as the owner, or as an editor when the owner turned on `editors_can_share`; otherwise `403` `board_share_forbidden`. Ownership cannot be shared (`400` `board_share_owner`; transfer ownership instead), and sharing with the owner answers `409` `board_share_owner`. Members must be active or invited (`400` `member_inactive`); unknown principals answer `404` `principal_not_found`.',
+            'You can share as the owner, or as an editor when the owner turned on `editors_can_share`; otherwise `403` `board_share_forbidden`. Ownership cannot be shared (`400` `board_share_owner`; transfer ownership instead), and sharing with the owner answers `409` `board_share_owner`. Members must be active or invited (`400` `member_inactive`); unknown principals answer `404` `principal_not_found`. A new `EDITOR` grant must keep the owner plus everyone the Editor shares reach (each member of a shared team, branch or project counts once) within `max_editors_per_board` of the Boards settings (`409` `board_editor_limit` with `max_editors` and `editors`).',
             '',
             'The people reached are notified (with your optional `message`) and their pending access requests are approved. Records a `board.share_added` audit event and emits `boards.board.shared`.',
         ].join('\n'),
@@ -371,7 +371,7 @@ export class BoardsController {
 
     @ApiOperation({
         summary: 'Update a share',
-        description: 'Changes the role or the expiry of a share; send `expires_at: null` to remove the expiry. The same sharing rules apply as when sharing (`403` `board_share_forbidden`, `400` `board_share_owner`). `404` `board_share_not_found` for an unknown share. Records a `board.share_changed` audit event; people with the board open re-check their access.',
+        description: 'Changes the role or the expiry of a share; send `expires_at: null` to remove the expiry. The same sharing rules apply as when sharing (`403` `board_share_forbidden`, `400` `board_share_owner`, `409` `board_editor_limit` when raising a share to `EDITOR` would pass the editor limit). `404` `board_share_not_found` for an unknown share. Records a `board.share_changed` audit event; people with the board open re-check their access.',
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @ApiParam({ name: 'shareId', description: 'ID of the share (UUID).' })
@@ -421,7 +421,7 @@ export class BoardsController {
 
     @ApiOperation({
         summary: 'Approve an access request',
-        description: 'Approves a pending request and shares the board with the requester with the role they asked for, or the `role` you pass. Returns `{ id, status, granted_role }`. The requester is notified and a `board.access_request_approved` audit event is recorded. `404` `board_access_request_not_found` when the request does not exist or was already decided.',
+        description: 'Approves a pending request and shares the board with the requester with the role they asked for, or the `role` you pass. Returns `{ id, status, granted_role }`. The requester is notified and a `board.access_request_approved` audit event is recorded. `404` `board_access_request_not_found` when the request does not exist or was already decided; `409` `board_editor_limit` when granting `EDITOR` would pass the editor limit of the Boards settings.',
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @ApiParam({ name: 'requestId', description: 'ID of the access request (UUID).' })
@@ -622,7 +622,7 @@ export class BoardsController {
     @ApiOperation({
         summary: 'Generate code for a node',
         description: [
-            'Generates front-end code for one node and returns `{ node, framework, code, jsx }`: `code` comes from the engine code export (or `{ error }` when it fails) and `jsx` is the JSX view of the node (`null` when unavailable). `framework` is `react` (default, with CSS), `tailwind` (React with Tailwind classes), `vue` or `html`; `svelte` is accepted but currently returns React code.',
+            'Generates front-end code for one node and returns `{ node, framework, code, jsx }`: `code` comes from the engine code export (or `{ error }` when it fails) and `jsx` is the JSX view of the node (`null` when unavailable). `framework` is `react` (default, with CSS), `tailwind` (React with Tailwind classes), `vue`, `svelte` or `html`. For `svelte`, `code.files` holds `<Name>.svelte` (the markup, and any behaviour scripts in `onMount`), the `<Name>.css` stylesheet it imports and the image assets, named after the node.',
             '',
             'Needs export rights: the Editor role, or any role when the owner allows viewers to export (`403` `board_export_forbidden`).',
         ].join('\n'),
@@ -839,7 +839,9 @@ export class BoardsController {
         description: [
             'Joins the live room of the board for real-time co-editing. Open the realtime event stream first (`GET /realtime/stream`) and pass the `connection_id` from its `realtime.ready` event. `peer_id` identifies this browser tab (default the connection ID); `name` and `color` are shown to others.',
             '',
-            "Returns your `role`, `can_edit` and `can_comment`, the document `epoch`, the server's Yjs `state_vector` (base64) to sync against, and the other `peers`. Room traffic then arrives on the stream as `boards.room.message` and `boards.room.peer` events. Joining also marks the board as recently viewed by you. `400` `realtime_connection_invalid` when the connection is not yours.",
+            "Returns your `role`, `can_edit` and `can_comment`, `editor_limit_reached` and `max_editors`, the document `epoch`, the server's Yjs `state_vector` (base64) to sync against, and the other `peers`. Room traffic then arrives on the stream as `boards.room.message` and `boards.room.peer` events. Joining also marks the board as recently viewed by you. `400` `realtime_connection_invalid` when the connection is not yours.",
+            '',
+            'At most `max_editors_per_board` people (Boards settings, default 50) edit a board live at once; one person counts once across tabs. An editor who joins when that many others are editing gets `can_edit: false` and `editor_limit_reached: true`, and joins again to edit once someone leaves.',
         ].join('\n'),
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
@@ -856,7 +858,7 @@ export class BoardsController {
             'Sends up to 100 room messages from a joined connection and returns `{ replies }`. Each message has a namespace `ns`, base64 `data` and an optional target peer `to`:',
             '',
             '- `sync-step1`: a Yjs sync request; the server answers it in `replies` as a `sync-reply`.',
-            '- `yjs-update`: a document update. Needs the Editor role (`403` `board_read_only`), at most 4 MB (`413` `board_update_too_large`); malformed updates answer `400` `board_update_invalid`. Valid updates are stored and broadcast to the room.',
+            '- `yjs-update`: a document update. Needs the Editor role (`403` `board_read_only`) and a connection that joined the room as an editor (`403` `board_editor_limit` when it joined read-only because of the editor limit), at most 4 MB (`413` `board_update_too_large`); malformed updates answer `400` `board_update_invalid`. Valid updates are stored and broadcast to the room.',
             '- `awareness`: cursor and presence data (up to 64 KB), forwarded to the room.',
             '',
             'Messages in other namespaces are ignored.',
@@ -933,7 +935,7 @@ export class BoardSpacesController {
     @RequirePermission(P.read)
     @ApiOperation({
         summary: 'List board folders',
-        description: 'Returns the folders of a space (`space_id`), or your personal folders when `space_id` is omitted, sorted by `sort_order` and then name, each with the number of boards it holds.',
+        description: 'Returns the folders of a space (`space_id`), or your personal folders when `space_id` is omitted, sorted by `sort_order` and then name, each with the number of boards it holds. A space you cannot see answers `404` `board_space_not_found`.',
     })
     folders(@CurrentOrg() ctx: OrgContext, @Query(v(z.object({ space_id: z.string().uuid().optional().describe('Space whose folders to list. Omit to list your personal folders.') }))) q: { space_id?: string }) {
         return this.spaces.folders(ctx, q.space_id);
@@ -951,7 +953,7 @@ export class BoardSpacesController {
 
     @ApiOperation({
         summary: 'Update a board folder',
-        description: 'Renames a folder, moves it under another `parent_id` (`null` for the top level) or changes its `sort_order`, and returns it. You can change the folders of spaces visible to you and your own personal folders; other folders answer `404` `board_folder_not_found`. A folder cannot be its own parent (`400` `board_folder_parent_invalid`).',
+        description: 'Renames a folder, moves it under another `parent_id` (`null` for the top level) or changes its `sort_order`, and returns it. You can change the folders of spaces visible to you and your own personal folders; other folders answer `404` `board_folder_not_found`. The new parent must be a folder of the same space or personal area, and not the folder itself or one of its sub-folders (`400` `board_folder_parent_invalid`).',
     })
     @ApiParam({ name: 'folderId', description: 'ID of the folder (UUID).' })
     @Patch('folders/:folderId')

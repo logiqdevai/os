@@ -111,6 +111,24 @@ export class MessagingAccessService {
         }
     }
 
+    /** Members among `membershipIds` with an active BANNED restriction in this channel or organization-wide (12 §49–50). */
+    async bannedMembershipIds(ctx: OrgContext, channelId: string, membershipIds: string[]): Promise<string[]> {
+        if (!membershipIds.length) return [];
+        const now = new Date();
+        const rows = await this.prisma.channelMemberRestriction.findMany({
+            where: {
+                organization_id: ctx.organization_id,
+                membership_id: { in: membershipIds },
+                kind: 'BANNED',
+                lifted_at: null,
+                OR: [{ channel_id: channelId }, { channel_id: null }],
+                AND: [{ OR: [{ expires_at: null }, { expires_at: { gt: now } }] }],
+            },
+            select: { membership_id: true },
+        });
+        return [...new Set(rows.map((r) => r.membership_id).filter((v): v is string => !!v))];
+    }
+
     /** Channel admin: OWNER/ADMIN member role, or the organization-wide messaging.channels.manage permission. */
     isChannelAdmin(ctx: OrgContext, me: ChannelMember | null) {
         return ctx.can('messaging.channels.manage') || me?.role === ChannelMemberRole.OWNER || me?.role === ChannelMemberRole.ADMIN;

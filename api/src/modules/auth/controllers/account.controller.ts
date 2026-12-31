@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Headers, Param, ParseUUIDPipe, Patch, Po
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiParam, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { ArrayMaxSize, IsArray, IsEnum, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateIf } from 'class-validator';
-import { FONT_FAMILY_IDS, MONO_FONT_FAMILY_IDS } from '../services/account-appearance.service';
+import { APPEARANCE_FONT_SIZE, FONT_FAMILY_IDS, MONO_FONT_FAMILY_IDS } from '../services/account-appearance.service';
 import type { Response } from 'express';
 import { AppColorMode, AppTheme } from 'generated/prisma';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
@@ -18,6 +18,9 @@ class UpdateAppearanceDto {
     @ApiProperty({ enum: AppTheme, required: false, description: 'Color theme of the app in this organization.' }) @IsOptional() @IsEnum(AppTheme) theme?: AppTheme;
     /** #rrggbb custom primary color; null resets to the theme color. */
     @ApiProperty({ required: false, nullable: true, example: '#0891b2', description: 'Custom primary color as `#rrggbb` (stored lowercase). Send `null` to go back to the theme color.' }) @IsOptional() @ValidateIf((_, v) => v !== null) @Matches(/^#[0-9a-fA-F]{6}$/, { message: 'Use a hex color like #0891b2' }) primary_color?: string | null;
+    @ApiProperty({ required: false, enum: FONT_FAMILY_IDS, example: 'inter', description: 'Interface font. Default `inter`.' }) @IsOptional() @IsIn(FONT_FAMILY_IDS) font_family?: string;
+    @ApiProperty({ required: false, enum: MONO_FONT_FAMILY_IDS, example: 'jetbrains-mono', description: 'Monospace font for code and numbers. Default `jetbrains-mono`.' }) @IsOptional() @IsIn(MONO_FONT_FAMILY_IDS) mono_font_family?: string;
+    @ApiProperty({ required: false, minimum: APPEARANCE_FONT_SIZE.min, maximum: APPEARANCE_FONT_SIZE.max, example: 14, description: `Base font size in pixels, ${APPEARANCE_FONT_SIZE.min}–${APPEARANCE_FONT_SIZE.max}. Default 14.` }) @IsOptional() @IsInt() @Min(APPEARANCE_FONT_SIZE.min) @Max(APPEARANCE_FONT_SIZE.max) font_size?: number;
 }
 
 class UpdatePreferencesDto {
@@ -112,7 +115,7 @@ export class AccountController {
     @ApiOperation({
         summary: 'Update your appearance settings',
         description: [
-            'Changes the signed-in user\'s appearance in the organization named by the `x-organization-id` header. Only the fields you send change; the response is the full, updated appearance.',
+            'Changes the signed-in user\'s appearance in the organization named by the `x-organization-id` header: `color_mode`, `theme`, `primary_color`, `font_family`, `mono_font_family` and `font_size`. Only the fields you send change; the response is the full, updated appearance.',
             '',
             'Any active member or customer portal user of the organization can set their own appearance. **Errors.** `403` `organization_required` without the header, `403` `not_a_member` when you do not belong to that organization.',
         ].join('\n'),

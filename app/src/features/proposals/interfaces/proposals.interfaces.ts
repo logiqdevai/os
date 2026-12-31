@@ -495,7 +495,8 @@ export interface CreateProposalDto {
     copy_deal_line_items?: boolean;
 }
 
-export interface UpdateProposalDto extends Partial<Omit<CreateProposalDto, "copy_deal_line_items">> {
+/** Content and template are not updatable here: content has its own version endpoint, the template only seeds the first version. */
+export interface UpdateProposalDto extends Partial<Omit<CreateProposalDto, "copy_deal_line_items" | "template_id">> {
     valid_until?: string | null;
     reminder_days?: number[];
     link_access_mode?: ProposalLinkAccessMode;

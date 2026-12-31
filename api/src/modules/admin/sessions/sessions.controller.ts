@@ -22,7 +22,7 @@ export class SessionsController {
     @ApiOperation({
         summary: 'List active sessions',
         description: [
-            'Lists sessions that are not revoked or expired for people who are members of your organization, most recently active first by default (`order_by` accepts `last_activity_at`, `created_at` or `expires_at`).',
+            'Lists sessions that are not revoked or expired, and not already signed out of your organization, for people who are members of your organization, most recently active first by default (`order_by` accepts `last_activity_at`, `created_at` or `expires_at`).',
             '',
             '`search` matches IP address, browser, device and the person\'s email or display name; `member_id` limits the list to one member. Each session shows device, browser, IP, approximate location, timestamps, the member (with their account), `current` (the session making this request) and `in_this_organization` (the session is currently working in this organization; only then are its `active_branch_ids` shown).',
             '',
@@ -39,9 +39,9 @@ export class SessionsController {
     @ApiOperation({
         summary: 'Revoke all sessions',
         description: [
-            'Signs out every active session of the members in your scope at once, or only one member\'s when `member_id` is set. Your own current session is always kept. Returns `revoked`, the number of sessions ended.',
+            'Signs every active session of the members in your scope out of your organization at once, or only one member\'s when `member_id` is set. Your own current session is always kept. Returns `revoked`, the number of sessions signed out.',
             '',
-            'Sessions belong to the person\'s account, so a member\'s sessions end even while they are working in another organization. With `users.sessions.revoke` scoped to branches or teams only members of those branches or teams are affected. The optional `reason` is stored on each session. Records one `session.revoked` audit event (with the count) and publishes `users.session.revoked`.',
+            'Sessions belong to the person\'s account: they are refused in your organization only (`401` `session_revoked`) and keep working in the person\'s other organizations. With `users.sessions.revoke` scoped to branches or teams only members of those branches or teams are affected. The optional `reason` is recorded in the audit event. Records one `session.revoked` audit event (with the count) and publishes `users.session.revoked`.',
         ].join('\n'),
     })
     revokeAll(@CurrentOrg() ctx: OrgContext, @Body() dto: RevokeAllSessionsDto, @CurrentUser('session_id') sessionId: string | null) {
@@ -54,7 +54,7 @@ export class SessionsController {
     @ApiOperation({
         summary: 'Revoke a session',
         description: [
-            'Ends one session immediately: the device is signed out on its next request. The optional `reason` is stored on the session (default `admin_revoked`). Records a `session.revoked` audit event and publishes `users.session.revoked`.',
+            'Signs one session out of your organization: its next request to this organization answers `401` `session_revoked`. The session keeps working in the person\'s other organizations. The optional `reason` is recorded in the audit event. Records a `session.revoked` audit event and publishes `users.session.revoked`.',
             '',
             'Errors: `404` `session_not_found` when the session has ended or belongs to someone outside your scope; `400` `cannot_revoke_current_session` for the session making the request (sign out instead).',
         ].join('\n'),

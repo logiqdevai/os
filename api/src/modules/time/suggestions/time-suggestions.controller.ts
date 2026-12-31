@@ -38,10 +38,10 @@ export class TimeSuggestionsController {
         description: [
             'Scans your recent activity and creates new `PENDING` suggestions. The range defaults to the last 14 days including today and can span at most about two months (`400` `range_too_long`).',
             '',
-            '- **Calendar** (source `CALENDAR`): timed, non-recurring, non-cancelled events you organise or accepted (or tentatively accepted), 5 minutes to 8 hours long, rounded to 5 minutes, unless you already logged time for that event.',
+            '- **Calendar** (source `CALENDAR`), only when the organization turns on `calendar_capture_enabled` in the time settings: timed, non-recurring, non-cancelled events you organise or accepted (or tentatively accepted), 5 minutes to 8 hours long, rounded to 5 minutes, unless you already logged time for that event.',
             '- **Tasks** (source `TASK_ACTIVITY`): tasks you moved from in progress to review or done, suggesting the time spent in progress rounded to 15 minutes and capped at 8 hours, unless you already logged time on that task that day.',
             '',
-            'Safe to call repeatedly: a source is never suggested twice, even after you dismissed it. Pending suggestions older than 30 days are marked `EXPIRED`. The response gives `created`, the numbers `scanned` and the range used.',
+            'Safe to call repeatedly: a source is never suggested twice, even after you dismissed it. Pending suggestions older than 30 days are marked `EXPIRED`. The response gives `created`, the numbers `scanned`, the `sources` used and the range used. With `ai_suggestions_enabled` on, the same scan also runs every morning for every member who can log time.',
         ].join('\n'),
     })
     generate(@CurrentOrg() ctx: OrgContext, @Body(new ZodValidationPipe(GenerateSuggestionsSchema)) dto: z.infer<typeof GenerateSuggestionsSchema>) {
@@ -63,7 +63,7 @@ export class TimeSuggestionsController {
     @ApiOperation({
         summary: 'Accept a time suggestion',
         description: [
-            'Turns a pending suggestion into a `DRAFT` time entry for you. Fields you send replace the suggested values; omitted fields keep them. The entry goes through the same validation, rate snapshots and timesheet rules as a manual entry, with source `CALENDAR` for calendar suggestions and `GENERATED` for task suggestions.',
+            'Turns a pending suggestion into a `DRAFT` time entry for you. The entry and the claim of the suggestion are saved in one transaction, so accepting the same suggestion twice at once creates one entry and the other call gets `409` `suggestion_reviewed`. Fields you send replace the suggested values; omitted fields keep them. The entry goes through the same validation, rate snapshots and timesheet rules as a manual entry, with source `CALENDAR` for calendar suggestions and `GENERATED` for task suggestions.',
             '',
             'The response has `suggestion_id` and the created `entry`. A suggestion that is no longer pending answers `409` `suggestion_reviewed`. Emits `time.suggestion.accepted`.',
         ].join('\n'),

@@ -87,6 +87,6 @@ export const saveDunningPolicy = ({ id, ...dto }: Body & { id?: string }) => (id
 
 export const lookupCompanies = (search: string) => get<CompanyLookup[]>(R.company_lookup, { search, limit: 20 });
 export const lookupProjects = async (search: string): Promise<ProjectLookup[]> => {
-    const res = await get<{ data: ProjectLookup[] } | ProjectLookup[]>(R.projects, { search, limit: 20 });
+    const res = await get<{ data: ProjectLookup[] } | ProjectLookup[]>(R.projects, { search, include_closed: true, limit: 20 });
     return Array.isArray(res) ? res : res.data;
 };

@@ -112,7 +112,7 @@ export default function PortalClientPage() {
                                         <Badge variant={InvitationStatusTone[i.status]}>{getDropdownOptionLabel(InvitationStatusOptions, i.status)}</Badge>
                                         {canManageUsers && (i.status === "PENDING" || i.status === "EXPIRED") && (
                                             <>
-                                                <Button size="icon-sm" variant="ghost" aria-label={`Resend to ${i.email}`} loading={resending.has(i.id)} onClick={() => resend.mutate(i.id, { onSuccess: (r) => setNewLink(!r.email_sent && r.invite_url ? { email: i.email, url: r.invite_url } : null) })}><RotateCw /></Button>
+                                                <Button size="icon-sm" variant="ghost" aria-label={`Resend to ${i.email}`} loading={resending.has(i.id)} onClick={() => resend.mutate({ id: i.id, expires_in_days: i.status === "EXPIRED" ? 14 : undefined }, { onSuccess: (r) => setNewLink(!r.email_sent && r.invite_url ? { email: i.email, url: r.invite_url } : null) })}><RotateCw /></Button>
                                                 <Button size="icon-sm" variant="ghost" aria-label={`Cancel invitation for ${i.email}`} onClick={() => cancel.mutate(i.id)}><X /></Button>
                                             </>
                                         )}

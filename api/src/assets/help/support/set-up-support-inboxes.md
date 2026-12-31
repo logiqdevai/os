@@ -19,7 +19,7 @@ An inbox is a shared queue for one team, for example "Customer success" or "Tech
    - **Name** and an optional **Description**.
    - **Project (optional)** — the client project this inbox serves, for example when you put a support bubble inside that client's app. Your team sees the project and client on every conversation, the AI assistant answers about that project and only uses general articles or articles of that project, and new tickets get the project.
    - **Assignment** — how new conversations get an owner: **Manual**, **Round robin**, **Load balanced** or **Skill based**.
-   - **Automatic reply** — sent on the first customer message. Leave it empty if you don't want one.
+   - **Automatic reply** — sent once when a customer starts a conversation in this inbox: by email on email conversations, in the chat or portal otherwise. It doesn't count as your first response for SLAs, and it isn't sent when the channel's AI assistant answers on its own. Leave it empty if you don't want one.
    - **Email signature** — added below every email reply sent from this inbox, by your team or the AI assistant. Use plain text, or paste HTML from a signature generator to add links and a logo; a preview appears under the field. Chat widget replies don’t include it. Leave it empty to use the **Default email signature** from [Support settings](/support/settings).
 4. Click **Create inbox**.
 

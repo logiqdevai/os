@@ -101,7 +101,7 @@ export class CreateVaultGrantDto {
     @IsBoolean()
     can_reveal?: boolean;
 
-    @ApiProperty({ required: false, description: 'Whether the subject may manage the entry. Defaults to `false`; always `false` for portal users.' })
+    @ApiProperty({ required: false, description: 'Whether the subject may manage the entry without `documents.vault.manage`: edit, rotate and delete it, read its access log and manage its grants. Defaults to `false`; always `false` for portal users.' })
     @IsOptional()
     @IsBoolean()
     can_manage?: boolean;

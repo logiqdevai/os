@@ -72,11 +72,14 @@ export class ProjectItemsService {
         }
     }
 
+    /**
+     * Unpublished status updates (drafts, AI drafts) are shown only to people who can publish them (05 §39): the list and
+     * the single read apply the same rule, so a draft reads as not found to everyone else.
+     */
     async list(ctx: OrgContext, projectId: string, kind: ProjectChildKind, filters: Record<string, unknown> = {}) {
         await this.projects.assertAccess(ctx, projectId);
         const where: Record<string, unknown> = { project_id: projectId, ...compact(filters) };
         if (kind === 'workstreams') where.archived_at = null;
-        // Drafts are visible to their author and to people who can publish (05 §39).
         if (kind === 'status-updates' && !ctx.can('projects.status_updates.publish')) where.published_at = { not: null };
         const rows = await this.delegate(kind).findMany({ where, orderBy: PROJECT_CHILDREN[kind].order, include: this.include(kind) });
         const ownerKey = PROJECT_CHILDREN[kind].owner;
@@ -91,7 +94,9 @@ export class ProjectItemsService {
 
     async get(ctx: OrgContext, projectId: string, kind: ProjectChildKind, id: string) {
         await this.projects.assertAccess(ctx, projectId);
-        const row = await this.delegate(kind).findFirst({ where: { id, project_id: projectId }, include: this.include(kind) });
+        const where: Record<string, unknown> = { id, project_id: projectId };
+        if (kind === 'status-updates' && !ctx.can('projects.status_updates.publish')) where.published_at = { not: null };
+        const row = await this.delegate(kind).findFirst({ where, include: this.include(kind) });
         if (!row) throw new NotFoundException({ message: `${PROJECT_CHILDREN[kind].label} not found`, code: `${PROJECT_CHILDREN[kind].resource}_not_found` });
         return row;
     }
@@ -325,10 +330,20 @@ export class ProjectItemsService {
         if (row.progress_percent !== null && row.progress_percent !== undefined) data.progress_percent = row.progress_percent;
         if (Object.keys(data).length) await this.prisma.project.update({ where: { id: project.id }, data });
         await this.audit.record(ctx, 'project_status_update.published', { resource_type: 'project_status_update', resource_id: row.id, metadata: { project_id: project.id, health: row.health ?? null, customer_visible: row.customer_visible } });
+        // Every active project member hears about it through the notifications fan-out (recipient_membership_ids,
+        // STATUS_CHANGE category, so members can mute it in their preferences). The author is never notified.
         const members = await this.prisma.projectMember.findMany({ where: { project_id: project.id, is_active: true }, select: { membership_id: true } });
+        const recipients = [...new Set(members.map((m) => m.membership_id))].filter((id) => id !== ctx.membership_id);
+        const health = row.health ? ` (${String(row.health).toLowerCase().replace(/_/g, ' ')})` : '';
         this.events.publish(ctx, {
             event_key: 'projects.status_update.published', module: ModuleKey.PROJECTS, entity_type: RecordEntityType.PROJECT, entity_id: project.id,
-            payload: { project_id: project.id, status_update_id: row.id, summary: row.summary, health: row.health ?? null, customer_visible: row.customer_visible, member_membership_ids: members.map((m) => m.membership_id).filter((id) => id !== ctx.membership_id) },
+            payload: {
+                project_id: project.id, status_update_id: row.id, summary: row.summary, health: row.health ?? null, customer_visible: row.customer_visible,
+                recipient_membership_ids: recipients, notification_category: 'STATUS_CHANGE',
+                notification_title: `New status update on ${project.name}${health}`,
+                notification_body: typeof row.summary === 'string' ? row.summary.slice(0, 280) : null,
+                link: `/projects/${project.id}?tab=updates`, entity_label: project.name,
+            },
             activity: { summary: `posted a status update on ${project.name}`, entity_label: project.name, project_id: project.id, company_id: project.company_id, customer_visible: !!row.customer_visible },
         });
     }

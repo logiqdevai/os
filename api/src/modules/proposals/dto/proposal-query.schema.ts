@@ -13,7 +13,7 @@ export const ProposalQuerySchema = BaseListQuerySchema.extend({
     deal_id: z.string().uuid().optional().describe('Only proposals linked to this CRM deal.'),
     project_id: z.string().uuid().optional().describe('Only proposals linked to this project.'),
     /** Sent / viewed proposals whose valid_until falls within N days. */
-    expiring_within_days: z.coerce.number().int().min(1).max(365).optional().meta({ description: 'Only sent, viewed or changes-requested proposals whose `valid_until` falls between today and N days from now.', example: 7 }),
+    expiring_within_days: z.coerce.number().int().min(1).max(365).optional().meta({ description: 'Only sent, viewed or changes-requested proposals whose `valid_until` falls between today and N days from now. Combined with `status`, both apply.', example: 7 }),
     archived: boolish.describe('`true` returns only archived proposals; otherwise archived ones are excluded.'),
 });
 export type ProposalQuery = z.infer<typeof ProposalQuerySchema>;
@@ -27,7 +27,7 @@ export type ProposalTemplateQuery = z.infer<typeof ProposalTemplateQuerySchema>;
 
 export const ProposalAnalyticsQuerySchema = z.object({
     from: z.string().optional().meta({ description: 'Start date (YYYY-MM-DD). Defaults to the first day of the month 11 months ago.', example: '2026-01-01' }),
-    to: z.string().optional().meta({ description: 'End date (ISO 8601). A bare date means its start (midnight UTC). Defaults to now.', example: '2026-12-31' }),
+    to: z.string().optional().meta({ description: 'End date (ISO 8601). A bare date (YYYY-MM-DD) includes that whole day (UTC). Defaults to now.', example: '2026-12-31' }),
     owner_membership_id: z.string().uuid().optional().describe('Only proposals owned by this member.'),
 });
 export type ProposalAnalyticsQuery = z.infer<typeof ProposalAnalyticsQuerySchema>;

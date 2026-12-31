@@ -28,7 +28,10 @@ export const CreateFolderTemplateSchema = z.object({
     is_default: z.boolean().optional().describe('Marks the template as a default; default templates are listed first.'),
 });
 export type CreateFolderTemplateInput = z.infer<typeof CreateFolderTemplateSchema>;
-export const UpdateFolderTemplateSchema = CreateFolderTemplateSchema.partial();
+// Built without the create default so a partial update that leaves out `target` keeps the stored one.
+export const UpdateFolderTemplateSchema = CreateFolderTemplateSchema.extend({
+    target: z.nativeEnum(FolderTemplateTarget).describe('What the template is meant for: `PROJECT_TYPE`, `CUSTOMER`, `EMPLOYEE` or `ORGANIZATION`. Leave out to keep the current target.'),
+}).partial();
 export type UpdateFolderTemplateInput = z.infer<typeof UpdateFolderTemplateSchema>;
 
 export const ApplyFolderTemplateSchema = z.object({

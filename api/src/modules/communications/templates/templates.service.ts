@@ -159,6 +159,7 @@ export class TemplatesService {
     /** Save content into the open DRAFT version (or start a new draft after the last published one). */
     async saveDraft(ctx: OrgContext, id: string, dto: TemplateContentDto, audit = true) {
         const template = await this.findOne(ctx, id);
+        if (template.archived_at) throw new ConflictException({ message: 'Restore the template before editing it', code: 'template_archived' });
         const base = template.draft_version ?? template.current_version;
         const merged: TemplateContentDto = {
             subject: dto.subject ?? base?.subject ?? undefined,
@@ -181,6 +182,7 @@ export class TemplatesService {
 
     async publish(ctx: OrgContext, id: string, versionId: string) {
         const template = await this.findOne(ctx, id);
+        if (template.archived_at) throw new ConflictException({ message: 'Restore the template before publishing it', code: 'template_archived' });
         const version = await this.prisma.commTemplateVersion.findFirst({ where: { id: versionId, template_id: id } });
         if (!version) throw notFound('Template version', 'template_version_not_found');
         if (version.status === CommTemplateVersionStatus.PUBLISHED) return version;

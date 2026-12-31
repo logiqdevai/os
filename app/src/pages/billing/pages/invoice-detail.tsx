@@ -5,6 +5,8 @@ import { Bell, CheckCircle2, Copy, CreditCard, Download, ExternalLink, FileMinus
 import { Page, PageHeader, KeyValueList, Section } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -43,6 +45,8 @@ export default function InvoiceDetailPage() {
     const [dialog, setDialog] = useState<null | "pay" | "send" | "void" | "writeoff" | "reject" | "credit" | "delete">(null);
     /** The online payment link just created (copied to the clipboard and shown inline, no toast). */
     const [payLink, setPayLink] = useState<{ url: string; via: string } | null>(null);
+    /** Write-off amount: empty means the whole amount due (the invoice becomes uncollectible). */
+    const [writeOffAmount, setWriteOffAmount] = useState("");
 
     if (q.isPending) return <PageSkeleton />;
     if (q.error || !q.data) return <Page><ErrorState error={q.error} onRetry={() => q.refetch()} /></Page>;
@@ -82,7 +86,7 @@ export default function InvoiceDetailPage() {
                                 {p.can("finance.invoices.create") && <DropdownMenuItem onSelect={() => action.mutate({ id: inv.id, action: "duplicate" }, { onSuccess: (r) => navigate(`/billing/invoices/${r.id}`) })}><Copy /> Duplicate</DropdownMenuItem>}
                                 {!draft && inv.status !== "VOID" && p.can("finance.credit_notes.manage") && <DropdownMenuItem onSelect={() => setDialog("credit")}><FileMinus /> Credit note</DropdownMenuItem>}
                                 <DropdownMenuSeparator />
-                                {open && p.can("finance.adjustments.manage") && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDialog("writeoff")}>Mark uncollectible</DropdownMenuItem>}
+                                {open && p.can("finance.adjustments.manage") && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => { setWriteOffAmount(""); setDialog("writeoff"); }}>Write off</DropdownMenuItem>}
                                 {!draft && inv.status !== "VOID" && Number(inv.amount_paid) === 0 && p.can("finance.invoices.void") && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDialog("void")}><XCircle /> Void</DropdownMenuItem>}
                                 {draft && p.can("finance.invoices.delete") && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDialog("delete")}><Trash2 /> Move draft to trash</DropdownMenuItem>}
                             </DropdownMenuContent>
@@ -250,7 +254,18 @@ export default function InvoiceDetailPage() {
             <SendInvoiceDialog open={dialog === "send"} onOpenChange={(o) => setDialog(o ? "send" : null)} invoiceId={inv.id} defaultEmail={inv.billing_profile.billing_email} needsFinalize={draft} />
             <CreditNoteDialog open={dialog === "credit"} onOpenChange={(o) => setDialog(o ? "credit" : null)} invoice={inv} />
             <ReasonDialog open={dialog === "void"} onOpenChange={(o) => setDialog(o ? "void" : null)} title={`Void ${inv.number}?`} description="The invoice stays for the audit trail but is no longer owed. Its income record is voided." confirmText="Void invoice" destructive pending={action.isPending} onConfirm={(reason) => run("void", { reason })} />
-            <ReasonDialog open={dialog === "writeoff"} onOpenChange={(o) => setDialog(o ? "writeoff" : null)} title="Mark as uncollectible?" description={`${formatMoney(inv.amount_due, cur)} is written off. The invoice stays overdue for reporting.`} confirmText="Write off" destructive pending={action.isPending} onConfirm={(reason) => run("write-off", { reason })} />
+            <ReasonDialog
+                open={dialog === "writeoff"} onOpenChange={(o) => setDialog(o ? "writeoff" : null)} title="Write off this invoice?"
+                description={`${formatMoney(inv.amount_due, cur)} is due. Leave the amount empty to write off all of it: the invoice is marked uncollectible and stays overdue for reporting. A smaller amount lowers what is due and keeps the invoice open.`}
+                confirmText="Write off" destructive pending={action.isPending}
+                extra={
+                    <div className="space-y-1.5">
+                        <Label htmlFor="write-off-amount">Amount ({cur})</Label>
+                        <Input id="write-off-amount" type="number" inputMode="decimal" min="0.01" step="0.01" max={String(inv.amount_due)} placeholder={String(inv.amount_due)} value={writeOffAmount} onChange={(e) => setWriteOffAmount(e.target.value)} />
+                    </div>
+                }
+                onConfirm={(reason) => run("write-off", { reason, ...(writeOffAmount.trim() && { amount: writeOffAmount.trim() }) })}
+            />
             <ReasonDialog open={dialog === "reject"} onOpenChange={(o) => setDialog(o ? "reject" : null)} title="Reject approval" confirmText="Reject" destructive pending={action.isPending} onConfirm={(reason) => run("reject", { reason })} />
             <ConfirmationDialog isOpen={dialog === "delete"} onClose={() => setDialog(null)} title="Move this draft to the trash?" description="You can restore it from the Billing trash. After the trash period it is deleted permanently and its billed time is released. Drafts have no number yet, so nothing is lost from the sequence." confirmText="Move to trash" variant="destructive" isLoading={remove.isPending} onConfirm={() => { remove.mutate(inv.id); navigate("/billing/invoices"); }} />
         </Page>

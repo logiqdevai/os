@@ -57,7 +57,7 @@ export class CreateInboxDto {
     @MaxLength(20000)
     signature?: string | null;
 
-    @ApiProperty({ required: false, nullable: true, description: 'Text of an automatic acknowledgement for this inbox; `null` for none. Currently stored only: no reply is sent from it.' })
+    @ApiProperty({ required: false, nullable: true, description: 'Automatic reply of this inbox; `null` for none. Sent once when a customer opens a conversation here (email, chat widget, portal, form, API), delivered like an agent reply: by email on email conversations, in the chat or portal otherwise. It does not count as a first response. Not sent when the channel AI agent answers on its own (`AUTO_REPLY`), nor for logged calls.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsString()

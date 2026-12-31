@@ -9,6 +9,7 @@ import { CommStatsService } from '../delivery/comm-stats.service';
 import { CommDispatchService } from '../delivery/comm-dispatch.service';
 import { CommProviderService } from '../delivery/comm-provider.service';
 import { TopicsService } from '../topics/topics.service';
+import { ComplianceService } from '../audience/compliance.service';
 
 const PIXEL = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
 
@@ -58,6 +59,7 @@ export class TrackingController {
         private readonly dispatch: CommDispatchService,
         private readonly providers: CommProviderService,
         private readonly topics: TopicsService,
+        private readonly compliance: ComplianceService,
     ) { }
 
     @ApiOperation({
@@ -181,6 +183,43 @@ export class TrackingController {
             return;
         }
         res.redirect(303, `${encodeURIComponent(token)}?saved=1`);
+    }
+
+    /** Double opt-in (11 "Recipients"): a page with a button, so link scanners that open the URL never confirm by themselves. */
+    @ApiOperation({
+        summary: 'Show the double opt-in confirmation page',
+        description: 'Public, unauthenticated HTML page linked from the double opt-in email or SMS. Shows a confirmation button, or says the subscription is already confirmed. Unknown or expired tokens get an "expired link" page with status `404` or `410`.',
+    })
+    @ApiParam({ name: 'token', description: 'Confirmation token of the consent.' })
+    @Get('confirm/:token')
+    async confirmPage(@Param('token') token: string, @Res() res: Response) {
+        const target = await this.compliance.confirmationTarget(token);
+        if (!target) {
+            res.status(404).type('html').send(page('Link expired', '<h1>This link has expired</h1><p>Ask to be subscribed again to get a new confirmation link.</p>'));
+            return;
+        }
+        const org = target.organization.display_name.replace(/</g, '&lt;');
+        if (target.confirmation_expires_at && target.confirmation_expires_at < new Date()) {
+            res.status(410).type('html').send(page('Link expired', `<h1>This link has expired</h1><p>Ask ${org} to subscribe you again to get a new confirmation link.</p>`));
+            return;
+        }
+        res.type('html').send(page('Confirm your subscription', `<h1>Confirm your subscription</h1><p>Confirm that you want to receive ${target.channel === 'SMS' ? 'text messages' : 'emails'} from ${org}.</p><form method="post"><button type="submit">Confirm</button></form>`));
+    }
+
+    @ApiOperation({
+        summary: 'Confirm a double opt-in',
+        description: 'Public, unauthenticated form target of the confirmation page. The consent becomes `OPTED_IN` (with `confirmed_at` and the IP address and user agent added to its evidence), unsubscribe suppressions of the address are lifted, and `communications.consent.updated` is emitted. Returns an HTML confirmation, or JSON when the body has `json: true`. Answers `404` `consent_confirmation_invalid` for an unknown token and `410` `consent_confirmation_expired` after 7 days.',
+    })
+    @ApiParam({ name: 'token', description: 'Confirmation token of the consent.' })
+    @Post('confirm/:token')
+    @HttpCode(200)
+    async confirm(@Param('token') token: string, @Body() body: Record<string, unknown>, @Req() req: Request, @Res() res: Response) {
+        const consent = await this.compliance.confirm(token, { ip: req.ip ?? null, user_agent: req.headers['user-agent'] ?? null });
+        if (wantsJson(body ?? {})) {
+            res.json({ confirmed: consent.status === 'OPTED_IN', channel: consent.channel });
+            return;
+        }
+        res.type('html').send(page('Subscription confirmed', '<h1>You are subscribed</h1><p>Thank you for confirming. You can unsubscribe at any time from the link in our messages.</p>'));
     }
 
     private async connectionForToken(token: string, provider: IntegrationProvider) {

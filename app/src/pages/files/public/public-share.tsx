@@ -59,7 +59,8 @@ export default function PublicSharePage() {
                                             <div className="min-w-0"><div className="truncate text-[13px] font-medium text-foreground">{f.title}</div><div className="text-xs text-muted-foreground">{formatBytes(f.size)}</div></div>
                                         </div>
                                         <div className="flex gap-2">
-                                            <Button size="sm" variant="outline" asChild><a href={apiUrl(f.preview_path)} target="_blank" rel="noopener noreferrer"><ExternalLink /> View</a></Button>
+                                            {f.preview_path && <Button size="sm" variant="outline" asChild><a href={apiUrl(f.preview_path)} target="_blank" rel="noopener noreferrer"><ExternalLink /> View</a></Button>}
+                                            {f.watermark_unsupported && <span className="text-xs text-muted-foreground">This file type can't be opened through a watermarked link.</span>}
                                             {f.download_path && <Button size="sm" asChild><a href={apiUrl(f.download_path)}><Download /> Download</a></Button>}
                                         </div>
                                     </li>

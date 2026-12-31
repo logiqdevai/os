@@ -39,6 +39,7 @@ export class SecurityPolicyController {
             '',
             '**Lock-out guards.**',
             '- `400` `ip_lockout` when `allowed_ip_ranges` would not include your current address.',
+            '- `400` `country_lockout` when `allowed_countries` would not include the country of your current address.',
             '- `400` `mfa_self_enrollment_required` when a new `mfa_policy` would require two-step verification from you and you have not set it up (API keys and service accounts are exempt).',
             '- `409` `sso_not_ready` when turning on `sso_required` without an enabled identity provider and a verified domain.',
             '- `400` `domains_required` when turning on `restrict_invitations_to_domains` without any `allowed_email_domains`.',

@@ -78,11 +78,13 @@ export class BookingLinksService {
                     organization_id: ctx.organization_id, slug: dto.slug, name: dto.name, description: dto.description ?? null,
                     status: dto.status ?? BookingLinkStatus.ACTIVE, audience: dto.audience, owner_membership_id: ctx.membership_id,
                     company_id: dto.company_id ?? null, event_type_id: dto.event_type_id ?? (await this.bookingTypeId(ctx)), host_assignment: dto.host_assignment,
-                    duration_minutes: dto.duration_minutes, slot_interval_minutes: dto.slot_interval_minutes ?? dto.duration_minutes, buffer_before_minutes: dto.buffer_before_minutes,
+                    duration_minutes: dto.duration_minutes, duration_options: this.durationOptions(dto.duration_options, dto.duration_minutes ?? 30),
+                    slot_interval_minutes: dto.slot_interval_minutes ?? dto.duration_minutes, buffer_before_minutes: dto.buffer_before_minutes,
                     buffer_after_minutes: dto.buffer_after_minutes, min_notice_minutes: dto.min_notice_minutes, max_days_ahead: dto.max_days_ahead,
                     max_bookings_per_day: dto.max_bookings_per_day ?? null, requires_confirmation: dto.requires_confirmation, timezone: isValidZone(dto.timezone) ? dto.timezone : await this.access.timezoneOf(ctx),
                     location: dto.location ?? null, questions: (dto.questions ?? undefined) as unknown as Prisma.InputJsonValue, confirmation_message: dto.confirmation_message ?? null,
                     redirect_url: dto.redirect_url || null, cancellation_notice_minutes: dto.cancellation_notice_minutes ?? null, created_by_user_id: ctx.user_id,
+                    archived_at: dto.status === BookingLinkStatus.ARCHIVED ? new Date() : null,
                     hosts: { create: dto.hosts.map((h, i) => ({ membership_id: h.membership_id, priority: h.priority ?? i })) },
                 },
             });
@@ -104,11 +106,13 @@ export class BookingLinksService {
                     data: {
                         slug: dto.slug, name: dto.name, description: dto.description, status: dto.status, audience: dto.audience, company_id: dto.company_id, event_type_id: dto.event_type_id,
                         host_assignment: dto.host_assignment, duration_minutes: dto.duration_minutes, slot_interval_minutes: dto.slot_interval_minutes, buffer_before_minutes: dto.buffer_before_minutes,
+                        ...((dto.duration_options !== undefined || dto.duration_minutes !== undefined) && { duration_options: this.durationOptions(dto.duration_options ?? before.duration_options, dto.duration_minutes ?? before.duration_minutes) }),
                         buffer_after_minutes: dto.buffer_after_minutes, min_notice_minutes: dto.min_notice_minutes, max_days_ahead: dto.max_days_ahead, max_bookings_per_day: dto.max_bookings_per_day,
                         requires_confirmation: dto.requires_confirmation, ...(dto.timezone !== undefined && { timezone: isValidZone(dto.timezone) ? dto.timezone : before.timezone }),
                         location: dto.location, ...(dto.questions !== undefined && { questions: dto.questions as unknown as Prisma.InputJsonValue }), confirmation_message: dto.confirmation_message,
                         ...(dto.redirect_url !== undefined && { redirect_url: dto.redirect_url || null }), cancellation_notice_minutes: dto.cancellation_notice_minutes,
-                        ...(dto.status === BookingLinkStatus.ARCHIVED && { archived_at: new Date() }),
+                        // Archiving stamps archived_at; any other status (e.g. back to ACTIVE) clears it so the link works again.
+                        ...(dto.status !== undefined && { archived_at: dto.status === BookingLinkStatus.ARCHIVED ? (before.archived_at ?? new Date()) : null }),
                     },
                 });
                 if (dto.hosts) {
@@ -129,6 +133,11 @@ export class BookingLinksService {
         const link = await this.prisma.bookingLink.findFirst({ where: { id, organization_id: ctx.organization_id }, include: { hosts: true } });
         if (!link) throw new NotFoundException({ message: 'Booking link not found', code: 'booking_link_not_found' });
         return this.slots.slots(link, from, to);
+    }
+
+    /** Alternative durations: unique, sorted, without the main duration. */
+    private durationOptions(options: number[] | undefined, main: number) {
+        return [...new Set(options ?? [])].filter((d) => d !== main).sort((a, b) => a - b);
     }
 
     private async bookingTypeId(ctx: OrgContext) {
@@ -202,6 +211,16 @@ export class BookingLinksService {
             complete: { from: [CalendarBookingStatus.CONFIRMED], data: { status: CalendarBookingStatus.COMPLETED, completed_at: now } },
         };
         if (!next[action].from.includes(b.status)) throw new ConflictException({ message: `A ${b.status.toLowerCase()} booking cannot be changed this way`, code: 'booking_invalid_transition' });
+        // Minimum cancellation notice of the link: hosts cannot cancel inside it; booking managers still can (audited).
+        let withinNotice = false;
+        if (action === 'cancel') {
+            const link = await this.prisma.bookingLink.findUnique({ where: { id: b.booking_link_id }, select: { cancellation_notice_minutes: true } });
+            const notice = link?.cancellation_notice_minutes;
+            withinNotice = !!notice && b.starts_at.getTime() - now.getTime() < notice * 60_000;
+            if (withinNotice && !ctx.can('calendar.bookings.manage')) {
+                throw new ConflictException({ message: `This booking can no longer be cancelled: it needs ${notice} minutes' notice`, code: 'booking_cancellation_notice', cancellation_notice_minutes: notice });
+            }
+        }
         await this.prisma.$transaction(async (tx) => {
             await tx.calendarBooking.update({ where: { id }, data: next[action].data });
             if (b.event_id && action === 'confirm') await tx.calendarEvent.update({ where: { id: b.event_id }, data: { status: CalendarEventStatus.CONFIRMED } });
@@ -211,7 +230,7 @@ export class BookingLinksService {
                 await tx.bookingLinkStatsDaily.upsert({ where: { booking_link_id_date: { booking_link_id: b.booking_link_id, date } }, update: { bookings_cancelled: { increment: 1 } }, create: { organization_id: ctx.organization_id, booking_link_id: b.booking_link_id, date, bookings_cancelled: 1 } });
             }
         });
-        await this.audit.record(ctx, `calendar_booking.${action}`, { resource_type: 'calendar_booking', resource_id: id, metadata: { reason: reason ?? null, before: { status: b.status } } });
+        await this.audit.record(ctx, `calendar_booking.${action}`, { resource_type: 'calendar_booking', resource_id: id, metadata: { reason: reason ?? null, before: { status: b.status }, ...(withinNotice && { within_cancellation_notice: true }) } });
         this.events.publish(ctx, {
             event_key: action === 'cancel' ? 'calendar.booking_cancelled' : action === 'confirm' ? 'calendar.booking_confirmed' : `calendar.booking_${action}`,
             module: ModuleKey.CALENDAR, entity_type: 'CALENDAR_BOOKING', entity_id: id,

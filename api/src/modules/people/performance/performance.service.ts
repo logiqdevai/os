@@ -7,7 +7,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { BaseListQuery, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { TrashService } from '@/shared/trash/trash.service';
 import { PeopleAccessService } from '../common/people-access.service';
-import { P, dates, defined, num, personName, round2, toDay, userSelect } from '../common/people.utils';
+import { P, dates, defined, employeeSearch, num, personName, round2, toDay, userSelect } from '../common/people.utils';
 import {
     CycleDto, FeedbackDto, FeedbackQuery, GoalDto, GoalQuery, GoalUpdateDto, LaunchCycleDto, ReviewDto, ReviewQuery, UpdateCycleDto, UpdateGoalDto, UpdateReviewDto,
 } from './performance.dto';
@@ -76,7 +76,7 @@ export class PerformanceService {
         if (['COMPLETED', 'CANCELLED'].includes(cycle.status)) throw new ConflictException({ message: 'This cycle is closed', code: 'cycle_closed' });
         const scope = this.access.scopeWhere(ctx, P.perfManage) ?? { id: '__none__' };
         const employees = await this.prisma.employee.findMany({
-            where: { organization_id: ctx.organization_id, archived_at: null, employment_status: { in: ['ACTIVE', 'ON_LEAVE'] }, ...scope, ...(dto.employee_ids?.length && { id: { in: dto.employee_ids } }), performance_reviews: { none: { cycle_id: id } } },
+            where: { organization_id: ctx.organization_id, archived_at: null, employment_status: { in: ['ACTIVE', 'ON_LEAVE'] }, AND: [scope, ...(dto.employee_ids?.length ? [{ id: { in: dto.employee_ids } }] : [])], performance_reviews: { none: { cycle_id: id } } },
             include: { manager: { select: { membership_id: true } } },
         });
         const max = Number((cycle.template as any)?.rating_scale_max ?? 5);
@@ -106,13 +106,16 @@ export class PerformanceService {
         const me = ctx.membership_id ?? '__none__';
         const where: Prisma.PerformanceReviewWhereInput = {
             organization_id: ctx.organization_id,
-            AND: [this.reviewVisibility(ctx)],
-            ...(query.cycle_id && { cycle_id: query.cycle_id }),
-            ...(query.employee_id && { employee_id: query.employee_id }),
-            ...(query.status?.length && { status: { in: query.status } }),
-            ...(query.mine === 'employee' && { employee: { membership_id: me } }),
-            ...(query.mine === 'reviewer' && { reviewer_membership_id: me }),
-            ...(query.search && { employee: { OR: [{ preferred_name: { contains: query.search, mode: 'insensitive' } }, { membership: { user: { OR: [{ first_name: { contains: query.search, mode: 'insensitive' } }, { last_name: { contains: query.search, mode: 'insensitive' } }] } } }] } }),
+            // One AND entry per condition: `mine=employee` and `search` both filter `employee` and must not replace each other.
+            AND: [
+                this.reviewVisibility(ctx),
+                ...(query.cycle_id ? [{ cycle_id: query.cycle_id }] : []),
+                ...(query.employee_id ? [{ employee_id: query.employee_id }] : []),
+                ...(query.status?.length ? [{ status: { in: query.status } }] : []),
+                ...(query.mine === 'employee' ? [{ employee: { membership_id: me } }] : []),
+                ...(query.mine === 'reviewer' ? [{ reviewer_membership_id: me }] : []),
+                ...(query.search ? [{ employee: employeeSearch(query.search) }] : []),
+            ],
         };
         const [items, total] = await Promise.all([
             this.prisma.performanceReview.findMany({

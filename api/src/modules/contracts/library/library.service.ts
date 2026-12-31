@@ -6,6 +6,7 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { slugify } from '@/modules/auth/services/organization-setup.service';
+import { CONTRACT_READ, contractScopeWhere } from '../shared/contracts.utils';
 import {
     ClauseVersionDto, CreateApprovalRuleDto, CreateContractClauseDto, CreateContractTemplateDto, CreateContractTypeDto, LibraryQuery,
     TemplateVersionDto, UpdateApprovalRuleDto, UpdateContractClauseDto, UpdateContractTemplateDto, UpdateContractTypeDto,
@@ -268,8 +269,10 @@ export class ContractLibraryService {
 
     async clauseUsage(ctx: OrgContext, id: string) {
         const clause = await this.getClause(ctx, id);
+        // Only contracts the caller may read (same scope as the contract list); none without contracts.contracts.read.
+        if (!ctx.can(CONTRACT_READ)) return { clause_id: id, count: 0, sections: [] };
         const sections = await this.prisma.contractSection.findMany({
-            where: { clause_version: { clause_id: clause.id }, version: { contract: { organization_id: ctx.organization_id } } },
+            where: { clause_version: { clause_id: clause.id }, version: { contract: { organization_id: ctx.organization_id, deleted_at: null, ...contractScopeWhere(ctx, CONTRACT_READ) } } },
             select: {
                 id: true, title: true, clause_version: { select: { version_number: true } },
                 version: { select: { id: true, label: true, status: true, contract: { select: { id: true, number: true, title: true, status: true } } } },

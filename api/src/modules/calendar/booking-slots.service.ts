@@ -4,7 +4,7 @@ import { DateTime } from 'luxon';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AvailabilityService } from './availability.service';
 import { CalendarAccessService } from './calendar-access.service';
-import { Interval, isValidZone, slotsIn, subtractIntervals, workingIntervals } from './utils/availability.utils';
+import { Interval, isValidZone, slotsIn, subtractIntervals } from './utils/availability.utils';
 
 export interface BookingSlot extends Interval {
     host_ids: string[];
@@ -56,10 +56,12 @@ export class BookingSlotsService {
         const used = link.host_assignment === BookingHostAssignment.SINGLE ? hosts.slice(0, 1) : hosts;
         const busy = await this.access.busyIntervals(link.organization_id, used.map((h) => h.membership_id), new Date(from.getTime() - 86_400_000), new Date(to.getTime() + 86_400_000));
 
+        const schedules = await Promise.all(used.map(async (h) => ({ membership_id: h.membership_id, schedule: await this.availability.scheduleFor(link.organization_id, h.membership_id, h.availability_schedule_id ?? link.availability_schedule_id) })));
+        // Schedule minus holidays / approved leave when the schedule honors them.
+        const workingBy = await this.availability.workingFor(link.organization_id, schedules, from, to);
         const perHost = new Map<string, Interval[]>();
         for (const h of used) {
-            const schedule = await this.availability.scheduleFor(link.organization_id, h.membership_id, h.availability_schedule_id ?? link.availability_schedule_id);
-            const working = workingIntervals(schedule, from, to);
+            const working = workingBy.get(h.membership_id) ?? [];
             const blocked = busy.get(h.membership_id).map((b) => ({ start: new Date(b.start.getTime() - link.buffer_before_minutes * 60_000), end: new Date(b.end.getTime() + link.buffer_after_minutes * 60_000) }));
             perHost.set(h.membership_id, slotsIn(subtractIntervals(working, blocked), duration, link.slot_interval_minutes, earliest));
         }

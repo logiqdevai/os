@@ -62,7 +62,7 @@ export class LeaveController {
             '- `balance`: for leave types that deduct a balance, the `available` days, the balance `after` the request and the balance period;',
             '- `conflicts`: colleagues in the same department (or with the same manager) who are off on overlapping days;',
             '- `overlaps`: your own pending or approved leave on the same days;',
-            '- `warnings`: policy warnings (`leave_notice_too_short`, `leave_too_long`, `leave_insufficient_balance`, `leave_overlap`).',
+            '- `warnings`: policy warnings (`leave_notice_too_short`, `leave_too_long`, `leave_insufficient_balance`, `leave_team_threshold` when more of the team than the HR conflict threshold would be off on one day, `leave_overlap`).',
             '',
             '**Errors.** `400` `invalid_range`, `leave_half_day_not_allowed`, `leave_no_working_days` or `leave_type_not_applicable`; `403` `forbidden`; `404` `leave_type_not_found` or `employee_not_found`.',
         ].join('\n'),
@@ -95,7 +95,7 @@ export class LeaveController {
             '- When the leave type needs no approval, the request is `APPROVED` at once: the days are booked as used on the balance and an availability entry is created (and the current availability changes when the leave covers today).',
             '- Otherwise it is `PENDING`: the days are held as pending on the balance and the first approver is set by the approval strategy in HR settings (the direct manager for `DIRECT_MANAGER` and `MANAGER_THEN_HR`; open to HR approvers for `HR`).',
             '',
-            'Short notice, too many consecutive days and insufficient balance never block the request: they are stored in `policy_warnings` and shown to approvers. Colleagues off on the same days are stored in `conflicts`. Records an audit event; a submitted request also publishes `employees.leave.requested` (or `employees.leave.approved` when auto-approved).',
+            'Short notice, too many consecutive days, insufficient balance and too much of the team off (the HR setting `leave_conflict_threshold_percent`, warning `leave_team_threshold`) never block the request: they are stored in `policy_warnings` and shown to approvers. Colleagues off on the same days are stored in `conflicts`; `has_conflicts` is set when the team threshold is exceeded, or, without a threshold, when any colleague overlaps. Records an audit event; a submitted request also publishes `employees.leave.requested` (or `employees.leave.approved` when auto-approved).',
             '',
             '**Errors.** `409` `leave_overlap` (with `overlaps`) when you already have pending or approved leave on one of the days; `400` `leave_attachment_required`, `invalid_range`, `leave_half_day_not_allowed`, `leave_no_working_days` or `leave_type_not_applicable`; `403` `forbidden`; `404` `leave_type_not_found` or `employee_not_found`.',
         ].join('\n'),
@@ -107,7 +107,7 @@ export class LeaveController {
     @ApiOperation({
         summary: 'Submit a draft leave request',
         description: [
-            'Submits a `DRAFT` leave request for approval. The draft is replaced by a new request created with the same values, so the response has a **new `id`**; all creation rules apply (approval routing, balance, policy warnings, overlap check).',
+            'Submits a `DRAFT` leave request for approval. The request keeps its `id`; its days are recalculated and all creation rules apply (approval routing, balance, policy warnings, overlap check). Everything happens in one transaction: when submitting fails, the draft stays as it was.',
             '',
             "You can submit your own drafts, or anyone's with `employees.leave.manage_balances`. Answers `409` `leave_not_draft` when the request is not a draft and `404` `leave_request_not_found` when you cannot reach it.",
         ].join('\n'),

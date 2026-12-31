@@ -6,7 +6,7 @@ import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/au
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
 import { InvitationsService } from './invitations.service';
-import { CreateInvitationDto, InvitationQuery, InvitationQuerySchema } from './dto/invitation.dto';
+import { CreateInvitationDto, InvitationQuery, InvitationQuerySchema, ResendInvitationDto } from './dto/invitation.dto';
 
 @ApiTags('Admin · Invitations')
 @ApiBearerAuth()
@@ -57,16 +57,18 @@ export class InvitationsController {
     @ApiOperation({
         summary: 'Resend an invitation',
         description: [
-            'Sends a pending or expired invitation again with a new link. The previous link stops working, the invitation becomes `PENDING` again with a new 7-day expiry, and `send_count` increases.',
+            'Sends a pending or expired invitation again with a new link. The previous link stops working, the invitation is `PENDING` and `send_count` increases.',
+            '',
+            '**Expiry.** Resending keeps the current expiry. To extend it, send `expires_in_days` (1 to 30): the new link then expires that many days from now. An invitation that has already expired needs `expires_in_days` (`409` `invitation_expired` without it). The email states the real expiry date.',
             '',
             'Returns a single result like the invite endpoint: when the email could not be sent, `email_sent` is `false` and the response includes `invite_url` (shown only this once) and `email_error`. Records an `invitation.sent` audit event and emits `users.invitation.sent`.',
             '',
-            '`409` `invitation_not_pending` for accepted, cancelled or rejected invitations; `404` `invitation_not_found`.',
+            '`409` `invitation_not_pending` for accepted, cancelled or rejected invitations; `409` `invitation_expired` (see above); `404` `invitation_not_found`.',
         ].join('\n'),
     })
     @ApiParam({ name: 'id', description: 'ID of the invitation (UUID).' })
-    resend(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
-        return this.invitations.resend(ctx, id);
+    resend(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ResendInvitationDto) {
+        return this.invitations.resend(ctx, id, dto.expires_in_days);
     }
 
     @Post(':id/cancel')

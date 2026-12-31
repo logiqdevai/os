@@ -88,6 +88,27 @@ export class TimeAccessService {
         return [];
     }
 
+    /**
+     * Time entries a `time.entries.read_all` grant covers, as a where clause. An organization-wide grant covers every
+     * entry (`{}`); a scoped grant covers the entries of members of its branches and teams, the entries booked on its
+     * projects and on its customers' projects, plus the caller's own. Without the key nothing matches.
+     */
+    async readAllEntryWhere(ctx: OrgContext): Promise<Prisma.TimeEntryWhereInput> {
+        if (!ctx.can(TIME_READ_ALL)) return { id: { in: [] } };
+        const s = ctx.scopeOf(TIME_READ_ALL);
+        if (!s || s.organization) return {};
+        const [branch, team] = await Promise.all([
+            s.branch_ids.length ? this.prisma.membershipBranch.findMany({ where: { branch_id: { in: s.branch_ids }, ended_at: null }, select: { membership_id: true } }) : [],
+            s.team_ids.length ? this.prisma.teamMembership.findMany({ where: { team_id: { in: s.team_ids }, ended_at: null }, select: { membership_id: true } }) : [],
+        ]);
+        const members = [...new Set([...(ctx.membership_id ? [ctx.membership_id] : []), ...branch.map((r) => r.membership_id), ...team.map((r) => r.membership_id)])];
+        const or: Prisma.TimeEntryWhereInput[] = [];
+        if (members.length) or.push({ membership_id: { in: members } });
+        if (s.project_ids.length) or.push({ project_id: { in: s.project_ids } });
+        if (s.customer_ids.length) or.push({ project: { company_id: { in: s.customer_ids } } });
+        return or.length ? { OR: or } : { id: { in: [] } };
+    }
+
     async teamMemberIds(organizationId: string, membershipId: string): Promise<string[]> {
         const [teams, ownedProjects] = await Promise.all([
             this.prisma.teamMembership.findMany({ where: { membership_id: membershipId, ended_at: null, team: { organization_id: organizationId, archived_at: null } }, select: { team_id: true } }),
@@ -129,11 +150,15 @@ export class TimeAccessService {
     }
 
     /**
-     * Resolve the rate valid on `date`. BILLING: PROJECT_MEMBER > PROJECT > MEMBER > ORGANIZATION; a rate bound to an
-     * activity type wins over the generic one at the same level and never applies to another activity.
+     * Resolve the rate valid on `date`. BILLING: PROJECT_MEMBER > PROJECT > MEMBER > PRODUCT > ORGANIZATION; a PRODUCT
+     * rate applies to time on a project whose billing settings (08 ProjectBillingSettings.default_product_id) bill that
+     * product. A rate bound to an activity type wins over the generic one at the same level and never applies to another activity.
      * COST: MEMBER cost rate > ORGANIZATION cost rate > the member's Employee compensation cost_rate_hourly (10).
      */
     async resolveRate(organizationId: string, kind: TimeRateKind, input: { membership_id: string; project_id?: string | null; activity_type_id?: string | null; date: Date }) {
+        const productId = kind === TimeRateKind.BILLING && input.project_id
+            ? (await this.prisma.projectBillingSettings.findUnique({ where: { project_id: input.project_id }, select: { default_product_id: true } }))?.default_product_id ?? null
+            : null;
         const rates = await this.prisma.billingRate.findMany({
             where: {
                 organization_id: organizationId,
@@ -149,6 +174,7 @@ export class TimeAccessService {
             if (r.scope === 'PROJECT_MEMBER' && r.project_id && r.project_id === input.project_id && r.membership_id === input.membership_id) s = 50;
             else if (r.scope === 'PROJECT' && r.project_id && r.project_id === input.project_id) s = 40;
             else if (r.scope === 'MEMBER' && r.membership_id === input.membership_id) s = 30;
+            else if (r.scope === 'PRODUCT' && r.product_id && r.product_id === productId) s = 20;
             else if (r.scope === 'ORGANIZATION') s = 10;
             if (s < 0) return s;
             return s + (r.activity_type_id ? 5 : 0);

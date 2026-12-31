@@ -29,3 +29,6 @@ Renewing drafts a new contract linked to this one. It goes through review and si
 
 ## Good to know
 - The [Dashboard](/contracts/dashboard) shows what needs attention across your agreements, including **Notice deadlines** and contracts **Expiring in 30 days**.
+- The contract owner gets a reminder (in the notification center, and by email or push if their notification settings say so) when the end date or the notice deadline is 90, 60, 30, 14 and 7 days away. The contract type sets these days.
+- Statuses change by themselves each morning: a signed contract becomes **Active** on its effective (or start) date, **Expiring** once its end date is within the reminder period, and **Expired** the day after its end date.
+- Contracts with **Automatic renewal** or **Evergreen** do not expire: on the end date they continue for another renewal term (12 months if none is set). Record **Do not renew**, create a renewal, or terminate the contract to stop that.

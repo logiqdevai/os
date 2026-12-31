@@ -65,7 +65,7 @@ export class ContractsController {
     @ApiOperation({
         summary: 'List upcoming contract renewals',
         description: [
-            'Lists signed or active contracts (`ACTIVE`, `EXPIRING`, `FULLY_SIGNED`) with an end date, renewal date, notice deadline or expiration date between 30 days ago and `within_days` from today (default 90). Archived contracts are excluded.',
+            'Lists signed or active contracts (`ACTIVE`, `EXPIRING`, `FULLY_SIGNED`) with an end date, renewal date, notice deadline or expiration date between 30 days ago and `within_days` from today (default 90). Archived contracts are excluded. `search` (title or number) narrows this list further; it never widens the date window or your scope.',
             '',
             'Results are sorted by notice deadline, then end date. Each item adds `days_to_end` (days until the end or expiration date, negative when passed) and `latest_decision` (the most recent renew or do-not-renew decision). Commercial fields are blanked without `contracts.confidential_terms.read`.',
         ].join('\n'),
@@ -202,7 +202,7 @@ export class ContractsController {
         description: [
             'Moves the contract to the Contracts trash, where it can be restored until the trash period ends; after that it is deleted for good with its versions, parties, project links and obligations.',
             '',
-            'Only `DRAFT` contracts that were never sent for signature can be deleted, because anything else is a legal record: `409` `contract_not_deletable` otherwise (archive it instead).',
+            '`DRAFT` contracts that were never sent for signature can always be deleted. Anything else is a legal record (04 §84): it can only be deleted once it is closed (terminated, expired or cancelled) and the `retention_days` of its contract type have passed since it closed. Otherwise `409` `contract_not_deletable` (still live, or its type has no retention period: archive it instead), `409` `contract_retained` with `retained_until`, or `409` `contract_in_lineage` when amendments, renewals or a superseded agreement refer to it.',
         ].join('\n'),
     })
     remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) { return this.contracts.remove(ctx, id); }
@@ -250,7 +250,7 @@ export class ContractsController {
         description: [
             'Records a termination (type, reason, requesting party, notice and effective dates). The signed document is never changed.',
             '',
-            '- The contract `termination_date` is set to `effective_date`. When that date is today or earlier, the status becomes `TERMINATED` at once.',
+            '- The contract `termination_date` is set to `effective_date`. When that date is today or earlier, the status becomes `TERMINATED` at once; a later date is applied by the daily contract job on that day (audit `contract.termination_effective`, event `contracts.contract.termination_effective`).',
             '- `close_obligations` decides what happens to open obligations: `keep` (default), `waive` (status `WAIVED`) or `cancel` (status `CANCELLED`).',
             '- Any signature request still in progress is cancelled.',
             '',

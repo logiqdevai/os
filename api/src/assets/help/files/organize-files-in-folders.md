@@ -50,7 +50,8 @@ The folder's sub-folders and files move with it.
 3. Confirm with **Delete folder**.
 
 ## Good to know
-- A folder must be empty before you can delete it. Files under a legal hold also block deletion.
+- A folder must be empty before you can delete it. Files under a legal hold also block deletion. Files of the folder that
+  are in the trash do not count: they move to the folder above, so if you restore one it comes back there.
 - Two folders in the same place cannot share a name (upper and lower case count as the same). Rename one first, or pick another destination. The move list marks such folders **Name taken**.
 - A folder cannot be moved into itself or one of its own sub-folders. The move list marks them **This folder** and **Inside this folder**.
 - System folders cannot be renamed or moved. They can still hold files and sub-folders.

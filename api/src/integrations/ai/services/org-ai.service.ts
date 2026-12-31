@@ -182,8 +182,11 @@ export class OrgAiService {
         return cost;
     }
 
-    async generateText(organizationId: string, options: { system: string; prompt: string; maxTokens?: number }): Promise<OrgAiTextResult> {
-        const { conn, missing } = await lookupOrgAiConnection(this.prisma, organizationId);
+    /** `model`: a model of the connection's provider to use instead of its default (a module's preferred model, e.g. SupportSettings.ai_model). */
+    async generateText(organizationId: string, options: { system: string; prompt: string; maxTokens?: number; model?: string | null }): Promise<OrgAiTextResult> {
+        const found = await lookupOrgAiConnection(this.prisma, organizationId);
+        const missing = found.missing;
+        const conn = found.conn && options.model ? { ...found.conn, model: options.model } : found.conn;
         if (!conn) return missing === 'unreadable' ? { available: false, reason: 'ai_provider_error', message: AI_KEY_UNREADABLE_MESSAGE } : { available: false, reason: 'ai_not_configured', message: AI_NOT_CONFIGURED_MESSAGE };
         if (await this.spendLimitReached(conn)) return { available: false, reason: 'ai_spend_limit_reached', message: AI_SPEND_LIMIT_MESSAGE };
         const started = Date.now();

@@ -61,7 +61,7 @@ export class ServiceAccountsController {
     @RequirePermission(MANAGE)
     @ApiOperation({
         summary: 'Update a service account',
-        description: 'Changes the name, purpose, owner or expiry of a service account; only the fields you send change. Roles are managed through the role assignment endpoints. Answers `404` `membership_not_found` for an unknown owner and `409` `service_account_conflict` when the name is taken. Records a `service_account.updated` audit event with the previous values.',
+        description: 'Changes the name, purpose, owner or expiry of a service account; only the fields you send change. Roles are managed through the role assignment endpoints. Answers `400` `invalid_expiry` for an expiry that is not in the future, `404` `membership_not_found` for an unknown owner and `409` `service_account_conflict` when the name is taken. Records a `service_account.updated` audit event with the previous values.',
     })
     @ApiParam(ID_PARAM)
     update(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateServiceAccountDto) {

@@ -207,6 +207,14 @@ export class RealtimeService implements OnModuleDestroy {
         return all.filter((_, i) => alive[i]);
     }
 
+    /** One connection's entry in a room (null when it is not in it). */
+    async roomEntry(room: string, connectionId: string): Promise<RoomEntry | null> {
+        const redis = this.bus.redis;
+        if (!redis) return this.localRoom(room).get(connectionId) ?? null;
+        const raw = await redis.hget(roomKey(room), connectionId);
+        return raw ? (JSON.parse(raw) as RoomEntry) : null;
+    }
+
     /** Empty a room (e.g. the call ended); returns who was in it. */
     async roomClear(room: string): Promise<RoomEntry[]> {
         const members = await this.roomMembers(room);

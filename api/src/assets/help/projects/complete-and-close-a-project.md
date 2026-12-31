@@ -27,7 +27,8 @@ need: what still blocks completion, a final summary and lessons learned, and han
 5. Under **Handovers**, click **Plan handover** to hand the work to support, maintenance or another team. Choose the
    **Type**, **Scheduled for** date and **New owner**, and add a checklist, open items and notes. The new owner clicks
    **Accept** when they take it over.
-6. Click **Close project** and confirm. The record is saved and the project moves to **Completed**.
+6. Click **Close project** and confirm. The record is saved and the project moves to **Completed** in one step: if
+   either fails, nothing changes.
 
 ## Complete without the closeout record
 Click **Complete** in the project header and confirm with **Complete project**. The same requirements apply. If tasks
@@ -38,6 +39,7 @@ Open the **…** menu in the project header and choose **Reopen**. This needs pe
 
 ## Good to know
 - Recording customer acceptance needs permission to accept deliverables on the customer's behalf.
-- A completed project stays in your lists. To hide it, [archive it](/guide/projects/archive-or-delete-a-project).
+- Completed and cancelled projects leave the default **Active** view of [All projects](/projects). Choose **Completed**
+  or **All stages** in the stage filter to see them. To put one away for good, [archive it](/guide/projects/archive-or-delete-a-project).
 - Deleting a handover moves it to the [Projects trash](/projects/trash), where you can restore it until the trash period
   ends. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).

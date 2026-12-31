@@ -7,7 +7,7 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { COMPANY_REF_SELECT, MEMBER_SELECT } from '../common/crm.constants';
-import { contactScopeWhere, ownerFilter, pick } from '../common/crm-scope.utils';
+import { activityScopeWhere, contactScopeWhere, dealScopeWhere, ownerFilter, pick } from '../common/crm-scope.utils';
 import { CrmRefsService } from '../common/crm-refs.service';
 import { CsvExport, memberLabel, toCsv } from '../common/csv.utils';
 import { LookupQuery } from '../companies/dto/company-query.schema';
@@ -78,15 +78,19 @@ export class CrmContactsService {
                 organization_id: ctx.organization_id,
                 archived_at: null,
                 merged_into_id: null,
-                ...contactScopeWhere(ctx, READ),
                 ...(query.company_id && { company_id: query.company_id }),
-                ...(q && {
-                    OR: [
-                        { first_name: { contains: q, mode: 'insensitive' } },
-                        { last_name: { contains: q, mode: 'insensitive' } },
-                        { email: { contains: q, mode: 'insensitive' } },
-                    ],
-                }),
+                AND: [
+                    contactScopeWhere(ctx, READ),
+                    q
+                        ? {
+                            OR: [
+                                { first_name: { contains: q, mode: 'insensitive' } },
+                                { last_name: { contains: q, mode: 'insensitive' } },
+                                { email: { contains: q, mode: 'insensitive' } },
+                            ],
+                        }
+                        : {},
+                ],
             },
             select: { id: true, first_name: true, last_name: true, email: true, job_title: true, company: { select: { id: true, name: true } } },
             orderBy: [{ first_name: 'asc' }, { last_name: 'asc' }],
@@ -102,8 +106,8 @@ export class CrmContactsService {
         if (!contact) throw new NotFoundException({ message: 'Contact not found', code: 'contact_not_found' });
         const [tags, deals, openActivities] = await Promise.all([
             this.refs.tagsFor(RecordEntityType.CRM_CONTACT, [id]),
-            this.prisma.crmDeal.count({ where: { archived_at: null, OR: [{ primary_contact_id: id }, { contacts: { some: { contact_id: id } } }] } }),
-            this.prisma.crmActivity.count({ where: { contact_id: id, status: 'PLANNED' } }),
+            this.prisma.crmDeal.count({ where: { archived_at: null, AND: [dealScopeWhere(ctx, 'crm.deals.read'), { OR: [{ primary_contact_id: id }, { contacts: { some: { contact_id: id } } }] }] } }),
+            this.prisma.crmActivity.count({ where: { contact_id: id, status: 'PLANNED', AND: [activityScopeWhere(ctx, 'crm.activities.read')] } }),
         ]);
         const custom = await this.cf.valuesFor(ctx.organization_id, RecordEntityType.CRM_CONTACT, [id]);
         return { ...contact, tags: tags.get(id) ?? [], custom_fields: custom.get(id) ?? {}, summary: { deals, open_activities: openActivities } };
@@ -117,7 +121,7 @@ export class CrmContactsService {
         }
         if (!ors.length) return [];
         const rows = await this.prisma.crmContact.findMany({
-            where: { organization_id: ctx.organization_id, merged_into_id: null, OR: ors, ...(input.exclude_id && { id: { not: input.exclude_id } }) },
+            where: { organization_id: ctx.organization_id, merged_into_id: null, AND: [contactScopeWhere(ctx, READ), { OR: ors }], ...(input.exclude_id && { id: { not: input.exclude_id } }) },
             select: { id: true, first_name: true, last_name: true, email: true, company: { select: { id: true, name: true } } },
             take: 5,
         });
@@ -127,6 +131,7 @@ export class CrmContactsService {
     async create(ctx: OrgContext, dto: CreateContactDto) {
         const { allow_duplicate, custom_fields, ...data } = dto;
         await this.refs.assert(ctx, { membership: data.owner_membership_id, company: data.company_id, lifecycle_stage: data.lifecycle_stage_id, lead_source: data.lead_source_id });
+        this.refs.assertCanAssign(ctx, 'crm.contacts.assign', !!data.owner_membership_id && data.owner_membership_id !== ctx.membership_id);
         const customValues = await this.cf.prepare(ctx, RecordEntityType.CRM_CONTACT, custom_fields, { creating: true });
         if (!allow_duplicate) {
             const duplicates = await this.findDuplicates(ctx, data);

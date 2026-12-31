@@ -16,6 +16,7 @@ import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
 import { useArchiveRate, useCreateRate, useRates, useRestoreRate, useUpdateRate } from "@/features/time/rates/hooks/use-rates";
 import { useTimeMembers } from "@/features/time/settings/hooks/use-time-settings";
+import { useProducts } from "@/features/billing/hooks/use-billing";
 import type { BillingRate, BillingRateScope, TimeRateKind } from "@/features/time/rates/interfaces/rates.interfaces";
 import { RateKindFormOptions, RateScopeFormOptions, RateStatusFilterOptions } from "@/config/constants/dropdowns/time/time-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
@@ -107,6 +108,9 @@ function RateDialog({ open, rate, defaultKind, onOpenChange }: { open: boolean; 
     const [scope, setScope] = useState<BillingRateScope>("ORGANIZATION");
     const [projectId, setProjectId] = useState<string | null>(null);
     const [memberId, setMemberId] = useState<string>("");
+    const [productId, setProductId] = useState<string>("");
+    const canCatalog = usePermission("finance.catalog.read");
+    const products = useProducts({ limit: 100 }, open && canCatalog && scope === "PRODUCT");
     const [activityId, setActivityId] = useState<string | null>(null);
     const [name, setName] = useState("");
     const [amount, setAmount] = useState("");
@@ -116,7 +120,7 @@ function RateDialog({ open, rate, defaultKind, onOpenChange }: { open: boolean; 
 
     useEffect(() => {
         if (!open) return;
-        setKind(rate?.kind ?? defaultKind); setScope(rate?.scope ?? "ORGANIZATION"); setProjectId(rate?.project_id ?? null); setMemberId(rate?.membership_id ?? "");
+        setKind(rate?.kind ?? defaultKind); setScope(rate?.scope ?? "ORGANIZATION"); setProjectId(rate?.project_id ?? null); setMemberId(rate?.membership_id ?? ""); setProductId(rate?.product_id ?? "");
         setActivityId(rate?.activity_type_id ?? null); setName(rate?.name ?? ""); setAmount(rate?.hourly_rate ?? ""); setCurrency(rate?.currency ?? "EUR");
         setFrom(rate?.effective_from.slice(0, 10) ?? new Date().toISOString().slice(0, 10)); setTo(rate?.effective_to?.slice(0, 10) ?? "");
         setDirty(false);
@@ -124,7 +128,10 @@ function RateDialog({ open, rate, defaultKind, onOpenChange }: { open: boolean; 
 
     const needsProject = scope === "PROJECT" || scope === "PROJECT_MEMBER";
     const needsMember = scope === "MEMBER" || scope === "PROJECT_MEMBER";
-    const valid = Number(amount) >= 0 && amount !== "" && /^[A-Z]{3}$/.test(currency) && !!from && (!needsProject || projectId) && (!needsMember || memberId) && scope !== "PRODUCT" && (!to || to >= from);
+    const needsProduct = scope === "PRODUCT";
+    // Product rates are billing rates that price time on projects billed with that product (cost rates: organization or member only).
+    const scopeOptions = RateScopeFormOptions.filter((o) => o.id !== "PRODUCT" || (kind === "BILLING" && canCatalog));
+    const valid = Number(amount) >= 0 && amount !== "" && /^[A-Z]{3}$/.test(currency) && !!from && (!needsProject || projectId) && (!needsMember || memberId) && (!needsProduct || productId) && (!to || to >= from);
     const pending = create.isPending;
     const editDto = { name: name || undefined, hourly_rate: Number(amount), currency, effective_from: from, effective_to: to || null };
     const autosave = useAutosave({ value: editDto, enabled: open && !!rate && !!dirty && !!valid, save: (v) => update.mutateAsync({ id: rate!.id, ...v }) });
@@ -139,12 +146,18 @@ function RateDialog({ open, rate, defaultKind, onOpenChange }: { open: boolean; 
                         <Select value={kind} onValueChange={(v) => setKind(v as TimeRateKind)} disabled={!!rate}><SelectTrigger aria-label="Kind"><SelectValue /></SelectTrigger><SelectContent>{RateKindFormOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent></Select>
                     </div>
                     <div className="space-y-1.5"><Label>Applies to</Label>
-                        <Select value={scope} onValueChange={(v) => setScope(v as BillingRateScope)} disabled={!!rate}><SelectTrigger aria-label="Applies to"><SelectValue /></SelectTrigger><SelectContent>{RateScopeFormOptions.filter((o) => o.id !== "PRODUCT").map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent></Select>
+                        <Select value={scope} onValueChange={(v) => setScope(v as BillingRateScope)} disabled={!!rate}><SelectTrigger aria-label="Applies to"><SelectValue /></SelectTrigger><SelectContent>{scopeOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent></Select>
                     </div>
                     {needsProject && <div className="space-y-1.5 sm:col-span-2"><Label>Project</Label><ProjectSelect value={projectId} onChange={setProjectId} allowNone={false} /></div>}
                     {needsMember && (
                         <div className="space-y-1.5 sm:col-span-2"><Label>Member</Label>
                             <Select value={memberId} onValueChange={setMemberId} disabled={!!rate}><SelectTrigger aria-label="Member"><SelectValue placeholder="Pick a member" /></SelectTrigger><SelectContent>{members.data?.map((m) => <SelectItem key={m.id} value={m.id}>{personName(m.user)}</SelectItem>)}</SelectContent></Select>
+                        </div>
+                    )}
+                    {needsProduct && (
+                        <div className="space-y-1.5 sm:col-span-2"><Label>Product / service</Label>
+                            <Select value={productId} onValueChange={setProductId} disabled={!!rate}><SelectTrigger aria-label="Product / service"><SelectValue placeholder={rate?.product?.name ?? "Pick a product"} /></SelectTrigger><SelectContent>{(products.data?.data ?? []).filter((p) => !p.archived_at).map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select>
+                            <p className="text-xs text-muted-foreground">Used for time on projects whose billing settings use this product.</p>
                         </div>
                     )}
                     {!rate && <div className="space-y-1.5 sm:col-span-2"><Label>Activity (optional)</Label><ActivitySelect value={activityId} onChange={setActivityId} /></div>}
@@ -161,7 +174,7 @@ function RateDialog({ open, rate, defaultKind, onOpenChange }: { open: boolean; 
                         <>
                             <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
                             <Button disabled={!valid} loading={pending} onClick={() => create.mutate(
-                                { kind, scope, project_id: projectId ?? undefined, membership_id: memberId || undefined, activity_type_id: activityId ?? undefined, name: name || undefined, currency, hourly_rate: Number(amount), effective_from: from, effective_to: to || null },
+                                { kind, scope, project_id: projectId ?? undefined, membership_id: memberId || undefined, product_id: needsProduct ? productId : undefined, activity_type_id: activityId ?? undefined, name: name || undefined, currency, hourly_rate: Number(amount), effective_from: from, effective_to: to || null },
                                 { onSuccess: () => onOpenChange(false) },
                             )}>Create rate</Button>
                         </>

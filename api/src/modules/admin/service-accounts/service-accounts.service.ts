@@ -88,6 +88,7 @@ export class ServiceAccountsService {
     async update(ctx: OrgContext, id: string, dto: UpdateServiceAccountDto) {
         const before = await this.findOne(ctx, id);
         if (dto.owner_membership_id) await this.access.findMembership(ctx, dto.owner_membership_id);
+        if (dto.expires_at && new Date(dto.expires_at) <= new Date()) throw new BadRequestException({ message: 'The expiry must be in the future', code: 'invalid_expiry' });
         try {
             await this.prisma.serviceAccount.update({ where: { id }, data: { ...dto, ...(dto.expires_at !== undefined && { expires_at: dto.expires_at ? new Date(dto.expires_at) : null }) } });
         } catch (error) {

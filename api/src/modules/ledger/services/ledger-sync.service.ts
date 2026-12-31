@@ -25,7 +25,7 @@ const PRODUCT_CATEGORY: Partial<Record<ProductType, string>> = {
 
 /**
  * 08 → 09 boundary (one source of truth): Billing owns invoices and payments; this service derives the income record of
- * each invoice (source INVOICE_SYNC, exactly one record per invoice row) and of payments not allocated to an invoice
+ * each invoice (source INVOICE_SYNC, or SUBSCRIPTION_SYNC for subscription invoices; exactly one record per invoice row) and of payments not allocated to an invoice
  * (PAYMENT_SYNC). Billing calls it after every invoice / payment / refund / credit-note change. Amounts and settlements of
  * synced records are rebuilt from Billing each time, so they never drift; category and notes stay editable in 09.
  */
@@ -61,7 +61,7 @@ export class LedgerSyncService {
 
     async syncInvoice(ctx: OrgContext, invoiceId: string) {
         const settings = await this.config.settings(ctx.organization_id);
-        if (!settings.auto_sync_invoices) return null;
+        if (!settings.auto_sync_invoices && !settings.auto_sync_subscriptions) return null;
         const invoice = await this.prisma.invoice.findFirst({
             where: { id: invoiceId, organization_id: ctx.organization_id },
             include: {
@@ -69,10 +69,14 @@ export class LedgerSyncService {
                 line_items: { include: { product: { select: { type: true } } }, orderBy: { sort_order: 'asc' } },
                 allocations: { include: { payment: { include: { refunds: { where: { status: RefundStatus.SUCCEEDED } }, allocations: true } } } },
                 credit_notes: { where: { status: CreditNoteStatus.APPLIED } },
+                write_offs: { orderBy: { written_off_at: 'asc' } },
                 ledger_record: true,
             },
         });
         if (!invoice) return null;
+        // Invoices of a subscription follow "auto sync subscriptions" (source SUBSCRIPTION_SYNC); all others "auto sync invoices".
+        if (!(invoice.subscription_id ? settings.auto_sync_subscriptions : settings.auto_sync_invoices)) return null;
+        const source = invoice.subscription_id ? LedgerRecordSource.SUBSCRIPTION_SYNC : LedgerRecordSource.INVOICE_SYNC;
         const existing = invoice.ledger_record;
 
         if (invoice.status === InvoiceStatus.DRAFT || invoice.status === InvoiceStatus.SCHEDULED) return existing;
@@ -130,7 +134,7 @@ export class LedgerSyncService {
                         organization_id: ctx.organization_id,
                         number,
                         type: LedgerRecordType.INCOME,
-                        source: LedgerRecordSource.INVOICE_SYNC,
+                        source,
                         is_manual: false,
                         invoice_id: invoice.id,
                         category_id: category?.id ?? null,
@@ -157,16 +161,17 @@ export class LedgerSyncService {
                     if (share.greaterThan(0)) rows.push({ record_id: recordId!, kind: LedgerSettlementKind.REFUND, amount: share, currency: invoice.currency, settled_on: r.processed_at ?? r.created_at, payment_id: a.payment_id, refund_id: r.id, reference: r.reason });
                 }
             }
-            if (dec(invoice.written_off_amount).greaterThan(0)) {
-                rows.push({ record_id: recordId!, kind: LedgerSettlementKind.WRITE_OFF, amount: invoice.written_off_amount, currency: invoice.currency, settled_on: invoice.uncollectible_at ?? new Date(), notes: invoice.uncollectible_reason });
+            // One settlement per write-off (partial write-offs included), dated when it was made.
+            for (const w of invoice.write_offs) {
+                rows.push({ record_id: recordId!, kind: LedgerSettlementKind.WRITE_OFF, amount: w.amount, currency: invoice.currency, settled_on: w.written_off_at, notes: w.reason });
             }
             if (rows.length) await tx.ledgerSettlement.createMany({ data: rows });
             return this.records.recomputePayment(tx, recordId!);
         });
 
         if (!existing) {
-            await this.audit.record(ctx, 'ledger.record.created', { resource_type: 'ledger_record', resource_id: record.id, metadata: { source: 'INVOICE_SYNC', invoice_id: invoice.id, gross_amount: gross.toString() } });
-            this.events.publish(ctx, { event_key: 'finance.income.created', module: ModuleKey.INCOME_EXPENSE, entity_kind: 'ledger_record', entity_id: record.id, payload: { number: record.number, invoice_id: invoice.id, source: 'INVOICE_SYNC' } });
+            await this.audit.record(ctx, 'ledger.record.created', { resource_type: 'ledger_record', resource_id: record.id, metadata: { source, invoice_id: invoice.id, gross_amount: gross.toString() } });
+            this.events.publish(ctx, { event_key: 'finance.income.created', module: ModuleKey.INCOME_EXPENSE, entity_kind: 'ledger_record', entity_id: record.id, payload: { number: record.number, invoice_id: invoice.id, source } });
         } else {
             await this.audit.record(ctx, 'ledger.record.synced', { resource_type: 'ledger_record', resource_id: record.id, metadata: { invoice_id: invoice.id, payment_status: record.payment_status, gross_amount: gross.toString() } });
         }

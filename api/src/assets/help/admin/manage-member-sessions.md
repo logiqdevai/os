@@ -20,9 +20,9 @@ You need permission to view sessions, and permission to revoke sessions to sign 
 4. Optionally enter a **Reason**, for example `Lost laptop`. It is kept in the audit log.
 5. Click **Revoke**.
 
-The device is signed out immediately and must sign in again.
+The device is signed out of your organization immediately and must sign in again to work in it. Sessions belong to the person's account, so the same device stays signed in to any other organizations they belong to.
 
 ## Good to know
-- Members can end their own sessions in [Settings → Sessions](/settings/sessions), unless your security rules turn that off.
+- Members can end their own sessions in [Settings → Sessions](/settings/sessions), unless your security rules turn that off. When any organization a person belongs to turns it off, that person cannot view or end their own sessions.
 - To stop someone signing in again, suspend or offboard them. See [Manage a member](/guide/admin/manage-a-member).
 - Session length and idle timeout are set in [Sign-in & security](/admin/security).

@@ -31,7 +31,7 @@ export class ProjectsMcp implements OnModuleInit {
     onModuleInit() {
         const base = { module: ModuleKey.PROJECTS, resource_type: 'project' };
         this.registry.registerMany([
-            { ...base, name: 'projects_projects_list', description: 'List projects in scope. Filters: search, status_category (PLANNED,IN_PROGRESS,…), health, owner_id ("me"), company_id, favorites.', permission: 'projects.projects.read', input: ProjectQuerySchema, handler: (ctx, a) => this.projects.findAll(ctx, a) },
+            { ...base, name: 'projects_projects_list', description: 'List projects in scope. Completed and cancelled projects are hidden unless include_closed=true or a status_category/status_id filter is given. Filters: search, status_category (PLANNED,IN_PROGRESS,…), health, owner_id ("me"), company_id, favorites, include_closed.', permission: 'projects.projects.read', input: ProjectQuerySchema, handler: (ctx, a) => this.projects.findAll(ctx, a) },
             { ...base, name: 'projects_projects_lookup', description: 'Find projects by name or code (small picker result).', permission: 'projects.projects.read', input: LookupQuerySchema, handler: (ctx, a) => this.projects.lookup(ctx, a) },
             { ...base, name: 'projects_projects_get', description: 'Get one project with members, task/milestone counts, open risks and the latest status update.', permission: 'projects.projects.read', input: id, handler: (ctx, a) => this.projects.findOne(ctx, a.id) },
             {

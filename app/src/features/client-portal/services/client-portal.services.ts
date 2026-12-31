@@ -34,7 +34,9 @@ export const getCustomerRoles = async (): Promise<CustomerRole[]> => (await axio
 export const getPortalInvitations = async (params: Params): Promise<Paginated<PortalInvitationRow>> => (await axiosInstance.get(R().invitations, { params })).data;
 export const invitePortalUsers = async (dto: { company_id: string; invitees: PortalInvitee[]; message?: string }): Promise<{ results: InviteResult[] }> => (await axiosInstance.post(R().invitations, dto)).data;
 export const getPortalClientContacts = async (companyId: string): Promise<PortalClientContact[]> => (await axiosInstance.get(R().clientContacts(companyId))).data;
-export const resendPortalInvitation = async (id: string): Promise<InviteResult> => (await axiosInstance.post(R().resend(id))).data;
+/** Resending keeps the expiry; `expires_in_days` extends it from now (required once the invitation has expired). */
+export const resendPortalInvitation = async ({ id, expires_in_days }: { id: string; expires_in_days?: number }): Promise<InviteResult> =>
+    (await axiosInstance.post(R().resend(id), expires_in_days ? { expires_in_days } : {})).data;
 export const cancelPortalInvitation = async (id: string) => (await axiosInstance.post(R().cancel(id))).data;
 export const getProfileChanges = async (params: Params): Promise<Paginated<ProfileChangeRow>> => (await axiosInstance.get(R().profileChanges, { params })).data;
 export const approveProfileChange = async ({ id, review_note }: { id: string; review_note?: string }) => (await axiosInstance.post(R().approveChange(id), { review_note })).data;

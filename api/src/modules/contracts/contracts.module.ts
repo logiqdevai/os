@@ -20,6 +20,7 @@ import { PdfModule } from '../pdf/pdf.module';
 import { CommunicationsModule } from '../communications/communications.module';
 import { SignatureRemindersService } from './signatures/signature-reminders.service';
 import { ContractAnalyticsService } from './contracts/contract-analytics.service';
+import { ContractLifecycleService } from './contracts/contract-lifecycle.service';
 import { ContractAiService } from './ai/contract-ai.service';
 import { ContractAiController } from './ai/contract-ai.controller';
 import { ContractsStarterData } from './contracts.starter-data';
@@ -30,7 +31,7 @@ import { ContractsSearch } from './contracts.search';
 @Module({
     imports: [ConfigModule, OrgMailModule, NumberingModule, FilesModule, PdfModule, CommunicationsModule],
     controllers: [ContractLibraryController, ContractsController, ContractVersionsController, ContractObligationsController, SignaturesController, PublicSigningController, ContractAiController],
-    providers: [ContractsService, ContractLibraryService, ContractVersionsService, ContractObligationsService, SignaturesService, ContractMailerService, ContractsMcp, ContractsStarterData, ContractPdfService, SignatureRemindersService, ContractAnalyticsService, ContractAiService, ContractsTrash, ContractsSearch],
+    providers: [ContractsService, ContractLibraryService, ContractVersionsService, ContractObligationsService, SignaturesService, ContractMailerService, ContractsMcp, ContractsStarterData, ContractPdfService, SignatureRemindersService, ContractAnalyticsService, ContractLifecycleService, ContractAiService, ContractsTrash, ContractsSearch],
     exports: [ContractsService, SignaturesService, ContractPdfService],
 })
 export class ContractsModule { }

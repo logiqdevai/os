@@ -85,6 +85,8 @@ export class CannedResponsesController {
             'Returns the body of the saved reply with its placeholders filled in for a conversation or ticket, plus its macro `actions`, ready to insert into a reply. Nothing is sent.',
             '',
             'Supported placeholders: `{{customer.name}}`, `{{customer.first_name}}` (both default to "there"), `{{ticket.reference}}` (the ticket, or the primary ticket of the conversation), `{{agent.name}}`, `{{agent.first_name}}` (you) and `{{organization.name}}`. Unknown placeholders are replaced with an empty string.',
+            '',
+            'The ticket or conversation must be one you can read (`support.tickets.read` / `support.conversations.read` within your scope); otherwise `404` `ticket_not_found` / `conversation_not_found`.',
         ].join('\n'),
     })
     render(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: RenderCannedResponseDto) {

@@ -44,8 +44,9 @@ export default function InvitationsPage({ openInvite = false }: { openInvite?: b
         if (!o && openInvite) navigate("/admin/invitations", { replace: true });
     };
 
+    /** A pending invitation keeps its expiry; an expired one is renewed for the default 7 days. */
     const doResend = (i: Invitation) =>
-        resend.mutate(i.id, {
+        resend.mutate({ id: i.id, expires_in_days: i.status === "EXPIRED" ? 7 : undefined }, {
             // A new link is shown in a dialog; an emailed invitation needs no confirmation (the row's sent date updates).
             onSuccess: (r) => { if (r.invite_url) setResent(r); },
         });
@@ -77,7 +78,7 @@ export default function InvitationsPage({ openInvite = false }: { openInvite?: b
                             <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${i.email}`} loading={resending.has(i.id)}><MoreHorizontal /></Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                            <DropdownMenuItem onSelect={() => doResend(i)}><Send /> Resend with a new link</DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => doResend(i)}><Send /> {i.status === "EXPIRED" ? "Resend, valid for 7 days" : "Resend with a new link"}</DropdownMenuItem>
                             <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setCancelling(i)}><Ban /> Cancel invitation</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>

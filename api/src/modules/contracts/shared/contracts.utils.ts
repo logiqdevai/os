@@ -11,7 +11,9 @@ export const INTERNAL_COMMENTS_READ = 'contracts.comments.internal.read';
 /** Scope: organization-wide, or contracts in my branches / customers / projects / explicit resources, or owned by me. */
 export function contractScopeWhere(ctx: OrgContext, key = CONTRACT_READ): Prisma.ContractWhereInput {
     const scope = ctx.scopeOf(key);
-    if (!scope || scope.organization) return {};
+    // No grant for the key at all: match nothing (fail closed), never "everything".
+    if (!scope) return { id: '00000000-0000-0000-0000-000000000000' };
+    if (scope.organization) return {};
     const or: Prisma.ContractWhereInput[] = [];
     if (scope.branch_ids.length) or.push({ branch_id: { in: scope.branch_ids } });
     if (scope.customer_ids.length) or.push({ primary_company_id: { in: scope.customer_ids } });

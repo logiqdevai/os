@@ -109,6 +109,10 @@ export class AuthorizationService {
         }
 
         const membership = await this.resolveMembership(principal.id, requestedOrgId);
+        // An administrator of this organization signed the session out of it (admin sessions); other organizations still work.
+        if (principal.revoked_organization_ids?.includes(membership.organization_id)) {
+            throw new UnauthorizedException({ message: 'An administrator of this organization signed you out. Sign in again.', code: 'session_revoked' });
+        }
         const effective = await this.effectiveFor({ organization_id: membership.organization_id, membership_id: membership.id });
         return this.makeContext({
             organization_id: membership.organization_id,

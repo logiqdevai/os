@@ -49,7 +49,7 @@ export class RecurringExpensesService {
                 include: { category: { select: { id: true, name: true } }, company: { select: { id: true, name: true } }, project: { select: { id: true, name: true } }, payment_method: { select: { id: true, name: true } } },
             }),
             this.prisma.recurringExpense.count({ where }),
-            this.prisma.recurringExpense.findMany({ where: { organization_id: ctx.organization_id, status: RecurringExpenseStatus.ACTIVE }, select: { expected_gross_amount: true, interval: true, interval_count: true } }),
+            this.prisma.recurringExpense.findMany({ where: { organization_id: ctx.organization_id, status: RecurringExpenseStatus.ACTIVE, AND: [scopeFilter(ctx, READ, { branch: 'branch_id', company: 'company_id', project: 'project_id' }) as Prisma.RecurringExpenseWhereInput] }, select: { expected_gross_amount: true, interval: true, interval_count: true } }),
         ]);
         const perMonth: Record<string, number> = { DAY: 30.4375, WEEK: 4.348125, MONTH: 1, QUARTER: 1 / 3, YEAR: 1 / 12 };
         const monthlyTotal = monthly.reduce((acc, r) => acc.plus(dec(r.expected_gross_amount).times(perMonth[r.interval]).dividedBy(r.interval_count || 1)), dec(0));

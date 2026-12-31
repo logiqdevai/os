@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, GoneException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, GoneException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { MembershipStatus } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
@@ -25,12 +25,12 @@ export class McpOAuthConsentService {
         return pending;
     }
 
-    async describe(userId: string, requestId: string) {
+    async describe(userId: string, requestId: string, revokedOrganizationIds: string[] = []) {
         const pending = await this.pending(requestId);
         const client = await this.prisma.mcpOAuthClient.findUnique({ where: { client_id: pending.client_id }, select: { id: true, client_name: true, client_uri: true, logo_uri: true, software_id: true, software_version: true, created_at: true } });
         if (!client) throw new GoneException({ message: 'This MCP client is no longer registered.', code: 'mcp_client_unknown' });
         const memberships = await this.prisma.membership.findMany({
-            where: { user_id: userId, status: MembershipStatus.ACTIVE, organization: { deleted_at: null } },
+            where: { user_id: userId, status: MembershipStatus.ACTIVE, organization: { deleted_at: null }, organization_id: { notIn: revokedOrganizationIds } },
             select: { id: true, organization: { select: { id: true, display_name: true } } },
             orderBy: { joined_at: 'asc' },
         });
@@ -43,9 +43,13 @@ export class McpOAuthConsentService {
         };
     }
 
-    async approve(userId: string, requestId: string, organizationId: string, meta: { ip_address?: string | null; user_agent?: string | null }) {
+    async approve(userId: string, requestId: string, organizationId: string, revokedOrganizationIds: string[], meta: { ip_address?: string | null; user_agent?: string | null }) {
         const pending = await this.pending(requestId);
         const membership = await this.authorization.resolveMembership(userId, organizationId);
+        // Same rule as every organization request: a session signed out of this organization cannot act in it.
+        if (revokedOrganizationIds.includes(membership.organization_id)) {
+            throw new UnauthorizedException({ message: 'An administrator of this organization signed you out. Sign in again.', code: 'session_revoked' });
+        }
         const client = await this.prisma.mcpOAuthClient.findUnique({ where: { client_id: pending.client_id }, select: { id: true, client_name: true } });
         if (!client) throw new BadRequestException({ message: 'This MCP client is no longer registered.', code: 'mcp_client_unknown' });
         const ctx = await this.authorization.contextFor({ organization_id: membership.organization_id, membership_id: membership.id, channel: 'ui' });

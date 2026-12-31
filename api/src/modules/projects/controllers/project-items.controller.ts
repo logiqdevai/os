@@ -524,7 +524,7 @@ export class ProjectItemsController {
     @RequirePermission('projects.projects.read')
     @ApiOperation({
         summary: 'Get a status update',
-        description: 'Returns one status update with its comment count. Returns `404` `project_status_update_not_found` when it is not in this project.',
+        description: 'Returns one status update with its comment count. Returns `404` `project_status_update_not_found` when it is not in this project, or when it is an unpublished draft and the caller does not hold `projects.status_updates.publish` (the same rule as the list).',
     })
     @ApiParam({ name: 'projectId', description: 'ID of the project (UUID).' })
     @ApiParam({ name: 'id', description: 'ID of the status update (UUID). It must belong to the project in the path.' })
@@ -539,7 +539,7 @@ export class ProjectItemsController {
         description: [
             'Writes a status report for the project: a `summary`, completed, current and upcoming work, risks, blockers, decisions, required actions, and optionally the reporting period, `health` and `progress_percent`. You are recorded as the author.',
             '',
-            'The update is saved as a draft unless you send `publish: true`. Publishing copies its `health` and `progress_percent` (when set) onto the project, records an audit event and emits `projects.status_update.published`.',
+            'The update is saved as a draft unless you send `publish: true`. Publishing copies its `health` and `progress_percent` (when set) onto the project, records an audit event, notifies every active project member except the author (in-app notification, status change category) and emits `projects.status_update.published`.',
             '',
             '`customer_visible: true` shares the update with the customer and needs a customer-visible project, otherwise `400` `project_not_customer_visible`. Emits `projects.status_update.created`.',
         ].join('\n'),
@@ -768,7 +768,7 @@ export class ProjectItemsController {
     @ApiOperation({
         summary: 'Publish a status update',
         description: [
-            "Publishes a draft status update, including AI drafts after review. The project takes over the update's `health` and `progress_percent` when they are set, the update is marked as not AI-generated, and `projects.status_update.published` is emitted.",
+            "Publishes a draft status update, including AI drafts after review. The project takes over the update's `health` and `progress_percent` when they are set, the update is marked as not AI-generated, every active project member except the publisher gets a notification, and `projects.status_update.published` is emitted.",
             '',
             'Publishing an update that is already published changes nothing and returns it as is.',
         ].join('\n'),

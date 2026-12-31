@@ -183,6 +183,16 @@ export class CreatePortalInvitationDto {
     expires_in_days?: number;
 }
 
+/** POST /portal/admin/invitations/:id/resend — resending keeps the expiry; extending it is explicit. */
+export class ResendPortalInvitationDto {
+    @ApiProperty({ required: false, minimum: 1, maximum: 60, description: 'Extend the link: it expires this many days from now (1–60). Omit to keep the current expiry. Required for an invitation that has already expired.' })
+    @IsOptional()
+    @IsInt()
+    @Min(1)
+    @Max(60)
+    expires_in_days?: number;
+}
+
 export class UpdatePortalUserDto {
     @ApiProperty({ required: false, description: 'New customer role (see the customer roles endpoint).' })
     @IsOptional()

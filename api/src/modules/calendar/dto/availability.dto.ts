@@ -24,8 +24,8 @@ export class CreateAvailabilityScheduleDto {
     @ApiProperty({ example: 'Working hours', description: 'Schedule name.' }) @IsString() @MinLength(1) @MaxLength(80) name: string;
     @ApiProperty({ example: 'Europe/Athens', description: 'IANA time zone the windows are in.' }) @IsString() @MaxLength(64) timezone: string;
     @ApiPropertyOptional({ description: 'Make this your default schedule. Your first schedule is the default automatically.' }) @IsOptional() @IsBoolean() is_default?: boolean;
-    @ApiPropertyOptional({ description: 'Stored with the schedule (default `true`); free/busy and booking slots do not apply it yet.' }) @IsOptional() @IsBoolean() honor_holidays?: boolean;
-    @ApiPropertyOptional({ description: 'Stored with the schedule (default `true`); free/busy and booking slots do not apply it yet.' }) @IsOptional() @IsBoolean() honor_leave?: boolean;
+    @ApiPropertyOptional({ description: 'Remove company and branch holidays (from People) from your working hours in free/busy, slot suggestions and booking links. Half-day holidays free the afternoon. Default `true`.' }) @IsOptional() @IsBoolean() honor_holidays?: boolean;
+    @ApiPropertyOptional({ description: 'Remove your approved leave (from People, half days included) from your working hours in free/busy, slot suggestions and booking links. Default `true`.' }) @IsOptional() @IsBoolean() honor_leave?: boolean;
     @ApiProperty({ type: [AvailabilityRuleDto], description: 'Weekly working windows, up to 70. Windows on the same day must not overlap.' }) @IsArray() @ArrayMaxSize(70) @ValidateNested({ each: true }) @Type(() => AvailabilityRuleDto) rules: AvailabilityRuleDto[];
     @ApiPropertyOptional({ type: [AvailabilityOverrideDto], description: 'Date-specific changes, up to 366.' }) @IsOptional() @IsArray() @ArrayMaxSize(366) @ValidateNested({ each: true }) @Type(() => AvailabilityOverrideDto) overrides?: AvailabilityOverrideDto[];
 }

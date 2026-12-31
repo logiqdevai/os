@@ -7,6 +7,7 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { BaseListQuerySchema, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { OrgAiService } from '@/integrations/ai/services/org-ai.service';
+import { supportAiModel } from '../common/support-ai-model.utils';
 import { ConversationsService } from '../conversations/conversations.service';
 import { CreateWorkItemSchema, SupportWorkService } from './support-work.service';
 import { conversationScopeWhere, ticketScopeWhere } from '../common/support-scope.utils';
@@ -97,6 +98,7 @@ export class SupportAiService {
         ]);
         const language = replyLanguageInstruction({ conversationLanguage: langs?.language, contactLanguage: langs?.contact?.language, orgLanguage: org?.default_language, hasCustomerText: !!lastCustomer?.body?.trim() });
         const res = await this.ai.generateText(ctx.organization_id, {
+            model: await supportAiModel(this.prisma, ctx.organization_id),
             system: `You are a helpful, concise customer support agent for a software agency. Write the next reply to the customer. ${language} Never reveal internal notes. Use the knowledge base when relevant. Do not invent facts; ask a clarifying question when needed.${project ? ` This conversation comes from the customer's project "${project.code ? `${project.name} (${project.code})` : project.name}"${project.company ? ` for the client ${project.company.name}` : ''}; answer about this project.` : ''}`,
             prompt: `Conversation:\n${transcript}\n\nKnowledge base:\n${kb || '(none)'}\n\nWrite the agent's next reply.`,
             maxTokens: 500,
@@ -124,6 +126,7 @@ export class SupportAiService {
         const conv = await this.conversations.findOne(ctx, conversationId);
         const transcript = conv.messages.filter((m) => m.kind !== 'SYSTEM').slice(-40).map((m) => `${m.kind}: ${m.body}`).join('\n');
         const res = await this.ai.generateText(ctx.organization_id, {
+            model: await supportAiModel(this.prisma, ctx.organization_id),
             system: 'Summarize this support conversation for a colleague in 3–5 short bullet points: the problem, what was tried, current state and next step.',
             prompt: transcript,
             maxTokens: 300,

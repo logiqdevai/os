@@ -7,6 +7,7 @@ import { EventsService } from '@/shared/events/events.service';
 import { NotificationsService } from '@/modules/notifications/notifications.service';
 import { BOARD_PERMS, BoardsAccessService } from './boards-access.service';
 import { BoardDocumentService } from './board-document.service';
+import { BoardSettingsService } from './board-settings.service';
 import { CreateAccessRequestDto, CreateShareDto, UpdateShareDto } from '../dto/boards.dto';
 import { boardLink, memberName, membersById, toMemberSummary } from '../utils/boards.utils';
 
@@ -28,7 +29,32 @@ export class BoardSharesService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly notifications: NotificationsService,
+        private readonly settings: BoardSettingsService,
     ) { }
+
+    /**
+     * Editor limit (organization Boards settings `max_editors_per_board`) for a grant of the Editor role: the owner plus
+     * everyone the board's live Editor shares reach (a team, branch or project share counts each of its members once;
+     * a service account counts once) must stay within it. Space roles and general access are capped live, when people
+     * join the editing room.
+     */
+    private async assertEditorLimit(ctx: OrgContext, board: { id: string; owner_membership_id: string }, grant: { principal_type: BoardPrincipalType; principal_id: string }) {
+        const { max_editors_per_board: max } = await this.settings.get(ctx);
+        const now = new Date();
+        const shares = await this.prisma.boardShare.findMany({
+            where: { board_id: board.id, role: BoardRole.EDITOR, OR: [{ expires_at: null }, { expires_at: { gt: now } }] },
+            select: { principal_type: true, principal_id: true },
+        });
+        const grants = [...shares.filter((g) => g.principal_type !== grant.principal_type || g.principal_id !== grant.principal_id), grant];
+        const people = new Set<string>([`member:${board.owner_membership_id}`]);
+        for (const g of grants) {
+            if (g.principal_type === BoardPrincipalType.SERVICE_ACCOUNT) people.add(`service_account:${g.principal_id}`);
+            else for (const id of await this.access.membershipsOf(ctx, g.principal_type, g.principal_id)) people.add(`member:${id}`);
+        }
+        if (people.size > max) {
+            throw new ConflictException({ message: `A board can have at most ${max} editors in this organization. Share with a lower role, or remove an editor first.`, code: 'board_editor_limit', max_editors: max, editors: people.size });
+        }
+    }
 
     /** Shares with the principal's display name (member, team, branch, project, service account). */
     async list(ctx: OrgContext, boardId: string) {
@@ -73,6 +99,10 @@ export class BoardSharesService {
             const m = await this.prisma.membership.findFirst({ where: { id: dto.principal_id, organization_id: ctx.organization_id }, select: { status: true } });
             if (m?.status !== 'ACTIVE' && m?.status !== 'INVITED') throw new BadRequestException({ message: 'That member is not active', code: 'member_inactive' });
         }
+        if (dto.role === BoardRole.EDITOR) {
+            const existing = await this.prisma.boardShare.findUnique({ where: { board_id_principal_type_principal_id: { board_id: boardId, principal_type: dto.principal_type, principal_id: dto.principal_id } }, select: { role: true } });
+            if (existing?.role !== BoardRole.EDITOR) await this.assertEditorLimit(ctx, board, dto);
+        }
         const expires = dto.expires_at ? new Date(dto.expires_at) : null;
         const share = await this.prisma.$transaction(async (tx) => {
             const row = await tx.boardShare.upsert({
@@ -99,10 +129,11 @@ export class BoardSharesService {
     }
 
     async update(ctx: OrgContext, boardId: string, shareId: string, dto: UpdateShareDto) {
-        const { caps } = await this.access.get(ctx, boardId);
+        const { board, caps } = await this.access.get(ctx, boardId);
         this.assertCanShare(caps, dto.role);
         const share = await this.prisma.boardShare.findFirst({ where: { id: shareId, board_id: boardId } });
         if (!share) throw new NotFoundException({ message: 'Share not found', code: 'board_share_not_found' });
+        if (dto.role === BoardRole.EDITOR && share.role !== BoardRole.EDITOR) await this.assertEditorLimit(ctx, board, share);
         const row = await this.prisma.$transaction(async (tx) => {
             const saved = await tx.boardShare.update({ where: { id: shareId }, data: { ...(dto.role ? { role: dto.role } : {}), ...(dto.expires_at !== undefined ? { expires_at: dto.expires_at ? new Date(dto.expires_at) : null } : {}) } });
             await this.audit.record(ctx, 'board.share_changed', { resource_type: 'board', resource_id: boardId, metadata: { share_id: shareId, before: { role: share.role, expires_at: share.expires_at }, after: dto } }, tx);
@@ -174,6 +205,10 @@ export class BoardSharesService {
         const req = await this.prisma.boardAccessRequest.findFirst({ where: { id: requestId, board_id: boardId } });
         if (!req || req.status !== BoardAccessRequestStatus.PENDING) throw new NotFoundException({ message: 'Request not found or already decided', code: 'board_access_request_not_found' });
         const granted = approve ? (role ?? req.requested_role) : null;
+        if (granted === BoardRole.EDITOR) {
+            const existing = await this.prisma.boardShare.findUnique({ where: { board_id_principal_type_principal_id: { board_id: boardId, principal_type: BoardPrincipalType.MEMBER, principal_id: req.requester_membership_id } }, select: { role: true } });
+            if (existing?.role !== BoardRole.EDITOR) await this.assertEditorLimit(ctx, board, { principal_type: BoardPrincipalType.MEMBER, principal_id: req.requester_membership_id });
+        }
         await this.prisma.$transaction(async (tx) => {
             await tx.boardAccessRequest.update({ where: { id: requestId }, data: { status: approve ? BoardAccessRequestStatus.APPROVED : BoardAccessRequestStatus.DECLINED, granted_role: granted, decided_by_membership_id: ctx.membership_id, decided_at: new Date() } });
             if (granted) {

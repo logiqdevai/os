@@ -11,7 +11,7 @@ import { BaseListQuerySchema, boolish, csv, paginate, skipTake } from '@/shared/
 import { slugify } from '@/modules/auth/services/organization-setup.service';
 import { TrashService } from '@/shared/trash/trash.service';
 import { PeopleAccessService } from '../common/people-access.service';
-import { P, dates, defined, personName, userSelect } from '../common/people.utils';
+import { P, dates, defined, employeeSearch, personName, userSelect } from '../common/people.utils';
 import { profilePhotoUrl } from '@/shared/media/media-urls';
 
 // ------------------------------------------------------------ DTOs
@@ -122,8 +122,11 @@ export class SkillsService {
         const skillFilter = (skill_id: string): Prisma.EmployeeWhereInput => ({ skills: { some: { skill_id, proficiency: { in: levels } } } });
         const where: Prisma.EmployeeWhereInput = {
             organization_id: ctx.organization_id, archived_at: null, employment_status: { not: 'TERMINATED' },
-            ...(ids.length && (query.match === 'any' ? { OR: ids.map(skillFilter) } : { AND: ids.map(skillFilter) })),
-            ...(query.search && { OR: [{ preferred_name: { contains: query.search, mode: 'insensitive' } }, { job_title: { contains: query.search, mode: 'insensitive' } }, { membership: { user: { OR: [{ first_name: { contains: query.search, mode: 'insensitive' } }, { last_name: { contains: query.search, mode: 'insensitive' } }] } } }] }),
+            // `match=any` (an OR) and `search` (another OR) are separate AND entries so neither replaces the other.
+            AND: [
+                ...(ids.length ? [query.match === 'any' ? { OR: ids.map(skillFilter) } : { AND: ids.map(skillFilter) }] : []),
+                ...(query.search ? [employeeSearch(query.search)] : []),
+            ],
         };
         const [items, total] = await Promise.all([
             this.prisma.employee.findMany({

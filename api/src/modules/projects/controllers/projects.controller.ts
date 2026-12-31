@@ -38,7 +38,7 @@ export class ProjectsController {
         description: [
             'Returns a paginated list of the projects you can see. Organization-wide readers see every project; everyone else sees projects in their branch, team, project or customer scope plus projects they own or are an active member of.',
             '',
-            '**Filters.** Combine `status_id`, `status_category`, `health`, `priority`, `type_id`, `owner_id`, `member_id`, `company_id`, `team_id` and `favorites`. `owner_id` and `member_id` accept `me`. Archived projects are left out unless you pass `archived=true`, which returns only archived ones. Pass `include_closed=false` to hide projects in a completed, cancelled or archived status category.',
+            '**Filters.** Combine `status_id`, `status_category`, `health`, `priority`, `type_id`, `owner_id`, `member_id`, `company_id`, `team_id` and `favorites`. `owner_id` and `member_id` accept `me`. Archived projects are left out unless you pass `archived=true`, which returns only archived ones. Projects in a completed, cancelled or archived status category are hidden unless you pass `include_closed=true` or filter by `status_id` / `status_category`.',
             '',
             '**Search and sorting.** `search` matches the project name, code and customer name. `order_by` accepts `name`, `created_at`, `updated_at`, `target_completion`, `priority`, `health` or `progress_percent`; the default is `updated_at` descending.',
             '',

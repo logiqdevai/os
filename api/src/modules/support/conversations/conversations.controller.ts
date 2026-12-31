@@ -87,7 +87,7 @@ export class ConversationsController {
             '',
             '**Channel.** Give `channel_id` to attach a connected channel (its type and inbox are used), or `channel_type` alone. The inbox falls back to the channel inbox, then the default inbox. A `contact_id` fills in the company, customer name, email and phone when they are not sent.',
             '',
-            'For an outbound message you become the assignee. Records an audit event and publishes `support.conversation.created`.',
+            'For an outbound message you become the assignee, and the message is delivered like a reply: on an EMAIL conversation with a customer email it is sent as an email (its `delivery_status` starts at `PENDING`). Records an audit event and publishes `support.conversation.created` (plus `support.conversation.replied` for an outbound message).',
             '',
             '**Errors.** `400` `channel_type_mismatch` when `channel_type` differs from the channel type; `404` `channel_not_found`; `400` `channel_inactive` for a channel that is turned off; `404` `reference_not_found` for an unknown inbox, company or contact.',
         ].join('\n'),

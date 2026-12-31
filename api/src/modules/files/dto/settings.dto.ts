@@ -54,7 +54,7 @@ export class UpdateDocumentSettingsDto {
     @Max(86400)
     signed_url_ttl_seconds?: number;
 
-    @ApiProperty({ required: false, description: 'Whether customer-facing documents should be watermarked by default. Defaults to `false`.' })
+    @ApiProperty({ required: false, description: 'Whether new customer-facing shares (portal users, external people, public links) are watermarked by default. Files served through a watermarked share carry the organization, the recipient and the date. Defaults to `false`.' })
     @IsOptional()
     @IsBoolean()
     watermark_customer_documents?: boolean;

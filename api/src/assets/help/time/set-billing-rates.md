@@ -17,14 +17,17 @@ entry when it is saved.
 ## Steps
 1. Go to [Billing rates](/time/rates) and click **New rate**.
 2. Pick the **Kind**: **Billing rate** or **Cost rate**.
-3. Pick what it **Applies to**: **Organization default**, **Project**, **Member** or **Member on a project**, then pick the
-   **Project** and/or **Member**.
+3. Pick what it **Applies to**: **Organization default**, **Project**, **Member**, **Member on a project** or
+   **Product / service**, then pick the **Project**, **Member** or **Product / service**. Product rates are billing rates
+   only and need permission to read the product catalog.
 4. Optional: pick an **Activity**.
 5. Fill in **Hourly rate**, **Currency**, **Valid from** and optionally **Valid to** and a **Name**.
 6. Click **Create rate**.
 
 ## Which rate wins
-The most specific rate is used: member on a project, then project, then member, then the organization default.
+The most specific rate is used: member on a project, then project, then member, then product / service, then the
+organization default. A product / service rate applies to time on projects whose billing settings use that product as
+their default product.
 
 ## Good to know
 - Start with an organization default. Billable time without a rate is valued at 0.

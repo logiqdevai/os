@@ -104,7 +104,7 @@ export class FoldersController {
     @ApiParam(FOLDER_ID)
     @ApiOperation({
         summary: 'Delete a folder',
-        description: 'Deletes an empty folder. Move or delete its documents and subfolders first: `409` `folder_not_empty` otherwise (documents in the trash do not count). System folders (`409` `folder_system`) and folders under legal hold (`409` `folder_legal_hold`) cannot be deleted. The name becomes free for reuse at once. Records a `folder.deleted` audit event, publishes `documents.folder.deleted` and returns `{ "success": true }`.',
+        description: 'Deletes an empty folder. Move or delete its documents and subfolders first: `409` `folder_not_empty` otherwise. Documents in the trash do not count: they move to the parent folder (or the top level), so restoring one later puts it back in a folder that still exists. System folders (`409` `folder_system`) and folders under legal hold (`409` `folder_legal_hold`) cannot be deleted. The name becomes free for reuse at once. Records a `folder.deleted` audit event, publishes `documents.folder.deleted` and returns `{ "success": true }`.',
     })
     remove(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.folders.remove(ctx, id);

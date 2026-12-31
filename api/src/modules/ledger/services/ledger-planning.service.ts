@@ -1,7 +1,7 @@
-import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import {
-    FinancialPeriodStatus, FinancialPeriodType, LedgerBudgetScope, LedgerBudgetStatus, LedgerInsightKind, LedgerInsightStatus, LedgerReportBasis, ModuleKey, Prisma, VatReturnStatus,
+    FinancialPeriodStatus, FinancialPeriodType, LedgerBudgetScope, LedgerBudgetStatus, LedgerInsightKind, LedgerInsightStatus, LedgerReportBasis, ModuleKey, Prisma, VatReturn, VatReturnStatus,
 } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
@@ -23,6 +23,8 @@ type CreatePeriodDto = z.infer<typeof CreatePeriodSchema>;
 type GeneratePeriodsDto = z.infer<typeof GeneratePeriodsSchema>;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const iso = (d: Date) => d.toISOString().slice(0, 10);
+const BUDGETS_READ = 'finance.budgets.read';
+const BUDGETS_MANAGE = 'finance.budgets.manage';
 
 /** 09 budgets, financial periods (open → closed → locked), VAT returns and AI/rule-based insights. */
 @Injectable()
@@ -43,14 +45,48 @@ export class LedgerPlanningService {
     // Budgets
     // =============================================================================================
 
+    /**
+     * Budget scope (roles-and-permissions rule §3). Budgets are organization-level plans: an organization-wide holder of the
+     * key sees and manages every budget. A holder scoped to projects sees only project budgets that plan at least one of
+     * their projects, and only those projects' lines and actuals; branch- or customer-scoped holders see no budgets
+     * (budgets have no branch or customer). Returns null for organization-wide, else the visible project ids.
+     */
+    private budgetProjects(ctx: OrgContext, key: string): string[] | null {
+        const scope = ctx.scopeOf(key);
+        if (!scope) return [];
+        return scope.organization ? null : scope.project_ids;
+    }
+
+    private budgetWhere(ctx: OrgContext, key = BUDGETS_READ): Prisma.LedgerBudgetWhereInput {
+        const projects = this.budgetProjects(ctx, key);
+        if (projects === null) return {};
+        if (!projects.length) return { id: '__none__' };
+        return { scope: LedgerBudgetScope.PROJECT, lines: { some: { project_id: { in: projects } } } };
+    }
+
+    /** Keeps only the lines the caller may see (all of them for organization-wide holders). */
+    private visibleLines<L extends { project_id: string | null }>(ctx: OrgContext, lines: L[]) {
+        const projects = this.budgetProjects(ctx, BUDGETS_READ);
+        return projects === null ? lines : lines.filter((l) => !!l.project_id && projects.includes(l.project_id));
+    }
+
+    /** A scoped manager may only write project budgets with lines, every one of them for one of their projects. */
+    private assertCanWriteBudget(ctx: OrgContext, scope: LedgerBudgetScope, projectIds: (string | null)[]) {
+        const projects = this.budgetProjects(ctx, BUDGETS_MANAGE);
+        if (projects === null) return;
+        if (scope === LedgerBudgetScope.PROJECT && projects.length && projectIds.length && projectIds.every((p) => !!p && projects.includes(p))) return;
+        throw new ForbiddenException({ message: 'This budget is outside your permission scope (finance.budgets.manage)', code: 'out_of_scope', permissions: [BUDGETS_MANAGE] });
+    }
+
     async listBudgets(ctx: OrgContext, year?: number, status?: LedgerBudgetStatus) {
         const budgets = await this.prisma.ledgerBudget.findMany({
-            where: { organization_id: ctx.organization_id, ...(year && { fiscal_year: year }), ...(status && { status }) },
+            where: { organization_id: ctx.organization_id, deleted_at: null, AND: [this.budgetWhere(ctx)], ...(year && { fiscal_year: year }), ...(status && { status }) },
             orderBy: [{ fiscal_year: 'desc' }, { name: 'asc' }],
             include: { lines: true },
         });
         const out = [];
-        for (const b of budgets) {
+        for (const full of budgets) {
+            const b = { ...full, lines: this.visibleLines(ctx, full.lines) };
             const actuals = await this.actuals(ctx, b);
             const planned = b.lines.reduce((a, l) => a + Number(l.planned_amount), 0);
             const actual = actuals.reduce((a, x) => a + x.actual_total, 0);
@@ -61,8 +97,9 @@ export class LedgerPlanningService {
     }
 
     async getBudget(ctx: OrgContext, id: string) {
-        const b = await this.prisma.ledgerBudget.findFirst({ where: { id, organization_id: ctx.organization_id }, include: { lines: { include: { category: { select: { id: true, name: true } }, project: { select: { id: true, name: true } }, department: { select: { id: true, name: true } } } } } });
-        if (!b) throw new NotFoundException({ message: 'Budget not found', code: 'budget_not_found' });
+        const full = await this.prisma.ledgerBudget.findFirst({ where: { id, organization_id: ctx.organization_id, deleted_at: null, AND: [this.budgetWhere(ctx)] }, include: { lines: { include: { category: { select: { id: true, name: true } }, project: { select: { id: true, name: true } }, department: { select: { id: true, name: true } } } } } });
+        if (!full) throw new NotFoundException({ message: 'Budget not found', code: 'budget_not_found' });
+        const b = { ...full, lines: this.visibleLines(ctx, full.lines) };
         const subjects = await this.actuals(ctx, b);
         return { ...b, subjects };
     }
@@ -109,6 +146,7 @@ export class LedgerPlanningService {
 
     async createBudget(ctx: OrgContext, dto: CreateBudgetDto) {
         const lines = await this.budgetLines(ctx, dto.scope ?? LedgerBudgetScope.CATEGORY, dto.lines ?? []);
+        this.assertCanWriteBudget(ctx, dto.scope ?? LedgerBudgetScope.CATEGORY, lines.map((l) => l.project_id));
         try {
             const b = await this.prisma.ledgerBudget.create({
                 data: {
@@ -127,7 +165,10 @@ export class LedgerPlanningService {
 
     async updateBudget(ctx: OrgContext, id: string, dto: UpdateBudgetDto) {
         const before = await this.getBudget(ctx, id);
+        const stored = await this.prisma.ledgerBudgetLine.findMany({ where: { budget_id: id }, select: { project_id: true } });
+        this.assertCanWriteBudget(ctx, before.scope, stored.map((l) => l.project_id));
         const lines = dto.lines ? await this.budgetLines(ctx, dto.scope ?? before.scope, dto.lines) : null;
+        if (dto.scope || lines) this.assertCanWriteBudget(ctx, dto.scope ?? before.scope, (lines ? lines.map((l) => l.project_id) : stored.map((l) => l.project_id)));
         try {
             await this.prisma.$transaction(async (tx) => {
                 if (lines) {
@@ -148,7 +189,9 @@ export class LedgerPlanningService {
 
     /** Moves the budget to the Expenses trash (shared/trash); the purge deletes it with its lines. */
     async deleteBudget(ctx: OrgContext, id: string) {
-        await this.getBudget(ctx, id);
+        const b = await this.getBudget(ctx, id);
+        const stored = await this.prisma.ledgerBudgetLine.findMany({ where: { budget_id: id }, select: { project_id: true } });
+        this.assertCanWriteBudget(ctx, b.scope, stored.map((l) => l.project_id));
         return this.trash.moveToTrash(ctx, 'ledger_budget', id);
     }
 
@@ -296,13 +339,26 @@ export class LedgerPlanningService {
         const p = await this.prisma.financialPeriod.findFirst({ where: { id: periodId, organization_id: ctx.organization_id } });
         if (!p) throw new NotFoundException({ message: 'Period not found', code: 'period_not_found' });
         if (p.status === 'OPEN') throw new ConflictException({ message: 'Close the period before preparing its VAT return', code: 'period_not_closed' });
+        const filed = () => new ConflictException({ message: 'This VAT return is already filed', code: 'vat_return_filed' });
+        // A filed or paid return is final: check before computing or writing anything, so its amounts are never overwritten.
+        const existing = await this.prisma.vatReturn.findUnique({ where: { period_id_basis: { period_id: periodId, basis } }, select: { id: true, status: true } });
+        if (existing && existing.status !== VatReturnStatus.DRAFT) throw filed();
         const v = await this.reports.vat(systemContext(ctx.organization_id), { from: iso(p.start_date), to: iso(p.end_date), basis });
-        const row = await this.prisma.vatReturn.upsert({
-            where: { period_id_basis: { period_id: periodId, basis } },
-            create: { organization_id: ctx.organization_id, period_id: periodId, basis, currency: v.currency, vat_collected: v.vat_collected, vat_paid: v.vat_paid, net_vat: v.net_vat },
-            update: { vat_collected: v.vat_collected, vat_paid: v.vat_paid, net_vat: v.net_vat },
-        });
-        if (row.status !== 'DRAFT') throw new ConflictException({ message: 'This VAT return is already filed', code: 'vat_return_filed' });
+        const amounts = { currency: v.currency, vat_collected: v.vat_collected, vat_paid: v.vat_paid, net_vat: v.net_vat };
+        let row: VatReturn;
+        if (existing) {
+            // Only a return that is still a draft is refreshed (guards against a concurrent filing).
+            const { count } = await this.prisma.vatReturn.updateMany({ where: { id: existing.id, status: VatReturnStatus.DRAFT }, data: amounts });
+            if (!count) throw filed();
+            row = await this.prisma.vatReturn.findUniqueOrThrow({ where: { id: existing.id } });
+        } else {
+            try {
+                row = await this.prisma.vatReturn.create({ data: { organization_id: ctx.organization_id, period_id: periodId, basis, ...amounts } });
+            } catch (e) {
+                if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') return this.createVatReturn(ctx, periodId, basis);
+                throw e;
+            }
+        }
         await this.audit.record(ctx, 'ledger.vat_return.prepared', { resource_type: 'vat_return', resource_id: row.id, metadata: { period: p.name, net_vat: row.net_vat.toString(), sensitive: true } });
         this.events.publish(ctx, { event_key: 'finance.vat_return.prepared', module: ModuleKey.INCOME_EXPENSE, entity_kind: 'vat_return', entity_id: row.id, payload: { period: p.name } });
         return row;
@@ -381,7 +437,7 @@ export class LedgerPlanningService {
             }
         }
         // Budget alerts.
-        const budgets = await this.prisma.ledgerBudget.findMany({ where: { organization_id: ctx.organization_id, status: 'ACTIVE', fiscal_year: todayUtc().getUTCFullYear() }, include: { lines: true } });
+        const budgets = await this.prisma.ledgerBudget.findMany({ where: { organization_id: ctx.organization_id, deleted_at: null, status: 'ACTIVE', fiscal_year: todayUtc().getUTCFullYear() }, include: { lines: true } });
         for (const b of budgets) {
             const subjects = await this.actuals(systemContext(ctx.organization_id), b);
             for (const s of subjects.filter((x) => x.over_warn)) {
@@ -394,7 +450,7 @@ export class LedgerPlanningService {
         return { created: created.length };
     }
 
-    /** Nightly: insights for every organization with ledger records; mark overdue records. */
+    /** Nightly: insights for every organization with ledger records; mark overdue records (notices: LedgerAutomationService). */
     @Cron(CronExpression.EVERY_DAY_AT_3AM, { name: 'ledger-nightly' })
     async nightly() {
         const today = todayUtc();

@@ -423,6 +423,8 @@ export class InvoicesController {
             '',
             '**Lines.** When you send `lines`, they replace the lines of the draft. A line sent with the `id` of an existing line is updated in place, so the time entries it bills stay linked, and its unit, period, milestone and adjustment are kept when not sent. Lines without an `id` are added. Lines left out are deleted and the time entries they billed become billable again. Changing an adjustment needs `finance.adjustments.manage` (`403` `permission_denied`).',
             '',
+            '**Coupon.** A coupon set with `coupon_id` gets the same checks as on create, and so does the kept coupon when you change `currency`: `404` `coupon_not_found`, `409` `coupon_invalid` (inactive or outside its dates), `coupon_exhausted` (no redemptions left) or `coupon_currency` (a fixed-amount coupon in another currency).',
+            '',
             'Totals are recalculated. Any change clears an earlier approval and cancels pending approval steps. Records the `finance.invoice.updated` audit event.',
         ].join('\n'),
     })
@@ -517,13 +519,19 @@ export class InvoicesController {
 
     @ApiOperation({
         summary: 'Write off an invoice',
-        description: 'Marks the full remaining amount due of an unpaid invoice as uncollectible: `written_off_amount` takes the amount due, `amount_due` becomes `0` and the status stays `OVERDUE` for reporting. Active payment links are disabled and the income record in the ledger follows. Only open, pending, partially paid or overdue invoices can be written off (`409` `invoice_not_open`). Returns the full invoice.',
+        description: [
+            'Writes off part or all of the amount due of an unpaid invoice. Send `amount` for a partial write-off; leave it out to write off the full amount due. Each write-off is listed in `write_offs` (amount, reason, date) and added to `written_off_amount`, which lowers `amount_due`.',
+            '',
+            'A partial write-off keeps the invoice open for the rest: its status follows payments and the due date as usual, and payment links stay active. A write-off that leaves nothing due marks the invoice uncollectible (`uncollectible_at`): `amount_due` becomes `0`, the status stays `OVERDUE` for reporting and active payment links are disabled. The income record in the ledger gets a write-off settlement for each one.',
+            '',
+            'Errors: `409` `invoice_not_open` when the invoice is not open, pending, partially paid or overdue, or nothing is due; `409` `write_off_exceeds_due` when `amount` is more than the amount due. Returns the full invoice.',
+        ].join('\n'),
     })
     @ApiParam({ name: 'id', description: 'ID of the invoice (UUID).' })
     @Post('invoices/:id/write-off')
     @RequirePermission('finance.adjustments.manage')
-    writeOff(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZBody(S.ReasonSchema)) dto: { reason: string }) {
-        return this.invoices.writeOff(ctx, id, dto.reason);
+    writeOff(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZBody(S.WriteOffSchema)) dto: S.WriteOffDto) {
+        return this.invoices.writeOff(ctx, id, dto.reason, dto.amount);
     }
 
     @ApiOperation({

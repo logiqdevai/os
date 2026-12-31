@@ -99,9 +99,13 @@ export class ProposalsService {
         const now = new Date();
         const where: Prisma.ProposalWhereInput = {
             organization_id: ctx.organization_id,
-            AND: [this.scopeWhere(ctx)],
+            AND: [
+                this.scopeWhere(ctx),
+                // Both filters apply: `status` narrows the live statuses that `expiring_within_days` allows.
+                query.status?.length ? { status: { in: query.status } } : {},
+                query.expiring_within_days ? { status: { in: LIVE_STATUSES } } : {},
+            ],
             ...(query.archived ? { archived_at: { not: null } } : { archived_at: null }),
-            ...(query.status?.length && { status: { in: query.status } }),
             ...(query.owner === 'me' && { owner_membership_id: ctx.membership_id ?? '—' }),
             ...(query.owner_membership_id && { owner_membership_id: query.owner_membership_id }),
             ...(query.company_id && { company_id: query.company_id }),
@@ -109,7 +113,6 @@ export class ProposalsService {
             ...(query.deal_id && { deal_id: query.deal_id }),
             ...(query.project_id && { project_id: query.project_id }),
             ...(query.expiring_within_days && {
-                status: { in: LIVE_STATUSES },
                 valid_until: { gte: now, lte: new Date(now.getTime() + query.expiring_within_days * 86_400_000) },
             }),
             ...(query.search && {
@@ -327,8 +330,7 @@ export class ProposalsService {
         const before = await this.getRecord(ctx, id, 'proposals.proposals.update');
         if (CLOSED_STATUSES.includes(before.status)) throw new ConflictException({ message: `A ${before.status.toLowerCase()} proposal cannot be edited`, code: 'proposal_closed' });
         await this.assertRefs(ctx, dto);
-        const { content: _content, template_id: _template, ...fields } = dto;
-        void _content; void _template;
+        const fields = dto;
         const data: Prisma.ProposalUncheckedUpdateInput = {
             ...fields,
             ...(fields.currency && { currency: fields.currency.toUpperCase() }),

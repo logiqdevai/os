@@ -1,10 +1,10 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { EmployeeCapacityStatus, Prisma } from 'generated/prisma';
 import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { PeopleAccessService } from '../common/people-access.service';
-import { DAY_MS, P, addDays, isoDay, num, personName, round2, toDay, today, userSelect, weekStart } from '../common/people.utils';
+import { DAY_MS, P, addDays, inTeam, isoDay, num, personName, round2, toDay, today, userSelect, weekStart } from '../common/people.utils';
 import { profilePhotoUrl } from '@/shared/media/media-urls';
 
 export const CapacityQuerySchema = z.object({
@@ -30,14 +30,18 @@ export class CapacityService {
         const first = weekStart(query.from ? toDay(query.from) : today());
         const last = addDays(first, query.weeks * 7 - 1);
         const scope = this.access.scopeWhere(ctx, P.capacity);
-        if (!scope) throw new BadRequestException({ message: 'No capacity scope', code: 'forbidden' });
+        if (!scope) throw new ForbiddenException({ message: 'You cannot see capacity', code: 'forbidden' });
         const settings = await this.access.settings(ctx.organization_id);
         const employees = await this.prisma.employee.findMany({
             where: {
-                organization_id: ctx.organization_id, archived_at: null, employment_status: { in: ['ACTIVE', 'ONBOARDING', 'ON_LEAVE', 'OFFBOARDING'] }, ...scope,
-                ...(query.team_id && { OR: [{ department_team_id: query.team_id }, { membership: { teams: { some: { team_id: query.team_id, ended_at: null } } } }] }),
-                ...(query.branch_id && { primary_branch_id: query.branch_id }),
-                ...(query.employee_id && { id: query.employee_id }),
+                organization_id: ctx.organization_id, archived_at: null, employment_status: { in: ['ACTIVE', 'ONBOARDING', 'ON_LEAVE', 'OFFBOARDING'] },
+                // Scope and filters are separate AND entries so a filter never replaces the scope's OR / id condition.
+                AND: [
+                    scope,
+                    ...(query.team_id ? [inTeam(query.team_id)] : []),
+                    ...(query.branch_id ? [{ primary_branch_id: query.branch_id }] : []),
+                    ...(query.employee_id ? [{ id: query.employee_id }] : []),
+                ],
             },
             include: { membership: { select: { user: { select: userSelect } } }, department: { select: { id: true, name: true } } },
             orderBy: { preferred_name: 'asc' },

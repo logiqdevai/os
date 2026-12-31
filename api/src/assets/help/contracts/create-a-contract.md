@@ -33,6 +33,6 @@ A contract starts as a draft. Its document is generated from a template, then re
 ## Good to know
 - The number is assigned when you save.
 - Use **Edit details** in the **More actions** menu to change dates, renewal, value or owner later. Details save automatically.
-- **Move to trash** (in the **More actions** menu) is only possible for a draft that was never sent for signature. Signed or sent contracts are legal records: archive them instead.
+- **Move to trash** (in the **More actions** menu) works for a draft that was never sent for signature. Signed or sent contracts are legal records: archive them instead. If the contract type has a retention period, a terminated, expired or cancelled contract can be deleted once that period has passed since it closed, unless amendments or renewals refer to it.
 - **Archive** (in the **More actions** menu) hides a contract from lists; nothing is deleted. To find archived contracts, switch the list filter on [Contracts](/contracts) from **Active** to **Archived**. An archived contract shows an **Archived** badge; click **Restore** in its **More actions** menu to bring it back.
 - A trashed draft stays in the [Contracts trash](/contracts/trash) for the trash period (30 days by default). Anyone who can delete contracts can restore it from there; after the period it is deleted permanently. Deleting it forever right away or emptying the trash needs permission to manage the Contracts trash. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).

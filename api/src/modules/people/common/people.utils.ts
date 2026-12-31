@@ -103,6 +103,25 @@ export function personName(e: { preferred_name?: string | null; legal_first_name
     );
 }
 
+/**
+ * Employee name / number / job title / email search (never personal fields such as legal names). Lists put it in its own `AND` entry: spreading it next to the scope
+ * (`readWhere` / `scopeWhere`, which may be an `OR` or `id` condition) would replace the scope.
+ */
+export function employeeSearch(search: string): Prisma.EmployeeWhereInput {
+    const s = { contains: search, mode: 'insensitive' as const };
+    return {
+        OR: [
+            { preferred_name: s }, { employee_number: s }, { job_title: s },
+            { membership: { user: { OR: [{ first_name: s }, { last_name: s }, { display_name: s }, { email: s }] } } },
+        ],
+    };
+}
+
+/** Employees in a department or a (current) team member of it. */
+export function inTeam(teamId: string): Prisma.EmployeeWhereInput {
+    return { OR: [{ department_team_id: teamId }, { membership: { teams: { some: { team_id: teamId, ended_at: null } } } }] };
+}
+
 /** Drop undefined keys so PATCH bodies never null out columns by accident. */
 export function defined<T extends object>(obj: T): Partial<T> {
     return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as Partial<T>;

@@ -112,7 +112,17 @@ export class CsatService {
 
     // --- Agency reads ----------------------------------------------------------------------------
 
+    /** Submitted ratings matching the filters, within the caller's scope. */
     private where(ctx: OrgContext, q: Partial<CsatQuery>): Prisma.SupportCsatRatingWhereInput {
+        return { AND: [{ submitted_at: { not: null, ...(q.from && { gte: q.from }), ...(q.to && { lte: q.to }) } }, this.scopedWhere(ctx, q)] };
+    }
+
+    /** Rating requests (submitted or not) matching the filters, within the caller's scope: the base of the response rate. */
+    private requestedWhere(ctx: OrgContext, q: Partial<CsatQuery>): Prisma.SupportCsatRatingWhereInput {
+        return { AND: [{ requested_at: { ...(q.from && { gte: q.from }), ...(q.to && { lte: q.to }) } }, this.scopedWhere(ctx, { ...q, rating: undefined })] };
+    }
+
+    private scopedWhere(ctx: OrgContext, q: Partial<CsatQuery>): Prisma.SupportCsatRatingWhereInput {
         const scope = ctx.scopeOf(SUPPORT_PERMS.csatRead);
         const scoped: Prisma.SupportCsatRatingWhereInput = !scope || scope.organization
             ? {}
@@ -128,7 +138,7 @@ export class CsatService {
         const agent = q.agent_membership_id && (ctx.can(SUPPORT_PERMS.analyticsRead) || q.agent_membership_id === ctx.membership_id) ? { agent_membership_id: q.agent_membership_id } : {};
         return {
             AND: [
-                { organization_id: ctx.organization_id, submitted_at: { not: null, ...(q.from && { gte: q.from }), ...(q.to && { lte: q.to }) } },
+                { organization_id: ctx.organization_id },
                 scoped,
                 agent,
                 q.company_id ? { OR: [{ ticket: { company_id: q.company_id } }, { conversation: { company_id: q.company_id } }] } : {},
@@ -162,7 +172,7 @@ export class CsatService {
         const [agg, dist, requested, byAgent] = await Promise.all([
             this.prisma.supportCsatRating.aggregate({ where, _avg: { rating: true }, _count: { _all: true } }),
             this.prisma.supportCsatRating.groupBy({ by: ['rating'], where, _count: { _all: true } }),
-            this.prisma.supportCsatRating.count({ where: { organization_id: ctx.organization_id, requested_at: { ...(q.from && { gte: q.from }), ...(q.to && { lte: q.to }) } } }),
+            this.prisma.supportCsatRating.count({ where: this.requestedWhere(ctx, q) }),
             ctx.can(SUPPORT_PERMS.analyticsRead) && isOrgWide(ctx, SUPPORT_PERMS.csatRead)
                 ? this.prisma.supportCsatRating.groupBy({ by: ['agent_membership_id'], where, _avg: { rating: true }, _count: { _all: true } })
                 : Promise.resolve([]),

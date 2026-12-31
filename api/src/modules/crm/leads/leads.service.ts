@@ -116,7 +116,7 @@ export class CrmLeadsService {
     async findDuplicates(ctx: OrgContext, input: { email?: string; exclude_id?: string }) {
         if (!input.email) return [];
         return this.prisma.crmLead.findMany({
-            where: { organization_id: ctx.organization_id, merged_into_id: null, email: { equals: input.email.trim(), mode: 'insensitive' }, ...(input.exclude_id && { id: { not: input.exclude_id } }) },
+            where: { organization_id: ctx.organization_id, merged_into_id: null, email: { equals: input.email.trim(), mode: 'insensitive' }, AND: [leadScopeWhere(ctx, READ)], ...(input.exclude_id && { id: { not: input.exclude_id } }) },
             select: { id: true, name: true, email: true, converted_at: true, archived_at: true },
             take: 5,
         });

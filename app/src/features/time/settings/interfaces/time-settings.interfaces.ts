@@ -35,8 +35,15 @@ export interface TimeTrackingSettings {
     locked_before_date: string | null;
     idle_timeout_minutes: number | null;
     timer_auto_stop_hours: number | null;
+    calendar_capture_enabled: boolean;
+    ai_suggestions_enabled: boolean;
     missing_time_reminder_enabled: boolean;
+    /** ISO weekdays 1 (Mon) … 7 (Sun); empty = Monday to Friday. */
+    missing_time_reminder_days: number[];
+    /** "HH:mm" in the organization timezone; null = 17:00. */
+    missing_time_reminder_time: string | null;
     submission_reminder_enabled: boolean;
+    submission_reminder_offset_days: number;
     default_expected_hours_per_week: string;
     utilization_target_percent: string | null;
     utilization_billable_only: boolean;

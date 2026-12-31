@@ -1,9 +1,9 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
-import { Calendar, CalendarEventStatus, CalendarEventVisibility, CalendarKind, CalendarShareRole, Prisma } from 'generated/prisma';
+import { Calendar, CalendarEventStatus, CalendarEventVisibility, CalendarKind, CalendarResourceBookingStatus, CalendarShareRole, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { displayName, memberUserSelect } from '@/modules/notifications/utils/system-context';
-import { Interval, isValidZone } from './utils/availability.utils';
+import { Interval, isValidZone, overlaps } from './utils/availability.utils';
 import { expandOccurrences } from './utils/recurrence.utils';
 import { CalendarSourcesService } from './sources/calendar-sources.service';
 
@@ -240,5 +240,31 @@ export class CalendarAccessService {
                 { recurrence_rule: { not: null }, starts_at: { lt: to }, OR: [{ recurrence_ends_at: null }, { recurrence_ends_at: { gt: from } }] },
             ],
         };
+    }
+
+    /**
+     * Rooms / equipment (19 §6): the first APPROVED booking of one of these resources that overlaps any occurrence of
+     * the given event or series. Recurring series on both sides are expanded (a 180-day horizon for a recurring event),
+     * so a weekly room booking clashes with a one-off on any of its dates. Null when the resources are free.
+     */
+    async resourceClash(organizationId: string, resourceIds: string[], e: { start: Date; end: Date; rule: string | null; tz: string; exdates?: Date[] }, excludeEventId?: string) {
+        if (!resourceIds.length) return null;
+        const to = e.rule ? new Date(e.start.getTime() + 180 * 86_400_000) : e.end;
+        const mine = expandOccurrences(e.start, e.end, e.rule, e.tz, e.start, to, e.exdates ?? [], 200);
+        const taken = await this.prisma.calendarEvent.findMany({
+            where: {
+                organization_id: organizationId,
+                status: { not: CalendarEventStatus.CANCELLED },
+                ...(excludeEventId && { id: { not: excludeEventId } }),
+                resources: { some: { resource_id: { in: resourceIds }, status: CalendarResourceBookingStatus.APPROVED } },
+                AND: [this.rangeWhere(e.start, to)],
+            },
+            select: { title: true, starts_at: true, ends_at: true, timezone: true, recurrence_rule: true, recurrence_exdates: true, resources: { where: { resource_id: { in: resourceIds } }, select: { resource_id: true } } },
+        });
+        for (const t of taken) {
+            const theirs = expandOccurrences(t.starts_at, t.ends_at, t.recurrence_rule, t.timezone, e.start, to, t.recurrence_exdates, 400);
+            if (mine.some((o) => theirs.some((x) => overlaps(o, x)))) return { title: t.title, resource_ids: t.resources.map((r) => r.resource_id) };
+        }
+        return null;
     }
 }

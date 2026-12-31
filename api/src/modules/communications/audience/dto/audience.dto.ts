@@ -161,7 +161,7 @@ export const CreateSegmentSchema = z.object({
 // ------------------------------------------------------------------ consent & suppression
 
 export class SetConsentDto {
-    @ApiProperty({ enum: CommConsentStatus, description: 'New consent status. `OPTED_IN` lifts unsubscribe suppressions; `OPTED_OUT` suppresses the address for marketing.' })
+    @ApiProperty({ enum: CommConsentStatus, description: 'New consent status. `OPTED_IN` lifts unsubscribe suppressions (with double opt-in on, a new opt-in becomes `PENDING_DOUBLE_OPT_IN` until the contact confirms from the link sent to them); `OPTED_OUT` suppresses the address for marketing.' })
     @IsEnum(CommConsentStatus)
     status: CommConsentStatus;
 

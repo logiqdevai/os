@@ -90,7 +90,9 @@ export class TimeReportsController {
         description: [
             'Lists time that is ready to invoice: billable entries that are `APPROVED` or `LOCKED` and not on an invoice yet, grouped by customer and then project. Each project group has the entry count, billable minutes, amount, currency, oldest and newest date, `missing_rate` (entries without a billing rate) and the `entry_ids` to bill.',
             '',
-            'Pass the entry IDs to `POST /finance/invoices/from-time` to create an invoice; Time Tracking never creates invoices itself. `totals` sums everything, and `awaiting_approval` shows billable time still in `DRAFT` or `SUBMITTED` (organization-wide, ignoring the filters).',
+            'Pass the entry IDs to `POST /finance/invoices/from-time` to create an invoice; Time Tracking never creates invoices itself. `totals` sums everything, and `awaiting_approval` shows billable time still in `DRAFT` or `SUBMITTED` (ignoring the filters).',
+            '',
+            '**Scope.** Everything is limited to the scope of your `time.entries.read_all` grant: an organization-wide grant sees all unbilled time; a grant limited to branches, teams, projects or customers sees the time of members of those branches and teams, time booked on those projects and on those customers\' projects, and your own.',
             '',
             'Filter by `company_id` (the project\'s customer), `project_id`, or `to` (entries up to that date). Amounts are shown when you hold `time.rates.read`, `finance.invoices.create` or `finance.invoices.update`.',
         ].join('\n'),
@@ -106,7 +108,7 @@ export class TimeReportsController {
         description: [
             'Returns the same ready-to-invoice time as the grouped endpoint, one row per entry, oldest first and at most 2,000 rows, so you can pick individual entries for an invoice.',
             '',
-            'Each row has `id`, `date`, `description`, `billable_minutes`, project, customer, member, activity type, task (with its key), ticket, `missing_rate` and `currency`. When you hold `time.rates.read`, `finance.invoices.create` or `finance.invoices.update`, `billing_rate_amount` and `amount` are added. Filter by `company_id`, `project_id` or `to`.',
+            'Each row has `id`, `date`, `description`, `billable_minutes`, project, customer, member, activity type, task (with its key), ticket, `missing_rate` and `currency`. When you hold `time.rates.read`, `finance.invoices.create` or `finance.invoices.update`, `billing_rate_amount` and `amount` are added. Filter by `company_id`, `project_id` or `to`. Limited to the scope of your `time.entries.read_all` grant, like the grouped endpoint.',
         ].join('\n'),
     })
     unbilledEntries(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(UnbilledQuerySchema)) q: UnbilledQuery) {

@@ -10,6 +10,7 @@ import { NumberingService } from '@/modules/numbering/numbering.service';
 import { TrashService } from '@/shared/trash/trash.service';
 import { PeopleAccessService } from '../common/people-access.service';
 import { EmployeeChecklistsService } from '../lifecycle/employee-checklists.service';
+import { LeaveService } from '../leave/leave.service';
 import { DIRECTORY_FIELDS, P, PERSONAL_FIELDS, SELF_SERVICE_FIELDS, dates, defined, personName, toDay, today, userSelect } from '../common/people.utils';
 import {
     ChangePositionDto, CreateEmployeeDto, DecideChangeRequestDto, SetAvailabilityDto, StartOffboardingDto, UpdateEmployeeDto, UpdateOwnProfileDto,
@@ -44,6 +45,7 @@ export class EmployeesService {
         private readonly authorization: AuthorizationService,
         private readonly lifecycle: EmployeeChecklistsService,
         private readonly trash: TrashService,
+        private readonly leave: LeaveService,
     ) { }
 
     // ------------------------------------------------------------------ reads
@@ -411,25 +413,28 @@ export class EmployeesService {
         return updated;
     }
 
-    /** Completes offboarding: TERMINATED, open position and compensation closed, future pending/approved leave cancelled, open equipment listed. */
+    /** Completes offboarding: TERMINATED, open position and compensation closed, open leave cancelled and its balance released (see LeaveService.prepareOffboardingRelease), open equipment listed. */
     async completeOffboarding(ctx: OrgContext, id: string) {
         const e = await this.access.employeeOrThrow(ctx, id, P.offboard);
         if (e.employment_status !== EmploymentStatus.OFFBOARDING) throw new ConflictException({ message: 'Start offboarding first', code: 'employee_not_offboarding' });
         const end = e.termination_date ?? today();
         const openEquipment = await this.prisma.employeeEquipment.count({ where: { employee_id: id, returned_on: null } });
-        const updated = await this.prisma.$transaction(async (tx) => {
+        const leave = await this.leave.prepareOffboardingRelease(e, end);
+        const { updated, cancelledLeave } = await this.prisma.$transaction(async (tx) => {
             await tx.employeePosition.updateMany({ where: { employee_id: id, effective_to: null }, data: { effective_to: end } });
             await tx.employeeCompensation.updateMany({ where: { employee_id: id, effective_to: null }, data: { effective_to: end } });
-            await tx.leaveRequest.updateMany({ where: { employee_id: id, status: { in: ['PENDING', 'DRAFT'] }, start_date: { gt: end } }, data: { status: 'CANCELLED', cancelled_at: new Date(), cancellation_reason: 'Employee offboarded' } });
-            return tx.employee.update({ where: { id }, data: { employment_status: 'TERMINATED', employment_status_since: today(), offboarding_completed_at: new Date(), directory_visible: false, availability_status: 'AVAILABLE' } });
+            // Drafts and pending requests are cancelled with their reserved days released; approved leave after the last day is reversed.
+            const cancelledLeave = await leave.apply(tx, ctx);
+            const updated = await tx.employee.update({ where: { id }, data: { employment_status: 'TERMINATED', employment_status_since: today(), offboarding_completed_at: new Date(), directory_visible: false, availability_status: 'AVAILABLE' } });
+            return { updated, cancelledLeave };
         });
-        await this.audit.record(ctx, 'employee.offboarding_completed', { resource_type: 'employee', resource_id: id, metadata: { open_equipment: openEquipment } });
+        await this.audit.record(ctx, 'employee.offboarding_completed', { resource_type: 'employee', resource_id: id, metadata: { open_equipment: openEquipment, cancelled_leave: cancelledLeave } });
         this.events.publish(ctx, {
             event_key: 'employees.employee.terminated', module: ModuleKey.EMPLOYEES, entity_type: RecordEntityType.EMPLOYEE, entity_id: id,
             payload: { owner_membership_id: e.membership_id, termination_date: end.toISOString().slice(0, 10), open_equipment: openEquipment },
             activity: { summary: 'Offboarding completed', entity_label: personName(e as any) },
         });
-        return { ...updated, open_equipment: openEquipment };
+        return { ...updated, open_equipment: openEquipment, cancelled_leave_requests: cancelledLeave.length };
     }
 
     /** Availability status (own: employees.profile.update_own; others: employees.availability.manage). */
@@ -518,9 +523,15 @@ export class EmployeesService {
     // ------------------------------------------------------------------ export
 
     async exportCsv(ctx: OrgContext, query: EmployeeQuery) {
-        const page = await this.findAll(ctx, { ...query, page: 1, limit: 200 });
         const rows = [['employee_number', 'name', 'email', 'job_title', 'department', 'branch', 'manager', 'status', 'type', 'location', 'hire_date']];
-        for (const e of page.data as any[]) {
+        // Every matching employee: read the list page by page (200 at a time) until the last page.
+        const all: any[] = [];
+        for (let page = 1; ; page++) {
+            const batch = await this.findAll(ctx, { ...query, page, limit: 200 });
+            all.push(...batch.data);
+            if (!batch.pagination.has_next) break;
+        }
+        for (const e of all) {
             rows.push([
                 e.employee_number, e.name, e.work_email ?? e.membership?.user?.email ?? '', e.job_title ?? '', e.department?.name ?? '', e.primary_branch?.name ?? '',
                 e.manager ? personName(e.manager) : '', e.employment_status, e.employment_type, e.work_location, e.hire_date ? new Date(e.hire_date).toISOString().slice(0, 10) : '',

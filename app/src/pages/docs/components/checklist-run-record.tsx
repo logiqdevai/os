@@ -44,7 +44,7 @@ const RECORD_TYPES: Record<ChecklistRunRecordType, { label: string; plural: stri
     },
     PROJECT: {
         label: "Project", plural: "Projects", icon: FolderKanban, permission: "projects.projects.read", href: (id) => `/projects/${id}`,
-        search: async (q) => (await getProjects(params(q))).data.map((p) => ({ id: p.id, title: p.name, subtitle: clean([p.code, p.company?.name]).join(" · ") })),
+        search: async (q) => (await getProjects({ ...params(q), include_closed: true })).data.map((p) => ({ id: p.id, title: p.name, subtitle: clean([p.code, p.company?.name]).join(" · ") })),
     },
     CONTRACT: {
         label: "Contract", plural: "Contracts", icon: ScrollText, permission: "contracts.contracts.read", href: (id) => `/contracts/${id}`,

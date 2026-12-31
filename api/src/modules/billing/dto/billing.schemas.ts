@@ -200,6 +200,7 @@ export type SendInvoiceDto = z.infer<typeof SendInvoiceSchema>;
 export const ApproveSchema = z.object({ comment: optText(1000).describe('Optional comment stored with the approval.') });
 export const ReasonSchema = z.object({ reason: z.string().trim().min(1).max(1000).describe('Reason, stored in the audit trail.') });
 export const WriteOffSchema = z.object({ reason: z.string().trim().min(1).max(1000).describe('Reason for the write-off.'), amount: moneyPos.optional().describe('Amount to write off. Default: the full amount due.') });
+export type WriteOffDto = z.infer<typeof WriteOffSchema>;
 export const RemindSchema = z.object({ message: optText(5000).describe('Personal message added to the reminder e-mail.') });
 
 // --- Payments --------------------------------------------------------------------------------------------------------

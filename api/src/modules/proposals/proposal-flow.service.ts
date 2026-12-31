@@ -566,15 +566,19 @@ export class ProposalFlowService {
 
     async analytics(ctx: OrgContext, q: ProposalAnalyticsQuery) {
         await this.proposals.expireOverdue(ctx.organization_id);
-        const to = q.to ? new Date(q.to) : new Date();
+        // A bare `to` date includes that whole day (UTC).
+        const to = q.to ? (/^\d{4}-\d{2}-\d{2}$/.test(q.to) ? new Date(`${q.to}T23:59:59.999Z`) : new Date(q.to)) : new Date();
         const from = q.from ? new Date(q.from) : new Date(Date.UTC(to.getUTCFullYear(), to.getUTCMonth() - 11, 1));
         if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || from > to) throw new BadRequestException({ message: 'Invalid date range', code: 'invalid_range' });
         const rows = await this.prisma.proposal.findMany({
             where: {
                 organization_id: ctx.organization_id,
-                ...this.proposals.scopeWhere(ctx, 'proposals.analytics.read'),
                 ...(q.owner_membership_id && { owner_membership_id: q.owner_membership_id }),
-                OR: [{ created_at: { gte: from, lte: to } }, { sent_at: { gte: from, lte: to } }, { accepted_at: { gte: from, lte: to } }],
+                // Every proposal with a funnel date in range (created, sent, accepted, rejected or expired), within the scope.
+                AND: [
+                    this.proposals.scopeWhere(ctx, 'proposals.analytics.read'),
+                    { OR: [{ created_at: { gte: from, lte: to } }, { sent_at: { gte: from, lte: to } }, { accepted_at: { gte: from, lte: to } }, { rejected_at: { gte: from, lte: to } }, { expired_at: { gte: from, lte: to } }] },
+                ],
             },
             select: { id: true, status: true, gross_total: true, currency: true, created_at: true, sent_at: true, accepted_at: true, rejected_at: true, expired_at: true, lost_reason: true, owner_membership_id: true, view_count: true, first_viewed_at: true },
             take: 10000,

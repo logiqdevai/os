@@ -22,5 +22,6 @@ Obligations are the things a party must do under a contract: a deliverable, paym
 
 ## Good to know
 - [Obligations](/contracts/obligations) lists the obligations of all contracts. Filter by type and status.
+- With **Remind days before** set, the **Responsible** person (or the contract owner if nobody is responsible) gets a reminder that many days before the due date. Change the due date and a new reminder follows.
 - On a contract's **AI review** tab, **Extract obligations** suggests obligations from the contract text. Confirmed ones appear on the **Obligations** tab.
 - Deleting an obligation moves it to the [Contracts trash](/contracts/trash), where you can restore it until the trash period ends. To keep the record but stop tracking it, use **Waive** instead. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).

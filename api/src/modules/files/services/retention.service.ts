@@ -1,12 +1,16 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { DocumentDeletionKind, DocumentDeletionStatus, ModuleKey, Prisma, RecordEntityType } from 'generated/prisma';
+import { ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { DocumentDeletionKind, DocumentDeletionStatus, DocumentRetentionAction, DocumentRetentionAnchor, DocumentRetentionPolicy, DocumentStatus, ModuleKey, Prisma, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
+import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { DocumentsService } from './documents.service';
 import { CreateRetentionPolicyDto, DeletionQuery, RequestDeletionDto, UpdateRetentionPolicyDto } from '../dto/retention.dto';
+
+/** Documents handled per policy and run; the next run continues. */
+const RETENTION_BATCH = 500;
 
 /**
  * Retention policies and the restricted permanent-deletion workflow (17 §13).
@@ -19,7 +23,10 @@ export class RetentionService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly documents: DocumentsService,
+        private readonly authorization: AuthorizationService,
     ) { }
+
+    private readonly logger = new Logger(RetentionService.name);
 
     // --- Policies ---------------------------------------------------------------------------------
 
@@ -151,5 +158,103 @@ export class RetentionService {
         const updated = await this.prisma.documentDeletionRequest.update({ where: { id }, data: { status: DocumentDeletionStatus.CANCELLED } });
         await this.audit.record(ctx, 'document.permanent_deletion_cancelled', { resource_type: 'document', resource_id: request.document_id, metadata: { request_id: id } });
         return updated;
+    }
+
+    // --- Retention expiry (daily job, 17 §13) -------------------------------------------------------
+
+    /**
+     * Applies every active retention policy of one organization: documents whose retention period ended are archived,
+     * moved to the trash, or moved to the trash with a permanent-deletion request waiting for approval (two-person rule).
+     * The period ends at `retention_expires_at` when one was set for the document under its policy, otherwise at the
+     * policy anchor (created, last change, archived) plus `retain_days`; RECORD_CLOSED needs the owning module to set
+     * `retention_expires_at`. A document follows its own policy, otherwise the most specific matching policy (category and
+     * scope, then category, then scope, then any; the longest period wins a tie). Legal holds always win.
+     */
+    async applyExpiredFor(organizationId: string, now = new Date()) {
+        const policies = await this.prisma.documentRetentionPolicy.findMany({ where: { organization_id: organizationId, is_active: true, archived_at: null } });
+        if (!policies.length) return { archived: 0, trashed: 0, deletion_requested: 0, skipped: 0 };
+        const ctx = { ...(await this.authorization.contextFor({ organization_id: organizationId, channel: 'automation' })), actor_type: 'SYSTEM' as const };
+        const orgHold = await this.documents.organizationLegalHold(organizationId);
+        const result = { archived: 0, trashed: 0, deletion_requested: 0, skipped: 0 };
+
+        for (const policy of policies) {
+            if (policy.retain_days === null && policy.anchor !== DocumentRetentionAnchor.RECORD_CLOSED) continue;
+            if (orgHold && policy.action !== DocumentRetentionAction.ARCHIVE) continue;
+            const docs = await this.prisma.document.findMany({
+                where: {
+                    organization_id: organizationId,
+                    deleted_at: null,
+                    legal_hold: false,
+                    ...(policy.action === DocumentRetentionAction.ARCHIVE && { status: { not: DocumentStatus.ARCHIVED } }),
+                    OR: [
+                        { retention_policy_id: policy.id },
+                        { retention_policy_id: null, ...(policy.category_id && { category_id: policy.category_id }), ...(policy.scope && { scope: policy.scope }) },
+                    ],
+                    AND: [this.expiredWhere(policy, now)],
+                },
+                select: { id: true, title: true, filename: true, folder_id: true, legal_hold: true, category_id: true, scope: true, retention_policy_id: true },
+                orderBy: { created_at: 'asc' },
+                take: RETENTION_BATCH,
+            });
+            for (const doc of docs) {
+                if (!doc.retention_policy_id && this.effectivePolicy(policies, doc)?.id !== policy.id) continue;
+                try {
+                    if ((await this.documents.effectiveHold(doc)).held) {
+                        result.skipped += 1;
+                        continue;
+                    }
+                    const outcome = await this.applyAction(ctx, policy, doc);
+                    result[outcome] += 1;
+                } catch (error) {
+                    result.skipped += 1;
+                    this.logger.warn(`retention ${policy.id} on document ${doc.id} skipped: ${(error as Error).message}`);
+                }
+            }
+        }
+        if (result.archived || result.trashed || result.deletion_requested) {
+            await this.audit.record(ctx, 'documents.retention_applied', { resource_type: 'document_retention_policy', resource_id: organizationId, metadata: result });
+        }
+        return result;
+    }
+
+    /** Documents whose retention period under this policy has ended. */
+    private expiredWhere(policy: DocumentRetentionPolicy, now: Date): Prisma.DocumentWhereInput {
+        const explicit: Prisma.DocumentWhereInput = { retention_policy_id: policy.id, retention_expires_at: { lte: now } };
+        if (policy.retain_days === null || policy.anchor === DocumentRetentionAnchor.RECORD_CLOSED) return explicit;
+        const cutoff = new Date(now.getTime() - policy.retain_days * 86_400_000);
+        // "Last change" is the newest file version (reading a document touches updated_at, so that column is not used).
+        const anchor: Prisma.DocumentWhereInput =
+            policy.anchor === DocumentRetentionAnchor.LAST_MODIFIED ? { OR: [{ current_version: { created_at: { lte: cutoff } } }, { current_version_id: null, created_at: { lte: cutoff } }] }
+                : policy.anchor === DocumentRetentionAnchor.ARCHIVED ? { archived_at: { lte: cutoff } }
+                    : { created_at: { lte: cutoff } };
+        // Its own policy: the stored expiry when there is one, else the anchor. Matched by category / scope: the anchor.
+        return { OR: [explicit, { retention_policy_id: policy.id, retention_expires_at: null, ...anchor }, { retention_policy_id: null, ...anchor }] };
+    }
+
+    /** The policy that governs a document without its own: most specific match, then the longest period. */
+    private effectivePolicy(policies: DocumentRetentionPolicy[], doc: { category_id: string | null; scope: string }) {
+        const matching = policies.filter((p) => (!p.category_id || p.category_id === doc.category_id) && (!p.scope || p.scope === doc.scope));
+        const rank = (p: DocumentRetentionPolicy) => (p.category_id ? 2 : 0) + (p.scope ? 1 : 0);
+        return matching.sort((a, b) => rank(b) - rank(a) || (b.retain_days ?? Infinity) - (a.retain_days ?? Infinity))[0] ?? null;
+    }
+
+    private async applyAction(ctx: Parameters<DocumentsService['trashForRetention']>[0], policy: DocumentRetentionPolicy, doc: { id: string; title: string | null; filename: string }) {
+        const title = doc.title ?? doc.filename;
+        const metadata = { retention_policy_id: policy.id, policy_name: policy.name, action: policy.action, title };
+        if (policy.action === DocumentRetentionAction.ARCHIVE) {
+            const row = await this.prisma.document.update({ where: { id: doc.id }, data: { status: DocumentStatus.ARCHIVED, archived_at: new Date() } });
+            await this.audit.record(ctx, 'document.archived', { resource_type: 'document', resource_id: doc.id, branch_id: row.branch_id, metadata: { ...metadata, automatic: true } });
+            this.events.publish(ctx, { event_key: 'documents.document.archived', module: ModuleKey.DOCUMENTS, entity_type: RecordEntityType.DOCUMENT, entity_id: doc.id, payload: { title, retention_policy_id: policy.id } });
+            return 'archived' as const;
+        }
+        await this.documents.trashForRetention(ctx, doc.id);
+        if (policy.action === DocumentRetentionAction.SOFT_DELETE) return 'trashed' as const;
+        // PERMANENT_DELETE: in the trash with a deletion request that a person with documents.deletions.approve executes.
+        const request = await this.prisma.documentDeletionRequest.create({
+            data: { organization_id: ctx.organization_id, document_id: doc.id, document_title: title, kind: DocumentDeletionKind.RETENTION, retention_policy_id: policy.id, reason: `Retention policy "${policy.name}" ended` },
+        });
+        await this.audit.record(ctx, 'document.permanent_deletion_requested', { resource_type: 'document', resource_id: doc.id, metadata: { ...metadata, request_id: request.id } });
+        this.events.publish(ctx, { event_key: 'documents.deletion.requested', module: ModuleKey.DOCUMENTS, entity_type: RecordEntityType.DOCUMENT, entity_id: doc.id, payload: { request_id: request.id, title, reason: request.reason, retention_policy_id: policy.id } });
+        return 'deletion_requested' as const;
     }
 }

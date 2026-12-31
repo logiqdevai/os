@@ -43,10 +43,12 @@ export class ReleasesService {
             this.prisma.release.count({ where }),
         ]);
         const ids = items.map((r) => r.id);
+        // Progress counts only the tasks the caller can see (the same task scope as GET /releases/:id).
+        const scope = this.tasks.scopeWhere(ctx);
         const [totals, done] = ids.length
             ? await Promise.all([
-                this.prisma.task.groupBy({ by: ['release_id'], where: { release_id: { in: ids }, archived_at: null }, _count: { _all: true } }),
-                this.prisma.task.groupBy({ by: ['release_id'], where: { release_id: { in: ids }, archived_at: null, status: { category: TaskStatusCategory.DONE } }, _count: { _all: true } }),
+                this.prisma.task.groupBy({ by: ['release_id'], where: { AND: [{ release_id: { in: ids }, archived_at: null }, scope] }, _count: { _all: true } }),
+                this.prisma.task.groupBy({ by: ['release_id'], where: { AND: [{ release_id: { in: ids }, archived_at: null, status: { category: TaskStatusCategory.DONE } }, scope] }, _count: { _all: true } }),
             ])
             : [[], []];
         const totalBy = new Map(totals.map((r) => [r.release_id, r._count._all]));

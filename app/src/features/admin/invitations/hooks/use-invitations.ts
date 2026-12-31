@@ -26,7 +26,7 @@ export const useResendInvitation = () => {
     return useMutation({ mutationKey: RESEND_KEY, mutationFn: service.resendInvitation, meta: { errorTitle: "Could not resend invitation" }, onSettled: invalidate });
 };
 /** Invitation ids whose resend is still running: their row shows a spinner. */
-export const useResendingInvitationIds = () => usePendingIds(RESEND_KEY);
+export const useResendingInvitationIds = () => usePendingIds<{ id: string }>(RESEND_KEY, (v) => v.id);
 /** Optimistic: the invitation shows Cancelled at once. */
 export const useCancelInvitation = () =>
     useOptimisticMutation({ roots: [KEY], alsoInvalidate: [["admin", "overview"]], mutationFn: service.cancelInvitation, meta: { errorTitle: "Could not cancel the invitation" }, apply: (qc, id) => patchEntity(qc, KEY, id, { status: "CANCELLED" }) });

@@ -72,6 +72,7 @@ export interface UserPreferences {
 
 export interface AuthResponse {
     access_token: string;
+    /** Seconds until the access token expires. */
     expires_in: number;
     session_id: string;
     user: SessionUser;

@@ -16,8 +16,8 @@ export const ProjectQuerySchema = BaseListQuerySchema.extend({
     team_id: z.string().uuid().optional().describe('Only projects of this team (UUID).'),
     favorites: boolish.describe('Set to `true` to return only projects you have starred.'),
     archived: boolish.describe('Set to `true` to return only archived projects. By default archived projects are excluded.'),
-    /** Hide COMPLETED / CANCELLED projects unless asked. */
-    include_closed: boolish.describe('Set to `false` to hide projects whose status category is completed, cancelled or archived. By default they are included.'),
+    /** COMPLETED / CANCELLED / ARCHIVED-category projects are hidden unless asked. */
+    include_closed: boolish.describe('Set to `true` to include projects whose status category is completed, cancelled or archived. By default they are hidden, unless you filter by `status_id` or `status_category`.'),
 });
 export type ProjectQuery = z.infer<typeof ProjectQuerySchema>;
 

@@ -7,6 +7,7 @@ import { CredentialsService, ipMatches, sha256 } from '@/shared/authorization/cr
 import { MfaRequirementService } from '@/shared/authorization/mfa-requirement.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { UpdateSecurityPolicyInput } from './dto/security-policy.dto';
+import { countryOfIp } from '@/shared/utils/geo/ip-country.utils';
 
 /** Mirrors the column defaults of OrganizationSecurityPolicy: an organization without a row follows these. */
 export const SECURITY_POLICY_DEFAULTS = {
@@ -77,6 +78,18 @@ export class SecurityPolicyService {
                 throw new BadRequestException({
                     message: `Your current address (${ctx.ip_address}) is not in the allowed IP ranges. Add it first so you do not lock yourself out.`,
                     code: 'ip_lockout',
+                });
+            }
+        }
+        // Lock-out guard: the caller's own country must stay allowed (sign-in from elsewhere is refused).
+        if (dto.allowed_countries && after.allowed_countries.length) {
+            const country = countryOfIp(ctx.ip_address);
+            if (!country || !after.allowed_countries.includes(country)) {
+                throw new BadRequestException({
+                    message: country
+                        ? `Your current country (${country}) is not in the allowed countries. Add it first so you do not lock yourself out.`
+                        : 'Your current address has no known country, so you would be locked out. Sign in from a public network in an allowed country first.',
+                    code: 'country_lockout',
                 });
             }
         }
@@ -159,6 +172,17 @@ export class SecurityPolicyService {
         return this.rulesOf(policies);
     }
 
+    /**
+     * `members_can_view_sessions`: a session belongs to the user, not to one organization, so the strictest rule
+     * across the user's active memberships applies (like password rules). False when any of them turned it off.
+     */
+    async canViewOwnSessions(userId: string): Promise<boolean> {
+        const blocked = await this.prisma.organizationSecurityPolicy.count({
+            where: { members_can_view_sessions: false, organization: { memberships: { some: { user_id: userId, status: MembershipStatus.ACTIVE } } } },
+        });
+        return blocked === 0;
+    }
+
     /** Rules of the organization behind an invitation token (sign-up through an invitation). */
     async passwordRulesForInvitation(token: string): Promise<PasswordRules> {
         const invitation = await this.prisma.invitation.findUnique({ where: { token_hash: sha256(token) }, select: { organization_id: true } });
@@ -178,9 +202,21 @@ export class SecurityPolicyService {
 
     /** Session lifetime and IP allow-list of the organization a new session starts in. */
     async sessionPolicy(organizationId: string | null) {
-        if (!organizationId) return { duration_minutes: SECURITY_POLICY_DEFAULTS.session_duration_minutes, allowed_ip_ranges: [] as string[], password_max_age_days: null as number | null };
+        if (!organizationId) return { duration_minutes: SECURITY_POLICY_DEFAULTS.session_duration_minutes, allowed_ip_ranges: [] as string[], allowed_countries: [] as string[], password_max_age_days: null as number | null };
         const p = await this.forOrganization(organizationId);
-        return { duration_minutes: p.session_duration_minutes, allowed_ip_ranges: p.allowed_ip_ranges, password_max_age_days: p.password_max_age_days };
+        return { duration_minutes: p.session_duration_minutes, allowed_ip_ranges: p.allowed_ip_ranges, allowed_countries: p.allowed_countries, password_max_age_days: p.password_max_age_days };
+    }
+
+    /**
+     * 403 when the organization restricts sign-in to countries and this address is outside them. The country comes from
+     * an offline IP lookup; an address with no known country (private, reserved) is refused while the list is set.
+     */
+    assertCountryAllowed(allowedCountries: string[], ip: string | null | undefined) {
+        if (!allowedCountries.length) return;
+        const country = countryOfIp(ip);
+        if (!country || !allowedCountries.includes(country)) {
+            throw new ForbiddenException({ message: 'Your organization does not allow sign-in from this country', code: 'country_not_allowed' });
+        }
     }
 
     /** 403 when the organization restricts sign-in to IP ranges and this address is outside them. */

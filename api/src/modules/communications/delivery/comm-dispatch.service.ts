@@ -6,6 +6,7 @@ import { normalizeAddress, randomToken, smsSegments } from '../common/comm.utils
 import { CommProviderService, ProviderError } from './comm-provider.service';
 import { CommStatsService } from './comm-stats.service';
 import { CommQueueService } from './comm-queue.service';
+import { quietHoursEnd } from './send-policy.utils';
 
 const MAX_ATTEMPTS = 3;
 
@@ -23,11 +24,15 @@ function threadingMeta(meta: Prisma.JsonValue | null): { headers?: Record<string
 }
 const threadingHeaders = (meta: Prisma.JsonValue | null) => threadingMeta(meta).headers ?? {};
 
-export type BlockReason = 'suppressed' | 'no_consent' | 'invalid_address' | 'topic_unsubscribed';
+export type BlockReason = 'suppressed' | 'no_consent' | 'invalid_address' | 'topic_unsubscribed' | 'frequency_capped';
+
+const WEEK_MS = 7 * 86_400_000;
 
 /**
  * Sends one CommMessage through the organization's provider. Consent and suppression are enforced HERE, server-side,
- * on every send (11 "Recipients"): REST, MCP, campaigns, automation and module sends all end in this method.
+ * on every send (11 "Recipients"): REST, MCP, campaigns, automation and module sends all end in this method. So is the
+ * organization's marketing send policy (CommSettings): campaign messages wait out the quiet hours and are skipped once the
+ * recipient reached the weekly cap. Transactional, notification and test messages are never delayed or capped.
  */
 @Injectable()
 export class CommDispatchService {
@@ -85,8 +90,25 @@ export class CommDispatchService {
         return consent?.status === 'OPTED_IN';
     }
 
+    /**
+     * Weekly marketing cap (CommSettings.max_marketing_per_week): campaign messages the recipient (the CRM contact on any channel,
+     * else the address) was sent in the last 7 days, not counting this one and test sends.
+     */
+    async marketingSentThisWeek(message: { id: string; organization_id: string; channel: CommChannel; to_address: string; recipient_contact_id: string | null }) {
+        return this.prisma.commMessage.count({
+            where: {
+                organization_id: message.organization_id,
+                id: { not: message.id },
+                kind: CommMessageKind.CAMPAIGN,
+                is_test: false,
+                sent_at: { gte: new Date(Date.now() - WEEK_MS) },
+                ...(message.recipient_contact_id ? { recipient_contact_id: message.recipient_contact_id } : { channel: message.channel, to_address: message.to_address }),
+            },
+        });
+    }
+
     /** Why this message may not be sent, or null. */
-    async blockReason(message: { organization_id: string; channel: CommChannel; kind: CommMessageKind; to_address: string; recipient_contact_id: string | null; campaign_id: string | null }): Promise<{ code: BlockReason; detail: string } | null> {
+    async blockReason(message: { id: string; organization_id: string; channel: CommChannel; kind: CommMessageKind; to_address: string; recipient_contact_id: string | null; campaign_id: string | null; is_test: boolean }, maxPerWeek: number | null = null): Promise<{ code: BlockReason; detail: string } | null> {
         if (!normalizeAddress(message.channel, message.to_address)) {
             return { code: 'invalid_address', detail: message.channel === CommChannel.EMAIL ? 'Invalid email address' : 'Invalid phone number (use E.164, e.g. +306912345678)' };
         }
@@ -101,6 +123,9 @@ export class CommDispatchService {
             if (campaign?.topic_id && !(await this.topicAllows(campaign.topic_id, message.recipient_contact_id))) {
                 return { code: 'topic_unsubscribed', detail: 'Contact is not subscribed to the topic of this campaign' };
             }
+        }
+        if (message.kind === CommMessageKind.CAMPAIGN && !message.is_test && maxPerWeek && (await this.marketingSentThisWeek(message)) >= maxPerWeek) {
+            return { code: 'frequency_capped', detail: `Recipient already got ${maxPerWeek} marketing message${maxPerWeek === 1 ? '' : 's'} this week (weekly cap)` };
         }
         return null;
     }
@@ -125,7 +150,15 @@ export class CommDispatchService {
         if (!message) return CommMessageStatus.FAILED;
 
         try {
-            const blocked = await this.blockReason(message);
+            const marketing = message.kind === CommMessageKind.CAMPAIGN && !message.is_test;
+            const policy = marketing
+                ? await this.prisma.commSettings.findUnique({ where: { organization_id: message.organization_id }, select: { quiet_hours_start: true, quiet_hours_end: true, default_timezone: true, max_marketing_per_week: true } })
+                : null;
+            // Quiet hours: wait until they end (in the recipient's time zone when the campaign sends in it, else the organization's).
+            const resumeAt = policy ? quietHoursEnd(new Date(), policy.quiet_hours_start, policy.quiet_hours_end, message.schedule_timezone ?? policy.default_timezone) : null;
+            if (resumeAt) return this.defer(message, resumeAt);
+
+            const blocked = await this.blockReason(message, policy?.max_marketing_per_week ?? null);
             if (blocked) {
                 await this.prisma.commMessage.update({ where: { id: message.id }, data: { status: CommMessageStatus.CANCELLED, cancelled_at: new Date(), failure_reason: blocked.detail } });
                 await this.prisma.commMessageRecipient.updateMany({ where: { message_id: message.id }, data: { status: CommRecipientStatus.EXCLUDED, failure_reason: blocked.detail } });
@@ -144,7 +177,7 @@ export class CommDispatchService {
                 if (!fromAddress) return this.fail(message, 'No sender address. Add a verified sender identity in Campaigns → Senders, or set the from address on the email connection in Admin → Integrations.', true);
                 const fromName = message.from_name ?? message.sender_identity?.display_name ?? null;
                 const from = fromAddress.includes('<') || !fromName ? fromAddress : `${fromName} <${fromAddress}>`;
-                const html = message.body_html ? await this.prepareHtml(message) : null;
+                const html = message.body_html ? await this.prepareHtml(message, fromAddress) : null;
                 const headers: Record<string, string> = { 'X-Entity-Ref-ID': message.id, ...threadingHeaders(message.provider_metadata) };
                 if (message.unsubscribe_token) {
                     headers['List-Unsubscribe'] = `<${this.unsubscribeUrl(message.unsubscribe_token)}>`;
@@ -216,6 +249,18 @@ export class CommDispatchService {
         }
     }
 
+    /** Put a claimed message back in the queue until `at`, without using up an attempt (quiet hours). */
+    private async defer(message: { id: string }, at: Date): Promise<CommMessageStatus> {
+        const row = await this.prisma.commMessage.update({
+            where: { id: message.id },
+            data: { status: CommMessageStatus.QUEUED, attempt_count: { decrement: 1 }, next_attempt_at: at },
+            select: { id: true, attempt_count: true, scheduled_at: true, next_attempt_at: true },
+        });
+        // If Redis is unreachable, the sweep picks the message up once it is due.
+        await this.queue.enqueueMessage(row).catch((e) => this.logger.warn(`deferred ${message.id} not queued: ${(e as Error).message}`));
+        return CommMessageStatus.QUEUED;
+    }
+
     private async fail(message: { id: string; attempt_count: number; campaign_run_id: string | null }, reason: string, permanent: boolean): Promise<CommMessageStatus> {
         // attempt_count was already incremented when the message was claimed.
         const attempts = message.attempt_count;
@@ -235,8 +280,29 @@ export class CommDispatchService {
         return CommMessageStatus.FAILED;
     }
 
+    /**
+     * Base URL of tracked links and the open pixel: the verified tracking domain of the sending domain (a CNAME to the API host,
+     * CommSenderDomain.tracking_domain_verified_at), else the API domain.
+     */
+    async trackingBase(organizationId: string, fromAddress: string | null) {
+        const domain = fromAddress?.replace(/^.*<|>.*$/g, '').split('@')[1]?.trim().toLowerCase();
+        if (domain) {
+            const row = await this.prisma.commSenderDomain.findFirst({
+                where: { organization_id: organizationId, domain, tracking_domain: { not: null }, tracking_domain_verified_at: { not: null } },
+                select: { tracking_domain: true },
+            });
+            if (row?.tracking_domain) {
+                // Same path as the API (when API_URL has one), on the tracking host.
+                let path = '';
+                try { path = new URL(this.apiBase).pathname.replace(/\/+$/, ''); } catch { /* API_URL without a path */ }
+                return `https://${row.tracking_domain}${path}`;
+            }
+        }
+        return this.apiBase;
+    }
+
     /** Rewrite links for click tracking, add the open pixel and the marketing footer. */
-    private async prepareHtml(message: { id: string; organization_id: string; campaign_id: string | null; kind: CommMessageKind; body_html: string | null; tracking_enabled: boolean; unsubscribe_token: string | null; is_test: boolean }) {
+    private async prepareHtml(message: { id: string; organization_id: string; campaign_id: string | null; kind: CommMessageKind; body_html: string | null; tracking_enabled: boolean; unsubscribe_token: string | null; is_test: boolean }, fromAddress: string | null) {
         let html = message.body_html ?? '';
         if (message.unsubscribe_token && message.kind === CommMessageKind.CAMPAIGN) {
             const url = this.unsubscribeUrl(message.unsubscribe_token);
@@ -248,9 +314,10 @@ export class CommDispatchService {
             }
         }
         if (!message.tracking_enabled || message.is_test) return html;
+        const base = await this.trackingBase(message.organization_id, fromAddress);
         const urls = new Set<string>();
         for (const m of html.matchAll(/href="(https?:\/\/[^"]+)"/gi)) {
-            if (!m[1].startsWith(`${this.apiBase}/communications/`)) urls.add(m[1]);
+            if (!m[1].startsWith(`${this.apiBase}/communications/`) && !m[1].startsWith(`${base}/communications/`)) urls.add(m[1]);
         }
         const tokens = new Map<string, string>();
         for (const url of urls) {
@@ -266,9 +333,9 @@ export class CommDispatchService {
         }
         html = html.replace(/href="(https?:\/\/[^"]+)"/gi, (full, url: string) => {
             const token = tokens.get(url);
-            return token ? `href="${this.apiBase}/communications/t/c/${token}?m=${message.id}"` : full;
+            return token ? `href="${base}/communications/t/c/${token}?m=${message.id}"` : full;
         });
-        const pixel = `<img src="${this.apiBase}/communications/t/o/${message.id}" width="1" height="1" alt="" style="display:none" />`;
+        const pixel = `<img src="${base}/communications/t/o/${message.id}" width="1" height="1" alt="" style="display:none" />`;
         return /<\/body>/i.test(html) ? html.replace(/<\/body>/i, `${pixel}</body>`) : `${html}${pixel}`;
     }
 }

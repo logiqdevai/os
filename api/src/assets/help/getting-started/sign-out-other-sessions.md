@@ -19,4 +19,5 @@ To end every session except the one you are using, click **Sign out other sessio
 - The device you signed out must sign in again to continue.
 - If you see a session you do not recognise, sign it out and [change your password](/guide/getting-started/change-your-password).
 - Your organization may sign you out automatically after a period of inactivity. You then see a message on the sign-in page.
+- If your organization turned off viewing your own sessions, this page shows an error instead. Ask an administrator to sign a device out.
 - Administrators can also see and end members' sessions. See [Manage member sessions](/guide/admin/manage-member-sessions).

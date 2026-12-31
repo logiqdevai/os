@@ -148,7 +148,7 @@ function InvitationsTable({ params, search, setSearch, filters, setFilter, setPa
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${i.email}`} loading={resending.has(i.id)}><MoreHorizontal /></Button></DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                            <DropdownMenuItem onSelect={() => resend.mutate(i.id, { onSuccess: (r) => setNewLink(!r.email_sent && r.invite_url ? { email: i.email, url: r.invite_url } : null) })}>Resend</DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => resend.mutate({ id: i.id, expires_in_days: i.status === "EXPIRED" ? 14 : undefined }, { onSuccess: (r) => setNewLink(!r.email_sent && r.invite_url ? { email: i.email, url: r.invite_url } : null) })}>{i.status === "EXPIRED" ? "Resend, valid for 14 days" : "Resend"}</DropdownMenuItem>
                             <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => cancel.mutate(i.id)}>Cancel invitation</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>

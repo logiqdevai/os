@@ -9,6 +9,8 @@ import { DocumentsService } from './documents.service';
 import { ApprovalDecisionDto, ApprovalQuery, CreateApprovalDto } from '../dto/approvals.dto';
 import { MEMBER_SELECT } from '../utils/serialize.utils';
 
+const APPROVE = 'documents.documents.approve';
+
 const APPROVAL_INCLUDE = {
     document: { select: { id: true, title: true, filename: true, mimetype: true, current_version_id: true } },
     version: { select: { id: true, version_number: true, filename: true } },
@@ -51,7 +53,12 @@ export class ApprovalsService {
             version_superseded: a.document.current_version_id !== a.version_id,
             my_decision: mine ? (mine.decision ?? 'PENDING') : null,
             can_decide: a.status === DocumentApprovalStatus.PENDING && !!mine && !mine.decision,
+            can_cancel: a.status === DocumentApprovalStatus.PENDING && this.canCancel(ctx, a.requested_by_membership_id),
         };
+    }
+
+    private canCancel(ctx: OrgContext, requestedBy: string | null) {
+        return (!!ctx.membership_id && requestedBy === ctx.membership_id) || !!ctx.scopeOf(APPROVE)?.organization;
     }
 
     async findOne(ctx: OrgContext, id: string) {
@@ -151,6 +158,10 @@ export class ApprovalsService {
     async cancel(ctx: OrgContext, id: string) {
         const approval = await this.findOne(ctx, id);
         if (approval.status !== DocumentApprovalStatus.PENDING) throw new ConflictException({ message: 'Only pending approvals can be cancelled', code: 'approval_completed' });
+        // The requester withdraws their own request; anyone else needs documents.documents.approve organization-wide.
+        if (!this.canCancel(ctx, approval.requested_by_membership_id)) {
+            throw new ForbiddenException({ message: 'Only the requester or a document administrator can cancel this approval', code: 'approval_cancel_forbidden' });
+        }
         await this.prisma.$transaction([
             this.prisma.documentApproval.update({ where: { id }, data: { status: DocumentApprovalStatus.CANCELLED, cancelled_at: new Date(), cancelled_by_user_id: ctx.user_id } }),
             this.prisma.document.update({ where: { id: approval.document_id }, data: { approval_status: DocumentApprovalStatus.CANCELLED } }),

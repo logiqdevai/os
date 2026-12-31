@@ -9,11 +9,33 @@ export interface ScheduleLike {
     timezone: string;
     rules: { weekday: number; start_time: string; end_time: string }[];
     overrides: { date: Date; kind: 'UNAVAILABLE' | 'AVAILABLE'; start_time: string | null; end_time: string | null }[];
+    /** Remove company / branch holidays (10 People) from availability. Default true. */
+    honor_holidays?: boolean;
+    /** Remove the member's approved leave (10 People) from availability. Default true. */
+    honor_leave?: boolean;
+}
+
+/** Part of a day that is off: the whole day, or its first / second half (split at 12:00). */
+export type DayOffPart = 'FULL_DAY' | 'FIRST_HALF' | 'SECOND_HALF';
+
+/** Days off (YYYY-MM-DD → part) as intervals in the schedule's time zone. */
+export function dayOffIntervals(timezone: string, days: Map<string, DayOffPart>): Interval[] {
+    const tz = isValidZone(timezone) ? timezone : 'UTC';
+    const out: Interval[] = [];
+    for (const [iso, part] of days) {
+        const day = DateTime.fromISO(iso, { zone: tz }).startOf('day');
+        if (!day.isValid) continue;
+        const noon = day.set({ hour: 12 });
+        const start = part === 'SECOND_HALF' ? noon : day;
+        const end = part === 'FIRST_HALF' ? noon : day.plus({ days: 1 });
+        out.push({ start: start.toJSDate(), end: end.toJSDate() });
+    }
+    return out;
 }
 
 /** Used when a member has no availability schedule (19 §6 falls back to working hours): Mon–Fri 09:00–17:00. */
 export function defaultSchedule(timezone: string): ScheduleLike {
-    return { timezone, rules: [1, 2, 3, 4, 5].map((weekday) => ({ weekday, start_time: '09:00', end_time: '17:00' })), overrides: [] };
+    return { timezone, rules: [1, 2, 3, 4, 5].map((weekday) => ({ weekday, start_time: '09:00', end_time: '17:00' })), overrides: [], honor_holidays: true, honor_leave: true };
 }
 
 export function isValidZone(tz: string | null | undefined): tz is string {

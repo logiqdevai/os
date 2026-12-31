@@ -68,7 +68,8 @@ export class TicketWorkflowService {
             },
         });
 
-        const data: Prisma.TicketUncheckedUpdateInput = { status_id: to.id };
+        // Any status change is activity: the ticket is no longer inactive (13 §7).
+        const data: Prisma.TicketUncheckedUpdateInput = { status_id: to.id, inactive_since: null };
         if (to.category === 'RESOLVED') {
             data.resolved_at = ticket.resolved_at ?? now;
             data.resolved_by_membership_id = actor.membership_id ?? ticket.resolved_by_membership_id;

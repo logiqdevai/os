@@ -16,6 +16,8 @@ export interface DownloadTokenPayload {
     e: number;
     /** Share id when issued through a share link (download counting). */
     s?: string;
+    /** Watermark text to stamp on the served copy (customer-facing record downloads, 17 §8). Signed, so it can't be changed. */
+    w?: string;
 }
 
 function key() {

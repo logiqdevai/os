@@ -31,7 +31,7 @@ Each channel decides what happens with incoming customer messages.
 3. Pick a mode:
    - **Off (manual button only)**: nothing happens by itself. The **…** button on messages still works.
    - **AI proposes, a person accepts**: when a customer message needs a ticket or a task, a proposal appears above the reply box (and in [AI review](/support/ai-review)). Click **Review** to edit it and create it, or **Reject**.
-   - **AI creates them automatically**: the ticket or task is created at once and noted in the conversation.
+   - **AI creates them automatically**: the ticket or task is created at once and noted in the conversation. Tasks are still only proposed while the support settings require approval for AI-created tasks (on by default), and anything below the organization's automatic-classification threshold is proposed instead of created. Both are support AI settings (`ai_require_task_approval`, `ai_auto_classify_threshold`).
 4. Choose what it may detect (**Tickets**, **Tasks** or both), the **Minimum confidence** (below it nothing happens, default 70%) and the **Team for tasks**.
 
 Changes save as you edit. Changing this needs the AI settings permission (**support.ai.configure**).

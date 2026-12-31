@@ -195,7 +195,7 @@ export class InboxesController {
             '',
             '- `OFF`: nothing is detected automatically; tickets and tasks are created by hand.',
             '- `SUGGEST`: the AI proposes a ticket or task and a person accepts, edits or rejects it.',
-            '- `AUTO`: the AI creates it directly.',
+            '- `AUTO`: the AI creates it directly. It still only proposes a task when the support settings require approval for AI-created tasks (`ai_require_task_approval`), and proposes anything whose confidence is below `ai_auto_classify_threshold`.',
             '',
             '`kinds` limits what may be proposed, `min_confidence` sets the threshold and `task_team_id` gives created tasks their team. Records an audit event and publishes `support.channel.work_detection_updated`. Answers `404` `team_not_found` for an unknown team.',
         ].join('\n'),

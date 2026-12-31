@@ -53,7 +53,7 @@ export class BoardCollabMcp implements OnModuleInit {
                 handler: (ctx, { board_id, node_id, ...dto }) => this.collab.setFrameStatus(ctx, board_id, node_id, dto),
             },
             {
-                name: 'boards_libraries_list', description: 'Published component libraries of the organization (assets: components, component sets, styles, variable collections). With board_id: also whether that board uses each and whether an update is available.',
+                name: 'boards_libraries_list', description: 'Published component libraries of the organization (assets: components, component sets, styles, variable collections). Guests and service accounts see only libraries of boards they can open. With board_id: also whether that board uses each and whether an update is available.',
                 permission: P.read, module: M, resource_type: R, input: z.object({ board_id: z.string().uuid().optional() }), read_only: true,
                 handler: (ctx, { board_id }) => this.collab.listLibraries(ctx, board_id),
             },

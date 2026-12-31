@@ -29,7 +29,7 @@ export class ApprovalsController {
             '',
             '**Filters.** `mine=true` returns pending requests still waiting for your decision; `requested=true` returns requests you created. Filter further by `status` or `document_id`. `search` matches the request title and the document title.',
             '',
-            'Each request includes the document, the exact version under review, the requester, the approvers with their decisions, `my_decision` (your decision, `PENDING`, or null when you are not an approver), `can_decide`, and `version_superseded` (true when a newer version has been uploaded since).',
+            'Each request includes the document, the exact version under review, the requester, the approvers with their decisions, `my_decision` (your decision, `PENDING`, or null when you are not an approver), `can_decide`, `can_cancel` (you made the request or administer approvals organization-wide), and `version_superseded` (true when a newer version has been uploaded since).',
         ].join('\n'),
     })
     findAll(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(ApprovalQuerySchema)) query: ApprovalQuery) {
@@ -41,7 +41,7 @@ export class ApprovalsController {
     @ApiParam(APPROVAL_ID)
     @ApiOperation({
         summary: 'Get an approval request',
-        description: 'Returns one approval request with its document, version, requester, approvers and their decisions and comments, plus `my_decision`, `can_decide` and `version_superseded`. Returns `404` `approval_not_found` when the request does not exist or you cannot see its document.',
+        description: 'Returns one approval request with its document, version, requester, approvers and their decisions and comments, plus `my_decision`, `can_decide`, `can_cancel` and `version_superseded`. Returns `404` `approval_not_found` when the request does not exist or you cannot see its document.',
     })
     findOne(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.approvals.findOne(ctx, id);
@@ -89,7 +89,7 @@ export class ApprovalsController {
     @ApiParam(APPROVAL_ID)
     @ApiOperation({
         summary: 'Cancel an approval request',
-        description: 'Cancels a pending approval request; approvers can no longer decide on it and the document approval status becomes `CANCELLED`. Returns `409` `approval_completed` when the request is no longer pending. Records a `document.approval_cancelled` audit event and returns the updated request.',
+        description: 'Cancels a pending approval request; approvers can no longer decide on it and the document approval status becomes `CANCELLED`. Only the member who requested the approval can cancel it, or someone whose `documents.documents.approve` applies organization-wide (`403` `approval_cancel_forbidden` otherwise). Returns `409` `approval_completed` when the request is no longer pending. Records a `document.approval_cancelled` audit event and returns the updated request.',
     })
     cancel(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.approvals.cancel(ctx, id);

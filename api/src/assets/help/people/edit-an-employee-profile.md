@@ -34,6 +34,16 @@ Whether self-service edits need approval is set in [Settings](/people/settings) 
 **Overview**, **Job**, **Leave**, **Attendance**, **Skills**, **Performance**, **Compensation**, **Documents**,
 **Equipment**, **HR notes** and **Onboarding**. Tabs you are not allowed to open are hidden.
 
+## Birthday and anniversary notices
+When **Birthday notifications** and **Work anniversary notifications** are on in [Settings](/people/settings)
+(**General** tab), a notice goes out every morning:
+
+- On someone's birthday (from **Date of birth**), the employee and their manager are notified. The age is never shown.
+- On a work anniversary (whole years since **Hire date**), the employee, their manager and the colleagues of their
+  department are notified.
+
+People hidden from the directory only get their own notice.
+
 ## Deleted items go to the trash
 Emergency contacts, languages, HR documents, HR notes, goals and certifications you delete move to the
 [People trash](/people/trash). Whoever could delete an item can restore it there until the trash period ends. An item

@@ -45,6 +45,8 @@ export class RetentionController {
             '',
             'A policy can be tied to a document category (`category_id`) and a scope. When a category uses an active policy as its default, new documents uploaded in that category get the policy, with an expiry date when the anchor is `CREATED`.',
             '',
+            '**Enforcement.** A daily job applies every active policy: documents whose period has ended are archived (`ARCHIVE`), moved to the trash (`SOFT_DELETE`), or moved to the trash with a permanent deletion request of kind `RETENTION` that someone with `documents.deletions.approve` must approve (`PERMANENT_DELETE`). A document follows its own policy, otherwise the most specific matching policy (category and scope, then category, then scope, then any; the longer period wins a tie). `LAST_MODIFIED` counts from the newest file version; `RECORD_CLOSED` applies once the owning module sets the document expiry. Legal holds always win, and an organization-wide legal hold allows only archiving.',
+            '',
             'Records an audit event and publishes the `documents.retention_policy.created` event. `404` `category_not_found` when `category_id` does not belong to the organization.',
         ].join('\n'),
     })

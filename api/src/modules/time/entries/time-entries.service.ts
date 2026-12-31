@@ -39,6 +39,8 @@ export interface EntryOrigin {
     calendar_event_id?: string | null;
     import_job_id?: string | null;
     external_ref?: string | null;
+    /** Runs inside the entry's transaction once the row exists; throwing rolls the entry back (accepting a suggestion claims it here). */
+    within_transaction?: (tx: Prisma.TransactionClient, entryId: string) => Promise<unknown>;
 }
 
 /** 18 §3 — time entries: scoped reads (own / team / all), validated writes, delete to the Time trash, single approvals, unlock. */
@@ -119,6 +121,7 @@ export class TimeEntriesService {
                 },
                 include: ENTRY_INCLUDE,
             });
+            if (origin?.within_transaction) await origin.within_transaction(tx, row.id);
             await this.ledger.recompute(tx, sheet.id);
             return row;
         });

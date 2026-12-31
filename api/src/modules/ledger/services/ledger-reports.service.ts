@@ -7,6 +7,7 @@ import { LedgerConfigService } from './ledger-config.service';
 import { LedgerRecordsService, recordKey } from './ledger-records.service';
 import { ProfitabilityQuery, ReportRange } from '../dto/ledger.schemas';
 import { toCsv } from '@/shared/utils/csv/csv.utils';
+import { scopeFilter } from '@/modules/finance-shared/finance-scope.utils';
 
 export interface ReportRow {
     type: LedgerRecordType;
@@ -161,7 +162,7 @@ export class LedgerReportsService {
             this.prisma.ledgerRecord.groupBy({ by: ['type'], where: { organization_id: ctx.organization_id, deleted_at: null, status: 'POSTED', amount_remaining: { gt: 0 }, AND: [readable] }, _sum: { amount_remaining: true }, _count: { _all: true } }),
             this.prisma.ledgerRecord.groupBy({ by: ['type'], where: { organization_id: ctx.organization_id, deleted_at: null, status: 'POSTED', payment_status: 'OVERDUE', AND: [readable] }, _sum: { amount_remaining: true }, _count: { _all: true } }),
             this.cashPosition(ctx),
-            this.prisma.recurringExpense.findMany({ where: { organization_id: ctx.organization_id, status: 'ACTIVE', next_occurrence_date: { lte: new Date(Date.now() + 30 * 86_400_000) } }, orderBy: { next_occurrence_date: 'asc' }, take: 8, select: { id: true, name: true, next_occurrence_date: true, expected_gross_amount: true, currency: true } }),
+            this.prisma.recurringExpense.findMany({ where: { organization_id: ctx.organization_id, status: 'ACTIVE', AND: [scopeFilter(ctx, 'finance.recurring_expenses.read', { branch: 'branch_id', company: 'company_id', project: 'project_id' }) as Prisma.RecurringExpenseWhereInput], next_occurrence_date: { lte: new Date(Date.now() + 30 * 86_400_000) } }, orderBy: { next_occurrence_date: 'asc' }, take: 8, select: { id: true, name: true, next_occurrence_date: true, expected_gross_amount: true, currency: true } }),
             this.prisma.ledgerRecord.count({ where: { organization_id: ctx.organization_id, deleted_at: null, status: 'PENDING_REVIEW', AND: [readable] } }),
         ]);
         const pick = (list: typeof outstanding, type: LedgerRecordType) => list.find((x) => x.type === type);
@@ -290,9 +291,11 @@ export class LedgerReportsService {
             else cur.direct_expenses += x.net;
             subjects.set(k, cur);
         }
-        // Employee cost from approved time (18 §7): duration × cost-rate snapshot.
+        // Employee cost from approved time (18 §7): duration × cost-rate snapshot. It is a cost, so it follows the scope of
+        // the expense key: only time on projects inside the caller's branches, customers or projects counts.
+        const timeScope = scopeFilter(ctx, recordKey('EXPENSE', 'read'), { branch: 'branch_id', company: 'company_id', project: 'id' }) as Prisma.ProjectWhereInput;
         const time = await this.prisma.timeEntry.findMany({
-            where: { organization_id: ctx.organization_id, date: { gte: from, lte: to }, status: { in: [TimeEntryStatus.APPROVED, TimeEntryStatus.INVOICED, TimeEntryStatus.LOCKED] }, project_id: { not: null }, cost_amount: { not: null } },
+            where: { organization_id: ctx.organization_id, project: timeScope, date: { gte: from, lte: to }, status: { in: [TimeEntryStatus.APPROVED, TimeEntryStatus.INVOICED, TimeEntryStatus.LOCKED] }, project_id: { not: null }, cost_amount: { not: null } },
             select: { project_id: true, cost_amount: true, duration_minutes: true, project: { select: { company_id: true } } },
         });
         const labor = new Map<string, { cost: number; minutes: number }>();
@@ -312,7 +315,7 @@ export class LedgerReportsService {
                 : this.prisma.crmCompany.findMany({ where: { id: { in: ids }, organization_id: ctx.organization_id }, select: { id: true, name: true } }),
             this.prisma.ledgerRecord.groupBy({
                 by: [scope === 'PROJECT' ? 'project_id' : 'company_id'],
-                where: { organization_id: ctx.organization_id, type: 'INCOME', status: 'POSTED', deleted_at: null, transaction_date: { gte: from, lte: to }, [scope === 'PROJECT' ? 'project_id' : 'company_id']: { in: ids } },
+                where: { organization_id: ctx.organization_id, type: 'INCOME', status: 'POSTED', deleted_at: null, AND: [this.records.readWhere(ctx)], transaction_date: { gte: from, lte: to }, [scope === 'PROJECT' ? 'project_id' : 'company_id']: { in: ids } },
                 _sum: { amount_paid: true, amount_remaining: true },
             }),
         ]);

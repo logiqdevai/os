@@ -214,13 +214,24 @@ export class BoardCollabService {
     // ------------------------------------------------------------------ Libraries
 
     /** Libraries of the organization the caller can see (archived ones hidden) and this board's subscriptions. */
+    /**
+     * Libraries the caller may see and use (21 §7): a library is published to the organization's full members, like a
+     * board that is public to the organization. Guests, external collaborators and service accounts only see the
+     * libraries of boards they can open; `manage_all` holders see all.
+     */
+    private async libraryScope(ctx: OrgContext): Promise<Prisma.BoardLibraryWhereInput> {
+        const p = await this.access.principals(ctx);
+        if (this.access.isAdmin(ctx) || this.access.reachedByGeneralAccess(p)) return {};
+        return { board: this.access.readableWhere(ctx, p) };
+    }
+
     async listLibraries(ctx: OrgContext, boardId?: string) {
+        if (boardId) await this.access.get(ctx, boardId);
         const libs = await this.prisma.boardLibrary.findMany({
-            where: { organization_id: ctx.organization_id, archived_at: null }, orderBy: { name: 'asc' },
+            where: { organization_id: ctx.organization_id, archived_at: null, ...(await this.libraryScope(ctx)) }, orderBy: { name: 'asc' },
             include: { board: { select: { id: true, title: true, deleted_at: true } }, versions: { orderBy: { version: 'desc' }, take: 1, select: { manifest: true, created_at: true, notes: true } } },
         });
         const subs = boardId ? await this.prisma.boardLibrarySubscription.findMany({ where: { board_id: boardId } }) : [];
-        if (boardId) await this.access.get(ctx, boardId);
         return libs.filter((l) => !l.board.deleted_at).map((l) => {
             const manifest = l.versions[0]?.manifest as unknown as LibraryManifestJson | undefined;
             const sub = subs.find((s) => s.library_id === l.id);
@@ -292,7 +303,7 @@ export class BoardCollabService {
     }
 
     private async libraryFor(ctx: OrgContext, libraryId: string) {
-        const lib = await this.prisma.boardLibrary.findFirst({ where: { id: libraryId, organization_id: ctx.organization_id, archived_at: null }, include: { board: { select: { deleted_at: true } } } });
+        const lib = await this.prisma.boardLibrary.findFirst({ where: { id: libraryId, organization_id: ctx.organization_id, archived_at: null, ...(await this.libraryScope(ctx)) }, include: { board: { select: { deleted_at: true } } } });
         if (!lib || lib.board.deleted_at || lib.latest_version < 1) throw new NotFoundException({ message: 'Library not found', code: 'board_library_not_found' });
         return lib;
     }

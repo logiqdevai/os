@@ -20,3 +20,4 @@ related: [prototype-and-present, review-designs]
 - Setting a status needs the **Can edit** role.
 - If a frame marked **Ready for dev** is changed later, it shows **Changed after ready** so developers know to look again.
 - The board owner is notified when a frame becomes ready for development.
+- Assistants and the API generate whole components with `boards_code_get`: React (with CSS or Tailwind), Vue, Svelte or HTML. A Svelte component comes as a `.svelte` file with the stylesheet it imports.

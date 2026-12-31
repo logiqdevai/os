@@ -39,7 +39,7 @@ export class BillingRatesController {
         description: [
             'Tells you which billing and cost rate a time entry would get for a member, optional project and activity type, on a date (today when omitted). Use it to preview the price of time before logging it.',
             '',
-            '**Billing** picks the most specific rate valid on that date: project + member, then project, then member, then organization. At the same level a rate bound to the activity type wins over a generic one, and a rate bound to another activity never applies. Among equals the most recent `effective_from` wins.',
+            '**Billing** picks the most specific rate valid on that date: project + member, then project, then member, then product (a `PRODUCT` rate for the default product in the project billing settings), then organization. At the same level a rate bound to the activity type wins over a generic one, and a rate bound to another activity never applies. Among equals the most recent `effective_from` wins.',
             '',
             '**Cost** uses a member cost rate, then the organization cost rate, then the hourly cost rate from the member\'s employee compensation (`source: "compensation"`, `id: null`).',
             '',
@@ -68,7 +68,7 @@ export class BillingRatesController {
         description: [
             'Creates an hourly rate valid from `effective_from` until `effective_to` (open-ended when omitted). `kind` is `BILLING` (default) or `COST`.',
             '',
-            '**Scope and target.** `ORGANIZATION` needs no target; `PROJECT` needs `project_id`; `MEMBER` needs `membership_id`; `PROJECT_MEMBER` needs both; `PRODUCT` needs `product_id` (`400` `scope_target_required` otherwise). Targets that do not belong to the scope are ignored. Cost rates can only be `ORGANIZATION` or `MEMBER` (`400` `invalid_cost_scope`). Add `activity_type_id` to make the rate apply only to that activity. `PRODUCT` rates are stored but are not used when time entries are priced.',
+            '**Scope and target.** `ORGANIZATION` needs no target; `PROJECT` needs `project_id`; `MEMBER` needs `membership_id`; `PROJECT_MEMBER` needs both; `PRODUCT` needs `product_id` (`400` `scope_target_required` otherwise). Targets that do not belong to the scope are ignored. Cost rates can only be `ORGANIZATION` or `MEMBER` (`400` `invalid_cost_scope`). Add `activity_type_id` to make the rate apply only to that activity. A `PRODUCT` rate prices time on projects whose billing settings use that product as their default product.',,
             '',
             '**Overlaps.** Two live rates of the same kind, scope, target and activity type cannot cover the same days: `409` `rate_overlap` with the conflicting `rate_id`. End-date the existing rate first.',
             '',

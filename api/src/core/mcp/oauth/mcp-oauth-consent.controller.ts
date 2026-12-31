@@ -14,6 +14,9 @@ function userOf(req: { user?: RequestPrincipal }) {
     return req.user.id;
 }
 
+/** Organizations an administrator signed this session out of: the session cannot connect an MCP client to them. */
+const revokedOf = (req: { user?: RequestPrincipal }) => (req.user?.kind === 'user' ? req.user.revoked_organization_ids ?? [] : []);
+
 /**
  * MCP OAuth consent (app screen /oauth/authorize). Self-service for the signed-in user: no organization context yet —
  * the person picks the organization here, and approving checks their active membership in it.
@@ -30,13 +33,13 @@ export class McpOAuthConsentController {
     @ApiOperation({
         summary: 'Get an MCP authorization request',
         description: [
-            'Returns what a consent screen needs to show for a pending MCP OAuth request: the `client` asking for access (name, website, logo, software and registration date), the host it will redirect back to (`redirect_host`), the requested `scopes`, and the organizations you can connect it to. Each organization says whether this client is `already_connected` to it.',
+            'Returns what a consent screen needs to show for a pending MCP OAuth request: the `client` asking for access (name, website, logo, software and registration date), the host it will redirect back to (`redirect_host`), the requested `scopes`, and the organizations you can connect it to (organizations an administrator signed this session out of are left out). Each organization says whether this client is `already_connected` to it.',
             '',
             'Only a signed-in user can call this; API keys get `403` `user_required`. `410` `mcp_authorization_expired` when the request has expired, `410` `mcp_client_unknown` when the client is no longer registered.',
         ].join('\n'),
     })
     describe(@Req() req: { user?: RequestPrincipal }, @Param('id', ParseUUIDPipe) id: string) {
-        return this.consent.describe(userOf(req), id);
+        return this.consent.describe(userOf(req), id, revokedOf(req));
     }
 
     @Post(':id/approve')
@@ -49,11 +52,11 @@ export class McpOAuthConsentController {
             '',
             'There is one connection per member, client and organization: approving again renews the existing connection with the newly requested scopes instead of adding another. Records an audit event. The client then acts with your own permissions.',
             '',
-            '**Errors.** `403` `user_required` for API keys; `404` `organization_not_found` or `403` `membership_inactive` when you are not an active member; `403` `no_module_access` when you cannot open any module in that organization; `410` `mcp_authorization_expired`; `400` `mcp_client_unknown`.',
+            '**Errors.** `403` `user_required` for API keys; `404` `organization_not_found` or `403` `membership_inactive` when you are not an active member; `403` `no_module_access` when you cannot open any module in that organization; `401` `session_revoked` when an administrator of that organization signed this session out of it; `410` `mcp_authorization_expired`; `400` `mcp_client_unknown`.',
         ].join('\n'),
     })
     approve(@Req() req: { user?: RequestPrincipal; headers: Record<string, string> }, @Ip() ip: string, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(ApproveSchema)) body: z.infer<typeof ApproveSchema>) {
-        return this.consent.approve(userOf(req), id, body.organization_id, { ip_address: ip ?? null, user_agent: req.headers['user-agent'] ?? null });
+        return this.consent.approve(userOf(req), id, body.organization_id, revokedOf(req), { ip_address: ip ?? null, user_agent: req.headers['user-agent'] ?? null });
     }
 
     @Post(':id/deny')

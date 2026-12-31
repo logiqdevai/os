@@ -29,6 +29,9 @@ When the link needs a host to confirm, new bookings are **Pending** and the even
 
 The calendar event is cancelled too. Let the invitee know by email.
 
+If the booking link has a minimum cancellation notice and the meeting starts sooner than that, only people who can
+manage all bookings can still cancel it; hosts see "This booking can no longer be cancelled".
+
 ## After the meeting
 For a confirmed booking whose time has passed, click **Completed** or **No-show** to record the outcome.
 

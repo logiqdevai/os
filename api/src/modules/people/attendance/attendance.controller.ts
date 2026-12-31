@@ -58,7 +58,7 @@ export class AttendanceController {
     @ApiOperation({
         summary: 'Clock out',
         description: [
-            'Ends your open clock session now, and any break still running in it. The day is then recalculated: worked minutes (sessions minus unpaid breaks), break minutes, overtime above the scheduled minutes plus the overtime threshold in HR settings, and early leave when you worked less than scheduled. The record becomes `COMPLETED`.',
+            'Ends your open clock session now, and any break still running in it. The day is then recalculated: worked minutes (sessions minus unpaid breaks), break minutes, overtime above the scheduled minutes plus the overtime threshold in HR settings, and early leave when you worked less than scheduled. The record becomes `COMPLETED`. Overtime is approved at once unless HR settings require approval; then the employee\'s manager is notified (`employees.attendance.overtime_pending`).',
             '',
             'Returns your clock card. Records an audit event and publishes `employees.attendance.clocked_out` with worked and overtime minutes. Answers `409` `not_clocked_in` when no session is open.',
         ].join('\n'),
@@ -159,7 +159,7 @@ export class AttendanceController {
 
     @ApiOperation({
         summary: 'Approve overtime',
-        description: 'Approves the overtime minutes of a daily attendance record for an employee in your `employees.attendance.manage` scope, recording you and the time. Records an audit event and publishes `employees.attendance.overtime_approved`. Errors: `403` `self_approval` for your own record; `409` `no_overtime` when the day has none; `404` `attendance_record_not_found`.',
+        description: 'Approves the overtime minutes of a daily attendance record for an employee in your `employees.attendance.manage` scope, recording you and the time. With the HR setting `overtime_requires_approval` off, overtime is approved automatically when it is recorded; with it on, the employee\'s manager is notified at clock-out (`employees.attendance.overtime_pending`) and a later change of the minutes resets the approval. Records an audit event and publishes `employees.attendance.overtime_approved`. Errors: `403` `self_approval` for your own record; `409` `no_overtime` when the day has none; `404` `attendance_record_not_found`.',
     })
     @ApiParam({ name: 'id', description: 'ID of the attendance record (UUID).' })
     @Post('records/:id/approve-overtime')

@@ -26,6 +26,8 @@ related: [approve-leave-requests, manage-leave-types-policies-and-balances]
 - Click **Withdraw request** on a pending request, or **Cancel leave** on approved leave.
 
 ## Good to know
-- Policy rules (notice, length, balance) are shown as warnings. You can still submit, and approvers see the warnings.
+- Policy rules (notice, length, balance, too many of your team away on the same day) are shown as warnings. You can
+  still submit, and approvers see the warnings.
+- Submitting a saved draft keeps the same request. If submitting fails, the draft stays as it was.
 - [Balances](/people/leave/balances) shows how many days you have left per leave type.
 - [Calendar](/people/leave/calendar) shows who is away each day.

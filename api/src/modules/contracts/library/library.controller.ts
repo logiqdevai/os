@@ -159,7 +159,7 @@ export class ContractLibraryController {
     @ApiParam(CLAUSE_PARAM)
     @ApiOperation({
         summary: 'List contracts that use a clause',
-        description: 'Returns up to 200 contract sections that embed any version of this clause, with the clause version number, the contract version (label, status) and the contract (number, title, status). Use it to judge the impact of changing a clause. The response is `{ clause_id, count, sections }`.',
+        description: 'Returns up to 200 contract sections that embed any version of this clause, from the contracts you can read (your `contracts.contracts.read` scope; none without it), with the clause version number, the contract version (label, status) and the contract (number, title, status). Use it to judge the impact of changing a clause. The response is `{ clause_id, count, sections }`.',
     })
     clauseUsage(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) { return this.library.clauseUsage(ctx, id); }
 

@@ -1,21 +1,31 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
-import { CommChannel, CommConsentSource, CommConsentStatus, CommSuppressionReason, ModuleKey, Prisma, RecordEntityType } from 'generated/prisma';
+import { BadRequestException, GoneException, Injectable, NotFoundException } from '@nestjs/common';
+import { CommChannel, CommConsentSource, CommConsentStatus, CommMessageKind, CommMessageSource, CommMessageStatus, CommSenderIdentityStatus, CommSuppressionReason, ModuleKey, Prisma, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { normalizeAddress, notFound } from '../common/comm.utils';
+import { normalizeAddress, notFound, randomToken } from '../common/comm.utils';
+import { CommDispatchService } from '../delivery/comm-dispatch.service';
+import { systemContext } from '@/modules/finance-shared/system-context.utils';
 import { ConsentQuery, CreateSuppressionDto, SetConsentDto, SuppressionQuery } from './dto/audience.dto';
 import { withServiceAccountNames } from '@/shared/audit/audit-actors.util';
 
-/** Consent per contact and channel, and the suppression list (11 "Recipients"). */
+/** Days a double opt-in confirmation link stays valid. */
+const CONFIRM_DAYS = 7;
+
+/**
+ * Consent per contact and channel, and the suppression list (11 "Recipients"). With double opt-in (CommSettings.double_opt_in_default,
+ * on by default) a new opt-in is PENDING_DOUBLE_OPT_IN until the contact confirms it from the link sent to them; only confirmed
+ * (OPTED_IN) consents count for consent-requiring campaigns.
+ */
 @Injectable()
 export class ComplianceService {
     constructor(
         private readonly prisma: PrismaService,
         private readonly audit: AuditService,
         private readonly events: EventsService,
+        private readonly dispatch: CommDispatchService,
     ) { }
 
     // ------------------------------------------------------------------ consent
@@ -61,14 +71,26 @@ export class ComplianceService {
         if (!contact) throw notFound('Contact', 'contact_not_found');
         const before = await this.prisma.commConsent.findUnique({ where: { contact_id_channel: { contact_id: contactId, channel } } });
         const now = new Date();
-        const optedIn = dto.status === CommConsentStatus.OPTED_IN;
-        const optedOut = dto.status === CommConsentStatus.OPTED_OUT;
+        const address = normalizeAddress(channel, channel === CommChannel.EMAIL ? contact.email : contact.mobile ?? contact.phone);
+        // Double opt-in: a new opt-in waits for the contact's confirmation (an existing OPTED_IN stays as it is).
+        const settings = await this.prisma.commSettings.findUnique({ where: { organization_id: ctx.organization_id }, select: { double_opt_in_default: true } });
+        const doubleOptIn = settings?.double_opt_in_default ?? true;
+        const pending = dto.status === CommConsentStatus.PENDING_DOUBLE_OPT_IN || (dto.status === CommConsentStatus.OPTED_IN && doubleOptIn && before?.status !== CommConsentStatus.OPTED_IN);
+        if (pending && !address) {
+            throw new BadRequestException({ message: `The contact has no ${channel === CommChannel.EMAIL ? 'email address' : 'mobile number'} to send the confirmation to`, code: 'consent_no_address' });
+        }
+        const status = pending ? CommConsentStatus.PENDING_DOUBLE_OPT_IN : dto.status;
+        const optedIn = status === CommConsentStatus.OPTED_IN;
+        const optedOut = status === CommConsentStatus.OPTED_OUT;
         const data = {
-            status: dto.status,
+            status,
             source: dto.source ?? CommConsentSource.MANUAL,
             marketing_opted_in: optedIn,
             consented_at: optedIn ? now : before?.consented_at ?? null,
             withdrawn_at: optedOut ? now : null,
+            confirmation_token: pending ? randomToken(24) : null,
+            confirmation_expires_at: pending ? new Date(now.getTime() + CONFIRM_DAYS * 86_400_000) : null,
+            ...(pending && { confirmed_at: null }),
             notes: dto.notes ?? before?.notes ?? null,
             evidence: (dto.evidence ?? before?.evidence ?? undefined) as Prisma.InputJsonValue,
             updated_by_membership_id: ctx.membership_id,
@@ -79,7 +101,6 @@ export class ComplianceService {
             create: { organization_id: ctx.organization_id, contact_id: contactId, channel, ...data },
         });
         // Opt-out also suppresses the address for marketing; opt-in lifts an unsubscribe / consent-withdrawn suppression.
-        const address = normalizeAddress(channel, channel === CommChannel.EMAIL ? contact.email : contact.mobile ?? contact.phone);
         if (address && optedOut) {
             await this.prisma.commSuppression.upsert({
                 where: { organization_id_channel_address: { organization_id: ctx.organization_id, channel, address } },
@@ -94,10 +115,102 @@ export class ComplianceService {
         }
         await this.audit.record(ctx, 'communications.consent.updated', {
             resource_type: 'comm_consent', resource_id: contactId,
-            metadata: { channel, before: before ? { status: before.status, source: before.source } : null, after: { status: dto.status, source: data.source }, sensitive: true },
+            metadata: { channel, before: before ? { status: before.status, source: before.source } : null, after: { status, source: data.source }, requested_status: dto.status, sensitive: true },
         });
-        this.events.publish(ctx, { event_key: 'communications.consent.updated', module: ModuleKey.COMMUNICATION, entity_type: RecordEntityType.CRM_CONTACT, entity_id: contactId, payload: { channel, status: dto.status } });
+        this.events.publish(ctx, { event_key: 'communications.consent.updated', module: ModuleKey.COMMUNICATION, entity_type: RecordEntityType.CRM_CONTACT, entity_id: contactId, payload: { channel, status } });
+        if (pending && address && consent.confirmation_token) await this.sendConfirmation(ctx.organization_id, contactId, channel, address, consent.confirmation_token, ctx.membership_id);
         return consent;
+    }
+
+    confirmUrl(token: string) {
+        return `${this.dispatch.apiBase}/communications/confirm/${token}`;
+    }
+
+    /** The double opt-in request: a transactional email or SMS with the confirmation link, sent through the normal pipeline. */
+    private async sendConfirmation(organizationId: string, contactId: string, channel: CommChannel, address: string, token: string, membershipId: string | null) {
+        const [org, contact, sender] = await Promise.all([
+            this.prisma.organization.findUnique({ where: { id: organizationId }, select: { display_name: true } }),
+            this.prisma.crmContact.findUnique({ where: { id: contactId }, select: { first_name: true, last_name: true, company_id: true } }),
+            this.prisma.commSenderIdentity.findFirst({ where: { organization_id: organizationId, channel, status: CommSenderIdentityStatus.VERIFIED }, orderBy: [{ is_default: 'desc' }, { created_at: 'asc' }], select: { id: true } }),
+        ]);
+        const orgName = org?.display_name ?? 'us';
+        const url = this.confirmUrl(token);
+        const name = [contact?.first_name, contact?.last_name].filter(Boolean).join(' ') || null;
+        const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+        const text = channel === CommChannel.EMAIL
+            ? `Please confirm that you want to receive updates from ${orgName}:\n${url}\n\nIf you did not ask for this, ignore this email. The link expires in ${CONFIRM_DAYS} days.`
+            : `${orgName}: confirm you want our messages: ${url}`;
+        const html = channel === CommChannel.EMAIL
+            ? `<p>Please confirm that you want to receive updates from ${esc(orgName)}.</p><p><a href="${esc(url)}">Confirm my subscription</a></p><p style="font-size:12px;color:#6b7280">If you did not ask for this, ignore this email. The link expires in ${CONFIRM_DAYS} days.</p>`
+            : null;
+        const message = await this.prisma.commMessage.create({
+            data: {
+                organization_id: organizationId,
+                channel,
+                kind: CommMessageKind.TRANSACTIONAL,
+                source: CommMessageSource.MODULE,
+                status: CommMessageStatus.QUEUED,
+                subject: channel === CommChannel.EMAIL ? `Confirm your subscription to ${orgName}` : null,
+                body_text: text,
+                body_html: html,
+                sender_identity_id: sender?.id ?? null,
+                sent_by_membership_id: membershipId,
+                recipient_kind: 'CRM_CONTACT',
+                to_address: address,
+                to_name: name,
+                recipient_contact_id: contactId,
+                company_id: contact?.company_id ?? null,
+                source_entity_type: RecordEntityType.CRM_CONTACT,
+                source_entity_id: contactId,
+                tracking_enabled: false,
+                queued_at: new Date(),
+                recipients: { create: [{ role: 'TO', kind: 'CRM_CONTACT', address, name, contact_id: contactId }] },
+            },
+            select: { id: true },
+        });
+        await this.dispatch.dispatch(message.id);
+    }
+
+    /** Public: the consent a confirmation link is for (null for an unknown token). */
+    async confirmationTarget(token: string) {
+        return this.prisma.commConsent.findUnique({
+            where: { confirmation_token: token },
+            select: { id: true, status: true, channel: true, confirmation_expires_at: true, organization: { select: { display_name: true } } },
+        });
+    }
+
+    /** Public: the contact confirms the double opt-in. The consent becomes OPTED_IN and unsubscribe suppressions are lifted. */
+    async confirm(token: string, evidence: { ip?: string | null; user_agent?: string | null }) {
+        const consent = await this.prisma.commConsent.findUnique({ where: { confirmation_token: token }, include: { contact: { select: { email: true, mobile: true, phone: true } } } });
+        if (!consent) throw new NotFoundException({ message: 'Confirmation link not found', code: 'consent_confirmation_invalid' });
+        if (consent.status !== CommConsentStatus.PENDING_DOUBLE_OPT_IN) return consent;
+        if (consent.confirmation_expires_at && consent.confirmation_expires_at < new Date()) throw new GoneException({ message: 'This confirmation link has expired', code: 'consent_confirmation_expired' });
+        const now = new Date();
+        const prior = consent.evidence && typeof consent.evidence === 'object' && !Array.isArray(consent.evidence) ? (consent.evidence as Record<string, unknown>) : {};
+        const updated = await this.prisma.commConsent.update({
+            where: { id: consent.id },
+            data: {
+                status: CommConsentStatus.OPTED_IN,
+                marketing_opted_in: true,
+                consented_at: now,
+                confirmed_at: now,
+                withdrawn_at: null,
+                confirmation_token: null,
+                confirmation_expires_at: null,
+                evidence: { ...prior, double_opt_in: { confirmed_at: now.toISOString(), ip: evidence.ip ?? null, user_agent: evidence.user_agent ?? null } } as Prisma.InputJsonValue,
+            },
+        });
+        const address = normalizeAddress(consent.channel, consent.channel === CommChannel.EMAIL ? consent.contact.email : consent.contact.mobile ?? consent.contact.phone);
+        if (address) {
+            await this.prisma.commSuppression.updateMany({
+                where: { organization_id: consent.organization_id, channel: consent.channel, address, removed_at: null, reason: { in: [CommSuppressionReason.UNSUBSCRIBE, CommSuppressionReason.CONSENT_WITHDRAWN] } },
+                data: { removed_at: now },
+            });
+        }
+        const ctx = systemContext(consent.organization_id);
+        await this.audit.record(ctx, 'communications.consent.confirmed', { resource_type: 'comm_consent', resource_id: consent.contact_id, metadata: { channel: consent.channel, after: { status: 'OPTED_IN' }, sensitive: true } });
+        this.events.publish(ctx, { event_key: 'communications.consent.updated', module: ModuleKey.COMMUNICATION, entity_type: RecordEntityType.CRM_CONTACT, entity_id: consent.contact_id, payload: { channel: consent.channel, status: CommConsentStatus.OPTED_IN, confirmed: true } });
+        return updated;
     }
 
     // ------------------------------------------------------------------ suppressions

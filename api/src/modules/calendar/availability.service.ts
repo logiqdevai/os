@@ -7,7 +7,8 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { displayName, memberUserSelect } from '@/modules/notifications/utils/system-context';
 import { CalendarAccessService } from './calendar-access.service';
 import { CreateAvailabilityScheduleDto, FreeBusyQuery, SuggestQuery, UpdateAvailabilityScheduleDto } from './dto/availability.dto';
-import { Interval, ScheduleLike, defaultSchedule, isValidZone, mergeIntervals, slotsIn, subtractIntervals, workingIntervals } from './utils/availability.utils';
+import { Interval, ScheduleLike, dayOffIntervals, defaultSchedule, isValidZone, mergeIntervals, slotsIn, subtractIntervals, workingIntervals } from './utils/availability.utils';
+import { PeopleAccessService } from '@/modules/people/common/people-access.service';
 import { profilePhotoUrl } from '@/shared/media/media-urls';
 
 const MAX_RANGE_DAYS = 62;
@@ -21,6 +22,7 @@ export class AvailabilityService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly access: CalendarAccessService,
+        private readonly people: PeopleAccessService,
     ) { }
 
     // ------------------------------------------------------------------ own schedules
@@ -113,6 +115,27 @@ export class AvailabilityService {
         return defaultSchedule([pref?.timezone, member?.user?.timezone, member?.organization?.default_timezone].find(isValidZone) ?? 'UTC');
     }
 
+    /**
+     * Working windows of several members in [from, to): their schedule, minus company / branch holidays when the schedule
+     * honors holidays and minus approved leave when it honors leave (both from 10 People). Used by free/busy, slot
+     * suggestions and booking links, so a member on leave or on a holiday is never offered.
+     */
+    async workingFor(organizationId: string, members: { membership_id: string; schedule: ScheduleLike }[], from: Date, to: Date): Promise<Map<string, Interval[]>> {
+        const honoring = members.filter((m) => m.schedule.honor_holidays !== false || m.schedule.honor_leave !== false);
+        const daysOff = honoring.length ? await this.people.daysOffForMembers(organizationId, honoring.map((m) => m.membership_id), new Date(from.getTime() - 86_400_000), new Date(to.getTime() + 86_400_000)) : new Map();
+        const out = new Map<string, Interval[]>();
+        for (const m of members) {
+            const working = workingIntervals(m.schedule, from, to);
+            const off = daysOff.get(m.membership_id);
+            const blocked = [
+                ...(off && m.schedule.honor_holidays !== false ? dayOffIntervals(m.schedule.timezone, off.holidays) : []),
+                ...(off && m.schedule.honor_leave !== false ? dayOffIntervals(m.schedule.timezone, off.leave) : []),
+            ];
+            out.set(m.membership_id, blocked.length ? subtractIntervals(working, mergeIntervals(blocked)) : working);
+        }
+        return out;
+    }
+
     // ------------------------------------------------------------------ free / busy
 
     async freeBusy(ctx: OrgContext, query: FreeBusyQuery) {
@@ -122,9 +145,11 @@ export class AvailabilityService {
         const busy = await this.access.busyIntervals(ctx.organization_id, ids, from, to);
         // Titles only with calendar.calendars.read_team / calendar.events.read (or for the caller's own events); never for PRIVATE.
         const details = ctx.can('calendar.calendars.read_team') || ctx.can('calendar.events.read');
-        return Promise.all(members.map(async (m) => {
-            const schedule = await this.scheduleFor(ctx.organization_id, m.id);
-            const working = workingIntervals(schedule, from, to);
+        const schedules = await Promise.all(members.map(async (m) => ({ membership_id: m.id, schedule: await this.scheduleFor(ctx.organization_id, m.id) })));
+        const workingBy = await this.workingFor(ctx.organization_id, schedules, from, to);
+        return members.map((m) => {
+            const schedule = schedules.find((x) => x.membership_id === m.id)!.schedule;
+            const working = workingBy.get(m.id) ?? [];
             return {
                 membership_id: m.id,
                 name: displayName(m.user),
@@ -139,7 +164,7 @@ export class AvailabilityService {
                     return { start: b.start, end: b.end, tentative: b.tentative, title: show ? b.title : null, event_id: show && isEvent ? b.event_id : null, kind: isEvent ? 'event' : 'reminder' };
                 }).sort((a, b) => a.start.getTime() - b.start.getTime()),
             };
-        }));
+        });
     }
 
     /** Common free slots of every listed member inside their working hours. */

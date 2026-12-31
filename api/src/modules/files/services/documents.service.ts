@@ -30,6 +30,22 @@ import { DownloadTokenPayload, signDownloadToken, verifyDownloadToken } from '..
 import { ALWAYS_BLOCKED_EXTENSIONS, contentMismatch, extensionOf, looksExecutable, mimeMatches, previewKindFor, safeFilename, TYPE_GROUP_MIME, typeGroupOf } from '../utils/file-policy.utils';
 import { MEMBER_SELECT } from '../utils/serialize.utils';
 import { folderScopeWhere } from './folder-scope.utils';
+import { canWatermark, watermarkedName, watermarkFile } from '../utils/watermark.utils';
+
+/** A share serves watermarked copies when the share asks for it or the document always requires it (17 §8). */
+export const shareNeedsWatermark = (share: { watermark: boolean; document?: { watermark_enabled: boolean } | null }) => share.watermark || !!share.document?.watermark_enabled;
+
+/** Text stamped on files served through a share: organization, recipient and date. */
+export function shareWatermarkText(share: { external_email: string | null; external_name: string | null; subject_type: string; organization?: { display_name: string | null } | null }, now = new Date()) {
+    const recipient = share.external_email ?? share.external_name ?? (share.subject_type === 'PUBLIC_LINK' ? 'shared link' : 'recipient');
+    return [share.organization?.display_name, `Shared with ${recipient}`, now.toISOString().slice(0, 10)].filter(Boolean).join(' - ');
+}
+
+async function streamToBuffer(stream: Readable): Promise<Buffer> {
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : (chunk as Buffer));
+    return Buffer.concat(chunks);
+}
 
 export const DOC_READ = 'documents.documents.read';
 const DOC_CREATE = 'documents.documents.create';
@@ -556,14 +572,26 @@ export class DocumentsService {
      * Signed URL for a file attached to a record of another module, after THAT module checked the caller may see the
      * record (e.g. 12: the message is in a channel the caller can read). No documents.documents.read scope check here.
      */
-    async issueRecordDownloadUrl(organizationId: string, documentId: string, disposition: 'inline' | 'attachment' = 'attachment') {
-        const doc = await this.prisma.document.findFirst({ where: { id: documentId, organization_id: organizationId, deleted_at: null }, include: { current_version: true } });
+    async issueRecordDownloadUrl(
+        organizationId: string,
+        documentId: string,
+        disposition: 'inline' | 'attachment' = 'attachment',
+        /** Customer-facing download (Customer Portal): watermarked when the organization or the document requires it (17 §8). */
+        customer?: { recipient: string },
+    ) {
+        const doc = await this.prisma.document.findFirst({ where: { id: documentId, organization_id: organizationId, deleted_at: null }, include: { current_version: true, organization: { select: { display_name: true } } } });
         const version = doc?.current_version;
         if (!doc || !version || version.status !== DocumentVersionStatus.AVAILABLE) throw new NotFoundException({ message: 'File not found', code: 'file_not_found' });
         const settings = await this.settings.get(organizationId);
         const exp = Math.floor(Date.now() / 1000) + settings.signed_url_ttl_seconds;
-        const token = signDownloadToken({ v: version.id, o: organizationId, d: disposition, e: exp });
-        return { path: `/files/public/download/${token}`, expires_at: new Date(exp * 1000), filename: version.filename, mimetype: version.mimetype, size_bytes: Number(version.size_bytes) };
+        let w: string | undefined;
+        if (customer && (settings.watermark_customer_documents || doc.watermark_enabled)) {
+            // Never hand out the original bytes when a watermark is required.
+            if (!canWatermark(version.mimetype)) throw new ForbiddenException({ message: 'This file type cannot be watermarked, so it cannot be downloaded here', code: 'share_watermark_unsupported' });
+            w = [doc.organization?.display_name, `Shared with ${customer.recipient}`, new Date().toISOString().slice(0, 10)].filter(Boolean).join(' - ');
+        }
+        const token = signDownloadToken({ v: version.id, o: organizationId, d: disposition, e: exp, ...(w && { w }) });
+        return { path: `/files/public/download/${token}`, expires_at: new Date(exp * 1000), filename: w ? watermarkedName(version.filename, version.mimetype) : version.filename, mimetype: w ? 'application/pdf' : version.mimetype, size_bytes: Number(version.size_bytes), watermarked: !!w };
     }
 
     /** Preview metadata of a version (kind + signed inline URL, or UNSUPPORTED → download only). */
@@ -584,25 +612,50 @@ export class DocumentsService {
         return { stream: await this.storage.getStream(version.storage_key), filename: version.filename, mimetype: version.mimetype, size: Number(version.size_bytes), disposition: 'attachment' as const };
     }
 
+    /** Watermarked copy of a version (PDF out). Refuses rather than serving the original bytes. */
+    private async watermarked(version: { id: string; storage_key: string; mimetype: string; filename: string }, text: string) {
+        if (!canWatermark(version.mimetype)) throw new ForbiddenException({ message: 'This file type cannot be watermarked, so this link cannot serve it', code: 'share_watermark_unsupported' });
+        const original = await streamToBuffer(await this.storage.getStream(version.storage_key));
+        const marked = await watermarkFile(original, version.mimetype, version.filename, text).catch((e: Error) => {
+            this.logger.warn(`could not watermark version ${version.id}: ${e.message}`);
+            throw new ConflictException({ message: 'This file could not be watermarked, so this link cannot serve it', code: 'share_watermark_failed' });
+        });
+        return { stream: Readable.from(marked.bytes) as Readable, filename: marked.filename, mimetype: marked.mimetype, size: marked.bytes.length };
+    }
+
     /** Resolve a signed token (public endpoint). Re-checks the document state and, for share tokens, the share. */
     async streamByToken(token: string): Promise<{ stream: Readable; filename: string; mimetype: string; size: number; disposition: 'inline' | 'attachment' }> {
         const payload: DownloadTokenPayload | null = verifyDownloadToken(token);
         if (!payload) throw new NotFoundException({ message: 'This link has expired or is invalid', code: 'download_link_invalid' });
-        const version = await this.prisma.documentVersion.findUnique({ where: { id: payload.v }, include: { document: { select: { id: true, organization_id: true, deleted_at: true } } } });
+        const version = await this.prisma.documentVersion.findUnique({ where: { id: payload.v }, include: { document: { select: { id: true, organization_id: true, deleted_at: true, watermark_enabled: true } } } });
         if (!version || version.document.organization_id !== payload.o || version.document.deleted_at || version.status !== DocumentVersionStatus.AVAILABLE) {
             throw new NotFoundException({ message: 'File not found', code: 'file_not_found' });
         }
-        if (payload.s) {
-            const share = await this.prisma.documentShare.findUnique({ where: { id: payload.s } });
-            if (!share || share.status !== 'ACTIVE' || (share.expires_at && share.expires_at < new Date())) throw new NotFoundException({ message: 'This link is no longer active', code: 'share_inactive' });
-            if (payload.d === 'attachment') {
-                if (!share.allow_download) throw new ForbiddenException({ message: 'Downloads are disabled for this link', code: 'share_download_disabled' });
-                if (share.max_download_count && share.download_count >= share.max_download_count) throw new ForbiddenException({ message: 'The download limit of this link was reached', code: 'share_download_limit' });
-                await this.prisma.documentShare.update({ where: { id: share.id }, data: { download_count: { increment: 1 }, last_accessed_at: new Date() } });
-                await this.audit.record(null, 'document.share_downloaded', { resource_type: 'document', resource_id: version.document.id, metadata: { share_id: share.id, version_id: version.id, organization_id: payload.o } });
-            }
+        if (!payload.s) {
+            if (payload.w) return { ...(await this.watermarked(version, payload.w)), disposition: payload.d };
+            return { stream: await this.storage.getStream(version.storage_key), filename: version.filename, mimetype: version.mimetype, size: Number(version.size_bytes), disposition: payload.d };
         }
-        return { stream: await this.storage.getStream(version.storage_key), filename: version.filename, mimetype: version.mimetype, size: Number(version.size_bytes), disposition: payload.d };
+
+        const share = await this.prisma.documentShare.findUnique({ where: { id: payload.s }, include: { organization: { select: { display_name: true } } } });
+        if (!share || share.status !== 'ACTIVE' || (share.expires_at && share.expires_at < new Date())) throw new NotFoundException({ message: 'This link is no longer active', code: 'share_inactive' });
+        if (payload.d === 'attachment') {
+            if (!share.allow_download) throw new ForbiddenException({ message: 'Downloads are disabled for this link', code: 'share_download_disabled' });
+            if (share.max_download_count && share.download_count >= share.max_download_count) throw new ForbiddenException({ message: 'The download limit of this link was reached', code: 'share_download_limit' });
+        }
+        // Folder shares: the document being served decides, not the folder. A share that requires a watermark never
+        // serves the original bytes (17 §8); the watermarked copy is built before the download is counted.
+        const watermarked = shareNeedsWatermark({ watermark: share.watermark, document: version.document });
+        let served: { stream: Readable; filename: string; mimetype: string; size: number };
+        if (watermarked) {
+            served = await this.watermarked(version, shareWatermarkText(share));
+        } else {
+            served = { stream: await this.storage.getStream(version.storage_key), filename: version.filename, mimetype: version.mimetype, size: Number(version.size_bytes) };
+        }
+        if (payload.d === 'attachment') {
+            await this.prisma.documentShare.update({ where: { id: share.id }, data: { download_count: { increment: 1 }, last_accessed_at: new Date() } });
+            await this.audit.record(null, 'document.share_downloaded', { resource_type: 'document', resource_id: version.document.id, metadata: { share_id: share.id, version_id: version.id, organization_id: payload.o, watermarked } });
+        }
+        return { ...served, disposition: payload.d };
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -700,6 +753,16 @@ export class DocumentsService {
     async softDelete(ctx: OrgContext, id: string) {
         await this.getAccessible(ctx, id);
         return this.trashService.moveToTrash(ctx, 'document', id);
+    }
+
+    /** Trash a document for the system (retention, 17 §13): no caller scope; legal hold and locks still apply. */
+    trashForRetention(ctx: OrgContext, id: string) {
+        return this.trashService.moveToTrash(ctx, 'document', id);
+    }
+
+    /** True when an organization-wide legal hold is on (Admin → Data retention). */
+    organizationLegalHold(organizationId: string) {
+        return this.trashService.legalHold(organizationId);
     }
 
     /** A document under legal hold (its own or a folder above it) or with a version locked by another module stays out of the trash. */
@@ -913,7 +976,15 @@ export class DocumentsService {
     // Storage usage (17 §5)
     // ---------------------------------------------------------------------------------------------
 
+    /**
+     * Organization storage report. Storage and its quota are organization-level, so every total is organization-wide and
+     * the report needs `documents.storage.manage` organization-wide; only `largest` (a list of records) is narrowed to the
+     * documents the caller can read.
+     */
     async storageUsage(ctx: OrgContext) {
+        if (!ctx.scopeOf('documents.storage.manage')?.organization) {
+            throw new ForbiddenException({ message: 'Storage usage covers the whole organization: documents.storage.manage must apply organization-wide', code: 'storage_usage_org_scope_required', permissions: ['documents.storage.manage'] });
+        }
         const org = ctx.organization_id;
         const [used, byMime, byCategory, largest, counts, trash, ent] = await Promise.all([
             this.usedBytes(org),

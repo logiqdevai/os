@@ -161,7 +161,7 @@ export class FoldersService {
         return this.findOne(ctx, id);
     }
 
-    /** Delete an empty, non-system folder (documents must be moved or deleted first; legal hold blocks). */
+    /** Delete an empty, non-system folder (documents must be moved or deleted first; legal hold blocks). Trashed documents in it move to the parent. */
     async remove(ctx: OrgContext, id: string) {
         const folder = await this.get(ctx, id);
         if (folder.is_system) throw new ConflictException({ message: 'System folders cannot be deleted', code: 'folder_system' });
@@ -171,9 +171,13 @@ export class FoldersService {
             this.prisma.folder.count({ where: { parent_folder_id: id, deleted_at: null } }),
         ]);
         if (docs || children) throw new ConflictException({ message: 'Only empty folders can be deleted. Move or delete its contents first.', code: 'folder_not_empty' });
-        // Soft-delete; rename so the unique (parent, name) slot is free again.
-        await this.prisma.folder.update({ where: { id }, data: { deleted_at: new Date(), name: `${folder.name} (deleted ${folder.id.slice(0, 8)})` } });
-        await this.audit.record(ctx, 'folder.deleted', { resource_type: 'folder', resource_id: id, branch_id: folder.branch_id, metadata: { name: folder.name } });
+        // Soft-delete; rename so the unique (parent, name) slot is free again. Documents of this folder that sit in the
+        // trash move up to the parent folder (or the top level), so restoring one later lands it in a folder that exists.
+        const [rehomed] = await this.prisma.$transaction([
+            this.prisma.document.updateMany({ where: { folder_id: id, deleted_at: { not: null } }, data: { folder_id: folder.parent_folder_id } }),
+            this.prisma.folder.update({ where: { id }, data: { deleted_at: new Date(), name: `${folder.name} (deleted ${folder.id.slice(0, 8)})` } }),
+        ]);
+        await this.audit.record(ctx, 'folder.deleted', { resource_type: 'folder', resource_id: id, branch_id: folder.branch_id, metadata: { name: folder.name, trashed_documents_moved_to: rehomed.count ? (folder.parent_folder_id ?? 'root') : null, trashed_documents_moved: rehomed.count } });
         this.events.publish(ctx, { event_key: 'documents.folder.deleted', module: ModuleKey.DOCUMENTS, entity_kind: 'folder', entity_id: id, payload: { name: folder.name } });
         return { success: true };
     }

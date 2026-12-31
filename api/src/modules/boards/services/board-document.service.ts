@@ -5,6 +5,7 @@ import { RealtimeService, RoomEntry } from '@/core/realtime/realtime.service';
 import { channelColumn, OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { BoardSession, ENGINE_VERSION, HeadlessBoardEngine } from '../engine/headless-board-engine';
 import { BoardCapabilities } from './boards-access.service';
+import { BoardSettingsService } from './board-settings.service';
 
 /** Room messages (namespaces) of @open-pencil/collab the relay understands (21 §9). */
 export const ROOM_NS = {
@@ -77,6 +78,7 @@ export class BoardDocumentService implements OnModuleDestroy {
         private readonly prisma: PrismaService,
         private readonly realtime: RealtimeService,
         private readonly engine: HeadlessBoardEngine,
+        private readonly settings: BoardSettingsService,
     ) {
         this.sweeper = setInterval(() => {
             const now = Date.now();
@@ -248,7 +250,16 @@ export class BoardDocumentService implements OnModuleDestroy {
         const members = await this.realtime.roomMembers(boardRoom(board.id));
         const mine = members.find((e) => e.connection_id === connectionId);
         const tabs = [...tabsOf(mine).filter((t) => t.peer_id !== tab.peer_id), tab];
-        await this.realtime.roomJoin(boardRoom(board.id), connectionId, ctx.membership_id ?? '', { tabs, role: caps.role, can_edit: caps.can_edit });
+        // Live editor limit (organization Boards settings `max_editors_per_board`): people beyond it join read-only.
+        // One person counts once, whatever the number of their tabs and connections.
+        const { max_editors_per_board: maxEditors } = await this.settings.get(ctx);
+        const person = (e: Pick<RoomEntry, 'membership_id' | 'connection_id'>) => e.membership_id || e.connection_id;
+        const me = person({ membership_id: ctx.membership_id ?? '', connection_id: connectionId });
+        const editingOthers = new Set(members.filter((e) => e.meta?.can_edit === true && person(e) !== me).map(person));
+        const alreadyEditing = members.some((e) => e.meta?.can_edit === true && person(e) === me);
+        const editorLimitReached = caps.can_edit && !alreadyEditing && editingOthers.size >= maxEditors;
+        const canEdit = caps.can_edit && !editorLimitReached;
+        await this.realtime.roomJoin(boardRoom(board.id), connectionId, ctx.membership_id ?? '', { tabs, role: caps.role, can_edit: canEdit });
         void this.realtime.toTopic(boardTopic(board.id), 'boards.room.peer', { board_id: board.id, peer: tab.peer_id, joined: true, member: { membership_id: ctx.membership_id, ...tab } }, { replay: false });
         void this.prisma.boardView.upsert({
             where: { board_id_membership_id: { board_id: board.id, membership_id: ctx.membership_id ?? '' } },
@@ -260,7 +271,10 @@ export class BoardDocumentService implements OnModuleDestroy {
             .filter((t) => t.peer_id !== tab.peer_id)
             .map((t) => ({ peer: t.peer_id, peer_id: t.peer_id, membership_id: e.membership_id, name: t.name, color: t.color })));
         return {
-            role: caps.role, can_edit: caps.can_edit, can_comment: caps.can_comment,
+            role: caps.role, can_edit: canEdit, can_comment: caps.can_comment,
+            /** True when the board already has `max_editors` people editing live: this tab is read-only until one leaves and it joins again. */
+            editor_limit_reached: editorLimitReached,
+            max_editors: maxEditors,
             epoch: board.document_epoch,
             /** The server's state vector: a reconnecting tab sends what the server is missing (offline edits). */
             state_vector: b64(this.engine.stateVector(state)),
@@ -306,6 +320,7 @@ export class BoardDocumentService implements OnModuleDestroy {
     async relay(ctx: OrgContext, board: Board, caps: BoardCapabilities, connectionId: string, messages: RoomMessage[], peerId?: string) {
         const from = peerId ?? connectionId;
         const replies: { ns: string; data: string; from: string }[] = [];
+        let joinedAsEditor: boolean | null = null;
         for (const m of messages) {
             if (m.ns === ROOM_NS.syncStep1) {
                 const state = await this.loadState(board.id);
@@ -313,6 +328,9 @@ export class BoardDocumentService implements OnModuleDestroy {
                 replies.push({ ns: ROOM_NS.syncReply, data: b64(reply), from: SERVER_PEER });
             } else if (m.ns === ROOM_NS.yjsUpdate) {
                 if (!caps.can_edit) throw new ForbiddenException({ message: 'Your board role cannot edit content', code: 'board_read_only', role: caps.role });
+                // Edits come only from a connection that joined the room as an editor (the live editor limit).
+                joinedAsEditor ??= (await this.realtime.roomEntry(boardRoom(board.id), connectionId))?.meta?.can_edit === true;
+                if (!joinedAsEditor) throw new ForbiddenException({ message: 'Join the board as an editor first: it may have reached its limit of live editors', code: 'board_editor_limit' });
                 const update = fromB64(m.data);
                 if (update.length > MAX_UPDATE_BYTES) throw new PayloadTooLargeException({ message: 'Update too large', code: 'board_update_too_large' });
                 if (!this.engine.isValidUpdate(update)) throw new BadRequestException({ message: 'Malformed board update', code: 'board_update_invalid' });

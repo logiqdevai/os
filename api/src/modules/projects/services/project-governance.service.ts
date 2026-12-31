@@ -529,10 +529,14 @@ export class ProjectGovernanceService {
 
     async updateCloseout(ctx: OrgContext, projectId: string, dto: UpdateCloseoutInput) {
         const project = await this.project(ctx, projectId, UPDATE);
-        return this.saveCloseout(ctx, project, dto, 'project_closeout.updated');
+        const write = await this.prepareCloseout(ctx, project, dto);
+        const record = await write(this.prisma);
+        await this.afterCloseoutSaved(ctx, project, dto, 'project_closeout.updated', write.before);
+        return record;
     }
 
-    private async saveCloseout(ctx: OrgContext, project: Project, dto: UpdateCloseoutInput, auditType: string, extra: Prisma.ProjectCloseoutUncheckedUpdateInput = {}) {
+    /** Checks the caller may save these fields and returns the closeout upsert, to run on any client (or transaction). */
+    private async prepareCloseout(ctx: OrgContext, project: Project, dto: UpdateCloseoutInput, extra: Prisma.ProjectCloseoutUncheckedUpdateInput = {}) {
         if (dto.customer_acceptance_recorded !== undefined && !ctx.can(ACCEPT_ON_BEHALF)) {
             throw new ForbiddenException({ message: `Recording customer acceptance needs ${ACCEPT_ON_BEHALF}`, code: 'permission_denied', permission: ACCEPT_ON_BEHALF });
         }
@@ -541,11 +545,16 @@ export class ProjectGovernanceService {
         const acceptance = customer_acceptance_recorded === undefined ? undefined : customer_acceptance_recorded ? before?.customer_acceptance_recorded_at ?? new Date() : null;
         const snapshot = (await this.closeout(ctx, project.id)).requirements;
         const data = { ...compact(fields), ...(acceptance !== undefined && { customer_acceptance_recorded_at: acceptance }), completion_checklist: snapshot as Prisma.InputJsonValue, ...extra };
-        const record = await this.prisma.projectCloseout.upsert({
+        const write = (db: Prisma.TransactionClient) => db.projectCloseout.upsert({
             where: { project_id: project.id },
             update: data,
             create: { ...(data as Prisma.ProjectCloseoutUncheckedCreateInput), project_id: project.id },
         });
+        return Object.assign(write, { before });
+    }
+
+    private async afterCloseoutSaved(ctx: OrgContext, project: Project, dto: UpdateCloseoutInput, auditType: string, before: { customer_acceptance_recorded_at: Date | null } | null) {
+        const { customer_acceptance_recorded, ...fields } = dto;
         await this.audit.record(ctx, auditType, {
             resource_type: 'project_closeout', resource_id: project.id, branch_id: project.branch_id,
             metadata: { project_id: project.id, after: { ...fields, customer_acceptance_recorded }, ...(customer_acceptance_recorded !== undefined && { sensitive: true }) },
@@ -557,15 +566,16 @@ export class ProjectGovernanceService {
                 activity: { summary: `recorded customer acceptance of ${project.name}`, entity_label: project.name, project_id: project.id, company_id: project.company_id },
             });
         }
-        return record;
     }
 
     /** Save the closeout record and complete the project (refused while blocking gates or required checklist items are open). */
     async close(ctx: OrgContext, projectId: string, dto: UpdateCloseoutInput) {
         const project = await this.project(ctx, projectId, COMPLETE);
         if (project.completed_at) throw new ConflictException({ message: 'Project is already completed', code: 'project_already_completed' });
-        await this.projects.complete(ctx, projectId);
-        await this.saveCloseout(ctx, project, dto, 'project_closeout.closed', { closed_at: new Date(), closed_by_membership_id: ctx.membership_id });
+        // The closeout record and the completion are written in one transaction: a failed save completes nothing.
+        const write = await this.prepareCloseout(ctx, project, dto, { closed_at: new Date(), closed_by_membership_id: ctx.membership_id });
+        await this.projects.complete(ctx, projectId, write);
+        await this.afterCloseoutSaved(ctx, project, dto, 'project_closeout.closed', write.before);
         return this.closeout(ctx, projectId);
     }
 }

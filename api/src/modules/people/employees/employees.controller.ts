@@ -61,7 +61,7 @@ export class EmployeesController {
         description: [
             'Downloads the employee list as a CSV file (`employees.csv`) with the columns `employee_number`, `name`, `email`, `job_title`, `department`, `branch`, `manager`, `status`, `type`, `location` and `hire_date`.',
             '',
-            'Accepts the same filters and scope rules as the employee list. The export holds at most the first 200 matching employees. Every export records an `employee.exported` audit event with the row count and the filter used.',
+            'Accepts the same filters and scope rules as the employee list. The export holds every matching employee. Every export records an `employee.exported` audit event with the row count and the filter used.',
         ].join('\n'),
     })
     exportCsv(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(EmployeeQuerySchema)) query: EmployeeQuery) {
@@ -360,10 +360,11 @@ export class EmployeesController {
             'Terminates an employee who is offboarding, in one transaction:',
             '',
             '- the open position and compensation records end on the termination date (or today when none was set);',
-            '- draft and pending leave requests starting after that date are cancelled;',
+            '- every draft and pending leave request is cancelled and the days it held as pending on the balance are released;',
+            '- approved leave starting after that date is cancelled: its days go back to the balance (a `REVERSAL` transaction) and its availability entries are removed;',
             '- the status becomes `TERMINATED`, the employee is hidden from the directory and `offboarding_completed_at` is set.',
             '',
-            'The response is the updated employee plus `open_equipment`, the number of assigned items not yet returned, so you can follow up. Records an audit event and publishes `employees.employee.terminated`. Answers `409` `employee_not_offboarding` when offboarding was not started.',
+            'The response is the updated employee plus `open_equipment`, the number of assigned items not yet returned, so you can follow up, and `cancelled_leave_requests`. Records an audit event and publishes `employees.employee.terminated`. Answers `409` `employee_not_offboarding` when offboarding was not started.',
         ].join('\n'),
     })
     @ApiParam(EMPLOYEE_ID)

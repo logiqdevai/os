@@ -238,7 +238,7 @@ export class SlaService {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Sweep (every minute): at risk / breached, snoozed conversations wake up, auto-close resolved tickets
+    // Sweep (every minute): at risk / breached, snoozed conversations wake up, auto-close resolved tickets, inactive tickets
     // ---------------------------------------------------------------------------------------------
 
     @Cron(CronExpression.EVERY_MINUTE)
@@ -250,6 +250,7 @@ export class SlaService {
             await this.markAtRisk();
             await this.wakeSnoozed();
             await this.autoClose();
+            await this.markInactive();
         } catch (error) {
             this.logger.warn(`SLA sweep failed: ${(error as Error).message}`);
         } finally {
@@ -345,6 +346,69 @@ export class SlaService {
                 });
                 await this.audit.record(ctx, 'ticket.auto_closed', { resource_type: 'ticket', resource_id: t.id });
                 this.events.publish(ctx, { event_key: 'support.ticket.closed', module: ModuleKey.SUPPORT, entity_type: 'TICKET', entity_id: t.id, payload: { reference: t.reference, via: 'auto_close' } });
+            }
+        }
+    }
+
+    /**
+     * Inactivity (13 §7, SupportSettings.inactivity_after_hours): an open ticket with no reply (customer or agent) and no status
+     * change for N hours gets `inactive_since`, its assignee a reminder, and `support.ticket.inactive` goes out once, so automation
+     * rules can follow up or close it. A reply or status change clears the flag (ConversationsService, TicketWorkflowService).
+     */
+    private async markInactive() {
+        const settings = await this.prisma.supportSettings.findMany({ where: { inactivity_after_hours: { not: null } }, select: { organization_id: true, inactivity_after_hours: true } });
+        for (const s of settings) {
+            const hours = s.inactivity_after_hours ?? 0;
+            const cutoff = new Date(Date.now() - hours * 3_600_000);
+            const tickets = await this.prisma.ticket.findMany({
+                where: {
+                    organization_id: s.organization_id,
+                    inactive_since: null,
+                    archived_at: null,
+                    deleted_at: null,
+                    merged_into_ticket_id: null,
+                    status: { category: { in: ['NEW', 'OPEN', 'PENDING_CUSTOMER', 'ON_HOLD'] } },
+                    created_at: { lt: cutoff },
+                    AND: [
+                        { OR: [{ last_customer_reply_at: null }, { last_customer_reply_at: { lt: cutoff } }] },
+                        { OR: [{ last_agent_reply_at: null }, { last_agent_reply_at: { lt: cutoff } }] },
+                        // The last status change counts as activity too.
+                        { status_history: { none: { changed_at: { gte: cutoff } } } },
+                    ],
+                },
+                select: { id: true, reference: true, subject: true, assignee_membership_id: true },
+                take: 100,
+            });
+            if (!tickets.length) continue;
+            const ctx = await this.systemContext(s.organization_id);
+            const now = new Date();
+            for (const t of tickets) {
+                const marked = await this.prisma.ticket.updateMany({ where: { id: t.id, inactive_since: null }, data: { inactive_since: now } });
+                if (!marked.count) continue;
+                await this.audit.record(ctx, 'ticket.marked_inactive', { resource_type: 'ticket', resource_id: t.id, metadata: { reference: t.reference, inactivity_after_hours: hours } });
+                this.events.publish(ctx, {
+                    event_key: 'support.ticket.inactive',
+                    module: ModuleKey.SUPPORT,
+                    entity_type: 'TICKET',
+                    entity_id: t.id,
+                    payload: {
+                        reference: t.reference,
+                        subject: t.subject,
+                        inactive_since: now,
+                        inactivity_after_hours: hours,
+                        assigned_to_membership_id: t.assignee_membership_id,
+                        // Reminder for the assignee (notifications fan-out); unassigned tickets only reach automation rules.
+                        ...(t.assignee_membership_id && {
+                            recipient_membership_ids: [t.assignee_membership_id],
+                            notification_category: 'REMINDER',
+                            notification_title: `${t.reference} has had no reply for ${hours} hour${hours === 1 ? '' : 's'}`,
+                            notification_body: t.subject,
+                            link: `/support/tickets/${t.reference}`,
+                            entity_label: t.reference,
+                        }),
+                    },
+                    dedupe_key: `ticket_inactive:${t.id}:${now.toISOString()}`,
+                });
             }
         }
     }

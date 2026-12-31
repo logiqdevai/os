@@ -16,7 +16,7 @@ export class CreateObligationDto {
     @ApiProperty({ required: false, description: 'Team member who tracks the obligation.' }) @IsOptional() @IsUUID() responsible_membership_id?: string;
     @ApiProperty({ required: false, example: '2027-03-31', description: 'Due date (ISO 8601). Open obligations past this date count as overdue.' }) @IsOptional() @IsDateString() due_date?: string;
     @ApiProperty({ required: false, enum: OBLIGATION_FREQUENCIES, description: 'How often the obligation repeats (`none` for one-off).' }) @IsOptional() @IsIn(OBLIGATION_FREQUENCIES as unknown as string[]) frequency?: string;
-    @ApiProperty({ required: false, example: 7, description: 'How many days before the due date a reminder is wanted (0–365). Stored on the obligation.' }) @IsOptional() @IsInt() @Min(0) @Max(365) reminder_days_before?: number;
+    @ApiProperty({ required: false, example: 7, description: 'How many days before the due date to remind (0–365; 0 = on the due date). The daily contract job notifies the responsible member, or the contract owner when there is none, once per due date (event `contracts.obligation.due_soon`). Leave empty for no reminder.' }) @IsOptional() @IsInt() @Min(0) @Max(365) reminder_days_before?: number;
     @ApiProperty({ required: false, description: 'Project the obligation relates to.' }) @IsOptional() @IsUUID() project_id?: string;
 }
 

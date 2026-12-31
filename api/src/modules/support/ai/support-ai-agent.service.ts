@@ -7,6 +7,7 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService, PublishedEvent } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { OrgAiService } from '@/integrations/ai/services/org-ai.service';
+import { supportAiModel } from '../common/support-ai-model.utils';
 import { externalContext } from '@/modules/proposals/utils/system-context.utils';
 import { ConversationsService } from '../conversations/conversations.service';
 import { SupportRealtimeService } from '../realtime/support-realtime.service';
@@ -106,7 +107,7 @@ export class SupportAiAgentService implements OnModuleInit, OnModuleDestroy {
         }
         // A person answered publicly: the AI steps back for good on this conversation.
         const p = (e.payload ?? {}) as Record<string, unknown>;
-        if (e.event_key === 'support.conversation.replied' && p.kind === 'AGENT') {
+        if (e.event_key === 'support.conversation.replied' && p.kind === 'AGENT' && !p.auto_reply) {
             setImmediate(() => this.endActiveSession(e.organization_id, conversationId, 'agent_replied').catch(() => undefined));
         }
     }
@@ -141,7 +142,8 @@ export class SupportAiAgentService implements OnModuleInit, OnModuleDestroy {
         // Public thread only — internal notes and system events never reach the model.
         const thread = (
             await this.prisma.supportMessage.findMany({
-                where: { conversation_id: conversationId, deleted_at: null, kind: { in: ['CUSTOMER', 'AGENT', 'AI_AGENT'] } },
+                // The inbox's automatic reply is not part of the exchange.
+                where: { conversation_id: conversationId, deleted_at: null, is_auto_reply: false, kind: { in: ['CUSTOMER', 'AGENT', 'AI_AGENT'] } },
                 orderBy: { created_at: 'desc' },
                 take: 12,
                 select: { id: true, kind: true, body: true },
@@ -150,7 +152,7 @@ export class SupportAiAgentService implements OnModuleInit, OnModuleDestroy {
         const last = thread[thread.length - 1];
         if (!last || last.kind !== 'CUSTOMER') return;
         // A person is already handling it.
-        const humanReplied = await this.prisma.supportMessage.count({ where: { conversation_id: conversationId, kind: 'AGENT', deleted_at: null } });
+        const humanReplied = await this.prisma.supportMessage.count({ where: { conversation_id: conversationId, kind: 'AGENT', is_auto_reply: false, deleted_at: null } });
         if (humanReplied) return;
 
         const latest = await this.prisma.supportAiSession.findFirst({ where: { conversation_id: conversationId }, orderBy: { started_at: 'desc' } });
@@ -193,7 +195,7 @@ export class SupportAiAgentService implements OnModuleInit, OnModuleDestroy {
         }
 
         this.typing(conversationId, true);
-        const res = await this.ai.generateText(organizationId, { system: systemPrompt(conv.organization.display_name, project), prompt: userPrompt(thread, articles), maxTokens: 700 });
+        const res = await this.ai.generateText(organizationId, { model: await supportAiModel(this.prisma, organizationId), system: systemPrompt(conv.organization.display_name, project), prompt: userPrompt(thread, articles), maxTokens: 700 });
         if (res.available === false) {
             await this.fail(ctx, conversationId, session.id, res.reason, res.message);
             return;
@@ -270,7 +272,7 @@ export class SupportAiAgentService implements OnModuleInit, OnModuleDestroy {
         if (dup) return;
         const project = conv.inbox?.project ?? null;
         const articles = await this.groundingArticles(conv.organization_id, conv.organization.slug, `${conv.subject ?? ''} ${last.body}`, project?.id ?? null);
-        const res = await this.ai.generateText(conv.organization_id, { system: systemPrompt(conv.organization.display_name, project), prompt: userPrompt(thread, articles), maxTokens: 700 });
+        const res = await this.ai.generateText(conv.organization_id, { model: await supportAiModel(this.prisma, conv.organization_id), system: systemPrompt(conv.organization.display_name, project), prompt: userPrompt(thread, articles), maxTokens: 700 });
         if (res.available === false) {
             await this.fail(ctx, conv.id, null, res.reason, res.message);
             return;

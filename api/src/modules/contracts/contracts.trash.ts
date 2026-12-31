@@ -4,9 +4,14 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { TrashRegistry } from '@/shared/trash/trash.registry';
 import { CONTRACT_READ, contractScopeWhere } from './shared/contracts.utils';
 
+const CLOSED: ContractStatus[] = [ContractStatus.TERMINATED, ContractStatus.EXPIRED, ContractStatus.CANCELLED];
+const DAY = 86_400_000;
+
 /**
- * Contracts in the Contracts trash (shared/trash). Only drafts that were never sent for signature can go to the trash
- * (anything else is a legal record: archive it). The daily clean-up (or "Delete forever") removes the contract with its
+ * Contracts in the Contracts trash (shared/trash). Drafts that were never sent for signature can always go to the trash.
+ * Anything else is a legal record (04 §84): only once it is closed (terminated, expired or cancelled), its contract
+ * type's `retention_days` have passed since `closed_at`, and no other contract in its lineage points to it. Without a
+ * retention period on the type, it is kept indefinitely (archive it instead). The daily clean-up (or "Delete forever") removes the contract with its
  * versions, sections, parties, project links and obligations (FK cascade), tags, custom field values and links.
  * Obligations deleted on their own go to the same trash.
  */
@@ -45,7 +50,8 @@ export class ContractsTrash implements OnModuleInit {
             route: (id) => `/contracts/${id}`,
             assertTrashable: async (_ctx, row) => {
                 const requests = await this.prisma.signatureRequest.count({ where: { contract_id: row.id } });
-                if (row.status !== ContractStatus.DRAFT || requests) throw new ConflictException({ message: 'Only drafts that were never sent for signature can be deleted. Archive it instead.', code: 'contract_not_deletable' });
+                if (row.status === ContractStatus.DRAFT && !requests) return;
+                await this.assertRetentionEnded(row.id);
             },
             purge: async (_ctx, row, db) => {
                 // The version pointers reference the versions the delete cascades to: clear them first.
@@ -53,5 +59,24 @@ export class ContractsTrash implements OnModuleInit {
                 await db.contract.delete({ where: { id: row.id } });
             },
         });
+    }
+
+    /** 04 §84 — a signed or sent contract may only be deleted after its retention period, without breaking lineage. */
+    private async assertRetentionEnded(id: string) {
+        const c = await this.prisma.contract.findUniqueOrThrow({
+            where: { id },
+            select: { status: true, closed_at: true, type: { select: { retention_days: true } }, _count: { select: { children: { where: { deleted_at: null } } } }, supersedes: { select: { id: true } } },
+        });
+        const retention = c.type?.retention_days;
+        if (!CLOSED.includes(c.status) || !c.closed_at || retention === null || retention === undefined) {
+            throw new ConflictException({ message: 'Signed or sent contracts are legal records and are kept. Archive it instead. A closed contract can be deleted once the retention period of its contract type has passed.', code: 'contract_not_deletable' });
+        }
+        const until = new Date(c.closed_at.getTime() + retention * DAY);
+        if (until.getTime() > Date.now()) {
+            throw new ConflictException({ message: `This contract must be kept until ${until.toISOString().slice(0, 10)} (retention period of its contract type).`, code: 'contract_retained', retained_until: until.toISOString() });
+        }
+        if (c._count.children || c.supersedes) {
+            throw new ConflictException({ message: 'Other contracts (amendments, renewals or a superseded agreement) refer to this one. Delete or archive them first, or archive this contract.', code: 'contract_in_lineage' });
+        }
     }
 }

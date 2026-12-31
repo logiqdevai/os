@@ -4,7 +4,8 @@ import { persist } from "zustand/middleware";
 /** Credentials only. Everything else about the session (user, organizations, permissions) comes from `useSession()`. */
 interface AuthState {
     access_token: string | null;
-    expires_in: number | null;
+    /** When the access token expires (epoch milliseconds), from the sign-in response's `expires_in` seconds. */
+    expires_at: number | null;
     /** Organization chosen in the switcher; sent as `X-Organization-Id`. */
     organization_id: string | null;
     setCredentials(input: { access_token: string; expires_in: number }): void;
@@ -18,11 +19,11 @@ export const useAuthStore = create<AuthState>()(
     persist(
         (set) => ({
             access_token: null,
-            expires_in: null,
+            expires_at: null,
             organization_id: null,
-            setCredentials: ({ access_token, expires_in }) => set({ access_token, expires_in }),
+            setCredentials: ({ access_token, expires_in }) => set({ access_token, expires_at: Date.now() + expires_in * 1000 }),
             setOrganization: (organization_id) => set({ organization_id }),
-            clear: () => set({ access_token: null, expires_in: null, organization_id: null }),
+            clear: () => set({ access_token: null, expires_at: null, organization_id: null }),
         }),
         { name: STORE_KEY }
     )
@@ -30,5 +31,5 @@ export const useAuthStore = create<AuthState>()(
 
 export const getAuthStoreState = () => useAuthStore.getState();
 
-export const isLoggedIn = (state: Pick<AuthState, "access_token" | "expires_in">) =>
-    !!state.access_token && (!state.expires_in || state.expires_in * 1000 > Date.now());
+export const isLoggedIn = (state: Pick<AuthState, "access_token" | "expires_at">) =>
+    !!state.access_token && (!state.expires_at || state.expires_at > Date.now());

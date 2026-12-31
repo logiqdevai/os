@@ -38,7 +38,7 @@ export class CrmLeadsController {
     @RequireAnyPermission('crm.leads.create', 'crm.leads.update')
     @ApiOperation({
         summary: 'Find leads with the same email',
-        description: 'Returns up to five leads whose email matches `email` (case-insensitive), including converted and archived ones, with `id`, `name`, `email`, `converted_at` and `archived_at`. Use it to warn about duplicates before creating or editing a lead. Returns an empty list when `email` is missing.',
+        description: 'Returns up to five leads whose email matches `email` (case-insensitive), including converted and archived ones, among the leads in your `crm.leads.read` scope, with `id`, `name`, `email`, `converted_at` and `archived_at`. Use it to warn about duplicates before creating or editing a lead. Returns an empty list when `email` is missing.',
     })
     @ApiQuery({ name: 'email', required: false, description: 'Email address to look for.', schema: { type: 'string' } })
     @ApiQuery({ name: 'exclude_id', required: false, description: 'Lead ID to leave out, typically the lead being edited.', schema: { type: 'string', format: 'uuid' } })

@@ -5,6 +5,8 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { monthlyEquivalent, num, round2, sum, todayUtc, toDateOnly } from '@/modules/finance-shared/money.utils';
 import { InvoicesService, OPEN_STATUSES } from './invoices.service';
+import { PaymentsService } from './payments.service';
+import { SubscriptionsService } from './subscriptions.service';
 import { FinanceRange } from '../dto/billing.schemas';
 import { toCsv } from '@/shared/utils/csv/csv.utils';
 
@@ -23,6 +25,8 @@ export class FinanceReportsService {
         private readonly prisma: PrismaService,
         private readonly audit: AuditService,
         private readonly invoices: InvoicesService,
+        private readonly payments: PaymentsService,
+        private readonly subscriptions: SubscriptionsService,
     ) { }
 
     private async currency(ctx: OrgContext) {
@@ -36,7 +40,7 @@ export class FinanceReportsService {
         const yearStart = new Date(Date.UTC(today.getUTCFullYear(), 0, 1));
         const from12 = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 11, 1));
         const inv: Prisma.InvoiceWhereInput = { organization_id: ctx.organization_id, currency, AND: [this.invoices.scope(ctx)], ...(q.branch_id && { branch_id: q.branch_id }) };
-        const pay: Prisma.PaymentWhereInput = { organization_id: ctx.organization_id, currency, ...(q.connection_id && { provider_connection_id: q.connection_id }) };
+        const pay: Prisma.PaymentWhereInput = { organization_id: ctx.organization_id, currency, AND: [this.payments.scope(ctx)], ...(q.connection_id && { provider_connection_id: q.connection_id }) };
 
         const [outstanding, overdue, paidThisMonth, refundsMonth, issued12, payments12, subs, statusCounts, aging, topCustomers, attempts, otherCurrencies, recentPayments] = await Promise.all([
             this.prisma.invoice.aggregate({ where: { ...inv, status: { in: OPEN_STATUSES } }, _sum: { amount_due: true }, _count: { _all: true } }),
@@ -45,13 +49,13 @@ export class FinanceReportsService {
             this.prisma.refund.aggregate({ where: { status: RefundStatus.SUCCEEDED, processed_at: { gte: yearStart }, payment: pay }, _sum: { amount: true } }),
             this.prisma.invoice.findMany({ where: { ...inv, status: { notIn: ['DRAFT', 'VOID', 'CANCELLED', 'SCHEDULED'] }, issue_date: { gte: from12 } }, select: { issue_date: true, subtotal: true, discount_total: true, total: true, company_id: true } }),
             this.prisma.payment.findMany({ where: { ...pay, status: { in: [PaymentStatus.SUCCEEDED, PaymentStatus.PARTIALLY_REFUNDED, PaymentStatus.REFUNDED] }, received_at: { gte: from12 } }, select: { received_at: true, amount: true, refunded_amount: true } }),
-            this.prisma.subscription.findMany({ where: { organization_id: ctx.organization_id, currency, status: { in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.PAST_DUE, SubscriptionStatus.TRIALING] } }, select: { period_amount: true, interval: true, interval_count: true, status: true } }),
+            this.prisma.subscription.findMany({ where: { organization_id: ctx.organization_id, currency, AND: [this.subscriptions.scope(ctx)], status: { in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.PAST_DUE, SubscriptionStatus.TRIALING] } }, select: { period_amount: true, interval: true, interval_count: true, status: true } }),
             this.prisma.invoice.groupBy({ by: ['status'], where: { organization_id: ctx.organization_id, AND: [this.invoices.scope(ctx)] }, _count: { _all: true } }),
             this.prisma.invoice.findMany({ where: { ...inv, status: { in: OPEN_STATUSES }, amount_due: { gt: 0 } }, select: { due_date: true, amount_due: true } }),
             this.prisma.invoice.groupBy({ by: ['company_id'], where: { ...inv, status: { notIn: ['DRAFT', 'VOID', 'CANCELLED'] }, issue_date: { gte: yearStart } }, _sum: { total: true, amount_paid: true }, orderBy: { _sum: { total: 'desc' } }, take: 8 }),
             this.prisma.payment.groupBy({ by: ['status'], where: { ...pay, created_at: { gte: new Date(Date.now() - 90 * 86_400_000) } }, _count: { _all: true } }),
             this.prisma.invoice.groupBy({ by: ['currency'], where: { organization_id: ctx.organization_id, currency: { not: currency }, status: { in: OPEN_STATUSES }, AND: [this.invoices.scope(ctx)] }, _sum: { amount_due: true }, _count: { _all: true } }),
-            ctx.can('finance.payments.read') ? this.prisma.payment.findMany({ where: { organization_id: ctx.organization_id }, orderBy: { created_at: 'desc' }, take: 6, select: { id: true, amount: true, currency: true, status: true, method_type: true, received_at: true, billing_profile: { select: { legal_name: true } } } }) : Promise.resolve([]),
+            ctx.can('finance.payments.read') ? this.prisma.payment.findMany({ where: { organization_id: ctx.organization_id, AND: [this.payments.scope(ctx)] }, orderBy: { created_at: 'desc' }, take: 6, select: { id: true, amount: true, currency: true, status: true, method_type: true, received_at: true, billing_profile: { select: { legal_name: true } } } }) : Promise.resolve([]),
         ]);
 
         const months: { month: string; invoiced: number; collected: number }[] = [];
@@ -147,11 +151,11 @@ export class FinanceReportsService {
             columns = [{ key: 'customer', label: 'Customer' }, { key: 'currency', label: 'Currency' }, { key: 'invoices', label: 'Invoices', type: 'number' }, { key: 'invoiced', label: 'Invoiced', type: 'money' }, { key: 'paid', label: 'Paid', type: 'money' }, { key: 'outstanding', label: 'Outstanding', type: 'money' }];
             rows = g.map((x) => ({ customer: names.find((n) => n.id === x.company_id)?.name ?? 'Unknown', currency: x.currency, invoices: x._count._all, invoiced: num(x._sum.total), paid: num(x._sum.amount_paid), outstanding: num(x._sum.amount_due) })).sort((a, b) => (b.invoiced as number) - (a.invoiced as number));
         } else if (key === 'payments') {
-            const list = await this.prisma.payment.findMany({ where: { organization_id: ctx.organization_id, received_at: { gte: from, lte: to } }, orderBy: { received_at: 'asc' }, take: 5000, select: { received_at: true, status: true, provider: true, method_type: true, reference: true, currency: true, amount: true, fee_amount: true, refunded_amount: true, billing_profile: { select: { legal_name: true } } } });
+            const list = await this.prisma.payment.findMany({ where: { organization_id: ctx.organization_id, AND: [this.payments.scope(ctx)], received_at: { gte: from, lte: to } }, orderBy: { received_at: 'asc' }, take: 5000, select: { received_at: true, status: true, provider: true, method_type: true, reference: true, currency: true, amount: true, fee_amount: true, refunded_amount: true, billing_profile: { select: { legal_name: true } } } });
             columns = [{ key: 'date', label: 'Date', type: 'date' }, { key: 'customer', label: 'Customer' }, { key: 'status', label: 'Status' }, { key: 'provider', label: 'Provider' }, { key: 'method', label: 'Method' }, { key: 'reference', label: 'Reference' }, { key: 'currency', label: 'Currency' }, { key: 'amount', label: 'Amount', type: 'money' }, { key: 'fee', label: 'Fee', type: 'money' }, { key: 'refunded', label: 'Refunded', type: 'money' }];
             rows = list.map((p) => ({ date: p.received_at?.toISOString().slice(0, 10) ?? null, customer: p.billing_profile?.legal_name ?? '', status: p.status, provider: p.provider, method: p.method_type, reference: p.reference, currency: p.currency, amount: num(p.amount), fee: num(p.fee_amount), refunded: num(p.refunded_amount) }));
         } else if (key === 'subscriptions') {
-            const list = await this.prisma.subscription.findMany({ where: { organization_id: ctx.organization_id }, orderBy: { created_at: 'asc' }, select: { status: true, currency: true, period_amount: true, interval: true, interval_count: true, started_at: true, cancelled_at: true, company: { select: { name: true } } } });
+            const list = await this.prisma.subscription.findMany({ where: { organization_id: ctx.organization_id, AND: [this.subscriptions.scope(ctx)] }, orderBy: { created_at: 'asc' }, select: { status: true, currency: true, period_amount: true, interval: true, interval_count: true, started_at: true, cancelled_at: true, company: { select: { name: true } } } });
             columns = [{ key: 'customer', label: 'Customer' }, { key: 'status', label: 'Status' }, { key: 'interval', label: 'Billing' }, { key: 'currency', label: 'Currency' }, { key: 'period_amount', label: 'Per period', type: 'money' }, { key: 'mrr', label: 'MRR', type: 'money' }, { key: 'started', label: 'Started', type: 'date' }, { key: 'cancelled', label: 'Cancelled', type: 'date' }];
             rows = list.map((s) => ({ customer: s.company?.name ?? '', status: s.status, interval: `${s.interval_count > 1 ? `${s.interval_count} × ` : ''}${s.interval}`, currency: s.currency, period_amount: num(s.period_amount), mrr: ['ACTIVE', 'PAST_DUE'].includes(s.status) ? num(monthlyEquivalent(s.period_amount, s.interval, s.interval_count)) : 0, started: s.started_at?.toISOString().slice(0, 10) ?? null, cancelled: s.cancelled_at?.toISOString().slice(0, 10) ?? null }));
         }

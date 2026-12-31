@@ -12,6 +12,7 @@ import { RecurringExpensesService } from './services/recurring-expenses.service'
 import { ExpenseClaimsService } from './services/expense-claims.service';
 import { LedgerReportsService } from './services/ledger-reports.service';
 import { LedgerPlanningService } from './services/ledger-planning.service';
+import { LedgerAutomationService } from './services/ledger-automation.service';
 import { LedgerMcp } from './ledger.mcp';
 import { LedgerStarterData } from './ledger.starter-data';
 import { LedgerTrash } from './ledger.trash';
@@ -24,7 +25,7 @@ import { LedgerSearch } from './ledger.search';
 @Module({
     imports: [FinanceSharedModule, FilesModule],
     controllers: [LedgerRecordsController, LedgerSetupController, LedgerRecurringController, LedgerReportsController, LedgerImportsController],
-    providers: [LedgerConfigService, LedgerRecordsService, LedgerSyncService, LedgerSuppliersService, RecurringExpensesService, ExpenseClaimsService, LedgerReportsService, LedgerPlanningService, LedgerImportsService, LedgerMcp, LedgerStarterData, LedgerTrash, LedgerSearch],
+    providers: [LedgerConfigService, LedgerRecordsService, LedgerSyncService, LedgerSuppliersService, RecurringExpensesService, ExpenseClaimsService, LedgerReportsService, LedgerPlanningService, LedgerAutomationService, LedgerImportsService, LedgerMcp, LedgerStarterData, LedgerTrash, LedgerSearch],
     exports: [LedgerConfigService, LedgerRecordsService, LedgerSyncService, LedgerReportsService],
 })
 export class LedgerModule { }

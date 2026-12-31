@@ -1,12 +1,12 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { Employee, EmployeeAvailabilityStatus, LeaveCategory, LeaveDayPart, LeavePolicy, LeaveType, ModuleKey, Prisma, RecordEntityType } from 'generated/prisma';
+import { Employee, EmployeeAvailabilityStatus, LeaveCategory, LeaveDayPart, LeavePolicy, LeaveRequest, LeaveType, ModuleKey, Prisma, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { PeopleAccessService } from '../common/people-access.service';
-import { DAY_MS, P, addDays, isoDay, num, personName, round2, toDay, today, userSelect } from '../common/people.utils';
+import { DAY_MS, P, addDays, employeeSearch, inTeam, isoDay, num, personName, round2, toDay, today, userSelect } from '../common/people.utils';
 import { LeaveConfigService } from './leave-config.service';
 import { AdjustBalanceDto, CancelLeaveDto, DecideLeaveDto, LeaveBalanceQuery, LeaveCalendarQuery, LeaveRequestDto, LeaveRequestQuery } from './dto/leave.dto';
 import { profilePhotoUrl } from '@/shared/media/media-urls';
@@ -33,7 +33,7 @@ type LeaveBalanceAmounts = { entitled_days: Prisma.Decimal; accrued_days: Prisma
 export interface PreviewDay { date: string; day_part: LeaveDayPart; days: number; hours: number }
 
 /** A leave-type rule the request breaks. Recorded on the request (policy_warnings) and shown to the requester and approvers; never blocks. */
-export interface LeavePolicyWarning { code: 'leave_notice_too_short' | 'leave_too_long' | 'leave_insufficient_balance' | 'leave_overlap'; message: string }
+export interface LeavePolicyWarning { code: 'leave_notice_too_short' | 'leave_too_long' | 'leave_insufficient_balance' | 'leave_team_threshold' | 'leave_overlap'; message: string }
 
 /**
  * 10 "Leave Management": requests with working-day calculation (schedule − holidays), overlap and balance checks,
@@ -57,16 +57,19 @@ export class LeaveService {
         const visibility: Prisma.LeaveRequestWhereInput = query.to_approve
             ? { status: 'PENDING', employee: { membership_id: { not: me } }, OR: [{ current_approver_membership_id: me }, ...(ctx.can(P.leaveApprove) && this.access.scopeWhere(ctx, P.leaveReadAll) ? [{ current_approver_membership_id: null, employee: this.access.scopeWhere(ctx, P.leaveReadAll) }] : [])] }
             : { OR: [{ employee: scoped }, { current_approver_membership_id: me }] };
+        // Every condition is its own AND entry so filters on the same relation (mine, search) never replace each other.
         const where: Prisma.LeaveRequestWhereInput = {
             organization_id: ctx.organization_id,
-            AND: [visibility],
-            ...(query.status?.length && { status: { in: query.status } }),
-            ...(query.employee_id && { employee_id: query.employee_id }),
-            ...(query.mine && { employee: { membership_id: me } }),
-            ...(query.leave_type_id && { leave_type_id: query.leave_type_id }),
-            ...(query.from && { end_date: { gte: toDay(query.from) } }),
-            ...(query.to && { start_date: { lte: toDay(query.to) } }),
-            ...(query.search && { employee: { OR: [{ preferred_name: { contains: query.search, mode: 'insensitive' } }, { employee_number: { contains: query.search, mode: 'insensitive' } }, { membership: { user: { OR: [{ first_name: { contains: query.search, mode: 'insensitive' } }, { last_name: { contains: query.search, mode: 'insensitive' } }, { email: { contains: query.search, mode: 'insensitive' } }] } } }] } }),
+            AND: [
+                visibility,
+                ...(query.status?.length ? [{ status: { in: query.status } }] : []),
+                ...(query.employee_id ? [{ employee_id: query.employee_id }] : []),
+                ...(query.mine ? [{ employee: { membership_id: me } }] : []),
+                ...(query.leave_type_id ? [{ leave_type_id: query.leave_type_id }] : []),
+                ...(query.from ? [{ end_date: { gte: toDay(query.from) } }] : []),
+                ...(query.to ? [{ start_date: { lte: toDay(query.to) } }] : []),
+                ...(query.search ? [{ employee: employeeSearch(query.search) }] : []),
+            ],
         };
         const [items, total] = await Promise.all([
             this.prisma.leaveRequest.findMany({ where, ...skipTake(query), orderBy: [{ start_date: query.order_direction ?? 'desc' }], include: requestInclude }),
@@ -93,6 +96,8 @@ export class LeaveService {
         const overlaps = await this.overlaps(employee.id, calc.days.map((d) => d.date));
         const conflicts = await this.conflicts(employee, toDay(dto.start_date), toDay(dto.end_date));
         const warnings = this.policyWarnings(type, toDay(dto.start_date), calc.total_days, balance, !this.access.isOwn(ctx, employee));
+        const teamLoad = await this.teamThreshold(employee, calc.days.map((d) => d.date));
+        if (teamLoad) warnings.push(teamLoad);
         // Overlap is the one hard stop (the same day cannot be taken twice); listed here so the dialog can explain it.
         if (overlaps.length) warnings.push({ code: 'leave_overlap', message: 'Overlaps another request of yours' });
         return {
@@ -105,6 +110,14 @@ export class LeaveService {
     }
 
     async create(ctx: OrgContext, dto: LeaveRequestDto) {
+        return this.save(ctx, dto);
+    }
+
+    /**
+     * Creates a request, or (with `draftId`) turns that DRAFT into the submitted request in place: the draft keeps its
+     * id and is only changed inside the same transaction, so a failed submit leaves the draft untouched.
+     */
+    private async save(ctx: OrgContext, dto: LeaveRequestDto, draftId?: string) {
         const employee = await this.requester(ctx, dto.employee_id);
         const onBehalf = !this.access.isOwn(ctx, employee);
         const type = await this.typeFor(ctx, dto.leave_type_id, employee);
@@ -127,25 +140,37 @@ export class LeaveService {
         }
         const conflicts = await this.conflicts(employee, start, end);
         const settings = await this.access.settings(ctx.organization_id);
+        // HR setting leave_conflict_threshold_percent: too many of the team off on one day is a warning for approvers.
+        // Without a threshold any overlapping colleague flags the request; with one, only exceeding it does.
+        const teamLoad = await this.teamThreshold(employee, calc.days.map((d) => d.date), settings);
+        if (teamLoad) policyWarnings.push(teamLoad);
+        const hasConflicts = settings.leave_conflict_threshold_percent === null ? conflicts.length > 0 : !!teamLoad;
         const approvers = submit && type.requires_approval ? await this.firstApprovers(employee, settings.leave_approver_strategy) : [];
         const autoApprove = submit && !type.requires_approval;
 
         const request = await this.prisma.$transaction(async (tx) => {
-            const r = await tx.leaveRequest.create({
-                data: {
-                    organization_id: ctx.organization_id, employee_id: employee.id, leave_type_id: type.id,
-                    status: !submit ? 'DRAFT' : autoApprove ? 'APPROVED' : 'PENDING',
-                    start_date: start, end_date: end, start_day_part: dto.start_day_part ?? 'FULL_DAY', end_day_part: dto.end_day_part ?? 'FULL_DAY',
-                    total_days: calc.total_days, total_hours: calc.total_hours, reason: dto.reason, covering_employee_id: dto.covering_employee_id,
-                    attachment_document_id: dto.attachment_document_id, submitted_at: submit ? new Date() : null,
-                    current_approver_membership_id: approvers[0] ?? null,
-                    conflicts: conflicts as unknown as Prisma.InputJsonValue, has_conflicts: conflicts.length > 0,
-                    policy_warnings: policyWarnings as unknown as Prisma.InputJsonValue,
-                    ...(autoApprove && { decided_at: new Date() }),
-                    days: { create: calc.days.map((d) => ({ date: toDay(d.date), day_part: d.day_part, hours: d.hours })) },
-                    approvals: { create: approvers.map((a) => ({ approver_membership_id: a, step: 1 })) },
-                },
-            });
+            const fields = {
+                status: !submit ? 'DRAFT' : autoApprove ? 'APPROVED' : 'PENDING',
+                start_date: start, end_date: end, start_day_part: dto.start_day_part ?? 'FULL_DAY', end_day_part: dto.end_day_part ?? 'FULL_DAY',
+                total_days: calc.total_days, total_hours: calc.total_hours, reason: dto.reason, covering_employee_id: dto.covering_employee_id,
+                attachment_document_id: dto.attachment_document_id, submitted_at: submit ? new Date() : null,
+                current_approver_membership_id: approvers[0] ?? null,
+                conflicts: conflicts as unknown as Prisma.InputJsonValue, has_conflicts: hasConflicts,
+                policy_warnings: policyWarnings as unknown as Prisma.InputJsonValue,
+                ...(autoApprove && { decided_at: new Date() }),
+                days: { create: calc.days.map((d) => ({ date: toDay(d.date), day_part: d.day_part, hours: d.hours })) },
+                approvals: { create: approvers.map((a) => ({ approver_membership_id: a, step: 1 })) },
+            } satisfies Omit<Prisma.LeaveRequestUncheckedCreateInput, 'organization_id' | 'employee_id' | 'leave_type_id'>;
+            if (draftId) {
+                // Claim the draft (still DRAFT) so two submits cannot both go through; its days are recomputed.
+                const claimed = await tx.leaveRequest.updateMany({ where: { id: draftId, status: 'DRAFT' }, data: { status: fields.status } });
+                if (!claimed.count) throw new ConflictException({ message: 'Only drafts can be submitted', code: 'leave_not_draft' });
+                await tx.leaveRequestDay.deleteMany({ where: { leave_request_id: draftId } });
+                await tx.leaveRequestApproval.deleteMany({ where: { leave_request_id: draftId } });
+            }
+            const r: LeaveRequest = draftId
+                ? await tx.leaveRequest.update({ where: { id: draftId }, data: fields })
+                : await tx.leaveRequest.create({ data: { ...fields, organization_id: ctx.organization_id, employee_id: employee.id, leave_type_id: type.id } });
             if (balance && submit) {
                 if (autoApprove) {
                     await tx.leaveBalance.update({ where: { id: balance.row.id }, data: { used_days: { increment: calc.total_days } } });
@@ -167,7 +192,7 @@ export class LeaveService {
                 event_key: autoApprove ? 'employees.leave.approved' : 'employees.leave.requested', module: ModuleKey.EMPLOYEES, entity_type: RecordEntityType.LEAVE_REQUEST, entity_id: request.id,
                 payload: {
                     employee_id: employee.id, owner_membership_id: employee.membership_id, approver_membership_ids: approvers, leave_type: type.name,
-                    start_date: dto.start_date, end_date: dto.end_date, total_days: calc.total_days, has_conflicts: conflicts.length > 0,
+                    start_date: dto.start_date, end_date: dto.end_date, total_days: calc.total_days, has_conflicts: hasConflicts,
                     policy_warnings: policyWarnings,
                     ...(policyWarnings.length && { notification_body: `Policy warnings: ${policyWarnings.map((w) => w.message).join(' · ')}` }),
                 },
@@ -188,8 +213,7 @@ export class LeaveService {
             start_day_part: r.start_day_part, end_day_part: r.end_day_part, reason: r.reason ?? undefined, covering_employee_id: r.covering_employee_id ?? undefined,
             attachment_document_id: r.attachment_document_id ?? undefined, submit: true,
         };
-        await this.prisma.leaveRequest.delete({ where: { id } });
-        return this.create(ctx, dto);
+        return this.save(ctx, dto, id);
     }
 
     async approve(ctx: OrgContext, id: string, dto: DecideLeaveDto) {
@@ -280,6 +304,43 @@ export class LeaveService {
         return this.findOne(ctx, id);
     }
 
+    /**
+     * Offboarding: leave that can no longer be taken. Drafts and pending requests are cancelled and their reserved
+     * (pending) days released; approved leave starting after `lastDay` is cancelled, its used days reversed and its
+     * availability entries removed. Balance rows are resolved first; `apply` runs inside the caller's transaction.
+     */
+    async prepareOffboardingRelease(employee: Employee, lastDay: Date) {
+        const requests = await this.prisma.leaveRequest.findMany({
+            where: { employee_id: employee.id, OR: [{ status: { in: ['DRAFT', 'PENDING'] } }, { status: 'APPROVED', start_date: { gt: lastDay } }] },
+            include: { leave_type: true },
+        });
+        const balanceIds = new Map<string, string>();
+        for (const r of requests) {
+            if (r.status === 'DRAFT' || !r.leave_type.deducts_balance) continue;
+            balanceIds.set(r.id, (await this.balanceFor(employee, r.leave_type, r.start_date)).row.id);
+        }
+        const apply = async (tx: Prisma.TransactionClient, ctx: OrgContext) => {
+            for (const r of requests) {
+                await tx.leaveRequest.update({ where: { id: r.id }, data: { status: 'CANCELLED', cancelled_at: new Date(), cancellation_reason: 'Employee offboarded', current_approver_membership_id: null } });
+                const balanceId = balanceIds.get(r.id);
+                const days = num(r.total_days);
+                if (balanceId && r.status === 'PENDING') {
+                    const b = await tx.leaveBalance.findUniqueOrThrow({ where: { id: balanceId }, select: { pending_days: true } });
+                    await tx.leaveBalance.update({ where: { id: balanceId }, data: { pending_days: { decrement: Math.min(days, num(b.pending_days)) } } });
+                }
+                if (r.status === 'APPROVED') {
+                    if (balanceId) {
+                        await tx.leaveBalance.update({ where: { id: balanceId }, data: { used_days: { decrement: days } } });
+                        await tx.leaveBalanceTransaction.create({ data: { leave_balance_id: balanceId, leave_request_id: r.id, type: 'REVERSAL', days, effective_on: today(), reason: 'Employee offboarded', created_by_membership_id: ctx.membership_id } });
+                    }
+                    await tx.employeeAvailabilityEntry.deleteMany({ where: { leave_request_id: r.id } });
+                }
+            }
+            return requests.map((r) => ({ id: r.id, was: r.status, days: num(r.total_days) }));
+        };
+        return { apply };
+    }
+
     /** Leave-type rules the request breaks (notice, length, balance). Sick leave and requests entered on someone's behalf skip the notice rule. */
     private policyWarnings(type: LeaveType, start: Date, totalDays: number, balance: Awaited<ReturnType<LeaveService['balanceFor']>> | null, onBehalf: boolean): LeavePolicyWarning[] {
         const warnings: LeavePolicyWarning[] = [];
@@ -308,14 +369,17 @@ export class LeaveService {
     async balances(ctx: OrgContext, query: LeaveBalanceQuery) {
         await this.config.ensureDefaults(ctx.organization_id);
         const on = query.year ? new Date(Date.UTC(query.year, 6, 1)) : today();
+        // Scope and filters are separate AND entries: a filter must never replace the scope's OR / id condition.
         const where: Prisma.EmployeeWhereInput = {
             organization_id: ctx.organization_id,
             archived_at: null,
             employment_status: { not: 'TERMINATED' },
-            ...this.access.readWhere(ctx, P.leaveReadAll, P.leaveReadOwn),
-            ...(query.employee_id && { id: query.employee_id }),
-            ...(query.department_team_id && { department_team_id: query.department_team_id }),
-            ...(query.search && { OR: [{ preferred_name: { contains: query.search, mode: 'insensitive' } }, { employee_number: { contains: query.search, mode: 'insensitive' } }, { membership: { user: { OR: [{ first_name: { contains: query.search, mode: 'insensitive' } }, { last_name: { contains: query.search, mode: 'insensitive' } }] } } }] }),
+            AND: [
+                this.access.readWhere(ctx, P.leaveReadAll, P.leaveReadOwn),
+                ...(query.employee_id ? [{ id: query.employee_id }] : []),
+                ...(query.department_team_id ? [{ department_team_id: query.department_team_id }] : []),
+                ...(query.search ? [employeeSearch(query.search)] : []),
+            ],
         };
         const [employees, total, types] = await Promise.all([
             this.prisma.employee.findMany({ where, ...skipTake(query), orderBy: { employee_number: 'asc' }, include: { membership: { select: { user: { select: userSelect } } }, department: { select: { id: true, name: true } } } }),
@@ -363,9 +427,11 @@ export class LeaveService {
         if (to < from || (to.getTime() - from.getTime()) / DAY_MS > 92) throw new BadRequestException({ message: 'Pick a range of at most 3 months', code: 'invalid_range' });
         const employeeWhere: Prisma.EmployeeWhereInput = {
             organization_id: ctx.organization_id, archived_at: null, employment_status: { not: 'TERMINATED' },
-            ...this.access.readWhere(ctx, P.leaveReadAll, P.leaveReadOwn),
-            ...(query.team_id && { OR: [{ department_team_id: query.team_id }, { membership: { teams: { some: { team_id: query.team_id, ended_at: null } } } }] }),
-            ...(query.branch_id && { primary_branch_id: query.branch_id }),
+            AND: [
+                this.access.readWhere(ctx, P.leaveReadAll, P.leaveReadOwn),
+                ...(query.team_id ? [inTeam(query.team_id)] : []),
+                ...(query.branch_id ? [{ primary_branch_id: query.branch_id }] : []),
+            ],
         };
         const employees = await this.prisma.employee.findMany({
             where: employeeWhere, orderBy: [{ department_team_id: 'asc' }, { preferred_name: 'asc' }],
@@ -484,6 +550,40 @@ export class LeaveService {
             take: 20,
         });
         return rows.map((r) => ({ employee_id: r.employee_id, name: personName(r.employee), start_date: isoDay(r.start_date), end_date: isoDay(r.end_date), status: r.status }));
+    }
+
+    /**
+     * HR setting `leave_conflict_threshold_percent`: the share of the employee's team (same department, else same
+     * manager; active members, the employee included) that would be off on the busiest requested day, counting
+     * colleagues' pending and approved leave plus this request. Above the threshold → a `leave_team_threshold` warning.
+     */
+    private async teamThreshold(employee: Employee, dates: string[], settings?: { leave_conflict_threshold_percent: Prisma.Decimal | null }): Promise<LeavePolicyWarning | null> {
+        const threshold = (settings ?? (await this.access.settings(employee.organization_id))).leave_conflict_threshold_percent;
+        if (threshold === null || !dates.length) return null;
+        const team: Prisma.EmployeeWhereInput | null = employee.department_team_id ? { department_team_id: employee.department_team_id } : employee.manager_employee_id ? { manager_employee_id: employee.manager_employee_id } : null;
+        if (!team) return null;
+        const members = await this.prisma.employee.findMany({
+            where: { organization_id: employee.organization_id, archived_at: null, deleted_at: null, employment_status: { not: 'TERMINATED' }, id: { not: employee.id }, ...team },
+            select: { id: true },
+        });
+        if (!members.length) return null;
+        const size = members.length + 1;
+        const rows = await this.prisma.leaveRequestDay.findMany({
+            where: { date: { in: dates.map((d) => toDay(d)) }, leave_request: { status: { in: [...OPEN] }, employee_id: { in: members.map((m) => m.id) } } },
+            select: { date: true, leave_request: { select: { employee_id: true } } },
+        });
+        const offByDay = new Map<string, Set<string>>();
+        for (const r of rows) {
+            const key = isoDay(r.date);
+            if (!offByDay.has(key)) offByDay.set(key, new Set());
+            offByDay.get(key)!.add(r.leave_request.employee_id);
+        }
+        let worst: { date: string; off: number } | null = null;
+        for (const [date, ids] of offByDay) if (!worst || ids.size + 1 > worst.off) worst = { date, off: ids.size + 1 };
+        if (!worst) return null;
+        const share = round2((worst.off / size) * 100);
+        if (share <= num(threshold)) return null;
+        return { code: 'leave_team_threshold', message: `${worst.off} of ${size} people in the team would be off on ${worst.date} (${share}%, above the ${num(threshold)}% limit)` };
     }
 
     /** Effective policy for an employee and type: explicit assignment, else the default (branch-specific first). */

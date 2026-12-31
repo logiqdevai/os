@@ -39,7 +39,8 @@ export class SubscriptionsService {
         private readonly ledger: LedgerSyncService,
     ) { }
 
-    private scope(ctx: OrgContext): Prisma.SubscriptionWhereInput {
+    /** Read scope of subscriptions; reused by the dashboard and reports. */
+    scope(ctx: OrgContext): Prisma.SubscriptionWhereInput {
         return scopeFilter(ctx, READ, { company: 'company_id', project: 'project_id' }) as Prisma.SubscriptionWhereInput;
     }
 

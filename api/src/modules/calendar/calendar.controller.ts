@@ -865,7 +865,7 @@ export class BookingLinksController {
         description: [
             "Changes a booking's status. `confirm` accepts a pending booking and confirms its event; `cancel` cancels a pending or confirmed booking and its event; `no-show` and `complete` close a confirmed booking. The optional `reason` is stored on a cancellation.",
             '',
-            'Allowed for the host and booking managers (`403` `booking_not_manageable`). Errors: `400` `invalid_booking_action` for another action, `409` `booking_invalid_transition` when the current status does not allow it, `404` `booking_not_found`. Audited as `calendar_booking.<action>`; emits `calendar.booking_confirmed`, `calendar.booking_cancelled`, `calendar.booking_no_show` or `calendar.booking_complete`.',
+            'Allowed for the host and booking managers (`403` `booking_not_manageable`). When the link sets `cancellation_notice_minutes`, a host without `calendar.bookings.manage` cannot cancel a booking that starts sooner than that (`409` `booking_cancellation_notice`); booking managers can, and the audit event notes it. Errors: `400` `invalid_booking_action` for another action, `409` `booking_invalid_transition` when the current status does not allow it, `404` `booking_not_found`. Audited as `calendar_booking.<action>`; emits `calendar.booking_confirmed`, `calendar.booking_cancelled`, `calendar.booking_no_show` or `calendar.booking_complete`.',
         ].join('\n'),
     })
     @ApiParam(BOOKING_ID)

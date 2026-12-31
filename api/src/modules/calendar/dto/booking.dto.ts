@@ -30,6 +30,7 @@ export class CreateBookingLinkDto {
     @ApiPropertyOptional({ enum: BookingHostAssignment, description: '`SINGLE` (default): the first host. `ROUND_ROBIN`: any free host, by priority then least recently booked. `COLLECTIVE`: every host must be free and attends.' }) @IsOptional() @IsEnum(BookingHostAssignment) host_assignment?: BookingHostAssignment;
     @ApiProperty({ type: [BookingHostDto], description: 'Hosts, 1 to 20, each listed once.' }) @IsArray() @ArrayMinSize(1) @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => BookingHostDto) hosts: BookingHostDto[];
     @ApiPropertyOptional({ default: 30, description: 'Meeting length in minutes, 5 to 480. Default 30.' }) @IsOptional() @IsInt() @Min(5) @Max(480) duration_minutes?: number;
+    @ApiPropertyOptional({ type: [Number], example: [15, 60], description: 'Other meeting lengths the invitee may pick on the booking page, in minutes (5 to 480, up to 10, duplicates and the main duration are dropped). Empty: fixed duration. Default empty.' }) @IsOptional() @IsArray() @ArrayMaxSize(10) @IsInt({ each: true }) @Min(5, { each: true }) @Max(480, { each: true }) duration_options?: number[];
     @ApiPropertyOptional({ default: 30, description: 'Minutes between offered start times, 5 to 240. Defaults to the duration.' }) @IsOptional() @IsInt() @Min(5) @Max(240) slot_interval_minutes?: number;
     @ApiPropertyOptional({ description: 'Free minutes needed before a booking, 0 to 240. Default 0.' }) @IsOptional() @IsInt() @Min(0) @Max(240) buffer_before_minutes?: number;
     @ApiPropertyOptional({ description: 'Free minutes needed after a booking, 0 to 240. Default 0.' }) @IsOptional() @IsInt() @Min(0) @Max(240) buffer_after_minutes?: number;
@@ -42,7 +43,7 @@ export class CreateBookingLinkDto {
     @ApiPropertyOptional({ type: [BookingQuestionDto], description: 'Extra questions on the booking form, up to 10.' }) @IsOptional() @IsArray() @ArrayMaxSize(10) @ValidateNested({ each: true }) @Type(() => BookingQuestionDto) questions?: BookingQuestionDto[];
     @ApiPropertyOptional({ description: 'Message shown to the invitee after booking.' }) @IsOptional() @IsString() @MaxLength(2000) confirmation_message?: string;
     @ApiPropertyOptional({ example: 'https://example.com/thanks', description: 'Page the invitee is sent to after booking. An empty string clears it.' }) @IsOptional() @ValidateIf((_, v) => !!v) @IsUrl({ require_protocol: true }) redirect_url?: string;
-    @ApiPropertyOptional({ nullable: true, description: 'Stored with the link; no endpoint applies it yet. `null` clears it.' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(0) @Max(43200) cancellation_notice_minutes?: number | null;
+    @ApiPropertyOptional({ nullable: true, description: 'Minimum notice in minutes for cancelling a booking, 0 to 43200: a host cannot cancel a booking that starts sooner than this (`409` `booking_cancellation_notice`); people with `calendar.bookings.manage` still can. `null`: no limit (default) and clears it.' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(0) @Max(43200) cancellation_notice_minutes?: number | null;
 }
 
 export class UpdateBookingLinkDto extends PartialType(CreateBookingLinkDto) { }

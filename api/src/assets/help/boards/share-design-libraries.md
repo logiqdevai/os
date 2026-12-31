@@ -13,6 +13,7 @@ A library makes a board's components and styles available to every board in your
 ## Before you start
 - To publish you need permission to manage libraries and the **Can edit** role on the board.
 - To use a library on a board you need **Can edit** on that board.
+- Full members of your organization see every published library. Guests and external collaborators see a library only when they can open the board it was published from.
 
 ## Publish
 1. Open the board with your components and open **Assets** in the left panel.

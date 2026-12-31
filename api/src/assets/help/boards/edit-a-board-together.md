@@ -33,6 +33,7 @@ Each item shows its shortcut, so you can learn them as you go. The zoom percenta
 To add many things at once, click **Diagram from text** in the tool bar (or **Add from text…** in the board menu). Paste a Mermaid flowchart to draw shapes and connectors, or paste lines of text to get one sticky note per line.
 
 ## Good to know
+- A board can have a limited number of people editing at the same time (50 unless an admin changes it in [Boards settings](/boards/settings)). If you open a board when it is full, it opens read-only; open it again to edit once someone leaves.
 - Changes save automatically. If your connection drops, keep working: your edits are sent when you are back online.
 - Zoom with the controls at the bottom right, pinch on a phone, or hold Space and drag to pan.
 - AI agents and automations can edit boards through the API and MCP; you see their changes live too.

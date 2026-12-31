@@ -49,7 +49,7 @@ export class CrmContactsController {
     @RequireAnyPermission('crm.contacts.create', 'crm.contacts.update')
     @ApiOperation({
         summary: 'Find possible duplicate contacts',
-        description: 'Returns up to five contacts that may be the same person: the same email, or the same first and last name (case-insensitive). Each match has `match` set to `email` or `name` and includes its company. Returns an empty list when no criteria are given.',
+        description: 'Returns up to five contacts that may be the same person: the same email, or the same first and last name (case-insensitive), among the contacts in your `crm.contacts.read` scope. Each match has `match` set to `email` or `name` and includes its company. Returns an empty list when no criteria are given.',
     })
     @ApiQuery({ name: 'email', required: false, description: 'Email address to compare.', schema: { type: 'string' } })
     @ApiQuery({ name: 'first_name', required: false, description: 'First name; compared together with `last_name`.', schema: { type: 'string' } })
@@ -78,7 +78,7 @@ export class CrmContactsController {
     @RequirePermission('crm.contacts.read')
     @ApiOperation({
         summary: 'Get a contact',
-        description: 'Returns one contact with its company, owner, secondary owner, lifecycle stage, lead source, tags and `custom_fields`, plus a `summary` with the number of active deals it is on and its planned activities. Merged contacts are returned too, with `merged_into` pointing to the survivor. Answers `404` `contact_not_found` when it does not exist or is outside your scope.',
+        description: 'Returns one contact with its company, owner, secondary owner, lifecycle stage, lead source, tags and `custom_fields`, plus a `summary` with the number of active deals it is on and its planned activities (each limited to your `crm.deals.read` / `crm.activities.read` scope). Merged contacts are returned too, with `merged_into` pointing to the survivor. Answers `404` `contact_not_found` when it does not exist or is outside your scope.',
     })
     @ApiParam({ name: 'id', description: 'ID of the contact (UUID).' })
     findOne(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
@@ -90,13 +90,13 @@ export class CrmContactsController {
     @ApiOperation({
         summary: 'Create a contact',
         description: [
-            'Creates a contact person, optionally linked to a company. The contact is owned by `owner_membership_id`, or by you when omitted. A lifecycle stage, when given, is recorded in the lifecycle history.',
+            'Creates a contact person, optionally linked to a company. The contact is owned by `owner_membership_id`, or by you when omitted; making someone else the owner needs `crm.contacts.assign`. A lifecycle stage, when given, is recorded in the lifecycle history.',
             '',
             'Before creating, the API looks for possible duplicates by email and full name. If any are found it answers `409` with code `possible_duplicates` and the matches in `duplicates`; send the request again with `allow_duplicate: true` to create the contact anyway.',
             '',
             'Custom field values go in `custom_fields`, keyed by field key. Records a `crm.contact.created` audit event and publishes the event of the same name.',
             '',
-            '**Errors.** `404` `reference_not_found`; `400` `custom_field_unknown` or `custom_field_invalid`.',
+            '**Errors.** `403` `permission_denied` (assigning without `crm.contacts.assign`); `404` `reference_not_found`; `400` `custom_field_unknown` or `custom_field_invalid`.',
         ].join('\n'),
     })
     create(@CurrentOrg() ctx: OrgContext, @Body() dto: CreateContactDto) {

@@ -55,7 +55,7 @@ export class CreateShareDto {
     @IsBoolean()
     allow_download?: boolean;
 
-    @ApiProperty({ required: false, description: 'Request a watermark on viewed files. Defaults to `false`.' })
+    @ApiProperty({ required: false, description: 'Stamp a watermark (organization, recipient, date) on every file opened or downloaded through this link. PDFs and PNG/JPEG images are served as watermarked PDFs; other file types cannot be opened through a watermarked link. Defaults to the organization setting `watermark_customer_documents` for portal, external and public-link shares, otherwise `false`.' })
     @IsOptional()
     @IsBoolean()
     watermark?: boolean;
@@ -107,6 +107,11 @@ export class UpdateShareDto {
     @IsBoolean()
     allow_download?: boolean;
 
+    @ApiProperty({ required: false, description: 'Turn the watermark on or off for files opened or downloaded through this share from now on (PDF and PNG/JPEG only; other types are not served while it is on).' })
+    @IsOptional()
+    @IsBoolean()
+    watermark?: boolean;
+
     @ApiProperty({ required: false, nullable: true, description: 'New expiry (ISO 8601, in the future), or `null` for no expiry (not allowed for public links). A future expiry reactivates an expired share.', example: '2027-02-28T23:59:59Z' })
     @IsOptional()
     @IsDateString()
@@ -156,7 +161,7 @@ export const CreateShareSchema = z.object({
     external_name: z.string().max(120).optional().describe('External recipient name.'),
     permission: z.nativeEnum(DocumentSharePermission).optional().describe('Permission level. Defaults to `VIEW`.'),
     allow_download: z.boolean().optional().describe('Whether downloads are allowed. Defaults to `true`.'),
-    watermark: z.boolean().optional().describe('Request a watermark. Defaults to `false`.'),
+    watermark: z.boolean().optional().describe('Watermark files opened or downloaded through the link (PDF and PNG/JPEG only; other types are not served). Defaults to the organization setting for customer-facing shares.'),
     pinned_version_id: z.string().uuid().optional().describe('Share this exact version (document shares only).'),
     expires_at: z.string().datetime().optional().describe('When the share ends (ISO 8601, in the future).'),
     max_access_count: z.number().int().min(1).optional().describe('Maximum number of link opens.'),

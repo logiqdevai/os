@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ModuleKey, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
@@ -33,6 +33,7 @@ export class SupportSettingsService {
             throw new ForbiddenException({ message: 'Changing support settings needs support.settings.manage', code: 'permission_denied', permissions: [SUPPORT_PERMS.settingsManage] });
         }
         const before = await this.setup.settings(ctx.organization_id);
+        if (dto.ai_model) await this.assertModelFitsProvider(ctx.organization_id, dto.ai_model);
         if (dto.default_sla_policy_id) {
             const p = await this.prisma.slaPolicy.findFirst({ where: { id: dto.default_sla_policy_id, organization_id: ctx.organization_id, archived_at: null } });
             if (!p) throw new NotFoundException({ message: 'SLA policy not found', code: 'sla_policy_not_found' });
@@ -63,6 +64,19 @@ export class SupportSettingsService {
         await this.audit.record(ctx, touchesAi ? 'support.ai_settings.updated' : 'support.settings.updated', { resource_type: 'support_settings', resource_id: ctx.organization_id, metadata: { changes: changed } });
         this.events.publish(ctx, { event_key: 'support.settings.updated', module: ModuleKey.SUPPORT, entity_kind: 'support_settings', entity_id: ctx.organization_id, changes: dto as Record<string, unknown> });
         return { ...updated, ai_provider_connected: await this.aiStatus(ctx.organization_id) };
+    }
+
+    /** The preferred model must belong to the provider of the organization's AI connection (Claude models on Anthropic, others on OpenAI). */
+    private async assertModelFitsProvider(organizationId: string, model: string) {
+        const conn = await this.prisma.integrationConnection.findFirst({
+            where: { organization_id: organizationId, category: 'AI', provider: { in: ['OPENAI', 'ANTHROPIC'] }, status: 'ACTIVE', disconnected_at: null },
+            orderBy: [{ is_default: 'desc' }, { created_at: 'asc' }],
+            select: { provider: true },
+        });
+        if (!conn) return;
+        if ((conn.provider === 'ANTHROPIC') !== /^claude/i.test(model.trim())) {
+            throw new BadRequestException({ message: `The AI connection is ${conn.provider === 'ANTHROPIC' ? 'Anthropic: pick a Claude model' : 'OpenAI: pick an OpenAI model'}`, code: 'ai_model_provider_mismatch' });
+        }
     }
 
     /** Whether the organization connected its own AI provider key (01 §157, BYOK). */

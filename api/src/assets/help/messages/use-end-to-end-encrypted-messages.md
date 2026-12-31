@@ -59,6 +59,7 @@ If you reset your own keys, your verification marks are removed. Verify people a
 ## Good to know
 - Encrypted messages cannot be forwarded, and nothing can be forwarded into an encrypted conversation. You can schedule encrypted messages and set them to disappear. See [Schedule, forward and set messages to disappear](/guide/messages/schedule-forward-and-self-destructing-messages).
 - Encrypted messages can't be found with search, summarized by AI, read by apps or integrations, or exported as text.
+- Integrations (inbound webhooks and bots) can't post into an encrypted channel, and can't be set up to post there.
 - Files sent in an encrypted message are encrypted too. They open from the message, not from the **Files** tab.
 - Guests and external people can't join encrypted conversations yet.
 - When someone leaves an encrypted conversation, the next message switches it to a new key. The person who left can't read anything new.

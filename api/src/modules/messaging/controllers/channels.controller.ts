@@ -186,7 +186,7 @@ export class ChannelsController {
         description: [
             'Adds you to an open (public, announcement or project) channel. If you are already a member, the channel is returned unchanged.',
             '',
-            'Private channels answer `403` `channel_invite_only`: a member has to add you. Archived channels answer `403` `channel_archived`.',
+            'Private channels answer `403` `channel_invite_only`: a member has to add you. Archived channels answer `403` `channel_archived`. People a moderator banned from the channel (or from messaging) answer `403` `messaging_restricted` until the ban ends or is lifted.',
             '',
             'Posts a "joined the channel" system message, records the `channel.member_joined` audit event and emits `messaging.member.joined`. Returns the channel.',
         ].join('\n'),
@@ -278,7 +278,7 @@ export class ChannelsController {
             '',
             '**External participants** need `messaging.external_users.manage` (`403` `permission_denied`) and external access turned on for the channel (`400` `channel_external_disabled`). They cannot be added to end-to-end encrypted conversations (`403` `ENCRYPTION_GUESTS_NOT_SUPPORTED`).',
             '',
-            '**Errors.** `400` `dm_fixed_members` for one-to-one direct messages (open a group message instead); `400` `members_required` when both lists are empty; `404` `membership_not_found` or `external_user_not_found`; `403` `channel_archived`.',
+            '**Errors.** `400` `dm_fixed_members` for one-to-one direct messages (open a group message instead); `400` `members_required` when both lists are empty; `404` `membership_not_found` or `external_user_not_found`; `403` `channel_archived`; `403` `messaging_restricted` when someone was banned from the channel (only holders of `messaging.channel_members.manage` can add them back).',
             '',
             'Posts a system message naming the people added, records the `channel.members_added` audit event and emits `messaging.member.added`. Returns the updated member list.',
         ].join('\n'),

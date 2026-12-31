@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { ChannelRestrictionKind, MessageReportStatus, ModuleKey, Prisma, RecordEntityType } from 'generated/prisma';
+import { ChannelRestrictionKind, MessageDeliveryStatus, MessageReportStatus, ModuleKey, Prisma, RecordEntityType } from 'generated/prisma';
 import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
@@ -75,7 +75,9 @@ export class MessagingModerationService {
     async report(ctx: OrgContext, messageId: string, dto: ReportMessageInput) {
         const me = this.access.requireMembership(ctx);
         const msg = await this.prisma.message.findFirst({
-            where: { id: messageId, organization_id: ctx.organization_id, channel: this.access.readableWhere(ctx) },
+            // Only delivered messages (sent_at is set on delivery): scheduled / sending / failed ones are visible to their
+            // author alone, so they answer 404 and nothing leaks.
+            where: { id: messageId, organization_id: ctx.organization_id, sent_at: { not: null }, status: { notIn: [MessageDeliveryStatus.SCHEDULED, MessageDeliveryStatus.SENDING, MessageDeliveryStatus.FAILED, MessageDeliveryStatus.RETRYING] }, channel: this.access.readableWhere(ctx) },
             select: { id: true, channel_id: true, author_membership_id: true, deleted_at: true, is_encrypted: true, client_message_id: true, sender_key_id: true },
         });
         if (!msg) throw new NotFoundException({ message: 'Message not found', code: 'message_not_found' });

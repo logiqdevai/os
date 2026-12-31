@@ -27,14 +27,14 @@ export const UpdateLedgerSettingsSchema = z.object({
     require_approval_for_imports: z.boolean().optional().describe('Records created from invoice imports always need approval.'),
     auto_sync_invoices: z.boolean().optional().describe('Create and update income records automatically from finalized invoices.'),
     auto_sync_payments: z.boolean().optional().describe('Record invoice payments on their income records automatically.'),
-    auto_sync_subscriptions: z.boolean().optional().describe('Saved with the settings; no automatic behaviour uses it yet.'),
+    auto_sync_subscriptions: z.boolean().optional().describe('Create and update income records (source `SUBSCRIPTION_SYNC`) automatically from finalized subscription invoices. `auto_sync_invoices` covers all other invoices.'),
     auto_categorize_suppliers: z.boolean().optional().describe('Prefill the category of imports from the supplier profile, and learn it when imports are approved.'),
     duplicate_detection_enabled: z.boolean().optional().describe('Flag imports of the same file as duplicates and include suspected duplicate expenses in insight detection.'),
-    upcoming_expense_reminder_days: z.number().int().min(0).max(90).optional().describe('Saved with the settings; no automatic behaviour uses it yet.'),
-    overdue_check_enabled: z.boolean().optional().describe('Saved with the settings; no automatic behaviour uses it yet.'),
-    monthly_summary_enabled: z.boolean().optional().describe('Saved with the settings; no automatic behaviour uses it yet.'),
+    upcoming_expense_reminder_days: z.number().int().min(0).max(90).optional().describe('Days before the due date to remind members who can read expenses about unpaid expense records and recurring expenses (in-app notification, daily at 07:00 UTC, one per item). `0` turns the reminders off.'),
+    overdue_check_enabled: z.boolean().optional().describe('Notify members who can read income or expenses when records in their scope become overdue (daily). The `OVERDUE` payment status itself always follows the due date.'),
+    monthly_summary_enabled: z.boolean().optional().describe("On the 1st of each month, send last month's income, expenses, net profit, VAT and open balances to members with organization-wide `finance.profit_loss.read`."),
     ai_enabled: z.boolean().optional().describe("Read uploaded invoices with your organization's AI connection and include AI checks in insight detection."),
-    ai_auto_categorize: z.boolean().optional().describe('Saved with the settings; no automatic behaviour uses it yet.'),
+    ai_auto_categorize: z.boolean().optional().describe("With `ai_enabled`, new expense records without a category are categorized with your organization's AI connection every 10 minutes. The suggestion is stored in `ai_suggestions.category` and applied when the model is at least 60% sure."),
 });
 export type UpdateLedgerSettingsDto = z.infer<typeof UpdateLedgerSettingsSchema>;
 

@@ -18,7 +18,7 @@ Support settings control how tickets are numbered, which statuses and categories
    - **Ticket prefix** — the start of every ticket reference, for example `SUP`.
    - **Default inbox** and **Default SLA policy** — used when nothing else is chosen.
    - **Close resolved tickets after (days)** — empty means never.
-   - **Clients may reopen within (days)** — empty means always.
+   - **Clients may reopen within (days)** — a customer reply reopens a resolved ticket only within this many days of resolution. A later reply reopens the conversation only: the ticket stays resolved and an internal note in the conversation says so. Empty means always.
    - **Default email signature** — added below email replies from inboxes that have no signature of their own. Plain text or HTML.
 
 Changes are saved as you edit.
@@ -38,4 +38,5 @@ Categories route tickets and power the reports in [Analytics](/support/analytics
 ## Good to know
 - The **Satisfaction** tab holds the customer rating settings. See [Measure support performance and satisfaction](/guide/support/measure-support-performance-and-satisfaction).
 - The default status can't be archived.
+- **Inactivity reminders** (`inactivity_after_hours`, set through the API or the AI assistant): an open ticket with no reply and no status change for that many hours is marked inactive, its assignee gets a reminder, and the **Ticket inactive** automation trigger fires once. The next reply or status change clears it.
 - Archived statuses and categories are listed greyed out under **Archived** at the bottom of their tab. Click **Restore** to use one again. Tickets that moved to a replacement status when you archived it stay where they are.

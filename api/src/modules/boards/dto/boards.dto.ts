@@ -199,7 +199,7 @@ export type RenderDto = z.infer<typeof RenderSchema>;
 
 export const CodeQuerySchema = z.object({
     node: nodeId.describe('Node to generate code for, usually a frame.'),
-    framework: z.enum(['html', 'react', 'vue', 'svelte', 'tailwind']).default('react').describe('`react` (with CSS), `tailwind` (React with Tailwind classes), `vue` or `html`. `svelte` currently returns React code.'),
+    framework: z.enum(['html', 'react', 'vue', 'svelte', 'tailwind']).default('react').describe('`react` (with CSS), `tailwind` (React with Tailwind classes), `vue` (single-file components), `svelte` (a `.svelte` component with its stylesheet) or `html`.'),
 });
 export type CodeQuery = z.infer<typeof CodeQuerySchema>;
 
@@ -348,7 +348,7 @@ export const UpdateBoardSettingsSchema = z.object({
     default_general_access: z.nativeEnum(BoardGeneralAccess).optional().describe('General access of new boards. `ORGANIZATION` only applies while organization-wide boards are allowed.'),
     default_general_access_role: z.enum([BoardRole.VIEWER, BoardRole.COMMENTER, BoardRole.EDITOR]).optional().describe('General access role of new boards.'),
     checkpoint_retention_days: z.number().int().min(7).max(3650).optional().describe('Days automatic checkpoints are kept (7–3650). Named versions are kept regardless.'),
-    max_editors_per_board: z.number().int().min(1).max(500).optional().describe('Maximum number of editors per board (1–500). Stored as policy; not enforced by the API yet.'),
+    max_editors_per_board: z.number().int().min(1).max(500).optional().describe('Maximum number of editors per board (1–500, default 50): people editing a board live at once (more join read-only), and people a board\'s Editor shares reach (sharing beyond it answers `409` `board_editor_limit`).'),
 });
 export type UpdateBoardSettingsDto = z.infer<typeof UpdateBoardSettingsSchema>;
 

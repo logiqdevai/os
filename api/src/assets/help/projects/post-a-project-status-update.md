@@ -34,7 +34,9 @@ same facts (no AI), or **Dismiss**.
 
 ## Good to know
 - Health values are **On track**, **At risk**, **Blocked**, **Off track** and **No update**.
-- Project members are notified when an update is published.
+- When an update is published, every active project member except you gets a notification with a link to the
+  **Updates** tab.
+- Drafts are visible only to people who can publish status updates.
 - **Share with the customer** is only available when the project's visibility is **Visible to the customer**.
 - The latest update also appears on the project's **Overview** tab. Projects that are at risk, blocked or off track are
   listed under **Needs attention** in the portfolio [Overview](/projects/overview).

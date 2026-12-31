@@ -53,6 +53,8 @@ export class DomainsService {
     }
 
     async create(ctx: OrgContext, dto: CreateDomainInput) {
+        // A new domain is never verified yet: same rule as update.
+        if (dto.auto_provision) throw new BadRequestException({ message: 'Verify the domain before turning on auto-provisioning', code: 'domain_not_verified' });
         const existing = await this.prisma.organizationDomain.findUnique({ where: { domain: dto.domain }, select: { organization_id: true } });
         if (existing) {
             throw new ConflictException({

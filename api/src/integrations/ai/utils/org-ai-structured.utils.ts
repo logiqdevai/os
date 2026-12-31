@@ -101,11 +101,11 @@ async function openAiObject(conn: OrgAiConnection, options: ObjectOptions) {
 export async function generateOrgAiObject<S extends z.ZodTypeAny>(
     prisma: PrismaService,
     organizationId: string,
-    options: { schema: S; system: string; prompt: string; maxTokens?: number; files?: OrgAiFile[]; /** Use the provider's low-cost model instead of the connection's default. */ cheap?: boolean },
+    options: { schema: S; system: string; prompt: string; maxTokens?: number; files?: OrgAiFile[]; /** Use the provider's low-cost model instead of the connection's default. */ cheap?: boolean; /** A model of the connection's provider to use instead of its default (a module's preferred model); ignored with `cheap`. */ model?: string | null },
 ): Promise<OrgAiObjectResult<z.infer<S>>> {
     const found = await lookupOrgAiConnection(prisma, organizationId);
     const missing = found.missing;
-    let conn = found.conn && options.cheap ? withCheapModel(found.conn) : found.conn;
+    let conn = found.conn && options.cheap ? withCheapModel(found.conn) : found.conn && options.model ? { ...found.conn, model: options.model } : found.conn;
     if (!conn) return missing === 'unreadable' ? { available: false, reason: 'ai_provider_error', message: AI_KEY_UNREADABLE_MESSAGE } : { available: false, reason: 'ai_not_configured', message: ORG_AI_NOT_CONFIGURED };
     const ai = new OrgAiService(prisma);
     if (await ai.spendLimitReached(conn)) return { available: false, reason: 'ai_spend_limit_reached', message: AI_SPEND_LIMIT_MESSAGE };

@@ -10,7 +10,7 @@ export const SessionQuerySchema = BaseListQuerySchema.extend({
 export type SessionQuery = z.infer<typeof SessionQuerySchema>;
 
 export class RevokeSessionDto {
-    @ApiProperty({ required: false, example: 'Lost laptop', description: 'Why the session is being ended, up to 200 characters. Stored on the session and in the audit event.' })
+    @ApiProperty({ required: false, example: 'Lost laptop', description: 'Why the session is being signed out, up to 200 characters. Recorded in the audit event.' })
     @IsOptional()
     @IsString()
     @MaxLength(200)

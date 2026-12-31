@@ -25,6 +25,8 @@ To allow an address again, use **Remove suppression**. Only do this if the perso
 ## Consent
 Open the **Consent** tab to see, per contact and channel, whether they **Opted in**, are **Waiting for confirmation**, **Opted out** or **Unknown**. Consent is recorded when contacts opt in through forms, imports or the CRM, and when they unsubscribe.
 
+With **double opt-in** (on by default), a new opt-in shows **Waiting for confirmation** and the contact gets an email or SMS with a confirmation link, valid for 7 days. It becomes **Opted in** when they confirm. Only confirmed contacts get campaigns that need opt-in.
+
 ## Topics
 Topics let recipients pick what they hear about (newsletter, product news, events).
 

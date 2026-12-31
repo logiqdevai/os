@@ -165,6 +165,8 @@ export interface VaultEntry {
     is_expired: boolean;
     expiring_soon: boolean;
     can_reveal?: boolean;
+    /** You may edit, delete and share this entry (manage permission or a grant with can_manage). */
+    can_manage?: boolean;
 }
 
 export interface RevealResult {
@@ -196,7 +198,7 @@ export interface PublicShareInfo {
 
 export interface PublicShareAccess extends Omit<PublicShareInfo, "requires_password" | "recipient_name"> {
     links_expire_at: string;
-    files: { id: string; title: string; filename: string; mimetype: string | null; size: number; updated_at: string; preview_path: string; download_path: string | null }[];
+    files: { id: string; title: string; filename: string; mimetype: string | null; size: number; updated_at: string; watermarked: boolean; watermark_unsupported: boolean; preview_path: string | null; download_path: string | null }[];
 }
 
 export interface CreateShareDto {

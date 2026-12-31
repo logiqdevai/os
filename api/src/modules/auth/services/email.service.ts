@@ -21,6 +21,7 @@ import { organizationLogoUrl, profilePhotoUrl } from '@/shared/media/media-urls'
 import { SsoEnforcementService } from '../sso/sso-enforcement.service';
 import { SsoLogoutService } from '../sso/sso-logout.service';
 import { openSsoSessionLink, SsoSessionLink, ssoSessionColumns } from '../sso/sso-session-link';
+import { countryOfIp } from '@/shared/utils/geo/ip-country.utils';
 
 export interface ClientMeta {
     ip_address?: string | null;
@@ -209,6 +210,7 @@ export class EmailAuthService {
     private async issueSession(userId: string, role: string, organizationId: string | null, meta: ClientMeta, ssoLink: SsoSessionLink | null = null) {
         const policy = await this.securityPolicy.sessionPolicy(organizationId);
         this.securityPolicy.assertIpAllowed(policy.allowed_ip_ranges, meta.ip_address);
+        this.securityPolicy.assertCountryAllowed(policy.allowed_countries, meta.ip_address);
         const expires = new Date(Date.now() + policy.duration_minutes * 60_000);
         const session = await this.prisma.userSession.create({
             data: {
@@ -217,13 +219,16 @@ export class EmailAuthService {
                 token_hash: sha256(`${userId}:${Date.now()}:${Math.random()}`),
                 user_agent: meta.user_agent?.slice(0, 500) ?? null,
                 ip_address: meta.ip_address ?? null,
+                location_approx: countryOfIp(meta.ip_address),
                 browser: browserName(meta.user_agent),
                 expires_at: expires,
                 ...ssoSessionColumns(ssoLink),
             },
         });
         const access_token = await this.jwtService.signToken({ id: userId, role, sid: session.id });
-        return { access_token, expires_in: this.jwtService.getExpirationTime(access_token), session_id: session.id, password_max_age_days: policy.password_max_age_days };
+        // OAuth style: seconds until the access token expires (not a timestamp).
+        const expires_in = Math.max(0, this.jwtService.getExpirationTime(access_token) - Math.floor(Date.now() / 1000));
+        return { access_token, expires_in, session_id: session.id, password_max_age_days: policy.password_max_age_days };
     }
 
     /**
@@ -462,6 +467,7 @@ export class EmailAuthService {
     }
 
     async sessions(userId: string, currentSessionId: string | null) {
+        await this.assertCanViewOwnSessions(userId);
         const sessions = await this.prisma.userSession.findMany({
             where: { user_id: userId, revoked_at: null, expires_at: { gt: new Date() } },
             select: { id: true, browser: true, device: true, ip_address: true, last_activity_at: true, created_at: true, user_agent: true },
@@ -472,10 +478,17 @@ export class EmailAuthService {
     }
 
     async revokeSession(userId: string, sessionId: string) {
+        await this.assertCanViewOwnSessions(userId);
         const res = await this.prisma.userSession.updateMany({ where: { id: sessionId, user_id: userId, revoked_at: null }, data: { revoked_at: new Date(), revoked_reason: 'user_revoked' } });
         if (!res.count) throw new NotFoundException({ message: 'Session not found', code: 'session_not_found' });
         await this.credentials.markSessionRevoked(sessionId);
         return { success: true };
+    }
+
+    /** Security policy `members_can_view_sessions` (01 §72): 403 when any of the user's organizations hides sessions from members. */
+    private async assertCanViewOwnSessions(userId: string) {
+        if (await this.securityPolicy.canViewOwnSessions(userId)) return;
+        throw new ForbiddenException({ message: 'Your organization does not let members view or manage their own sessions. Ask an administrator.', code: 'sessions_hidden_by_policy' });
     }
 
     async updateProfile(userId: string, data: { first_name?: string; last_name?: string; display_name?: string; timezone?: string; locale?: string; language?: string; phone?: string | null }) {

@@ -51,7 +51,7 @@ export class EmailAuthController {
         description: [
             'Creates a user account and signs it in. Send `organization_name` to create a new agency organization owned by the user (seeded with starter data and tax rates for `country`), or `invitation_token` to join the organization that invited the email address. One of the two is required.',
             '',
-            'The response is a session like the one from sign-in: `access_token`, `expires_in` (Unix time when the token expires), `session_id`, the `user`, and `mfa_enrollment_required` / `mfa_required_reason` when the joined organization requires two-step verification.',
+            'The response is a session like the one from sign-in: `access_token`, `expires_in` (seconds until the access token expires), `session_id`, the `user`, and `mfa_enrollment_required` / `mfa_required_reason` when the joined organization requires two-step verification.',
             '',
             "When joining through an invitation the password must meet that organization's password policy. Registration is rate limited to 10 attempts per IP address per hour (`429` `rate_limited`).",
             '',
@@ -74,7 +74,7 @@ export class EmailAuthController {
             '',
             'A successful session also reports `password_change_required` (the password is older than the policy allows) and `mfa_enrollment_required` (the policy requires MFA and the user has not enrolled; until then only `/auth/*` routes work).',
             '',
-            '**Limits and errors.** 30 attempts per IP and 10 per email address every 5 minutes (`429` `rate_limited`). `401` `invalid_credentials`, `403` `user_inactive`, `403` `sso_required` (the domain requires single sign-on), `403` `ip_not_allowed` (network outside the organization\'s allow-list). Failed attempts are audited.',
+            '**Limits and errors.** 30 attempts per IP and 10 per email address every 5 minutes (`429` `rate_limited`). `401` `invalid_credentials`, `403` `user_inactive`, `403` `sso_required` (the domain requires single sign-on), `403` `ip_not_allowed` (network outside the organization\'s allow-list), `403` `country_not_allowed` (country outside the organization\'s allow-list). Failed attempts are audited.',
         ].join('\n'),
     })
     @ApiResponse({ status: 200, type: AuthResponse })
@@ -191,7 +191,7 @@ export class EmailAuthController {
     @ApiBearerAuth()
     @ApiOperation({
         summary: 'List your sessions',
-        description: 'Lists the signed-in user\'s active (not revoked, not expired) sessions, newest first, up to 50. Each entry has the browser, device, IP address, user agent, creation and last activity time, and `current: true` for the session making the request.',
+        description: 'Lists the signed-in user\'s active (not revoked, not expired) sessions, newest first, up to 50. Each entry has the browser, device, IP address, user agent, creation and last activity time, and `current: true` for the session making the request. `403` `sessions_hidden_by_policy` when the security policy of any of the user\'s organizations turns off `members_can_view_sessions`.',
     })
     sessions(@CurrentUser('id') userId: string, @CurrentUser('session_id') sessionId: string) {
         return this.authService.sessions(userId, sessionId);
@@ -203,7 +203,7 @@ export class EmailAuthController {
     @ApiParam({ name: 'id', description: 'ID of the session to revoke (UUID).' })
     @ApiOperation({
         summary: 'Revoke a session',
-        description: 'Signs out one of the signed-in user\'s sessions, for example a lost device. Its access token stops working immediately. `404` `session_not_found` when the session does not exist, belongs to someone else or is already revoked.',
+        description: 'Signs out one of the signed-in user\'s sessions, for example a lost device. Its access token stops working immediately. `404` `session_not_found` when the session does not exist, belongs to someone else or is already revoked; `403` `sessions_hidden_by_policy` like the session list.',
     })
     revoke(@CurrentUser('id') userId: string, @Param('id') id: string) {
         return this.authService.revokeSession(userId, id);

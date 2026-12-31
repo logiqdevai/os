@@ -24,4 +24,5 @@ You need permission to share boards, and you must own the board (editors can sha
 - When someone without access opens the link, they can ask for access. The owner gets a notification and answers under **Access requests** in the **Share** window.
 - Guests and external collaborators never get access through **Everyone in the organization**. Share the board with them by name.
 - Admins can turn off boards public to the organization in [Boards settings](/boards/settings).
+- [Boards settings](/boards/settings) also set the most editors a board can have (50 unless an admin changes it). The owner and everyone reached by a **Can edit** share count, each member of a shared team once. Past the limit, share with **Can comment** or **Can view**, or remove an editor first.
 - The owner can also turn on **Viewers can export** and **Viewers can duplicate** in the board menu.

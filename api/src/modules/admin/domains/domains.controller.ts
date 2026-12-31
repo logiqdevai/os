@@ -49,7 +49,7 @@ export class DomainsController {
         description: [
             'Adds an email domain in `PENDING` status and returns the DNS TXT record that proves you own it: name `_logiq-verify.<domain>`, value `lq-verify=<token>`. Publish the record at your DNS provider, then call the verify endpoint. You can pass a URL or an address like `@agency.com`; only the host name is kept, in lowercase.',
             '',
-            'A domain can belong to only one organization. Answers `409` `domain_taken` when it is already added, by you or by another organization. Records the `domain.added` audit event.',
+            'A domain can belong to only one organization. Answers `409` `domain_taken` when it is already added, by you or by another organization, and `400` `domain_not_verified` for `auto_provision: true` (turn it on after verification). Records the `domain.added` audit event.',
         ].join('\n'),
     })
     create(@CurrentOrg() ctx: OrgContext, @Body(AdminBody(CreateDomainSchema)) dto: CreateDomainInput) {

@@ -107,7 +107,7 @@ export class DocsSpacesController {
     @RequirePermission('docs.spaces.manage')
     @ApiOperation({
         summary: 'Update a space',
-        description: 'Updates the settings of a space: name, description, icon, color, kind, linked team, branch, department or project, owner, default page visibility, privacy, customer visibility and sort order. The slug does not change. `members` is ignored here; use the space member endpoints. You need manage access to the space (`403` `wiki_access_denied`). Answers `400` `reference_not_found` for unknown references. Records `wiki_space.updated` and emits `docs.space.updated`.',
+        description: 'Updates the settings of a space: name, description, icon, color, kind, linked team, branch, department or project, owner, default page visibility, privacy, customer visibility and sort order. The slug does not change. Members are not part of an update; use the space member endpoints. You need manage access to the space (`403` `wiki_access_denied`). Answers `400` `reference_not_found` for unknown references. Records `wiki_space.updated` and emits `docs.space.updated`.',
     })
     @ApiParam(SPACE_ID)
     update(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateSpaceDto) {
@@ -155,7 +155,7 @@ export class DocsSpacesController {
     @RequirePermission('docs.spaces.manage')
     @ApiOperation({
         summary: 'Restore a space from trash',
-        description: 'Restores a trashed space together with the pages that were trashed with it. Pages that were already in the trash before the space was trashed stay there. Answers `404` `wiki_space_not_found` when the space is not in the trash. Records `wiki_space.restored_from_trash`, emits `docs.space.restored_from_trash` and returns `{ success: true }`.',
+        description: 'Restores a trashed space together with the pages that were trashed with it. Pages that were already in the trash before the space was trashed stay there. You need manage access to the space, and a private space is found only by its owner, its members and docs managers. Answers `404` `wiki_space_not_found` when the space is not in the trash or you cannot see it. Records `wiki_space.restored_from_trash`, emits `docs.space.restored_from_trash` and returns `{ success: true }`.',
     })
     @ApiParam(SPACE_ID)
     restore(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {

@@ -110,7 +110,7 @@ export class BoardsMcp implements OnModuleInit {
                 handler: (ctx, { board_id, ...dto }) => this.content.render(ctx, board_id, dto),
             },
             {
-                name: 'boards_code_get', description: 'Generated code for a design node: framework react | tailwind | vue | html.',
+                name: 'boards_code_get', description: 'Generated code for a design node: framework react | tailwind | vue | svelte | html.',
                 permission: P.export, module: M, resource_type: R, input: board.merge(CodeQuerySchema), read_only: true,
                 handler: (ctx, { board_id, ...q }) => this.content.code(ctx, board_id, q),
             },

@@ -355,8 +355,8 @@ export class PortalAdminService {
         return invitees.map((i) => ({ email: byId.get(i.contact_id) as string, role_id: i.role_id ?? null }));
     }
 
-    resend(ctx: OrgContext, id: string) {
-        return this.invitations.resend(ctx, id);
+    resend(ctx: OrgContext, id: string, expiresInDays?: number) {
+        return this.invitations.resend(ctx, id, undefined, expiresInDays);
     }
 
     cancel(ctx: OrgContext, id: string) {

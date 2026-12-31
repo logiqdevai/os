@@ -344,7 +344,7 @@ export class LedgerRecordsService {
     async void(ctx: OrgContext, id: string, reason: string) {
         const before = await this.getForWrite(ctx, id, 'update');
         if (before.status === LedgerRecordStatus.VOIDED) throw new ConflictException({ message: 'Record is already voided', code: 'ledger_record_voided' });
-        if (before.source === LedgerRecordSource.INVOICE_SYNC) throw new ConflictException({ message: 'Void the invoice in Billing; its income record follows', code: 'ledger_record_synced' });
+        if (before.source === LedgerRecordSource.INVOICE_SYNC || before.source === LedgerRecordSource.SUBSCRIPTION_SYNC) throw new ConflictException({ message: 'Void the invoice in Billing; its income record follows', code: 'ledger_record_synced' });
         await this.assertPeriodEditable(ctx.organization_id, before.transaction_date, before.status);
         await this.approvals.cancel(ctx.organization_id, FinanceApprovalEntityType.LEDGER_RECORD, id);
         const record = await this.prisma.ledgerRecord.update({ where: { id }, data: { status: LedgerRecordStatus.VOIDED, voided_at: new Date(), void_reason: reason, payment_status: LedgerPaymentStatus.CANCELLED } });

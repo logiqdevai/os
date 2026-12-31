@@ -49,7 +49,7 @@ export class ProposalsController {
     @ApiOperation({
         summary: 'List proposals',
         description: [
-            'Returns a paginated list of proposals. `search` matches title, number, customer company name and contact name. Filter by `status` (comma-separated), `owner=me` or `owner_membership_id`, `company_id`, `contact_id`, `deal_id`, `project_id` or `expiring_within_days` (live proposals whose `valid_until` falls within N days). Archived proposals are excluded unless `archived=true`, which returns only archived ones.',
+            'Returns a paginated list of proposals. `search` matches title, number, customer company name and contact name. Filter by `status` (comma-separated), `owner=me` or `owner_membership_id`, `company_id`, `contact_id`, `deal_id`, `project_id` or `expiring_within_days` (live proposals whose `valid_until` falls within N days; combined with `status` both must match). Archived proposals are excluded unless `archived=true`, which returns only archived ones.',
             '',
             'Sort with `order_by` on `created_at` (default), `updated_at`, `number`, `title`, `gross_total`, `valid_until`, `sent_at` or `status`. Each item includes the company, contact, deal, owner, current version and sent version. Proposals whose validity date has passed are marked `EXPIRED` before the list is built.',
             '',
@@ -77,7 +77,7 @@ export class ProposalsController {
         description: [
             'Returns funnel analytics for a date range (default: the last 12 calendar months up to today) over the proposals in your scope for analytics.',
             '',
-            '- Totals: `created`, `sent`, `viewed_rate` (share of sent proposals the customer opened), `accepted`, `lost` (rejected or expired in range), `win_rate`, `accepted_value`, `avg_accepted_value`, `avg_days_to_accept`.',
+            '- Totals: `created`, `sent`, `viewed_rate` (share of sent proposals the customer opened), `accepted`, `lost` (rejected or expired in range, including proposals created or sent before the range), `win_rate`, `accepted_value`, `avg_accepted_value`, `avg_days_to_accept`.',
             '- Breakdowns: `by_status` (of proposals created in range), `lost_reasons`, `months` (created, sent, accepted and accepted value per month) and `by_owner`.',
             '- `currencies` lists the currencies involved; values are summed without conversion.',
             '',
@@ -173,7 +173,7 @@ export class ProposalsController {
     @ApiOperation({
         summary: 'Update a proposal',
         description: [
-            'Changes header fields: title, customer, contact, deal, project, owner, branch, language, currency, `requires_contract`, `valid_until`, `reminder_days` and `link_access_mode`. Only the fields you send change. Content is edited per version; `content` and `template_id` are ignored here.',
+            'Changes header fields: title, customer, contact, deal, project, owner, branch, language, currency, `requires_contract`, `valid_until`, `reminder_days` and `link_access_mode`. Only the fields you send change. Content is edited per version with the version content endpoint, and the template only seeds the first version at creation, so neither is accepted here.',
             '',
             'Errors: `409` `proposal_closed` for accepted, rejected, expired or cancelled proposals; `409` `proposal_currency_locked` when changing the currency after a version was sent; `404` `reference_not_found`; `400` `owner_assignment_denied`. Returns the proposal record. Records an audit event and publishes `proposals.proposal.updated`.',
         ].join('\n'),

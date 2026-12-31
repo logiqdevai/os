@@ -108,13 +108,12 @@ export class DocsSpacesService {
         const { space, level } = await this.access.readableSpace(ctx, id);
         this.access.assert(level, 'MANAGE', 'this space');
         await this.assertRefs(ctx, dto);
-        const { members: _members, ...data } = dto;
-        const updated = await this.prisma.wikiSpace.update({ where: { id: space.id }, data });
+        const updated = await this.prisma.wikiSpace.update({ where: { id: space.id }, data: dto });
         await this.audit.record(ctx, 'wiki_space.updated', {
             resource_type: 'wiki_space', resource_id: space.id,
-            metadata: { before: { name: space.name, is_private: space.is_private, default_visibility: space.default_visibility }, after: data },
+            metadata: { before: { name: space.name, is_private: space.is_private, default_visibility: space.default_visibility }, after: dto },
         });
-        this.events.publish(ctx, { event_key: 'docs.space.updated', module: ModuleKey.BUSINESS_DOCS, entity_type: RecordEntityType.WIKI_SPACE, entity_id: space.id, payload: { name: updated.name }, changes: data as Record<string, unknown> });
+        this.events.publish(ctx, { event_key: 'docs.space.updated', module: ModuleKey.BUSINESS_DOCS, entity_type: RecordEntityType.WIKI_SPACE, entity_id: space.id, payload: { name: updated.name }, changes: dto as Record<string, unknown> });
         return updated;
     }
 
@@ -149,8 +148,11 @@ export class DocsSpacesService {
 
     /** Restore a trashed space with the pages trashed together with it (REST, the shared trash and MCP). */
     async restore(ctx: OrgContext, id: string) {
-        const space = await this.prisma.wikiSpace.findFirst({ where: { id, organization_id: ctx.organization_id, deleted_at: { not: null } } });
+        // Same rules as trashing: a space the caller can read (private spaces only for their owner and members), with manage access.
+        const p = await this.access.principals(ctx);
+        const space = await this.prisma.wikiSpace.findFirst({ where: { AND: [this.access.readableSpaceWhere(ctx, p, { includeDeleted: true }), { id, deleted_at: { not: null } }] } });
         if (!space) throw new NotFoundException({ message: 'Space not found in trash', code: 'wiki_space_not_found' });
+        this.access.assert(await this.access.spaceLevel(ctx, space, p), 'MANAGE', 'this space');
         await this.prisma.$transaction(async (tx) => {
             await tx.wikiSpace.update({ where: { id }, data: { deleted_at: null, deleted_by_membership_id: null } });
             await tx.wikiPage.updateMany({ where: { space_id: id, deleted_at: space.deleted_at }, data: { deleted_at: null, deleted_by_membership_id: null } });
@@ -251,7 +253,7 @@ export class DocsSpacesService {
         return { success: true };
     }
 
-    private async assertRefs(ctx: OrgContext, dto: UpdateSpaceDto) {
+    private async assertRefs(ctx: OrgContext, dto: UpdateSpaceDto & Pick<CreateSpaceDto, 'members'>) {
         const org = ctx.organization_id;
         const checks: Promise<unknown>[] = [];
         if (dto.team_id) checks.push(this.prisma.team.findFirstOrThrow({ where: { id: dto.team_id, organization_id: org } }));

@@ -110,7 +110,7 @@ export class TemplatesController {
     @RequirePermission('communications.templates.update')
     @ApiOperation({
         summary: 'Save a template draft',
-        description: 'Saves content into the open draft version of the template, or starts a new draft numbered after the latest version when there is none. Fields you leave out keep their value from the current draft, or from the published version for a new draft. Published versions never change. Records an audit event. Returns the draft version; publish it to make it current.',
+        description: 'Saves content into the open draft version of the template, or starts a new draft numbered after the latest version when there is none. Fields you leave out keep their value from the current draft, or from the published version for a new draft. Published versions never change. Records an audit event. Returns the draft version; publish it to make it current. Answers `409` `template_archived` for an archived template (restore it first).',
     })
     saveDraft(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: TemplateContentDto) {
         return this.templates.saveDraft(ctx, id, dto);
@@ -125,7 +125,7 @@ export class TemplatesController {
         description: [
             'Makes a version the current version of the template: new campaigns and messages that use the template get its content. The previously published version becomes `ARCHIVED` and the template becomes `ACTIVE`. You can also publish an older archived version to roll back. Campaigns keep the content they copied earlier.',
             '',
-            'Publishing a version that is already published returns it unchanged. Errors: `400` `template_subject_required` (email without subject), `400` `template_body_required`, `404` `template_version_not_found`. Records an audit event and emits `communications.template.published`.',
+            'Publishing a version that is already published returns it unchanged. Errors: `409` `template_archived` for an archived template (restore it first), `400` `template_subject_required` (email without subject), `400` `template_body_required`, `404` `template_version_not_found`. Records an audit event and emits `communications.template.published`.',
         ].join('\n'),
     })
     publish(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('versionId', ParseUUIDPipe) versionId: string) {

@@ -41,6 +41,8 @@ export interface AddMessageInput {
     counts_as_response?: boolean;
     /** A logged phone call: recorded, never delivered (INBOUND with kind CUSTOMER, OUTBOUND with kind AGENT). */
     call?: { direction: SupportCallDirection; duration_seconds?: number | null };
+    /** The inbox's automatic reply (kind AGENT, counts_as_response false): delivered like a reply, never a response for SLA or the AI agent. */
+    auto_reply?: boolean;
 }
 
 const LIST_INCLUDE = {
@@ -254,7 +256,7 @@ export class ConversationsService {
             if (owner) {
                 await tx.supportConversationParticipant.create({ data: { conversation_id: created.id, membership_id: owner, role: 'ASSIGNEE', last_read_at: new Date() } });
             }
-            await this.addMessage(tx, created.id, {
+            const first = await this.addMessage(tx, created.id, {
                 kind,
                 body: dto.body,
                 author_membership_id: kind === 'AGENT' ? ctx.membership_id : null,
@@ -263,7 +265,7 @@ export class ConversationsService {
                 channel_type: channelType,
                 call,
             });
-            return created;
+            return { ...created, first_message_id: first.id };
         });
         await this.audit.record(ctx, 'support_conversation.created', { resource_type: 'support_conversation', resource_id: conv.id, metadata: { channel_type: conv.channel_type, channel_id: conv.channel_id, company_id: companyId } });
         this.events.publish(ctx, {
@@ -275,6 +277,17 @@ export class ConversationsService {
             activity: { summary: `Conversation started${conv.subject ? `: ${conv.subject}` : ''}`, company_id: companyId },
         });
         if (call) await this.publishCall(ctx, conv.id, call, companyId);
+        // An outbound first message is a public reply: publish it like one, so it is delivered the same way
+        // (an EMAIL conversation sends it as an email, see SupportEmailService) and live views update.
+        else if (kind === 'AGENT') {
+            this.events.publish(ctx, {
+                event_key: 'support.conversation.replied',
+                module: ModuleKey.SUPPORT,
+                entity_type: 'SUPPORT_CONVERSATION',
+                entity_id: conv.id,
+                payload: { message_id: conv.first_message_id, kind: 'AGENT', mentions: [], channel_type: conv.channel_type, customer_email: conv.customer_email, customer_user_id: conv.customer_user_id },
+            });
+        }
         return this.findOne(ctx, conv.id);
     }
 
@@ -432,6 +445,7 @@ export class ConversationsService {
                 mentions: input.mentions ?? [],
                 canned_response_id: input.canned_response_id ?? null,
                 is_first_response: firstResponse,
+                is_auto_reply: input.auto_reply ?? false,
                 call_direction: input.call?.direction ?? null,
                 call_duration_seconds: input.call?.duration_seconds ?? null,
                 // Portal / widget / chat replies are delivered in-app; email goes out through 11 (PENDING until sent).
@@ -465,15 +479,20 @@ export class ConversationsService {
         });
         for (const t of tickets) {
             if (isAgentPublic) {
-                await tx.ticket.update({ where: { id: t.id }, data: { last_agent_reply_at: now, first_responded_at: t.first_responded_at ?? now } });
+                await tx.ticket.update({ where: { id: t.id }, data: { last_agent_reply_at: now, first_responded_at: t.first_responded_at ?? now, inactive_since: null } });
                 await this.sla.onAgentReply(tx, t.id, now);
                 if (t.status?.category === 'NEW') {
                     const open = await this.workflow.statusByCategory(tx, conv.organization_id, 'OPEN');
                     if (open) await this.workflow.transition(tx, t.id, open, { membership_id: input.author_membership_id }, { via: 'reply' });
                 }
             } else if (isCustomer) {
-                await tx.ticket.update({ where: { id: t.id }, data: { last_customer_reply_at: now } });
+                await tx.ticket.update({ where: { id: t.id }, data: { last_customer_reply_at: now, inactive_since: null } });
                 await this.sla.onCustomerReply(tx, t.id, now);
+                // Reopen window (13 §7): a reply long after resolution reopens the conversation only; the ticket stays resolved.
+                if (t.status?.category === 'RESOLVED' && (await this.outsideReopenWindow(tx, conv.organization_id, t.resolved_at, now))) {
+                    await tx.supportMessage.create({ data: { conversation_id: conversationId, organization_id: conv.organization_id, kind: 'SYSTEM', body: `The customer replied after the reopen window, so ticket ${t.reference} stays resolved. Open a new ticket if needed.` } });
+                    continue;
+                }
                 if (t.status && ['PENDING_CUSTOMER', 'RESOLVED'].includes(t.status.category)) {
                     const open = await this.workflow.statusByCategory(tx, conv.organization_id, 'OPEN');
                     if (open) await this.workflow.transition(tx, t.id, open, { user_id: input.author_user_id }, { via: 'customer', reason: 'Customer replied' });
@@ -481,6 +500,13 @@ export class ConversationsService {
             }
         }
         return message;
+    }
+
+    /** Whether a ticket resolved at `resolvedAt` is past the organization's reopen window (SupportSettings.reopen_window_days). */
+    private async outsideReopenWindow(tx: Tx, organizationId: string, resolvedAt: Date | null, now: Date) {
+        if (!resolvedAt) return false;
+        const s = await tx.supportSettings.findUnique({ where: { organization_id: organizationId }, select: { reopen_window_days: true } });
+        return !!s?.reopen_window_days && now.getTime() - resolvedAt.getTime() > s.reopen_window_days * 86_400_000;
     }
 
     async markRead(ctx: OrgContext, id: string) {

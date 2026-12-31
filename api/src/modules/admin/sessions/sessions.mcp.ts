@@ -24,7 +24,7 @@ export class SessionsMcp implements OnModuleInit {
             },
             {
                 name: 'users_sessions_revoke',
-                description: 'Revoke one session; the device is signed out immediately.',
+                description: 'Sign one session out of this organization (it keeps working in the person\'s other organizations).',
                 permission: 'users.sessions.revoke',
                 module: ModuleKey.ADMINISTRATION,
                 resource_type: 'user_session',
@@ -34,7 +34,7 @@ export class SessionsMcp implements OnModuleInit {
             },
             {
                 name: 'users_sessions_revoke_all',
-                description: 'Revoke all sessions of one member (member_id), or of every member in scope.',
+                description: 'Sign all sessions of one member (member_id), or of every member in scope, out of this organization.',
                 permission: 'users.sessions.revoke',
                 module: ModuleKey.ADMINISTRATION,
                 resource_type: 'user_session',

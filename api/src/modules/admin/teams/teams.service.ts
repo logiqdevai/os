@@ -117,7 +117,8 @@ export class TeamsService {
     }
 
     async restore(ctx: OrgContext, id: string) {
-        const team = await this.prisma.team.findFirst({ where: { id, organization_id: ctx.organization_id } });
+        // Same scope as list/get/archive: out-of-scope ids answer 404.
+        const team = await this.prisma.team.findFirst({ where: { id, organization_id: ctx.organization_id, ...this.scopeWhere(ctx) } });
         if (!team) throw new NotFoundException({ message: 'Team not found', code: 'team_not_found' });
         const restored = await this.prisma.team.update({ where: { id }, data: { archived_at: null } });
         await this.audit.record(ctx, 'team.restored', { resource_type: 'team', resource_id: id, branch_id: restored.branch_id });

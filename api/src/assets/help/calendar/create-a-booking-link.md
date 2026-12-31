@@ -40,4 +40,7 @@ The customer picks a day and a time, fills in **Your name**, **Email**, an optio
 
 ## Good to know
 - Each booking creates an event in the host's calendar and notifies the hosts.
+- Hosts are never offered on their approved leave or on company holidays (see [Set your availability](/guide/calendar/set-your-availability)).
+- API clients can also set `duration_options` (other meeting lengths the customer may pick) and
+  `cancellation_notice_minutes` (how close to the start a host may still cancel a booking).
 - The list shows how many upcoming bookings each link has, and its page views and bookings over the last 30 days.

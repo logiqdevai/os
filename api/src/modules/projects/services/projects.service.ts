@@ -99,7 +99,8 @@ export class ProjectsService {
         ];
         if (query.status_id) and.push({ status_id: query.status_id });
         if (query.status_category?.length) and.push({ status: { category: { in: query.status_category } } });
-        if (query.include_closed === false) and.push({ OR: [{ status_id: null }, { status: { category: { notIn: CLOSED_PROJECT_CATEGORIES } } }] });
+        // Completed / cancelled projects are hidden unless a status filter or include_closed=true asks for them.
+        if (!query.include_closed && !query.status_id && !query.status_category?.length) and.push({ OR: [{ status_id: null }, { status: { category: { notIn: CLOSED_PROJECT_CATEGORIES } } }] });
         if (query.health?.length) and.push({ health: { in: query.health } });
         if (query.priority?.length) and.push({ priority: { in: query.priority } });
         if (query.type_id) and.push({ type_id: query.type_id });
@@ -520,13 +521,23 @@ export class ProjectsService {
         }
     }
 
-    async complete(ctx: OrgContext, id: string) {
+    /**
+     * Completes a project. `withinTransaction` runs in the same database transaction as the completion (the closeout
+     * saves its record there), so either both are stored or neither is. The update is conditional on the project still
+     * being open, so two concurrent completions cannot both succeed.
+     */
+    async complete(ctx: OrgContext, id: string, withinTransaction?: (tx: Prisma.TransactionClient) => Promise<unknown>) {
         const project = await this.assertAccess(ctx, id, 'projects.projects.complete');
         if (project.completed_at) throw new ConflictException({ message: 'Project is already completed', code: 'project_already_completed' });
         const status = await this.prisma.projectStatus.findFirst({ where: { organization_id: ctx.organization_id, category: ProjectStatusCategory.COMPLETED, archived_at: null }, orderBy: { sort_order: 'asc' } });
         if (!status) throw new ConflictException({ message: 'Add a status with the Completed category first', code: 'project_status_missing' });
         await this.assertGatesPassed(id);
-        const updated = await this.prisma.project.update({ where: { id }, data: { status_id: status.id, completed_at: new Date(), actual_completion: startOfDay(), progress_percent: 100, health: ProjectHealth.HEALTHY } });
+        const updated = await this.prisma.$transaction(async (tx) => {
+            const done = await tx.project.updateMany({ where: { id, completed_at: null }, data: { status_id: status.id, completed_at: new Date(), actual_completion: startOfDay(), progress_percent: 100, health: ProjectHealth.HEALTHY } });
+            if (!done.count) throw new ConflictException({ message: 'Project is already completed', code: 'project_already_completed' });
+            if (withinTransaction) await withinTransaction(tx);
+            return tx.project.findUniqueOrThrow({ where: { id } });
+        });
         await this.audit.record(ctx, 'project.completed', { resource_type: 'project', resource_id: id, branch_id: updated.branch_id });
         this.events.publish(ctx, {
             event_key: 'projects.project.completed', module: ModuleKey.PROJECTS, entity_type: RecordEntityType.PROJECT, entity_id: id,

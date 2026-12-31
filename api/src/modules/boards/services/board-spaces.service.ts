@@ -45,7 +45,8 @@ export class BoardSpacesService {
         }
     }
 
-    async get(ctx: OrgContext, id: string) {
+    /** A space the caller can see: members, the creator, space managers and `manage_all` holders. Others get 404. */
+    private async visible(ctx: OrgContext, id: string) {
         const space = await this.load(ctx, id);
         const p = await this.access.principals(ctx);
         const match = this.access.principalMatch(p);
@@ -53,6 +54,11 @@ export class BoardSpacesService {
         if (!isMember && !ctx.can(BOARD_PERMS.spaces) && space.created_by_membership_id !== ctx.membership_id && !this.access.isAdmin(ctx)) {
             throw new NotFoundException({ message: 'Space not found', code: 'board_space_not_found' });
         }
+        return space;
+    }
+
+    async get(ctx: OrgContext, id: string) {
+        const space = await this.visible(ctx, id);
         const memberIds = space.members.filter((m) => m.principal_type === BoardPrincipalType.MEMBER).map((m) => m.principal_id);
         const [members, teams, folders] = await Promise.all([
             membersById(this.prisma, memberIds),
@@ -115,6 +121,7 @@ export class BoardSpacesService {
     // --- Folders ---------------------------------------------------------------------------------------------------
 
     async folders(ctx: OrgContext, spaceId?: string) {
+        if (spaceId) await this.visible(ctx, spaceId);
         return this.prisma.boardFolder.findMany({
             where: { organization_id: ctx.organization_id, ...(spaceId ? { space_id: spaceId } : { space_id: null, owner_membership_id: ctx.membership_id ?? '' }) },
             orderBy: [{ sort_order: 'asc' }, { name: 'asc' }],
@@ -123,14 +130,8 @@ export class BoardSpacesService {
     }
 
     async createFolder(ctx: OrgContext, dto: CreateFolderDto) {
-        if (dto.space_id) {
-            const space = await this.get(ctx, dto.space_id);
-            void space;
-        }
-        if (dto.parent_id) {
-            const parent = await this.prisma.boardFolder.findFirst({ where: { id: dto.parent_id, organization_id: ctx.organization_id } });
-            if (!parent || (parent.space_id ?? null) !== (dto.space_id ?? null)) throw new BadRequestException({ message: 'Parent folder is elsewhere', code: 'board_folder_parent_invalid' });
-        }
+        if (dto.space_id) await this.visible(ctx, dto.space_id);
+        if (dto.parent_id) await this.assertParent(ctx, { space_id: dto.space_id ?? null, owner_membership_id: dto.space_id ? null : ctx.membership_id }, dto.parent_id);
         return this.prisma.boardFolder.create({ data: { organization_id: ctx.organization_id, name: dto.name, space_id: dto.space_id ?? null, parent_id: dto.parent_id ?? null, owner_membership_id: dto.space_id ? null : ctx.membership_id } });
     }
 
@@ -138,13 +139,33 @@ export class BoardSpacesService {
         const f = await this.prisma.boardFolder.findFirst({ where: { id, organization_id: ctx.organization_id } });
         if (!f) throw new NotFoundException({ message: 'Folder not found', code: 'board_folder_not_found' });
         if (!f.space_id && f.owner_membership_id !== ctx.membership_id) throw new NotFoundException({ message: 'Folder not found', code: 'board_folder_not_found' });
-        if (f.space_id) await this.get(ctx, f.space_id);
+        if (f.space_id) await this.visible(ctx, f.space_id);
         return f;
     }
 
+    /**
+     * A parent must be a live folder of the same space (or the same member's personal area), and must not be the
+     * folder itself or one of its sub-folders (that would detach the branch into a loop).
+     */
+    private async assertParent(ctx: OrgContext, area: { space_id: string | null; owner_membership_id: string | null }, parentId: string, movingId?: string) {
+        const invalid = (message: string) => new BadRequestException({ message, code: 'board_folder_parent_invalid' });
+        const parent = await this.prisma.boardFolder.findFirst({ where: { id: parentId, organization_id: ctx.organization_id }, select: { id: true, space_id: true, owner_membership_id: true } });
+        if (!parent || parent.space_id !== area.space_id || (!area.space_id && parent.owner_membership_id !== area.owner_membership_id)) throw invalid('Parent folder is elsewhere');
+        if (!movingId) return;
+        // Walk up from the new parent: reaching the moved folder means the parent sits inside it.
+        const seen = new Set<string>();
+        for (let cursor: string | null = parent.id; cursor; ) {
+            if (cursor === movingId) throw invalid('A folder cannot be moved into itself or one of its sub-folders');
+            if (seen.has(cursor)) break;
+            seen.add(cursor);
+            const next: { parent_id: string | null } | null = await this.prisma.boardFolder.findFirst({ where: { id: cursor, organization_id: ctx.organization_id }, select: { parent_id: true } });
+            cursor = next?.parent_id ?? null;
+        }
+    }
+
     async updateFolder(ctx: OrgContext, id: string, dto: UpdateFolderDto) {
-        await this.folder(ctx, id);
-        if (dto.parent_id === id) throw new BadRequestException({ message: 'A folder cannot contain itself', code: 'board_folder_parent_invalid' });
+        const f = await this.folder(ctx, id);
+        if (dto.parent_id) await this.assertParent(ctx, f, dto.parent_id, id);
         return this.prisma.boardFolder.update({ where: { id }, data: dto });
     }
 

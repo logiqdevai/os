@@ -25,5 +25,5 @@ recorded on the contract.
 
 ## Good to know
 - You need permission to amend or to terminate contracts.
-- When the effective date is today or earlier, the contract becomes Terminated right away.
+- When the effective date is today or earlier, the contract becomes Terminated right away. With a later date it becomes Terminated on that date.
 - The signed document is never altered. The **History** tab shows what happened.

@@ -22,3 +22,6 @@ related: [request-leave, manage-leave-types-policies-and-balances]
 - The **All requests** tab lists everyone's requests you are allowed to see.
 - [Calendar](/people/leave/calendar) shows approved leave as solid and pending leave as striped, with holidays shaded.
 - Who approves and how people are notified is set in [Settings](/people/settings) on the **General** tab.
+- With **Team conflict warning (% of team out)** set there, a request that would put more of the team (same department,
+  or same manager) off on one day than that share gets a policy warning and is marked as a conflict. It never blocks the
+  request. Leave the field empty to flag every overlap with a colleague instead.

@@ -96,7 +96,7 @@ export class BoardsAccessService {
     }
 
     /** Full members are reached by "Public (organization)"; guests and external collaborators only by shares (21 §12, §29.8). */
-    private reachedByGeneralAccess(p: BoardPrincipals) {
+    reachedByGeneralAccess(p: BoardPrincipals) {
         return !!p.membership_id && p.membership_type === MembershipType.INTERNAL;
     }
 

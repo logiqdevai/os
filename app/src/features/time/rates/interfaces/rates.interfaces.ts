@@ -31,6 +31,7 @@ export interface BillingRateDto {
     scope: BillingRateScope;
     project_id?: string;
     membership_id?: string;
+    product_id?: string;
     activity_type_id?: string;
     name?: string;
     currency: string;

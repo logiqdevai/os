@@ -331,6 +331,10 @@ export class ChannelsService {
         if (channel.me) return this.findOne(ctx, id);
         if (!OPEN_CHANNEL_KINDS.includes(channel.kind)) throw new ForbiddenException({ message: 'Ask a member to add you to this channel', code: 'channel_invite_only' });
         this.access.assertNotArchived(channel);
+        // A ban removed the person from the channel; it must also keep them out until it ends or is lifted.
+        if ((await this.access.bannedMembershipIds(ctx, id, [me])).length) {
+            throw new ForbiddenException({ message: 'A moderator banned you from this channel', code: 'messaging_restricted' });
+        }
         await this.addMemberRows(ctx, id, [me], ChannelMembershipSource.JOINED);
         await this.audit.record(ctx, 'channel.member_joined', { resource_type: 'channel', resource_id: id, metadata: { membership_id: me } });
         this.events.publish(ctx, { event_key: 'messaging.member.joined', module: ModuleKey.MESSAGING, entity_type: RecordEntityType.CHANNEL, entity_id: id, payload: { membership_id: me, name: channel.name } });
@@ -397,6 +401,11 @@ export class ChannelsService {
             if (new Set(portal.map((p) => p.user_id)).size !== externals.length) throw new NotFoundException({ message: 'External person not found in this organization', code: 'external_user_not_found' });
         }
         if (!ids.length && !externals.length) throw new BadRequestException({ message: 'Choose at least one person', code: 'members_required' });
+        // Banned people come back only through a moderator, who can lift the ban (messaging.channel_members.manage).
+        if (!ctx.can('messaging.channel_members.manage')) {
+            const banned = await this.access.bannedMembershipIds(ctx, id, ids);
+            if (banned.length) throw new ForbiddenException({ message: 'A moderator banned this person from the channel', code: 'messaging_restricted', membership_ids: banned });
+        }
 
         const added = await this.addMemberRows(ctx, id, ids, ChannelMembershipSource.MANUAL);
         for (const userId of externals) {

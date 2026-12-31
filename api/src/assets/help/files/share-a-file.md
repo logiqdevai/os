@@ -38,3 +38,10 @@ The link opens a public page with your organization's name and the file title. I
 - Revoking takes effect immediately.
 - Moving a file to the trash stops its shares from working.
 - Lost a link? You cannot see it again. Revoke it and create a new share.
+- If your organization watermarks customer-facing files (the `watermark_customer_documents` file setting), new links and
+  external shares are watermarked.
+  PDFs and PNG or JPEG images then open as a PDF stamped with your organization, the recipient and the date. Other file
+  types cannot be opened through a watermarked link; the share page shows them without **View** or **Download**. API
+  clients can set `watermark` on a share to turn it on or off. The same setting, or a file's own watermark flag, also
+  watermarks files your clients download from the Customer Portal, stamped with the client's email address; file types
+  that can't be watermarked can't be downloaded there.

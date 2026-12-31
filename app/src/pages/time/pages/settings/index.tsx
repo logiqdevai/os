@@ -50,7 +50,13 @@ function SettingsForm({ settings }: { settings: TimeTrackingSettings }) {
             allow_overlapping_entries: s.allow_overlapping_entries, allow_future_entries: s.allow_future_entries, require_project: s.require_project, require_description: s.require_description,
             require_activity_type: s.require_activity_type, default_expected_hours_per_week: Number(s.default_expected_hours_per_week) || 40,
             utilization_target_percent: s.utilization_target_percent ? Number(s.utilization_target_percent) : null, utilization_billable_only: s.utilization_billable_only,
+            calendar_capture_enabled: s.calendar_capture_enabled, ai_suggestions_enabled: s.ai_suggestions_enabled,
+            missing_time_reminder_enabled: s.missing_time_reminder_enabled, missing_time_reminder_days: s.missing_time_reminder_days,
+            missing_time_reminder_time: s.missing_time_reminder_time || null, submission_reminder_enabled: s.submission_reminder_enabled,
+            submission_reminder_offset_days: Math.min(14, Math.max(0, Number(s.submission_reminder_offset_days) || 0)),
     });
+    const reminderDays = s.missing_time_reminder_days?.length ? s.missing_time_reminder_days : [1, 2, 3, 4, 5];
+    const toggleDay = (d: number) => set("missing_time_reminder_days", reminderDays.includes(d) ? reminderDays.filter((x) => x !== d) : [...reminderDays, d].sort());
     const autosave = useAutosave({ value: s, enabled: dirty, save: (v) => update.mutateAsync(toDto(v)) });
     return (
         <Page width="wide">
@@ -93,6 +99,26 @@ function SettingsForm({ settings }: { settings: TimeTrackingSettings }) {
                     </div>
                     <p className="mt-2 text-xs text-muted-foreground">Rounding is applied when an entry is saved or a timer stops; the original is kept in the audit log.</p>
                 </Panel>
+                <Panel title="Suggestions">
+                    {toggle("calendar_capture_enabled", "Suggest time from calendar events", "Meetings you organise or accept become suggestions to review.")}
+                    {toggle("ai_suggestions_enabled", "Generate suggestions every morning", "Everyone who logs time gets new suggestions at 06:00 and a notification to review them.")}
+                </Panel>
+                <Panel title="Reminders">
+                    {toggle("missing_time_reminder_enabled", "Remind people who logged no time that day", "Skipped for people on approved leave.")}
+                    <div className="space-y-1.5 py-2"><Label>Reminder days</Label>
+                        <div className="flex flex-wrap gap-1.5">
+                            {WEEKDAYS.map((d) => (
+                                <Button key={d.id} type="button" size="sm" variant={reminderDays.includes(d.id) ? "default" : "outline"} aria-pressed={reminderDays.includes(d.id)} onClick={() => toggleDay(d.id)} disabled={!s.missing_time_reminder_enabled}>{d.label}</Button>
+                            ))}
+                        </div>
+                    </div>
+                    {toggle("submission_reminder_enabled", "Remind people to submit their timesheet")}
+                    <div className="grid gap-3 py-2 sm:grid-cols-2">
+                        <div className="space-y-1.5"><Label htmlFor="s-rtime">Reminder time</Label><Input id="s-rtime" type="time" value={s.missing_time_reminder_time ?? "17:00"} onChange={(e) => set("missing_time_reminder_time", e.target.value || null)} /></div>
+                        <div className="space-y-1.5"><Label htmlFor="s-roff">Days after the week ends</Label><Input id="s-roff" type="number" min={0} max={14} value={s.submission_reminder_offset_days} onChange={(e) => set("submission_reminder_offset_days", Number(e.target.value))} disabled={!s.submission_reminder_enabled} /></div>
+                    </div>
+                    <p className="text-xs text-muted-foreground">Reminders use the organization&apos;s timezone.</p>
+                </Panel>
                 <Panel title="Trash" className="lg:col-span-2">
                     <TrashRetentionCard module="TIME_TRACKING" bare />
                 </Panel>
@@ -101,6 +127,8 @@ function SettingsForm({ settings }: { settings: TimeTrackingSettings }) {
         </Page>
     );
 }
+
+const WEEKDAYS = [{ id: 1, label: "Mon" }, { id: 2, label: "Tue" }, { id: 3, label: "Wed" }, { id: 4, label: "Thu" }, { id: 5, label: "Fri" }, { id: 6, label: "Sat" }, { id: 7, label: "Sun" }];
 
 function ActivityTypesPanel() {
     const q = useActivityTypes(true);

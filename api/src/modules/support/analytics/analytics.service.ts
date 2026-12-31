@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { MEMBER_SELECT, OPEN_CATEGORIES, SUPPORT_PERMS } from '../common/support.constants';
-import { isOrgWide, ticketScopeWhere } from '../common/support-scope.utils';
+import { conversationScopeWhere, isOrgWide, ticketScopeWhere } from '../common/support-scope.utils';
 
 export const AnalyticsQuerySchema = z.object({
     from: z.coerce.date().optional().meta({ description: 'Start of the period (ISO 8601). Default: 30 days before `to`.', example: '2026-12-01T00:00:00Z' }),
@@ -71,7 +71,16 @@ export class SupportAnalyticsService {
                 where: { organization_id: ctx.organization_id, submitted_at: range, ...(isOrgWide(ctx, SUPPORT_PERMS.analyticsRead) && !q.team_id && !q.inbox_id && !q.category_id && !q.company_id && !q.assignee_membership_id ? {} : { ticket: base }) },
                 select: { rating: true },
             }),
-            this.prisma.supportConversation.count({ where: { organization_id: ctx.organization_id, created_at: range, ...(q.inbox_id && { inbox_id: q.inbox_id }), ...(q.team_id && { team_id: q.team_id }) } }),
+            this.prisma.supportConversation.count({
+                where: {
+                    AND: [
+                        { organization_id: ctx.organization_id, created_at: range },
+                        conversationScopeWhere(ctx, SUPPORT_PERMS.analyticsRead),
+                        q.inbox_id ? { inbox_id: q.inbox_id } : {},
+                        q.team_id ? { team_id: q.team_id } : {},
+                    ],
+                },
+            }),
         ]);
 
         // Volume series (created vs resolved per day).

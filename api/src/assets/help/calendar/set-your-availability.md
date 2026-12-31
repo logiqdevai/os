@@ -24,4 +24,6 @@ Changes save on their own; the save status shows in the top right.
 ## Good to know
 - Until you change anything, Monday to Friday 09:00–17:00 is used.
 - Each window must end after it starts. Otherwise the page shows "Each window must end after it starts." and does not save.
-- Approved leave from People is respected automatically. You don't need to add it as a day off.
+- Approved leave and company holidays from People are respected automatically: that time is left out of free/busy,
+  suggested times and your booking links. You don't need to add them as days off. Half-day leave or a half-day holiday
+  frees only that half of the day. API clients can turn this off per schedule with `honor_leave` and `honor_holidays`.

@@ -215,7 +215,7 @@ export class MessagingWorkspaceController {
     @ApiOperation({
         summary: 'Report a message',
         description: [
-            'Sends a message to the moderation queue with a `reason` (`spam`, `abuse`, `sensitive_data`, `off_topic`, `other`) and optional `details`. If you already have an open report on the message, that report is returned with `duplicate: true`. You cannot report your own message (`400` `report_own_message`) or a deleted one (`400` `message_deleted`).',
+            'Sends a message to the moderation queue with a `reason` (`spam`, `abuse`, `sensitive_data`, `off_topic`, `other`) and optional `details`. If you already have an open report on the message, that report is returned with `duplicate: true`. You cannot report your own message (`400` `report_own_message`) or a deleted one (`400` `message_deleted`). Only delivered messages can be reported: someone else\'s scheduled or unsent message answers `404` `message_not_found`.',
             '',
             '**Encrypted messages.** The server cannot read them, so moderators see nothing unless you disclose it: send the text your client decrypted as `disclosed_plaintext` with the sender\'s signature as `disclosed_signature`. The server checks the signature against the sender\'s signing key and shows moderators whether the disclosure is verified. Disclosing a plain message answers `400` `report_disclosure_not_encrypted`.',
             '',

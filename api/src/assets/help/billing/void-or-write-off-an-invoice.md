@@ -32,13 +32,19 @@ The invoice stays in the list for the audit trail but is no longer owed, and its
 billed on it go back to [Ready to invoice](/time/unbilled). You need
 permission to void invoices. An invoice with payments cannot be voided: refund the payments or issue a credit note first.
 
-## Mark an invoice uncollectible
-Use this when a customer will not pay.
-1. Choose **Mark uncollectible**.
-2. Enter a **Reason** and click **Write off**.
+## Write off an invoice
+Use this when a customer will not pay all or part of an invoice.
+1. Choose **Write off**.
+2. Leave **Amount** empty to write off everything that is due, or enter a smaller amount (for example a small rest
+   after a settlement).
+3. Enter a **Reason** and click **Write off**.
 
-The unpaid amount is written off. The invoice keeps the **Overdue** status for reporting and shows when and why it was
-written off. You need permission to manage adjustments.
+When you write off everything due, the invoice is marked uncollectible: it keeps the **Overdue** status for reporting,
+shows when and why it was written off, and its payment links stop working. A partial write-off lowers the amount due
+and keeps the invoice open for the rest, with its usual status and working payment links. You cannot write off more
+than the amount due. Each write-off is listed on the invoice with its amount, reason and date, and appears as a
+write-off on the invoice's income record in [Income & expenses](/expenses/ledger). Through the API, send the optional
+`amount` with the write-off. You need permission to manage adjustments.
 
 ## Start over from an existing invoice
 Choose **Duplicate** to copy any invoice into a new draft, then edit the draft.

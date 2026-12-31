@@ -8,8 +8,8 @@ mcp_tools: [time_suggestions_list, time_suggestions_generate, time_suggestions_a
 related: [log-time-manually, start-a-timer]
 ---
 
-Logiqdev OS notices meetings you attend and tasks you move to review or done, and suggests time for them. Nothing is
-logged until you accept.
+Logiqdev OS notices tasks you move to review or done and, when your organization turns on calendar capture, meetings
+you attend, and suggests time for them. Nothing is logged until you accept.
 
 ## Steps
 1. Go to [Suggestions](/time/suggestions).
@@ -24,3 +24,8 @@ Click **Scan again** to look for new suggestions.
 
 ## Good to know
 - Accepted suggestions become draft entries in your week. Check them before you submit the week.
+- Meetings are suggested only when **Suggest time from calendar events** is on in [Time settings](/time/settings).
+- When **Generate suggestions every morning** is on, new suggestions are made for you each morning and you get a
+  notification when there are some to review.
+- Each suggestion can be accepted once. If you accept it twice at the same moment (for example in two tabs), only one
+  entry is logged.

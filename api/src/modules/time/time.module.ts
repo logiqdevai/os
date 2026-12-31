@@ -25,16 +25,18 @@ import { TimeReportSchedulesController } from './schedules/time-report-schedules
 import { TimeReportSchedulesService } from './schedules/time-report-schedules.service';
 import { TimeStarterData } from './time.starter-data';
 import { TimeTrash } from './time.trash';
+import { TimeJobs } from './jobs/time.jobs';
+import { NotificationsModule } from '@/modules/notifications/notifications.module';
 
 /** 18 Time Tracking — docs/features/18-time-tracking.md. */
 @Module({
-    imports: [FilesModule, CommunicationsModule],
+    imports: [FilesModule, CommunicationsModule, NotificationsModule],
     controllers: [
         TimeSettingsController, TimersController, TimesheetsController, BillingRatesController, TimeReportsController, TimeSuggestionsController, TimeImportController,
         TimeReportSchedulesController, TimeEntriesController,
     ],
     providers: [TimeAccessService, TimeLedgerService, TimeLookupsService, TimeSettingsService, TimeEntriesService, TimersService, TimesheetsService, BillingRatesService, TimeReportsService,
-        TimeSuggestionsService, TimeImportService, TimeReportSchedulesService, TimeMcp, TimeStarterData, TimeTrash,
+        TimeSuggestionsService, TimeImportService, TimeReportSchedulesService, TimeMcp, TimeStarterData, TimeTrash, TimeJobs,
     ],
     exports: [TimeAccessService, TimeEntriesService, TimeReportsService],
 })

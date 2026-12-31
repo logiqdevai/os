@@ -20,7 +20,7 @@ export const sha256 = (value: string) => createHash('sha256').update(value).dige
 /** Resolves bearer credentials (user JWTs and API keys) into a RequestPrincipal. */
 @Injectable()
 export class CredentialsService {
-    private sessionCache = new Map<string, { at: number; state: SessionState; touched: number }>();
+    private sessionCache = new Map<string, { at: number; state: SessionState; touched: number; revoked_orgs: string[] }>();
     private idleCache = new Map<string, { at: number; minutes: number | null }>();
 
     constructor(
@@ -49,10 +49,10 @@ export class CredentialsService {
         // Every user token is issued with its session id (email.service): a token without one cannot be revoked, so it is refused.
         if (!payload?.id || !payload.sid) throw new UnauthorizedException({ message: 'Invalid token', code: 'invalid_token' });
 
-        const state = await this.sessionState(payload.sid, activity);
+        const { state, revoked_orgs } = await this.sessionState(payload.sid, activity);
         if (state === 'idle') throw new UnauthorizedException({ message: 'You were signed out after a period of inactivity', code: 'session_idle_timeout' });
         if (state !== 'ok') throw new UnauthorizedException({ message: 'Session has ended', code: 'session_revoked' });
-        return { kind: 'user', id: payload.id, role: payload.role, session_id: payload.sid };
+        return { kind: 'user', id: payload.id, role: payload.role, session_id: payload.sid, revoked_organization_ids: revoked_orgs };
     }
 
     /**
@@ -60,18 +60,20 @@ export class CredentialsService {
      * SESSION_CHECK_MS per session; `last_activity_at` is written at most once per ACTIVITY_WRITE_MS (throttled).
      * A session idle for longer than `idle_timeout_minutes` is revoked with reason `idle_timeout`.
      */
-    private async sessionState(sessionId: string, activity: boolean): Promise<SessionState> {
+    private async sessionState(sessionId: string, activity: boolean): Promise<{ state: SessionState; revoked_orgs: string[] }> {
         const now = Date.now();
         const hit = this.sessionCache.get(sessionId);
-        if (hit && now - hit.at < SESSION_CHECK_MS && (hit.state !== 'ok' || !activity || now - hit.touched < ACTIVITY_WRITE_MS)) return hit.state;
+        if (hit && now - hit.at < SESSION_CHECK_MS && (hit.state !== 'ok' || !activity || now - hit.touched < ACTIVITY_WRITE_MS)) return { state: hit.state, revoked_orgs: hit.revoked_orgs };
 
         let state: SessionState = (await this.redis.get<boolean>(`session:revoked:${sessionId}`)) ? 'revoked' : 'ok';
         let touched = hit?.touched ?? 0;
+        let revoked_orgs: string[] = [];
         if (state === 'ok') {
             const session = await this.prisma.userSession.findUnique({
                 where: { id: sessionId },
-                select: { revoked_at: true, revoked_reason: true, expires_at: true, last_activity_at: true, active_organization_id: true, user: { select: { status: true, default_organization_id: true } } },
+                select: { revoked_at: true, revoked_reason: true, revoked_organization_ids: true, expires_at: true, last_activity_at: true, active_organization_id: true, user: { select: { status: true, default_organization_id: true } } },
             });
+            revoked_orgs = session?.revoked_organization_ids ?? [];
             if (!session || session.user.status !== 'ACTIVE' || session.expires_at.getTime() <= now) state = 'revoked';
             else if (session.revoked_at) state = session.revoked_reason === IDLE_REVOKE_REASON ? 'idle' : 'revoked';
             else {
@@ -92,9 +94,9 @@ export class CredentialsService {
             const session = await this.prisma.userSession.findUnique({ where: { id: sessionId }, select: { revoked_reason: true } });
             if (session?.revoked_reason === IDLE_REVOKE_REASON) state = 'idle';
         }
-        this.sessionCache.set(sessionId, { at: now, state, touched });
+        this.sessionCache.set(sessionId, { at: now, state, touched, revoked_orgs });
         if (this.sessionCache.size > 10_000) this.sessionCache.clear();
-        return state;
+        return { state, revoked_orgs };
     }
 
     private async idleTimeoutMinutes(organizationId: string | null): Promise<number | null> {
@@ -115,8 +117,16 @@ export class CredentialsService {
 
     /** Called when a session is revoked so every instance rejects it quickly. */
     async markSessionRevoked(sessionId: string) {
-        this.sessionCache.set(sessionId, { at: Date.now(), state: 'revoked', touched: 0 });
+        this.sessionCache.set(sessionId, { at: Date.now(), state: 'revoked', touched: 0, revoked_orgs: [] });
         await this.redis.set(`session:revoked:${sessionId}`, true, 60 * 60 * 24 * 31);
+    }
+
+    /**
+     * Called after an administrator signs a session out of one organization (revoked_organization_ids): drop the
+     * cached state so this instance reads the new list now (other instances within SESSION_CHECK_MS).
+     */
+    forgetSession(sessionId: string) {
+        this.sessionCache.delete(sessionId);
     }
 
     private async resolveApiKey(token: string, ip?: string): Promise<RequestPrincipal> {

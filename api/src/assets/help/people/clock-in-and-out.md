@@ -27,4 +27,8 @@ employee's **Attendance** tab shows their last 14 days.
 
 ## Good to know
 - Clocking rules are set by HR in [Settings](/people/settings).
+- When **Attendance required** is on, every working day without a clock-in is marked **Absent** the next night (or
+  **On leave** / **Holiday** when that applies), and you and your manager are notified. HR can correct the day.
+- When **Overtime requires approval** is on, overtime waits for approval and your manager is notified when you clock
+  out. When it is off, overtime counts as approved right away.
 - To track time on projects and tasks, use [Start a timer](/guide/time/start-a-timer).

@@ -29,7 +29,7 @@ import { CopyButton } from "@/components/ui/copy-button";
 /**
  * /files/vault — encrypted credentials (17 §12). Secrets are never in lists; reveal is confirmed, audited (VaultAccessLog) and auto-hidden.
  * @perm VIEW documents.vault.read · reveal documents.vault.read (+ grant/scope) · create/delete documents.vault.manage
- * @api GET /files/vault/entries · POST /files/vault/entries · POST /files/vault/entries/:id/reveal|copy · DELETE /files/vault/entries/:id · grants: POST|DELETE /files/vault/entries/:id/grants (documents.vault.manage)
+ * @api GET /files/vault/entries · POST /files/vault/entries · POST /files/vault/entries/:id/reveal|copy · DELETE /files/vault/entries/:id · grants: POST|DELETE /files/vault/entries/:id/grants (documents.vault.manage, or a grant with can_manage: row `can_manage`)
  */
 export default function VaultPage() {
     const { params, setPage, search, setSearch, filters, setFilter } = useListParams();
@@ -69,7 +69,7 @@ export default function VaultPage() {
             cell: (e) => (
                 <div className="flex justify-end gap-1">
                     <Button size="sm" variant="outline" onClick={() => setConfirmReveal(e)} disabled={!e.secret_hint}><Eye /> Reveal</Button>
-                    {canManage && (
+                    {e.can_manage && (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${e.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
                             <DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => setGranting(e)}><Users /> Access{e._count?.grants ? ` (${e._count.grants})` : ""}</DropdownMenuItem><DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setDeleting(e)}><Trash2 /> Delete</DropdownMenuItem></DropdownMenuContent>

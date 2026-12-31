@@ -390,7 +390,7 @@ export class MessagingAdminController {
             '',
             '**Signatures.** With `require_signature: true` every post needs `X-Lq-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>" with the signing secret>`, at most 5 minutes old.',
             '',
-            'Channels must be active and not direct messages (`404` `channel_not_found`). `409` `integration_name_taken`. Records the `messaging.integration.created` audit event and emits the event of the same name.',
+            'Channels must be active and not direct messages (`404` `channel_not_found`), and not end-to-end encrypted (`400` `encrypted_conversation`). `409` `integration_name_taken`. Records the `messaging.integration.created` audit event and emits the event of the same name.',
         ].join('\n'),
     })
     createIntegration(@CurrentOrg() ctx: OrgContext, @Body(ZBody(IntegrationSchema)) dto: IntegrationInput) {
@@ -399,7 +399,7 @@ export class MessagingAdminController {
 
     @ApiOperation({
         summary: 'Update an integration',
-        description: 'Changes an integration\'s name, description, bot name, channels, rate limit or signature requirement, or disables and re-enables it with `status` (`ACTIVE` also clears the last error). Send only the fields you want to change. The token is not affected. `404` `integration_not_found`; `404` `channel_not_found`. Records the `messaging.integration.updated` audit event and emits the event of the same name.',
+        description: 'Changes an integration\'s name, description, bot name, channels, rate limit or signature requirement, or disables and re-enables it with `status` (`ACTIVE` also clears the last error). Send only the fields you want to change. The token is not affected. `404` `integration_not_found`; `404` `channel_not_found`; `400` `encrypted_conversation` for an end-to-end encrypted channel. Records the `messaging.integration.updated` audit event and emits the event of the same name.',
     })
     @Patch('integrations/:id')
     @RequirePermission('messaging.integrations.manage')
@@ -451,7 +451,7 @@ export class MessagingHooksController {
     @ApiOperation({
         summary: 'Post a message through an inbound webhook',
         description: [
-            'Public endpoint for external systems: posts `text` into the integration\'s default channel, or into `channel_id` when it is one of the allowed channels (`403` `integration_channel_denied`). The token in the path is the credential; no bearer token is used.',
+            'Public endpoint for external systems: posts `text` into the integration\'s default channel, or into `channel_id` when it is one of the allowed channels (`403` `integration_channel_denied`). A channel that has since been end-to-end encrypted refuses the post (`400` `encrypted_conversation`, also stored as the integration\'s last error). The token in the path is the credential; no bearer token is used.',
             '',
             'Retries with the same `event_id` return the first message with `duplicate: true`. Posts are rate limited per integration (`429` `integration_rate_limited`). When the integration requires signatures, send `X-Lq-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">` (`401` `hook_signature_invalid`). `401` `hook_token_invalid`, `403` `integration_disabled`.',
         ].join('\n'),

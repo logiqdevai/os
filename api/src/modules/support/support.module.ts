@@ -10,6 +10,7 @@ import { SupportSettingsController } from './settings/support-settings.controlle
 import { InboxesService } from './inboxes/inboxes.service';
 import { InboxesController } from './inboxes/inboxes.controller';
 import { ConversationsService } from './conversations/conversations.service';
+import { SupportAutoReplyService } from './conversations/support-auto-reply.service';
 import { ConversationsController } from './conversations/conversations.controller';
 import { TicketWorkflowService } from './tickets/ticket-workflow.service';
 import { TicketsService } from './tickets/tickets.service';
@@ -87,6 +88,7 @@ import { SupportSearch } from './support.search';
         SupportRealtimeService,
         SupportGateway,
         SupportEmailService,
+        SupportAutoReplyService,
     ],
     exports: [TicketsService, ConversationsService, KnowledgeService, CsatService, SupportSetupService, TicketWorkflowService],
 })

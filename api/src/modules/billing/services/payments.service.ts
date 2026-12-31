@@ -39,7 +39,8 @@ export class PaymentsService {
         private readonly ledger: LedgerSyncService,
     ) { }
 
-    private scope(ctx: OrgContext): Prisma.PaymentWhereInput {
+    /** Read scope of payments (through the payer's billing profile); reused by the dashboard and reports. */
+    scope(ctx: OrgContext): Prisma.PaymentWhereInput {
         const s = scopeFilter(ctx, READ, { company: 'company_id' });
         if (!('OR' in s) && !('id' in s)) return {};
         if ('id' in s) return { id: '__none__' };

@@ -7,7 +7,7 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { CRM_FINANCIALS, MEMBER_SELECT } from '../common/crm.constants';
-import { companyScopeWhere, dealScopeWhere, domainOf, ownerFilter, pick, PUBLIC_EMAIL_DOMAINS, redactCompany, toNumber } from '../common/crm-scope.utils';
+import { activityScopeWhere, companyScopeWhere, contactScopeWhere, dealScopeWhere, domainOf, ownerFilter, pick, PUBLIC_EMAIL_DOMAINS, redactCompany, toNumber } from '../common/crm-scope.utils';
 import { CrmRefsService } from '../common/crm-refs.service';
 import { CrmDefaultsService } from '../common/crm-defaults.service';
 import { CsvExport, memberLabel, toCsv } from '../common/csv.utils';
@@ -94,9 +94,11 @@ export class CrmCompaniesService {
                 organization_id: ctx.organization_id,
                 archived_at: null,
                 merged_into_id: null,
-                ...companyScopeWhere(ctx, READ),
                 ...(query.type?.length && { type: { in: query.type } }),
-                ...(query.search && { OR: [{ name: { contains: query.search, mode: 'insensitive' } }, { website: { contains: query.search, mode: 'insensitive' } }] }),
+                AND: [
+                    companyScopeWhere(ctx, READ),
+                    query.search ? { OR: [{ name: { contains: query.search, mode: 'insensitive' } }, { website: { contains: query.search, mode: 'insensitive' } }] } : {},
+                ],
             },
             select: { id: true, name: true, type: true, website: true, country: true, currency: true },
             orderBy: { name: 'asc' },
@@ -121,14 +123,19 @@ export class CrmCompaniesService {
         return { ...redactCompany(ctx, company), tags: tags.get(id) ?? [], custom_fields: custom.get(id) ?? {}, summary };
     }
 
-    /** Customer 360 numbers (02 §18): deal counts and values (money only with crm.financials.read). */
+    /**
+     * Customer 360 numbers (02 §18): deal counts and values (money only with crm.financials.read). Every count is limited
+     * to the caller's scope of that record type (`crm.deals.read`, `crm.contacts.read`, `crm.activities.read`).
+     */
     async summary(ctx: OrgContext, id: string) {
-        const dealWhere = { company_id: id, archived_at: null, ...(ctx.can('crm.deals.read') ? dealScopeWhere(ctx, 'crm.deals.read') : { id: { in: [] } }) };
+        const dealWhere: Prisma.CrmDealWhereInput = { company_id: id, archived_at: null, ...dealScopeWhere(ctx, 'crm.deals.read') };
+        const contactWhere: Prisma.CrmContactWhereInput = { company_id: id, archived_at: null, merged_into_id: null, AND: [contactScopeWhere(ctx, 'crm.contacts.read')] };
+        const activityWhere = (status: 'PLANNED' | 'COMPLETED'): Prisma.CrmActivityWhereInput => ({ company_id: id, status, AND: [activityScopeWhere(ctx, 'crm.activities.read')] });
         const [byStatus, contacts, openActivities, lastActivity] = await Promise.all([
             this.prisma.crmDeal.groupBy({ by: ['status'], where: dealWhere, _count: { _all: true }, _sum: { value: true } }),
-            this.prisma.crmContact.count({ where: { company_id: id, archived_at: null } }),
-            this.prisma.crmActivity.count({ where: { company_id: id, status: 'PLANNED' } }),
-            this.prisma.crmActivity.findFirst({ where: { company_id: id, status: 'COMPLETED' }, orderBy: { completed_at: 'desc' }, select: { completed_at: true, title: true, type: true } }),
+            this.prisma.crmContact.count({ where: contactWhere }),
+            this.prisma.crmActivity.count({ where: activityWhere('PLANNED') }),
+            this.prisma.crmActivity.findFirst({ where: activityWhere('COMPLETED'), orderBy: { completed_at: 'desc' }, select: { completed_at: true, title: true, type: true } }),
         ]);
         const get = (s: CrmDealStatus) => byStatus.find((b) => b.status === s);
         const money = ctx.can(CRM_FINANCIALS);
@@ -144,7 +151,7 @@ export class CrmCompaniesService {
         };
     }
 
-    /** Possible duplicates by name, website domain or email domain (02 §22). */
+    /** Possible duplicates by name, website domain or email domain (02 §22), among the companies the caller can read. */
     async findDuplicates(ctx: OrgContext, input: { name?: string; website?: string; email?: string; exclude_id?: string }) {
         const domain = domainOf(input.website) ?? domainOf(input.email);
         const ors: Prisma.CrmCompanyWhereInput[] = [];
@@ -154,7 +161,7 @@ export class CrmCompaniesService {
         }
         if (!ors.length) return [];
         const rows = await this.prisma.crmCompany.findMany({
-            where: { organization_id: ctx.organization_id, merged_into_id: null, OR: ors, ...(input.exclude_id && { id: { not: input.exclude_id } }) },
+            where: { organization_id: ctx.organization_id, merged_into_id: null, AND: [companyScopeWhere(ctx, READ), { OR: ors }], ...(input.exclude_id && { id: { not: input.exclude_id } }) },
             select: { id: true, name: true, website: true, email: true, type: true, archived_at: true },
             take: 5,
         });
@@ -194,6 +201,10 @@ export class CrmCompaniesService {
             team: data.team_id, branch: branch_id, company: data.parent_company_id,
             lifecycle_stage: data.lifecycle_stage_id, lead_source: data.lead_source_id,
         });
+        // Giving the new company to someone else (owner or account manager) is an assignment.
+        this.refs.assertCanAssign(ctx, ASSIGN,
+            (!!data.owner_membership_id && data.owner_membership_id !== ctx.membership_id) ||
+            (!!data.account_manager_membership_id && data.account_manager_membership_id !== ctx.membership_id));
         if (!allow_duplicate) {
             const duplicates = await this.findDuplicates(ctx, { name: data.name, website: data.website, email: data.email });
             if (duplicates.length) throw new ConflictException({ message: 'A company with this name or domain already exists', code: 'possible_duplicates', duplicates });
@@ -225,7 +236,7 @@ export class CrmCompaniesService {
             payload: { name: company.name, type: company.type, owner_membership_id: company.owner_membership_id },
             activity: { summary: `created company ${company.name}`, entity_label: company.name, company_id: company.id },
         });
-        return company;
+        return redactCompany(ctx, company);
     }
 
     async update(ctx: OrgContext, id: string, dto: UpdateCompanyDto) {
@@ -305,7 +316,7 @@ export class CrmCompaniesService {
             event_key: 'crm.company.archived', module: ModuleKey.CRM, entity_type: RecordEntityType.CRM_COMPANY, entity_id: id, payload: { name: company.name },
             activity: { summary: `archived company ${company.name}`, entity_label: company.name, company_id: company.id },
         });
-        return company;
+        return redactCompany(ctx, company);
     }
 
     async restore(ctx: OrgContext, id: string) {
@@ -316,7 +327,7 @@ export class CrmCompaniesService {
             event_key: 'crm.company.restored', module: ModuleKey.CRM, entity_type: RecordEntityType.CRM_COMPANY, entity_id: id, payload: { name: company.name },
             activity: { summary: `restored company ${company.name}`, entity_label: company.name, company_id: company.id },
         });
-        return company;
+        return redactCompany(ctx, company);
     }
 
     /** Move to the CRM trash (restorable until the trash period ends). Companies with open deals are archived instead. */

@@ -29,13 +29,13 @@ Members who must use it and have not set it up are sent to set it up right after
 Under **Passwords**, set the **Minimum length**, whether to **Require a symbol**, and the **Password max age**.
 
 ## Sessions
-Under **Sessions**, set the **Session duration** and the **Idle timeout** (people are signed out after this long without activity). You can also choose whether members can see and end their own sessions.
+Under **Sessions**, set the **Session duration** and the **Idle timeout** (people are signed out after this long without activity). You can also choose whether members can see and end their own sessions in [Settings → Sessions](/settings/sessions). Because a session belongs to the person's account, turning it off applies to everyone who is a member of your organization, also while they work in another organization.
 
 ## Access restrictions
 - **Allowed IP ranges** - only these addresses may sign in, for example `203.0.113.0/24`. Your own address is shown so you do not lock yourself out.
 - **Allowed email domains** - and optionally **Restrict invitations to allowed domains**.
 - **Who can invite** - **Anyone with the invite permission** or **Administrators only**.
-- **Allowed sign-in countries** - empty means anywhere.
+- **Allowed sign-in countries** - two-letter country codes (for example `GR`, `CY`). When set, people can only sign in from these countries; anyone else sees "Your organization does not allow sign-in from this country". The country is worked out from the sign-in address with an offline lookup (IP data from the regional internet registries, courtesy of [nro.net](https://www.nro.net)), so a VPN counts as the country it exits in, and private or unknown addresses are refused. You can't save a list that leaves out your own current country. The session list shows each session's country.
 - **Require SSO** - people with an email on your verified domains must use **Sign in with SSO**; password sign-in and sign-up are blocked for them. Needs an enabled identity provider and a verified domain. Keep at least one administrator whose email is outside your domains, so someone can still sign in if the identity provider has an outage.
 
 Risky changes, such as ones that could lock people out, ask you to confirm with **Apply change**.

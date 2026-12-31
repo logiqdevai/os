@@ -206,7 +206,7 @@ export class DateSources {
     private async contracts(ctx: OrgContext, from: Date, to: Date): Promise<CalendarItem[]> {
         const r = range(from, to);
         const rows = await this.prisma.contract.findMany({
-            where: { organization_id: ctx.organization_id, archived_at: null, status: { in: LIVE_CONTRACT }, OR: [{ end_date: r }, { renewal_date: r }, { notice_deadline: r }], ...contractScopeWhere(ctx) },
+            where: { organization_id: ctx.organization_id, archived_at: null, status: { in: LIVE_CONTRACT }, AND: [{ OR: [{ end_date: r }, { renewal_date: r }, { notice_deadline: r }] }, contractScopeWhere(ctx)] },
             select: { id: true, number: true, title: true, end_date: true, renewal_date: true, notice_deadline: true },
             take: ITEM_CAP,
         });

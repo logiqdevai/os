@@ -9,6 +9,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { sha256 } from '@/shared/authorization/credentials.service';
 import { OrgMailService } from '@/modules/communications/delivery/org-mail.service';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { formatExpiry } from '@/shared/utils/dates/format-expiry.utils';
 
 const DAY = 86400_000;
 
@@ -118,7 +119,7 @@ export class PortalInvitationsService {
         const defaultSlug = clientSettings?.default_role_slug ?? settings?.default_role_slug;
         const roles = new Map<string, Awaited<ReturnType<PortalInvitationsService['resolveRole']>>>();
         for (const roleId of new Set(invitees.values())) roles.set(roleId ?? '', await this.resolveRole(ctx.organization_id, roleId, defaultSlug));
-        const org = await this.prisma.organization.findUniqueOrThrow({ where: { id: ctx.organization_id }, select: { display_name: true } });
+        const org = await this.prisma.organization.findUniqueOrThrow({ where: { id: ctx.organization_id }, select: { display_name: true, default_timezone: true } });
         const inviter = ctx.user_id ? await this.prisma.user.findUnique({ where: { id: ctx.user_id }, select: USER_SUMMARY_SELECT }) : null;
         const results: PortalInviteResult[] = [];
 
@@ -135,6 +136,7 @@ export class PortalInvitationsService {
                 continue;
             }
             const token = randomBytes(32).toString('base64url');
+            const expires_at = new Date(Date.now() + (input.expires_in_days ?? 14) * DAY);
             const invitation = await this.prisma.invitation.create({
                 data: {
                     organization_id: ctx.organization_id,
@@ -149,12 +151,12 @@ export class PortalInvitationsService {
                     token_hash: sha256(token),
                     source: ctx.channel === 'ui' ? 'MANUAL' : 'API',
                     invited_by_user_id: ctx.user_id,
-                    expires_at: new Date(Date.now() + (input.expires_in_days ?? 14) * DAY),
+                    expires_at,
                     last_sent_at: new Date(),
                 },
             });
             const url = this.inviteUrl(token);
-            const { sent, error } = await this.sendEmail(ctx.organization_id, email, url, org.display_name, company.name, inviter, role.name, input.message);
+            const { sent, error } = await this.sendEmail(ctx.organization_id, email, url, org, company.name, inviter, role.name, expires_at, input.message);
             await this.audit.record(ctx, 'portal.invitation.sent', { resource_type: 'invitation', resource_id: invitation.id, metadata: { email, customer_id: company.id, role_id: role.id, email_sent: sent } });
             this.events.publish(ctx, { event_key: 'portal.invitation.sent', module: ModuleKey.CUSTOMER_PORTAL, entity_kind: 'invitation', entity_id: invitation.id, payload: { email, customer_id: company.id, role: role.slug } });
             results.push({ email, status: 'invited', invitation_id: invitation.id, email_sent: sent, ...(sent ? {} : { invite_url: url, email_error: error }) });
@@ -162,19 +164,25 @@ export class PortalInvitationsService {
         return { results };
     }
 
-    async resend(ctx: OrgContext, id: string, customerId?: string): Promise<PortalInviteResult> {
+    /**
+     * Sends the invitation again with a new link. The expiry is kept; `expiresInDays` extends it explicitly (from now).
+     * An invitation that already expired can only be resent with an explicit new expiry.
+     */
+    async resend(ctx: OrgContext, id: string, customerId?: string, expiresInDays?: number): Promise<PortalInviteResult> {
         const inv = await this.find(ctx, id, customerId);
         if (inv.status !== 'PENDING' && inv.status !== 'EXPIRED') throw new ConflictException({ message: `Invitation is ${inv.status.toLowerCase()}`, code: 'invitation_not_pending' });
+        const expires_at = expiresInDays ? new Date(Date.now() + expiresInDays * DAY) : inv.expires_at;
+        if (expires_at <= new Date()) throw new ConflictException({ message: 'This invitation has expired. Choose how many days the new link stays valid.', code: 'invitation_expired' });
         const token = randomBytes(32).toString('base64url');
         const updated = await this.prisma.invitation.update({
             where: { id },
-            data: { token_hash: sha256(token), status: 'PENDING', expires_at: new Date(Date.now() + 14 * DAY), last_sent_at: new Date(), send_count: { increment: 1 } },
-            include: { organization: { select: { display_name: true } }, role: { select: { name: true } }, customer: { select: { name: true } } },
+            data: { token_hash: sha256(token), status: 'PENDING', expires_at, last_sent_at: new Date(), send_count: { increment: 1 } },
+            include: { organization: { select: { display_name: true, default_timezone: true } }, role: { select: { name: true } }, customer: { select: { name: true } } },
         });
         const inviter = ctx.user_id ? await this.prisma.user.findUnique({ where: { id: ctx.user_id }, select: USER_SUMMARY_SELECT }) : null;
         const url = this.inviteUrl(token);
-        const { sent, error } = await this.sendEmail(ctx.organization_id, updated.email, url, updated.organization.display_name, updated.customer?.name ?? '', inviter, updated.role?.name ?? null, updated.message);
-        await this.audit.record(ctx, 'portal.invitation.sent', { resource_type: 'invitation', resource_id: id, metadata: { email: updated.email, resend: true, send_count: updated.send_count, email_sent: sent } });
+        const { sent, error } = await this.sendEmail(ctx.organization_id, updated.email, url, updated.organization, updated.customer?.name ?? '', inviter, updated.role?.name ?? null, updated.expires_at, updated.message);
+        await this.audit.record(ctx, 'portal.invitation.sent', { resource_type: 'invitation', resource_id: id, metadata: { email: updated.email, resend: true, send_count: updated.send_count, email_sent: sent, expires_at: updated.expires_at, extended: !!expiresInDays } });
         return { email: updated.email, status: 'invited', invitation_id: id, email_sent: sent, ...(sent ? {} : { invite_url: url, email_error: error }) };
     }
 
@@ -199,7 +207,9 @@ export class PortalInvitationsService {
     }
 
     /** Sent through the organization's own email connection (Admin → Integrations); never fails the request. */
-    private async sendEmail(organizationId: string, to: string, url: string, orgName: string, companyName: string, inviter: { display_name: string | null; first_name: string | null; last_name: string | null; email: string } | null, roleName: string | null, message?: string | null): Promise<{ sent: boolean; error?: string }> {
+    private async sendEmail(organizationId: string, to: string, url: string, org: { display_name: string; default_timezone: string }, companyName: string, inviter: { display_name: string | null; first_name: string | null; last_name: string | null; email: string } | null, roleName: string | null, expiresAt: Date, message?: string | null): Promise<{ sent: boolean; error?: string }> {
+        const orgName = org.display_name;
+        const expiry = formatExpiry(expiresAt, org.default_timezone);
         const who = inviter ? inviter.display_name || [inviter.first_name, inviter.last_name].filter(Boolean).join(' ') || inviter.email : orgName;
         const html = `
             <div style="font-family:Inter,Arial,sans-serif;font-size:14px;line-height:1.6;color:#111">
@@ -207,10 +217,10 @@ export class PortalInvitationsService {
                 <p>Follow your projects, approve deliverables, open requests and see invoices in one place.</p>
                 ${message ? `<p style="padding:12px;border-left:3px solid #ddd;color:#444">${escapeHtml(message)}</p>` : ''}
                 <p><a href="${url}" style="display:inline-block;padding:10px 16px;background:#111;color:#fff;border-radius:8px;text-decoration:none">Open the portal</a></p>
-                <p style="color:#666;font-size:12px">This link expires in 14 days.</p>
+                <p style="color:#666;font-size:12px">This link expires on ${escapeHtml(expiry)}.</p>
             </div>`;
         try {
-            await this.mail.send(organizationId, { to, subject: `${orgName} invited you to their client portal`, html, text: `${who} invited you to the ${orgName} client portal. Accept: ${url}`, from_name: orgName });
+            await this.mail.send(organizationId, { to, subject: `${orgName} invited you to their client portal`, html, text: `${who} invited you to the ${orgName} client portal. Accept: ${url}\n\nThis link expires on ${expiry}.`, from_name: orgName });
             return { sent: true };
         } catch (error) {
             this.logger.warn(`portal invitation email not sent: ${(error as Error).message}`);

@@ -198,10 +198,11 @@ export class TimeReportsService {
      */
     async unbilled(ctx: OrgContext, q: UnbilledQuery) {
         const money = this.unbilledMoney(ctx);
-        const where = this.unbilledWhere(ctx, q);
+        const scope = await this.access.readAllEntryWhere(ctx);
+        const where = this.unbilledWhere(ctx, q, scope);
         const [rows, pending] = await Promise.all([
             this.prisma.timeEntry.findMany({ where, select: REPORT_SELECT, orderBy: { date: 'asc' } }),
-            this.prisma.timeEntry.aggregate({ where: { organization_id: ctx.organization_id, deleted_at: null, is_billable: true, invoice_id: null, status: { in: [TimeEntryStatus.DRAFT, TimeEntryStatus.SUBMITTED] } }, _sum: { billable_minutes: true }, _count: true }),
+            this.prisma.timeEntry.aggregate({ where: { AND: [{ organization_id: ctx.organization_id, deleted_at: null, is_billable: true, invoice_id: null, status: { in: [TimeEntryStatus.DRAFT, TimeEntryStatus.SUBMITTED] } }, scope] }, _sum: { billable_minutes: true }, _count: true }),
         ]);
         type ProjectGroup = { project: { id: string; name: string; code: string | null } | null; entries: number; billable_minutes: number; amount: number; currency: string | null; oldest_date: string; newest_date: string; missing_rate: number; entry_ids: string[] };
         const customers = new Map<string, { customer: { id: string; name: string } | null; projects: Map<string, ProjectGroup>; billable_minutes: number; amount: number }>();
@@ -251,7 +252,7 @@ export class TimeReportsService {
      */
     async unbilledEntries(ctx: OrgContext, q: UnbilledQuery) {
         const money = this.unbilledMoney(ctx);
-        const rows = await this.prisma.timeEntry.findMany({ where: this.unbilledWhere(ctx, q), select: REPORT_SELECT, orderBy: [{ date: 'asc' }, { created_at: 'asc' }], take: 2000 });
+        const rows = await this.prisma.timeEntry.findMany({ where: this.unbilledWhere(ctx, q, await this.access.readAllEntryWhere(ctx)), select: REPORT_SELECT, orderBy: [{ date: 'asc' }, { created_at: 'asc' }], take: 2000 });
         return rows.map((e) => ({
             id: e.id,
             date: isoDate(e.date),
@@ -274,8 +275,10 @@ export class TimeReportsService {
         return ctx.can(TIME_RATES_READ) || ctx.can('finance.invoices.create') || ctx.can('finance.invoices.update');
     }
 
-    private unbilledWhere(ctx: OrgContext, q: UnbilledQuery): Prisma.TimeEntryWhereInput {
+    /** Ready-to-invoice entries inside the caller's `time.entries.read_all` grant scope (TimeAccessService.readAllEntryWhere). */
+    private unbilledWhere(ctx: OrgContext, q: UnbilledQuery, scope: Prisma.TimeEntryWhereInput): Prisma.TimeEntryWhereInput {
         return {
+            AND: [scope],
             organization_id: ctx.organization_id,
             deleted_at: null,
             is_billable: true,

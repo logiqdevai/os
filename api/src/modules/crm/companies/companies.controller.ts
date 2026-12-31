@@ -48,7 +48,7 @@ export class CrmCompaniesController {
     @RequireAnyPermission('crm.companies.create', 'crm.companies.update')
     @ApiOperation({
         summary: 'Find possible duplicate companies',
-        description: 'Returns up to five companies that may be the same as the one you are about to create or edit: same name (case-insensitive), or the same domain in website or email (free-mail domains such as gmail.com are ignored). Each match has `match` set to `name` or `domain`. Returns an empty list when no criteria are given.',
+        description: 'Returns up to five companies that may be the same as the one you are about to create or edit: same name (case-insensitive), or the same domain in website or email (free-mail domains such as gmail.com are ignored). Only companies in your `crm.companies.read` scope are compared. Each match has `match` set to `name` or `domain`. Returns an empty list when no criteria are given.',
     })
     @ApiQuery({ name: 'name', required: false, description: 'Company name to compare.', schema: { type: 'string' } })
     @ApiQuery({ name: 'website', required: false, description: 'Website whose domain to compare.', schema: { type: 'string' } })
@@ -80,7 +80,7 @@ export class CrmCompaniesController {
         description: [
             'Returns one company with its owner, account manager, lifecycle stage, lead source, team, parent and child companies, branch relationships, tags and `custom_fields`. Merged companies are returned too, with `merged_into` pointing to the survivor.',
             '',
-            '`summary` gives the customer overview: active contacts, planned activities, the last completed activity, and counts of open, won and lost deals with open and won values (deals limited to your `crm.deals.read` scope; values need `crm.financials.read`). Answers `404` `company_not_found` when it does not exist or is outside your scope.',
+            '`summary` gives the customer overview: active contacts, planned activities, the last completed activity, and counts of open, won and lost deals with open and won values. Each count is limited to your scope for that record type (`crm.contacts.read`, `crm.activities.read`, `crm.deals.read`); values need `crm.financials.read`. Answers `404` `company_not_found` when it does not exist or is outside your scope.',
         ].join('\n'),
     })
     @ApiParam({ name: 'id', description: 'ID of the company (UUID).' })
@@ -95,11 +95,13 @@ export class CrmCompaniesController {
         description: [
             'Creates a company owned by `owner_membership_id`, or by you when omitted. The lifecycle stage defaults to the default stage and is recorded in the lifecycle history; type `CUSTOMER` sets `customer_since`.',
             '',
-            'Before creating, the API looks for companies with the same name or domain. If any are found it answers `409` with code `possible_duplicates` and the matches in `duplicates`; send the request again with `allow_duplicate: true` to create it anyway.',
+            'Setting `owner_membership_id` or `account_manager_membership_id` to someone other than you needs `crm.companies.assign`.',
+            '',
+            'Before creating, the API looks for companies (in your `crm.companies.read` scope) with the same name or domain. If any are found it answers `409` with code `possible_duplicates` and the matches in `duplicates`; send the request again with `allow_duplicate: true` to create it anyway.',
             '',
             'When your `crm.companies.create` permission is limited to branches or teams, the company must be placed in one of them (`branch_id` or `team_id`; filled in when you have only one). Custom field values go in `custom_fields`. Records a `crm.company.created` audit event and publishes the event of the same name.',
             '',
-            '**Errors.** `403` `out_of_scope`; `400` `branch_required` or `team_required`; `404` `reference_not_found`; `400` `custom_field_unknown` or `custom_field_invalid`.',
+            '**Errors.** `403` `out_of_scope`; `403` `permission_denied` (assigning without `crm.companies.assign`); `400` `branch_required` or `team_required`; `404` `reference_not_found`; `400` `custom_field_unknown` or `custom_field_invalid`.',
         ].join('\n'),
     })
     create(@CurrentOrg() ctx: OrgContext, @Body() dto: CreateCompanyDto) {
@@ -138,7 +140,7 @@ export class CrmCompaniesController {
     @RequirePermission('crm.companies.archive')
     @ApiOperation({
         summary: 'Archive a company',
-        description: 'Archives the company: it leaves lists and pickers but keeps all its data and links, and can be restored at any time. Use this instead of deleting a company that has deals. Records a `crm.company.archived` audit event and publishes the event of the same name.',
+        description: 'Archives the company: it leaves lists and pickers but keeps all its data and links, and can be restored at any time. Use this instead of deleting a company that has deals. Returns the company; `annual_revenue` and `partner_commission_percent` are `null` (with `financials_hidden: true`) without `crm.financials.read`. Records a `crm.company.archived` audit event and publishes the event of the same name.',
     })
     @ApiParam({ name: 'id', description: 'ID of the company (UUID).' })
     archive(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
@@ -149,7 +151,7 @@ export class CrmCompaniesController {
     @RequirePermission('crm.companies.archive')
     @ApiOperation({
         summary: 'Restore a company',
-        description: 'Unarchives the company so it appears in lists and pickers again. Records a `crm.company.restored` audit event and publishes the event of the same name.',
+        description: 'Unarchives the company so it appears in lists and pickers again. Returns the company, with money fields hidden as in archive. Records a `crm.company.restored` audit event and publishes the event of the same name.',
     })
     @ApiParam({ name: 'id', description: 'ID of the company (UUID).' })
     restore(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {

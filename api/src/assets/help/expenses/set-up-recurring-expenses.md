@@ -22,4 +22,5 @@ related: [record-an-expense, manage-categories-and-payment-methods]
 
 ## Good to know
 - Changes apply to future records only.
-- [Income & expenses](/expenses) shows **Upcoming expenses** for the next 30 days.
+- [Income & expenses](/expenses) shows **Upcoming expenses** for the next 30 days. It lists only the recurring expenses you can see.
+- Members who can see recurring expenses get a reminder 7 days before each one is due (see [Manage categories and payment methods](/guide/expenses/manage-categories-and-payment-methods)).

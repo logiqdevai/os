@@ -19,7 +19,7 @@ When someone invites you, you get an email with a personal link. The link works 
 
 ## If the link does not work
 - **Invitation not found** or **Invitation is no longer valid**: the link has expired, was cancelled, or was already used. Ask the person who invited you to send a new one.
-- Invitation links expire after a few days (the sender picks 3 to 30 days).
+- Invitation links expire after a few days (the sender picks 3 to 30 days). The invitation email shows the exact date and time.
 
 ## Good to know
 - Your organization may require two-step verification. If so, you are asked to set it up right after you sign in. See [Turn on two-step verification](/guide/getting-started/turn-on-two-step-verification).

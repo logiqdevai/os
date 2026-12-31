@@ -12,12 +12,12 @@ export class ResetPasswordDto {
     token: string;
 
     @ApiProperty({
-        description: "New password (6–128 characters). It must also meet the password rules of the user's organizations, which may require more.",
+        description: "New password (8–128 characters). It must also meet the password rules of the user's organizations, which may require more.",
         example: 'newpassword123',
-        minLength: 6,
+        minLength: 8,
     })
     @IsString()
-    @MinLength(6)
+    @MinLength(8)
     @MaxLength(128)
     password: string;
 }

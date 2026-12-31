@@ -24,7 +24,7 @@ related: [invite-a-client-to-the-portal, portal-roles-and-permissions, portal-ac
 ## Manage invitations
 1. Open the **Invitations** tab.
 2. Filter by status (Pending, Accepted, Expired, Cancelled or Declined).
-3. Use **Resend** to send the invitation again, or **Cancel invitation** to withdraw it.
+3. Use **Resend** to send the invitation again, or **Cancel invitation** to withdraw it. A resent invitation keeps its expiry date; an expired one is renewed with **Resend, valid for 14 days**. The email always shows the date the link expires.
 
 ## Good to know
 - To invite more people, click **Invite**. See [Invite a client to the portal](/guide/client-portal/invite-a-client-to-the-portal).

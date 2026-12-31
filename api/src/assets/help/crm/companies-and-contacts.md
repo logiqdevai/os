@@ -46,7 +46,8 @@ You only see a tab if you can see that kind of record. For example, **Billing** 
 - If the contact has no company, these tabs say so. Edit the contact and pick a company to see them. Proposals addressed to the contact still appear.
 
 ## Good to know
-- If the new record looks like an existing one, the app warns you. Click **Create anyway** to keep both, or [merge duplicates](/guide/crm/merge-crm-duplicates) later.
+- If the new record looks like an existing one, the app warns you. It only compares with records you can see. Click **Create anyway** to keep both, or [merge duplicates](/guide/crm/merge-crm-duplicates) later.
+- Choosing someone else as **Owner** (or, for a company, **Account manager**) when you create a record needs the **Assign** permission for companies or contacts.
 - Archived companies and contacts are hidden from lists and pickers. Their deals and history stay. To bring one back, set the list filter to **Archived**, open the record and pick **Restore** in the **More actions** menu (⋯), or select rows and click **Restore**.
 - Deleting a company or contact moves it to the [CRM trash](/crm/trash), where it can be restored until the trash period ends (30 days by default); then it is deleted permanently. Only companies without deals can be deleted. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
 - Deleting a note (your own, or any note if you can delete the record) also moves it to the [CRM trash](/crm/trash). Restore the record first if it is in the trash too.

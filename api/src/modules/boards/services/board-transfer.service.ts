@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger } from '@nestjs/common';
-import { BoardKind, BoardTransferDirection, BoardTransferFormat, BoardTransferStatus, ModuleKey, RecordEntityType } from 'generated/prisma';
+import { Board, BoardKind, BoardTransferDirection, BoardTransferFormat, BoardTransferStatus, ModuleKey, Prisma, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { AuditService } from '@/shared/audit/audit.service';
@@ -115,16 +115,19 @@ export class BoardTransferService {
         if (dto.board_id && !BOARD_IMPORT_INTO_FORMATS.includes(dto.format)) {
             throw new BadRequestException({ message: `A ${dto.format} file is imported as a new board`, code: 'board_import_new_only' });
         }
+        // Access to the target board is checked before anything is recorded.
+        const target = dto.board_id ? await this.access.get(ctx, dto.board_id) : null;
+        if (target) this.access.assert(target.caps, 'can_edit', 'Importing into a board needs the Editor role', 'board_read_only');
         const job = await this.prisma.boardTransferJob.create({
-            data: { organization_id: ctx.organization_id, board_id: dto.board_id ?? null, direction: BoardTransferDirection.IMPORT, format: dto.format, status: BoardTransferStatus.RUNNING, source_document_id: dto.document_id ?? null, options: { title: dto.title ?? null, filename }, created_by_membership_id: ctx.membership_id },
+            data: { organization_id: ctx.organization_id, board_id: dto.board_id ?? null, direction: BoardTransferDirection.IMPORT, format: dto.format, status: BoardTransferStatus.RUNNING, source_document_id: dto.document_id ?? null, options: { title: dto.title ?? null, filename }, ...this.creator(ctx) },
         });
         try {
             const text = () => bytes.toString('utf8');
             let report: Record<string, unknown> = {};
             let boardId: string;
-            if (dto.board_id) {
+            if (target) {
                 // Into an existing board: content is added to the current page.
-                const { board, caps } = await this.access.get(ctx, dto.board_id);
+                const { board, caps } = target;
                 await this.docs.edit(ctx, board, caps, async (s) => {
                     if (dto.format === BoardTransferFormat.MERMAID) report = { result: await s.run('import_mermaid', { mermaid: text() }) };
                     else if (dto.format === BoardTransferFormat.SVG) report = { result: await s.run('import_svg', { svg: text(), x: 0, y: 0 }) };
@@ -194,10 +197,25 @@ export class BoardTransferService {
         }
     }
 
-    /** Raw export bytes (streamed by the REST download endpoint; no Document is kept). */
-    async exportBytes(ctx: OrgContext, boardId: string, dto: ExportDto) {
+    /** The board, when the caller may export it. */
+    private async exportable(ctx: OrgContext, boardId: string) {
         const { board, caps } = await this.access.get(ctx, boardId);
         if (!caps.can_export) throw new ForbiddenException({ message: 'Exporting this board is not allowed for your role', code: 'board_export_forbidden' });
+        return board;
+    }
+
+    /** Who started a transfer job: a member, or a service account (API key). */
+    private creator(ctx: OrgContext) {
+        return { created_by_membership_id: ctx.membership_id, created_by_service_account_id: ctx.membership_id ? null : ctx.service_account_id };
+    }
+
+    /** Raw export bytes (streamed by the REST download endpoint; no Document is kept). */
+    async exportBytes(ctx: OrgContext, boardId: string, dto: ExportDto) {
+        return this.render(ctx, await this.exportable(ctx, boardId), dto);
+    }
+
+    private async render(ctx: OrgContext, board: Board, dto: ExportDto) {
+        const boardId = board.id;
         const state = await this.docs.loadState(board.id);
         const name = slug(board.title);
         let out: { buffer: Buffer; filename: string; mimetype: string; warnings?: string[] };
@@ -226,9 +244,11 @@ export class BoardTransferService {
 
     /** Export saved as a Document on the board (21 §15): returns the document and a signed download path. */
     async export(ctx: OrgContext, boardId: string, dto: ExportDto) {
-        const job = await this.prisma.boardTransferJob.create({ data: { organization_id: ctx.organization_id, board_id: boardId, direction: BoardTransferDirection.EXPORT, format: dto.format, status: BoardTransferStatus.RUNNING, options: { page: dto.page ?? null, node: dto.node ?? null, scale: dto.scale ?? null, quality: dto.quality ?? null, code: dto.code ?? null }, created_by_membership_id: ctx.membership_id } });
+        // Access is checked before the job is recorded, so a refused export leaves no job behind.
+        const board = await this.exportable(ctx, boardId);
+        const job = await this.prisma.boardTransferJob.create({ data: { organization_id: ctx.organization_id, board_id: boardId, direction: BoardTransferDirection.EXPORT, format: dto.format, status: BoardTransferStatus.RUNNING, options: { page: dto.page ?? null, node: dto.node ?? null, scale: dto.scale ?? null, quality: dto.quality ?? null, code: dto.code ?? null }, ...this.creator(ctx) } });
         try {
-            const file = await this.exportBytes(ctx, boardId, dto);
+            const file = await this.render(ctx, board, dto);
             const doc = await this.documents.upload(ctx, { buffer: file.buffer, originalname: file.filename, mimetype: file.mimetype, size: file.buffer.length }, { entity_type: RecordEntityType.BOARD, entity_id: boardId, title: file.filename } as never, { source_module: ModuleKey.BOARDS, role: 'export', authorized_by_module: true }) as { id: string };
             const url = await this.documents.issueDownloadUrl(ctx, doc.id, { disposition: 'attachment' });
             await this.prisma.boardTransferJob.update({ where: { id: job.id }, data: { status: BoardTransferStatus.COMPLETED, result_document_id: doc.id, report: { bytes: file.buffer.length, warnings: file.warnings ?? [] }, completed_at: new Date() } });
@@ -239,9 +259,13 @@ export class BoardTransferService {
         }
     }
 
+    /** The caller's own jobs: a member's, or a service account's. Any other caller has none. */
     async jobs(ctx: OrgContext, boardId?: string) {
+        const mine: Prisma.BoardTransferJobWhereInput | null = ctx.membership_id ? { created_by_membership_id: ctx.membership_id }
+            : ctx.service_account_id ? { created_by_service_account_id: ctx.service_account_id } : null;
+        if (!mine) return [];
         return this.prisma.boardTransferJob.findMany({
-            where: { organization_id: ctx.organization_id, created_by_membership_id: ctx.membership_id ?? undefined, ...(boardId ? { board_id: boardId } : {}) },
+            where: { organization_id: ctx.organization_id, ...mine, ...(boardId ? { board_id: boardId } : {}) },
             orderBy: { created_at: 'desc' }, take: 50,
         });
     }

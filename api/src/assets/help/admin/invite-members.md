@@ -33,7 +33,8 @@ If your organization uses People (HR), you can also create their employee record
 ## Resend or cancel an invitation
 1. Open [Invitations](/admin/invitations). Filter by status to find **Pending** ones.
 2. Open the row's actions menu:
-   - **Resend with a new link** sends a fresh email. The old link stops working.
+   - **Resend with a new link** sends a fresh email. The old link stops working, and the new one keeps the same expiry date.
+   - For an **Expired** invitation the action is **Resend, valid for 7 days**: the new link expires 7 days from now.
    - **Cancel invitation** makes the link stop working. You can invite them again later.
 
 ## Good to know

@@ -179,6 +179,53 @@ export class PeopleAccessService {
         return map;
     }
 
+    /**
+     * Days off per member for scheduling (19 Calendar availability `honor_holidays` / `honor_leave`): company and branch
+     * holidays and APPROVED leave, keyed YYYY-MM-DD with the part of the day that is off. Members without an employee
+     * record get the organization-wide holidays and no leave. No caller scope: the calendar only removes this time from
+     * availability and never shows what it is.
+     */
+    async daysOffForMembers(orgId: string, membershipIds: string[], from: Date, to: Date) {
+        type Part = 'FULL_DAY' | 'FIRST_HALF' | 'SECOND_HALF';
+        const out = new Map<string, { holidays: Map<string, Part>; leave: Map<string, Part> }>();
+        if (!membershipIds.length) return out;
+        const fromDay = toDay(from);
+        const toDayInclusive = toDay(to);
+        const employees = await this.prisma.employee.findMany({ where: { organization_id: orgId, membership_id: { in: membershipIds } }, select: { id: true, membership_id: true, primary_branch_id: true } });
+        const byBranch = new Map<string, Map<string, Part>>();
+        const holidaysFor = async (branchId: string | null) => {
+            const key = branchId ?? '';
+            if (!byBranch.has(key)) {
+                const map = await this.holidays(orgId, branchId, fromDay, toDayInclusive);
+                // A half-day holiday frees the second half of the day.
+                byBranch.set(key, new Map([...map].map(([d, h]) => [d, h.half ? 'SECOND_HALF' : 'FULL_DAY'] as [string, Part])));
+            }
+            return byBranch.get(key)!;
+        };
+        const leave = employees.length
+            ? await this.prisma.leaveRequest.findMany({
+                where: { employee_id: { in: employees.map((e) => e.id) }, status: 'APPROVED', start_date: { lte: toDayInclusive }, end_date: { gte: fromDay } },
+                select: { employee_id: true, start_date: true, end_date: true, start_day_part: true, end_day_part: true },
+            })
+            : [];
+        for (const m of membershipIds) {
+            const employee = employees.find((e) => e.membership_id === m);
+            const days = new Map<string, Part>();
+            for (const r of leave.filter((x) => employee && x.employee_id === employee.id)) {
+                for (const d of eachDay(r.start_date, r.end_date)) {
+                    if (d < fromDay || d > toDayInclusive) continue;
+                    const first = d.getTime() === r.start_date.getTime();
+                    const last = d.getTime() === r.end_date.getTime();
+                    const part: Part = first && r.start_day_part !== 'FULL_DAY' ? r.start_day_part : last && r.end_day_part !== 'FULL_DAY' ? r.end_day_part : 'FULL_DAY';
+                    const prev = days.get(isoDay(d));
+                    days.set(isoDay(d), prev && prev !== part ? 'FULL_DAY' : part);
+                }
+            }
+            out.set(m, { holidays: await holidaysFor(employee?.primary_branch_id ?? null), leave: days });
+        }
+        return out;
+    }
+
     /** Per-day expected hours between two dates for one employee, with holidays marked (holiday hours are removed). */
     async calendar(employee: { id: string; organization_id: string; primary_branch_id: string | null; weekly_capacity_hours?: Prisma.Decimal | null }, from: Date, to: Date): Promise<DayInfo[]> {
         const settings = await this.settings(employee.organization_id);

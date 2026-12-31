@@ -9,6 +9,7 @@ import { BoardDocumentService } from './board-document.service';
 import { BatchDto, CodeQuery, ConnectorDto, CreateNodeDto, DiagramDto, DocumentQuery, RenderDto, StickiesBulkDto, ToolCall, UpdateNodeDto } from '../dto/boards.dto';
 import { memberName, membersById } from '../utils/boards.utils';
 import { BoardNodeJson, BoardNodeSummary, CreatePageResult, FindNodesResult, ImportMermaidResult, QueryNodesResult, SerializedGraph, ToolError } from '../engine/board-tool-results';
+import { BoardCodeFile, htmlCodeToSvelte, svelteComponentName } from '../utils/board-svelte.utils';
 
 /** Text nodes inside a sticky / shape-with-text: the body (not the author line). */
 function bodyText(s: BoardSession, id: string): string | null {
@@ -228,13 +229,22 @@ export class BoardContentService {
     async code(ctx: OrgContext, id: string, q: CodeQuery) {
         const { board, caps } = await this.viewer(ctx, id);
         if (!caps.can_export) throw new ForbiddenException({ message: 'Exporting code needs boards.boards.export', code: 'board_export_forbidden' });
-        const framework = q.framework === 'tailwind' ? 'react' : q.framework === 'html' ? 'html' : q.framework === 'vue' ? 'vue' : 'react';
+        // The engine generates React, Vue and HTML; a Svelte component is built from the HTML export.
+        const framework = q.framework === 'vue' ? 'vue' : q.framework === 'html' || q.framework === 'svelte' ? 'html' : 'react';
         const styling = q.framework === 'tailwind' ? 'tailwind' : 'css';
         return this.docs.read(board.id, async (s) => {
-            const [code, jsx] = await Promise.all([
+            const [exported, jsx] = await Promise.all([
                 s.run('export_code', { ids: [q.node], framework, styling }).catch((e: Error) => ({ error: e.message })),
                 s.run('get_jsx', { id: q.node }).catch(() => null),
             ]);
+            let code = exported as { files?: BoardCodeFile[]; error?: string };
+            if (q.framework === 'svelte' && code.files) {
+                try {
+                    code = { files: htmlCodeToSvelte(code.files, svelteComponentName((s.graph.getNode(q.node) as { name?: string } | undefined)?.name)) };
+                } catch (e) {
+                    code = { error: (e as Error).message };
+                }
+            }
             return { node: q.node, framework: q.framework, code, jsx };
         });
     }

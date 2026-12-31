@@ -37,7 +37,7 @@ export class SendersController {
     @ApiOperation({
         summary: 'Add a sending domain',
         description: [
-            "Adds a domain you want to send email from and registers it at the organization's connected email provider, which returns the DKIM and SPF records to publish in DNS. A recommended DMARC record is added to the list. Publish the records, then call the verify endpoint.",
+            "Adds a domain you want to send email from and registers it at the organization's connected email provider, which returns the DKIM and SPF records to publish in DNS. A recommended DMARC record is added to the list, and with a `tracking_domain` a `TRACKING` CNAME record that points it at the API host. Publish the records, then call the verify endpoint.",
             '',
             'When no email provider is connected, or the provider rejects the domain, the domain is still saved with placeholder records and a `failure_reason`; connect the provider, remove the domain and add it again to get the real records. The domain is lower-cased. Answers `409` `sender_domain_exists` when it was already added. Records an audit event and emits `communications.sender_domain.created`.',
         ].join('\n'),
@@ -54,7 +54,7 @@ export class SendersController {
         description: [
             'Asks the email provider to check the DNS records of the domain and saves the result: `status` becomes `VERIFIED`, `PENDING` (DNS changes can take up to 72 hours) or `FAILED`, with per-record statuses and a `failure_reason`. Call it again after publishing or fixing records; it is safe to repeat.',
             '',
-            'When the domain becomes verified, email sender identities on that domain that were waiting for verification become `VERIFIED` and usable. Records an audit event. Returns the updated domain.',
+            'When the domain becomes verified, email sender identities on that domain that were waiting for verification become `VERIFIED` and usable. A `tracking_domain` is checked with a DNS lookup at the same time: when its CNAME points at the API host, `tracking_domain_verified_at` is set and tracked links and the open pixel of emails sent from this domain use it (otherwise the API domain). Records an audit event. Returns the updated domain.',
         ].join('\n'),
     })
     verifyDomain(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
@@ -105,7 +105,7 @@ export class SendersController {
     @RequirePermission(MANAGE)
     @ApiOperation({
         summary: 'Update a sender identity',
-        description: 'Changes the display name, reply-to address, branch, default flag or address of a sender identity. Send only the fields to change. A new address is validated and verified again like a new identity. Setting `is_default: true` clears the default flag of the other identities of the channel. The channel itself does not change. Answers `409` `sender_identity_exists` when the address is taken. Records an audit event and emits `communications.sender_identity.updated`.',
+        description: 'Changes the display name, reply-to address, branch, default flag or address of a sender identity. Send only the fields to change. A new address is validated and verified again like a new identity. Setting `is_default: true` clears the default flag of the other identities of the channel. The channel cannot change: sending another `channel` answers `400` `sender_identity_channel_locked` (add a new sender instead). Answers `404` `branch_not_found` for an unknown branch, and `409` `sender_identity_exists` when the address is taken. Records an audit event and emits `communications.sender_identity.updated`.',
     })
     updateIdentity(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateSenderIdentityDto) {
         return this.senders.updateIdentity(ctx, id, dto);

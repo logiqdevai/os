@@ -210,7 +210,11 @@ export class CreateProposalDto {
     copy_deal_line_items?: boolean;
 }
 
-export class UpdateProposalDto extends PartialType(OmitType(CreateProposalDto, ['copy_deal_line_items'] as const)) {
+/**
+ * Header fields only. Content has its own endpoint per version (`PUT /proposals/:id/versions/:versionId/content`) and the
+ * template only seeds the first version at creation, so `content`, `template_id` and `copy_deal_line_items` are not part of it.
+ */
+export class UpdateProposalDto extends PartialType(OmitType(CreateProposalDto, ['copy_deal_line_items', 'content', 'template_id'] as const)) {
     @ApiProperty({ required: false, example: '2027-01-31', description: 'Date until which the customer can accept (ISO 8601).' })
     @IsOptional() @IsDateString()
     valid_until?: string | null;

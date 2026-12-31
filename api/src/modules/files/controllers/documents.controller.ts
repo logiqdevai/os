@@ -131,6 +131,8 @@ export class DocumentsController {
             'Returns how much file storage the organization uses, for capacity planning and clean-up.',
             '',
             'The response includes `used_bytes` (all versions, including the trash), the quota (`quota_bytes` and `quota_enforcement`, both `null` when no quota is set), document and version counts, the size of the trash, totals by file type (`by_type`) and by category (`by_category`), and the 10 largest documents you can see.',
+            '',
+            'Every total covers the whole organization, so `documents.storage.manage` must apply organization-wide; a grant limited to a branch, team, project or customer returns `403` `storage_usage_org_scope_required`.',
         ].join('\n'),
     })
     storageUsage(@CurrentOrg() ctx: OrgContext) {

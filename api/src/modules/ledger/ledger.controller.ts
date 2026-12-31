@@ -752,7 +752,7 @@ export class LedgerReportsController {
     @RequirePermission('finance.budgets.read')
     @ApiOperation({
         summary: 'List budgets',
-        description: 'Returns the budgets of your organization, newest fiscal year first, each with `planned_total`, `actual_total` (posted expense net amounts in its categories, projects or departments), `used_percent` and the number of budget subjects. Filter by `year` and `status`.',
+        description: 'Returns the budgets of your organization, newest fiscal year first, each with `planned_total`, `actual_total` (posted expense net amounts in its categories, projects or departments), `used_percent` and the number of budget subjects. Filter by `year` and `status`. Budgets in the trash are left out. With organization-wide `finance.budgets.read` you see every budget; with a project scope you see only project budgets that plan one of your projects, with only those projects\' lines and actuals; branch or customer scopes see no budgets.',
     })
     budgets(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(S.BudgetQuerySchema)) q: z.infer<typeof S.BudgetQuerySchema>) {
         return this.planning.listBudgets(ctx, q.year, q.status);
@@ -762,7 +762,7 @@ export class LedgerReportsController {
     @RequirePermission('finance.budgets.read')
     @ApiOperation({
         summary: 'Get a budget',
-        description: 'Returns one budget with its lines and `subjects`: for each category, project or department, the planned and actual amounts per fiscal month and in total, and an `over_warn` flag when the actual amount passes the warning percentage. Answers `404` `budget_not_found`.',
+        description: 'Returns one budget with its lines and `subjects`: for each category, project or department, the planned and actual amounts per fiscal month and in total, and an `over_warn` flag when the actual amount passes the warning percentage. A budget outside your scope or in the trash answers `404` `budget_not_found`.',
     })
     @ApiParam({ name: 'id', description: 'ID of the budget (UUID).' })
     budget(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
@@ -773,7 +773,7 @@ export class LedgerReportsController {
     @RequirePermission('finance.budgets.manage')
     @ApiOperation({
         summary: 'Create a budget',
-        description: 'Creates a yearly expense budget with planned amounts per month for categories, projects or departments (`scope`). Each line names a subject that matches the budget scope, and a subject has one amount per month (`409` `budget_line_subject` or `budget_line_duplicate`). Names are unique per fiscal year: `409` `budget_conflict`, or `409` `budget_in_trash` when a trashed budget holds the name. `warn_percent` sets the usage at which a subject is flagged.',
+        description: 'Creates a yearly expense budget with planned amounts per month for categories, projects or departments (`scope`). Each line names a subject that matches the budget scope, and a subject has one amount per month (`409` `budget_line_subject` or `budget_line_duplicate`). Names are unique per fiscal year: `409` `budget_conflict`, or `409` `budget_in_trash` when a trashed budget holds the name. `warn_percent` sets the usage at which a subject is flagged. With a project-scoped `finance.budgets.manage` you can only create project budgets for your own projects (`403` `out_of_scope`).',
     })
     createBudget(@CurrentOrg() ctx: OrgContext, @Body(ZBody(S.CreateBudgetSchema)) dto: S.CreateBudgetDto) {
         return this.planning.createBudget(ctx, dto);
@@ -783,7 +783,7 @@ export class LedgerReportsController {
     @RequirePermission('finance.budgets.manage')
     @ApiOperation({
         summary: 'Update a budget',
-        description: 'Updates a budget; only the fields you send change. `lines`, when sent, replace all existing lines. Same validation and name rules as on create.',
+        description: 'Updates a budget; only the fields you send change. `lines`, when sent, replace all existing lines. Same validation and name rules as on create. With a project-scoped `finance.budgets.manage` you can only change project budgets whose lines are all your projects (`403` `out_of_scope`).',
     })
     @ApiParam({ name: 'id', description: 'ID of the budget (UUID).' })
     updateBudget(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZBody(S.UpdateBudgetSchema)) dto: S.UpdateBudgetDto) {
@@ -794,7 +794,7 @@ export class LedgerReportsController {
     @RequirePermission('finance.budgets.manage')
     @ApiOperation({
         summary: 'Move a budget to the trash',
-        description: 'Moves a budget to the trash, where it can be restored until the retention period ends. Returns `id`, `trashed` and `purge_at`.',
+        description: 'Moves a budget to the trash, where it can be restored until the retention period ends. With a project-scoped `finance.budgets.manage` only project budgets whose lines are all your projects (`403` `out_of_scope`). Returns `id`, `trashed` and `purge_at`.',
     })
     @ApiParam({ name: 'id', description: 'ID of the budget (UUID).' })
     deleteBudget(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
@@ -867,7 +867,7 @@ export class LedgerReportsController {
     @RequirePermission('finance.vat.manage')
     @ApiOperation({
         summary: 'Prepare a VAT return',
-        description: 'Prepares the draft VAT return of a closed or locked period on the chosen `basis` (default `ACCRUAL`), with VAT collected, VAT paid and net VAT from the VAT report. Calling it again refreshes the draft amounts. An open period answers `409` `period_not_closed`; a return that is already filed answers `409` `vat_return_filed`. Publishes `finance.vat_return.prepared`.',
+        description: 'Prepares the draft VAT return of a closed or locked period on the chosen `basis` (default `ACCRUAL`), with VAT collected, VAT paid and net VAT from the VAT report. Calling it again refreshes the draft amounts. An open period answers `409` `period_not_closed`; a return that is already filed or paid answers `409` `vat_return_filed` and keeps its amounts unchanged. Publishes `finance.vat_return.prepared`.',
     })
     createVatReturn(@CurrentOrg() ctx: OrgContext, @Body(ZBody(z.object({ period_id: z.string().uuid().describe('Closed or locked financial period to prepare the return for.'), basis: z.nativeEnum(LedgerReportBasis).optional().describe('Reporting basis of the return. Default: `ACCRUAL`.') }))) dto: { period_id: string; basis?: LedgerReportBasis }) {
         return this.planning.createVatReturn(ctx, dto.period_id, dto.basis);

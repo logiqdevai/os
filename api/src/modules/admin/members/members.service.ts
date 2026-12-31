@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { MembershipStatus, ModuleKey, Prisma, ScopeType } from 'generated/prisma';
+import { MembershipStatus, MembershipType, ModuleKey, Prisma, ScopeType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
@@ -142,6 +142,17 @@ export class MembersService {
 
     async update(ctx: OrgContext, id: string, dto: UpdateMemberDto) {
         const before = await this.findOne(ctx, id);
+        // Same rule as inviting: making someone (or un-making someone) an external collaborator or guest needs the
+        // external collaborators permission on top of users.members.manage.
+        if (dto.type && dto.type !== before.type && (dto.type !== MembershipType.INTERNAL || before.type !== MembershipType.INTERNAL)) {
+            if (!ctx.can('users.external_collaborators.manage')) {
+                throw new ForbiddenException({
+                    message: 'Changing a member to or from an external collaborator or guest requires users.external_collaborators.manage',
+                    code: 'permission_denied',
+                    permissions: ['users.external_collaborators.manage'],
+                });
+            }
+        }
         if (dto.default_branch_id) await this.access.assertScope(ctx, ScopeType.BRANCH, dto.default_branch_id);
         if (dto.default_team_id) await this.access.assertScope(ctx, ScopeType.TEAM, dto.default_team_id);
         const member = await this.prisma.membership.update({ where: { id }, data: dto });

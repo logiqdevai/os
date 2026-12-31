@@ -145,7 +145,7 @@ export function CustomerTasksTab({ link, recordName }: { link: TaskRecordLink; r
 export function CustomerProjectsTab({ company, viaCompany }: { company: CompanyRef | null; viaCompany?: boolean }) {
     const canRead = usePermission("projects.projects.read");
     const [page, setPage] = useState(1);
-    const projects = useProjects({ company_id: company?.id, page, limit: PAGE_SIZE }, canRead && !!company);
+    const projects = useProjects({ company_id: company?.id, include_closed: true, page, limit: PAGE_SIZE }, canRead && !!company);
     if (!canRead) return <NoAccessState description="Viewing projects needs the projects.projects.read permission." />;
     if (!company) return <NoCompanyState what="Projects" />;
     const columns: DataTableColumn<ProjectListItem>[] = [

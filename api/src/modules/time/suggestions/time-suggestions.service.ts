@@ -44,8 +44,9 @@ const INCLUDE = {
 } satisfies Prisma.TimeSuggestionInclude;
 
 /**
- * 18 §4 — suggested entries. Generated for the caller from calendar events they organised or accepted (19) and from
- * task status changes they made (06: time in progress until review / done). Review is always required: accepting
+ * 18 §4 — suggested entries. Generated for the caller from calendar events they organised or accepted (19, only when
+ * the organization turns on calendar capture) and from task status changes they made (06: time in progress until
+ * review / done). With `ai_suggestions_enabled` they are also generated every day for every member (TimeJobs). Review is always required: accepting
  * creates a TimeEntry through TimeEntriesService (same validation and rates); dismissing keeps the row so the same
  * source is never proposed again (unique membership + source + external_ref).
  */
@@ -73,21 +74,35 @@ export class TimeSuggestionsService {
         return { data: rows, totals: { count: rows.length, minutes: rows.reduce((s, r) => s + r.duration_minutes, 0) } };
     }
 
-    /** Scan the last 14 days (or the given range) and create new PENDING suggestions. Idempotent. */
+    /** Scan the last 14 days (or the given range) and create new PENDING suggestions for the caller. Idempotent. */
     async generate(ctx: OrgContext, input: { from?: string; to?: string } = {}) {
         const me = this.access.requireMembership(ctx);
         const to = input.to ? toDateOnly(input.to) : todayUtc();
         const from = input.from ? toDateOnly(input.from) : addDays(to, -13);
         if (to < from) throw new BadRequestException({ message: 'The range ends before it starts', code: 'invalid_range' });
         if ((to.getTime() - from.getTime()) / 86_400_000 > 62) throw new BadRequestException({ message: 'Scan at most two months at a time', code: 'range_too_long' });
+        const result = await this.scan(ctx.organization_id, me, from, to);
+        if (result.created) await this.audit.record(ctx, 'time.suggestions.generated', { resource_type: 'time_suggestion', metadata: { from: isoDate(from), to: isoDate(to), created: result.created, sources: result.sources } });
+        return result;
+    }
+
+    /**
+     * The scan behind manual and scheduled generation (TimeJobs runs it daily for every member when the organization
+     * turns on `ai_suggestions_enabled`). Sources follow the organization's capture settings: calendar events (19) only
+     * when `calendar_capture_enabled`; task activity (06) always.
+     */
+    async scan(organizationId: string, me: string, from: Date, to: Date) {
+        const settings = await this.access.settings(organizationId);
         const end = addDays(to, 1);
+        const ctx = { organization_id: organizationId };
 
         await this.prisma.timeSuggestion.updateMany({ where: { membership_id: me, status: TimeSuggestionStatus.PENDING, date: { lt: addDays(todayUtc(), -EXPIRE_DAYS) } }, data: { status: TimeSuggestionStatus.EXPIRED } });
 
         const candidates: Prisma.TimeSuggestionCreateManyInput[] = [];
 
         // 19 Calendar — single (non-recurring) timed events I organise or accepted; declined and cancelled ones are skipped.
-        const events = await this.prisma.calendarEvent.findMany({
+        // Only when the organization captures time from calendar events.
+        const events = !settings.calendar_capture_enabled ? [] : await this.prisma.calendarEvent.findMany({
             where: {
                 organization_id: ctx.organization_id, starts_at: { gte: from, lt: end }, all_day: false, status: { not: 'CANCELLED' }, cancelled_at: null, recurrence_rule: null,
                 OR: [{ organizer_membership_id: me }, { attendees: { some: { membership_id: me, response: { in: ['ACCEPTED', 'TENTATIVE'] } } } }],
@@ -131,8 +146,8 @@ export class TimeSuggestionsService {
         }
 
         const created = candidates.length ? (await this.prisma.timeSuggestion.createMany({ data: candidates, skipDuplicates: true })).count : 0;
-        if (created) await this.audit.record(ctx, 'time.suggestions.generated', { resource_type: 'time_suggestion', metadata: { from: isoDate(from), to: isoDate(to), created } });
-        return { created, scanned: { calendar_events: events.length, task_changes: changes.length }, from: isoDate(from), to: isoDate(to) };
+        const sources = [...(settings.calendar_capture_enabled ? [TimeSuggestionSource.CALENDAR] : []), TimeSuggestionSource.TASK_ACTIVITY];
+        return { created, scanned: { calendar_events: events.length, task_changes: changes.length }, sources, from: isoDate(from), to: isoDate(to) };
     }
 
     /** Accept (optionally edited): creates the TimeEntry as the caller and links it. */
@@ -146,9 +161,15 @@ export class TimeSuggestionsService {
             activity_type_id: dto.activity_type_id !== undefined ? dto.activity_type_id : s.activity_type_id,
             description: dto.description !== undefined ? dto.description : s.description,
             ...((dto.is_billable ?? s.is_billable) !== null && (dto.is_billable ?? s.is_billable) !== undefined && { is_billable: (dto.is_billable ?? s.is_billable) as boolean }),
-        }, { source: s.source === TimeSuggestionSource.CALENDAR ? TimeEntrySource.CALENDAR : TimeEntrySource.GENERATED, calendar_event_id: s.calendar_event_id });
-        const claimed = await this.prisma.timeSuggestion.updateMany({ where: { id, status: TimeSuggestionStatus.PENDING }, data: { status: TimeSuggestionStatus.ACCEPTED, accepted_time_entry_id: entry.id, reviewed_at: new Date() } });
-        if (!claimed.count) throw new ConflictException({ message: 'This suggestion was already reviewed', code: 'suggestion_reviewed' });
+        }, {
+            source: s.source === TimeSuggestionSource.CALENDAR ? TimeEntrySource.CALENDAR : TimeEntrySource.GENERATED, calendar_event_id: s.calendar_event_id,
+            // The suggestion is claimed (PENDING → ACCEPTED, conditional) in the entry's own transaction: when a concurrent
+            // accept or dismiss got there first, nothing matches, the error rolls the new entry back and no duplicate is left.
+            within_transaction: async (tx, entryId) => {
+                const claimed = await tx.timeSuggestion.updateMany({ where: { id, status: TimeSuggestionStatus.PENDING }, data: { status: TimeSuggestionStatus.ACCEPTED, accepted_time_entry_id: entryId, reviewed_at: new Date() } });
+                if (!claimed.count) throw new ConflictException({ message: 'This suggestion was already reviewed', code: 'suggestion_reviewed' });
+            },
+        });
         await this.audit.record(ctx, 'time.suggestion.accepted', { resource_type: 'time_suggestion', resource_id: id, metadata: { time_entry_id: entry.id, source: s.source, edited: Object.keys(dto) } });
         this.events.publish(ctx, { event_key: 'time.suggestion.accepted', module: ModuleKey.TIME_TRACKING, entity_kind: 'time_suggestion', entity_id: id, payload: { time_entry_id: entry.id, source: s.source } });
         return { suggestion_id: id, entry };
@@ -156,7 +177,8 @@ export class TimeSuggestionsService {
 
     async dismiss(ctx: OrgContext, id: string) {
         await this.pending(ctx, id);
-        await this.prisma.timeSuggestion.update({ where: { id }, data: { status: TimeSuggestionStatus.DISMISSED, reviewed_at: new Date() } });
+        const dismissed = await this.prisma.timeSuggestion.updateMany({ where: { id, status: TimeSuggestionStatus.PENDING }, data: { status: TimeSuggestionStatus.DISMISSED, reviewed_at: new Date() } });
+        if (!dismissed.count) throw new ConflictException({ message: 'This suggestion was already reviewed', code: 'suggestion_reviewed' });
         await this.audit.record(ctx, 'time.suggestion.dismissed', { resource_type: 'time_suggestion', resource_id: id });
         return { success: true };
     }

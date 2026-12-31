@@ -36,6 +36,8 @@ Copies are logged too. Clear your clipboard after use.
 
 ## Good to know
 - People with vault read permission in the credential's scope already see it. Grants add access for individual people or teams.
+- **Can manage** lets the person edit, rotate and delete the credential, see its access log and manage its access, even
+  without the vault manage permission. Only someone who can reveal the secret can give **Can reveal the secret**.
 - Portal users only ever get read and reveal access to their own company's credentials.
 - The **Expires** column flags credentials that are **Expired** or expiring soon.
 - **Delete** destroys the encrypted secret. The access log is kept.

@@ -76,6 +76,8 @@ export class MembersController {
         description: [
             "Updates a member's job title, membership type, default branch and default team. Only the fields you send change. The default branch and team only preselect navigation and new records; they never restrict permissions.",
             '',
+            'Changing `type` to or from `EXTERNAL_COLLABORATOR` or `GUEST` also requires `users.external_collaborators.manage` (`403` `permission_denied` otherwise), the same rule as inviting.',
+            '',
             'Records a `membership.updated` audit event with before and after values and emits `users.member.updated`. `404` `scope_not_found` when the default branch or team does not belong to the organization.',
         ].join('\n'),
     })

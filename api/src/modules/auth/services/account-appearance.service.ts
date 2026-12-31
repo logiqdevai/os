@@ -15,6 +15,8 @@ export interface AppearanceDto {
 /** Ids of the fonts the app offers (app/src/config/constants/dropdowns/shared/font-family.options.ts). */
 export const FONT_FAMILY_IDS = ['inter', 'geist', 'dm-sans', 'system'];
 export const MONO_FONT_FAMILY_IDS = ['jetbrains-mono', 'fira-code', 'source-code-pro', 'system-mono'];
+/** Base font size range in pixels (app MIN_FONT_SIZE / MAX_FONT_SIZE). */
+export const APPEARANCE_FONT_SIZE = { min: 12, max: 18 };
 
 export const DEFAULT_APPEARANCE = { color_mode: AppColorMode.SYSTEM, theme: AppTheme.DEFAULT, primary_color: null as string | null, font_family: 'inter', mono_font_family: 'jetbrains-mono', font_size: 14 };
 

@@ -12,6 +12,7 @@ import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const VAULT_READ = 'documents.vault.read';
 const VAULT_REVEAL = 'documents.vault.reveal';
+const VAULT_MANAGE = 'documents.vault.manage';
 /** Seconds the client may keep a revealed secret on screen. */
 const REVEAL_TTL_SECONDS = 30;
 
@@ -122,7 +123,8 @@ export class VaultService {
             this.prisma.vaultEntry.findMany({ where, ...skipTake(query), orderBy: { name: 'asc' }, select: ENTRY_SELECT }),
             this.prisma.vaultEntry.count({ where }),
         ]);
-        return paginate(items.map((e) => this.decorate(e)), total, query);
+        const manageable = await this.manageableIds(ctx, items);
+        return paginate(items.map((e) => ({ ...this.decorate(e), can_manage: manageable.has(e.id) })), total, query);
     }
 
     private async getVisible(ctx: OrgContext, id: string) {
@@ -133,16 +135,52 @@ export class VaultService {
 
     async findOne(ctx: OrgContext, id: string, meta: VaultRequestMeta = {}) {
         const entry = await this.getVisible(ctx, id);
-        const [grants, canReveal] = await Promise.all([
+        const [grants, canReveal, canManage] = await Promise.all([
             this.prisma.vaultEntryGrant.findMany({
                 where: { entry_id: id, revoked_at: null },
                 orderBy: { created_at: 'asc' },
                 include: { membership: { select: MEMBER_SELECT }, team: { select: { id: true, name: true } }, portal_user: { select: USER_SUMMARY_SELECT } },
             }),
             this.canReveal(ctx, id),
+            this.canManage(ctx, entry),
         ]);
         await this.log(ctx, id, VaultAccessAction.VIEW, meta);
-        return { ...this.decorate(entry), has_secret: !!entry.secret_hint, grants, can_reveal: canReveal };
+        return { ...this.decorate(entry), has_secret: !!entry.secret_hint, grants, can_reveal: canReveal, can_manage: canManage };
+    }
+
+    /**
+     * Manage = documents.vault.manage covering the entry (organization-wide, its customer / project, the entry itself, or
+     * an entry you own), or an active grant with `can_manage` for you or one of your teams (17 §12).
+     */
+    private async canManage(ctx: OrgContext, entry: { id: string; company_id: string | null; project_id: string | null; owner_membership_id: string | null }) {
+        return (await this.manageableIds(ctx, [entry])).has(entry.id);
+    }
+
+    /** Which of these entries the caller may manage (one grant query for the page). */
+    private async manageableIds(ctx: OrgContext, entries: { id: string; company_id: string | null; project_id: string | null; owner_membership_id: string | null }[]) {
+        const scope = ctx.scopeOf(VAULT_MANAGE);
+        const byScope = (e: (typeof entries)[number]) => !!scope && (scope.organization
+            || (!!e.company_id && scope.customer_ids.includes(e.company_id))
+            || (!!e.project_id && scope.project_ids.includes(e.project_id))
+            || scope.resource_ids.includes(e.id)
+            || (!!ctx.membership_id && e.owner_membership_id === ctx.membership_id));
+        const ids = new Set(entries.filter(byScope).map((e) => e.id));
+        const rest = entries.filter((e) => !ids.has(e.id)).map((e) => e.id);
+        if (rest.length) {
+            const teamIds = await this.myTeamIds(ctx);
+            const grants = await this.prisma.vaultEntryGrant.findMany({ where: { entry_id: { in: rest }, can_manage: true, ...this.activeGrantWhere(ctx, teamIds) }, select: { entry_id: true } });
+            for (const g of grants) ids.add(g.entry_id);
+        }
+        return ids;
+    }
+
+    /** A visible entry the caller may manage (403 `vault_manage_denied` otherwise). */
+    private async getManageable(ctx: OrgContext, id: string) {
+        const entry = await this.getVisible(ctx, id);
+        if (!(await this.canManage(ctx, entry))) {
+            throw new ForbiddenException({ message: 'You cannot manage this vault entry (documents.vault.manage or a grant with can manage)', code: 'vault_manage_denied', permissions: [VAULT_MANAGE] });
+        }
+        return entry;
     }
 
     private async canReveal(ctx: OrgContext, entryId: string) {
@@ -152,7 +190,7 @@ export class VaultService {
     }
 
     async accessLog(ctx: OrgContext, id: string, query: { page: number; limit: number }) {
-        await this.getVisible(ctx, id);
+        await this.getManageable(ctx, id);
         const where = { entry_id: id, organization_id: ctx.organization_id };
         const [items, total] = await Promise.all([
             this.prisma.vaultAccessLog.findMany({
@@ -239,7 +277,7 @@ export class VaultService {
     }
 
     async update(ctx: OrgContext, id: string, dto: UpdateVaultEntryDto, meta: VaultRequestMeta = {}) {
-        const before = await this.getVisible(ctx, id);
+        const before = await this.getManageable(ctx, id);
         await this.assertRefs(ctx, { ...dto, scope: dto.scope ?? before.scope, company_id: dto.company_id ?? before.company_id ?? undefined, project_id: dto.project_id ?? before.project_id ?? undefined });
         const { secret, ...rest } = dto;
         const key = secret ? await this.activeKey(ctx.organization_id) : null;
@@ -262,7 +300,7 @@ export class VaultService {
     }
 
     async remove(ctx: OrgContext, id: string, meta: VaultRequestMeta = {}) {
-        const entry = await this.getVisible(ctx, id);
+        const entry = await this.getManageable(ctx, id);
         await this.prisma.vaultEntry.update({ where: { id }, data: { deleted_at: new Date(), secret_ciphertext: null } });
         await this.log(ctx, id, VaultAccessAction.DELETE, meta);
         await this.audit.record(ctx, 'vault.entry_deleted', { resource_type: 'vault_entry', resource_id: id, metadata: { name: entry.name } });
@@ -271,7 +309,11 @@ export class VaultService {
     }
 
     async addGrant(ctx: OrgContext, id: string, dto: CreateVaultGrantDto, meta: VaultRequestMeta = {}) {
-        await this.getVisible(ctx, id);
+        await this.getManageable(ctx, id);
+        // Managing an entry does not include passing on more than you have: granting `can_reveal` needs the right to reveal.
+        if (dto.can_reveal && !(await this.canReveal(ctx, id))) {
+            throw new ForbiddenException({ message: 'You can only grant reveal access when you may reveal this secret yourself', code: 'vault_grant_reveal_denied', permissions: [VAULT_REVEAL] });
+        }
         const org = ctx.organization_id;
         if (dto.subject_type === VaultGrantSubjectType.MEMBERSHIP) {
             if (!dto.membership_id || !(await this.prisma.membership.findFirst({ where: { id: dto.membership_id, organization_id: org } }))) throw new NotFoundException({ message: 'Member not found', code: 'membership_not_found' });
@@ -307,7 +349,7 @@ export class VaultService {
 
     /** Customer Portal users who can receive a grant on this entry (active portal users of the entry's customer). */
     async portalCandidates(ctx: OrgContext, id: string) {
-        const entry = await this.getVisible(ctx, id);
+        const entry = await this.getManageable(ctx, id);
         const companyId = (entry as { company_id?: string | null }).company_id ?? null;
         if (!companyId) return [];
         const rows = await this.prisma.customerPortalMembership.findMany({
@@ -319,7 +361,7 @@ export class VaultService {
     }
 
     async revokeGrant(ctx: OrgContext, id: string, grantId: string, meta: VaultRequestMeta = {}) {
-        await this.getVisible(ctx, id);
+        await this.getManageable(ctx, id);
         const res = await this.prisma.vaultEntryGrant.updateMany({ where: { id: grantId, entry_id: id, revoked_at: null }, data: { revoked_at: new Date(), revoked_by_user_id: ctx.user_id } });
         if (!res.count) throw new NotFoundException({ message: 'Grant not found', code: 'vault_grant_not_found' });
         await this.log(ctx, id, VaultAccessAction.REVOKE, meta, { grant_id: grantId });

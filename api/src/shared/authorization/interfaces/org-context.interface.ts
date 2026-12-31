@@ -28,6 +28,8 @@ export interface RequestPrincipal {
     id: string | null;
     role?: string;
     session_id?: string | null;
+    /** User sessions only: organizations an administrator signed this session out of (refused there, 401). */
+    revoked_organization_ids?: string[];
     api_key_id?: string | null;
     /** For API keys the organization comes from the key, never from a header. */
     organization_id?: string | null;

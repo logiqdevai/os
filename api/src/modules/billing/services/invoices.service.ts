@@ -90,6 +90,7 @@ export class InvoicesService {
                 allocations: { include: { payment: { select: { id: true, amount: true, currency: true, status: true, method_type: true, provider: true, reference: true, received_at: true, refunded_amount: true } } }, orderBy: { created_at: 'asc' } },
                 credit_notes: { orderBy: { created_at: 'asc' }, select: { id: true, number: true, status: true, total: true, currency: true, reason: true, issued_at: true, applied_at: true } },
                 reminders: { orderBy: { sent_at: 'desc' } },
+                write_offs: { orderBy: { written_off_at: 'asc' } },
                 payment_links: { where: { status: 'ACTIVE' }, select: { id: true, url: true, title: true, status: true, provider_connection_id: true, created_at: true } },
                 coupon: { select: { id: true, name: true, code: true, type: true, value: true } },
                 subscription: { select: { id: true, status: true } },
@@ -218,6 +219,10 @@ export class InvoicesService {
         await this.assertRefs(ctx, dto);
         const profile = await this.prisma.billingProfile.findUniqueOrThrow({ where: { id: before.billing_profile_id } });
         const currency = dto.currency ?? before.currency;
+        // Same coupon checks as create (exists, active, within dates, redemptions left, currency of a fixed coupon): for a
+        // newly chosen coupon, and for the kept one when the currency changes.
+        const couponId = dto.coupon_id !== undefined ? dto.coupon_id : before.coupon_id;
+        if (couponId && (dto.coupon_id !== undefined || currency !== before.currency)) await this.catalog.usableCoupon(ctx, couponId, currency);
         const data: Prisma.InvoiceUncheckedUpdateInput = {
             ...(dto.project_id !== undefined && { project_id: dto.project_id }),
             ...(dto.contract_id !== undefined && { contract_id: dto.contract_id }),
@@ -353,15 +358,31 @@ export class InvoicesService {
         return this.findOne(ctx, id);
     }
 
-    /** MARK_UNCOLLECTIBLE: write off the unpaid rest (status stays OVERDUE for reporting). */
-    async writeOff(ctx: OrgContext, id: string, reason: string) {
+    /**
+     * Write off part or all of the amount due. Each write-off is an InvoiceWriteOff row; `written_off_amount` is their sum and
+     * lowers the amount due through recalcPayments. A write-off that leaves nothing due is MARK_UNCOLLECTIBLE: the invoice is
+     * marked uncollectible (status stays OVERDUE for reporting) and its active payment links are disabled. A partial one
+     * keeps the invoice open for the rest.
+     */
+    async writeOff(ctx: OrgContext, id: string, reason: string, amount?: string) {
         const invoice = await this.getForWrite(ctx, id, 'finance.adjustments.manage');
-        if (!OPEN_STATUSES.includes(invoice.status)) throw new ConflictException({ message: 'Only unpaid invoices can be written off', code: 'invoice_not_open' });
-        const amount = dec(invoice.amount_due);
-        await this.prisma.invoice.update({ where: { id }, data: { uncollectible_at: new Date(), uncollectible_reason: reason, written_off_amount: amount, amount_due: 0, status: InvoiceStatus.OVERDUE } });
-        await this.prisma.paymentLink.updateMany({ where: { invoice_id: id, status: 'ACTIVE' }, data: { status: 'DISABLED' } });
-        await this.audit.record(ctx, 'finance.invoice.written_off', { resource_type: 'invoice', resource_id: id, metadata: { number: invoice.number, amount: amount.toString(), reason, sensitive: true } });
-        this.events.publish(ctx, { event_key: 'finance.invoice.written_off', module: M, entity_kind: 'invoice', entity_id: id, payload: { number: invoice.number, amount: amount.toString(), reason } });
+        if (!OPEN_STATUSES.includes(invoice.status) || dec(invoice.amount_due).lessThanOrEqualTo(0)) throw new ConflictException({ message: 'Only unpaid invoices can be written off', code: 'invoice_not_open' });
+        const due = dec(invoice.amount_due);
+        const value = amount === undefined ? due : round2(dec(amount));
+        if (value.lessThanOrEqualTo(0)) throw new BadRequestException({ message: 'The amount must be greater than 0', code: 'validation_failed' });
+        if (value.greaterThan(due)) throw new ConflictException({ message: `You can write off at most the amount due (${due.toFixed(2)} ${invoice.currency})`, code: 'write_off_exceeds_due', amount_due: due.toFixed(2) });
+        const full = value.equals(due);
+        const updated = await this.prisma.$transaction(async (tx) => {
+            await tx.invoiceWriteOff.create({ data: { invoice_id: id, amount: value, reason, created_by_membership_id: ctx.membership_id ?? null } });
+            await tx.invoice.update({
+                where: { id },
+                data: { written_off_amount: { increment: value }, ...(full && { uncollectible_at: new Date(), uncollectible_reason: reason }) },
+            });
+            return this.recalcPayments(tx, id);
+        });
+        if (dec(updated.amount_due).lessThanOrEqualTo(0)) await this.prisma.paymentLink.updateMany({ where: { invoice_id: id, status: 'ACTIVE' }, data: { status: 'DISABLED' } });
+        await this.audit.record(ctx, 'finance.invoice.written_off', { resource_type: 'invoice', resource_id: id, metadata: { number: invoice.number, amount: value.toString(), partial: !full, amount_due_after: updated.amount_due.toString(), reason, sensitive: true } });
+        this.events.publish(ctx, { event_key: 'finance.invoice.written_off', module: M, entity_kind: 'invoice', entity_id: id, payload: { number: invoice.number, amount: value.toString(), partial: !full, reason } });
         await this.ledger.syncInvoiceSafe(ctx, id);
         return this.findOne(ctx, id);
     }
@@ -444,7 +465,8 @@ export class InvoicesService {
         let status = invoice.status;
         const terminal: InvoiceStatus[] = [InvoiceStatus.DRAFT, InvoiceStatus.SCHEDULED, InvoiceStatus.VOID, InvoiceStatus.CANCELLED];
         if (!terminal.includes(invoice.status)) {
-            if (invoice.uncollectible_at) status = InvoiceStatus.OVERDUE;
+            // Uncollectible (written off to zero): stays OVERDUE for reporting. Partial write-offs only lower `due`.
+            if (invoice.uncollectible_at && due.lessThanOrEqualTo(0.005)) status = InvoiceStatus.OVERDUE;
             else if (due.lessThanOrEqualTo(0.005) && refunded.greaterThan(0) && netPaid.lessThanOrEqualTo(0.005) && credited.lessThanOrEqualTo(0.005)) status = InvoiceStatus.REFUNDED;
             else if (due.lessThanOrEqualTo(0.005)) status = InvoiceStatus.PAID;
             else if (refunded.greaterThan(0) && netPaid.lessThanOrEqualTo(0.005)) status = InvoiceStatus.REFUNDED;

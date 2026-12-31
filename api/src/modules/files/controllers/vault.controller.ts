@@ -43,7 +43,7 @@ export class VaultController {
     @ApiOperation({
         summary: 'Get a vault entry',
         description: [
-            'Returns the metadata of a vault entry you can see, with its active `grants` (member, team or portal user), `has_secret` and `can_reveal` (whether you may reveal the secret). The secret itself is never included.',
+            'Returns the metadata of a vault entry you can see, with its active `grants` (member, team or portal user), `has_secret`, `can_reveal` (whether you may reveal the secret) and `can_manage` (whether you may edit, delete and share it). The secret itself is never included.',
             '',
             'Every call is written to the entry access log as a `VIEW`. `404` `vault_entry_not_found` when the entry does not exist or is not visible to you.',
         ].join('\n'),
@@ -70,11 +70,13 @@ export class VaultController {
     }
 
     @Patch(':id')
-    @RequirePermission('documents.vault.manage')
+    @RequirePermission('documents.vault.read')
     @ApiParam({ name: 'id', description: 'ID of the vault entry (UUID).' })
     @ApiOperation({
         summary: 'Update a vault entry',
         description: [
+            'You need `documents.vault.manage` covering the entry (organization-wide, its customer or project, or an entry you own) or an active grant with `can_manage` for you or one of your teams: `403` `vault_manage_denied` otherwise.',
+            '',
             'Changes the metadata of a vault entry; omitted fields keep their value. Sending `secret` rotates it: the new value is encrypted, `secret_hint` and `last_rotated_at` are updated. Send `expires_at: null` to clear the expiry.',
             '',
             'Logged as `ROTATE` (with a secret) or `UPDATE` in the access log, records an audit event and publishes `documents.vault.entry_rotated` or `documents.vault.entry_updated`.',
@@ -87,11 +89,13 @@ export class VaultController {
     }
 
     @Delete(':id')
-    @RequirePermission('documents.vault.manage')
+    @RequirePermission('documents.vault.read')
     @ApiParam({ name: 'id', description: 'ID of the vault entry (UUID).' })
     @ApiOperation({
         summary: 'Delete a vault entry',
         description: [
+            'You need `documents.vault.manage` covering the entry (organization-wide, its customer or project, or an entry you own) or an active grant with `can_manage` for you or one of your teams: `403` `vault_manage_denied` otherwise.',
+            '',
             'Deletes a vault entry. The encrypted secret is wiped immediately, so it cannot be recovered; the entry metadata and its access log are kept for audit.',
             '',
             'Logged as `DELETE`, records an audit event and publishes the `documents.vault.entry_deleted` event. `404` `vault_entry_not_found` when the entry does not exist or is not visible to you.',
@@ -136,11 +140,13 @@ export class VaultController {
     }
 
     @Get(':id/access-log')
-    @RequirePermission('documents.vault.manage')
+    @RequirePermission('documents.vault.read')
     @ApiParam({ name: 'id', description: 'ID of the vault entry (UUID).' })
     @ApiOperation({
         summary: 'List vault entry access log',
         description: [
+            'You need `documents.vault.manage` covering the entry (organization-wide, its customer or project, or an entry you own) or an active grant with `can_manage` for you or one of your teams: `403` `vault_manage_denied` otherwise.',
+            '',
             'Returns a paginated history of everything done with a vault entry, newest first: `VIEW`, `REVEAL`, `COPY`, `CREATE`, `UPDATE`, `ROTATE`, `DELETE`, `GRANT` and `REVOKE`.',
             '',
             'Each row includes the acting user, IP address, user agent and `context` (the access channel, the API key when one was used, and the reason given for a reveal). `404` `vault_entry_not_found` when the entry is not visible to you.',
@@ -151,12 +157,14 @@ export class VaultController {
     }
 
     @Post(':id/grants')
-    @RequirePermission('documents.vault.manage')
+    @RequirePermission('documents.vault.read')
     @ApiParam({ name: 'id', description: 'ID of the vault entry (UUID).' })
     @ApiOperation({
         summary: 'Grant access to a vault entry',
         description: [
-            'Gives a member (`MEMBERSHIP`), a team (`TEAM`) or a Customer Portal user (`PORTAL_USER`) access to the entry. Granted subjects can see the entry; `can_reveal` also lets them reveal the secret. A grant can expire at `expires_at`.',
+            'You need `documents.vault.manage` covering the entry (organization-wide, its customer or project, or an entry you own) or an active grant with `can_manage` for you or one of your teams: `403` `vault_manage_denied` otherwise.',
+            '',
+            'Gives a member (`MEMBERSHIP`), a team (`TEAM`) or a Customer Portal user (`PORTAL_USER`) access to the entry. Granted subjects can see the entry; `can_reveal` also lets them reveal the secret, and `can_manage` lets them edit, rotate and delete it, read its access log and manage its grants. A grant can expire at `expires_at`. Granting `can_reveal` needs the right to reveal the secret yourself (`403` `vault_grant_reveal_denied`).',
             '',
             'Granting the same subject again updates the existing grant (and re-activates a revoked one). Portal users must be active portal users of the customer the entry belongs to, and never receive `can_manage`. Logged as `GRANT` and records an audit event.',
             '',
@@ -169,11 +177,13 @@ export class VaultController {
     }
 
     @Get(':id/portal-users')
-    @RequirePermission('documents.vault.manage')
+    @RequirePermission('documents.vault.read')
     @ApiParam({ name: 'id', description: 'ID of the vault entry (UUID).' })
     @ApiOperation({
         summary: 'List portal users for a vault entry',
         description: [
+            'You need `documents.vault.manage` covering the entry (organization-wide, its customer or project, or an entry you own) or an active grant with `can_manage` for you or one of your teams: `403` `vault_manage_denied` otherwise.',
+            '',
             "Returns the active Customer Portal users of the entry's customer (at most 200), as user summaries: the people you can grant access with subject type `PORTAL_USER`.",
             '',
             'Returns an empty list when the entry has no customer. `404` `vault_entry_not_found` when the entry is not visible to you.',
@@ -184,12 +194,14 @@ export class VaultController {
     }
 
     @Delete(':id/grants/:grantId')
-    @RequirePermission('documents.vault.manage')
+    @RequirePermission('documents.vault.read')
     @ApiParam({ name: 'grantId', description: 'ID of the grant to revoke (UUID).' })
     @ApiParam({ name: 'id', description: 'ID of the vault entry (UUID).' })
     @ApiOperation({
         summary: 'Revoke a vault grant',
         description: [
+            'You need `documents.vault.manage` covering the entry (organization-wide, its customer or project, or an entry you own) or an active grant with `can_manage` for you or one of your teams: `403` `vault_manage_denied` otherwise.',
+            '',
             'Revokes an active grant on the entry; the subject loses the access it gave straight away. Logged as `REVOKE` and records an audit event. Returns `{ success: true }`.',
             '',
             '`404` `vault_grant_not_found` when the grant does not exist on this entry or is already revoked.',

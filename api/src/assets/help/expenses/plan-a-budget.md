@@ -10,6 +10,9 @@ related: [view-profit-and-loss, manage-categories-and-payment-methods, restore-f
 
 ## Before you start
 - You need permission to manage budgets.
+- Budgets are plans for the whole organization. If your access is limited to some projects, you see only project
+  budgets that plan one of your projects, with only your projects' amounts, and you can only create or change project
+  budgets for your own projects. Access limited to branches or customers shows no budgets.
 
 ## Steps
 1. Go to [Budgets](/expenses/budgets), pick the **Year** and click **New budget**.

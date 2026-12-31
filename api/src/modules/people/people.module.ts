@@ -29,6 +29,7 @@ import { EmployeeChecklistsService } from './lifecycle/employee-checklists.servi
 import { PeopleStarterData } from './people.starter-data';
 import { PeopleTrash } from './people.trash';
 import { PeopleSearch } from './people.search';
+import { PeopleJobs } from './people.jobs';
 
 /** 10 Employee Management (People / HR) — docs/features/10-employee-management-system.md. REST under /people/*. */
 @Module({
@@ -36,7 +37,7 @@ import { PeopleSearch } from './people.search';
     controllers: [EmployeesController, LeaveController, AttendanceController, SkillsController, PerformanceController, HrSettingsController, PeopleReportsController, EmployeeChecklistsController, EmployeeImportController, PerformancePlansController],
     providers: [
         PeopleAccessService, EmployeesService, EmployeeRecordsService, LeaveService, LeaveConfigService, AttendanceService, CapacityService, SkillsService,
-        PerformanceService, HrSettingsService, PeopleReportsService, EmployeeChecklistsService, EmployeeImportService, PerformancePlansService, PeopleMcp, PeopleStarterData, PeopleTrash, PeopleSearch,
+        PerformanceService, HrSettingsService, PeopleReportsService, EmployeeChecklistsService, EmployeeImportService, PerformancePlansService, PeopleMcp, PeopleStarterData, PeopleTrash, PeopleSearch, PeopleJobs,
     ],
     exports: [PeopleAccessService, EmployeesService, LeaveService, CapacityService],
 })

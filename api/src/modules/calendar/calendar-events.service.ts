@@ -11,7 +11,7 @@ import { displayName, memberUserSelect } from '@/modules/notifications/utils/sys
 import { AccessibleCalendar, CalendarAccessService, CalendarRole, atLeast } from './calendar-access.service';
 import { CalendarEventQuery, CancelCalendarEventDto, CreateCalendarEventDto, EventAttendeeInputDto, RespondCalendarEventDto, UpdateCalendarEventDto, UpdateOccurrenceDto } from './dto/calendar-event.dto';
 import { buildRRule, describeRule, expandOccurrences, nextOccurrence, seriesEndsAt } from './utils/recurrence.utils';
-import { isValidZone, overlaps } from './utils/availability.utils';
+import { isValidZone } from './utils/availability.utils';
 
 const MAX_RANGE_DAYS = 120;
 const LIST_CAP = 2000;
@@ -610,25 +610,10 @@ export class CalendarEventsService {
         if (!ids.length) return [];
         const resources = await this.prisma.calendarResource.findMany({ where: { id: { in: ids }, organization_id: ctx.organization_id, archived_at: null } });
         if (resources.length !== new Set(ids).size) throw new NotFoundException({ message: 'Resource not found', code: 'resource_not_found' });
-        const horizon = new Date(start.getTime() + 180 * 86_400_000);
-        const mine = expandOccurrences(start, end, rule, tz, start, rule ? horizon : end, [], 200);
-        const taken = await this.prisma.calendarEvent.findMany({
-            where: {
-                organization_id: ctx.organization_id,
-                status: { not: CalendarEventStatus.CANCELLED },
-                ...(excludeEventId && { id: { not: excludeEventId } }),
-                resources: { some: { resource_id: { in: ids }, status: CalendarResourceBookingStatus.APPROVED } },
-                AND: [this.access.rangeWhere(start, rule ? horizon : end)],
-            },
-            select: { title: true, starts_at: true, ends_at: true, timezone: true, recurrence_rule: true, recurrence_exdates: true, resources: { where: { resource_id: { in: ids } }, select: { resource_id: true } } },
-        });
-        for (const t of taken) {
-            const theirs = expandOccurrences(t.starts_at, t.ends_at, t.recurrence_rule, t.timezone, start, rule ? horizon : end, t.recurrence_exdates, 400);
-            const clash = mine.find((o) => theirs.some((x) => overlaps(o, x)));
-            if (clash) {
-                const r = resources.find((x) => t.resources.some((tr) => tr.resource_id === x.id));
-                throw new ConflictException({ message: `${r?.name ?? 'This resource'} is already booked by “${t.title}” at that time`, code: 'resource_conflict' });
-            }
+        const clash = await this.access.resourceClash(ctx.organization_id, ids, { start, end, rule, tz }, excludeEventId);
+        if (clash) {
+            const r = resources.find((x) => clash.resource_ids.includes(x.id));
+            throw new ConflictException({ message: `${r?.name ?? 'This resource'} is already booked by “${clash.title}” at that time`, code: 'resource_conflict' });
         }
         return resources.map((r) => ({ id: r.id, status: r.requires_approval ? CalendarResourceBookingStatus.REQUESTED : CalendarResourceBookingStatus.APPROVED }));
     }

@@ -53,10 +53,10 @@ export const useResendPortalInvitation = () =>
         roots: [KEY],
         meta: { errorTitle: "Could not resend the invitation" },
         mutationFn: s.resendPortalInvitation,
-        apply: (qc, id: string) => patchEntity(qc, KEY, id, { status: "PENDING", last_sent_at: new Date().toISOString() }),
+        apply: (qc, { id }: { id: string; expires_in_days?: number }) => patchEntity(qc, KEY, id, { status: "PENDING", last_sent_at: new Date().toISOString() }),
     });
 /** Invitation ids whose resend is still running: their row shows a spinner. */
-export const useResendingPortalInvitationIds = () => usePendingIds(RESEND_INVITATION_KEY);
+export const useResendingPortalInvitationIds = () => usePendingIds<{ id: string }>(RESEND_INVITATION_KEY, (v) => v.id);
 export const useCancelPortalInvitation = () => useAdminPatch(s.cancelPortalInvitation, (id) => id, () => ({ status: "CANCELLED" }), { errorTitle: "Could not cancel the invitation" });
 export const useProfileChanges = (params: Record<string, unknown>) => useQuery({ queryKey: k("profile-changes", params), queryFn: () => s.getProfileChanges(params), placeholderData: keepPreviousData });
 export const useApproveProfileChange = () => useAdminPatch(s.approveProfileChange, (v) => v.id, () => ({ status: "APPROVED" }), { errorTitle: "Could not approve the change" }, [CRM_KEY]); // the change is written to the CRM company / contact

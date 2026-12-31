@@ -7,6 +7,7 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService, PublishedEvent } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { generateOrgAiObject } from '@/integrations/ai/utils/org-ai-structured.utils';
+import { supportAiModel } from '../common/support-ai-model.utils';
 import { typesafeJudge, TypesafeQuestion } from '@/integrations/ai/utils/typesafe.utils';
 import { systemContext } from '@/modules/finance-shared/system-context.utils';
 import { defaultStatus, ensureTaskStatuses } from '@/modules/tasks/utils/task-defaults.utils';
@@ -105,7 +106,8 @@ const SYSTEM = (kind: WorkKind, org: string, project: string | null) =>
  *
  * Per channel (`SupportChannel.config.work_detection`): OFF (manual only) · SUGGEST (each customer message is checked; a
  * proposal waits in the conversation and AI review for accept / edit / reject) · AUTO (the item is created at once and noted in
- * the conversation). Detection runs on the organization's TypeSafe Jev key (cheap classifier) when connected, else on the text AI's
+ * the conversation; it stays a proposal when the support settings require approval for AI-created tasks, or when the confidence is
+ * below `ai_auto_classify_threshold`). Detection runs on the organization's TypeSafe Jev key (cheap classifier) when connected, else on the text AI's
  * low-cost model; drafts come from the text AI's low-cost model (or the message itself when there is no text AI). Runs on the
  * event bus after the message is stored, never inside the request.
  */
@@ -189,6 +191,7 @@ export class SupportWorkService implements OnModuleInit, OnModuleDestroy {
         const projectName = conv.inbox?.project ? `"${conv.inbox.project.name}"${conv.inbox.project.company ? ` (client ${conv.inbox.project.company.name})` : ''}` : null;
         const res = await generateOrgAiObject(this.prisma, ctx.organization_id, {
             schema: DraftSchema,
+            model: await supportAiModel(this.prisma, ctx.organization_id),
             system: SYSTEM(input.kind, conv.organization.display_name, projectName),
             prompt: `Conversation subject: ${conv.subject ?? '(none)'}\n\n${threadText(messages, focus.id)}`,
             maxTokens: 1500,
@@ -417,7 +420,14 @@ export class SupportWorkService implements OnModuleInit, OnModuleDestroy {
         const ctx = systemContext(organizationId);
         const suggestionKind: SupportAiSuggestionKind = kind === 'TICKET' ? 'TICKET_CREATION' : 'TASK_CREATION';
 
-        if (cfg.mode === 'SUGGEST') {
+        // Org-wide AI rules (support settings, 13 §3): an AUTO channel still only proposes when AI-created tasks need approval, or
+        // when the detection confidence is below the organization's automatic-classification threshold.
+        const settings = await this.prisma.supportSettings.findUnique({ where: { organization_id: organizationId }, select: { ai_require_task_approval: true, ai_auto_classify_threshold: true } });
+        const threshold = settings?.ai_auto_classify_threshold == null ? null : Number(settings.ai_auto_classify_threshold);
+        const needsApproval = kind === 'TASK' && (settings?.ai_require_task_approval ?? true);
+        const auto = cfg.mode === 'AUTO' && !needsApproval && (threshold === null || found.confidence >= threshold);
+
+        if (!auto) {
             const s = await this.prisma.supportAiSuggestion.create({
                 data: { organization_id: organizationId, kind: suggestionKind, conversation_id: conversationId, source_message_id: messageId, model: found.model, payload: payload as Prisma.InputJsonValue, explanation: found.reason, confidence: found.confidence },
             });

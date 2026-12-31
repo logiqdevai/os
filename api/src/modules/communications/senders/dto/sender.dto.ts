@@ -9,10 +9,11 @@ export class CreateSenderDomainDto {
     @Matches(/^(?=.{3,253}$)([a-z0-9-]+\.)+[a-z]{2,}$/i, { message: 'Enter a domain like mail.agency.com' })
     domain: string;
 
-    @ApiProperty({ required: false, example: 'links.agency.com', description: 'Custom domain for tracked links. Stored for reference only: tracked links currently use the API domain.' })
+    @ApiProperty({ required: false, example: 'links.agency.com', description: 'Custom domain for tracked links and the open pixel. Publish the `TRACKING` CNAME record from `dns_records` (it points at the API host), then verify the domain: once the CNAME is found, tracked emails sent from this domain use it instead of the API domain (`tracking_domain_verified_at`). Lower-cased before saving.' })
     @IsOptional()
     @IsString()
     @MaxLength(253)
+    @Matches(/^(?=.{3,253}$)([a-z0-9-]+\.)+[a-z]{2,}$/i, { message: 'Enter a tracking domain like links.agency.com' })
     tracking_domain?: string;
 }
 

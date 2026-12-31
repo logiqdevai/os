@@ -27,3 +27,5 @@ The week shows **Returned:** with your approver's comment. Fix the entries and c
 ## Good to know
 - **Submit week** only shows when timesheets need approval in your organization and the week has time logged.
 - Once approved, entries may be locked so they can be invoiced safely.
+- If your organization turns on timesheet reminders, you get a notification when a past week is still not submitted
+  or was returned to you, and a reminder on days you logged no time.

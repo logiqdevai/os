@@ -30,8 +30,9 @@ export default function ProjectsListPage() {
     const query: Record<string, unknown> = { ...params, order_by: "updated_at" };
     delete query.stage;
     delete query.view;
-    if (stage === "active") query.include_closed = false;
-    else if (stage === "archived") query.archived = true;
+    // GET /projects hides completed / cancelled projects unless a status filter or include_closed asks for them.
+    if (stage === "all") query.include_closed = true;
+    else if (stage === "archived") { query.archived = true; query.include_closed = true; }
     else if (stage !== "all") query.status_category = stage;
     const projects = useProjects(query);
     const favorite = useSetProjectFavorite();

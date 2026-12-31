@@ -29,7 +29,7 @@ export class UpdateSupportSettingsDto {
     @Max(365)
     auto_close_after_days?: number | null;
 
-    @ApiProperty({ required: false, nullable: true, description: 'Hours without activity after which a ticket counts as inactive (1 to 8760). Stored, but not applied by the API yet.' })
+    @ApiProperty({ required: false, nullable: true, description: 'Hours without a reply after which an open ticket is marked inactive (1 to 8760): an hourly job sets its `inactive_since`, notifies the assignee and publishes `support.ticket.inactive` (automation rules can follow up or close it). The next reply or status change clears it. `null` turns it off.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsInt()
@@ -37,7 +37,7 @@ export class UpdateSupportSettingsDto {
     @Max(8760)
     inactivity_after_hours?: number | null;
 
-    @ApiProperty({ required: false, nullable: true, description: 'Days after resolution during which a customer reply reopens a ticket (1 to 365). Stored, but not applied by the API yet.' })
+    @ApiProperty({ required: false, nullable: true, description: 'Days after resolution during which a customer reply reopens a resolved ticket (1 to 365). A later reply reopens the conversation only; the ticket stays resolved and an internal note says why. `null`: a customer reply always reopens it.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsInt()
@@ -109,13 +109,14 @@ export class UpdateSupportSettingsDto {
     @IsBoolean()
     ai_agent_enabled?: boolean;
 
-    @ApiProperty({ required: false, description: 'Preferred AI model name. Stored, but not applied by the API yet.' })
+    @ApiProperty({ required: false, nullable: true, example: 'claude-sonnet-5-6', description: 'Model of the organization\'s AI connection (Admin → Integrations) used for support reply suggestions, summaries, AI agent answers and ticket / task drafts. Must be a model of that connection\'s provider. `null` uses the connection\'s default model. Background detection keeps the low-cost model.' })
     @IsOptional()
+    @ValidateIf((_, v) => v !== null)
     @IsString()
     @MaxLength(80)
-    ai_model?: string;
+    ai_model?: string | null;
 
-    @ApiProperty({ required: false, nullable: true, description: 'Confidence (0 to 1) above which AI classification is applied automatically. Stored, but not applied by the API yet.' })
+    @ApiProperty({ required: false, nullable: true, description: 'Confidence (0 to 1) a ticket / task detection needs before a channel in work-detection `AUTO` mode creates it on its own; below it the detection becomes a proposal for a person. `null`: the channel `min_confidence` alone decides.' })
     @IsOptional()
     @ValidateIf((_, v) => v !== null)
     @IsNumber()
@@ -128,7 +129,7 @@ export class UpdateSupportSettingsDto {
     @IsBoolean()
     ai_require_reply_approval?: boolean;
 
-    @ApiProperty({ required: false, description: 'Whether AI-created tasks need approval. Stored, but not applied by the API yet.' })
+    @ApiProperty({ required: false, description: 'Whether AI-created tasks need approval. When on, channels in work-detection `AUTO` mode propose tasks (accept / edit / reject) instead of creating them.' })
     @IsOptional()
     @IsBoolean()
     ai_require_task_approval?: boolean;

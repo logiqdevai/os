@@ -8,6 +8,7 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { sha256 } from '@/shared/authorization/credentials.service';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
+import { formatExpiry } from '@/shared/utils/dates/format-expiry.utils';
 import { OrgMailService } from '@/modules/communications/delivery/org-mail.service';
 import { AdminAccessService, USER_SELECT } from '../shared/admin-access.service';
 import { CreateInvitationDto, InvitationQuery } from './dto/invitation.dto';
@@ -102,7 +103,7 @@ export class InvitationsService {
         if (dto.team_id) await this.access.assertScope(ctx, ScopeType.TEAM, dto.team_id);
         if (dto.valid_until && new Date(dto.valid_until) <= new Date()) throw new BadRequestException({ message: 'Access end date must be in the future', code: 'invalid_valid_until' });
 
-        const org = await this.prisma.organization.findUniqueOrThrow({ where: { id: ctx.organization_id }, select: { display_name: true } });
+        const org = await this.prisma.organization.findUniqueOrThrow({ where: { id: ctx.organization_id }, select: { display_name: true, default_timezone: true } });
         const inviter = ctx.user_id ? await this.prisma.user.findUnique({ where: { id: ctx.user_id }, select: USER_SELECT }) : null;
         const emails = [...new Set(dto.emails.map((e) => e.trim().toLowerCase()))];
         await this.assertInvitationPolicy(ctx, type, emails);
@@ -120,6 +121,7 @@ export class InvitationsService {
                 continue;
             }
             const token = randomBytes(32).toString('base64url');
+            const expires_at = new Date(Date.now() + (dto.expires_in_days ?? 7) * DAY);
             const invitation = await this.prisma.invitation.create({
                 data: {
                     organization_id: ctx.organization_id,
@@ -137,12 +139,12 @@ export class InvitationsService {
                     token_hash: sha256(token),
                     source: ctx.channel === 'ui' ? 'MANUAL' : 'API',
                     invited_by_user_id: ctx.user_id,
-                    expires_at: new Date(Date.now() + (dto.expires_in_days ?? 7) * DAY),
+                    expires_at,
                     last_sent_at: new Date(),
                 },
             });
             const url = this.inviteUrl(token);
-            const { sent, error } = await this.sendEmail(ctx.organization_id, dto.branch_id ?? null, email, url, org.display_name, inviter, roleName, dto.message);
+            const { sent, error } = await this.sendEmail(ctx.organization_id, dto.branch_id ?? null, email, url, org, inviter, roleName, expires_at, dto.message);
             await this.audit.record(ctx, 'invitation.sent', { resource_type: 'invitation', resource_id: invitation.id, branch_id: dto.branch_id ?? null, metadata: { email, type, role_id: dto.role_id ?? null, scope_type, scope_id, email_sent: sent } });
             if (type !== MembershipType.INTERNAL) await this.audit.record(ctx, 'external_collaborator.added', { resource_type: 'invitation', resource_id: invitation.id, metadata: { email, type } });
             this.events.publish(ctx, { event_key: 'users.invitation.sent', module: MODULE, entity_kind: 'invitation', entity_id: invitation.id, payload: { email, role_id: dto.role_id ?? null } });
@@ -151,21 +153,29 @@ export class InvitationsService {
         return { results };
     }
 
-    async resend(ctx: OrgContext, id: string): Promise<InvitationSendResult> {
+    /**
+     * Sends the invitation again with a new link. The expiry is kept; `expiresInDays` extends it explicitly (from now).
+     * An invitation that already expired can only be resent with an explicit new expiry.
+     */
+    async resend(ctx: OrgContext, id: string, expiresInDays?: number): Promise<InvitationSendResult> {
         const invitation = await this.find(ctx, id);
         if (invitation.status !== 'PENDING' && invitation.status !== 'EXPIRED') {
             throw new ConflictException({ message: `Invitation is ${invitation.status.toLowerCase()}`, code: 'invitation_not_pending' });
         }
+        const expires_at = expiresInDays ? new Date(Date.now() + expiresInDays * DAY) : invitation.expires_at;
+        if (expires_at <= new Date()) {
+            throw new ConflictException({ message: 'This invitation has expired. Choose how many days the new link stays valid.', code: 'invitation_expired' });
+        }
         const token = randomBytes(32).toString('base64url');
         const updated = await this.prisma.invitation.update({
             where: { id },
-            data: { token_hash: sha256(token), status: 'PENDING', expires_at: new Date(Date.now() + 7 * DAY), last_sent_at: new Date(), send_count: { increment: 1 } },
-            include: { organization: { select: { display_name: true } }, role: { select: { name: true } } },
+            data: { token_hash: sha256(token), status: 'PENDING', expires_at, last_sent_at: new Date(), send_count: { increment: 1 } },
+            include: { organization: { select: { display_name: true, default_timezone: true } }, role: { select: { name: true } } },
         });
         const inviter = ctx.user_id ? await this.prisma.user.findUnique({ where: { id: ctx.user_id }, select: USER_SELECT }) : null;
         const url = this.inviteUrl(token);
-        const { sent, error } = await this.sendEmail(ctx.organization_id, updated.branch_id, updated.email, url, updated.organization.display_name, inviter, updated.role?.name ?? null, updated.message);
-        await this.audit.record(ctx, 'invitation.sent', { resource_type: 'invitation', resource_id: id, metadata: { email: updated.email, resend: true, send_count: updated.send_count, email_sent: sent } });
+        const { sent, error } = await this.sendEmail(ctx.organization_id, updated.branch_id, updated.email, url, updated.organization, inviter, updated.role?.name ?? null, updated.expires_at, updated.message);
+        await this.audit.record(ctx, 'invitation.sent', { resource_type: 'invitation', resource_id: id, metadata: { email: updated.email, resend: true, send_count: updated.send_count, email_sent: sent, expires_at: updated.expires_at, extended: !!expiresInDays } });
         this.events.publish(ctx, { event_key: 'users.invitation.sent', module: MODULE, entity_kind: 'invitation', entity_id: id, payload: { email: updated.email, resend: true } });
         return { email: updated.email, status: 'invited', invitation_id: id, email_sent: sent, ...(sent ? {} : { invite_url: url, email_error: error }) };
     }
@@ -209,17 +219,19 @@ export class InvitationsService {
     }
 
     /** Sent through the organization's own email connection (Admin → Integrations); never fails the request. */
-    private async sendEmail(organizationId: string, branchId: string | null, to: string, url: string, orgName: string, inviter: { display_name: string | null; first_name: string | null; last_name: string | null; email: string } | null, roleName: string | null, message?: string | null): Promise<{ sent: boolean; error?: string }> {
+    private async sendEmail(organizationId: string, branchId: string | null, to: string, url: string, org: { display_name: string; default_timezone: string }, inviter: { display_name: string | null; first_name: string | null; last_name: string | null; email: string } | null, roleName: string | null, expiresAt: Date, message?: string | null): Promise<{ sent: boolean; error?: string }> {
+        const orgName = org.display_name;
+        const expiry = formatExpiry(expiresAt, org.default_timezone);
         const who = inviter ? inviter.display_name || [inviter.first_name, inviter.last_name].filter(Boolean).join(' ') || inviter.email : 'A colleague';
         const html = `
             <div style="font-family:Inter,Arial,sans-serif;font-size:14px;line-height:1.6;color:#111">
                 <p>${escapeHtml(who)} invited you to join <b>${escapeHtml(orgName)}</b> on Logiqdev OS${roleName ? ` as <b>${escapeHtml(roleName)}</b>` : ''}.</p>
                 ${message ? `<p style="padding:12px;border-left:3px solid #ddd;color:#444">${escapeHtml(message)}</p>` : ''}
                 <p><a href="${url}" style="display:inline-block;padding:10px 16px;background:#111;color:#fff;border-radius:8px;text-decoration:none">Accept invitation</a></p>
-                <p style="color:#666;font-size:12px">This link expires in 7 days. If you did not expect this invitation you can ignore this email.</p>
+                <p style="color:#666;font-size:12px">This link expires on ${escapeHtml(expiry)}. If you did not expect this invitation you can ignore this email.</p>
             </div>`;
         try {
-            await this.mail.send(organizationId, { to, subject: `${who} invited you to ${orgName}`, html, text: `${who} invited you to join ${orgName}. Accept: ${url}`, from_name: orgName }, { branchId });
+            await this.mail.send(organizationId, { to, subject: `${who} invited you to ${orgName}`, html, text: `${who} invited you to join ${orgName}. Accept: ${url}\n\nThis link expires on ${expiry}.`, from_name: orgName }, { branchId });
             return { sent: true };
         } catch (error) {
             this.logger.warn(`invitation email not sent: ${(error as Error).message}`);

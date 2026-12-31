@@ -16,7 +16,7 @@ Anyone can report a message. Moderators review the reports and decide what happe
 3. Pick a **Reason**: **Spam**, **Harassment or abuse**, **Shares sensitive data**, **Off topic** or **Something else**.
 4. Add **Details (optional)** and click **Report**.
 
-The author does not see who reported the message.
+The author does not see who reported the message. Only messages that were actually sent can be reported, not someone's scheduled message.
 
 ### Report an encrypted message
 Moderators can't read end-to-end encrypted messages. When you report one, keep **Share the text of this encrypted message with the moderators** ticked to send them the text. The sender's signature goes with it, so moderators can see it is exactly what the sender wrote. Untick it to report without the text.
@@ -32,7 +32,7 @@ You need permission to manage moderation.
    - **Hide the message** — removed from the channel, kept for audit.
    - **Delete the message** — content erased permanently.
    - **Mute the author here** — they can't post in this channel.
-   - **Ban the author here** — removed from the channel and can't post.
+   - **Ban the author here** — removed from the channel, can't post and can't join it again until the ban ends or is lifted.
 4. For mutes and bans, pick how long: **24 hours**, **7 days**, **30 days** or **Until lifted**.
 5. Write a **Reason** (kept in the audit log) and an optional **Internal note**.
 6. Click **Apply**. You can also click **Mark under review** or **Dismiss**.

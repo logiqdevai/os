@@ -40,6 +40,7 @@ Docs trash period (30 days unless your organization changed it), then it is dele
 ## Good to know
 - The daily clean-up deletes trashed pages, spaces, forms and polls permanently once the trash period ends. The **Deleted forever** column shows the date.
 - If the parent page is still in the trash, a restored page comes back at the top level of its space. Pages of a trashed space come back when you restore the space.
+- Restoring a space needs manage access to it, as trashing it does. A trashed private space is shown only to its owner, its members and docs managers.
 - While a legal hold is on (Admin → Data retention), nothing is deleted permanently; items can still be restored.
 - To archive a whole space, use **Archive space** in the space's **⋯** menu. To bring it back, pick **Archived** in the filter on [Spaces](/docs/spaces), open the space and choose **Unarchive space** in its **⋯** menu.
 - Assistants and API clients archive and unarchive pages with `docs_pages_archive` and `docs_pages_unarchive`.

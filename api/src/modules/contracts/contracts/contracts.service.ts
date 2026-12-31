@@ -123,7 +123,6 @@ export class ContractsService {
     async findAll(ctx: OrgContext, query: ContractQuery) {
         const where: Prisma.ContractWhereInput = {
             organization_id: ctx.organization_id,
-            ...this.scopeWhere(ctx),
             ...(query.archived ? { archived_at: { not: null } } : { archived_at: null }),
             ...(query.status?.length && { status: { in: query.status } }),
             ...(query.type_id && { type_id: query.type_id }),
@@ -133,13 +132,19 @@ export class ContractsService {
             ...(query.parent_contract_id && { parent_contract_id: query.parent_contract_id }),
             ...(query.proposal_id && { proposal_id: query.proposal_id }),
             ...(query.expiring_within_days && { end_date: { gte: today(), lte: addDays(today(), query.expiring_within_days) } }),
-            ...(query.search && {
-                OR: [
-                    { title: { contains: query.search, mode: 'insensitive' } },
-                    { number: { contains: query.search, mode: 'insensitive' } },
-                    { primary_company: { name: { contains: query.search, mode: 'insensitive' } } },
-                ],
-            }),
+            // Scope and search are both OR groups: combine them so the search never widens the scope.
+            AND: [
+                this.scopeWhere(ctx),
+                query.search
+                    ? {
+                        OR: [
+                            { title: { contains: query.search, mode: 'insensitive' } },
+                            { number: { contains: query.search, mode: 'insensitive' } },
+                            { primary_company: { name: { contains: query.search, mode: 'insensitive' } } },
+                        ],
+                    }
+                    : {},
+            ],
         };
         const [items, total] = await Promise.all([
             this.prisma.contract.findMany({ where, ...skipTake(query), orderBy: orderBy(query, ['created_at', 'updated_at', 'title', 'number', 'end_date', 'total_value', 'status'], 'created_at'), include: LIST_INCLUDE }),
@@ -281,6 +286,9 @@ export class ContractsService {
             notice_deadline: toDate(dto.notice_deadline) ?? (dto.end_date || dto.notice_days !== undefined ? this.noticeDeadline(dto.end_date ?? fmtDate(before.end_date) ?? undefined, dto.notice_days ?? before.notice_days ?? undefined) : undefined),
             total_value: dec(dto.total_value), one_time_value: dec(dto.one_time_value), recurring_value: dec(dto.recurring_value),
         };
+        // A new end / notice date starts its reminder windows (04 §52) from scratch.
+        if (data.end_date !== undefined || data.expiration_date !== undefined) data.expiry_reminded_window = null;
+        if (data.notice_deadline !== undefined) data.notice_reminded_window = null;
         const c = await this.prisma.contract.update({ where: { id }, data });
         const changed = Object.keys(dto);
         await this.audit.record(ctx, 'contract.updated', {
@@ -411,13 +419,17 @@ export class ContractsService {
         const until = addDays(now, query.within_days);
         const inWindow = { gte: addDays(now, -30), lte: until };
         const where: Prisma.ContractWhereInput = {
-            organization_id: ctx.organization_id, archived_at: null, ...this.scopeWhere(ctx),
+            organization_id: ctx.organization_id, archived_at: null,
             status: { in: [ContractStatus.ACTIVE, ContractStatus.EXPIRING, ContractStatus.FULLY_SIGNED] },
-            OR: [{ end_date: inWindow }, { renewal_date: inWindow }, { notice_deadline: inWindow }, { expiration_date: inWindow }],
             ...(query.type_id && { type_id: query.type_id }),
             ...(query.renewal_type && { renewal_type: query.renewal_type }),
             ...(query.owner_membership_id && { owner_membership_id: query.owner_membership_id }),
-            ...(query.search && { OR: [{ title: { contains: query.search, mode: 'insensitive' } }, { number: { contains: query.search, mode: 'insensitive' } }] }),
+            // Scope, date window and search are separate OR groups: all three must match.
+            AND: [
+                this.scopeWhere(ctx),
+                { OR: [{ end_date: inWindow }, { renewal_date: inWindow }, { notice_deadline: inWindow }, { expiration_date: inWindow }] },
+                query.search ? { OR: [{ title: { contains: query.search, mode: 'insensitive' } }, { number: { contains: query.search, mode: 'insensitive' } }] } : {},
+            ],
         };
         const [items, total] = await Promise.all([
             this.prisma.contract.findMany({

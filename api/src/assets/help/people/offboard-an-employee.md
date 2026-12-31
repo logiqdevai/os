@@ -19,7 +19,8 @@ related: [add-an-employee, restore-from-the-trash]
 4. On the **Equipment** tab, click **Mark returned** for each item as it comes back. Open items show up in offboarding
    until returned.
 5. When everything is done, choose **Complete offboarding** in the more actions menu. This closes the position and
-   compensation and cancels future leave.
+   compensation and cancels open leave: drafts and pending requests are cancelled and the days they held are released,
+   and approved leave after the last working day is cancelled and its days go back to the balance.
 
 ## Archive the record
 Choose **Archive** in the more actions menu to hide the employee from lists and pickers. You need permission to archive
