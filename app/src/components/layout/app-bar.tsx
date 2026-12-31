@@ -17,15 +17,13 @@ interface AppBarProps {
     onExpandPanel: () => void;
     onOpenMobileNav: () => void;
     onOpenSearch: () => void;
-    /** Unseen notifications (badge on the bell). */
-    unread?: number;
     /** The AI assistant panel (rendered by the shell) is open. */
     assistantOpen: boolean;
     onToggleAssistant: () => void;
 }
 
 /** Top bar: navigation toggle, breadcrumb, search, notifications, primary action (gated), account. */
-export function AppBar({ app, panelCollapsed, onExpandPanel, onOpenMobileNav, onOpenSearch, unread, assistantOpen, onToggleAssistant }: AppBarProps) {
+export function AppBar({ app, panelCollapsed, onExpandPanel, onOpenMobileNav, onOpenSearch, assistantOpen, onToggleAssistant }: AppBarProps) {
     const p = usePermissions();
     const { visible } = useVisibleApps();
     const showNotifications = visible.some((a) => a.id === "notifications");
@@ -83,7 +81,7 @@ export function AppBar({ app, panelCollapsed, onExpandPanel, onOpenMobileNav, on
                     <TooltipContent>Ask the AI assistant</TooltipContent>
                 </Tooltip>
             )}
-            {showNotifications && <NotificationsButton unread={unread} active={app?.id === "notifications"} />}
+            {showNotifications && <NotificationsButton active={app?.id === "notifications"} />}
             {action && (
                 <Button asChild size="sm" className="h-10 rounded-full px-4">
                     <Link to={action.to}>

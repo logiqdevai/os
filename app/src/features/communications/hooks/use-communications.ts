@@ -204,6 +204,7 @@ export const useSenderDomains = (enabled = true) => useQuery({ queryKey: [...K.s
 export const useSenderIdentities = (channel?: CommChannel, enabled = true) => useQuery({ queryKey: [...K.senders, "identities", channel ?? "all"], queryFn: () => s.getSenderIdentities(channel), staleTime: STALE.config, enabled });
 export const useCreateSenderDomain = () => useCommMutation(s.createSenderDomain, [K.senders], { errorTitle: "Could not add the domain" });
 /** Verification runs on the server; the row shows the new status when it returns. */
+export const useUpdateSenderDomain = () => useCommMutation(s.updateSenderDomain, [K.senders], { errorTitle: "Could not change the tracking domain" });
 export const useVerifySenderDomain = () => useCommMutation(s.verifySenderDomain, [K.senders], { errorTitle: "Could not verify the domain" });
 export const useDeleteSenderDomain = () => useEntityRemove({ root: K.senders, mutationFn: s.deleteSenderDomain, meta: { errorTitle: "Could not remove the domain" } });
 export const useCreateSenderIdentity = () => useCommMutation(s.createSenderIdentity, [K.senders], { errorTitle: "Could not add the sender" });

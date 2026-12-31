@@ -13,6 +13,7 @@ import { EmptyState, ErrorState, ListSkeleton, PageSkeleton } from "@/components
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SaveStatus } from "@/components/ui/save-status";
 import { useAutosave } from "@/hooks/use-autosave";
+import { usePermissions } from "@/hooks/use-permission";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { TicketPriorityFormOptions, TicketStatusCategoryOptions } from "@/config/constants/dropdowns/support/support.options";
 import {
@@ -38,14 +39,15 @@ import { TrashRetentionCard } from "@/pages/trash/components/trash-retention-car
 const NONE = "__none";
 
 /**
- * Support settings — /support/settings?tab=general|csat|statuses|categories|trash (mockup 13-support `settings`, `setup`).
- * @perm support.settings.manage · trash period support.trash.manage (read-only otherwise)
+ * Support settings — /support/settings?tab=general|csat|ai|statuses|categories|trash (mockup 13-support `settings`, `setup`).
+ * @perm support.settings.manage · AI tab support.ai.configure · trash period support.trash.manage (read-only otherwise)
  * Statuses / Categories list their archived rows greyed out under "Archived" with Restore (GET …?archived=true · POST …/:id/restore).
  */
 export default function SupportSettingsPage() {
     const [sp, setSp] = useSearchParams();
     const tab = sp.get("tab") ?? "general";
     const settings = useSupportSettings();
+    const canAi = usePermissions().can("support.ai.configure");
     return (
         <Page width="narrow">
             <PageHeader title="Support settings" description="Ticket numbering, lifecycle, satisfaction surveys and ticket setup." />
@@ -53,12 +55,14 @@ export default function SupportSettingsPage() {
                 <TabsList className="max-w-full overflow-x-auto">
                     <TabsTrigger value="general">General</TabsTrigger>
                     <TabsTrigger value="csat">Satisfaction</TabsTrigger>
+                    {canAi && <TabsTrigger value="ai">AI</TabsTrigger>}
                     <TabsTrigger value="statuses">Statuses</TabsTrigger>
                     <TabsTrigger value="categories">Categories</TabsTrigger>
                     <TabsTrigger value="trash">Trash</TabsTrigger>
                 </TabsList>
                 <TabsContent value="general" className="mt-4">{settings.isLoading ? <PageSkeleton /> : settings.error || !settings.data ? <ErrorState error={settings.error} onRetry={() => settings.refetch()} /> : <GeneralTab s={settings.data} />}</TabsContent>
                 <TabsContent value="csat" className="mt-4">{settings.data ? <CsatTab s={settings.data} /> : <ListSkeleton />}</TabsContent>
+                {canAi && <TabsContent value="ai" className="mt-4">{settings.data ? <AiTab s={settings.data} /> : <ListSkeleton />}</TabsContent>}
                 <TabsContent value="statuses" className="mt-4"><StatusesTab /></TabsContent>
                 <TabsContent value="categories" className="mt-4"><CategoriesTab /></TabsContent>
                 <TabsContent value="trash" className="mt-4"><TrashRetentionCard module="SUPPORT" /></TabsContent>
@@ -101,7 +105,7 @@ function GeneralTab({ s }: { s: SupportSettings }) {
     const update = useUpdateSupportSettings();
     const inboxes = useInboxes();
     const policies = useSlaPolicies();
-    const [form, setForm] = useState({ prefix: s.ticket_prefix, inbox: s.default_inbox_id ?? NONE, sla: s.default_sla_policy_id ?? NONE, autoClose: String(s.auto_close_after_days ?? ""), reopen: String(s.reopen_window_days ?? ""), signature: s.default_signature ?? "" });
+    const [form, setForm] = useState({ prefix: s.ticket_prefix, inbox: s.default_inbox_id ?? NONE, sla: s.default_sla_policy_id ?? NONE, autoClose: String(s.auto_close_after_days ?? ""), reopen: String(s.reopen_window_days ?? ""), inactivity: String(s.inactivity_after_hours ?? ""), signature: s.default_signature ?? "" });
     const prefixValid = /^[A-Z]{2,6}$/.test(form.prefix);
     const payload = useMemo(
         () => ({
@@ -110,6 +114,7 @@ function GeneralTab({ s }: { s: SupportSettings }) {
             ...(form.sla !== NONE && { default_sla_policy_id: form.sla }),
             auto_close_after_days: num(form.autoClose),
             reopen_window_days: num(form.reopen),
+            inactivity_after_hours: num(form.inactivity),
             default_signature: form.signature || null,
         }),
         [form],
@@ -129,6 +134,7 @@ function GeneralTab({ s }: { s: SupportSettings }) {
                     <Select value={form.sla} onValueChange={(v) => setForm({ ...form, sla: v })}><SelectTrigger aria-label="Default SLA policy"><SelectValue /></SelectTrigger><SelectContent><SelectItem value={NONE}>Not set</SelectItem>{policies.data?.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select></div>
                 <div className="space-y-1.5"><Label htmlFor="autoclose">Close resolved tickets after (days)</Label><Input id="autoclose" type="number" min={1} max={365} value={form.autoClose} onChange={(e) => setForm({ ...form, autoClose: e.target.value })} placeholder="Never" /></div>
                 <div className="space-y-1.5"><Label htmlFor="reopen">Clients may reopen within (days)</Label><Input id="reopen" type="number" min={1} max={365} value={form.reopen} onChange={(e) => setForm({ ...form, reopen: e.target.value })} placeholder="Always" /></div>
+                <div className="space-y-1.5"><Label htmlFor="inactivity">Flag tickets inactive after (hours)</Label><Input id="inactivity" type="number" min={1} max={8760} value={form.inactivity} onChange={(e) => setForm({ ...form, inactivity: e.target.value })} placeholder="Off" aria-describedby="inactivity-hint" /><p id="inactivity-hint" className="text-xs text-muted-foreground">Open tickets with no reply for this long are marked inactive and the assignee is notified. Automations can use the &ldquo;Ticket inactive&rdquo; trigger.</p></div>
             </div>
             <div className="space-y-1.5"><Label htmlFor="signature">Default email signature</Label><SignatureField id="signature" value={form.signature} onChange={(signature) => setForm({ ...form, signature })} /><p className="text-xs text-muted-foreground">Added below email replies from inboxes that have no signature of their own. Plain text or HTML. Chat widget replies don&apos;t include it.</p></div>
         </Card>
@@ -155,6 +161,58 @@ function CsatTab({ s }: { s: SupportSettings }) {
             </div>
             <div className="space-y-1.5"><Label htmlFor="question">Question</Label><Input id="question" value={form.question} onChange={(e) => setForm({ ...form, question: e.target.value })} placeholder="How would you rate the support you received?" /></div>
             <div className="space-y-1.5"><Label htmlFor="thanks">Thank-you message</Label><Input id="thanks" value={form.thanks} onChange={(e) => setForm({ ...form, thanks: e.target.value })} placeholder="Thank you for your feedback." /></div>
+        </Card>
+    );
+}
+
+/** AI settings (support.ai.configure): saved as you edit, sent separately from the general settings. */
+function AiTab({ s }: { s: SupportSettings }) {
+    const update = useUpdateSupportSettings();
+    const [form, setForm] = useState({
+        agent: s.ai_agent_enabled, replyApproval: s.ai_require_reply_approval, taskApproval: s.ai_require_task_approval,
+        model: s.ai_model ?? "", threshold: s.ai_auto_classify_threshold == null ? "" : String(Math.round(Number(s.ai_auto_classify_threshold) * 100)),
+        intents: s.ai_escalation_intents.join(", "),
+    });
+    const threshold = num(form.threshold);
+    const thresholdValid = threshold === null || (Number.isInteger(threshold) && threshold >= 0 && threshold <= 100);
+    const payload = useMemo(
+        () => ({
+            ai_agent_enabled: form.agent, ai_require_reply_approval: form.replyApproval, ai_require_task_approval: form.taskApproval,
+            ai_model: form.model.trim() || null, ai_auto_classify_threshold: threshold === null ? null : threshold / 100,
+            ai_escalation_intents: form.intents.split(",").map((x) => x.trim()).filter(Boolean),
+        }),
+        [form, threshold],
+    );
+    const autosave = useAutosave({ value: payload, blocked: !thresholdValid, save: (v) => update.mutateAsync(v) });
+    const row = (key: "agent" | "replyApproval" | "taskApproval", label: string, help: string) => (
+        <div className="flex items-center justify-between gap-4">
+            <div><div className="text-[13px] font-medium text-foreground">{label}</div><p className="text-xs text-muted-foreground">{help}</p></div>
+            <Switch checked={form[key]} onCheckedChange={(v) => setForm({ ...form, [key]: v })} aria-label={label} />
+        </div>
+    );
+    return (
+        <Card status={<SaveStatus state={autosave} />}>
+            {!s.ai_provider_connected && <p className="rounded-md border border-border-soft bg-muted px-3 py-2 text-xs text-muted-foreground">No AI connection yet. Connect OpenAI or Anthropic in Admin → Integrations for these settings to take effect.</p>}
+            {row("agent", "AI agent", "Lets channels answer customers with the AI agent. Each channel still turns it on for itself.")}
+            {row("replyApproval", "AI replies need approval", "A person approves AI replies before they are sent.")}
+            {row("taskApproval", "AI tasks need approval", "Channels that create work automatically propose tasks for a person to accept, edit or reject instead of creating them.")}
+            <div className="grid gap-4 border-t border-border-soft pt-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                    <Label htmlFor="ai-model">Model</Label>
+                    <Input id="ai-model" value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} placeholder="Connection default" aria-describedby="ai-model-hint" />
+                    <p id="ai-model-hint" className="text-xs text-muted-foreground">Model ID from your AI connection, e.g. claude-sonnet-5-6. Used for replies, summaries and drafts. Leave empty for the connection&apos;s default.</p>
+                </div>
+                <div className="space-y-1.5">
+                    <Label htmlFor="ai-threshold">Create work automatically from (% sure)</Label>
+                    <Input id="ai-threshold" type="number" min={0} max={100} value={form.threshold} onChange={(e) => setForm({ ...form, threshold: e.target.value })} placeholder="Channel setting" aria-invalid={!thresholdValid} aria-describedby="ai-threshold-hint" />
+                    <p id="ai-threshold-hint" className={thresholdValid ? "text-xs text-muted-foreground" : "text-xs text-danger"}>{thresholdValid ? "Below this, a detected ticket or task becomes a proposal for a person. Empty: each channel's minimum decides." : "Enter a whole number from 0 to 100"}</p>
+                </div>
+            </div>
+            <div className="space-y-1.5">
+                <Label htmlFor="ai-intents">Always hand over to a person when a customer says</Label>
+                <Input id="ai-intents" value={form.intents} onChange={(e) => setForm({ ...form, intents: e.target.value })} placeholder="cancel my contract, lawyer" aria-describedby="ai-intents-hint" />
+                <p id="ai-intents-hint" className="text-xs text-muted-foreground">Comma-separated phrases, on every channel, in addition to each channel&apos;s own.</p>
+            </div>
         </Card>
     );
 }

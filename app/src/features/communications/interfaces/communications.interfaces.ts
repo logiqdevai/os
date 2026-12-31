@@ -506,6 +506,8 @@ export interface SenderDomain {
     verified_at: string | null;
     last_checked_at: string | null;
     failure_reason: string | null;
+    tracking_domain: string | null;
+    tracking_domain_verified_at: string | null;
     created_at: string;
     _count?: { identities: number };
 }
@@ -586,4 +588,8 @@ export interface CommSettings {
     approval_min_recipients: number | null;
     footer_address: string | null;
     double_opt_in_default: boolean;
+    quiet_hours_start: string | null;
+    quiet_hours_end: string | null;
+    max_marketing_per_week: number | null;
+    default_timezone: string | null;
 }

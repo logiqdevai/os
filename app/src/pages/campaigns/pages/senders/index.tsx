@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { TimezoneSelect } from "@/components/ui/timezone-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -23,7 +24,7 @@ import { formatRelative } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import {
     useCommSettings, useCreateSenderDomain, useCreateSenderIdentity, useDeleteSenderDomain, useDeleteSenderIdentity, useProviderStatus, useSenderDomains,
-    useSenderIdentities, useUpdateCommSettings, useUpdateSenderIdentity, useVerifySenderDomain, useVerifySenderIdentity,
+    useSenderIdentities, useUpdateCommSettings, useUpdateSenderDomain, useUpdateSenderIdentity, useVerifySenderDomain, useVerifySenderIdentity,
 } from "@/features/communications/hooks/use-communications";
 import type { CommSettings, SenderDomain, SenderIdentity } from "@/features/communications/interfaces/communications.interfaces";
 import { senderIdentityFormSchema, type SenderIdentityFormValues } from "@/features/communications/validation-schemas/communications.schema";
@@ -50,6 +51,7 @@ function DomainCard({ domain }: { domain: SenderDomain }) {
                 </Button>
                 <Button variant="ghost" size="icon-sm" aria-label={`Remove ${domain.domain}`} onClick={() => setDeleting(true)}><Trash2 /></Button>
             </div>
+            <TrackingDomainRow domain={domain} />
             {domain.failure_reason && <p className="flex items-start gap-1.5 px-3 pt-2 text-xs text-warning"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" />{domain.failure_reason}</p>}
             <div className="overflow-x-auto p-3">
                 <table className="w-full min-w-[520px] text-left text-xs">
@@ -75,6 +77,36 @@ function DomainCard({ domain }: { domain: SenderDomain }) {
                 variant="destructive"
                 onConfirm={() => { del.mutate(domain.id); setDeleting(false); }}
             />
+        </div>
+    );
+}
+
+const DOMAIN_RE = /^(?=.{3,253}$)([a-z0-9-]+\.)+[a-z]{2,}$/i;
+
+/**
+ * Custom tracking domain of a sending domain (PATCH /communications/sender-domains/:id). Saved with the button; its TRACKING
+ * CNAME appears in the DNS table below and is checked by "Check DNS".
+ */
+function TrackingDomainRow({ domain }: { domain: SenderDomain }) {
+    const update = useUpdateSenderDomain();
+    const [value, setValue] = useState(domain.tracking_domain ?? "");
+    useEffect(() => setValue(domain.tracking_domain ?? ""), [domain.tracking_domain]);
+    const next = value.trim().toLowerCase();
+    const changed = next !== (domain.tracking_domain ?? "");
+    const valid = !next || DOMAIN_RE.test(next);
+    return (
+        <div className="space-y-1.5 border-b border-border-soft px-3 py-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-medium text-foreground">Tracking domain</span>
+                {domain.tracking_domain && (domain.tracking_domain_verified_at ? <Badge variant="success">In use</Badge> : <Badge variant="warning">Waiting for DNS</Badge>)}
+            </div>
+            <form className="flex flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); if (changed && valid) update.mutate({ id: domain.id, tracking_domain: next || null }); }}>
+                <Input value={value} onChange={(e) => setValue(e.target.value)} placeholder={`links.${domain.domain}`} className="sm:max-w-xs" aria-label={`Tracking domain for ${domain.domain}`} aria-invalid={!valid} />
+                <Button type="submit" variant="outline" size="sm" className="self-start sm:self-center" loading={update.isPending} disabled={!changed || !valid}>{next || !domain.tracking_domain ? "Save" : "Remove"}</Button>
+            </form>
+            <p className={valid ? "text-xs text-muted-foreground" : "text-xs text-danger"}>
+                {valid ? "Optional. Tracked links and open tracking use this domain instead of ours once its CNAME record below is found. Leave empty to use ours." : "Enter a domain like links.youragency.com"}
+            </p>
         </div>
     );
 }
@@ -224,8 +256,22 @@ function PolicyForm({ s }: { s: CommSettings }) {
     const [approval, setApproval] = useState(s.approval_required);
     const [min, setMin] = useState(s.approval_min_recipients ? String(s.approval_min_recipients) : "");
     const [footer, setFooter] = useState(s.footer_address ?? "");
-    const value = useMemo<Partial<CommSettings>>(() => ({ approval_required: approval, approval_min_recipients: min ? Number(min) : null, footer_address: footer || null }), [approval, min, footer]);
-    const autosave = useAutosave({ value, save: (v) => update.mutateAsync(v) });
+    const [quietStart, setQuietStart] = useState(s.quiet_hours_start ?? "");
+    const [quietEnd, setQuietEnd] = useState(s.quiet_hours_end ?? "");
+    const [timezone, setTimezone] = useState(s.default_timezone ?? "");
+    const [cap, setCap] = useState(s.max_marketing_per_week ? String(s.max_marketing_per_week) : "");
+    const [doubleOptIn, setDoubleOptIn] = useState(s.double_opt_in_default);
+    // Quiet hours need both ends (or neither); a half-filled window is not sent.
+    const quietValid = !!quietStart === !!quietEnd;
+    const value = useMemo<Partial<CommSettings>>(
+        () => ({
+            approval_required: approval, approval_min_recipients: min ? Number(min) : null, footer_address: footer || null,
+            quiet_hours_start: quietStart || null, quiet_hours_end: quietEnd || null, default_timezone: timezone || null,
+            max_marketing_per_week: cap ? Number(cap) : null, double_opt_in_default: doubleOptIn,
+        }),
+        [approval, min, footer, quietStart, quietEnd, timezone, cap, doubleOptIn],
+    );
+    const autosave = useAutosave({ value, blocked: !quietValid, save: (v) => update.mutateAsync(v) });
     return (
         <div className="max-w-2xl space-y-6">
             <div className="flex min-h-4 justify-end"><SaveStatus state={autosave} /></div>
@@ -258,6 +304,39 @@ function PolicyForm({ s }: { s: CommSettings }) {
                             <span className="text-[13px] text-foreground">recipients</span>
                         </div>
                     )}
+                </div>
+            </Section>
+            <Section title="Quiet hours" description="Campaign messages due inside this window wait until it ends. Transactional messages and notifications are never delayed.">
+                <div className="space-y-3 rounded-lg border border-border bg-card p-4">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <span className="text-[13px] text-foreground">From</span>
+                        <Input type="time" value={quietStart} onChange={(e) => setQuietStart(e.target.value)} className="w-full sm:w-32" aria-label="Quiet hours start" />
+                        <span className="text-[13px] text-foreground">to</span>
+                        <Input type="time" value={quietEnd} onChange={(e) => setQuietEnd(e.target.value)} className="w-full sm:w-32" aria-label="Quiet hours end" />
+                        {(quietStart || quietEnd) && <Button variant="ghost" size="sm" onClick={() => { setQuietStart(""); setQuietEnd(""); }}>Clear</Button>}
+                    </div>
+                    {!quietValid && <p className="text-xs text-danger">Set both the start and the end.</p>}
+                    <div className="space-y-1.5">
+                        <div className="text-[13px] font-medium text-foreground">Time zone</div>
+                        <TimezoneSelect value={timezone} onChange={setTimezone} emptyLabel="UTC" className="sm:max-w-sm" aria-label="Default time zone" />
+                        <p className="text-xs text-muted-foreground">Used for quiet hours and scheduling. Campaigns sent in each recipient&apos;s time zone use theirs.</p>
+                    </div>
+                </div>
+            </Section>
+            <Section title="Frequency cap" description="The most campaign messages one person gets in any 7 days, across channels. Messages over the cap are skipped. Test sends don't count.">
+                <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-center">
+                    <span className="text-[13px] text-foreground">At most</span>
+                    <Input inputMode="numeric" value={cap} onChange={(e) => setCap(e.target.value.replace(/\D/g, "").replace(/^0+/, ""))} className="w-full sm:w-28" placeholder="no cap" aria-label="Messages per week" />
+                    <span className="text-[13px] text-foreground">messages per week</span>
+                </div>
+            </Section>
+            <Section title="Consent">
+                <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card p-4">
+                    <div>
+                        <div className="text-[13px] font-medium text-foreground">Double opt-in</div>
+                        <p className="text-xs text-muted-foreground">New subscribers get a confirmation link (valid 7 days) and only count as opted in once they click it. Turn off to record opt-ins directly.</p>
+                    </div>
+                    <Switch checked={doubleOptIn} onCheckedChange={setDoubleOptIn} aria-label="Double opt-in" />
                 </div>
             </Section>
             <Section title="Email footer" description="Postal address shown in the unsubscribe footer of marketing email (required by anti-spam law in most countries).">

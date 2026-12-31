@@ -8,7 +8,7 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { isUniqueError, normalizeAddress, notFound } from '../common/comm.utils';
 import { CommProviderService, ProviderError } from '../delivery/comm-provider.service';
-import { CreateSenderDomainDto, CreateSenderIdentityDto, UpdateSenderIdentityDto } from './dto/sender.dto';
+import { CreateSenderDomainDto, CreateSenderIdentityDto, UpdateSenderDomainDto, UpdateSenderIdentityDto } from './dto/sender.dto';
 
 /** Sending domains (SPF / DKIM / DMARC) and sender identities (from addresses, SMS sender ids) — 11 "Email Management". */
 @Injectable()
@@ -149,6 +149,25 @@ export class SendersService {
             });
         }
         await this.audit.record(ctx, 'communications.sender_domain.verified', { resource_type: 'comm_sender_domain', resource_id: id, metadata: { status: updated.status, tracking_domain_verified: row.tracking_domain ? trackingOk : null } });
+        return updated;
+    }
+
+    /** Sets, changes or clears the tracking domain. A changed one starts unverified until the next verify finds its CNAME. */
+    async updateDomain(ctx: OrgContext, id: string, dto: UpdateSenderDomainDto) {
+        const row = await this.domain(ctx, id);
+        const trackingDomain = dto.tracking_domain?.trim().toLowerCase() || null;
+        if (trackingDomain === row.tracking_domain) return row;
+        const records = ((row.dns_records as unknown[]) ?? []).filter((r) => (r as { record?: string }).record !== 'TRACKING');
+        const updated = await this.prisma.commSenderDomain.update({
+            where: { id },
+            data: {
+                tracking_domain: trackingDomain,
+                tracking_domain_verified_at: null,
+                dns_records: [...records, ...(trackingDomain ? [this.trackingRecord(trackingDomain, false)] : [])] as Prisma.InputJsonValue,
+            },
+        });
+        await this.audit.record(ctx, 'communications.sender_domain.updated', { resource_type: 'comm_sender_domain', resource_id: id, metadata: { before: { tracking_domain: row.tracking_domain }, after: { tracking_domain: trackingDomain } } });
+        this.events.publish(ctx, { event_key: 'communications.sender_domain.updated', module: ModuleKey.COMMUNICATION, entity_kind: 'comm_sender_domain', entity_id: id, payload: { domain: row.domain }, changes: { tracking_domain: trackingDomain } });
         return updated;
     }
 

@@ -2,7 +2,7 @@
 title: Customize ticket statuses, categories and support settings
 summary: Set the ticket prefix, default inbox and SLA, auto-close rules, and the statuses and categories your tickets use.
 order: 130
-keywords: [support settings, ticket status, ticket category, ticket prefix, auto close, reopen, pause sla, default inbox, archive status, restore status]
+keywords: [support settings, ticket status, ticket category, ticket prefix, auto close, reopen, pause sla, default inbox, archive status, restore status, inactive tickets, inactivity]
 permissions: [support.settings.manage]
 related: [create-and-manage-support-tickets, set-up-sla-policies, set-up-support-inboxes]
 ---
@@ -19,6 +19,7 @@ Support settings control how tickets are numbered, which statuses and categories
    - **Default inbox** and **Default SLA policy** — used when nothing else is chosen.
    - **Close resolved tickets after (days)** — empty means never.
    - **Clients may reopen within (days)** — a customer reply reopens a resolved ticket only within this many days of resolution. A later reply reopens the conversation only: the ticket stays resolved and an internal note in the conversation says so. Empty means always.
+   - **Flag tickets inactive after (hours)** — an open ticket with no reply and no status change for that many hours is marked inactive, its assignee gets a reminder, and the **Ticket inactive** automation trigger fires once. The next reply or status change clears it. Empty turns it off.
    - **Default email signature** — added below email replies from inboxes that have no signature of their own. Plain text or HTML.
 
 Changes are saved as you edit.
@@ -38,5 +39,5 @@ Categories route tickets and power the reports in [Analytics](/support/analytics
 ## Good to know
 - The **Satisfaction** tab holds the customer rating settings. See [Measure support performance and satisfaction](/guide/support/measure-support-performance-and-satisfaction).
 - The default status can't be archived.
-- **Inactivity reminders** (`inactivity_after_hours`, set through the API or the AI assistant): an open ticket with no reply and no status change for that many hours is marked inactive, its assignee gets a reminder, and the **Ticket inactive** automation trigger fires once. The next reply or status change clears it.
+- The **AI** tab (needs **support.ai.configure**) holds the AI settings. See [Let the AI assistant answer customers](/guide/support/let-the-ai-assistant-answer-customers).
 - Archived statuses and categories are listed greyed out under **Archived** at the bottom of their tab. Click **Restore** to use one again. Tickets that moved to a replacement status when you archived it stay where they are.

@@ -6,7 +6,7 @@ import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guar
 import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { SendersService } from './senders.service';
-import { CreateSenderDomainDto, CreateSenderIdentityDto, UpdateSenderIdentityDto } from './dto/sender.dto';
+import { CreateSenderDomainDto, CreateSenderIdentityDto, UpdateSenderDomainDto, UpdateSenderIdentityDto } from './dto/sender.dto';
 
 const MANAGE = 'communications.sender_identities.manage';
 /** Pickers in the campaign wizard / composer only need to read senders. */
@@ -59,6 +59,21 @@ export class SendersController {
     })
     verifyDomain(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.senders.verifyDomain(ctx, id);
+    }
+
+    @Patch('sender-domains/:id')
+    @ApiParam(DOMAIN_ID)
+    @RequirePermission(MANAGE)
+    @ApiOperation({
+        summary: 'Change the tracking domain of a sending domain',
+        description: [
+            'Sets, changes or removes (`null`) the custom tracking domain used for tracked links and the open pixel of emails sent from this domain. A new tracking domain starts unverified, with a `TRACKING` CNAME record in `dns_records` that points at the API host: publish it, then call the verify endpoint. Until it is verified, and after it is removed, tracked links use the API domain.',
+            '',
+            'Records an audit event and emits `communications.sender_domain.updated`. Returns the updated domain.',
+        ].join('\n'),
+    })
+    updateDomain(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateSenderDomainDto) {
+        return this.senders.updateDomain(ctx, id, dto);
     }
 
     @Delete('sender-domains/:id')

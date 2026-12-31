@@ -84,7 +84,8 @@ export const messageAction = async ({ id, action }: { id: string; action: "send"
 
 // senders
 export const getSenderDomains = async (): Promise<SenderDomain[]> => (await axiosInstance.get(R.senders.domains)).data;
-export const createSenderDomain = async (dto: { domain: string }): Promise<SenderDomain> => (await axiosInstance.post(R.senders.domains, dto)).data;
+export const createSenderDomain = async (dto: { domain: string; tracking_domain?: string }): Promise<SenderDomain> => (await axiosInstance.post(R.senders.domains, dto)).data;
+export const updateSenderDomain = async ({ id, ...dto }: { id: string; tracking_domain: string | null }): Promise<SenderDomain> => (await axiosInstance.patch(R.senders.domain(id), dto)).data;
 export const verifySenderDomain = async (id: string): Promise<SenderDomain> => (await axiosInstance.post(R.senders.verify_domain(id))).data;
 export const deleteSenderDomain = async (id: string) => (await axiosInstance.delete(R.senders.domain(id))).data;
 export const getSenderIdentities = async (channel?: CommChannel): Promise<SenderIdentity[]> => (await axiosInstance.get(R.senders.identities, { params: { channel } })).data;

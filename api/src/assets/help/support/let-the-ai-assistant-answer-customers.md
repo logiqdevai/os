@@ -2,7 +2,7 @@
 title: Let the AI assistant answer customers
 summary: Turn on AI answers per channel (suggest only or auto-reply), review AI drafts, and draft or summarize with AI in the inbox.
 order: 120
-keywords: [ai agent, ai assistant, chatbot, auto reply, ai suggestions, ai review, draft with ai, handover, take over, openai]
+keywords: [ai agent, ai assistant, chatbot, auto reply, ai suggestions, ai review, draft with ai, handover, take over, openai, ai model, ai settings, task approval, handover phrases]
 permissions: [support.ai.configure, support.ai.use, support.conversations.reply]
 mcp_tools: [support_channels_ai_agent_update, support_channels_automation_get, support_ai_suggestions_list, support_ai_suggestions_accept, support_ai_suggestions_reject, support_ai_sessions_list, support_ai_take_over]
 related: [publish-help-center-articles, reply-to-support-conversations, add-a-chat-widget-to-your-website]
@@ -33,6 +33,17 @@ The channel page shows **AI off**, **AI suggests** or **AI auto-replies**.
 2. Filter by status (for example **Waiting for review**) and kind (for example **Reply draft**).
 3. For each draft, click **Send reply**, **Save as note** or **Reject**. Click **Edit** to change the text first, then **Send edited reply**.
 
+## Organization-wide AI settings
+On the **AI** tab of [Support settings](/support/settings?tab=ai) (needs **support.ai.configure**):
+- **AI agent** allows channels to use the AI agent; each channel still turns it on for itself.
+- **AI replies need approval** makes a person approve AI replies before they are sent.
+- **AI tasks need approval** (on by default): channels that create work automatically propose tasks for a person to accept, edit or reject instead of creating them.
+- **Model** is the model ID of your AI connection used for replies, summaries and drafts, for example `claude-sonnet-5-6`. It must belong to the connection's provider. Empty uses the connection's default model.
+- **Create work automatically from (% sure)**: below this, a detected ticket or task becomes a proposal for a person. Empty leaves it to each channel's minimum.
+- **Always hand over to a person when a customer says**: comma-separated phrases that make the AI hand the conversation to a person on every channel.
+
+Changes are saved as you edit.
+
 ## When the AI is answering a conversation
 A banner in the conversation says "AI assistant is answering" and how many answers it gave. Click **Take over**, or simply reply, to answer yourself. After a handover, the banner shows why the AI stopped.
 
@@ -42,5 +53,4 @@ A banner in the conversation says "AI assistant is answering" and how many answe
 
 ## Good to know
 - AI replies are labelled as AI, link the articles they used and never include internal notes.
-- The assistant, AI drafts and summaries use your AI connection's default model. To use another model of the same provider for Support only, set `ai_model` in the support settings (through the API or the AI assistant); it needs **support.ai.configure**.
 - When the conversation's inbox serves a project, the assistant is told the project and client, and uses only general articles plus articles of that project. It never uses another project's articles.

@@ -1,5 +1,5 @@
 import { ApiProperty, PartialType } from '@nestjs/swagger';
-import { IsBoolean, IsEnum, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsEnum, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength, ValidateIf } from 'class-validator';
 import { CommChannel } from 'generated/prisma';
 import { z } from 'zod';
 
@@ -15,6 +15,15 @@ export class CreateSenderDomainDto {
     @MaxLength(253)
     @Matches(/^(?=.{3,253}$)([a-z0-9-]+\.)+[a-z]{2,}$/i, { message: 'Enter a tracking domain like links.agency.com' })
     tracking_domain?: string;
+}
+
+export class UpdateSenderDomainDto {
+    @ApiProperty({ nullable: true, example: 'links.agency.com', description: 'Custom domain for tracked links and the open pixel; `null` removes it (tracked links go back to the API domain). A new value starts unverified: publish its `TRACKING` CNAME record from `dns_records`, then verify the domain. Lower-cased before saving.' })
+    @ValidateIf((_, v) => v !== null)
+    @IsString()
+    @MaxLength(253)
+    @Matches(/^(?=.{3,253}$)([a-z0-9-]+\.)+[a-z]{2,}$/i, { message: 'Enter a tracking domain like links.agency.com' })
+    tracking_domain: string | null;
 }
 
 export class CreateSenderIdentityDto {

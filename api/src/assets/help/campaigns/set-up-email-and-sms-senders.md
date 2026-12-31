@@ -2,7 +2,7 @@
 title: Set up email and SMS senders
 summary: Verify your sending domain, add the addresses and numbers you send from, pick a default sender and set the email footer.
 order: 80
-keywords: [sender, from address, sending domain, spf, dkim, dns, verify domain, sms number, twilio, footer, deliverability]
+keywords: [sender, from address, sending domain, spf, dkim, dns, verify domain, sms number, twilio, footer, deliverability, quiet hours, frequency cap, double opt-in, tracking domain, time zone]
 permissions: [communications.sender_identities.manage, communications.settings.manage, communications.trash.manage]
 mcp_tools: [communications_sender_identities_manage, communications_trash_retention_update]
 related: [create-and-send-a-campaign, approve-a-campaign, send-a-one-off-email-or-sms, restore-from-the-trash]
@@ -33,6 +33,9 @@ Use **Re-check**, **Make default** or **Remove** on a sender later.
 On the **Policy** tab:
 - **Providers** shows whether email and SMS are **Connected**.
 - **Approval** turns on **Campaigns need approval**. See [Require and give campaign approval](/guide/campaigns/approve-a-campaign).
+- **Quiet hours** sets a window (**From** and **to**, which may cross midnight) when campaign messages wait until it ends. Set both times, or click **Clear** to turn it off. **Time zone** is the zone it uses (UTC when not set); campaigns sent in each recipient's time zone use theirs.
+- **Frequency cap** sets **At most** this many campaign messages per person in any 7 days, across channels. Messages over the cap are skipped. Leave it empty for no cap.
+- **Consent** turns **Double opt-in** on or off (on by default). With it on, new subscribers get a confirmation link, valid 7 days, and count as opted in only once they click it.
 - **Email footer** holds the postal address shown in the unsubscribe footer of marketing email. Anti-spam law requires it in most countries.
 
 Changes on this tab are saved as you edit.
@@ -40,6 +43,6 @@ Changes on this tab are saved as you edit.
 ## Good to know
 - The **Trash** tab sets **Keep trashed items for**: how long deleted campaigns, templates, segments and recipient lists stay in the [Campaigns trash](/campaigns/trash) before they are deleted permanently. It follows the organization default unless you pick a period. Changing it needs permission to manage the Campaigns trash. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
 - Removing a domain makes its senders unverified for new sends.
-- **Tracking domain**: a domain added through the API with a `tracking_domain` (for example `links.yourcompany.com`) also lists a `TRACKING` CNAME record that points at our API host. Once **Check DNS** finds it, tracked links and the open pixel in emails from that domain use it instead of our domain. Your administrator must also make sure the API serves HTTPS for that host.
-- More policy settings are available through the API and the AI assistant: **quiet hours** (campaign messages due inside them wait until they end), a **weekly cap** (campaign messages over it are skipped for that recipient) and **double opt-in** (on by default). Service messages such as invoices are never delayed or capped.
+- **Tracking domain**: on the **Domains** tab, type a domain such as `links.yourcompany.com` under **Tracking domain** on a sending domain and click **Save**. A `TRACKING` CNAME record that points at our API host appears in its DNS records. Publish it and click **Check DNS**: once it is found, the domain shows **In use** and tracked links and the open pixel in emails from that domain use it instead of our domain. Clear the field and click **Remove** to go back to ours. Your administrator must also make sure the API serves HTTPS for that host.
+- Quiet hours and the frequency cap never apply to service messages such as invoices.
 - Campaigns that use a removed sender need another one before they can send.

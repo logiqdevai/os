@@ -2,7 +2,7 @@
 title: Manage categories and payment methods
 summary: Set up income and expense categories, bank accounts and cash boxes, ledger defaults like VAT and fiscal year, and the trash period.
 order: 80
-keywords: [category, archive category, restore category, archived payment method, chart of accounts, expense category, bank account, cash, payment method, fiscal year, default vat, p&l line, trash period, keep deleted records]
+keywords: [category, archive category, restore category, archived payment method, chart of accounts, expense category, bank account, cash, payment method, fiscal year, default vat, p&l line, trash period, keep deleted records, overdue alerts, monthly summary, expense reminders, ai categorize, subscription sync]
 permissions: [finance.categories.manage, finance.ledger_settings.manage, finance.expenses_trash.manage]
 mcp_tools: [finance_categories_manage, finance_categories_read, expenses_trash_retention_update]
 related: [record-an-expense, view-profit-and-loss, approve-expense-records, restore-from-the-trash]
@@ -36,18 +36,17 @@ On the **Settings** tab, set **Default VAT on expenses**, **Default VAT on incom
 **Approval threshold**. You need permission to manage ledger settings.
 
 ## Automatic reminders, summaries and categories
-These run on their own and are all on by default. Members with permission to manage ledger settings can turn them off
-through the API (`PATCH /ledger/settings`).
-- **Billing sync**: finalized invoices become income records automatically (`auto_sync_invoices`); invoices of a
-  subscription follow their own switch (`auto_sync_subscriptions`) and show the source **Subscription**.
-- **Upcoming expenses**: members who can see expenses get a notification about unpaid expenses and recurring expenses
-  due in 7 days (`upcoming_expense_reminder_days`; `0` turns it off). Each member only hears about records they can see.
-- **Overdue records**: members who can see income or expenses are told when records in their access become overdue
-  (`overdue_check_enabled`).
+These run on their own and are all on by default. Turn them on or off on the **Settings** tab.
+- **Sync invoices from Billing** and **Sync subscription invoices**: finalized invoices become income records
+  automatically; subscription invoices have their own switch and show the source **Subscription**.
+- **Remind before expenses are due**: members who can see expenses get a notification about unpaid expenses and
+  recurring expenses due within this many days (7 by default; `0` turns it off). Each member only hears about records
+  they can see.
+- **Overdue alerts**: members who can see income or expenses are told when records in their access become overdue.
 - **Monthly summary**: on the 1st of each month, members who can see the whole profit and loss get last month's
-  income, expenses, profit, VAT and open balances (`monthly_summary_enabled`).
-- **AI categories**: new expense records without a category are categorized with your organization's AI connection
-  (Admin → Integrations) every 10 minutes (`ai_auto_categorize`, needs `ai_enabled`). The category is set when the AI
+  income, expenses, profit, VAT and open balances.
+- **Categorize new expenses with AI** (shown when **AI features** is on): new expense records without a category are
+  categorized with your organization's AI connection (Admin → Integrations) every 10 minutes. The category is set when the AI
   is at least 60% sure; otherwise the suggestion is only stored on the record. Records in a closed period are left alone.
 
 ## Trash

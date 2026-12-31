@@ -16,12 +16,12 @@ import { NotificationRow } from "@/pages/notifications/components/notification-r
 const LATEST = { state: "all", page: 1, limit: 10 } as const;
 
 /**
- * App bar bell (14 §7 bell popover): the badge shows unseen notifications; clicking opens the latest 10 (unread highlighted),
- * "Mark all read" and a link to the full inbox. Opening the popover marks them seen (clears the badge), not read.
+ * App bar bell (14 §7 bell popover): the badge shows the unread count ("99+" above 99) until notifications are read; clicking
+ * opens the latest 10 (unread highlighted), "Mark all read" and a link to the full inbox. Opening the popover marks them seen, not read.
  * The list and badge stay live through the `notifications.changed` realtime event (useNotificationsRealtime in the app shell).
  * @api GET /notifications?state=all&limit=10 · GET /notifications/unread-count · POST /notifications/seen · POST /notifications/:id/open · POST /notifications/read-all
  */
-export function NotificationsButton({ unread, active }: { unread?: number; active?: boolean }) {
+export function NotificationsButton({ active }: { active?: boolean }) {
     const navigate = useNavigate();
     const [open, setOpen] = useState(false);
     const list = useNotifications(LATEST, open);
@@ -43,9 +43,9 @@ export function NotificationsButton({ unread, active }: { unread?: number; activ
     const onOpenRow = (n: NotificationItem) =>
         openNotification.mutate(n.id, { onSuccess: (res) => go(res.action_url && res.action_url.startsWith("/") ? res.action_url : `/notifications/${n.id}`) });
 
-    const label = unread ? `Notifications (${unread} unseen)` : "Notifications";
     const rows = list.data?.data ?? [];
     const unreadCount = counts.data?.unread ?? 0;
+    const label = unreadCount ? `Notifications (${unreadCount} unread)` : "Notifications";
 
     return (
         <Popover open={open} onOpenChange={onOpenChange}>
@@ -54,9 +54,9 @@ export function NotificationsButton({ unread, active }: { unread?: number; activ
                     <PopoverTrigger asChild>
                         <Button variant="ghost" size="icon" aria-label={label} className={cn("relative", (active || open) && "bg-accent text-accent-foreground")}>
                             <Bell />
-                            {!!unread && (
-                                <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full border-2 border-[var(--shell-bar)] bg-danger px-1 text-[10px] font-semibold leading-none text-white">
-                                    {unread > 99 ? "99+" : unread}
+                            {unreadCount > 0 && (
+                                <span aria-hidden className="pointer-events-none absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-semibold leading-none tabular-nums text-white shadow-sm ring-2 ring-[var(--shell-bar)]">
+                                    {unreadCount > 99 ? "99+" : unreadCount}
                                 </span>
                             )}
                         </Button>

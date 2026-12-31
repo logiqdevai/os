@@ -48249,6 +48249,64 @@
       }
     },
     "/communications/sender-domains/{id}": {
+      "patch": {
+        "description": "Sets, changes or removes (`null`) the custom tracking domain used for tracked links and the open pixel of emails sent from this domain. A new tracking domain starts unverified, with a `TRACKING` CNAME record in `dns_records` that points at the API host: publish it, then call the verify endpoint. Until it is verified, and after it is removed, tracked links use the API domain.\n\nRecords an audit event and emits `communications.sender_domain.updated`. Returns the updated domain.",
+        "operationId": "SendersController_updateDomain",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "ID of the sending domain (UUID).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/OrganizationId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSenderDomainDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommSenderDomainSummary"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Change the tracking domain of a sending domain",
+        "tags": [
+          "Communications · Senders"
+        ],
+        "x-permissions": {
+          "mode": "all",
+          "keys": [
+            "communications.sender_identities.manage"
+          ]
+        }
+      },
       "delete": {
         "description": "Deletes the sending domain permanently (it does not go to the trash) and returns `{ success: true }`. The domain is not removed at the email provider. Records an audit event and emits `communications.sender_domain.deleted`.",
         "operationId": "SendersController_removeDomain",
@@ -244591,6 +244649,22 @@
         },
         "required": [
           "domain"
+        ]
+      },
+      "UpdateSenderDomainDto": {
+        "type": "object",
+        "properties": {
+          "tracking_domain": {
+            "type": "object",
+            "nullable": true,
+            "maxLength": 253,
+            "pattern": "^(?=.{3,253}$)([a-z0-9-]+\\.)+[a-z]{2,}$",
+            "example": "links.agency.com",
+            "description": "Custom domain for tracked links and the open pixel; `null` removes it (tracked links go back to the API domain). A new value starts unverified: publish its `TRACKING` CNAME record from `dns_records`, then verify the domain. Lower-cased before saving."
+          }
+        },
+        "required": [
+          "tracking_domain"
         ]
       },
       "CreateSenderIdentityDto": {

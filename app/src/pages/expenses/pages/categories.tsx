@@ -203,6 +203,16 @@ function SettingsPanel() {
     const [editingThreshold, setEditingThreshold] = useState(false);
     const savedThreshold = s.data?.approval_threshold_amount ? String(Number(s.data.approval_threshold_amount)) : "";
     useEffect(() => { if (!editingThreshold) setThreshold(savedThreshold); }, [savedThreshold, editingThreshold]);
+    const savedReminder = String(s.data?.upcoming_expense_reminder_days ?? 0);
+    const [reminder, setReminder] = useState(savedReminder);
+    useEffect(() => setReminder(savedReminder), [savedReminder]);
+    // 0 to 90 days, saved on blur / Enter; anything else reverts.
+    const commitReminder = () => {
+        const n = reminder.trim() === "" ? 0 : Number(reminder);
+        if (!Number.isInteger(n) || n < 0 || n > 90) { setReminder(savedReminder); return; }
+        if (String(n) !== savedReminder) save.mutate({ upcoming_expense_reminder_days: n });
+        else setReminder(savedReminder);
+    };
     // Saved on blur / Enter (optimistic, no Save button); invalid input reverts.
     const commitThreshold = () => {
         setEditingThreshold(false);
@@ -253,11 +263,22 @@ function SettingsPanel() {
             </div>
             <div className="divide-y divide-border-soft rounded-lg border border-border bg-card px-4">
                 {toggle("auto_sync_invoices", "Sync invoices from Billing", "Every finalized invoice creates and updates its income record.")}
+                {toggle("auto_sync_subscriptions", "Sync subscription invoices", "Finalized subscription invoices create and update their income records automatically.")}
                 {toggle("auto_sync_payments", "Sync payments from Billing", "Unallocated payments and processing fees are booked automatically.")}
                 {toggle("auto_categorize_suppliers", "Use supplier defaults", "Expenses from known suppliers get their default category and VAT.")}
                 {toggle("duplicate_detection_enabled", "Detect duplicates", "Flag expenses with the same supplier, amount and reference.")}
                 {toggle("require_approval_for_imports", "Require approval for imported invoices", "Expenses created from an imported supplier invoice or receipt wait for approval, whatever the amount.")}
                 {toggle("ai_enabled", "AI features", "Reading uploaded invoices and receipts, and nightly checks for unusual expenses and budget overruns. Uses your AI connection.")}
+                {d.ai_enabled && toggle("ai_auto_categorize", "Categorize new expenses with AI", "Expenses saved without a category get one suggested every few minutes; it is applied when the AI is at least 60% sure.")}
+            </div>
+            <div className="divide-y divide-border-soft rounded-lg border border-border bg-card px-4">
+                <div className="flex items-center justify-between gap-3 py-3">
+                    <div><div className="text-[13px] text-foreground">Remind before expenses are due</div><div className="text-xs text-muted-foreground">Days before the due date of unpaid and recurring expenses. 0 turns the reminders off.</div></div>
+                    <Input inputMode="numeric" className="w-20" value={reminder} aria-label="Reminder days before due date" onChange={(e) => setReminder(e.target.value.replace(/\D/g, ""))} onBlur={commitReminder}
+                        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } if (e.key === "Escape") setReminder(savedReminder); }} />
+                </div>
+                {toggle("overdue_check_enabled", "Overdue alerts", "Notify people when income or expense records they can see become overdue.")}
+                {toggle("monthly_summary_enabled", "Monthly summary", "On the 1st, send last month's income, expenses, profit, VAT and open balances to people who can read the profit and loss report.")}
             </div>
         </div>
     );

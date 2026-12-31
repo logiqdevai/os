@@ -406,6 +406,10 @@ export interface SupportSettings {
     ai_agent_enabled: boolean;
     ai_require_reply_approval: boolean;
     ai_require_task_approval: boolean;
+    ai_model: string | null;
+    /** Decimal: the API sends it as a string ("0.8"). */
+    ai_auto_classify_threshold: number | string | null;
+    ai_escalation_intents: string[];
     ai_provider_connected: boolean;
 }
 
