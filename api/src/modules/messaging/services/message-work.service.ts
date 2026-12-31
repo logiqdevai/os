@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { MessageKind, RecordEntityType, TaskPriority, TicketPriority, TicketType } from 'generated/prisma';
+import { MessageKind, RecordEntityType, TicketPriority, TicketType } from 'generated/prisma';
 import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
@@ -12,17 +12,17 @@ import { ticketScopeWhere } from '@/modules/support/common/support-scope.utils';
 import { taskIdentifier } from '@/modules/tasks/utils/task-number.utils';
 import { MessagesService } from './messages.service';
 import { UNSENT_STATUSES } from '../utils/message-status.utils';
+import { WorkKindSchema, workFields } from '@/modules/support/ai/work-item.schemas';
 
 /** Messages read before / after the chosen one (same thread, or the channel's top level), so the AI sees the context. */
 const CONTEXT_BEFORE = 12;
 const CONTEXT_AFTER = 6;
 const BODY_CHARS = 2000;
 
-const TASK_PRIORITY: Record<TicketPriority, TaskPriority> = { LOW: 'LOW', NORMAL: 'MEDIUM', HIGH: 'HIGH', URGENT: 'URGENT' };
 const TASK_CREATE = 'tasks.tasks.create';
 const TICKET_CREATE = 'support.tickets.create';
 
-export const MessageWorkKindSchema = z.enum(['TICKET', 'TASK']).describe('`TASK` for a task, `TICKET` for a support ticket.');
+export const MessageWorkKindSchema = WorkKindSchema;
 export type MessageWorkKind = z.infer<typeof MessageWorkKindSchema>;
 
 const DraftSchema = z.object({
@@ -38,20 +38,11 @@ export const DraftMessageWorkItemSchema = z.object({
 });
 export type DraftMessageWorkItemInput = z.infer<typeof DraftMessageWorkItemSchema>;
 
-/** Ticket or task fields from the dialog (or an MCP client). */
+/** Ticket or task from the dialog (the app's shared task and ticket forms) or an MCP client. */
 export const CreateMessageWorkItemSchema = z.object({
     id: z.string().uuid().describe('Message id'),
     kind: MessageWorkKindSchema,
-    title: z.string().trim().min(1).max(300).describe('Title of the task or subject of the ticket (up to 300 characters).'),
-    description: z.string().max(50000).optional().describe('Description in Markdown. A link back to the message is appended.'),
-    priority: z.enum(['LOW', 'NORMAL', 'HIGH', 'URGENT']).optional().describe('Priority. Default `NORMAL` (a task gets `MEDIUM`).'),
-    /** Ticket only. */
-    ticket_type: z.nativeEnum(TicketType).optional().describe('Tickets only: the ticket type. Default `QUESTION`.'),
-    /** Omitted = the conversation's project; null = no project. */
-    project_id: z.string().uuid().nullable().optional().describe('Project of the item. Omit for the conversation\'s project; `null` for none.'),
-    /** Task: team (task key + workflow). Ticket: handling team. Omitted = the conversation's team; null = none. */
-    team_id: z.string().uuid().nullable().optional().describe('Task: the team (task key and workflow). Ticket: the handling team. Omit for the conversation\'s team; `null` for none.'),
-    assignee_membership_id: z.string().uuid().nullable().optional().describe('Membership ID of the person to assign.'),
+    ...workFields,
 });
 export type CreateMessageWorkItemInput = z.infer<typeof CreateMessageWorkItemSchema>;
 
@@ -191,29 +182,21 @@ export class MessageWorkService {
     /** Create the task or ticket from a message (TasksService / TicketsService: numbering, workflow, SLA, audit, events). */
     async create(ctx: OrgContext, dto: CreateMessageWorkItemInput) {
         this.assertCanCreate(ctx, dto.kind);
+        const fields = dto.kind === 'TASK' ? dto.task : dto.ticket;
+        if (!fields) throw new BadRequestException({ message: `Send the ${dto.kind === 'TASK' ? 'task' : 'ticket'} fields in \`${dto.kind === 'TASK' ? 'task' : 'ticket'}\``, code: 'work_fields_missing' });
         const { message, channel } = await this.source(ctx, dto.id);
         // Defaults only for what the caller left out.
-        const defaults = dto.project_id === undefined || dto.team_id === undefined ? await this.defaults(ctx, channel) : null;
-        const projectId = dto.project_id === undefined ? defaults?.project?.id ?? null : dto.project_id;
-        const teamId = dto.team_id === undefined ? defaults?.team?.id ?? null : dto.team_id;
-        const priority = (dto.priority ?? 'NORMAL') as TicketPriority;
+        const defaults = fields.project_id === undefined || fields.team_id === undefined ? await this.defaults(ctx, channel) : null;
+        const projectId = fields.project_id === undefined ? defaults?.project?.id ?? null : fields.project_id;
+        const teamId = fields.team_id === undefined ? defaults?.team?.id ?? null : fields.team_id;
         const appUrl = (this.config.get<string>('APP_URL') ?? 'http://localhost:5173').replace(/\/+$/, '');
         const link = message.parent_message_id ? `${appUrl}/messages/c/${channel.id}?thread=${message.parent_message_id}` : `${appUrl}/messages/c/${channel.id}`;
-        const description = `${(dto.description ?? '').trim()}\n\n— From [a message in Messages](${link})`.trim();
+        const description = `${(fields.description ?? '').trim()}\n\n— From [a message in Messages](${link})`.trim();
 
         if (dto.kind === 'TICKET') {
             const ticket = await this.tickets.create(
                 ctx,
-                {
-                    subject: dto.title,
-                    description,
-                    priority,
-                    type: dto.ticket_type ?? 'QUESTION',
-                    source: 'CHANNEL_MESSAGE',
-                    ...(projectId && { project_id: projectId }),
-                    ...(teamId && { team_id: teamId }),
-                    ...(dto.assignee_membership_id && { assignee_membership_id: dto.assignee_membership_id }),
-                },
+                { ...dto.ticket!, description, source: 'CHANNEL_MESSAGE', project_id: projectId ?? undefined, team_id: teamId ?? undefined } as never,
                 undefined,
                 { source_message_id: message.id },
             );
@@ -223,14 +206,7 @@ export class MessageWorkService {
 
         const task = await this.tasks.create(
             ctx,
-            {
-                title: dto.title,
-                description,
-                priority: TASK_PRIORITY[priority],
-                ...(teamId && { team_id: teamId }),
-                project_id: projectId,
-                ...(dto.assignee_membership_id && { assignee_ids: [dto.assignee_membership_id] }),
-            },
+            { ...dto.task!, description, team_id: teamId ?? undefined, project_id: projectId },
             { links: [{ entity_type: RecordEntityType.MESSAGE, entity_id: message.id, relation: 'created_from' }] },
         );
         const identifier = taskIdentifier(task);

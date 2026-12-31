@@ -1,4 +1,5 @@
 import type { PaginationMeta } from "@/components/ui/data-table";
+import type { WorkFields } from "@/features/support/interfaces/support.interfaces";
 
 export const ChannelKinds = {
     PUBLIC: "PUBLIC",
@@ -465,14 +466,9 @@ export interface MessageWorkDraft {
     ai: { available: true; model: string } | { available: false; reason: string; message: string };
 }
 
-export interface CreateMessageWorkItemDto {
+/** `task` (fields of POST /tasks) or `ticket` (fields of POST /support/tickets), whichever `kind` names. */
+export interface CreateMessageWorkItemDto extends WorkFields {
     kind: MessageWorkKind;
-    title: string;
-    description?: string;
-    priority?: MessageWorkPriority;
-    ticket_type?: string;
-    project_id?: string | null;
-    team_id?: string | null;
 }
 
 export interface MessageWorkItem {

@@ -1,4 +1,4 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ModuleKey, Prisma, SupportAiSuggestionKind, SupportAiSuggestionStatus } from 'generated/prisma';
 import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
@@ -9,7 +9,8 @@ import { BaseListQuerySchema, paginate, skipTake } from '@/shared/utils/paginati
 import { OrgAiService } from '@/integrations/ai/services/org-ai.service';
 import { supportAiModel } from '../common/support-ai-model.utils';
 import { ConversationsService } from '../conversations/conversations.service';
-import { CreateWorkItemSchema, SupportWorkService } from './support-work.service';
+import { SupportWorkService } from './support-work.service';
+import { draftFields, WorkTaskFieldsSchema, WorkTicketFieldsSchema } from './work-item.schemas';
 import { conversationScopeWhere, ticketScopeWhere } from '../common/support-scope.utils';
 import { MEMBER_SELECT, SUPPORT_PERMS } from '../common/support.constants';
 import { replyLanguageInstruction } from '../common/reply-language.utils';
@@ -31,7 +32,10 @@ export const AcceptSuggestionSchema = z.object({
     as: z.enum(['AGENT', 'INTERNAL_NOTE']).optional(),
     note: z.string().max(1000).optional(),
     /** TICKET_CREATION / TASK_CREATION: fields edited before creating (default: the proposal's). */
-    work: CreateWorkItemSchema.omit({ kind: true, message_id: true }).partial().optional(),
+    work: z.object({
+        task: WorkTaskFieldsSchema.partial().optional().describe('TASK_CREATION: task fields edited before creating, as for `POST /tasks`.'),
+        ticket: WorkTicketFieldsSchema.partial().optional().describe('TICKET_CREATION: ticket fields edited before creating, as for `POST /support/tickets`.'),
+    }).optional().describe('TICKET_CREATION / TASK_CREATION: fields edited before creating (default: the proposal\'s).'),
 });
 export type AcceptSuggestionInput = z.infer<typeof AcceptSuggestionSchema>;
 
@@ -232,16 +236,20 @@ export class SupportAiService {
         if (!s.conversation_id || !s.source_message_id) throw new ConflictException({ message: 'This proposal has no message to create from', code: 'ai_suggestion_not_applicable' });
         const p = (s.payload ?? {}) as Record<string, unknown>;
         const kind = s.kind === 'TICKET_CREATION' ? 'TICKET' : 'TASK';
-        const proposed = {
-            title: String(p.title ?? ''),
+        const proposed = draftFields(kind, {
+            title: String(p.title ?? '') || 'Support request',
             description: typeof p.description === 'string' ? p.description : undefined,
             priority: (p.priority as 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT' | undefined) ?? undefined,
             ticket_type: (p.ticket_type as never) ?? undefined,
             ...(typeof p.team_id === 'string' && { team_id: p.team_id }),
-        };
-        const fields = { ...proposed, ...(dto.work ?? {}) };
-        const edited = !!dto.work && Object.entries(dto.work).some(([k, v]) => v !== undefined && (proposed as Record<string, unknown>)[k] !== v);
-        const created = await this.work.createWorkItem(ctx, s.conversation_id, { kind, message_id: s.source_message_id, ...fields, title: fields.title || 'Support request' }, { suggestion_id: s.id });
+        });
+        const base = (kind === 'TASK' ? proposed.task : proposed.ticket) as Record<string, unknown>;
+        const work = AcceptSuggestionSchema.shape.work.safeParse(dto.work);
+        if (!work.success) throw new BadRequestException({ message: 'Invalid work fields', code: 'validation_failed', errors: work.error.issues });
+        const changes = ((kind === 'TASK' ? work.data?.task : work.data?.ticket) ?? {}) as Record<string, unknown>;
+        const edited = Object.entries(changes).some(([k, v]) => v !== undefined && JSON.stringify(base[k]) !== JSON.stringify(v));
+        const merged = { ...base, ...Object.fromEntries(Object.entries(changes).filter(([, v]) => v !== undefined)) };
+        const created = await this.work.createWorkItem(ctx, s.conversation_id, { kind, message_id: s.source_message_id, ...(kind === 'TASK' ? { task: merged as never } : { ticket: merged as never }) }, { suggestion_id: s.id });
         const row = await this.prisma.supportAiSuggestion.update({
             where: { id: s.id },
             data: {

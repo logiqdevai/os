@@ -36,7 +36,7 @@ class AcceptSuggestionDto {
     @MaxLength(1000)
     note?: string;
 
-    @ApiProperty({ required: false, description: 'Ticket and task proposals: fields to change before creating, among `title`, `description`, `priority`, `ticket_type`, `project_id`, `team_id` and `assignee_membership_id`. Fields left out keep the proposed values.', example: { title: 'Export fails for large invoices', priority: 'HIGH' } })
+    @ApiProperty({ required: false, description: 'Ticket and task proposals: fields to change before creating. `task` takes the fields of `POST /tasks` (title, description, team, status, type, priority, assignees, labels, project, due date, estimate…); `ticket` those of `POST /support/tickets` (subject, description, type, priority, category, inbox, assignee, customer, requester, project, team). Fields left out keep the proposed values.', example: { task: { title: 'Export fails for large invoices', priority: 'HIGH', assignee_ids: ['5b1c2d3e-0000-4000-8000-000000000001'] } } })
     @IsOptional()
     @IsObject()
     work?: Record<string, unknown>;
@@ -84,10 +84,10 @@ export class SupportAiController {
         description: [
             'Creates a ticket or a task from a message of the conversation and returns its `id`, `reference` and `title`. A ticket needs `support.tickets.create`, a task `tasks.tasks.create` (`403` `permission_denied`).',
             '',
-            '- **Ticket**: created like any ticket, with this conversation as its primary thread, SLA timers and numbering. Default type `QUESTION`, priority `NORMAL`.',
-            '- **Task**: linked to the conversation; its description ends with a link back to it. Priority maps `NORMAL` to `MEDIUM`.',
+            '- **Ticket** (`ticket`, the fields of `POST /support/tickets`): created like any ticket, with this conversation as its primary thread, SLA timers and numbering.',
+            '- **Task** (`task`, the fields of `POST /tasks`: team, status, type, priority, assignees, labels, due date, estimate…): created like any task and linked to the conversation; its description ends with a link back to it.',
             '',
-            'The project defaults to the inbox project; the team to the work detection task team (tasks) or the conversation team. Send `null` to leave either empty. A system message in the conversation records what was created, and an audit event keeps the source message. Answers `404` `message_not_found`, `project_not_found` or `team_not_found`, and `400` `membership_not_found` for an unknown assignee.',
+            'The project defaults to the inbox project; the team to the work detection task team (tasks) or the conversation team. Send `null` to leave either empty. A system message in the conversation records what was created, and an audit event keeps the source message. Answers `400` `work_fields_missing` without the `task` / `ticket` object for `kind`, `404` `message_not_found`, and the same errors as creating a task or ticket directly.',
         ].join('\n'),
     })
     createWorkItem(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(CreateWorkItemSchema)) dto: CreateWorkItemInput) {

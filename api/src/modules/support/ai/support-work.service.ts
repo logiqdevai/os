@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ModuleKey, Prisma, SupportAiSuggestionKind, TaskPriority, TicketPriority, TicketType } from 'generated/prisma';
+import { ModuleKey, Prisma, RecordEntityType, SupportAiSuggestionKind, TicketPriority, TicketType } from 'generated/prisma';
 import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
@@ -10,13 +10,14 @@ import { generateOrgAiObject } from '@/integrations/ai/utils/org-ai-structured.u
 import { supportAiModel } from '../common/support-ai-model.utils';
 import { typesafeJudge, TypesafeQuestion } from '@/integrations/ai/utils/typesafe.utils';
 import { systemContext } from '@/modules/finance-shared/system-context.utils';
-import { defaultStatus, ensureTaskStatuses } from '@/modules/tasks/utils/task-defaults.utils';
-import { nextTaskNumber, taskIdentifier } from '@/modules/tasks/utils/task-number.utils';
+import { taskIdentifier } from '@/modules/tasks/utils/task-number.utils';
+import { TasksService } from '@/modules/tasks/services/tasks.service';
 import { ConversationsService } from '../conversations/conversations.service';
 import { TicketsService } from '../tickets/tickets.service';
 import { SupportRealtimeService } from '../realtime/support-realtime.service';
 import { readWorkDetection, WorkDetectionConfig } from '../common/channel-config.utils';
 import { SUPPORT_PERMS } from '../common/support.constants';
+import { draftFields, WorkKind, WorkKindSchema, workFields } from './work-item.schemas';
 
 /** Messages read before / after the chosen one, so the AI sees what led up to it and what was said next. */
 const CONTEXT_BEFORE = 12;
@@ -25,10 +26,7 @@ const BODY_CHARS = 2000;
 
 const TRIGGERS = new Set(['support.conversation.created', 'support.conversation.customer_replied']);
 const WORK_KINDS: SupportAiSuggestionKind[] = ['TICKET_CREATION', 'TASK_CREATION'];
-const TASK_PRIORITY: Record<TicketPriority, TaskPriority> = { LOW: 'LOW', NORMAL: 'MEDIUM', HIGH: 'HIGH', URGENT: 'URGENT' };
 const PRIORITY_SCALE: TicketPriority[] = ['LOW', 'NORMAL', 'HIGH', 'URGENT'];
-
-export type WorkKind = 'TICKET' | 'TASK';
 
 const DraftSchema = z.object({
     title: z.string().trim().min(3).max(200),
@@ -43,24 +41,16 @@ const DetectSchema = DraftSchema.extend({
     reason: z.string().trim().max(300),
 });
 
-/** Ticket or task fields from the manual dialog, or from an accepted / automatic AI proposal. */
+/** Ticket or task from the manual dialog (the app's shared task and ticket forms), or from an accepted / automatic AI proposal. */
 export const CreateWorkItemSchema = z.object({
-    kind: z.enum(['TICKET', 'TASK']).describe('What to create: a support `TICKET` or a `TASK`.'),
+    kind: WorkKindSchema,
     /** The message it is created from (the AI reads it with the messages around it; kept in the audit trail). */
     message_id: z.string().uuid().describe('Message of this conversation the item is created from (ID). Kept in the audit trail.'),
-    title: z.string().trim().min(1).max(300).describe('Ticket subject or task title.'),
-    description: z.string().max(50000).optional().describe('Description, in Markdown.'),
-    priority: z.enum(['LOW', 'NORMAL', 'HIGH', 'URGENT']).optional().describe('Priority. Default: `NORMAL` (`MEDIUM` for tasks).'),
-    /** Ticket only. */
-    ticket_type: z.nativeEnum(TicketType).optional().describe('Tickets only: the ticket type. Default: `QUESTION`.'),
-    project_id: z.string().uuid().nullable().optional().describe('Project (ID). Omitted: the project of the inbox. `null`: no project.'),
-    /** Task: team (task key + workflow). Ticket: handling team. */
-    team_id: z.string().uuid().nullable().optional().describe('Tasks: team that gives the task key and workflow. Tickets: handling team. Omitted: the default team. `null`: no team.'),
-    assignee_membership_id: z.string().uuid().nullable().optional().describe('Member to assign (membership ID).'),
+    ...workFields,
 });
 export type CreateWorkItemInput = z.infer<typeof CreateWorkItemSchema>;
 
-export const DraftWorkItemSchema = z.object({ kind: z.enum(['TICKET', 'TASK']).describe('What to draft: a support `TICKET` or a `TASK`.'), message_id: z.string().uuid().describe('Message of this conversation to draft from (ID). Must not be a system message.') });
+export const DraftWorkItemSchema = z.object({ kind: WorkKindSchema, message_id: z.string().uuid().describe('Message of this conversation to draft from (ID). Must not be a system message.') });
 
 type ThreadMessage = { id: string; kind: string; body: string; author_name: string | null; created_at: Date; author: { user: { display_name: string | null } | null } | null };
 
@@ -124,6 +114,7 @@ export class SupportWorkService implements OnModuleInit, OnModuleDestroy {
         private readonly events: EventsService,
         private readonly conversations: ConversationsService,
         private readonly tickets: TicketsService,
+        private readonly tasks: TasksService,
         private readonly realtime: SupportRealtimeService,
         private readonly config: ConfigService,
     ) { }
@@ -205,11 +196,15 @@ export class SupportWorkService implements OnModuleInit, OnModuleDestroy {
     }
 
     /**
-     * Create the ticket or task from a message. Tickets go through TicketsService (conversation link, SLA, numbering); tasks are
-     * linked to the conversation (TaskLink SUPPORT_CONVERSATION). A system line in the conversation says what was created.
+     * Create the ticket or task from a message, with the same fields as `POST /support/tickets` / `POST /tasks` (TicketsService:
+     * conversation link, SLA, numbering; TasksService: workflow, type, assignees, labels, events). The task is linked to the
+     * conversation (TaskLink SUPPORT_CONVERSATION). Project and team default to the conversation's when omitted. A system line in
+     * the conversation says what was created.
      */
     async createWorkItem(ctx: OrgContext, conversationId: string, dto: CreateWorkItemInput, opts: { by_ai?: boolean; suggestion_id?: string } = {}) {
         this.assertCanCreate(ctx, dto.kind);
+        const fields = dto.kind === 'TASK' ? dto.task : dto.ticket;
+        if (!fields) throw new BadRequestException({ message: `Send the ${dto.kind === 'TASK' ? 'task' : 'ticket'} fields in \`${dto.kind === 'TASK' ? 'task' : 'ticket'}\``, code: 'work_fields_missing' });
         // Independent reads run together (each is a round trip to the database).
         const [base, conv, message] = await Promise.all([
             this.conversations.findBase(ctx, conversationId),
@@ -218,22 +213,18 @@ export class SupportWorkService implements OnModuleInit, OnModuleDestroy {
         ]);
         if (!message) throw new NotFoundException({ message: 'Message not found in this conversation', code: 'message_not_found' });
         // Defaults only for what the caller left out (the team lookup is skipped when a team or none was chosen).
-        const defaults = dto.team_id === undefined ? await this.defaults(ctx.organization_id, conv, dto.kind) : { project: conv.inbox?.project ?? null, team: null };
-        const projectId = dto.project_id === undefined ? defaults.project?.id ?? null : dto.project_id;
-        const teamId = dto.team_id === undefined ? defaults.team?.id ?? null : dto.team_id;
-        const priority = (dto.priority ?? 'NORMAL') as TicketPriority;
+        const defaults = fields.team_id === undefined ? await this.defaults(ctx.organization_id, conv, dto.kind) : { project: conv.inbox?.project ?? null, team: null };
+        const projectId = fields.project_id === undefined ? defaults.project?.id ?? null : fields.project_id;
+        const teamId = fields.team_id === undefined ? defaults.team?.id ?? null : fields.team_id;
         const who = opts.by_ai ? 'AI' : null;
 
         if (dto.kind === 'TICKET') {
+            const t = dto.ticket!;
             const ticket = await this.tickets.create(ctx, {
-                subject: dto.title,
-                description: dto.description,
-                priority,
-                type: dto.ticket_type ?? 'QUESTION',
+                ...t,
+                project_id: projectId ?? undefined,
+                team_id: teamId ?? undefined,
                 conversation_id: conversationId,
-                ...(projectId && { project_id: projectId }),
-                ...(teamId && { team_id: teamId }),
-                ...(dto.assignee_membership_id && { assignee_membership_id: dto.assignee_membership_id }),
                 ...(opts.by_ai && { source: 'AI_AGENT' as const }),
             } as never);
             // Ticket.source_message_id is for Messages-module chat messages (12 §64); a support message is kept in the audit row.
@@ -244,44 +235,24 @@ export class SupportWorkService implements OnModuleInit, OnModuleDestroy {
             return { kind: 'TICKET' as const, id: ticket.id, reference: ticket.reference, title: ticket.subject };
         }
 
-        const [project, team, member] = await Promise.all([
-            projectId ? this.prisma.project.findFirst({ where: { id: projectId, organization_id: ctx.organization_id }, select: { id: true } }) : true,
-            teamId ? this.prisma.team.findFirst({ where: { id: teamId, organization_id: ctx.organization_id }, select: { id: true } }) : true,
-            dto.assignee_membership_id ? this.prisma.membership.findFirst({ where: { id: dto.assignee_membership_id, organization_id: ctx.organization_id }, select: { id: true } }) : true,
-        ]);
-        if (!project) throw new NotFoundException({ message: 'Project not found', code: 'project_not_found' });
-        if (!team) throw new NotFoundException({ message: 'Team not found', code: 'team_not_found' });
-        if (!member) throw new BadRequestException({ message: 'Member not found', code: 'membership_not_found' });
+        const t = dto.task!;
         const appUrl = (this.config.get<string>('APP_URL') ?? 'http://localhost:5173').replace(/\/+$/, '');
         const link = `${appUrl}/support/c/${conversationId}`;
-        const task = await this.prisma.$transaction(async (tx) => {
-            const statuses = await ensureTaskStatuses(tx, ctx.organization_id, teamId);
-            const number = await nextTaskNumber(tx, ctx.organization_id, teamId);
-            const created = await tx.task.create({
-                data: {
-                    organization_id: ctx.organization_id,
-                    number,
-                    team_id: teamId,
-                    project_id: projectId,
-                    status_id: defaultStatus(statuses)?.id ?? null,
-                    title: dto.title,
-                    description: `${(dto.description ?? '').trim()}\n\n— From [a support conversation](${link})${base.customer_name || base.customer_email ? ` with ${base.customer_name ?? base.customer_email}` : ''}`.trim(),
-                    priority: TASK_PRIORITY[priority],
-                    reporter_membership_id: ctx.membership_id,
-                    ...(dto.assignee_membership_id && { assignees: { create: { membership_id: dto.assignee_membership_id } } }),
-                    created_by_user_id: ctx.user_id,
-                },
-                include: { team: { select: { task_key: true } } },
-            });
-            await tx.taskLink.create({ data: { task_id: created.id, entity_type: 'SUPPORT_CONVERSATION', entity_id: conversationId, relation: 'created_from', created_by_user_id: ctx.user_id } });
-            return created;
-        });
+        const task = await this.tasks.create(
+            ctx,
+            {
+                ...t,
+                description: `${(t.description ?? '').trim()}\n\n— From [a support conversation](${link})${base.customer_name || base.customer_email ? ` with ${base.customer_name ?? base.customer_email}` : ''}`.trim(),
+                team_id: teamId ?? undefined,
+                project_id: projectId,
+            },
+            { links: [{ entity_type: RecordEntityType.SUPPORT_CONVERSATION, entity_id: conversationId, relation: 'created_from' }] },
+        );
         const identifier = taskIdentifier(task);
         await Promise.all([
             this.note(ctx, conversationId, `${who ? 'AI created' : 'Created'} task ${identifier} from a message`),
             this.audit.record(ctx, 'support_conversation.task_created', { resource_type: 'support_conversation', resource_id: conversationId, metadata: { task_id: task.id, identifier, message_id: message.id, by_ai: !!opts.by_ai, suggestion_id: opts.suggestion_id ?? null } }),
         ]);
-        this.events.publish(ctx, { event_key: 'tasks.task.created', module: ModuleKey.TASKS, entity_type: 'TASK', entity_id: task.id, payload: { identifier, title: task.title, source: 'support_conversation', conversation_id: conversationId }, activity: { summary: `Task ${identifier} created from a support conversation`, entity_label: identifier, project_id: projectId } });
         return { kind: 'TASK' as const, id: task.id, reference: identifier, title: task.title };
     }
 
@@ -438,7 +409,7 @@ export class SupportWorkService implements OnModuleInit, OnModuleDestroy {
         }
 
         // AUTO: create it now, then keep the decision as an auto-applied suggestion (AI review history, accuracy feedback).
-        const created = await this.createWorkItem(ctx, conversationId, { kind, message_id: messageId, title: draft.title, description: draft.description, priority: draft.priority, ticket_type: draft.ticket_type, ...(kind === 'TASK' && { team_id: cfg.task_team_id }) }, { by_ai: true });
+        const created = await this.createWorkItem(ctx, conversationId, { kind, message_id: messageId, ...draftFields(kind, { ...draft, ...(kind === 'TASK' && { team_id: cfg.task_team_id ?? undefined }) }) }, { by_ai: true });
         await this.prisma.supportAiSuggestion.create({
             data: {
                 organization_id: organizationId, kind: suggestionKind, conversation_id: conversationId, source_message_id: messageId, model: found.model,

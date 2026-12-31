@@ -9,6 +9,8 @@ import type {
     CreateWorkItemInput,
     WorkDetectionConfig,
     WorkItemDraft,
+    WorkTaskFields,
+    WorkTicketFields,
     WorkKind,
     OfficeHoursConfig,
     SupportAiSession,
@@ -186,5 +188,5 @@ export const postIncidentUpdate = async ({ id, ...dto }: { id: string; status: I
 // AI review queue
 export const getAiStatus = async (): Promise<AiStatus> => (await axiosInstance.get(R().ai.status)).data;
 export const getAiSuggestions = async (params: Params): Promise<Paginated<AiSuggestion>> => (await axiosInstance.get(R().ai.suggestions, { params })).data;
-export const acceptAiSuggestion = async ({ id, ...dto }: { id: string; body?: string; as?: "AGENT" | "INTERNAL_NOTE"; note?: string; work?: Omit<Partial<CreateWorkItemInput>, "kind" | "message_id"> }): Promise<AiSuggestion & { created?: CreatedWorkItem }> => (await axiosInstance.post(R().ai.accept(id), dto)).data;
+export const acceptAiSuggestion = async ({ id, ...dto }: { id: string; body?: string; as?: "AGENT" | "INTERNAL_NOTE"; note?: string; work?: { task?: Partial<WorkTaskFields>; ticket?: Partial<WorkTicketFields> } }): Promise<AiSuggestion & { created?: CreatedWorkItem }> => (await axiosInstance.post(R().ai.accept(id), dto)).data;
 export const rejectAiSuggestion = async ({ id, note }: { id: string; note?: string }): Promise<AiSuggestion> => (await axiosInstance.post(R().ai.reject(id), { note })).data;

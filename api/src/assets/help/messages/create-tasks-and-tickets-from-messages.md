@@ -18,7 +18,9 @@ The AI reads the message and the messages around it and drafts the item; you che
 ## Steps
 1. Open a channel or direct message in [Messages](/messages).
 2. Point at the message, click its **…** menu and pick **Create task with AI…** or **Create ticket with AI…**.
-3. Check the draft: **Title**, **Description**, **Priority**, and **Type** (tickets). **Project** and **Team** start as the channel's project and team; change or clear them. For a task you can also pick the **Assignee**.
+3. Check the draft. The dialog is the same form as a new task in Tasks or a new ticket in Support, with the AI's title, description and priority filled in. **Project** and **Team** start as the channel's project and team.
+   - For a task you can also set the status, type, assignees, labels, due date and estimate.
+   - For a ticket you can also set the type, category, inbox, assignee, customer and requester.
 4. Click **Create task** or **Create ticket**. A link to the new item appears; click it to open it.
 
 ## Good to know

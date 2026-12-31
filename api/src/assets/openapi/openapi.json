@@ -53485,7 +53485,7 @@
                       "TICKET",
                       "TASK"
                     ],
-                    "description": "`TASK` for a task, `TICKET` for a support ticket."
+                    "description": "What to create: a support `TICKET` or a `TASK`."
                   }
                 },
                 "required": [
@@ -53505,7 +53505,7 @@
     },
     "/messaging/messages/{id}/work-items": {
       "post": {
-        "description": "Creates a task or a support ticket from a chat message, through the Tasks or Support module (numbering, workflow, SLA, audit and events apply as usual). Needs `tasks.tasks.create` or `support.tickets.create` for the chosen `kind` (`403` `permission_denied`).\n\n- A link back to the message is appended to the description.\n- `project_id` and `team_id` default to the conversation's project and team when omitted; send `null` for none.\n- **Task:** linked to the message; priority `NORMAL` becomes `MEDIUM`.\n- **Ticket:** source `CHANNEL_MESSAGE`, the message is stored as its source; `ticket_type` defaults to `QUESTION`.\n\nFor end-to-end encrypted messages the server stores only what you send. Returns `kind`, `id`, `reference` and `title`, and records the `message.task_created` or `message.ticket_created` audit event. `400` `message_not_usable` for deleted, system or unsent messages.",
+        "description": "Creates a task or a support ticket from a chat message, through the Tasks or Support module (numbering, workflow, SLA, audit and events apply as usual). Needs `tasks.tasks.create` or `support.tickets.create` for the chosen `kind` (`403` `permission_denied`).\n\n- **Task** (`task`): the fields of `POST /tasks` (title, description, team, status, type, priority, assignees, labels, project, due date, estimate…). Linked to the message.\n- **Ticket** (`ticket`): the fields of `POST /support/tickets` (subject, description, type, priority, category, inbox, assignee, customer, requester, project, team). Source `CHANNEL_MESSAGE`; the message is stored as its source.\n- A link back to the message is appended to the description. `project_id` and `team_id` default to the conversation's project and team when omitted; send `null` for none. `400` `work_fields_missing` without the object for `kind`.\n\nFor end-to-end encrypted messages the server stores only what you send. Returns `kind`, `id`, `reference` and `title`, and records the `message.task_created` or `message.ticket_created` audit event. `400` `message_not_usable` for deleted, system or unsent messages.",
         "operationId": "MessagesController_createWorkItem",
         "parameters": [
           {
@@ -53609,65 +53609,191 @@
                       "TICKET",
                       "TASK"
                     ],
-                    "description": "`TASK` for a task, `TICKET` for a support ticket."
+                    "description": "What to create: a support `TICKET` or a `TASK`."
                   },
-                  "title": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 300,
-                    "description": "Title of the task or subject of the ticket (up to 300 characters)."
-                  },
-                  "description": {
-                    "description": "Description in Markdown. A link back to the message is appended.",
-                    "type": "string",
-                    "maxLength": 50000
-                  },
-                  "priority": {
-                    "description": "Priority. Default `NORMAL` (a task gets `MEDIUM`).",
-                    "type": "string",
-                    "enum": [
-                      "LOW",
-                      "NORMAL",
-                      "HIGH",
-                      "URGENT"
+                  "task": {
+                    "description": "Required when `kind` is `TASK`: the task fields, as for `POST /tasks`.",
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      "description": {
+                        "type": "string",
+                        "maxLength": 50000
+                      },
+                      "milestone_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "parent_task_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "cycle_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "type_id": {
+                        "description": "Task type id (tasks_types_list); defaults to the default type",
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "status_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "priority": {
+                        "type": "string",
+                        "enum": [
+                          "NONE",
+                          "LOW",
+                          "MEDIUM",
+                          "HIGH",
+                          "URGENT"
+                        ]
+                      },
+                      "assignee_ids": {
+                        "description": "Membership ids of the assignees (not user ids)",
+                        "maxItems": 20,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "label_ids": {
+                        "maxItems": 30,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "estimate_points": {
+                        "nullable": true,
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000
+                      },
+                      "due_date": {
+                        "nullable": true,
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}"
+                      },
+                      "customer_visible": {
+                        "type": "boolean"
+                      },
+                      "checklist": {
+                        "maxItems": 50,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 500
+                        }
+                      },
+                      "team_id": {
+                        "description": "Team (task key and workflow). Omit for the conversation's default team; `null` for none.",
+                        "nullable": true,
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "project_id": {
+                        "description": "Project. Omit for the conversation's project; `null` for none.",
+                        "nullable": true,
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "title"
                     ]
                   },
-                  "ticket_type": {
-                    "description": "Tickets only: the ticket type. Default `QUESTION`.",
-                    "type": "string",
-                    "enum": [
-                      "QUESTION",
-                      "BUG",
-                      "FEATURE_REQUEST",
-                      "CHANGE_REQUEST",
-                      "BILLING",
-                      "ACCOUNT",
-                      "INCIDENT",
-                      "OTHER"
+                  "ticket": {
+                    "description": "Required when `kind` is `TICKET`: the ticket fields, as for `POST /support/tickets`.",
+                    "type": "object",
+                    "properties": {
+                      "subject": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      "description": {
+                        "type": "string",
+                        "maxLength": 50000
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "QUESTION",
+                          "BUG",
+                          "FEATURE_REQUEST",
+                          "CHANGE_REQUEST",
+                          "BILLING",
+                          "ACCOUNT",
+                          "INCIDENT",
+                          "OTHER"
+                        ]
+                      },
+                      "priority": {
+                        "type": "string",
+                        "enum": [
+                          "LOW",
+                          "NORMAL",
+                          "HIGH",
+                          "URGENT"
+                        ]
+                      },
+                      "category_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "inbox_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "assignee_membership_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "requester_contact_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "company_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "requester_email": {
+                        "type": "string",
+                        "format": "email"
+                      },
+                      "requester_name": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "team_id": {
+                        "description": "Handling team. Omit for the conversation's team; `null` for none.",
+                        "nullable": true,
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "project_id": {
+                        "description": "Project. Omit for the conversation's project; `null` for none.",
+                        "nullable": true,
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "subject"
                     ]
-                  },
-                  "project_id": {
-                    "description": "Project of the item. Omit for the conversation's project; `null` for none.",
-                    "nullable": true,
-                    "type": "string",
-                    "format": "uuid"
-                  },
-                  "team_id": {
-                    "description": "Task: the team (task key and workflow). Ticket: the handling team. Omit for the conversation's team; `null` for none.",
-                    "nullable": true,
-                    "type": "string",
-                    "format": "uuid"
-                  },
-                  "assignee_membership_id": {
-                    "description": "Membership ID of the person to assign.",
-                    "nullable": true,
-                    "type": "string",
-                    "format": "uuid"
                   }
                 },
                 "required": [
-                  "kind",
-                  "title"
+                  "kind"
                 ]
               }
             }
@@ -164273,6 +164399,10 @@
                             "nullable": true,
                             "description": "Widget: the embedding app's own user id, from LogiqSupport(\"identify\")."
                           },
+                          "inbox_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
                           "channel_type": {
                             "type": "string",
                             "enum": [
@@ -164298,10 +164428,6 @@
                           "sentiment_score": {
                             "type": "string",
                             "format": "decimal",
-                            "nullable": true
-                          },
-                          "inbox_id": {
-                            "type": "string",
                             "nullable": true
                           },
                           "customer_user_id": {
@@ -164422,10 +164548,10 @@
                           "customer_name",
                           "ai_summary",
                           "external_user_id",
+                          "inbox_id",
                           "channel_type",
                           "sentiment",
                           "sentiment_score",
-                          "inbox_id",
                           "customer_user_id",
                           "visitor_key",
                           "customer_email",
@@ -166077,6 +166203,22 @@
                             "type": "string",
                             "nullable": true
                           },
+                          "inbox_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "requester_contact_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "requester_email": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "requester_name": {
+                            "type": "string",
+                            "nullable": true
+                          },
                           "channel_type": {
                             "type": "string",
                             "enum": [
@@ -166088,14 +166230,6 @@
                               "LIVE_CHAT",
                               "WIDGET"
                             ],
-                            "nullable": true
-                          },
-                          "requester_email": {
-                            "type": "string",
-                            "nullable": true
-                          },
-                          "requester_name": {
-                            "type": "string",
                             "nullable": true
                           },
                           "first_response_due_at": {
@@ -166186,14 +166320,6 @@
                             "type": "boolean",
                             "description": "Resolved by the AI agent without a human."
                           },
-                          "inbox_id": {
-                            "type": "string",
-                            "nullable": true
-                          },
-                          "requester_contact_id": {
-                            "type": "string",
-                            "nullable": true
-                          },
                           "requester_user_id": {
                             "type": "string",
                             "nullable": true,
@@ -166266,9 +166392,11 @@
                           "source_message_id",
                           "assignee_membership_id",
                           "ai_summary",
-                          "channel_type",
+                          "inbox_id",
+                          "requester_contact_id",
                           "requester_email",
                           "requester_name",
+                          "channel_type",
                           "first_response_due_at",
                           "next_response_due_at",
                           "resolution_due_at",
@@ -166288,8 +166416,6 @@
                           "sentiment_score",
                           "ai_complexity",
                           "resolved_by_ai",
-                          "inbox_id",
-                          "requester_contact_id",
                           "requester_user_id",
                           "change_request_id",
                           "sla_policy_id",
@@ -166571,6 +166697,22 @@
                       "type": "string",
                       "nullable": true
                     },
+                    "inbox_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "requester_contact_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "requester_email": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "requester_name": {
+                      "type": "string",
+                      "nullable": true
+                    },
                     "channel_type": {
                       "type": "string",
                       "enum": [
@@ -166582,14 +166724,6 @@
                         "LIVE_CHAT",
                         "WIDGET"
                       ],
-                      "nullable": true
-                    },
-                    "requester_email": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "requester_name": {
-                      "type": "string",
                       "nullable": true
                     },
                     "first_response_due_at": {
@@ -166680,14 +166814,6 @@
                       "type": "boolean",
                       "description": "Resolved by the AI agent without a human."
                     },
-                    "inbox_id": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "requester_contact_id": {
-                      "type": "string",
-                      "nullable": true
-                    },
                     "requester_user_id": {
                       "type": "string",
                       "nullable": true,
@@ -166750,9 +166876,11 @@
                     "source_message_id",
                     "assignee_membership_id",
                     "ai_summary",
-                    "channel_type",
+                    "inbox_id",
+                    "requester_contact_id",
                     "requester_email",
                     "requester_name",
+                    "channel_type",
                     "first_response_due_at",
                     "next_response_due_at",
                     "resolution_due_at",
@@ -166772,8 +166900,6 @@
                     "sentiment_score",
                     "ai_complexity",
                     "resolved_by_ai",
-                    "inbox_id",
-                    "requester_contact_id",
                     "requester_user_id",
                     "change_request_id",
                     "sla_policy_id",
@@ -173930,7 +174056,7 @@
                       "TICKET",
                       "TASK"
                     ],
-                    "description": "What to draft: a support `TICKET` or a `TASK`."
+                    "description": "What to create: a support `TICKET` or a `TASK`."
                   },
                   "message_id": {
                     "type": "string",
@@ -173956,7 +174082,7 @@
     },
     "/support/ai/conversations/{id}/work-items": {
       "post": {
-        "description": "Creates a ticket or a task from a message of the conversation and returns its `id`, `reference` and `title`. A ticket needs `support.tickets.create`, a task `tasks.tasks.create` (`403` `permission_denied`).\n\n- **Ticket**: created like any ticket, with this conversation as its primary thread, SLA timers and numbering. Default type `QUESTION`, priority `NORMAL`.\n- **Task**: linked to the conversation; its description ends with a link back to it. Priority maps `NORMAL` to `MEDIUM`.\n\nThe project defaults to the inbox project; the team to the work detection task team (tasks) or the conversation team. Send `null` to leave either empty. A system message in the conversation records what was created, and an audit event keeps the source message. Answers `404` `message_not_found`, `project_not_found` or `team_not_found`, and `400` `membership_not_found` for an unknown assignee.",
+        "description": "Creates a ticket or a task from a message of the conversation and returns its `id`, `reference` and `title`. A ticket needs `support.tickets.create`, a task `tasks.tasks.create` (`403` `permission_denied`).\n\n- **Ticket** (`ticket`, the fields of `POST /support/tickets`): created like any ticket, with this conversation as its primary thread, SLA timers and numbering.\n- **Task** (`task`, the fields of `POST /tasks`: team, status, type, priority, assignees, labels, due date, estimate…): created like any task and linked to the conversation; its description ends with a link back to it.\n\nThe project defaults to the inbox project; the team to the work detection task team (tasks) or the conversation team. Send `null` to leave either empty. A system message in the conversation records what was created, and an audit event keeps the source message. Answers `400` `work_fields_missing` without the `task` / `ticket` object for `kind`, `404` `message_not_found`, and the same errors as creating a task or ticket directly.",
         "operationId": "SupportAiController_createWorkItem",
         "parameters": [
           {
@@ -174020,9 +174146,7 @@
                         "reference": {
                           "type": "string"
                         },
-                        "title": {
-                          "type": "string"
-                        }
+                        "title": {}
                       },
                       "required": [
                         "kind",
@@ -174069,64 +174193,190 @@
                     "format": "uuid",
                     "description": "Message of this conversation the item is created from (ID). Kept in the audit trail."
                   },
-                  "title": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 300,
-                    "description": "Ticket subject or task title."
-                  },
-                  "description": {
-                    "description": "Description, in Markdown.",
-                    "type": "string",
-                    "maxLength": 50000
-                  },
-                  "priority": {
-                    "description": "Priority. Default: `NORMAL` (`MEDIUM` for tasks).",
-                    "type": "string",
-                    "enum": [
-                      "LOW",
-                      "NORMAL",
-                      "HIGH",
-                      "URGENT"
+                  "task": {
+                    "description": "Required when `kind` is `TASK`: the task fields, as for `POST /tasks`.",
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      "description": {
+                        "type": "string",
+                        "maxLength": 50000
+                      },
+                      "milestone_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "parent_task_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "cycle_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "type_id": {
+                        "description": "Task type id (tasks_types_list); defaults to the default type",
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "status_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "priority": {
+                        "type": "string",
+                        "enum": [
+                          "NONE",
+                          "LOW",
+                          "MEDIUM",
+                          "HIGH",
+                          "URGENT"
+                        ]
+                      },
+                      "assignee_ids": {
+                        "description": "Membership ids of the assignees (not user ids)",
+                        "maxItems": 20,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "label_ids": {
+                        "maxItems": 30,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "estimate_points": {
+                        "nullable": true,
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000
+                      },
+                      "due_date": {
+                        "nullable": true,
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}"
+                      },
+                      "customer_visible": {
+                        "type": "boolean"
+                      },
+                      "checklist": {
+                        "maxItems": 50,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 500
+                        }
+                      },
+                      "team_id": {
+                        "description": "Team (task key and workflow). Omit for the conversation's default team; `null` for none.",
+                        "nullable": true,
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "project_id": {
+                        "description": "Project. Omit for the conversation's project; `null` for none.",
+                        "nullable": true,
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "title"
                     ]
                   },
-                  "ticket_type": {
-                    "description": "Tickets only: the ticket type. Default: `QUESTION`.",
-                    "type": "string",
-                    "enum": [
-                      "QUESTION",
-                      "BUG",
-                      "FEATURE_REQUEST",
-                      "CHANGE_REQUEST",
-                      "BILLING",
-                      "ACCOUNT",
-                      "INCIDENT",
-                      "OTHER"
+                  "ticket": {
+                    "description": "Required when `kind` is `TICKET`: the ticket fields, as for `POST /support/tickets`.",
+                    "type": "object",
+                    "properties": {
+                      "subject": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      "description": {
+                        "type": "string",
+                        "maxLength": 50000
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "QUESTION",
+                          "BUG",
+                          "FEATURE_REQUEST",
+                          "CHANGE_REQUEST",
+                          "BILLING",
+                          "ACCOUNT",
+                          "INCIDENT",
+                          "OTHER"
+                        ]
+                      },
+                      "priority": {
+                        "type": "string",
+                        "enum": [
+                          "LOW",
+                          "NORMAL",
+                          "HIGH",
+                          "URGENT"
+                        ]
+                      },
+                      "category_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "inbox_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "assignee_membership_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "requester_contact_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "company_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "requester_email": {
+                        "type": "string",
+                        "format": "email"
+                      },
+                      "requester_name": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "team_id": {
+                        "description": "Handling team. Omit for the conversation's team; `null` for none.",
+                        "nullable": true,
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "project_id": {
+                        "description": "Project. Omit for the conversation's project; `null` for none.",
+                        "nullable": true,
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "subject"
                     ]
-                  },
-                  "project_id": {
-                    "description": "Project (ID). Omitted: the project of the inbox. `null`: no project.",
-                    "nullable": true,
-                    "type": "string",
-                    "format": "uuid"
-                  },
-                  "team_id": {
-                    "description": "Tasks: team that gives the task key and workflow. Tickets: handling team. Omitted: the default team. `null`: no team.",
-                    "nullable": true,
-                    "type": "string",
-                    "format": "uuid"
-                  },
-                  "assignee_membership_id": {
-                    "description": "Member to assign (membership ID).",
-                    "nullable": true,
-                    "type": "string",
-                    "format": "uuid"
                   }
                 },
                 "required": [
                   "kind",
-                  "message_id",
-                  "title"
+                  "message_id"
                 ]
               }
             }
@@ -175316,9 +175566,7 @@
                                 "reference": {
                                   "type": "string"
                                 },
-                                "title": {
-                                  "type": "string"
-                                }
+                                "title": {}
                               },
                               "required": [
                                 "kind",
@@ -257878,10 +258126,15 @@
           },
           "work": {
             "type": "object",
-            "description": "Ticket and task proposals: fields to change before creating, among `title`, `description`, `priority`, `ticket_type`, `project_id`, `team_id` and `assignee_membership_id`. Fields left out keep the proposed values.",
+            "description": "Ticket and task proposals: fields to change before creating. `task` takes the fields of `POST /tasks` (title, description, team, status, type, priority, assignees, labels, project, due date, estimate…); `ticket` those of `POST /support/tickets` (subject, description, type, priority, category, inbox, assignee, customer, requester, project, team). Fields left out keep the proposed values.",
             "example": {
-              "title": "Export fails for large invoices",
-              "priority": "HIGH"
+              "task": {
+                "title": "Export fails for large invoices",
+                "priority": "HIGH",
+                "assignee_ids": [
+                  "5b1c2d3e-0000-4000-8000-000000000001"
+                ]
+              }
             }
           }
         }
@@ -284412,6 +284665,10 @@
             "nullable": true,
             "description": "Widget: the embedding app's own user id, from LogiqSupport(\"identify\")."
           },
+          "inbox_id": {
+            "type": "string",
+            "nullable": true
+          },
           "channel_type": {
             "type": "string",
             "enum": [
@@ -284437,10 +284694,6 @@
           "sentiment_score": {
             "type": "string",
             "format": "decimal",
-            "nullable": true
-          },
-          "inbox_id": {
-            "type": "string",
             "nullable": true
           },
           "customer_user_id": {
@@ -284568,10 +284821,10 @@
           "customer_name",
           "ai_summary",
           "external_user_id",
+          "inbox_id",
           "channel_type",
           "sentiment",
           "sentiment_score",
-          "inbox_id",
           "customer_user_id",
           "visitor_key",
           "customer_email",
@@ -328860,6 +329113,22 @@
             "type": "string",
             "nullable": true
           },
+          "inbox_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "requester_contact_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "requester_email": {
+            "type": "string",
+            "nullable": true
+          },
+          "requester_name": {
+            "type": "string",
+            "nullable": true
+          },
           "channel_type": {
             "type": "string",
             "enum": [
@@ -328871,14 +329140,6 @@
               "LIVE_CHAT",
               "WIDGET"
             ],
-            "nullable": true
-          },
-          "requester_email": {
-            "type": "string",
-            "nullable": true
-          },
-          "requester_name": {
-            "type": "string",
             "nullable": true
           },
           "first_response_due_at": {
@@ -328969,14 +329230,6 @@
             "type": "boolean",
             "description": "Resolved by the AI agent without a human."
           },
-          "inbox_id": {
-            "type": "string",
-            "nullable": true
-          },
-          "requester_contact_id": {
-            "type": "string",
-            "nullable": true
-          },
           "requester_user_id": {
             "type": "string",
             "nullable": true,
@@ -329065,9 +329318,11 @@
           "source_message_id",
           "assignee_membership_id",
           "ai_summary",
-          "channel_type",
+          "inbox_id",
+          "requester_contact_id",
           "requester_email",
           "requester_name",
+          "channel_type",
           "first_response_due_at",
           "next_response_due_at",
           "resolution_due_at",
@@ -329087,8 +329342,6 @@
           "sentiment_score",
           "ai_complexity",
           "resolved_by_ai",
-          "inbox_id",
-          "requester_contact_id",
           "requester_user_id",
           "change_request_id",
           "sla_policy_id",

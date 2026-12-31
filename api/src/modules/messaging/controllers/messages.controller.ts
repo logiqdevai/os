@@ -60,10 +60,9 @@ export class MessagesController {
         description: [
             'Creates a task or a support ticket from a chat message, through the Tasks or Support module (numbering, workflow, SLA, audit and events apply as usual). Needs `tasks.tasks.create` or `support.tickets.create` for the chosen `kind` (`403` `permission_denied`).',
             '',
-            '- A link back to the message is appended to the description.',
-            '- `project_id` and `team_id` default to the conversation\'s project and team when omitted; send `null` for none.',
-            '- **Task:** linked to the message; priority `NORMAL` becomes `MEDIUM`.',
-            '- **Ticket:** source `CHANNEL_MESSAGE`, the message is stored as its source; `ticket_type` defaults to `QUESTION`.',
+            '- **Task** (`task`): the fields of `POST /tasks` (title, description, team, status, type, priority, assignees, labels, project, due date, estimate…). Linked to the message.',
+            '- **Ticket** (`ticket`): the fields of `POST /support/tickets` (subject, description, type, priority, category, inbox, assignee, customer, requester, project, team). Source `CHANNEL_MESSAGE`; the message is stored as its source.',
+            '- A link back to the message is appended to the description. `project_id` and `team_id` default to the conversation\'s project and team when omitted; send `null` for none. `400` `work_fields_missing` without the object for `kind`.',
             '',
             'For end-to-end encrypted messages the server stores only what you send. Returns `kind`, `id`, `reference` and `title`, and records the `message.task_created` or `message.ticket_created` audit event. `400` `message_not_usable` for deleted, system or unsent messages.',
         ].join('\n'),

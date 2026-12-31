@@ -44,7 +44,7 @@ export class MessagingMcp implements OnModuleInit {
                 input: DraftMessageWorkItemSchema, handler: (ctx, a) => this.work.draft(ctx, a),
             },
             {
-                name: 'messaging_messages_create_work_item', description: 'Create a task or ticket from a chat message (the task is linked to the message; the ticket records it as its source). Omit project_id / team_id to use the conversation\'s. Needs tasks.tasks.create (TASK) or support.tickets.create (TICKET).', permission: 'messaging.messages.read', module: m, resource_type: 'message',
+                name: 'messaging_messages_create_work_item', description: 'Create a task or ticket from a chat message (the task is linked to the message; the ticket records it as its source). Put the fields in `task` (as for tasks_tasks_create) or `ticket` (as for support_tickets_create); omit project_id / team_id there to use the conversation\'s. Needs tasks.tasks.create (TASK) or support.tickets.create (TICKET).', permission: 'messaging.messages.read', module: m, resource_type: 'message',
                 input: CreateMessageWorkItemSchema, handler: (ctx, a) => this.work.create(ctx, a),
             },
             { name: 'messaging_messages_work_items', description: 'Tasks and tickets already created from a chat message.', permission: 'messaging.messages.read', module: m, resource_type: 'message', input: id, handler: (ctx, a) => this.work.createdFrom(ctx, a.id) },

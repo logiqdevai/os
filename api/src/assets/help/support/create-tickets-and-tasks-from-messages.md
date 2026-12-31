@@ -18,7 +18,9 @@ Any message in a conversation, the customer's or your team's, can become a ticke
 1. Open a conversation in the [Inbox](/support).
 2. Point at a message and click its **…** button (next to the time; always shown on phones).
 3. Pick **Create ticket** or **Create task**. The AI reads the message, up to 12 messages before it and up to 6 after it, including internal notes.
-4. Check the draft: **Title**, **Description**, **Priority**, and **Type** (tickets) or **Team** (tasks). **Project** starts as the inbox's project; change or clear it.
+4. Check the draft. The dialog is the same form as a new task in Tasks or a new ticket in Support, with the AI's title, description and priority filled in. **Project** starts as the inbox's project.
+   - For a task you can also set the team, status, type, assignees, labels, due date and estimate.
+   - For a ticket you can also set the type, category, inbox and assignee. The requester and customer come from the conversation.
 5. Click **Create ticket** or **Create task**.
 
 The conversation shows a line such as "Created ticket SUP-12 from a message". A ticket is linked to the conversation and the message. A task is linked to the conversation, appears under **Tasks** in the conversation's details panel, and its description links back to the conversation.

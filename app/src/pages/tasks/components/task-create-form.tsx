@@ -14,13 +14,19 @@ import { usePermission } from "@/hooks/use-permission";
 import { useSessionData } from "@/features/session/hooks/use-session";
 import { useCreateTask, useTaskLabels, useTaskTypes, useWorkflows } from "@/features/tasks/hooks/use-tasks";
 import { taskFormSchema, type TaskFormValues } from "@/features/tasks/validation-schemas/tasks.schema";
-import type { TaskDetail, TaskRecordLink } from "@/features/tasks/interfaces/tasks.interfaces";
+import type { CreateTaskDto, TaskDetail, TaskPriority, TaskRecordLink } from "@/features/tasks/interfaces/tasks.interfaces";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { AssigneesPicker, LabelsPicker, PriorityPicker, ProjectPicker, StatusPicker, TypePicker } from "./task-pickers";
 import { LabelChip } from "./task-badges";
 
 const NO_TEAM = "__none";
 
 export interface TaskCreateDefaults {
+    /** Prefilled fields (e.g. an AI draft from a message). */
+    title?: string;
+    description?: string;
+    priority?: TaskPriority;
+    assignee_ids?: string[];
     team_id?: string | null;
     project_id?: string | null;
     project_name?: string | null;
@@ -41,14 +47,22 @@ interface TaskCreateFormProps {
     autoFocus?: boolean;
     /** `modal`: Linear-style layout for the quick-create dialog (team chip header, borderless fields, pill properties). */
     variant?: "default" | "modal";
+    /**
+     * Creates the task another way (e.g. from a message, so it is linked to it) instead of POST /tasks. Gets the same body;
+     * errors are shown in the form. `onCreated` is not called: the caller handles the result.
+     */
+    onSubmit?: (dto: TaskSubmitBody) => Promise<unknown>;
 }
+
+/** Body handed to `onSubmit`: POST /tasks fields, with "No team" / no project as explicit nulls. */
+export type TaskSubmitBody = Omit<CreateTaskDto, "team_id" | "project_id"> & { team_id: string | null; project_id: string | null };
 
 /**
  * Task create form (quick create dialog and /tasks/new). Ctrl/⌘+Enter submits.
  * @perm tasks.tasks.create · assigning someone else needs tasks.tasks.assign
  * @api POST /tasks
  */
-export function TaskCreateForm({ defaults, onCreated, onCancel, allowCreateMore, autoFocus = true, variant = "default" }: TaskCreateFormProps) {
+export function TaskCreateForm({ defaults, onCreated, onCancel, allowCreateMore, autoFocus = true, variant = "default", onSubmit }: TaskCreateFormProps) {
     const session = useSessionData();
     const me = session?.active_organization?.membership_id ?? null;
     const canAssign = usePermission("tasks.tasks.assign");
@@ -57,12 +71,16 @@ export function TaskCreateForm({ defaults, onCreated, onCancel, allowCreateMore,
     const types = useTaskTypes();
     const create = useCreateTask();
     const [createMore, setCreateMore] = useState(false);
+    const [customPending, setCustomPending] = useState(false);
+    const [customError, setCustomError] = useState<string | null>(null);
+    const pending = create.isPending || customPending;
 
     const firstTeam = workflows.data?.find((w) => w.team?.task_key)?.team?.id ?? NO_TEAM;
     const initial = useMemo<TaskFormValues>(() => ({
-        title: "", description: "", team_id: defaults?.team_id ?? firstTeam, status_id: defaults?.status_id ?? undefined, priority: "NONE",
-        assignee_ids: [], project_id: defaults?.project_id ?? null, due_date: "", estimate_points: "", label_ids: [],
-    }), [defaults?.team_id, defaults?.status_id, defaults?.project_id, firstTeam]);
+        title: defaults?.title ?? "", description: defaults?.description ?? "", team_id: defaults?.team_id ?? firstTeam, status_id: defaults?.status_id ?? undefined,
+        priority: defaults?.priority ?? "NONE", assignee_ids: defaults?.assignee_ids ?? [], project_id: defaults?.project_id ?? null, due_date: "", estimate_points: "", label_ids: [],
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by the assignee ids, so a new (equal) array never resets typing
+    }), [defaults?.title, defaults?.description, defaults?.priority, defaults?.assignee_ids?.join(","), defaults?.team_id, defaults?.status_id, defaults?.project_id, firstTeam]);
     const form = useForm<TaskFormValues>({ resolver: zodResolver(taskFormSchema), defaultValues: initial });
     useEffect(() => { form.reset(initial); }, [initial, form]);
 
@@ -82,25 +100,32 @@ export function TaskCreateForm({ defaults, onCreated, onCancel, allowCreateMore,
         if (typeId === undefined && defaultTypeId) form.setValue("type_id", defaultTypeId);
     }, [typeId, defaultTypeId, form]);
 
-    const submit = form.handleSubmit((v) => {
+    const submit = form.handleSubmit(async (v) => {
+        const dto: CreateTaskDto = {
+        title: v.title,
+        description: v.description || undefined,
+        team_id: v.team_id !== NO_TEAM ? v.team_id : undefined,
+        status_id: v.status_id,
+        type_id: v.type_id,
+        priority: v.priority,
+        assignee_ids: v.assignee_ids.length ? v.assignee_ids : undefined,
+        project_id: v.project_id ?? undefined,
+        parent_task_id: defaults?.parent_task_id ?? undefined,
+        cycle_id: defaults?.cycle_id ?? undefined,
+        milestone_id: defaults?.milestone_id ?? undefined,
+        due_date: v.due_date || undefined,
+        estimate_points: v.estimate_points ? Number(v.estimate_points) : undefined,
+        label_ids: v.label_ids.length ? v.label_ids : undefined,
+        links: defaults?.links?.length ? defaults.links : undefined,
+        };
+        if (onSubmit) {
+            setCustomError(null);
+            setCustomPending(true);
+            try { await onSubmit({ ...dto, team_id: v.team_id !== NO_TEAM ? v.team_id : null, project_id: v.project_id ?? null }); } catch (e) { setCustomError(getApiErrorMessage(e)); } finally { setCustomPending(false); }
+            return;
+        }
         create.mutate(
-            {
-                title: v.title,
-                description: v.description || undefined,
-                team_id: v.team_id !== NO_TEAM ? v.team_id : undefined,
-                status_id: v.status_id,
-                type_id: v.type_id,
-                priority: v.priority,
-                assignee_ids: v.assignee_ids.length ? v.assignee_ids : undefined,
-                project_id: v.project_id ?? undefined,
-                parent_task_id: defaults?.parent_task_id ?? undefined,
-                cycle_id: defaults?.cycle_id ?? undefined,
-                milestone_id: defaults?.milestone_id ?? undefined,
-                due_date: v.due_date || undefined,
-                estimate_points: v.estimate_points ? Number(v.estimate_points) : undefined,
-                label_ids: v.label_ids.length ? v.label_ids : undefined,
-                links: defaults?.links?.length ? defaults.links : undefined,
-            },
+            dto,
             {
                 onSuccess: (task) => {
                     // The quick-create dialog stays open for the next task; the page form hands over to onCreated.
@@ -189,8 +214,9 @@ export function TaskCreateForm({ defaults, onCreated, onCancel, allowCreateMore,
                             </PopoverContent>
                         </Popover>
                     </div>
+                    {customError && <p role="alert" className="px-5 text-[13px] text-danger">{customError}</p>}
                     <div className="flex items-center justify-end gap-4 px-4 pb-4 pt-1">
-                        <Button type="submit" loading={create.isPending}>Create task</Button>
+                        <Button type="submit" loading={pending}>Create task</Button>
                     </div>
                 </form>
             </Form>
@@ -256,16 +282,17 @@ export function TaskCreateForm({ defaults, onCreated, onCancel, allowCreateMore,
                     )} />
                 </div>
                 {selectedLabels.length > 0 && <div className="flex flex-wrap gap-1">{selectedLabels.map((l) => <LabelChip key={l.id} label={l} />)}</div>}
+                {customError && <p role="alert" className="text-[13px] text-danger">{customError}</p>}
 
                 <div className="flex flex-col-reverse gap-3 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between">
-                    {allowCreateMore ? (
+                    {allowCreateMore && !onSubmit ? (
                         <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
                             <Switch checked={createMore} onCheckedChange={setCreateMore} aria-label="Create more" /> Create more
                         </label>
                     ) : <span />}
                     <div className="flex gap-2 sm:justify-end">
-                        {onCancel && <Button type="button" variant="ghost" onClick={onCancel} disabled={create.isPending}>Cancel</Button>}
-                        <Button type="submit" loading={create.isPending}>Create task <kbd className="ml-1 hidden rounded border border-border px-1 text-[10px] text-muted-foreground sm:inline">Ctrl ↵</kbd></Button>
+                        {onCancel && <Button type="button" variant="ghost" onClick={onCancel} disabled={pending}>Cancel</Button>}
+                        <Button type="submit" loading={pending}>Create task <kbd className="ml-1 hidden rounded border border-border px-1 text-[10px] text-muted-foreground sm:inline">Ctrl ↵</kbd></Button>
                     </div>
                 </div>
             </form>

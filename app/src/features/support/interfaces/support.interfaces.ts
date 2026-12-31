@@ -1,4 +1,5 @@
 import type { PaginationMeta } from "@/components/ui/data-table";
+import type { CreateTaskDto } from "@/features/tasks/interfaces/tasks.interfaces";
 
 export interface Paginated<T> {
     data: T[];
@@ -666,16 +667,16 @@ export interface WorkItemDraft {
     ai: { available: true; model: string } | { available: false; message: string };
 }
 
-export interface CreateWorkItemInput {
+/** Task fields of a work item: those of POST /tasks; project / team null = none, omitted = the conversation's. */
+export type WorkTaskFields = Omit<CreateTaskDto, "links" | "team_id" | "project_id"> & { team_id?: string | null; project_id?: string | null };
+/** Ticket fields of a work item: those of POST /support/tickets; project / team null = none, omitted = the conversation's. */
+export type WorkTicketFields = Omit<CreateTicketDto, "conversation_id" | "team_id" | "project_id"> & { team_id?: string | null; project_id?: string | null };
+/** `task` or `ticket`, whichever the kind names (shared by Support conversations and Messages). */
+export interface WorkFields { task?: WorkTaskFields; ticket?: WorkTicketFields }
+
+export interface CreateWorkItemInput extends WorkFields {
     kind: WorkKind;
     message_id: string;
-    title: string;
-    description?: string;
-    priority?: WorkPriority;
-    ticket_type?: TicketType;
-    project_id?: string | null;
-    team_id?: string | null;
-    assignee_membership_id?: string | null;
 }
 
 export interface CreatedWorkItem {

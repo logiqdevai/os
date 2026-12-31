@@ -1,3 +1,4 @@
+import { TasksModule } from '@/modules/tasks/tasks.module';
 import { SupportFormIntakeService } from './forms/support-form-intake.service';
 import { Module } from '@nestjs/common';
 import { NumberingModule } from '@/modules/numbering/numbering.module';
@@ -45,7 +46,7 @@ import { SupportSearch } from './support.search';
 
 /** 13 Customer Support & Communication Hub (docs/features/13-customer-support-communication-hub.md). */
 @Module({
-    imports: [NumberingModule, CommunicationsModule, AiIntegrationModule],
+    imports: [NumberingModule, CommunicationsModule, AiIntegrationModule, TasksModule],
     controllers: [
         SupportSettingsController,
         InboxesController,
