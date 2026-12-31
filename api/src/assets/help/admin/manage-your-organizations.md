@@ -34,5 +34,6 @@ If you removed the organization you were in, the app opens another of your organ
 ## Good to know
 - Removal applies to everyone at once: the organization leaves every member's list, and its API keys and AI agent connections stop working.
 - Its files (documents, imports, exports, logos) are deleted from storage within minutes.
+- All its other data (records, settings, members, history) is erased for good 7 days later.
 - The audit log of the organization records who removed it and when.
 - An organization created as a copy shows **Created from** *organization* under its name. Expand it to see what was copied.

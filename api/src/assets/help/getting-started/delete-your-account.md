@@ -21,7 +21,7 @@ Deleting your account signs you out everywhere and removes your sign-in, session
 6. Type your email address to confirm and click **Delete account**.
 
 ## What happens to your organizations
-- **Removed with all its data and files**: you are its only member, so it is removed as well, including its stored files.
+- **Removed with all its data and files**: you are its only member, so it is removed as well. Its stored files are deleted within minutes and the rest of its data 7 days later.
 - **You leave it**: your membership ends like an offboarding. Your roles, branches, teams and API keys end. The work you did there (tasks, time entries, messages, files) stays and shows **Deleted user** as the author.
 - **You are its only owner**: deletion is blocked until another member is an owner.
 

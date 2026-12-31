@@ -60,7 +60,7 @@ export class OrganizationController {
         description: [
             'Removes the organization you are working in (the `x-organization-id` header), for every member at once. It disappears from everyone\'s organization list; sessions, API keys and MCP connections stop reaching it, and members whose default it was open their next session in another organization.',
             '',
-            'The organization is marked `PENDING_DELETION` and its stored files (documents, imports, exports, logos) are deleted from storage by a background job within minutes. Its database rows stay hidden until `deletion_scheduled_at` (30 days). This cannot be undone: export anything you need first.',
+            'The organization is marked `PENDING_DELETION` and its stored files (documents, imports, exports, logos) are deleted from storage by a background job within minutes. Its database rows stay hidden until `deletion_scheduled_at` (7 days), then an hourly job erases the organization and all its data. This cannot be undone: export anything you need first.',
             '',
             'Only holders of `organizations.organization.delete` (the Owner role) can do it; it cannot be delegated. Records an `organization.deletion_requested` audit event and emits `organizations.organization.deletion_requested`.',
             '',

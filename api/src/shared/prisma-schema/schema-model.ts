@@ -2,8 +2,8 @@
  * Minimal schema.prisma reader used by the demo seed and the organization copy (01 §149). Prisma 7's runtime `Prisma.dmmf` omits isRequired /
  * hasDefaultValue / relation fields, so the seed reads the schema text itself and exposes a DMMF-like shape.
  */
-import { readFileSync } from 'fs';
-import { join } from 'path';
+import { existsSync, readFileSync } from 'fs';
+import { dirname, join } from 'path';
 
 const SCALARS = new Set(['String', 'Int', 'BigInt', 'Float', 'Decimal', 'Boolean', 'DateTime', 'Json', 'Bytes']);
 
@@ -30,6 +30,15 @@ export interface SchemaModel {
 }
 
 const list = (s: string | undefined) => (s ? s.split(',').map((x) => x.trim()).filter(Boolean) : []);
+
+/** prisma/schema.prisma of the API: next to `src/` in development, next to `dist/` in a build. */
+export function findSchemaPath(): string {
+  const candidates = [join(process.cwd(), 'prisma', 'schema.prisma')];
+  for (let dir = __dirname, i = 0; i < 8; i++, dir = dirname(dir)) candidates.push(join(dir, 'prisma', 'schema.prisma'));
+  const found = candidates.find((p) => existsSync(p));
+  if (!found) throw new Error('prisma/schema.prisma not found');
+  return found;
+}
 
 export function readSchema(path = join(process.cwd(), 'prisma', 'schema.prisma')) {
   const text = readFileSync(path, 'utf8');

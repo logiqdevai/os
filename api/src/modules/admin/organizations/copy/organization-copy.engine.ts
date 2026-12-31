@@ -1,10 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import { existsSync } from 'fs';
-import { dirname, join } from 'path';
 import { Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
-import { readSchema, SchemaField, SchemaModel } from '@/shared/prisma-schema/schema-model';
+import { findSchemaPath, readSchema, SchemaField, SchemaModel } from '@/shared/prisma-schema/schema-model';
 
 type Row = Record<string, unknown>;
 
@@ -79,14 +77,6 @@ const FULL_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const chunk = <T>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, i * size + size));
 
-/** prisma/schema.prisma of the API (next to `src/` in development, next to `dist/` in a build). */
-function schemaPath(): string {
-    const candidates = [join(process.cwd(), 'prisma', 'schema.prisma')];
-    for (let dir = __dirname, i = 0; i < 8; i++, dir = dirname(dir)) candidates.push(join(dir, 'prisma', 'schema.prisma'));
-    const found = candidates.find((p) => existsSync(p));
-    if (!found) throw new Error('prisma/schema.prisma not found: the organization copy needs it to follow links between records');
-    return found;
-}
 
 /**
  * Copies rows of a set of models from one organization into another (01 §149), keeping the links between them.
@@ -394,7 +384,7 @@ export class OrganizationCopyEngine {
     private info(model: string): ModelInfo | null {
         const cached = this.infos.get(model);
         if (cached) return cached;
-        if (!this.schema) this.schema = new Map(readSchema(schemaPath()).models.map((m) => [m.name, m]));
+        if (!this.schema) this.schema = new Map(readSchema(findSchemaPath()).models.map((m) => [m.name, m]));
         const m = this.schema.get(model);
         const delegate = (this.prisma as unknown as Record<string, Delegate>)[lowerFirst(model)];
         if (!m || !delegate) {

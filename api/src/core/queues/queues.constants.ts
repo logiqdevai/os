@@ -10,8 +10,8 @@ export const CALENDAR_SYNC_QUEUE = 'calendar-sync';
 
 /** 01 §149: copy the chosen categories of an existing organization into a new one (one job per new organization). */
 export const ORGANIZATION_COPY_QUEUE = 'organization-copy';
-/** Deletes the stored files of a removed organization (01 §103). */
-export const ORGANIZATION_FILES_PURGE_QUEUE = 'organization-files-purge';
+/** 01 §103: deletes the stored files of a removed organization at once, and erases its database rows when the grace period ends. */
+export const ORGANIZATION_PURGE_QUEUE = 'organization-purge';
 
 /** Every queue of the app, registered once here so producers, workers and Bull Board share them. */
-export const QUEUE_NAMES = [COMM_MESSAGES_QUEUE, COMM_CAMPAIGNS_QUEUE, CALENDAR_SYNC_QUEUE, ORGANIZATION_COPY_QUEUE, ORGANIZATION_FILES_PURGE_QUEUE] as const;
+export const QUEUE_NAMES = [COMM_MESSAGES_QUEUE, COMM_CAMPAIGNS_QUEUE, CALENDAR_SYNC_QUEUE, ORGANIZATION_COPY_QUEUE, ORGANIZATION_PURGE_QUEUE] as const;

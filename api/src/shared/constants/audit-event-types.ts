@@ -65,6 +65,7 @@ export const AUDIT_EVENT_TYPES = {
     'organization.module_disabled': t('organization_module', 'Product module disabled for the organization', { sensitive: true }),
     'organization.security_policy_changed': t('organization_security_policy', 'Security policy changed', { sensitive: true, notifyAdmins: true }),
     'organization.deletion_requested': t('organization', 'Organization removed (its files are deleted)', { sensitive: true, notifyAdmins: true }),
+    'organization.purged': t('organization', 'Removed organization erased for good after its grace period (01 §103)', { sensitive: true }),
     'organization.copied': t('organization', 'New organization created from this one, or this one created from another (01 §149)', { sensitive: true }),
     'domain.added': t('organization_domain', 'Domain added (verification pending)'),
     'domain.updated': t('organization_domain', 'Domain discovery or auto-provision changed', { sensitive: true }),

@@ -7,13 +7,13 @@ import { OrganizationCopyEngine } from './copy/organization-copy.engine';
 import { OrganizationCopyService } from './copy/organization-copy.service';
 import { OrganizationCopyProcessor } from './copy/organization-copy.processor';
 import { OrganizationRemovalService } from './removal/organization-removal.service';
-import { OrganizationFilesPurgeProcessor } from './removal/organization-files-purge.processor';
+import { OrganizationPurgeProcessor } from './removal/organization-purge.processor';
 
 /** The user's organizations, creating one from an existing one and removing one (01 §25–26, §103, §149). Auth uses the copy and removal services. */
 @Module({
     imports: [FilesModule, InvitationsModule],
     controllers: [OrganizationsController],
-    providers: [OrganizationsService, OrganizationCopyEngine, OrganizationCopyService, OrganizationCopyProcessor, OrganizationRemovalService, OrganizationFilesPurgeProcessor],
+    providers: [OrganizationsService, OrganizationCopyEngine, OrganizationCopyService, OrganizationCopyProcessor, OrganizationRemovalService, OrganizationPurgeProcessor],
     exports: [OrganizationCopyService, OrganizationRemovalService],
 })
 export class OrganizationsModule { }
