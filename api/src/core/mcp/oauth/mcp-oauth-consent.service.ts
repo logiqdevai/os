@@ -5,11 +5,13 @@ import { AuthorizationService } from '@/shared/authorization/authorization.servi
 import { AuditService } from '@/shared/audit/audit.service';
 import { McpOAuthProvider } from './mcp-oauth.provider';
 import { PendingAuthorization } from './interfaces/mcp-oauth.interface';
+import { ApproveInput } from './dto/mcp-oauth-consent.dto';
 
 /**
  * Consent screen backend (app route /oauth/authorize?request=…). The signed-in member sees which MCP client asks for
- * access, picks one of their organizations and approves or denies. Approving creates (or renews) the member's
- * McpOAuthGrant for that client + organization and returns the redirect back to the client with a one-time code.
+ * access, picks one or more of their organizations (and the default one) and approves or denies. Approving creates (or
+ * renews) the member's McpOAuthGrant for that client in each organization and returns the redirect back to the client
+ * with a one-time code that covers all of them.
  */
 @Injectable()
 export class McpOAuthConsentService {
@@ -44,31 +46,47 @@ export class McpOAuthConsentService {
         };
     }
 
-    async approve(userId: string, requestId: string, organizationId: string, revokedOrganizationIds: string[], meta: { ip_address?: string | null; user_agent?: string | null }) {
+    async approve(
+        userId: string,
+        requestId: string,
+        selection: ApproveInput,
+        revokedOrganizationIds: string[],
+        meta: { ip_address?: string | null; user_agent?: string | null },
+    ) {
         const pending = await this.pending(requestId);
-        const membership = await this.authorization.resolveMembership(userId, organizationId);
-        // Same rule as every organization request: a session signed out of this organization cannot act in it.
-        if (revokedOrganizationIds.includes(membership.organization_id)) {
-            throw new UnauthorizedException({ message: 'An administrator of this organization signed you out. Sign in again.', code: 'session_revoked' });
-        }
         const client = await this.prisma.mcpOAuthClient.findUnique({ where: { client_id: pending.client_id }, select: { id: true, client_name: true } });
         if (!client) throw new BadRequestException({ message: 'This MCP client is no longer registered.', code: 'mcp_client_unknown' });
-        const ctx = await this.authorization.contextFor({ organization_id: membership.organization_id, membership_id: membership.id, channel: 'ui' });
-        if (!ctx.effective.modules.length) throw new ForbiddenException({ message: 'You have no access to any module in this organization.', code: 'no_module_access' });
-        Object.assign(ctx, meta);
 
-        // One connection per member + client + organization: reconnecting renews it instead of piling up grants.
-        const existing = await this.prisma.mcpOAuthGrant.findFirst({ where: { client_id: client.id, membership_id: membership.id, organization_id: membership.organization_id, revoked_at: null } });
-        const grant = existing
-            ? await this.prisma.mcpOAuthGrant.update({ where: { id: existing.id }, data: { scopes: pending.scopes } })
-            : await this.prisma.mcpOAuthGrant.create({ data: { organization_id: membership.organization_id, membership_id: membership.id, user_id: userId, client_id: client.id, scopes: pending.scopes } });
-        const redirect_url = await this.provider.issueCode(pending, grant.id);
+        // Check every organization before writing anything: one refusal connects none of them.
+        const checked = [];
+        for (const organizationId of selection.organization_ids ?? []) {
+            const membership = await this.authorization.resolveMembership(userId, organizationId);
+            // Same rule as every organization request: a session signed out of this organization cannot act in it.
+            if (revokedOrganizationIds.includes(membership.organization_id)) {
+                throw new UnauthorizedException({ message: 'An administrator of one of these organizations signed you out. Sign in again.', code: 'session_revoked' });
+            }
+            const ctx = await this.authorization.contextFor({ organization_id: membership.organization_id, membership_id: membership.id, channel: 'ui' });
+            if (!ctx.effective.modules.length) throw new ForbiddenException({ message: 'You have no access to any module in one of these organizations.', code: 'no_module_access' });
+            Object.assign(ctx, meta);
+            checked.push({ membership, ctx });
+        }
+
+        const grantIds: string[] = [];
+        for (const { membership, ctx } of checked) {
+            // One connection per member + client + organization: reconnecting renews it instead of piling up grants.
+            const existing = await this.prisma.mcpOAuthGrant.findFirst({ where: { client_id: client.id, membership_id: membership.id, organization_id: membership.organization_id, revoked_at: null } });
+            const grant = existing
+                ? await this.prisma.mcpOAuthGrant.update({ where: { id: existing.id }, data: { scopes: pending.scopes } })
+                : await this.prisma.mcpOAuthGrant.create({ data: { organization_id: membership.organization_id, membership_id: membership.id, user_id: userId, client_id: client.id, scopes: pending.scopes } });
+            grantIds.push(grant.id);
+            await this.audit.record(ctx, 'mcp_connection.created', {
+                resource_type: 'mcp_oauth_grant',
+                resource_id: grant.id,
+                metadata: { client_name: client.client_name, scopes: pending.scopes, renewed: !!existing, organization_count: checked.length },
+            });
+        }
+        const redirect_url = await this.provider.issueCode(pending, grantIds, selection.default_organization_id ?? checked[0].membership.organization_id);
         await this.provider.dropRequest(requestId);
-        await this.audit.record(ctx, 'mcp_connection.created', {
-            resource_type: 'mcp_oauth_grant',
-            resource_id: grant.id,
-            metadata: { client_name: client.client_name, scopes: pending.scopes, renewed: !!existing },
-        });
         return { redirect_url };
     }
 

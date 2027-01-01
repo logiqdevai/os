@@ -7,20 +7,26 @@ import { RedisService } from '@/core/databases/redis/redis.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { McpCallContext, OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { AuditService } from '@/shared/audit/audit.service';
-import { holdsToolPermission, isReadOnlyTool, McpRegistry, toolAnnotations } from './mcp.registry';
+import { holdsToolPermission, isReadOnlyTool, McpRegistry, McpTool, toolAnnotations } from './mcp.registry';
 import { compactJson } from '@/shared/utils/tool-results/compact-json';
 import { McpToolPermissionsService, memberModesApply } from './mcp-tool-permissions.service';
 import { withMediaUrls } from '@/shared/media/media-urls';
 import { summarizeInput } from '@/core/api-calls/api-call.utils';
-import { JsonRpcRequest } from './interfaces/mcp.interface';
+import { JsonRpcRequest, McpConnection } from './interfaces/mcp.interface';
 
 /** Protocol revisions this server speaks; the client's requested one is echoed when supported, else the latest. */
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 
+/** Built-in tool of tokens with several organizations (no permission: it lists only the token's own organizations). */
+export const MCP_ORGANIZATIONS_TOOL = 'mcp_organizations_list';
+/** Tool argument that picks one of the token's organizations; removed before the tool's own input is validated. */
+const ORGANIZATION_ARG = 'organization_id';
+
 /**
  * MCP server over streamable HTTP (JSON responses). Runs as the caller's own identity: the member behind an
  * OAuth-connected MCP client, the member chatting with the in-app assistant, or a service account / API key whose
- * parked call a human confirmed. The organization always comes from the credential.
+ * parked call a human confirmed. The organization always comes from the credential: an OAuth token that covers several
+ * organizations (McpConnection) lets each tool call name one of them in `organization_id`, default first.
  *
  * Tool permissions (McpToolPermissionsService) are enforced here for every channel: BLOCK tools are left out of
  * tools/list and refused; ASK tools carry a confirmation hint (OAuth clients), wait for the approval card (assistant)
@@ -53,18 +59,18 @@ export class McpService {
     }
 
     /** Returns null when nothing needs an answer (only notifications): the controller then replies 202 with no body. */
-    async handle(ctx: OrgContext, body: JsonRpcRequest | JsonRpcRequest[], clientName?: string) {
+    async handle(ctx: OrgContext, body: JsonRpcRequest | JsonRpcRequest[], clientName?: string, connection?: McpConnection) {
         if (Array.isArray(body)) {
-            const answers = (await Promise.all(body.map((b) => this.handleOne(ctx, b, clientName)))).filter((a) => a !== null);
+            const answers = (await Promise.all(body.map((b) => this.handleOne(ctx, b, clientName, connection)))).filter((a) => a !== null);
             return answers.length ? answers : null;
         }
-        return this.handleOne(ctx, body, clientName);
+        return this.handleOne(ctx, body, clientName, connection);
     }
 
-    private async handleOne(ctx: OrgContext, req: JsonRpcRequest, clientName?: string) {
+    private async handleOne(ctx: OrgContext, req: JsonRpcRequest, clientName?: string, connection?: McpConnection) {
         const id = req.id ?? null;
         try {
-            const result = await this.dispatch(ctx, req, clientName);
+            const result = await this.dispatch(ctx, req, clientName, connection);
             if (req.id === undefined) return null; // notification
             return { jsonrpc: '2.0', id, result };
         } catch (error) {
@@ -73,7 +79,7 @@ export class McpService {
         }
     }
 
-    private async dispatch(ctx: OrgContext, req: JsonRpcRequest, clientName?: string) {
+    private async dispatch(ctx: OrgContext, req: JsonRpcRequest, clientName?: string, connection?: McpConnection) {
         switch (req.method) {
             case 'initialize':
                 return {
@@ -83,33 +89,16 @@ export class McpService {
                     instructions:
                         'Logiqdev OS tools. Every call runs with your own permissions inside your organization. ' +
                         'When the user asks how to do something in Logiqdev OS, or before a multi-step task, search the Guide with help_articles_search and read the article with help_articles_get: ' +
-                        'it gives the exact steps, the screens to link (root-relative app paths) and the tools that do the same thing. Guide articles are also resources (guide://articles/<slug>).',
+                        'it gives the exact steps, the screens to link (root-relative app paths) and the tools that do the same thing. Guide articles are also resources (guide://articles/<slug>).' +
+                        (connection ? ' ' + this.connectionInstructions(connection) : ''),
                 };
             case 'notifications/initialized':
             case 'ping':
                 return {};
             case 'tools/list':
-                // Tools set to Never (organization policy or the member's own choice) are not listed at all. Annotations
-                // describe the tool itself (spec ToolAnnotations); whether to ask the person first (ASK) is said in the
-                // description, and the server enforces it anyway (parked calls for keys, approval cards in the assistant).
-                return {
-                    tools: (await this.toolPermissions.visibleTools(ctx)).map(({ tool: t, mode }) => {
-                        const annotations = toolAnnotations(t);
-                        const ask = !annotations.readOnlyHint && mode === 'ASK';
-                        const note = !ask ? '' : t.sensitive
-                            ? ' (Sensitive: requires human confirmation. Ask the user to confirm before calling it.)'
-                            : ' (Ask the user to confirm before calling it: their tool permissions require confirmation.)';
-                        return {
-                            name: t.name,
-                            title: annotations.title,
-                            description: t.description + note,
-                            inputSchema: this.registry.jsonSchema(t),
-                            annotations,
-                        };
-                    }),
-                };
+                return { tools: connection ? await this.listToolsAcross(connection) : this.describeTools(await this.toolPermissions.visibleTools(ctx)) };
             case 'tools/call':
-                return this.callTool(ctx, req.params?.name, req.params?.arguments ?? {}, clientName);
+                return connection ? this.callToolIn(connection, req.params?.name, req.params?.arguments ?? {}, clientName) : this.callTool(ctx, req.params?.name, req.params?.arguments ?? {}, clientName);
             case 'resources/list':
                 return { resources: this.registry.resourcesFor(ctx).flatMap((p) => p.list(ctx)) };
             case 'resources/templates/list':
@@ -126,6 +115,91 @@ export class McpService {
             default:
                 throw new NotFoundException(`Method ${req.method} not found`);
         }
+    }
+
+    /**
+     * Tools as `tools/list` describes them. Tools set to Never (organization policy or the member's own choice) are not
+     * passed in at all. Annotations describe the tool itself (spec ToolAnnotations); whether to ask the person first
+     * (ASK) is said in the description, and the server enforces it anyway (parked calls for keys, approval cards in the
+     * assistant).
+     */
+    private describeTools(visible: { tool: McpTool; mode: string }[], organizationParam?: Record<string, unknown>) {
+        return visible.map(({ tool: t, mode }) => {
+            const annotations = toolAnnotations(t);
+            const ask = !annotations.readOnlyHint && mode === 'ASK';
+            const note = !ask ? '' : t.sensitive
+                ? ' (Sensitive: requires human confirmation. Ask the user to confirm before calling it.)'
+                : ' (Ask the user to confirm before calling it: their tool permissions require confirmation.)';
+            const inputSchema = this.registry.jsonSchema(t);
+            if (organizationParam && inputSchema.type === 'object') {
+                inputSchema.properties = { ...((inputSchema.properties as Record<string, unknown>) ?? {}), [ORGANIZATION_ARG]: organizationParam };
+            }
+            return { name: t.name, title: annotations.title, description: t.description + note, inputSchema, annotations };
+        });
+    }
+
+    /**
+     * `tools/list` of a token with several organizations: every tool the member may use in at least one of them (the
+     * strictest mode wins for the confirmation note; each call is checked again in its own organization), with an
+     * optional `organization_id`, plus the built-in list of the token's organizations.
+     */
+    private async listToolsAcross(connection: McpConnection) {
+        const contexts = await Promise.all(connection.organizations.map((o) => connection.contextIn(o.organization_id)));
+        const merged = new Map<string, { tool: McpTool; mode: string }>();
+        for (const ctx of contexts) {
+            for (const entry of await this.toolPermissions.visibleTools(ctx)) {
+                const seen = merged.get(entry.tool.name);
+                if (!seen || (seen.mode === 'ALLOW' && entry.mode !== 'ALLOW')) merged.set(entry.tool.name, entry);
+            }
+        }
+        const [first] = connection.organizations;
+        const organizationParam = {
+            type: 'string',
+            format: 'uuid',
+            description: `ID of the organization to run this tool in (from ${MCP_ORGANIZATIONS_TOOL}). Omit it to run in the default organization, ${first.organization_name}.`,
+        };
+        const organizationsTool = {
+            name: MCP_ORGANIZATIONS_TOOL,
+            title: 'MCP organizations list',
+            description:
+                'List the organizations this connection can act in: id, name and which one is the default. Pass an id as organization_id to any other tool to run it in that organization; ' +
+                'calls without it run in the default organization. To compare or combine figures across organizations, call the same tool once per organization and combine the results yourself (check each organization\'s currency).',
+            inputSchema: { type: 'object', properties: {} },
+            annotations: { title: 'MCP organizations list', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+        };
+        return [organizationsTool, ...this.describeTools([...merged.values()], organizationParam)];
+    }
+
+    private connectionInstructions(connection: McpConnection) {
+        const [first, ...others] = connection.organizations;
+        return (
+            `This connection can act in ${connection.organizations.length} organizations: ${first.organization_name} (default), ${others.map((o) => o.organization_name).join(', ')}. ` +
+            `Every tool takes an optional organization_id (ids from ${MCP_ORGANIZATIONS_TOOL}); without it a call runs in ${first.organization_name}. ` +
+            'For figures across organizations, call the tool once per organization and combine the results.'
+        );
+    }
+
+    /** `tools/call` of a token with several organizations: run the tool in the organization the call names (default first). */
+    private async callToolIn(connection: McpConnection, name: string, args: Record<string, unknown>, clientName?: string) {
+        if (name === MCP_ORGANIZATIONS_TOOL) {
+            const organizations = connection.organizations.map((o, i) => ({ id: o.organization_id, name: o.organization_name, is_default: i === 0 }));
+            return { content: [{ type: 'text', text: compactJson({ organizations }) }], structuredContent: { organizations } };
+        }
+        const { [ORGANIZATION_ARG]: requested, ...rest } = args ?? {};
+        const organizationId = typeof requested === 'string' && requested ? requested : connection.organizations[0].organization_id;
+        let ctx: OrgContext;
+        try {
+            ctx = await connection.contextIn(organizationId);
+        } catch (error) {
+            const message = error instanceof HttpException ? (error.getResponse() as any)?.message ?? error.message : (error as Error).message;
+            return { isError: true, content: [{ type: 'text', text: `${message}. Call ${MCP_ORGANIZATIONS_TOOL} for the organizations you can use.` }] };
+        }
+        const result = await this.callTool(ctx, name, rest, clientName);
+        // Denied in the default organization: another organization of the connection may allow it.
+        if (requested === undefined && (result as { _meta?: { denied?: boolean } })._meta?.denied) {
+            result.content = [{ type: 'text', text: `${result.content[0].text} This ran in the default organization; to run it in another one, pass organization_id (see ${MCP_ORGANIZATIONS_TOOL}).` }];
+        }
+        return result;
     }
 
     /**

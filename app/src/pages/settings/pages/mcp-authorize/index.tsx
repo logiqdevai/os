@@ -3,8 +3,8 @@ import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { Building2, Check, ExternalLink, LogOut, ShieldCheck, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/ui/states";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -18,10 +18,11 @@ import { Routes } from "@/routes/routes";
 
 /**
  * MCP OAuth consent — /oauth/authorize?request=<id> (outside the shell). An MCP client started the OAuth flow at the
- * API's /authorize; the API parked the request and sent the browser here. The signed-in person picks the organization
- * the client may act in and approves (or denies); the browser then goes back to the client with a one-time code.
- * Tool calls later run with this person's own permissions in that organization.
- * @api GET /mcp-oauth/requests/:id · POST /mcp-oauth/requests/:id/approve { organization_id } · POST /mcp-oauth/requests/:id/deny
+ * API's /authorize; the API parked the request and sent the browser here. The signed-in person picks one or more
+ * organizations the client may act in (and the default one, where tool calls that name no organization run) and
+ * approves (or denies); the browser then goes back to the client with a one-time code. Tool calls later run with this
+ * person's own permissions in the organization each call runs in, so an AI can combine figures across organizations.
+ * @api GET /mcp-oauth/requests/:id · POST /mcp-oauth/requests/:id/approve { organization_ids, default_organization_id } · POST /mcp-oauth/requests/:id/deny
  * @audit mcp_connection.created
  */
 export default function McpAuthorizePage() {
@@ -35,16 +36,28 @@ export default function McpAuthorizePage() {
     const request = useMcpAuthorizationRequest(isLoggedIn(auth) ? requestId : null);
     const approve = useApproveMcpAuthorization();
     const deny = useDenyMcpAuthorization();
-    const [orgId, setOrgId] = useState<string>("");
+    const [selected, setSelected] = useState<string[] | null>(null);
+    const [defaultId, setDefaultId] = useState<string>("");
     const [leaving, setLeaving] = useState<"approved" | "denied" | null>(null);
 
-    // Default to the active organization when the person belongs to it, else the first one.
+    // Start with the active organization (else the first one) picked and as the default.
     useEffect(() => {
-        if (orgId || !request.data) return;
+        if (selected || !request.data) return;
         const active = session.data?.active_organization?.id;
         const orgs = request.data.organizations;
-        setOrgId(orgs.find((o) => o.id === active)?.id ?? orgs[0]?.id ?? "");
-    }, [request.data, session.data, orgId]);
+        const first = orgs.find((o) => o.id === active)?.id ?? orgs[0]?.id;
+        setSelected(first ? [first] : []);
+        setDefaultId(first ?? "");
+    }, [request.data, session.data, selected]);
+
+    const picked = selected ?? [];
+    const toggle = (id: string, on: boolean) => {
+        const next = on ? [...picked, id] : picked.filter((x) => x !== id);
+        setSelected(next);
+        // The default is always one of the picked organizations.
+        if (!next.includes(defaultId)) setDefaultId(next[0] ?? "");
+        else if (!defaultId && next.length) setDefaultId(next[0]);
+    };
 
     if (!isLoggedIn(auth)) return <Navigate to={`${Routes.auth.signIn}?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
 
@@ -82,23 +95,35 @@ export default function McpAuthorizePage() {
             </div>
 
             <div className="space-y-2">
-                <Label>Organization</Label>
-                <RadioGroup value={orgId} onValueChange={setOrgId} aria-label="Organization">
-                    {data.organizations.map((o) => (
-                        <Label key={o.id} htmlFor={`org-${o.id}`} className={cn("flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 font-normal transition-colors hover:border-border-strong", orgId === o.id && "border-primary")}>
-                            <RadioGroupItem id={`org-${o.id}`} value={o.id} />
-                            <span className="grid size-7 flex-none place-items-center rounded-md bg-secondary text-xs font-semibold text-foreground">{o.name.slice(0, 1).toUpperCase()}</span>
-                            <span className="min-w-0 flex-1 truncate text-[13.5px] text-foreground">{o.name}</span>
-                            {o.already_connected && <Badge variant="neutral">Connected</Badge>}
-                        </Label>
-                    ))}
-                </RadioGroup>
+                <div>
+                    <Label>Organizations</Label>
+                    <p className="mt-0.5 text-xs text-muted-foreground">Pick one or more. With several, the client can work in each of them and combine their data, for example analytics across all your organizations.</p>
+                </div>
+                <div className="space-y-2" role="group" aria-label="Organizations">
+                    {data.organizations.map((o) => {
+                        const on = picked.includes(o.id);
+                        return (
+                            <div key={o.id} className={cn("flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2 transition-colors hover:border-border-strong", on && "border-primary")}>
+                                <Label htmlFor={`org-${o.id}`} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-0.5 font-normal">
+                                    <Checkbox id={`org-${o.id}`} checked={on} onCheckedChange={(v) => toggle(o.id, v === true)} />
+                                    <span className="grid size-7 flex-none place-items-center rounded-md bg-secondary text-xs font-semibold text-foreground">{o.name.slice(0, 1).toUpperCase()}</span>
+                                    <span className="min-w-0 flex-1 truncate text-[13.5px] text-foreground">{o.name}</span>
+                                </Label>
+                                {o.already_connected && <Badge variant="neutral">Connected</Badge>}
+                                {on && picked.length > 1 && (defaultId === o.id
+                                    ? <Badge variant="info">Default</Badge>
+                                    : <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setDefaultId(o.id)}>Make default</Button>)}
+                            </div>
+                        );
+                    })}
+                </div>
+                {picked.length > 1 && <p className="text-xs text-muted-foreground">The client works in the default organization unless it names another one.</p>}
             </div>
 
             <div className="rounded-lg border border-border bg-card p-3.5 text-[13px]">
                 <div className="mb-2 font-medium text-foreground">It will be able to</div>
                 <ul className="space-y-1.5 text-muted-foreground">
-                    <li className="flex gap-2"><Check className="mt-0.5 size-3.5 flex-none text-success" />Use Logiqdev tools as you, with exactly your permissions in this organization.</li>
+                    <li className="flex gap-2"><Check className="mt-0.5 size-3.5 flex-none text-success" />Use Logiqdev tools as you, with exactly your permissions in {picked.length > 1 ? "each organization you picked" : "this organization"}.</li>
                     <li className="flex gap-2"><Check className="mt-0.5 size-3.5 flex-none text-success" />Read and change only what you can read and change yourself. Every call is logged.</li>
                     <li className="flex gap-2"><ShieldCheck className="mt-0.5 size-3.5 flex-none text-muted-foreground" />You can disconnect it at any time in Settings → MCP clients.</li>
                 </ul>
@@ -106,7 +131,7 @@ export default function McpAuthorizePage() {
 
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <Button variant="ghost" disabled={busy} loading={deny.isPending} onClick={() => requestId && deny.mutate(requestId, { onSuccess: (r) => go(r.redirect_url, "denied") })}>Deny</Button>
-                <Button disabled={busy || !orgId} loading={approve.isPending} onClick={() => requestId && approve.mutate({ id: requestId, organization_id: orgId }, { onSuccess: (r) => go(r.redirect_url, "approved") })}>Allow access</Button>
+                <Button disabled={busy || !picked.length} loading={approve.isPending} onClick={() => requestId && approve.mutate({ id: requestId, organization_ids: picked, default_organization_id: defaultId || picked[0] }, { onSuccess: (r) => go(r.redirect_url, "approved") })}>Allow access</Button>
             </div>
         </div>
     );

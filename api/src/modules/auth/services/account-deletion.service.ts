@@ -98,7 +98,7 @@ export class AccountDeletionService {
         // The person: sign-in, devices and personal data go; the row stays, anonymized, so their past work keeps an author.
         await this.prisma.$transaction(async (tx) => {
             const grants = await tx.mcpOAuthGrant.findMany({ where: { user_id: userId, revoked_at: null }, select: { id: true } });
-            await tx.mcpOAuthToken.updateMany({ where: { grant_id: { in: grants.map((g) => g.id) }, revoked_at: null }, data: { revoked_at: now } });
+            await tx.mcpOAuthToken.updateMany({ where: { grants: { some: { grant_id: { in: grants.map((g) => g.id) } } }, revoked_at: null }, data: { revoked_at: now } });
             await tx.mcpOAuthGrant.updateMany({ where: { id: { in: grants.map((g) => g.id) } }, data: { revoked_at: now } });
             await tx.customerPortalMembership.updateMany({ where: { user_id: userId }, data: { status: MembershipStatus.DEACTIVATED } });
             await tx.userSession.deleteMany({ where: { user_id: userId } });

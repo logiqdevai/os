@@ -15,7 +15,7 @@ Each AI client you connect through MCP is listed with when it was connected and 
 2. On the **Connections** tab, find the client. Search by client name or filter by **Connected** or **Disconnected**.
 3. Click **Disconnect** and confirm.
 
-Its tokens stop working at once. Connect it again from the client to use it again.
+The client stops working in this organization at once. Connect it again from the client to use it again.
 
 On the **Tool permissions** tab, choose which actions your clients may run without asking, and which they may never use. See [Choose what AI agents may do](/guide/ai-and-integrations/choose-what-ai-agents-may-do).
 
@@ -30,4 +30,5 @@ Click **MCP activity** to see the calls these clients made, and **Tool permissio
 
 ## Good to know
 - Offboarding or removing a member also ends what their AI clients can do, because clients act with the member's own access.
+- A client connected to several organizations is listed once in each of them. Disconnecting it in one organization ends its access there only; it keeps working in the others.
 - Connection details such as **Authentication**, **Access token** lifetime and the MCP URL are shown under **Connect a client**.

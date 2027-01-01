@@ -18,16 +18,19 @@ import { appBaseUrl } from '@/shared/config/app-urls';
 
 const opaque = (prefix: string) => `${prefix}${randomBytes(32).toString('base64url')}`;
 
+type ActiveGrant = Prisma.McpOAuthGrantGetPayload<{ include: { organization: { select: { display_name: true } }; client: { select: { client_id: true; client_name: true } } } }>;
+
 /**
  * OAuth 2.1 authorization server of the MCP endpoint, plugged into the official MCP SDK router
  * (`mcpAuthRouter`: metadata, /authorize, /token, /register, /revoke; PKCE is verified by the SDK).
  *
  * - Clients register themselves (RFC 7591) → McpOAuthClient.
  * - /authorize parks the request and sends the browser to the app's consent screen, where the member signs in, picks
- *   the organization and approves → McpOAuthGrant (the "MCP connection") + a one-time code.
+ *   one or more organizations and approves → one McpOAuthGrant (the "MCP connection") per organization + a one-time code.
  * - Tokens are opaque; only SHA-256 hashes are stored (McpOAuthToken). Refresh rotates the pair.
- * - An access token resolves to member + organization and goes through the central authorization service like any
- *   other request; it is accepted only by /mcp (REST keeps user tokens and API keys).
+ * - An access token resolves to the member's grants (McpOAuthTokenGrant). Each tool call runs in one of those
+ *   organizations (the default one, or the call's `organization_id`) and goes through the central authorization
+ *   service like any other request; the token is accepted only by /mcp (REST keeps user tokens and API keys).
  */
 @Injectable()
 export class McpOAuthProvider implements OAuthServerProvider {
@@ -104,10 +107,13 @@ export class McpOAuthProvider implements OAuthServerProvider {
         await this.redis.del(redisKeys.request(id));
     }
 
-    /** After consent: one-time code bound to the grant, client, redirect URI and PKCE challenge. Returns the redirect URL. */
-    async issueCode(pending: PendingAuthorization, grantId: string) {
+    /**
+     * After consent: one-time code bound to the grants (one per organization picked), client, redirect URI and PKCE
+     * challenge. Returns the redirect URL.
+     */
+    async issueCode(pending: PendingAuthorization, grantIds: string[], defaultOrganizationId: string) {
         const code = randomBytes(32).toString('base64url');
-        const issued: IssuedCode = { grant_id: grantId, client_id: pending.client_id, redirect_uri: pending.redirect_uri, code_challenge: pending.code_challenge, resource: pending.resource };
+        const issued: IssuedCode = { grant_ids: grantIds, default_organization_id: defaultOrganizationId, client_id: pending.client_id, redirect_uri: pending.redirect_uri, code_challenge: pending.code_challenge, resource: pending.resource };
         await this.redis.set(redisKeys.code(sha256(code)), issued, MCP_OAUTH.AUTHORIZATION_CODE_TTL_SECONDS);
         return this.redirectWith(pending, { code });
     }
@@ -132,84 +138,109 @@ export class McpOAuthProvider implements OAuthServerProvider {
         if (!issued || issued.client_id !== client.client_id) throw new InvalidGrantError('Invalid or expired authorization code');
         await this.redis.del(key); // single use
         if (redirectUri && redirectUri !== issued.redirect_uri) throw new InvalidGrantError('redirect_uri does not match the authorization request');
-        const grant = await this.activeGrant(issued.grant_id);
-        if (!grant) throw new InvalidGrantError('This connection was revoked');
-        return this.issueTokens(grant.id, grant.scopes);
+        const grants = await this.activeGrants(issued.grant_ids);
+        if (!grants.length) throw new InvalidGrantError('This connection was revoked');
+        return this.issueTokens(grants, issued.default_organization_id, grants[0].scopes);
     }
 
     async exchangeRefreshToken(client: OAuthClientInformationFull, refreshToken: string, scopes?: string[]): Promise<OAuthTokens> {
-        const row = await this.prisma.mcpOAuthToken.findUnique({ where: { refresh_token_hash: sha256(refreshToken) }, include: { grant: { include: { client: { select: { client_id: true } } } } } });
-        if (!row || row.revoked_at || !row.refresh_expires_at || row.refresh_expires_at < new Date() || row.grant.client.client_id !== client.client_id) {
+        const row = await this.prisma.mcpOAuthToken.findUnique({
+            where: { refresh_token_hash: sha256(refreshToken) },
+            include: { client: { select: { client_id: true } }, grants: { select: { grant_id: true } } },
+        });
+        if (!row || row.revoked_at || !row.refresh_expires_at || row.refresh_expires_at < new Date() || row.client.client_id !== client.client_id) {
             throw new InvalidGrantError('Invalid or expired refresh token');
         }
-        const grant = await this.activeGrant(row.grant_id);
-        if (!grant) throw new InvalidGrantError('This connection was revoked');
+        // Organizations whose grant was revoked since stay out of the new pair.
+        const grants = await this.activeGrants(row.grants.map((g) => g.grant_id));
+        if (!grants.length) throw new InvalidGrantError('This connection was revoked');
         // Rotation: the old pair stops working the moment a new one is issued.
         await this.prisma.mcpOAuthToken.update({ where: { id: row.id }, data: { revoked_at: new Date() } });
-        const granted = scopes?.length ? scopes.filter((s) => grant.scopes.includes(s)) : grant.scopes;
-        return this.issueTokens(grant.id, granted.length ? granted : grant.scopes);
+        const all = grants[0].scopes;
+        const granted = scopes?.length ? scopes.filter((s) => all.includes(s)) : all;
+        return this.issueTokens(grants, row.default_organization_id, granted.length ? granted : all);
     }
 
-    private async issueTokens(grantId: string, scopes: string[]): Promise<OAuthTokens> {
+    private async issueTokens(grants: ActiveGrant[], defaultOrganizationId: string, scopes: string[]): Promise<OAuthTokens> {
         const access = opaque(MCP_OAUTH.ACCESS_TOKEN_PREFIX);
         const refresh = opaque(MCP_OAUTH.REFRESH_TOKEN_PREFIX);
         const now = Date.now();
         await this.prisma.mcpOAuthToken.create({
             data: {
-                grant_id: grantId,
+                client_id: grants[0].client_id,
+                default_organization_id: defaultOrganizationId,
                 access_token_hash: sha256(access),
                 refresh_token_hash: sha256(refresh),
                 access_expires_at: new Date(now + MCP_OAUTH.ACCESS_TOKEN_TTL_SECONDS * 1000),
                 refresh_expires_at: new Date(now + MCP_OAUTH.REFRESH_TOKEN_TTL_SECONDS * 1000),
+                grants: { create: grants.map((g) => ({ grant_id: g.id })) },
             },
         });
         return { access_token: access, token_type: 'bearer', expires_in: MCP_OAUTH.ACCESS_TOKEN_TTL_SECONDS, refresh_token: refresh, scope: scopes.join(' ') };
     }
 
-    /** Grant that is not revoked and whose member is still active in a live organization. */
-    private async activeGrant(grantId: string) {
-        const grant = await this.prisma.mcpOAuthGrant.findFirst({ where: { id: grantId, revoked_at: null, organization: { deleted_at: null } }, include: { client: { select: { client_id: true, client_name: true } } } });
-        if (!grant) return null;
-        const member = await this.prisma.membership.findFirst({ where: { id: grant.membership_id, organization_id: grant.organization_id, user_id: grant.user_id, status: MembershipStatus.ACTIVE }, select: { id: true } });
-        return member ? grant : null;
+    /** Grants that are not revoked and whose member is still active in a live organization. */
+    private async activeGrants(grantIds: string[]): Promise<ActiveGrant[]> {
+        if (!grantIds.length) return [];
+        const grants = await this.prisma.mcpOAuthGrant.findMany({
+            where: { id: { in: grantIds }, revoked_at: null, organization: { deleted_at: null } },
+            include: { organization: { select: { display_name: true } }, client: { select: { client_id: true, client_name: true } } },
+        });
+        if (!grants.length) return [];
+        const members = await this.prisma.membership.findMany({ where: { id: { in: grants.map((g) => g.membership_id) }, status: MembershipStatus.ACTIVE }, select: { id: true, organization_id: true, user_id: true } });
+        return grants.filter((g) => members.some((m) => m.id === g.membership_id && m.organization_id === g.organization_id && m.user_id === g.user_id));
     }
 
     // ---------------------------------------------------------------- resource server side
 
     async verifyAccessToken(token: string): Promise<AuthInfo> {
         if (!token.startsWith(MCP_OAUTH.ACCESS_TOKEN_PREFIX)) throw new InvalidTokenError('Not an MCP access token');
-        const row = await this.prisma.mcpOAuthToken.findUnique({ where: { access_token_hash: sha256(token) }, select: { revoked_at: true, access_expires_at: true, grant_id: true } });
+        const row = await this.prisma.mcpOAuthToken.findUnique({
+            where: { access_token_hash: sha256(token) },
+            select: { revoked_at: true, access_expires_at: true, default_organization_id: true, grants: { select: { grant_id: true } } },
+        });
         if (!row || row.revoked_at) throw new InvalidTokenError('Invalid or revoked token');
         if (row.access_expires_at < new Date()) throw new InvalidTokenError('Token expired');
-        const grant = await this.activeGrant(row.grant_id);
-        if (!grant) throw new InvalidTokenError('This connection was revoked');
-        this.touch(grant.id, grant.client_id, grant.last_used_at);
-        const extra: McpTokenExtra = { grant_id: grant.id, organization_id: grant.organization_id, membership_id: grant.membership_id, user_id: grant.user_id, client_name: grant.client.client_name };
+        const grants = await this.activeGrants(row.grants.map((g) => g.grant_id));
+        if (!grants.length) throw new InvalidTokenError('This connection was revoked');
+        // Default organization first (or the first one still granted), then the others by name.
+        const organizations = grants
+            .map((g) => ({ grant_id: g.id, organization_id: g.organization_id, organization_name: g.organization.display_name, membership_id: g.membership_id }))
+            .sort((a, b) => Number(b.organization_id === row.default_organization_id) - Number(a.organization_id === row.default_organization_id) || a.organization_name.localeCompare(b.organization_name));
+        const first = grants.find((g) => g.id === organizations[0].grant_id)!;
+        this.touch(first.id);
+        const extra: McpTokenExtra = { user_id: first.user_id, client_name: first.client.client_name, organizations };
         return {
             token,
-            clientId: grant.client.client_id,
-            scopes: grant.scopes,
+            clientId: first.client.client_id,
+            scopes: first.scopes,
             expiresAt: Math.floor(row.access_expires_at.getTime() / 1000),
             resource: this.urls.resource,
             extra: extra as unknown as Record<string, unknown>,
         };
     }
 
-    /** last_used_at at most once a minute per connection (it is shown on Admin → MCP). */
-    private touch(grantId: string, clientRowId: string, lastUsed: Date | null) {
-        if (lastUsed && Date.now() - lastUsed.getTime() < 60_000) return;
+    private readonly lastTouched = new Map<string, number>();
+
+    /**
+     * last_used_at of a connection (shown on Admin → MCP) and its client, at most once a minute per connection. Called for
+     * the default organization on every request and for another organization when a tool call runs there.
+     */
+    touch(grantId: string) {
+        const last = this.lastTouched.get(grantId);
+        if (last && Date.now() - last < 60_000) return;
+        this.lastTouched.set(grantId, Date.now());
         const now = new Date();
-        Promise.all([
-            this.prisma.mcpOAuthGrant.update({ where: { id: grantId }, data: { last_used_at: now } }),
-            this.prisma.mcpOAuthClient.update({ where: { id: clientRowId }, data: { last_used_at: now } }),
-        ]).catch((error) => this.logger.warn(`Could not record MCP connection use: ${(error as Error).message}`));
+        this.prisma.mcpOAuthGrant
+            .update({ where: { id: grantId }, data: { last_used_at: now, client: { update: { last_used_at: now } } } })
+            .catch((error) => this.logger.warn(`Could not record MCP connection use: ${(error as Error).message}`));
     }
 
     async revokeToken(client: OAuthClientInformationFull, request: OAuthTokenRevocationRequest): Promise<void> {
         const hash = sha256(request.token);
         // Revoking either token of a pair ends the pair (RFC 7009 allows this); unknown tokens are ignored.
         await this.prisma.mcpOAuthToken.updateMany({
-            where: { revoked_at: null, OR: [{ access_token_hash: hash }, { refresh_token_hash: hash }], grant: { client: { client_id: client.client_id } } },
+            where: { revoked_at: null, OR: [{ access_token_hash: hash }, { refresh_token_hash: hash }], client: { client_id: client.client_id } },
             data: { revoked_at: new Date() },
         });
     }

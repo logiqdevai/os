@@ -84,7 +84,8 @@ export class AuthorizationService {
             });
         }
 
-        // An MCP OAuth token is bound to one member of one organization; the header cannot pick another one.
+        // An MCP OAuth token is bound to the member's grants; the header cannot pick another organization
+        // (a tool call can, among the token's own organizations only: oauthContextIn).
         if (principal.kind === 'oauth') {
             const membership = await this.resolveMembership(principal.id, principal.organization_id);
             if (membership.id !== principal.membership_id) throw new ForbiddenException({ message: 'This connection no longer matches your membership', code: 'membership_changed' });
@@ -123,6 +124,17 @@ export class AuthorizationService {
     }
 
     /** Context for background jobs and automations running on behalf of a membership or service account. */
+    /**
+     * Context of an MCP OAuth token in another of its organizations (a tool call's `organization_id`). Only
+     * organizations the token holds a live grant for, as the member's own membership there; anything else is 404 so
+     * organization ids cannot be probed.
+     */
+    async oauthContextIn(principal: RequestPrincipal, organizationId: string, meta: { ip_address?: string | null; user_agent?: string | null } = {}) {
+        const entry = principal.kind === 'oauth' ? principal.oauth_organizations?.find((o) => o.organization_id === organizationId) : undefined;
+        if (!entry) throw new NotFoundException({ message: 'This connection does not include that organization', code: 'organization_not_connected' });
+        return this.buildContext({ ...principal, organization_id: entry.organization_id, membership_id: entry.membership_id, oauth_grant_id: entry.grant_id }, null, 'mcp', meta);
+    }
+
     async contextFor(input: {
         organization_id: string;
         membership_id?: string | null;

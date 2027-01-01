@@ -8,7 +8,8 @@ import { McpTokenExtra } from './interfaces/mcp-oauth.interface';
  * Authenticates /mcp with an OAuth access token only (MCP authorization spec). API keys and app user tokens are
  * refused here (they keep working for REST). On failure the 401 carries `WWW-Authenticate` with the protected
  * resource metadata URL, which is how MCP clients discover the authorization server and start the OAuth flow.
- * Also marks the request channel as `mcp` before PermissionsGuard builds the organization context.
+ * Also marks the request channel as `mcp` before PermissionsGuard builds the organization context (for the token's
+ * default organization; a tool call can name another organization of the token, see McpController).
  */
 @Injectable()
 export class McpOAuthGuard implements CanActivate {
@@ -31,13 +32,16 @@ export class McpOAuthGuard implements CanActivate {
         try {
             const info = await this.provider.verifyAccessToken(token);
             const extra = info.extra as unknown as McpTokenExtra;
+            // The request context is built for the default organization; McpService switches per tool call.
+            const [first] = extra.organizations;
             const principal: RequestPrincipal = {
                 kind: 'oauth',
                 id: extra.user_id,
-                organization_id: extra.organization_id,
-                membership_id: extra.membership_id,
-                oauth_grant_id: extra.grant_id,
+                organization_id: first.organization_id,
+                membership_id: first.membership_id,
+                oauth_grant_id: first.grant_id,
                 oauth_client_name: extra.client_name,
+                oauth_organizations: extra.organizations,
             };
             req.user = principal;
             req.auth = info;

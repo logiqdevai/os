@@ -67,7 +67,7 @@ export class McpConnectionsService {
                 orderBy: orderBy(query, ['created_at', 'last_used_at'], 'created_at'),
                 include: {
                     client: { select: { id: true, client_id: true, client_name: true, client_uri: true, logo_uri: true, software_id: true, software_version: true, redirect_uris: true, created_at: true } },
-                    _count: { select: { tokens: { where: { revoked_at: null, refresh_expires_at: { gt: now } } } } },
+                    _count: { select: { tokens: { where: { token: { revoked_at: null, refresh_expires_at: { gt: now } } } } } },
                 },
             }),
             this.prisma.mcpOAuthGrant.count({ where }),
@@ -102,7 +102,12 @@ export class McpConnectionsService {
         const now = new Date();
         const [updated] = await this.prisma.$transaction([
             this.prisma.mcpOAuthGrant.update({ where: { id }, data: { revoked_at: now, revoked_by_membership_id: ctx.membership_id } }),
-            this.prisma.mcpOAuthToken.updateMany({ where: { grant_id: id, revoked_at: null }, data: { revoked_at: now } }),
+            // Tokens that covered only this organization end; tokens that also cover other organizations keep working there
+            // (the revoked grant is left out of them on every request).
+            this.prisma.mcpOAuthToken.updateMany({
+                where: { revoked_at: null, grants: { some: { grant_id: id }, every: { OR: [{ grant_id: id }, { grant: { revoked_at: { not: null } } }] } } },
+                data: { revoked_at: now },
+            }),
         ]);
         await this.audit.record(ctx, 'mcp_connection.revoked', { resource_type: 'mcp_oauth_grant', resource_id: id, metadata: { client_name: grant.client.client_name, membership_id: grant.membership_id } });
         this.events.publish(ctx, { event_key: 'organizations.mcp_connection.revoked', module: ModuleKey.ADMINISTRATION, entity_kind: 'mcp_oauth_grant', entity_id: id, payload: { client_name: grant.client.client_name, membership_id: grant.membership_id } });

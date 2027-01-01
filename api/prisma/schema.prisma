@@ -1187,21 +1187,21 @@ model AccountDeletionFeedback {
 /// then copies the chosen categories from the source. `result` lists what was copied per category; financial records,
 /// time, messages, tickets, files, audit history, integrations and credentials are never copied.
 model OrganizationCopyJob {
-  id                     String                    @id @default(uuid())
+  id                     String                 @id @default(uuid())
   /// The new organization the data is copied into.
   organization_id        String
   source_organization_id String
   created_by_user_id     String
   /// Category keys, e.g. `settings`, `structure`, `roles`, `members`, `crm`, `projects`, `templates`, `docs`, `automation`.
   categories             String[]
-  status                 OrganizationCopyStatus    @default(QUEUED)
+  status                 OrganizationCopyStatus @default(QUEUED)
   /// Per category: `{ category, records, items: [{ label, count }] }`, plus invitations sent for `members`.
   result                 Json?
   error                  String?
   started_at             DateTime?
   finished_at            DateTime?
-  created_at             DateTime                  @default(now())
-  updated_at             DateTime                  @updatedAt
+  created_at             DateTime               @default(now())
+  updated_at             DateTime               @updatedAt
 
   organization        Organization @relation("OrganizationCopyTarget", fields: [organization_id], references: [id], onDelete: Cascade)
   source_organization Organization @relation("OrganizationCopySource", fields: [source_organization_id], references: [id], onDelete: Cascade)
@@ -2601,13 +2601,16 @@ model McpOAuthClient {
   last_used_at               DateTime?
 
   grants McpOAuthGrant[]
+  tokens McpOAuthToken[]
 
   @@map("mcp_oauth_clients")
 }
 
 /// 01 §75 — an MCP connection: a member allowed an MCP client to act as them in one organization (consent screen in
-/// the app, where the member picks the organization). Tool calls run with the member's own permissions through the
-/// central authorization service. Revoking it revokes every token. Admin → MCP lists and revokes connections.
+/// the app, where the member picks one or more organizations: one grant each). Tool calls run with the member's own
+/// permissions in that organization through the central authorization service. A token can cover several grants of
+/// the same member and client (McpOAuthTokenGrant); revoking a grant takes its organization out of every token.
+/// Admin → MCP lists and revokes connections.
 model McpOAuthGrant {
   id                       String    @id @default(uuid())
   organization_id          String
@@ -2622,9 +2625,9 @@ model McpOAuthGrant {
   /// Member who revoked it (the member themselves or an admin); plain id.
   revoked_by_membership_id String?
 
-  organization Organization    @relation(fields: [organization_id], references: [id], onDelete: Cascade)
-  client       McpOAuthClient  @relation(fields: [client_id], references: [id], onDelete: Cascade)
-  tokens       McpOAuthToken[]
+  organization Organization         @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  client       McpOAuthClient       @relation(fields: [client_id], references: [id], onDelete: Cascade)
+  tokens       McpOAuthTokenGrant[]
 
   @@index([organization_id, revoked_at])
   @@index([membership_id])
@@ -2714,20 +2717,39 @@ model AssistantMessage {
 
 /// 01 §75 — access + refresh token pair issued for an MCP connection. Only SHA-256 hashes are stored. Refreshing
 /// rotates the pair (the old row is revoked).
+/// 01 §75 — an OAuth token pair of an MCP client. It acts in every organization of its grants (one per organization the
+/// member picked on the consent screen); tools take an optional `organization_id`, and calls without one run in
+/// `default_organization_id` (or the first organization still granted when that grant was revoked).
 model McpOAuthToken {
-  id                 String    @id @default(uuid())
-  grant_id           String
-  access_token_hash  String    @unique
-  refresh_token_hash String?   @unique
-  access_expires_at  DateTime
-  refresh_expires_at DateTime?
-  revoked_at         DateTime?
-  created_at         DateTime  @default(now())
+  id                      String    @id @default(uuid())
+  client_id               String
+  /// Organization a tool call runs in when it names none; plain id (one of the grants' organizations).
+  default_organization_id String
+  access_token_hash       String    @unique
+  refresh_token_hash      String?   @unique
+  access_expires_at       DateTime
+  refresh_expires_at      DateTime?
+  revoked_at              DateTime?
+  created_at              DateTime  @default(now())
 
+  client McpOAuthClient       @relation(fields: [client_id], references: [id], onDelete: Cascade)
+  grants McpOAuthTokenGrant[]
+
+  @@index([client_id])
+  @@map("mcp_oauth_tokens")
+}
+
+/// 01 §75 — the organizations (grants) one MCP token acts in.
+model McpOAuthTokenGrant {
+  token_id String
+  grant_id String
+
+  token McpOAuthToken @relation(fields: [token_id], references: [id], onDelete: Cascade)
   grant McpOAuthGrant @relation(fields: [grant_id], references: [id], onDelete: Cascade)
 
+  @@id([token_id, grant_id])
   @@index([grant_id])
-  @@map("mcp_oauth_tokens")
+  @@map("mcp_oauth_token_grants")
 }
 
 /// 01 §75 — how an AI agent may run one MCP tool that changes data (read-only tools always run). Enforced in one place

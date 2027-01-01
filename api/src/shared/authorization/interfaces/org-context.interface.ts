@@ -20,7 +20,8 @@ export const channelColumn = (channel: AccessChannel | null | undefined) =>
 
 /**
  * Credential that authenticated the request (set on `request.user` by JwtGuard, or by McpOAuthGuard on /mcp).
- * `oauth` = an MCP client's OAuth access token: it acts as one member in one organization (McpOAuthGrant).
+ * `oauth` = an MCP client's OAuth access token: it acts as one member in one or more organizations (one McpOAuthGrant
+ * each); `organization_id` / `membership_id` / `oauth_grant_id` are those of its default organization.
  */
 export interface RequestPrincipal {
     kind: 'user' | 'api_key' | 'oauth';
@@ -39,6 +40,8 @@ export interface RequestPrincipal {
     /** OAuth (MCP) only: the connection and the client's registered name. */
     oauth_grant_id?: string | null;
     oauth_client_name?: string | null;
+    /** OAuth (MCP) only: every organization the token acts in, default first (tools take an optional `organization_id`). */
+    oauth_organizations?: { grant_id: string; organization_id: string; organization_name: string; membership_id: string }[];
 }
 
 /**

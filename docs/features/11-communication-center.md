@@ -31,41 +31,41 @@ The Communication Center should serve as the agency's primary communication hub,
 | Model | Table | Schema line | Purpose |
 | -- | -- | -- | -- |
 | **Providers & sender identities** | | | |
-| `CommProviderAccount` | `comm_provider_accounts` | [L12567](../../api/prisma/schema.prisma#L12567) | 11 "Email Management", "SMS Management" — a configured delivery provider account (API key stored encrypted / as a secret reference). One default per channel … |
-| `CommSenderDomain` | `comm_sender_domains` | [L12598](../../api/prisma/schema.prisma#L12598) | 11 "Email Management" — a sending domain with DNS verification (SPF / DKIM / DMARC / return-path). Distinct from organization_domains (01 §70), which are log… |
-| `CommSenderIdentity` | `comm_sender_identities` | [L12632](../../api/prisma/schema.prisma#L12632) | 11 "Email Management", "SMS Management" — a verified from-address (email) or sender number / alphanumeric sender id (SMS). May be scoped to a Branch (01 §120… |
-| `CommSignature` | `comm_signatures` | [L12670](../../api/prisma/schema.prisma#L12670) | 11 "Email Management" — email signatures; organization-wide when membership_id is null, personal otherwise. |
+| `CommProviderAccount` | `comm_provider_accounts` | [L12589](../../api/prisma/schema.prisma#L12589) | 11 "Email Management", "SMS Management" — a configured delivery provider account (API key stored encrypted / as a secret reference). One default per channel … |
+| `CommSenderDomain` | `comm_sender_domains` | [L12620](../../api/prisma/schema.prisma#L12620) | 11 "Email Management" — a sending domain with DNS verification (SPF / DKIM / DMARC / return-path). Distinct from organization_domains (01 §70), which are log… |
+| `CommSenderIdentity` | `comm_sender_identities` | [L12654](../../api/prisma/schema.prisma#L12654) | 11 "Email Management", "SMS Management" — a verified from-address (email) or sender number / alphanumeric sender id (SMS). May be scoped to a Branch (01 §120… |
+| `CommSignature` | `comm_signatures` | [L12692](../../api/prisma/schema.prisma#L12692) | 11 "Email Management" — email signatures; organization-wide when membership_id is null, personal otherwise. |
 | **Templates** | | | |
-| `CommTemplate` | `comm_templates` | [L12693](../../api/prisma/schema.prisma#L12693) | 11 "Communication Templates" — reusable email / SMS template. Content lives in versions; the published version is pointed to by current_version_id. Variables… |
-| `CommTemplateVersion` | `comm_template_versions` | [L12749](../../api/prisma/schema.prisma#L12749) | 11 "Communication Templates" — immutable content snapshot per version: subject, preheader, HTML body, plain-text body, editor design JSON. Conditional conten… |
-| `CommTemplateTranslation` | `comm_template_translations` | [L12786](../../api/prisma/schema.prisma#L12786) | 11 "Communication Templates" — multiple languages: a localized subject/body for a template version, selected by recipient language (02 CrmContact.language, 0… |
+| `CommTemplate` | `comm_templates` | [L12715](../../api/prisma/schema.prisma#L12715) | 11 "Communication Templates" — reusable email / SMS template. Content lives in versions; the published version is pointed to by current_version_id. Variables… |
+| `CommTemplateVersion` | `comm_template_versions` | [L12771](../../api/prisma/schema.prisma#L12771) | 11 "Communication Templates" — immutable content snapshot per version: subject, preheader, HTML body, plain-text body, editor design JSON. Conditional conten… |
+| `CommTemplateTranslation` | `comm_template_translations` | [L12808](../../api/prisma/schema.prisma#L12808) | 11 "Communication Templates" — multiple languages: a localized subject/body for a template version, selected by recipient language (02 CrmContact.language, 0… |
 | **Messages** | | | |
-| `CommThread` | `comm_threads` | [L12812](../../api/prisma/schema.prisma#L12812) | 11 "Email Management", "Conversation threads" — groups outbound emails and their inbound replies (captured by 13 and linked by support_conversation_id) under… |
-| `CommMessage` | `comm_messages` | [L12848](../../api/prisma/schema.prisma#L12848) | 11 "Email Management", "SMS Management", "Communication History", "Scheduling", "Delivery Tracking" — one outbound email or SMS to one primary recipient (cc/… |
-| `CommMessageRecipient` | `comm_message_recipients` | [L13012](../../api/prisma/schema.prisma#L13012) | 11 "Email Management" — every recipient of a message (the primary TO is duplicated here so per-recipient delivery status is uniform), plus cc / bcc. |
-| `CommMessageAttachment` | `comm_message_attachments` | [L13047](../../api/prisma/schema.prisma#L13047) | 11 "Email Management" — file attachments and inline images. Files are Documents (17); id only. |
-| `CommMessageLink` | `comm_message_links` | [L13072](../../api/prisma/schema.prisma#L13072) | 11 "Customer Communication", "Communication History" — polymorphic link from a message to the records it concerns (CRM_COMPANY / CRM_CONTACT / PROJECT / INVO… |
-| `CommDeliveryEvent` | `comm_delivery_events` | [L13090](../../api/prisma/schema.prisma#L13090) | 11 "Delivery Tracking" — append-only provider events (webhooks and sync). Idempotent through provider_webhook_events (08) and the (provider, provider_event_i… |
-| `CommTrackedLink` | `comm_tracked_links` | [L13128](../../api/prisma/schema.prisma#L13128) | 11 "Delivery Tracking", "Analytics & Reporting" — rewritten links for click tracking, per message (one-off sends) or per campaign (shared across its messages). |
+| `CommThread` | `comm_threads` | [L12834](../../api/prisma/schema.prisma#L12834) | 11 "Email Management", "Conversation threads" — groups outbound emails and their inbound replies (captured by 13 and linked by support_conversation_id) under… |
+| `CommMessage` | `comm_messages` | [L12870](../../api/prisma/schema.prisma#L12870) | 11 "Email Management", "SMS Management", "Communication History", "Scheduling", "Delivery Tracking" — one outbound email or SMS to one primary recipient (cc/… |
+| `CommMessageRecipient` | `comm_message_recipients` | [L13034](../../api/prisma/schema.prisma#L13034) | 11 "Email Management" — every recipient of a message (the primary TO is duplicated here so per-recipient delivery status is uniform), plus cc / bcc. |
+| `CommMessageAttachment` | `comm_message_attachments` | [L13069](../../api/prisma/schema.prisma#L13069) | 11 "Email Management" — file attachments and inline images. Files are Documents (17); id only. |
+| `CommMessageLink` | `comm_message_links` | [L13094](../../api/prisma/schema.prisma#L13094) | 11 "Customer Communication", "Communication History" — polymorphic link from a message to the records it concerns (CRM_COMPANY / CRM_CONTACT / PROJECT / INVO… |
+| `CommDeliveryEvent` | `comm_delivery_events` | [L13112](../../api/prisma/schema.prisma#L13112) | 11 "Delivery Tracking" — append-only provider events (webhooks and sync). Idempotent through provider_webhook_events (08) and the (provider, provider_event_i… |
+| `CommTrackedLink` | `comm_tracked_links` | [L13150](../../api/prisma/schema.prisma#L13150) | 11 "Delivery Tracking", "Analytics & Reporting" — rewritten links for click tracking, per message (one-off sends) or per campaign (shared across its messages). |
 | **Recipients, segments, consent & suppression** | | | |
-| `CommRecipientList` | `comm_recipient_lists` | [L13155](../../api/prisma/schema.prisma#L13155) | 11 "Recipients" — a static recipient list of CRM contacts and/or members. Dynamic audiences are Segments. |
-| `CommRecipientListMember` | `comm_recipient_list_members` | [L13183](../../api/prisma/schema.prisma#L13183) | 11 "Recipients" — list membership: a CRM contact, a member, or an external address. |
-| `Segment` | `segments` | [L13208](../../api/prisma/schema.prisma#L13208) | 11 "Customer Segmentation" — a saved filter over CRM companies/contacts (02 §29 saved views, §24 custom fields, §36 tags) combined with billing state (08) an… |
-| `CommConsent` | `comm_consents` | [L13247](../../api/prisma/schema.prisma#L13247) | 11 "Recipients" — consent / opt-in / unsubscribe state per CRM contact and channel, with evidence. Source of truth for marketing sends; CrmContact.consent (0… |
-| `CommSuppression` | `comm_suppressions` | [L13279](../../api/prisma/schema.prisma#L13279) | 11 "Recipients", "Delivery Tracking" — suppression list: addresses that must not be contacted on a channel (unsubscribes, hard bounces, complaints, manual). … |
+| `CommRecipientList` | `comm_recipient_lists` | [L13177](../../api/prisma/schema.prisma#L13177) | 11 "Recipients" — a static recipient list of CRM contacts and/or members. Dynamic audiences are Segments. |
+| `CommRecipientListMember` | `comm_recipient_list_members` | [L13205](../../api/prisma/schema.prisma#L13205) | 11 "Recipients" — list membership: a CRM contact, a member, or an external address. |
+| `Segment` | `segments` | [L13230](../../api/prisma/schema.prisma#L13230) | 11 "Customer Segmentation" — a saved filter over CRM companies/contacts (02 §29 saved views, §24 custom fields, §36 tags) combined with billing state (08) an… |
+| `CommConsent` | `comm_consents` | [L13269](../../api/prisma/schema.prisma#L13269) | 11 "Recipients" — consent / opt-in / unsubscribe state per CRM contact and channel, with evidence. Source of truth for marketing sends; CrmContact.consent (0… |
+| `CommSuppression` | `comm_suppressions` | [L13301](../../api/prisma/schema.prisma#L13301) | 11 "Recipients", "Delivery Tracking" — suppression list: addresses that must not be contacted on a channel (unsubscribes, hard bounces, complaints, manual). … |
 | **Campaigns** | | | |
-| `Campaign` | `campaigns` | [L13318](../../api/prisma/schema.prisma#L13318) | 11 "Marketing Campaigns", "Scheduling", "Internal Collaboration", "Analytics & Reporting" — a bulk email or SMS send to an audience built from lists and segm… |
-| `CampaignAudience` | `campaign_audiences` | [L13446](../../api/prisma/schema.prisma#L13446) | 11 "Marketing Campaigns", "Customer Segmentation" — audience sources of a campaign: recipient lists and segments, included or excluded. Resolved into Campaig… |
-| `CampaignRecipient` | `campaign_recipients` | [L13467](../../api/prisma/schema.prisma#L13467) | 11 "Marketing Campaigns", "Delivery Tracking" — resolved audience: one row per recipient per campaign (per run for recurring campaigns). Links to the CommMes… |
-| `CampaignRun` | `campaign_runs` | [L13506](../../api/prisma/schema.prisma#L13506) | 11 "Scheduling" — one execution of a campaign (recurring campaigns have many; one-off campaigns one). |
-| `CampaignApproval` | `campaign_approvals` | [L13533](../../api/prisma/schema.prisma#L13533) | 11 "Internal Collaboration" — campaign review / approval by a member before sending. |
+| `Campaign` | `campaigns` | [L13340](../../api/prisma/schema.prisma#L13340) | 11 "Marketing Campaigns", "Scheduling", "Internal Collaboration", "Analytics & Reporting" — a bulk email or SMS send to an audience built from lists and segm… |
+| `CampaignAudience` | `campaign_audiences` | [L13468](../../api/prisma/schema.prisma#L13468) | 11 "Marketing Campaigns", "Customer Segmentation" — audience sources of a campaign: recipient lists and segments, included or excluded. Resolved into Campaig… |
+| `CampaignRecipient` | `campaign_recipients` | [L13489](../../api/prisma/schema.prisma#L13489) | 11 "Marketing Campaigns", "Delivery Tracking" — resolved audience: one row per recipient per campaign (per run for recurring campaigns). Links to the CommMes… |
+| `CampaignRun` | `campaign_runs` | [L13528](../../api/prisma/schema.prisma#L13528) | 11 "Scheduling" — one execution of a campaign (recurring campaigns have many; one-off campaigns one). |
+| `CampaignApproval` | `campaign_approvals` | [L13555](../../api/prisma/schema.prisma#L13555) | 11 "Internal Collaboration" — campaign review / approval by a member before sending. |
 | **Analytics & AI** | | | |
-| `CommDailyStat` | `comm_daily_stats` | [L13554](../../api/prisma/schema.prisma#L13554) | 11 "Analytics & Reporting" — daily rollup per organization / channel / kind (and per campaign) used for sent counts, open / click / reply / bounce / delivery… |
-| `CommAiGeneration` | `comm_ai_generations` | [L13585](../../api/prisma/schema.prisma#L13585) | 11 "AI Communication Assistant" — a request to the assistant and its output (draft, rewrite, translation, subject lines, summary). Linked to the message / te… |
-| `CampaignVariant` | `campaign_variants` | [L13624](../../api/prisma/schema.prisma#L13624) | 11 "Marketing Campaigns" — an A/B test variant of a campaign (subject / content). The test is configured on the campaign (ab_test_enabled, ab_metric, ab_test… |
-| `CommTopic` | `comm_topics` | [L13652](../../api/prisma/schema.prisma#L13652) | 11 "Customer Communication", "Recipients" — a preference-center topic (newsletter, product news, billing notices) a contact can subscribe to. |
-| `CommTopicSubscription` | `comm_topic_subscriptions` | [L13677](../../api/prisma/schema.prisma#L13677) | 11 "Customer Communication", "Recipients" — a contact's per-topic opt-in state. Channel-level consent stays in CommConsent; a topic send requires both. |
-| `CommSettings` | `comm_settings` | [L13699](../../api/prisma/schema.prisma#L13699) | 11 "Email Management", "Scheduling", "Customer Communication" — organization-wide communication policy: approval, quiet hours, frequency cap, footer address,… |
+| `CommDailyStat` | `comm_daily_stats` | [L13576](../../api/prisma/schema.prisma#L13576) | 11 "Analytics & Reporting" — daily rollup per organization / channel / kind (and per campaign) used for sent counts, open / click / reply / bounce / delivery… |
+| `CommAiGeneration` | `comm_ai_generations` | [L13607](../../api/prisma/schema.prisma#L13607) | 11 "AI Communication Assistant" — a request to the assistant and its output (draft, rewrite, translation, subject lines, summary). Linked to the message / te… |
+| `CampaignVariant` | `campaign_variants` | [L13646](../../api/prisma/schema.prisma#L13646) | 11 "Marketing Campaigns" — an A/B test variant of a campaign (subject / content). The test is configured on the campaign (ab_test_enabled, ab_metric, ab_test… |
+| `CommTopic` | `comm_topics` | [L13674](../../api/prisma/schema.prisma#L13674) | 11 "Customer Communication", "Recipients" — a preference-center topic (newsletter, product news, billing notices) a contact can subscribe to. |
+| `CommTopicSubscription` | `comm_topic_subscriptions` | [L13699](../../api/prisma/schema.prisma#L13699) | 11 "Customer Communication", "Recipients" — a contact's per-topic opt-in state. Channel-level consent stays in CommConsent; a topic send requires both. |
+| `CommSettings` | `comm_settings` | [L13721](../../api/prisma/schema.prisma#L13721) | 11 "Email Management", "Scheduling", "Customer Communication" — organization-wide communication policy: approval, quiet hours, frequency cap, footer address,… |
 
 **Owned enums (27):** `CommChannel`, `CommMessageKind`, `CommMessageSource`, `CommMessageStatus`, `CommDeliveryEventType`, `CommBounceType`, `CommRecipientKind`, `CommRecipientRole`, `CommRecipientStatus`, `CommTemplateCategory`, `CommTemplateKind`, `CommTemplateStatus`, `CommTemplateVersionStatus`, `CommProviderKind`, `CommProviderAccountStatus`, `CommSenderDomainStatus`, `CommSenderIdentityStatus`, `CampaignStatus`, `CampaignApprovalDecision`, `CampaignAudienceMode`, `CampaignRunStatus`, `SegmentEntityType`, `CommConsentStatus`, `CommConsentSource`, `CommSuppressionReason`, `CommAiTaskKind`, `CampaignAbMetric`
 
@@ -96,15 +96,15 @@ The Communication Center should serve as the agency's primary communication hub,
 
 Columns in other modules that point at this module by plain string id or JSON (no Prisma relation). Keep them consistent when changing this module.
 
-- `CrmContact.consent` ([02](./02-crm-sales-management.md), [L3576](../../api/prisma/schema.prisma#L3576)) — Marketing consent per channel (consumed by 11 Communication Center).
-- `CrmActivity.comm_message_id` ([02](./02-crm-sales-management.md), [L3907](../../api/prisma/schema.prisma#L3907)) — 02 §13 — logged EMAIL: the real message in Communication Center (11); id only.
-- `ProposalDelivery.communication_id` ([03](./03-proposal-quotation-generator.md), [L4902](../../api/prisma/schema.prisma#L4902)) — Communication record id (11); id only.
-- `Invoice.sent_communication_id` ([08](./08-financial-management-stripe-integration.md), [L8346](../../api/prisma/schema.prisma#L8346)) — 08 "Invoicing" — the e-mail (11) that delivered the invoice; id of the CommMessage.
-- `SupportChannel.sender_identity_id` ([13](./13-customer-support-communication-hub.md), [L15720](../../api/prisma/schema.prisma#L15720)) — 11 SenderIdentity used for outbound replies from this channel; id only.
-- `SupportCsatRating.token` ([13](./13-customer-support-communication-hub.md), [L16436](../../api/prisma/schema.prisma#L16436)) — Opaque token for the rating link in emails (11).
-- `NotificationDelivery.comm_message_id` ([14](./14-notifications-activity-center.md), [L17147](../../api/prisma/schema.prisma#L17147)) — 11 CommMessage id for EMAIL / SMS deliveries.
-- `NotificationOrgSettings.email_sender_identity_id` ([14](./14-notifications-activity-center.md), [L17247](../../api/prisma/schema.prisma#L17247)) — 11 SenderIdentity used for notification emails / SMS.
-- `NotificationDigest.comm_message_id` ([14](./14-notifications-activity-center.md), [L17439](../../api/prisma/schema.prisma#L17439)) — 11 CommMessage id of the sent digest (EMAIL / SMS).
+- `CrmContact.consent` ([02](./02-crm-sales-management.md), [L3598](../../api/prisma/schema.prisma#L3598)) — Marketing consent per channel (consumed by 11 Communication Center).
+- `CrmActivity.comm_message_id` ([02](./02-crm-sales-management.md), [L3929](../../api/prisma/schema.prisma#L3929)) — 02 §13 — logged EMAIL: the real message in Communication Center (11); id only.
+- `ProposalDelivery.communication_id` ([03](./03-proposal-quotation-generator.md), [L4924](../../api/prisma/schema.prisma#L4924)) — Communication record id (11); id only.
+- `Invoice.sent_communication_id` ([08](./08-financial-management-stripe-integration.md), [L8368](../../api/prisma/schema.prisma#L8368)) — 08 "Invoicing" — the e-mail (11) that delivered the invoice; id of the CommMessage.
+- `SupportChannel.sender_identity_id` ([13](./13-customer-support-communication-hub.md), [L15742](../../api/prisma/schema.prisma#L15742)) — 11 SenderIdentity used for outbound replies from this channel; id only.
+- `SupportCsatRating.token` ([13](./13-customer-support-communication-hub.md), [L16458](../../api/prisma/schema.prisma#L16458)) — Opaque token for the rating link in emails (11).
+- `NotificationDelivery.comm_message_id` ([14](./14-notifications-activity-center.md), [L17169](../../api/prisma/schema.prisma#L17169)) — 11 CommMessage id for EMAIL / SMS deliveries.
+- `NotificationOrgSettings.email_sender_identity_id` ([14](./14-notifications-activity-center.md), [L17269](../../api/prisma/schema.prisma#L17269)) — 11 SenderIdentity used for notification emails / SMS.
+- `NotificationDigest.comm_message_id` ([14](./14-notifications-activity-center.md), [L17461](../../api/prisma/schema.prisma#L17461)) — 11 CommMessage id of the sent digest (EMAIL / SMS).
 
 <!-- schema-refs:end -->
 
@@ -148,7 +148,7 @@ Definition of done for each resource of this module: permission keys in the cata
 ## Email Management
 
 <!-- schema-section:start -->
-> **Schema:** `CommMessage` ([comm_messages](../../api/prisma/schema.prisma#L12848)) · `CommMessageAttachment` ([comm_message_attachments](../../api/prisma/schema.prisma#L13047)) · `CommMessageRecipient` ([comm_message_recipients](../../api/prisma/schema.prisma#L13012)) · `CommProviderAccount` ([comm_provider_accounts](../../api/prisma/schema.prisma#L12567)) · `CommSenderDomain` ([comm_sender_domains](../../api/prisma/schema.prisma#L12598)) · `CommSenderIdentity` ([comm_sender_identities](../../api/prisma/schema.prisma#L12632)) · `CommSettings` ([comm_settings](../../api/prisma/schema.prisma#L13699)) · `CommSignature` ([comm_signatures](../../api/prisma/schema.prisma#L12670)) · `CommThread` ([comm_threads](../../api/prisma/schema.prisma#L12812)) · enum `CommChannel` ([L12291](../../api/prisma/schema.prisma#L12291)) · enum `CommProviderKind` ([L12439](../../api/prisma/schema.prisma#L12439)) · enum `CommRecipientRole` ([L12361](../../api/prisma/schema.prisma#L12361)) · enum `CommSenderDomainStatus` ([L12459](../../api/prisma/schema.prisma#L12459)) · enum `CommSenderIdentityStatus` ([L12467](../../api/prisma/schema.prisma#L12467))
+> **Schema:** `CommMessage` ([comm_messages](../../api/prisma/schema.prisma#L12870)) · `CommMessageAttachment` ([comm_message_attachments](../../api/prisma/schema.prisma#L13069)) · `CommMessageRecipient` ([comm_message_recipients](../../api/prisma/schema.prisma#L13034)) · `CommProviderAccount` ([comm_provider_accounts](../../api/prisma/schema.prisma#L12589)) · `CommSenderDomain` ([comm_sender_domains](../../api/prisma/schema.prisma#L12620)) · `CommSenderIdentity` ([comm_sender_identities](../../api/prisma/schema.prisma#L12654)) · `CommSettings` ([comm_settings](../../api/prisma/schema.prisma#L13721)) · `CommSignature` ([comm_signatures](../../api/prisma/schema.prisma#L12692)) · `CommThread` ([comm_threads](../../api/prisma/schema.prisma#L12834)) · enum `CommChannel` ([L12313](../../api/prisma/schema.prisma#L12313)) · enum `CommProviderKind` ([L12461](../../api/prisma/schema.prisma#L12461)) · enum `CommRecipientRole` ([L12383](../../api/prisma/schema.prisma#L12383)) · enum `CommSenderDomainStatus` ([L12481](../../api/prisma/schema.prisma#L12481)) · enum `CommSenderIdentityStatus` ([L12489](../../api/prisma/schema.prisma#L12489))
 <!-- schema-section:end -->
 
 > **Provider credentials (email and SMS).** An organization sends with its own provider accounts. At launch: Resend for email and Twilio for SMS; the other `CommProviderKind` values (SendGrid, Postmark, Mailgun, Amazon SES, SMTP, Vonage, MessageBird) are reserved until their adapter and an Integration provider value are added. The API keys and webhook secrets are entered in Admin → Integrations (01 §156–§161) and stored encrypted in an Integration Connection of category Email or SMS. A `CommProviderAccount` points at that connection and holds only the channel, defaults, sender domains and identities. No provider key is read from the platform `.env` for organization messages (01 §160), and a channel with no Active connection shows "connect a provider" instead of sending.
@@ -181,7 +181,7 @@ Support professional email communication including:
 ## SMS Management
 
 <!-- schema-section:start -->
-> **Schema:** `CommMessage` ([comm_messages](../../api/prisma/schema.prisma#L12848)) · `CommProviderAccount` ([comm_provider_accounts](../../api/prisma/schema.prisma#L12567)) · `CommSenderIdentity` ([comm_sender_identities](../../api/prisma/schema.prisma#L12632)) · enum `CommChannel` ([L12291](../../api/prisma/schema.prisma#L12291)) · enum `CommSenderIdentityStatus` ([L12467](../../api/prisma/schema.prisma#L12467))
+> **Schema:** `CommMessage` ([comm_messages](../../api/prisma/schema.prisma#L12870)) · `CommProviderAccount` ([comm_provider_accounts](../../api/prisma/schema.prisma#L12589)) · `CommSenderIdentity` ([comm_sender_identities](../../api/prisma/schema.prisma#L12654)) · enum `CommChannel` ([L12313](../../api/prisma/schema.prisma#L12313)) · enum `CommSenderIdentityStatus` ([L12489](../../api/prisma/schema.prisma#L12489))
 <!-- schema-section:end -->
 
 Support SMS communication including:
@@ -202,7 +202,7 @@ Support SMS communication including:
 ## Communication Templates
 
 <!-- schema-section:start -->
-> **Schema:** `CommTemplate` ([comm_templates](../../api/prisma/schema.prisma#L12693)) · `CommTemplateTranslation` ([comm_template_translations](../../api/prisma/schema.prisma#L12786)) · `CommTemplateVersion` ([comm_template_versions](../../api/prisma/schema.prisma#L12749)) · enum `CommTemplateCategory` ([L12383](../../api/prisma/schema.prisma#L12383)) · enum `CommTemplateKind` ([L12418](../../api/prisma/schema.prisma#L12418)) · enum `CommTemplateVersionStatus` ([L12432](../../api/prisma/schema.prisma#L12432))
+> **Schema:** `CommTemplate` ([comm_templates](../../api/prisma/schema.prisma#L12715)) · `CommTemplateTranslation` ([comm_template_translations](../../api/prisma/schema.prisma#L12808)) · `CommTemplateVersion` ([comm_template_versions](../../api/prisma/schema.prisma#L12771)) · enum `CommTemplateCategory` ([L12405](../../api/prisma/schema.prisma#L12405)) · enum `CommTemplateKind` ([L12440](../../api/prisma/schema.prisma#L12440)) · enum `CommTemplateVersionStatus` ([L12454](../../api/prisma/schema.prisma#L12454))
 <!-- schema-section:end -->
 
 Provide reusable templates for common communications.
@@ -238,7 +238,7 @@ Templates should support:
 ## Customer Communication
 
 <!-- schema-section:start -->
-> **Schema:** `CommMessageLink` ([comm_message_links](../../api/prisma/schema.prisma#L13072)) · `CommSettings` ([comm_settings](../../api/prisma/schema.prisma#L13699)) · `CommTopic` ([comm_topics](../../api/prisma/schema.prisma#L13652)) · `CommTopicSubscription` ([comm_topic_subscriptions](../../api/prisma/schema.prisma#L13677))
+> **Schema:** `CommMessageLink` ([comm_message_links](../../api/prisma/schema.prisma#L13094)) · `CommSettings` ([comm_settings](../../api/prisma/schema.prisma#L13721)) · `CommTopic` ([comm_topics](../../api/prisma/schema.prisma#L13674)) · `CommTopicSubscription` ([comm_topic_subscriptions](../../api/prisma/schema.prisma#L13699))
 <!-- schema-section:end -->
 
 Allow agencies to communicate directly with customers regarding:
@@ -264,7 +264,7 @@ All communication should be linked to the relevant customer and project for comp
 ## Marketing Campaigns
 
 <!-- schema-section:start -->
-> **Schema:** `Campaign` ([campaigns](../../api/prisma/schema.prisma#L13318)) · `CampaignAudience` ([campaign_audiences](../../api/prisma/schema.prisma#L13446)) · `CampaignRecipient` ([campaign_recipients](../../api/prisma/schema.prisma#L13467)) · `CampaignVariant` ([campaign_variants](../../api/prisma/schema.prisma#L13624)) · enum `CampaignAbMetric` ([L13617](../../api/prisma/schema.prisma#L13617)) · enum `CampaignAudienceMode` ([L12495](../../api/prisma/schema.prisma#L12495)) · enum `CampaignStatus` ([L12475](../../api/prisma/schema.prisma#L12475))
+> **Schema:** `Campaign` ([campaigns](../../api/prisma/schema.prisma#L13340)) · `CampaignAudience` ([campaign_audiences](../../api/prisma/schema.prisma#L13468)) · `CampaignRecipient` ([campaign_recipients](../../api/prisma/schema.prisma#L13489)) · `CampaignVariant` ([campaign_variants](../../api/prisma/schema.prisma#L13646)) · enum `CampaignAbMetric` ([L13639](../../api/prisma/schema.prisma#L13639)) · enum `CampaignAudienceMode` ([L12517](../../api/prisma/schema.prisma#L12517)) · enum `CampaignStatus` ([L12497](../../api/prisma/schema.prisma#L12497))
 <!-- schema-section:end -->
 
 > **Pricing (proposal, 2026-12-31):** campaigns are in Pro and above, with campaign emails and SMS per month as plan limits and packs as add-ons: [Pricing plans and billing features](https://claude.ai/artifact/6iVCtoaZDAPkRNYat2SFUt).
@@ -289,7 +289,7 @@ Support marketing communication through:
 ## Recipients
 
 <!-- schema-section:start -->
-> **Schema:** `CommConsent` ([comm_consents](../../api/prisma/schema.prisma#L13247)) · `CommRecipientList` ([comm_recipient_lists](../../api/prisma/schema.prisma#L13155)) · `CommRecipientListMember` ([comm_recipient_list_members](../../api/prisma/schema.prisma#L13183)) · `CommSuppression` ([comm_suppressions](../../api/prisma/schema.prisma#L13279)) · `CommTopic` ([comm_topics](../../api/prisma/schema.prisma#L13652)) · `CommTopicSubscription` ([comm_topic_subscriptions](../../api/prisma/schema.prisma#L13677)) · enum `CommBounceType` ([L12347](../../api/prisma/schema.prisma#L12347)) · enum `CommConsentSource` ([L12525](../../api/prisma/schema.prisma#L12525)) · enum `CommConsentStatus` ([L12517](../../api/prisma/schema.prisma#L12517)) · enum `CommRecipientKind` ([L12353](../../api/prisma/schema.prisma#L12353)) · enum `CommSuppressionReason` ([L12536](../../api/prisma/schema.prisma#L12536))
+> **Schema:** `CommConsent` ([comm_consents](../../api/prisma/schema.prisma#L13269)) · `CommRecipientList` ([comm_recipient_lists](../../api/prisma/schema.prisma#L13177)) · `CommRecipientListMember` ([comm_recipient_list_members](../../api/prisma/schema.prisma#L13205)) · `CommSuppression` ([comm_suppressions](../../api/prisma/schema.prisma#L13301)) · `CommTopic` ([comm_topics](../../api/prisma/schema.prisma#L13674)) · `CommTopicSubscription` ([comm_topic_subscriptions](../../api/prisma/schema.prisma#L13699)) · enum `CommBounceType` ([L12369](../../api/prisma/schema.prisma#L12369)) · enum `CommConsentSource` ([L12547](../../api/prisma/schema.prisma#L12547)) · enum `CommConsentStatus` ([L12539](../../api/prisma/schema.prisma#L12539)) · enum `CommRecipientKind` ([L12375](../../api/prisma/schema.prisma#L12375)) · enum `CommSuppressionReason` ([L12558](../../api/prisma/schema.prisma#L12558))
 <!-- schema-section:end -->
 
 > Defined by → [02 CRM](./02-crm-sales-management.md) §2–3 (Companies, Contacts), §3 contact roles · Linear LOG-404.
@@ -307,7 +307,7 @@ Recipients are CRM Contacts (customers, leads, billing and technical contacts, s
 ## Customer Segmentation
 
 <!-- schema-section:start -->
-> **Schema:** `CampaignAudience` ([campaign_audiences](../../api/prisma/schema.prisma#L13446)) · `Segment` ([segments](../../api/prisma/schema.prisma#L13208)) · enum `SegmentEntityType` ([L12510](../../api/prisma/schema.prisma#L12510))
+> **Schema:** `CampaignAudience` ([campaign_audiences](../../api/prisma/schema.prisma#L13468)) · `Segment` ([segments](../../api/prisma/schema.prisma#L13230)) · enum `SegmentEntityType` ([L12532](../../api/prisma/schema.prisma#L12532))
 <!-- schema-section:end -->
 
 Segments are saved filters over CRM Companies and Contacts (02 §29 saved views and §24 custom fields) combined with billing state from 08 and project state from 05. Criteria such as:
@@ -333,7 +333,7 @@ Segments are saved filters over CRM Companies and Contacts (02 §29 saved views 
 ## Automation
 
 <!-- schema-section:start -->
-> **Schema:** `CommMessage` ([comm_messages](../../api/prisma/schema.prisma#L12848)): `automation_rule_id`
+> **Schema:** `CommMessage` ([comm_messages](../../api/prisma/schema.prisma#L12870)): `automation_rule_id`
 <!-- schema-section:end -->
 
 > Engine defined by → [20 Automation Engine](./20-automation-engine.md) · Linear LOG-410. This module exposes "send email from template" and "send SMS from template" as actions and does not run its own rules engine.
@@ -363,7 +363,7 @@ Triggers come from platform events published to 20.
 ## Scheduling
 
 <!-- schema-section:start -->
-> **Schema:** `Campaign` ([campaigns](../../api/prisma/schema.prisma#L13318)) · `CampaignRun` ([campaign_runs](../../api/prisma/schema.prisma#L13506)) · `CommMessage` ([comm_messages](../../api/prisma/schema.prisma#L12848)) · `CommSettings` ([comm_settings](../../api/prisma/schema.prisma#L13699)) · enum `CampaignRunStatus` ([L12501](../../api/prisma/schema.prisma#L12501)) · enum `CampaignStatus` ([L12475](../../api/prisma/schema.prisma#L12475)) · enum `CommMessageStatus` ([L12317](../../api/prisma/schema.prisma#L12317))
+> **Schema:** `Campaign` ([campaigns](../../api/prisma/schema.prisma#L13340)) · `CampaignRun` ([campaign_runs](../../api/prisma/schema.prisma#L13528)) · `CommMessage` ([comm_messages](../../api/prisma/schema.prisma#L12870)) · `CommSettings` ([comm_settings](../../api/prisma/schema.prisma#L13721)) · enum `CampaignRunStatus` ([L12523](../../api/prisma/schema.prisma#L12523)) · enum `CampaignStatus` ([L12497](../../api/prisma/schema.prisma#L12497)) · enum `CommMessageStatus` ([L12339](../../api/prisma/schema.prisma#L12339))
 <!-- schema-section:end -->
 
 Allow users to:
@@ -386,7 +386,7 @@ Allow users to:
 ## Delivery Tracking
 
 <!-- schema-section:start -->
-> **Schema:** `CampaignRecipient` ([campaign_recipients](../../api/prisma/schema.prisma#L13467)) · `CommDeliveryEvent` ([comm_delivery_events](../../api/prisma/schema.prisma#L13090)) · `CommMessage` ([comm_messages](../../api/prisma/schema.prisma#L12848)) · `CommSuppression` ([comm_suppressions](../../api/prisma/schema.prisma#L13279)) · `CommTrackedLink` ([comm_tracked_links](../../api/prisma/schema.prisma#L13128)) · enum `CommDeliveryEventType` ([L12331](../../api/prisma/schema.prisma#L12331)) · enum `CommMessageStatus` ([L12317](../../api/prisma/schema.prisma#L12317)) · enum `CommRecipientStatus` ([L12368](../../api/prisma/schema.prisma#L12368))
+> **Schema:** `CampaignRecipient` ([campaign_recipients](../../api/prisma/schema.prisma#L13489)) · `CommDeliveryEvent` ([comm_delivery_events](../../api/prisma/schema.prisma#L13112)) · `CommMessage` ([comm_messages](../../api/prisma/schema.prisma#L12870)) · `CommSuppression` ([comm_suppressions](../../api/prisma/schema.prisma#L13301)) · `CommTrackedLink` ([comm_tracked_links](../../api/prisma/schema.prisma#L13150)) · enum `CommDeliveryEventType` ([L12353](../../api/prisma/schema.prisma#L12353)) · enum `CommMessageStatus` ([L12339](../../api/prisma/schema.prisma#L12339)) · enum `CommRecipientStatus` ([L12390](../../api/prisma/schema.prisma#L12390))
 <!-- schema-section:end -->
 
 Track communication performance including:
@@ -414,7 +414,7 @@ Track communication performance including:
 ## Communication History
 
 <!-- schema-section:start -->
-> **Schema:** `CommMessage` ([comm_messages](../../api/prisma/schema.prisma#L12848)): `search_vector` · `CommMessageLink` ([comm_message_links](../../api/prisma/schema.prisma#L13072)) · enum `CommMessageKind` ([L12298](../../api/prisma/schema.prisma#L12298)) · enum `CommMessageSource` ([L12307](../../api/prisma/schema.prisma#L12307))
+> **Schema:** `CommMessage` ([comm_messages](../../api/prisma/schema.prisma#L12870)): `search_vector` · `CommMessageLink` ([comm_message_links](../../api/prisma/schema.prisma#L13094)) · enum `CommMessageKind` ([L12320](../../api/prisma/schema.prisma#L12320)) · enum `CommMessageSource` ([L12329](../../api/prisma/schema.prisma#L12329))
 <!-- schema-section:end -->
 
 Maintain complete outbound communication records for every customer. Entries are contributed to the Customer 360 timeline (02 §18). Inbound replies to support addresses are captured by 13 and linked to the same customer.
@@ -437,7 +437,7 @@ Include:
 ## Internal Collaboration
 
 <!-- schema-section:start -->
-> **Schema:** `Campaign` ([campaigns](../../api/prisma/schema.prisma#L13318)) · `CampaignApproval` ([campaign_approvals](../../api/prisma/schema.prisma#L13533)) · enum `CampaignApprovalDecision` ([L12488](../../api/prisma/schema.prisma#L12488)) · enum `CampaignStatus` ([L12475](../../api/prisma/schema.prisma#L12475))
+> **Schema:** `Campaign` ([campaigns](../../api/prisma/schema.prisma#L13340)) · `CampaignApproval` ([campaign_approvals](../../api/prisma/schema.prisma#L13555)) · enum `CampaignApprovalDecision` ([L12510](../../api/prisma/schema.prisma#L12510)) · enum `CampaignStatus` ([L12497](../../api/prisma/schema.prisma#L12497))
 <!-- schema-section:end -->
 
 Allow employees to:
@@ -452,7 +452,7 @@ Allow employees to:
 ## Notification Delivery Provider
 
 <!-- schema-section:start -->
-> **Schema:** enum `CommMessageKind` ([L12298](../../api/prisma/schema.prisma#L12298)) · enum `CommTemplateKind` ([L12418](../../api/prisma/schema.prisma#L12418))
+> **Schema:** enum `CommMessageKind` ([L12320](../../api/prisma/schema.prisma#L12320)) · enum `CommTemplateKind` ([L12440](../../api/prisma/schema.prisma#L12440))
 <!-- schema-section:end -->
 
 > Notification engine defined by → [14 Notifications & Activity Center](./14-notifications-activity-center.md) · Linear LOG-403.
@@ -464,7 +464,7 @@ This module does not define notification events, preferences or an inbox. It pro
 ## Analytics & Reporting
 
 <!-- schema-section:start -->
-> **Schema:** `Campaign` ([campaigns](../../api/prisma/schema.prisma#L13318)) · `CommDailyStat` ([comm_daily_stats](../../api/prisma/schema.prisma#L13554)) · `CommTrackedLink` ([comm_tracked_links](../../api/prisma/schema.prisma#L13128))
+> **Schema:** `Campaign` ([campaigns](../../api/prisma/schema.prisma#L13340)) · `CommDailyStat` ([comm_daily_stats](../../api/prisma/schema.prisma#L13576)) · `CommTrackedLink` ([comm_tracked_links](../../api/prisma/schema.prisma#L13150))
 <!-- schema-section:end -->
 
 Provide communication analytics including:
@@ -485,7 +485,7 @@ Support exporting communication reports.
 ## AI Communication Assistant
 
 <!-- schema-section:start -->
-> **Schema:** `CommAiGeneration` ([comm_ai_generations](../../api/prisma/schema.prisma#L13585)) · `CommTemplate` ([comm_templates](../../api/prisma/schema.prisma#L12693)): `ai_generation_id` · enum `CommAiTaskKind` ([L12547](../../api/prisma/schema.prisma#L12547))
+> **Schema:** `CommAiGeneration` ([comm_ai_generations](../../api/prisma/schema.prisma#L13607)) · `CommTemplate` ([comm_templates](../../api/prisma/schema.prisma#L12715)): `ai_generation_id` · enum `CommAiTaskKind` ([L12569](../../api/prisma/schema.prisma#L12569))
 <!-- schema-section:end -->
 
 Integrate AI throughout the Communication Center to improve efficiency and consistency.
