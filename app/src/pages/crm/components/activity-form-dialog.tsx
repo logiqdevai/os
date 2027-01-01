@@ -112,6 +112,7 @@ export function ActivityFormDialog({ open, onOpenChange, link, activity, default
         const v = form.getValues();
         if (!v.title.trim()) { form.setError("title", { message: "Enter a title: it becomes the meeting's name" }); return; }
         if (!v.starts_at) { form.setError("starts_at", { message: "Pick when the meeting starts" }); return; }
+        form.clearErrors(["title", "starts_at"]);
         const start = new Date(v.starts_at);
         const minutes = Number(v.duration_minutes) || 30;
         const about: CrmRecordLink = link ?? (activity ? { company_id: activity.company_id ?? undefined, contact_id: activity.contact_id ?? undefined, lead_id: activity.lead_id ?? undefined } : related.id ? (related.kind === "lead" ? { lead_id: related.id } : { contact_id: related.id }) : {});
